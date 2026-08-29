@@ -1,0 +1,992 @@
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <limits>
+#include <span>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+#include "watermark_core/decoded_image.h"
+#include "watermark_core/image_error.h"
+#include "watermark_core/jpeg_decoder.h"
+#include "watermark_core/jpeg_encoder.h"
+#include "watermark_core/native_render_request.h"
+#include "watermark_core/png_decoder.h"
+#include "watermark_core/png_encoder.h"
+#include "watermark_core/pixel_buffer.h"
+#include "watermark_core/raster_frame_renderer.h"
+
+namespace {
+
+using watermark::core::ColorProfile;
+using watermark::core::DecodeOptions;
+using watermark::core::DecodedImage;
+using watermark::core::FrameSideType;
+using watermark::core::ImageErrorCode;
+using watermark::core::ImageFormat;
+using watermark::core::JpegDecoder;
+using watermark::core::JpegEncodeOptions;
+using watermark::core::JpegEncoder;
+using watermark::core::NativeArgbColor;
+using watermark::core::NativeBackgroundMode;
+using watermark::core::NativeBackgroundPlan;
+using watermark::core::NativeCompositionPlan;
+using watermark::core::NativeInfoBarPlan;
+using watermark::core::PixelBuffer;
+using watermark::core::PixelFormat;
+using watermark::core::PixelRect;
+using watermark::core::PixelSize;
+using watermark::core::PngDecoder;
+using watermark::core::PngEncodeOptions;
+using watermark::core::PngEncoder;
+using watermark::core::RasterFrameRenderer;
+using watermark::core::RasterFrameRenderTiming;
+using watermark::core::ResolvedFrameSide;
+using watermark::core::ResolvedLayout;
+using watermark::core::ResolvedOverlay;
+using watermark::core::SrgbRgbaColor;
+
+class TemporaryEncodedFile final {
+public:
+    explicit TemporaryEncodedFile(std::string_view extension)
+        : _path(make_path(extension)) {
+    }
+
+    ~TemporaryEncodedFile() {
+        std::error_code error;
+        std::filesystem::remove(_path, error);
+    }
+
+    TemporaryEncodedFile(const TemporaryEncodedFile&) = delete;
+    TemporaryEncodedFile& operator=(const TemporaryEncodedFile&) = delete;
+
+    [[nodiscard]] const std::filesystem::path& path() const noexcept {
+        return _path;
+    }
+
+    [[nodiscard]] bool write(const std::vector<std::byte>& data) const {
+        std::ofstream output(_path, std::ios::binary | std::ios::trunc);
+        if (!output) {
+            return false;
+        }
+
+        output.write(
+            reinterpret_cast<const char*>(data.data()),
+            static_cast<std::streamsize>(data.size()));
+        return static_cast<bool>(output);
+    }
+
+private:
+    [[nodiscard]] static std::filesystem::path make_path(std::string_view extension) {
+        static std::atomic_uint64_t counter {};
+        const auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        return std::filesystem::temp_directory_path()
+            / (std::string("watermark-core-phase864-")
+                + std::to_string(timestamp)
+                + "-"
+                + std::to_string(counter.fetch_add(1, std::memory_order_relaxed))
+                + std::string(extension));
+    }
+
+    std::filesystem::path _path;
+};
+
+[[nodiscard]] PixelBuffer make_pixels(
+    PixelFormat format,
+    std::size_t width,
+    std::size_t height,
+    std::size_t padding = 0) {
+    const auto bytes_per_pixel = static_cast<std::size_t>(
+        watermark::core::get_pixel_format_info(format).bytes_per_pixel);
+    PixelBuffer pixels(width, height, format, (width * bytes_per_pixel) + padding);
+    for (std::size_t y = 0; y < height; ++y) {
+        std::fill(pixels.row(y).begin(), pixels.row(y).end(), std::byte { 0xA5 });
+    }
+
+    return pixels;
+}
+
+void set_rgb8(
+    PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    std::array<unsigned char, 3> value) {
+    auto row = pixels.row(y);
+    const auto offset = x * 3;
+    row[offset + 0] = std::byte { value[0] };
+    row[offset + 1] = std::byte { value[1] };
+    row[offset + 2] = std::byte { value[2] };
+}
+
+void set_rgba8(
+    PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    std::array<unsigned char, 4> value) {
+    auto row = pixels.row(y);
+    const auto offset = x * 4;
+    row[offset + 0] = std::byte { value[0] };
+    row[offset + 1] = std::byte { value[1] };
+    row[offset + 2] = std::byte { value[2] };
+    row[offset + 3] = std::byte { value[3] };
+}
+
+void store_u16(std::span<std::byte> row, std::size_t offset, std::uint16_t value) {
+    std::memcpy(row.data() + offset, &value, sizeof(value));
+}
+
+[[nodiscard]] std::uint16_t load_u16(
+    std::span<const std::byte> row,
+    std::size_t offset) {
+    std::uint16_t value = 0;
+    std::memcpy(&value, row.data() + offset, sizeof(value));
+    return value;
+}
+
+void set_rgba16(
+    PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    std::array<std::uint16_t, 4> value) {
+    auto row = pixels.row(y);
+    const auto offset = x * 8;
+    store_u16(row, offset + 0, value[0]);
+    store_u16(row, offset + 2, value[1]);
+    store_u16(row, offset + 4, value[2]);
+    store_u16(row, offset + 6, value[3]);
+}
+
+[[nodiscard]] std::array<unsigned char, 3> get_rgb8(
+    const PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y) {
+    const auto row = pixels.row(y);
+    const auto offset = x * 3;
+    return std::array<unsigned char, 3> {
+        std::to_integer<unsigned char>(row[offset + 0]),
+        std::to_integer<unsigned char>(row[offset + 1]),
+        std::to_integer<unsigned char>(row[offset + 2]),
+    };
+}
+
+[[nodiscard]] std::array<unsigned char, 4> get_rgba8(
+    const PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y) {
+    const auto row = pixels.row(y);
+    const auto offset = x * 4;
+    return std::array<unsigned char, 4> {
+        std::to_integer<unsigned char>(row[offset + 0]),
+        std::to_integer<unsigned char>(row[offset + 1]),
+        std::to_integer<unsigned char>(row[offset + 2]),
+        std::to_integer<unsigned char>(row[offset + 3]),
+    };
+}
+
+[[nodiscard]] ResolvedFrameSide make_none() {
+    return ResolvedFrameSide {
+        .type = FrameSideType::None,
+        .bounds = PixelRect {},
+    };
+}
+
+[[nodiscard]] ResolvedFrameSide make_border(
+    PixelRect bounds,
+    SrgbRgbaColor color) {
+    return ResolvedFrameSide {
+        .type = FrameSideType::Border,
+        .bounds = bounds,
+        .color = color,
+    };
+}
+
+[[nodiscard]] ResolvedFrameSide make_info_bar(PixelRect bounds, std::string id) {
+    return ResolvedFrameSide {
+        .type = FrameSideType::InfoBar,
+        .bounds = bounds,
+        .info_bar_id = std::move(id),
+    };
+}
+
+[[nodiscard]] NativeCompositionPlan make_no_frame_plan(
+    std::size_t width,
+    std::size_t height) {
+    return NativeCompositionPlan {
+        .layout = ResolvedLayout {
+            .canvas_size = PixelSize {
+                .width = static_cast<std::uint32_t>(width),
+                .height = static_cast<std::uint32_t>(height),
+            },
+            .image_bounds = PixelRect {
+                .x = 0,
+                .y = 0,
+                .width = static_cast<std::uint32_t>(width),
+                .height = static_cast<std::uint32_t>(height),
+            },
+            .top = make_none(),
+            .right = make_none(),
+            .bottom = make_none(),
+            .left = make_none(),
+        },
+    };
+}
+
+[[nodiscard]] bool approximately_equal(unsigned char actual, unsigned char expected) {
+    return std::abs(static_cast<int>(actual) - static_cast<int>(expected)) <= 2;
+}
+
+[[nodiscard]] bool approximately_equal(
+    std::array<unsigned char, 3> actual,
+    std::array<unsigned char, 3> expected) {
+    return approximately_equal(actual[0], expected[0])
+        && approximately_equal(actual[1], expected[1])
+        && approximately_equal(actual[2], expected[2]);
+}
+
+[[nodiscard]] std::vector<std::byte> read_binary_file(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input) {
+        return {};
+    }
+
+    const auto file_size = input.tellg();
+    if (file_size <= 0) {
+        return {};
+    }
+
+    std::vector<std::byte> data(static_cast<std::size_t>(file_size));
+    input.seekg(0, std::ios::beg);
+    input.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    return input ? data : std::vector<std::byte> {};
+}
+
+[[nodiscard]] bool renders_padded_rgb8_with_structural_regions() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 3, 2, 5);
+    set_rgb8(pixels, 0, 0, { 10, 20, 30 });
+    set_rgb8(pixels, 1, 0, { 40, 50, 60 });
+    set_rgb8(pixels, 2, 0, { 70, 80, 90 });
+    set_rgb8(pixels, 0, 1, { 110, 120, 130 });
+    set_rgb8(pixels, 1, 1, { 140, 150, 160 });
+    set_rgb8(pixels, 2, 1, { 170, 180, 190 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    NativeCompositionPlan composition {
+        .layout = ResolvedLayout {
+            .canvas_size = PixelSize { .width = 7, .height = 6 },
+            .image_bounds = PixelRect { .x = 1, .y = 1, .width = 3, .height = 2 },
+            .top = make_border(
+                PixelRect { .x = 1, .y = 0, .width = 3, .height = 1 },
+                SrgbRgbaColor { .red = 255, .green = 0, .blue = 0, .alpha = 255 }),
+            .right = make_border(
+                PixelRect { .x = 4, .y = 0, .width = 3, .height = 6 },
+                SrgbRgbaColor { .red = 0, .green = 255, .blue = 0, .alpha = 255 }),
+            .bottom = make_info_bar(
+                PixelRect { .x = 1, .y = 3, .width = 3, .height = 3 },
+                "bottom-info"),
+            .left = make_border(
+                PixelRect { .x = 0, .y = 0, .width = 1, .height = 6 },
+                SrgbRgbaColor { .red = 255, .green = 255, .blue = 0, .alpha = 255 }),
+        },
+        .info_bars = {
+            NativeInfoBarPlan {
+                .id = "bottom-info",
+                .background_color = NativeArgbColor {
+                    .alpha = 255,
+                    .red = 0,
+                    .green = 0,
+                    .blue = 255,
+                },
+            },
+        },
+    };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto& output = result.value();
+    return output.source_format() == ImageFormat::Png
+        && output.pixels().format() == PixelFormat::Rgb8
+        && output.pixels().width() == 7
+        && output.pixels().height() == 6
+        && !output.color_profile().has_value()
+        && output.metadata().blocks.empty()
+        && approximately_equal(get_rgb8(output.pixels(), 0, 0), { 255, 255, 0 })
+        && approximately_equal(get_rgb8(output.pixels(), 1, 0), { 255, 0, 0 })
+        && approximately_equal(get_rgb8(output.pixels(), 4, 0), { 0, 255, 0 })
+        && approximately_equal(get_rgb8(output.pixels(), 1, 3), { 0, 0, 255 })
+        && get_rgb8(output.pixels(), 1, 1) == std::array<unsigned char, 3> { 10, 20, 30 }
+        && get_rgb8(output.pixels(), 3, 2) == std::array<unsigned char, 3> { 170, 180, 190 };
+}
+
+[[nodiscard]] bool renders_image_background_only_outside_source_bounds() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    set_rgb8(pixels, 0, 0, { 10, 20, 30 });
+    set_rgb8(pixels, 1, 0, { 40, 50, 60 });
+    set_rgb8(pixels, 0, 1, { 70, 80, 90 });
+    set_rgb8(pixels, 1, 1, { 100, 110, 120 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    auto composition = make_no_frame_plan(4, 4);
+    composition.layout.image_bounds = PixelRect { .x = 1, .y = 1, .width = 2, .height = 2 };
+    composition.background = watermark::core::NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Image,
+        .blur_intensity = 0.0,
+        .shadow_intensity = 0.0,
+    };
+
+    RasterFrameRenderer renderer;
+    const auto image_result = renderer.render(source, composition);
+    if (!image_result.succeeded()) {
+        return false;
+    }
+
+    const auto& image_output = image_result.value().pixels();
+    if (get_rgb8(image_output, 1, 1) != std::array<unsigned char, 3> { 10, 20, 30 }
+        || get_rgb8(image_output, 2, 2) != std::array<unsigned char, 3> { 100, 110, 120 }
+        || get_rgb8(image_output, 0, 0) != std::array<unsigned char, 3> { 10, 20, 30 }
+        || get_rgb8(image_output, 3, 0) != std::array<unsigned char, 3> { 40, 50, 60 }
+        || get_rgb8(image_output, 0, 3) != std::array<unsigned char, 3> { 70, 80, 90 }
+        || get_rgb8(image_output, 3, 3) != std::array<unsigned char, 3> { 100, 110, 120 }) {
+        return false;
+    }
+
+    composition.background.blur_intensity = 1.0;
+    const auto blur_result = renderer.render(source, composition);
+    if (!blur_result.succeeded()) {
+        return false;
+    }
+
+    const auto blurred_background = get_rgb8(blur_result.value().pixels(), 0, 0);
+    if (blurred_background == std::array<unsigned char, 3> { 10, 20, 30 }
+        || get_rgb8(blur_result.value().pixels(), 1, 1)
+            != std::array<unsigned char, 3> { 10, 20, 30 }) {
+        return false;
+    }
+
+    composition.background = watermark::core::NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Solid,
+        .blur_intensity = 0.0,
+        .shadow_intensity = 0.0,
+    };
+    const auto no_shadow_result = renderer.render(source, composition);
+    composition.background.blur_intensity = 1.0;
+    const auto solid_blur_result = renderer.render(source, composition);
+    composition.background.shadow_intensity = 1.0;
+    const auto shadow_result = renderer.render(source, composition);
+    if (!no_shadow_result.succeeded()
+        || !solid_blur_result.succeeded()
+        || !shadow_result.succeeded()) {
+        return false;
+    }
+
+    if (get_rgb8(solid_blur_result.value().pixels(), 0, 0)
+            != get_rgb8(no_shadow_result.value().pixels(), 0, 0)
+        || get_rgb8(solid_blur_result.value().pixels(), 3, 3)
+            != get_rgb8(no_shadow_result.value().pixels(), 3, 3)
+        || get_rgb8(solid_blur_result.value().pixels(), 1, 1)
+            != get_rgb8(no_shadow_result.value().pixels(), 1, 1)) {
+        return false;
+    }
+
+    const auto no_shadow_pixel = get_rgb8(no_shadow_result.value().pixels(), 0, 1);
+    const auto shadow_pixel = get_rgb8(shadow_result.value().pixels(), 0, 1);
+    return no_shadow_pixel == std::array<unsigned char, 3> { 255, 255, 255 }
+        && shadow_pixel[0] < no_shadow_pixel[0]
+        && shadow_pixel[1] < no_shadow_pixel[1]
+        && shadow_pixel[2] < no_shadow_pixel[2]
+        && get_rgb8(shadow_result.value().pixels(), 1, 1)
+            == std::array<unsigned char, 3> { 10, 20, 30 };
+}
+
+[[nodiscard]] bool renders_blurry_background_through_all_frame_sides() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    set_rgb8(pixels, 0, 0, { 10, 20, 30 });
+    set_rgb8(pixels, 1, 0, { 40, 50, 60 });
+    set_rgb8(pixels, 0, 1, { 70, 80, 90 });
+    set_rgb8(pixels, 1, 1, { 100, 110, 120 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    NativeCompositionPlan composition {
+        .layout = ResolvedLayout {
+            .canvas_size = PixelSize { .width = 4, .height = 4 },
+            .image_bounds = PixelRect { .x = 1, .y = 1, .width = 2, .height = 2 },
+            .top = make_border(
+                PixelRect { .x = 1, .y = 0, .width = 2, .height = 1 },
+                SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 }),
+            .right = make_border(
+                PixelRect { .x = 3, .y = 0, .width = 1, .height = 4 },
+                SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 }),
+            .bottom = make_info_bar(
+                PixelRect { .x = 1, .y = 3, .width = 2, .height = 1 },
+                "bottom-info"),
+            .left = make_border(
+                PixelRect { .x = 0, .y = 0, .width = 1, .height = 4 },
+                SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 }),
+        },
+        .info_bars = {
+            NativeInfoBarPlan {
+                .id = "bottom-info",
+                .background_color = NativeArgbColor {
+                    .alpha = 255,
+                    .red = 0,
+                    .green = 0,
+                    .blue = 255,
+                },
+            },
+        },
+        .background = NativeBackgroundPlan {
+            .mode = NativeBackgroundMode::Image,
+            .blur_intensity = 0.0,
+            .shadow_intensity = 0.0,
+        },
+    };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto& output = result.value().pixels();
+    const auto top_left = get_rgb8(output, 0, 0);
+    const auto top = get_rgb8(output, 1, 0);
+    const auto right = get_rgb8(output, 3, 0);
+    const auto bottom = get_rgb8(output, 1, 3);
+    const auto main = get_rgb8(output, 1, 1);
+    return top_left == std::array<unsigned char, 3> { 10, 20, 30 }
+        && approximately_equal(top, { 18, 28, 38 })
+        && right == std::array<unsigned char, 3> { 40, 50, 60 }
+        && approximately_equal(bottom, { 78, 88, 98 })
+        && main == std::array<unsigned char, 3> { 10, 20, 30 };
+}
+
+[[nodiscard]] bool covers_landscape_and_portrait_sources_without_stretching() {
+    {
+        auto pixels = make_pixels(PixelFormat::Rgb8, 4, 2);
+        for (std::size_t x = 0; x < 4; ++x) {
+            set_rgb8(
+                pixels,
+                x,
+                0,
+                { static_cast<unsigned char>(x * 60), 0, 0 });
+            set_rgb8(
+                pixels,
+                x,
+                1,
+                { static_cast<unsigned char>(x * 60), 0, 0 });
+        }
+        DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+        auto composition = make_no_frame_plan(6, 6);
+        composition.layout.image_bounds = PixelRect { .x = 1, .y = 2, .width = 4, .height = 2 };
+        composition.background = NativeBackgroundPlan {
+            .mode = NativeBackgroundMode::Image,
+            .blur_intensity = 0.0,
+            .shadow_intensity = 0.0,
+        };
+
+        RasterFrameRenderer renderer;
+        const auto result = renderer.render(source, composition);
+        if (!result.succeeded()
+            || get_rgb8(result.value().pixels(), 0, 0)
+                != std::array<unsigned char, 3> { 40, 0, 0 }) {
+            return false;
+        }
+    }
+
+    {
+        auto pixels = make_pixels(PixelFormat::Rgb8, 2, 4);
+        for (std::size_t y = 0; y < 4; ++y) {
+            set_rgb8(
+                pixels,
+                0,
+                y,
+                { 0, static_cast<unsigned char>(y * 60), 0 });
+            set_rgb8(
+                pixels,
+                1,
+                y,
+                { 0, static_cast<unsigned char>(y * 60), 0 });
+        }
+        DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+        auto composition = make_no_frame_plan(6, 6);
+        composition.layout.image_bounds = PixelRect { .x = 2, .y = 1, .width = 2, .height = 4 };
+        composition.background = NativeBackgroundPlan {
+            .mode = NativeBackgroundMode::Image,
+            .blur_intensity = 0.0,
+            .shadow_intensity = 0.0,
+        };
+
+        RasterFrameRenderer renderer;
+        const auto result = renderer.render(source, composition);
+        if (!result.succeeded()
+            || get_rgb8(result.value().pixels(), 0, 0)
+                != std::array<unsigned char, 3> { 0, 40, 0 }) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool distinguishes_logical_blur_levels_and_records_timing() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    set_rgb8(pixels, 0, 0, { 0, 0, 0 });
+    set_rgb8(pixels, 1, 0, { 255, 255, 255 });
+    set_rgb8(pixels, 0, 1, { 255, 255, 255 });
+    set_rgb8(pixels, 1, 1, { 0, 0, 0 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    auto composition = make_no_frame_plan(100, 100);
+    composition.layout.image_bounds = PixelRect { .x = 70, .y = 70, .width = 2, .height = 2 };
+    composition.background = NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Image,
+        .blur_intensity = 0.5,
+        .shadow_intensity = 0.0,
+    };
+
+    RasterFrameRenderer renderer;
+    RasterFrameRenderTiming half_timing;
+    const auto half_result = renderer.render(source, composition, nullptr, &half_timing);
+    if (!half_result.succeeded() || half_timing.background_cover_microseconds == 0
+        || half_timing.background_blur_microseconds == 0) {
+        return false;
+    }
+
+    composition.background.blur_intensity = 1.0;
+    RasterFrameRenderTiming full_timing;
+    const auto full_result = renderer.render(source, composition, nullptr, &full_timing);
+    if (!full_result.succeeded() || full_timing.background_cover_microseconds == 0
+        || full_timing.background_blur_microseconds == 0) {
+        return false;
+    }
+
+    for (std::size_t y = 0; y < 100; ++y) {
+        for (std::size_t x = 0; x < 100; ++x) {
+            if (x >= 70 && x < 72 && y >= 70 && y < 72) {
+                continue;
+            }
+
+            if (get_rgb8(half_result.value().pixels(), x, y)
+                != get_rgb8(full_result.value().pixels(), x, y)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+[[nodiscard]] bool makes_blurry_rgba_background_opaque() {
+    auto pixels = make_pixels(PixelFormat::Rgba8, 2, 2);
+    set_rgba8(pixels, 0, 0, { 0, 0, 0, 0 });
+    set_rgba8(pixels, 1, 0, { 255, 0, 0, 0 });
+    set_rgba8(pixels, 0, 1, { 0, 255, 0, 0 });
+    set_rgba8(pixels, 1, 1, { 0, 0, 255, 0 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    auto composition = make_no_frame_plan(4, 4);
+    composition.layout.image_bounds = PixelRect { .x = 1, .y = 1, .width = 2, .height = 2 };
+    composition.background = NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Image,
+        .blur_intensity = 0.0,
+        .shadow_intensity = 0.0,
+    };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto& output = result.value().pixels();
+    const auto frame_pixel = get_rgba8(output, 0, 0);
+    const auto main_pixel = get_rgba8(output, 1, 1);
+    return frame_pixel == std::array<unsigned char, 4> { 255, 255, 255, 255 }
+        && main_pixel[3] == 0;
+}
+
+[[nodiscard]] bool preserves_rgba8_alpha_on_a_transparent_canvas() {
+    auto pixels = make_pixels(PixelFormat::Rgba8, 2, 1, 3);
+    set_rgba8(pixels, 0, 0, { 200, 20, 50, 128 });
+    set_rgba8(pixels, 1, 0, { 10, 250, 30, 0 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    auto composition = make_no_frame_plan(4, 3);
+    composition.layout.image_bounds = PixelRect { .x = 1, .y = 1, .width = 2, .height = 1 };
+    composition.layout.overlays = {
+        ResolvedOverlay {
+            .id = "transparent-overlay",
+            .bounds = PixelRect { .x = 0, .y = 0, .width = 4, .height = 3 },
+            .info_bar_id = "overlay-info",
+        },
+    };
+    composition.info_bars = {
+        NativeInfoBarPlan {
+            .id = "overlay-info",
+            .background_color = NativeArgbColor {
+                .alpha = 255,
+                .red = 0,
+                .green = 255,
+                .blue = 0,
+            },
+        },
+    };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto& output = result.value();
+    const auto semi_transparent = get_rgba8(output.pixels(), 1, 1);
+    const auto transparent = get_rgba8(output.pixels(), 2, 1);
+    return output.pixels().format() == PixelFormat::Rgba8
+        && get_rgba8(output.pixels(), 0, 0) == std::array<unsigned char, 4> { 0, 0, 0, 0 }
+        && std::abs(static_cast<int>(semi_transparent[3]) - 128) <= 1
+        && semi_transparent[0] > 150
+        && semi_transparent[1] < 80
+        && semi_transparent[2] < 100
+        && transparent[3] == 0
+        && get_rgba8(output.pixels(), 3, 2) == std::array<unsigned char, 4> { 0, 0, 0, 0 };
+}
+
+[[nodiscard]] bool preserves_a_prophoto_profile_and_rgba16_alpha(
+    const std::vector<std::byte>& profile_data) {
+    auto pixels = make_pixels(PixelFormat::Rgba16, 1, 1, 4);
+    set_rgba16(pixels, 0, 0, { 0x7000, 0x2000, 0xA000, 0x8000 });
+    DecodedImage source(
+        std::move(pixels),
+        ImageFormat::Png,
+        ColorProfile { .icc_data = profile_data });
+
+    auto composition = make_no_frame_plan(3, 3);
+    composition.layout.image_bounds = PixelRect { .x = 1, .y = 1, .width = 1, .height = 1 };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto& output = result.value();
+    const auto source_row = output.pixels().row(1);
+    return output.pixels().format() == PixelFormat::Rgba16
+        && output.color_profile().has_value()
+        && output.color_profile()->icc_data == profile_data
+        && load_u16(source_row, (1 * 8) + 6) >= 0x7FFF
+        && load_u16(source_row, (1 * 8) + 6) <= 0x8001
+        && load_u16(output.pixels().row(0), 6) == 0;
+}
+
+[[nodiscard]] bool preserves_padded_rgb16_without_lowering_bit_depth() {
+    auto pixels = make_pixels(PixelFormat::Rgb16, 2, 1, 4);
+    auto row = pixels.row(0);
+    store_u16(row, 0, 0x1234);
+    store_u16(row, 2, 0x5678);
+    store_u16(row, 4, 0x9ABC);
+    store_u16(row, 6, 0xDEF0);
+    store_u16(row, 8, 0x1357);
+    store_u16(row, 10, 0x2468);
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    auto composition = make_no_frame_plan(4, 2);
+    composition.layout.image_bounds = PixelRect { .x = 1, .y = 1, .width = 2, .height = 1 };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(source, composition);
+    if (!result.succeeded() || result.value().pixels().format() != PixelFormat::Rgb16) {
+        return false;
+    }
+
+    const auto output_row = result.value().pixels().row(1);
+    return load_u16(output_row, 6) == 0x1234
+        && load_u16(output_row, 8) == 0x5678
+        && load_u16(output_row, 10) == 0x9ABC
+        && load_u16(output_row, 12) == 0xDEF0
+        && load_u16(output_row, 14) == 0x1357
+        && load_u16(output_row, 16) == 0x2468;
+}
+
+[[nodiscard]] bool rejects_invalid_geometry_and_moved_from_images() {
+    auto source_pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    DecodedImage source(std::move(source_pixels), ImageFormat::Png);
+    auto invalid_plan = make_no_frame_plan(3, 3);
+    invalid_plan.layout.image_bounds.width = 1;
+
+    RasterFrameRenderer renderer;
+    const auto invalid_geometry = renderer.render(source, invalid_plan);
+    if (invalid_geometry.succeeded()
+        || invalid_geometry.error().code != ImageErrorCode::InvalidInput) {
+        return false;
+    }
+
+    auto invalid_region_plan = make_no_frame_plan(2, 2);
+    invalid_region_plan.layout.top = make_border(
+        PixelRect { .x = 0, .y = 0, .width = 3, .height = 1 },
+        SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 });
+    const auto invalid_region = renderer.render(source, invalid_region_plan);
+    if (invalid_region.succeeded()
+        || invalid_region.error().code != ImageErrorCode::InvalidInput) {
+        return false;
+    }
+
+    auto overflowing_canvas_plan = make_no_frame_plan(2, 2);
+    overflowing_canvas_plan.layout.canvas_size = PixelSize {
+        .width = std::numeric_limits<std::uint32_t>::max(),
+        .height = std::numeric_limits<std::uint32_t>::max(),
+    };
+    const auto overflowing_canvas = renderer.render(source, overflowing_canvas_plan);
+    if (overflowing_canvas.succeeded()
+        || overflowing_canvas.error().code != ImageErrorCode::InvalidInput) {
+        return false;
+    }
+
+    DecodedImage moved_destination(std::move(source));
+    const auto moved_from = renderer.render(source, make_no_frame_plan(2, 2));
+    return !moved_from.succeeded()
+        && moved_from.error().code == ImageErrorCode::InvalidInput
+        && !moved_destination.pixels().is_empty();
+}
+
+[[nodiscard]] bool explicitly_prepares_rgba_and_16bit_images_for_jpeg() {
+    auto rgba_pixels = make_pixels(PixelFormat::Rgba8, 2, 1);
+    set_rgba8(rgba_pixels, 0, 0, { 0, 0, 255, 0 });
+    set_rgba8(rgba_pixels, 1, 0, { 255, 0, 0, 128 });
+    DecodedImage rgba_source(std::move(rgba_pixels), ImageFormat::Png);
+    const auto rgba_prepared = watermark::core::prepare_for_jpeg(rgba_source);
+    if (!rgba_prepared.succeeded()) {
+        return false;
+    }
+
+    const auto transparent_flattened = get_rgb8(rgba_prepared.value().pixels(), 0, 0);
+    const auto semi_transparent_flattened = get_rgb8(rgba_prepared.value().pixels(), 1, 0);
+    if (rgba_prepared.value().pixels().format() != PixelFormat::Rgb8
+        || rgba_prepared.value().source_format() != ImageFormat::Jpeg
+        || !approximately_equal(transparent_flattened, { 255, 255, 255 })
+        || semi_transparent_flattened[0] < 250
+        || semi_transparent_flattened[1] < 160
+        || semi_transparent_flattened[2] < 160) {
+        return false;
+    }
+
+    auto rgb16_pixels = make_pixels(PixelFormat::Rgb16, 1, 1);
+    auto row = rgb16_pixels.row(0);
+    store_u16(row, 0, 0x8000);
+    store_u16(row, 2, 0x4000);
+    store_u16(row, 4, 0xC000);
+    DecodedImage rgb16_source(std::move(rgb16_pixels), ImageFormat::Png);
+    const auto rgb16_prepared = watermark::core::prepare_for_jpeg(rgb16_source);
+    return rgb16_prepared.succeeded()
+        && rgb16_prepared.value().pixels().format() == PixelFormat::Rgb8
+        && rgb16_prepared.value().pixels().width() == 1
+        && rgb16_prepared.value().pixels().height() == 1;
+}
+
+[[nodiscard]] bool round_trips_decode_render_encode() {
+    auto source_pixels = make_pixels(PixelFormat::Rgb8, 5, 3);
+    for (std::size_t y = 0; y < source_pixels.height(); ++y) {
+        for (std::size_t x = 0; x < source_pixels.width(); ++x) {
+            set_rgb8(source_pixels, x, y, {
+                static_cast<unsigned char>(20 + (x * 13)),
+                static_cast<unsigned char>(40 + (y * 17)),
+                static_cast<unsigned char>(60 + (x * 7) + (y * 11)),
+            });
+        }
+    }
+    DecodedImage source(std::move(source_pixels), ImageFormat::Png);
+
+    PngEncoder encoder;
+    const auto original_encoded = encoder.encode(source, PngEncodeOptions {});
+    if (!original_encoded.succeeded()) {
+        return false;
+    }
+
+    TemporaryEncodedFile input_file(".png");
+    if (!input_file.write(original_encoded.value().data)) {
+        return false;
+    }
+
+    PngDecoder decoder;
+    auto decoded = decoder.decode(input_file.path(), DecodeOptions {});
+    if (!decoded.succeeded()) {
+        return false;
+    }
+
+    auto composition = make_no_frame_plan(5, 4);
+    composition.layout.image_bounds = PixelRect { .x = 0, .y = 1, .width = 5, .height = 3 };
+    composition.layout.top = make_border(
+        PixelRect { .x = 0, .y = 0, .width = 5, .height = 1 },
+        SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 });
+
+    RasterFrameRenderer renderer;
+    auto rendered = renderer.render(decoded.value(), composition);
+    if (!rendered.succeeded()) {
+        return false;
+    }
+
+    const auto encoded = encoder.encode(rendered.value(), PngEncodeOptions {});
+    if (!encoded.succeeded()) {
+        return false;
+    }
+
+    TemporaryEncodedFile output_file(".png");
+    if (!output_file.write(encoded.value().data)) {
+        return false;
+    }
+
+    const auto final_image = decoder.decode(output_file.path(), DecodeOptions {});
+    return final_image.succeeded()
+        && final_image.value().pixels().format() == PixelFormat::Rgb8
+        && final_image.value().pixels().width() == 5
+        && final_image.value().pixels().height() == 4
+        && approximately_equal(get_rgb8(final_image.value().pixels(), 0, 0), { 255, 255, 255 });
+}
+
+[[nodiscard]] bool round_trips_jpeg_decode_render_encode() {
+    auto source_pixels = make_pixels(PixelFormat::Rgb8, 16, 12);
+    for (std::size_t y = 0; y < source_pixels.height(); ++y) {
+        for (std::size_t x = 0; x < source_pixels.width(); ++x) {
+            set_rgb8(source_pixels, x, y, {
+                static_cast<unsigned char>(24 + (x * 7)),
+                static_cast<unsigned char>(46 + (y * 9)),
+                static_cast<unsigned char>(72 + ((x + y) * 5)),
+            });
+        }
+    }
+    DecodedImage source(std::move(source_pixels), ImageFormat::Jpeg);
+
+    JpegEncoder encoder;
+    const auto input_encoded = encoder.encode(source, JpegEncodeOptions { .quality = 95 });
+    if (!input_encoded.succeeded()) {
+        return false;
+    }
+
+    TemporaryEncodedFile input_file(".jpg");
+    if (!input_file.write(input_encoded.value().data)) {
+        return false;
+    }
+
+    JpegDecoder decoder;
+    auto decoded = decoder.decode(input_file.path(), DecodeOptions {});
+    if (!decoded.succeeded()) {
+        return false;
+    }
+
+    auto composition = make_no_frame_plan(16, 13);
+    composition.layout.image_bounds = PixelRect { .x = 0, .y = 1, .width = 16, .height = 12 };
+    composition.layout.top = make_border(
+        PixelRect { .x = 0, .y = 0, .width = 16, .height = 1 },
+        SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 255 });
+
+    RasterFrameRenderer renderer;
+    const auto rendered = renderer.render(decoded.value(), composition);
+    if (!rendered.succeeded()) {
+        return false;
+    }
+
+    const auto jpeg_input = watermark::core::prepare_for_jpeg(rendered.value());
+    if (!jpeg_input.succeeded()) {
+        return false;
+    }
+
+    const auto output_encoded = encoder.encode(jpeg_input.value(), JpegEncodeOptions { .quality = 95 });
+    if (!output_encoded.succeeded()) {
+        return false;
+    }
+
+    TemporaryEncodedFile output_file(".jpg");
+    if (!output_file.write(output_encoded.value().data)) {
+        return false;
+    }
+
+    const auto final_image = decoder.decode(output_file.path(), DecodeOptions {});
+    return final_image.succeeded()
+        && final_image.value().pixels().format() == PixelFormat::Rgb8
+        && final_image.value().pixels().width() == 16
+        && final_image.value().pixels().height() == 13
+        && std::to_integer<unsigned char>(final_image.value().pixels().row(0)[0]) >= 245;
+}
+
+}  // namespace
+
+int main(int argument_count, char* arguments[]) {
+    if (argument_count != 2) {
+        return 1;
+    }
+
+    const auto profile_data = read_binary_file(std::filesystem::u8path(arguments[1]));
+    if (profile_data.empty()) {
+        return 2;
+    }
+
+    if (!renders_padded_rgb8_with_structural_regions()) {
+        return 3;
+    }
+
+    if (!renders_image_background_only_outside_source_bounds()) {
+        return 4;
+    }
+
+    if (!renders_blurry_background_through_all_frame_sides()) {
+        return 5;
+    }
+
+    if (!covers_landscape_and_portrait_sources_without_stretching()) {
+        return 6;
+    }
+
+    if (!distinguishes_logical_blur_levels_and_records_timing()) {
+        return 7;
+    }
+
+    if (!makes_blurry_rgba_background_opaque()) {
+        return 8;
+    }
+
+    if (!preserves_rgba8_alpha_on_a_transparent_canvas()) {
+        return 9;
+    }
+
+    if (!preserves_a_prophoto_profile_and_rgba16_alpha(profile_data)) {
+        return 10;
+    }
+
+    if (!preserves_padded_rgb16_without_lowering_bit_depth()) {
+        return 11;
+    }
+
+    if (!rejects_invalid_geometry_and_moved_from_images()) {
+        return 12;
+    }
+
+    if (!explicitly_prepares_rgba_and_16bit_images_for_jpeg()) {
+        return 13;
+    }
+
+    if (!round_trips_decode_render_encode()) {
+        return 14;
+    }
+
+    if (!round_trips_jpeg_decode_render_encode()) {
+        return 15;
+    }
+
+    return 0;
+}

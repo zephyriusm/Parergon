@@ -1,0 +1,1797 @@
+#include "watermark_core/raster_frame_renderer.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <exception>
+#include <limits>
+#include <new>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include "watermark_core/color_compositor.h"
+#include "watermark_core/info_bar_logo_renderer.h"
+#include "watermark_core/pixel_buffer.h"
+
+namespace watermark::core {
+namespace {
+
+using ImageRenderResult = ImageResult<DecodedImage>;
+using SteadyClock = std::chrono::steady_clock;
+
+[[nodiscard]] std::uint64_t elapsed_microseconds(
+    SteadyClock::time_point started,
+    SteadyClock::time_point completed = SteadyClock::now()) noexcept {
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(completed - started).count());
+}
+
+void add_text_timing(
+    RasterFrameRenderTiming& destination,
+    const InfoBarTextRenderTiming& source) noexcept {
+    destination.text_measure_microseconds += source.measurement_microseconds;
+    destination.text_rasterize_microseconds += source.rasterization_microseconds;
+    destination.text_composite_microseconds += source.composite_microseconds;
+}
+
+void add_logo_timing(
+    RasterFrameRenderTiming& destination,
+    const InfoBarLogoRenderTiming& source) noexcept {
+    destination.logo_decode_microseconds += source.decode_microseconds;
+    destination.logo_resize_microseconds += source.resize_microseconds;
+    destination.logo_composite_microseconds += source.composite_microseconds;
+}
+
+[[nodiscard]] std::uint64_t accounted_render_microseconds(
+    const RasterFrameRenderTiming& timing) noexcept {
+    return timing.canvas_allocate_microseconds
+        + timing.canvas_clear_microseconds
+        + timing.background_cover_microseconds
+        + timing.background_blur_microseconds
+        + timing.source_place_microseconds
+        + timing.border_render_microseconds
+        + timing.shadow_microseconds
+        + timing.infobar_layout_microseconds
+        + timing.text_measure_microseconds
+        + timing.text_rasterize_microseconds
+        + timing.text_composite_microseconds
+        + timing.logo_decode_microseconds
+        + timing.logo_resize_microseconds
+        + timing.logo_composite_microseconds
+        + timing.connector_render_microseconds
+        + timing.color_transform_microseconds;
+}
+
+[[nodiscard]] ImageRenderResult make_failure(
+    ImageErrorCode code,
+    std::string message) {
+    return ImageRenderResult::failure(ImageError {
+        .code = code,
+        .message = std::move(message),
+    });
+}
+
+[[nodiscard]] ImageResult<void> make_void_failure(
+    ImageErrorCode code,
+    std::string message) {
+    return ImageResult<void>::failure(ImageError {
+        .code = code,
+        .message = std::move(message),
+    });
+}
+
+[[nodiscard]] bool has_visible_character(const std::string& value) {
+    for (const unsigned char character : value) {
+        if (character > 0x20U) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+[[nodiscard]] bool is_supported_glyph_connector_symbol(const std::string& symbol) noexcept {
+    return symbol == "+"
+        || symbol == "×"
+        || symbol == "x"
+        || symbol == "&"
+        || symbol == "·"
+        || symbol == "/";
+}
+
+[[nodiscard]] bool fits_size_t(std::uint64_t value) noexcept {
+    return value <= static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max());
+}
+
+[[nodiscard]] bool has_valid_pixel_storage(const PixelBuffer& pixels) noexcept {
+    if (pixels.is_empty() || pixels.width() == 0 || pixels.height() == 0) {
+        return false;
+    }
+
+    const auto format_info = pixels.format_info();
+    if (format_info.bytes_per_pixel == 0) {
+        return false;
+    }
+
+    const auto bytes_per_pixel = static_cast<std::size_t>(format_info.bytes_per_pixel);
+    if (pixels.width() > std::numeric_limits<std::size_t>::max() / bytes_per_pixel) {
+        return false;
+    }
+
+    const auto tight_row_stride = pixels.width() * bytes_per_pixel;
+    if (pixels.row_stride() < tight_row_stride) {
+        return false;
+    }
+
+    if (pixels.row_stride() == 0) {
+        return false;
+    }
+
+    if (pixels.height() > std::numeric_limits<std::size_t>::max() / pixels.row_stride()) {
+        return false;
+    }
+
+    return pixels.size_bytes() == (pixels.row_stride() * pixels.height());
+}
+
+[[nodiscard]] bool can_allocate_canvas(
+    PixelSize canvas_size,
+    PixelFormat format) noexcept {
+    const auto format_info = get_pixel_format_info(format);
+    if (canvas_size.width == 0 || canvas_size.height == 0 || format_info.bytes_per_pixel == 0) {
+        return false;
+    }
+
+    const auto width = static_cast<std::uint64_t>(canvas_size.width);
+    const auto height = static_cast<std::uint64_t>(canvas_size.height);
+    const auto bytes_per_pixel = static_cast<std::uint64_t>(format_info.bytes_per_pixel);
+    if (width > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())
+            / bytes_per_pixel) {
+        return false;
+    }
+
+    const auto row_stride = width * bytes_per_pixel;
+    return height <= static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())
+        / row_stride;
+}
+
+[[nodiscard]] bool is_inside_canvas(const PixelRect& rectangle, PixelSize canvas_size) noexcept {
+    if (rectangle.x < 0 || rectangle.y < 0) {
+        return false;
+    }
+
+    const auto x = static_cast<std::uint64_t>(rectangle.x);
+    const auto y = static_cast<std::uint64_t>(rectangle.y);
+    const auto canvas_width = static_cast<std::uint64_t>(canvas_size.width);
+    const auto canvas_height = static_cast<std::uint64_t>(canvas_size.height);
+    const auto width = static_cast<std::uint64_t>(rectangle.width);
+    const auto height = static_cast<std::uint64_t>(rectangle.height);
+
+    return x <= canvas_width
+        && y <= canvas_height
+        && width <= (canvas_width - x)
+        && height <= (canvas_height - y);
+}
+
+[[nodiscard]] const NativeInfoBarPlan* find_info_bar(
+    const NativeCompositionPlan& composition,
+    const std::string& id) noexcept {
+    for (const auto& info_bar : composition.info_bars) {
+        if (info_bar.id == id) {
+            return &info_bar;
+        }
+    }
+
+    return nullptr;
+}
+
+[[nodiscard]] bool has_valid_content_rectangle(const NativeContentPixelRect& rectangle) noexcept {
+    return std::isfinite(rectangle.x)
+        && std::isfinite(rectangle.y)
+        && std::isfinite(rectangle.width)
+        && std::isfinite(rectangle.height)
+        && rectangle.width > 0.0
+        && rectangle.height > 0.0
+        && std::isfinite(rectangle.x + rectangle.width)
+        && std::isfinite(rectangle.y + rectangle.height);
+}
+
+[[nodiscard]] bool validate_info_bar_items(
+    const NativeInfoBarPlan& info_bar,
+    ImageError& error) {
+    std::unordered_set<std::string> item_ids;
+    for (const auto& item : info_bar.items) {
+        const auto valid = std::visit(
+            [&item_ids](const auto& candidate) {
+                if (!has_visible_character(candidate.id)
+                    || !item_ids.emplace(candidate.id).second
+                    || !has_valid_content_rectangle(candidate.bounds)
+                    || !has_valid_content_rectangle(candidate.clip_bounds)) {
+                    return false;
+                }
+
+                using Candidate = std::decay_t<decltype(candidate)>;
+                if constexpr (std::is_same_v<Candidate, NativeLogoInfoBarItem>) {
+                    return has_visible_character(candidate.logo.asset_id)
+                        && has_visible_character(candidate.logo.resource_path)
+                        && std::isfinite(candidate.logo.intrinsic_size.width_px)
+                        && candidate.logo.intrinsic_size.width_px > 0.0
+                        && std::isfinite(candidate.logo.intrinsic_size.height_px)
+                        && candidate.logo.intrinsic_size.height_px > 0.0
+                        && (candidate.logo.format == NativeLogoFormat::Png
+                            || candidate.logo.format == NativeLogoFormat::Svg
+                            || candidate.logo.format == NativeLogoFormat::Jpeg);
+                } else if constexpr (std::is_same_v<Candidate, NativeTextInfoBarItem>) {
+                    return !candidate.text.empty()
+                        && candidate.text.find('\r') == std::string::npos
+                        && candidate.text.find('\n') == std::string::npos
+                        && has_visible_character(candidate.font_path)
+                        && std::isfinite(candidate.font_size_px)
+                        && candidate.font_size_px > 0.0;
+                } else if constexpr (std::is_same_v<Candidate, NativeConnectorInfoBarItem>) {
+                    if (candidate.render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine) {
+                        return !candidate.symbol.has_value()
+                            && !candidate.font_path.has_value()
+                            && !candidate.font_size_px.has_value();
+                    }
+
+                    if (candidate.render_kind == NativeConnectorRenderKind::Glyph) {
+                        return candidate.symbol.has_value()
+                            && is_supported_glyph_connector_symbol(*candidate.symbol)
+                            && candidate.font_path.has_value()
+                            && has_visible_character(*candidate.font_path)
+                            && candidate.font_size_px.has_value()
+                            && std::isfinite(*candidate.font_size_px)
+                            && *candidate.font_size_px > 0.0;
+                    }
+
+                    return false;
+                } else if constexpr (std::is_same_v<Candidate, NativeDividerInfoBarItem>) {
+                    return true;
+                } else {
+                    return false;
+                }
+            },
+            item);
+        if (!valid) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "An InfoBar item lacks valid final bounds, clipping, or rendering data.",
+            };
+            return false;
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool validate_info_bar_ids(
+    const NativeCompositionPlan& composition,
+    ImageError& error) {
+    for (std::size_t index = 0; index < composition.info_bars.size(); ++index) {
+        const auto& id = composition.info_bars[index].id;
+        if (!has_visible_character(id)) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "The composition contains a blank information-bar ID.",
+            };
+            return false;
+        }
+
+        for (std::size_t previous = 0; previous < index; ++previous) {
+            if (composition.info_bars[previous].id == id) {
+                error = ImageError {
+                    .code = ImageErrorCode::InvalidInput,
+                    .message = "The composition contains duplicate information-bar IDs.",
+                };
+                return false;
+            }
+        }
+
+        if (!validate_info_bar_items(composition.info_bars[index], error)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool validate_frame_side(
+    const ResolvedFrameSide& side,
+    PixelSize canvas_size,
+    const NativeCompositionPlan& composition,
+    ImageError& error) {
+    if (!is_inside_canvas(side.bounds, canvas_size)) {
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "A structural frame-side rectangle is outside the resolved canvas.",
+        };
+        return false;
+    }
+
+    switch (side.type) {
+    case FrameSideType::Border:
+        if (!side.color.has_value() || side.info_bar_id.has_value()) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "A border frame side requires a color and cannot reference an information bar.",
+            };
+            return false;
+        }
+        return true;
+
+    case FrameSideType::InfoBar:
+        if (side.color.has_value()
+            || !side.info_bar_id.has_value()
+            || !has_visible_character(*side.info_bar_id)
+            || find_info_bar(composition, *side.info_bar_id) == nullptr) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "An information-bar frame side requires a known non-blank information-bar ID.",
+            };
+            return false;
+        }
+        return true;
+
+    case FrameSideType::None:
+        if (side.color.has_value()
+            || side.info_bar_id.has_value()
+            || (side.bounds.width != 0 && side.bounds.height != 0)) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "A none frame side must have no color, no information bar, and no visible area.",
+            };
+            return false;
+        }
+        return true;
+
+    default:
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "The composition contains an unsupported frame-side type.",
+        };
+        return false;
+    }
+}
+
+[[nodiscard]] bool validate_render_input(
+    const DecodedImage& source,
+    const NativeCompositionPlan& composition,
+    ImageError& error) {
+    const auto& source_pixels = source.pixels();
+    if (!has_valid_pixel_storage(source_pixels)) {
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "Raster rendering requires a non-empty, valid source pixel buffer.",
+        };
+        return false;
+    }
+
+    const auto& layout = composition.layout;
+    if ((composition.background.mode != NativeBackgroundMode::Solid
+            && composition.background.mode != NativeBackgroundMode::Image)
+        || !std::isfinite(composition.background.blur_intensity)
+        || !std::isfinite(composition.background.shadow_intensity)
+        || composition.background.blur_intensity < 0.0
+        || composition.background.blur_intensity > 1.0
+        || composition.background.shadow_intensity < 0.0
+        || composition.background.shadow_intensity > 1.0) {
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "Background mode and intensities must use supported normalized values.",
+        };
+        return false;
+    }
+
+    if (layout.canvas_size.width == 0 || layout.canvas_size.height == 0
+        || !fits_size_t(layout.canvas_size.width)
+        || !fits_size_t(layout.canvas_size.height)
+        || !can_allocate_canvas(layout.canvas_size, source_pixels.format())) {
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "Raster rendering requires positive canvas dimensions with safe PixelBuffer storage.",
+        };
+        return false;
+    }
+
+    if (!is_inside_canvas(layout.image_bounds, layout.canvas_size)
+        || layout.image_bounds.width != source_pixels.width()
+        || layout.image_bounds.height != source_pixels.height()) {
+        error = ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "Resolved image bounds must be inside the canvas and exactly match source pixels.",
+        };
+        return false;
+    }
+
+    if (!validate_info_bar_ids(composition, error)) {
+        return false;
+    }
+
+    const std::array<const ResolvedFrameSide*, 4> structural_sides {
+        &layout.top,
+        &layout.right,
+        &layout.bottom,
+        &layout.left,
+    };
+    for (const auto* side : structural_sides) {
+        if (!validate_frame_side(*side, layout.canvas_size, composition, error)) {
+            return false;
+        }
+    }
+
+    for (const auto& overlay : layout.overlays) {
+        if (!has_visible_character(overlay.id)) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "The composition contains a blank overlay ID.",
+            };
+            return false;
+        }
+
+        if (overlay.info_bar_id.has_value()
+            && (!has_visible_character(*overlay.info_bar_id)
+                || find_info_bar(composition, *overlay.info_bar_id) == nullptr)) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "An overlay references an unknown or blank information-bar ID.",
+            };
+            return false;
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] std::optional<ColorProfile> copy_color_profile(const DecodedImage& image) {
+    if (!image.color_profile().has_value()) {
+        return std::nullopt;
+    }
+
+    return ColorProfile {
+        .icc_data = image.color_profile()->icc_data,
+    };
+}
+
+[[nodiscard]] ImageResult<void> clear_transparent_canvas(DecodedImage& destination) {
+    auto& pixels = destination.pixels();
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        auto row = pixels.row(y);
+        std::fill(row.begin(), row.end(), std::byte { 0 });
+    }
+
+    return ImageResult<void>::success();
+}
+
+[[nodiscard]] ImageResult<void> clear_transparent_region(
+    DecodedImage& destination,
+    const PixelRect& region) {
+    auto& pixels = destination.pixels();
+    if (!pixels.format_info().has_alpha || region.width == 0 || region.height == 0) {
+        return ImageResult<void>::success();
+    }
+
+    const auto bytes_per_pixel = static_cast<std::size_t>(pixels.format_info().bytes_per_pixel);
+    const auto first_byte = static_cast<std::size_t>(region.x) * bytes_per_pixel;
+    const auto byte_count = static_cast<std::size_t>(region.width) * bytes_per_pixel;
+    for (std::size_t y = 0; y < region.height; ++y) {
+        auto row = pixels.row(static_cast<std::size_t>(region.y) + y);
+        std::fill(
+            row.begin() + static_cast<std::ptrdiff_t>(first_byte),
+            row.begin() + static_cast<std::ptrdiff_t>(first_byte + byte_count),
+            std::byte { 0 });
+    }
+
+    return ImageResult<void>::success();
+}
+
+[[nodiscard]] ImageResult<void> fill_opaque_white_canvas(DecodedImage& destination) {
+    const auto& pixels = destination.pixels();
+    return ColorManagedCompositor::fill_srgb_rectangle(
+        destination,
+        0,
+        0,
+        pixels.width(),
+        pixels.height(),
+        SrgbRgbaColor {
+            .red = 255,
+            .green = 255,
+            .blue = 255,
+            .alpha = 255,
+        });
+}
+
+[[nodiscard]] ImageResult<void> copy_opaque_source(
+    DecodedImage& destination,
+    const DecodedImage& source,
+    std::size_t destination_x,
+    std::size_t destination_y) {
+    const auto& source_pixels = source.pixels();
+    auto& destination_pixels = destination.pixels();
+    if (source_pixels.format() != destination_pixels.format()) {
+        return make_void_failure(
+            ImageErrorCode::InvalidInput,
+            "Opaque source copying requires matching source and destination pixel formats.");
+    }
+
+    const auto bytes_per_pixel = static_cast<std::size_t>(source_pixels.format_info().bytes_per_pixel);
+    const auto source_row_bytes = source_pixels.tight_row_stride();
+    const auto destination_offset = destination_x * bytes_per_pixel;
+
+    for (std::size_t y = 0; y < source_pixels.height(); ++y) {
+        const auto source_row = source_pixels.row(y);
+        auto destination_row = destination_pixels.row(destination_y + y);
+        std::copy_n(
+            source_row.begin(),
+            source_row_bytes,
+            destination_row.subspan(destination_offset).begin());
+    }
+
+    return ImageResult<void>::success();
+}
+
+struct BackgroundPixel {
+    std::uint16_t red = 0;
+    std::uint16_t green = 0;
+    std::uint16_t blue = 0;
+    std::uint16_t alpha = 0;
+};
+
+constexpr std::size_t kBackgroundWorkBufferBudgetBytes = 8U * 1024U * 1024U;
+constexpr std::size_t kBackgroundScratchRetentionCapBytes = 4U * 1024U * 1024U;
+constexpr double kMaxBackgroundBlurRatio = 0.10;
+
+class BackgroundBlurScratch final {
+public:
+    void resize(std::size_t pixel_count) {
+        work_buffer.resize(pixel_count);
+    }
+
+    [[nodiscard]] std::size_t capacity_bytes() const noexcept {
+        if (work_buffer.capacity()
+            > std::numeric_limits<std::size_t>::max() / sizeof(BackgroundPixel)) {
+            return std::numeric_limits<std::size_t>::max();
+        }
+
+        return work_buffer.capacity() * sizeof(BackgroundPixel);
+    }
+
+    void release() noexcept {
+        std::vector<BackgroundPixel> empty;
+        work_buffer.swap(empty);
+    }
+
+    std::vector<BackgroundPixel> work_buffer;
+};
+
+[[nodiscard]] BackgroundBlurScratch& retained_background_blur_scratch() noexcept {
+    thread_local BackgroundBlurScratch scratch;
+    return scratch;
+}
+
+[[nodiscard]] bool is_source_pixel(
+    std::size_t x,
+    std::size_t y,
+    const PixelRect& image_bounds) noexcept {
+    return x >= static_cast<std::size_t>(image_bounds.x)
+        && y >= static_cast<std::size_t>(image_bounds.y)
+        && x < static_cast<std::size_t>(image_bounds.x + image_bounds.width)
+        && y < static_cast<std::size_t>(image_bounds.y + image_bounds.height);
+}
+
+[[nodiscard]] std::uint16_t load_background_sample(
+    std::span<const std::byte> row,
+    std::size_t offset,
+    std::size_t channel,
+    PixelFormatInfo format_info) noexcept {
+    if (format_info.bits_per_channel == 8) {
+        return std::to_integer<std::uint8_t>(row[offset + channel]);
+    }
+
+    std::uint16_t value = 0;
+    std::memcpy(
+        &value,
+        row.data() + offset + channel * sizeof(std::uint16_t),
+        sizeof(value));
+    return value;
+}
+
+void store_background_sample(
+    std::span<std::byte> row,
+    std::size_t offset,
+    std::size_t channel,
+    PixelFormatInfo format_info,
+    std::uint16_t value) noexcept {
+    if (format_info.bits_per_channel == 8) {
+        row[offset + channel] = static_cast<std::byte>(
+            static_cast<std::uint8_t>(value));
+        return;
+    }
+
+    std::memcpy(
+        row.data() + offset + channel * sizeof(std::uint16_t),
+        &value,
+        sizeof(value));
+}
+
+[[nodiscard]] BackgroundPixel read_background_pixel(
+    const PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y) noexcept {
+    const auto format_info = pixels.format_info();
+    const auto bytes_per_pixel = static_cast<std::size_t>(format_info.bytes_per_pixel);
+    const auto row = pixels.row(y);
+    const auto offset = x * bytes_per_pixel;
+    return BackgroundPixel {
+        .red = load_background_sample(row, offset, 0, format_info),
+        .green = load_background_sample(row, offset, 1, format_info),
+        .blue = load_background_sample(row, offset, 2, format_info),
+        .alpha = format_info.has_alpha
+            ? load_background_sample(row, offset, 3, format_info)
+            : static_cast<std::uint16_t>(
+                format_info.bits_per_channel == 16 ? 65535U : 255U),
+    };
+}
+
+void write_background_pixel(
+    PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    BackgroundPixel pixel) noexcept {
+    const auto format_info = pixels.format_info();
+    const auto bytes_per_pixel = static_cast<std::size_t>(format_info.bytes_per_pixel);
+    const auto row = pixels.row(y);
+    const auto offset = x * bytes_per_pixel;
+    const auto maximum = format_info.bits_per_channel == 16
+        ? static_cast<std::uint32_t>(65535U)
+        : static_cast<std::uint32_t>(255U);
+    const auto clamp = [maximum](std::uint16_t value) {
+        return static_cast<std::uint16_t>(
+            std::min<std::uint32_t>(value, maximum));
+    };
+
+    store_background_sample(row, offset, 0, format_info, clamp(pixel.red));
+    store_background_sample(row, offset, 1, format_info, clamp(pixel.green));
+    store_background_sample(row, offset, 2, format_info, clamp(pixel.blue));
+    if (format_info.has_alpha) {
+        store_background_sample(row, offset, 3, format_info, clamp(pixel.alpha));
+    }
+}
+
+struct BackgroundCoverTransform {
+    double scale = 1.0;
+    double source_crop_x = 0.0;
+    double source_crop_y = 0.0;
+};
+
+[[nodiscard]] BackgroundCoverTransform make_background_cover_transform(
+    const PixelBuffer& source,
+    const PixelBuffer& destination) noexcept {
+    const auto scale = std::max(
+        static_cast<double>(destination.width()) / static_cast<double>(source.width()),
+        static_cast<double>(destination.height()) / static_cast<double>(source.height()));
+    const auto scaled_width = static_cast<double>(source.width()) * scale;
+    const auto scaled_height = static_cast<double>(source.height()) * scale;
+    return BackgroundCoverTransform {
+        .scale = scale,
+        .source_crop_x = (scaled_width - static_cast<double>(destination.width()))
+            / (2.0 * scale),
+        .source_crop_y = (scaled_height - static_cast<double>(destination.height()))
+            / (2.0 * scale),
+    };
+}
+
+[[nodiscard]] std::uint16_t quantize_background_sample(
+    double value,
+    double maximum) noexcept {
+    return static_cast<std::uint16_t>(std::clamp(
+        std::round(value),
+        0.0,
+        maximum));
+}
+
+[[nodiscard]] BackgroundPixel read_cover_background_pixel(
+    const PixelBuffer& source,
+    const BackgroundCoverTransform& transform,
+    const BackgroundPixel& fallback,
+    std::size_t x,
+    std::size_t y) noexcept {
+    const auto format_info = source.format_info();
+    const auto maximum = format_info.bits_per_channel == 16
+        ? 65535.0
+        : 255.0;
+    const auto source_x = std::clamp(
+        ((static_cast<double>(x) + 0.5) / transform.scale)
+            + transform.source_crop_x
+            - 0.5,
+        0.0,
+        static_cast<double>(source.width() - 1));
+    const auto source_y = std::clamp(
+        ((static_cast<double>(y) + 0.5) / transform.scale)
+            + transform.source_crop_y
+            - 0.5,
+        0.0,
+        static_cast<double>(source.height() - 1));
+    const auto source_x0 = static_cast<std::size_t>(std::floor(source_x));
+    const auto source_y0 = static_cast<std::size_t>(std::floor(source_y));
+    const auto source_x1 = std::min(source_x0 + 1, source.width() - 1);
+    const auto source_y1 = std::min(source_y0 + 1, source.height() - 1);
+    const auto x_weight = source_x - static_cast<double>(source_x0);
+    const auto y_weight = source_y - static_cast<double>(source_y0);
+    const auto top_left = read_background_pixel(source, source_x0, source_y0);
+    const auto top_right = read_background_pixel(source, source_x1, source_y0);
+    const auto bottom_left = read_background_pixel(source, source_x0, source_y1);
+    const auto bottom_right = read_background_pixel(source, source_x1, source_y1);
+    const auto interpolate = [x_weight, y_weight](
+                                double top_left_value,
+                                double top_right_value,
+                                double bottom_left_value,
+                                double bottom_right_value) {
+        const auto top = top_left_value
+            + (top_right_value - top_left_value) * x_weight;
+        const auto bottom = bottom_left_value
+            + (bottom_right_value - bottom_left_value) * x_weight;
+        return top + (bottom - top) * y_weight;
+    };
+
+    const auto alpha = format_info.has_alpha
+        ? interpolate(
+            static_cast<double>(top_left.alpha),
+            static_cast<double>(top_right.alpha),
+            static_cast<double>(bottom_left.alpha),
+            static_cast<double>(bottom_right.alpha))
+        : maximum;
+    if (format_info.has_alpha && alpha <= std::numeric_limits<double>::epsilon()) {
+        return fallback;
+    }
+
+    const auto interpolate_channel = [&, alpha](
+                                        std::uint16_t BackgroundPixel::*channel) {
+        if (!format_info.has_alpha) {
+            return interpolate(
+                static_cast<double>(top_left.*channel),
+                static_cast<double>(top_right.*channel),
+                static_cast<double>(bottom_left.*channel),
+                static_cast<double>(bottom_right.*channel));
+        }
+
+        return interpolate(
+            static_cast<double>(top_left.*channel) * static_cast<double>(top_left.alpha),
+            static_cast<double>(top_right.*channel) * static_cast<double>(top_right.alpha),
+            static_cast<double>(bottom_left.*channel) * static_cast<double>(bottom_left.alpha),
+            static_cast<double>(bottom_right.*channel) * static_cast<double>(bottom_right.alpha))
+            / alpha;
+    };
+
+    const auto composite_channel = [&, alpha](std::uint16_t BackgroundPixel::*channel) {
+        const auto sampled = interpolate_channel(channel);
+        if (!format_info.has_alpha) {
+            return sampled;
+        }
+
+        const auto source_alpha = alpha / maximum;
+        const auto fallback_value = static_cast<double>(fallback.*channel);
+        return sampled * source_alpha + fallback_value * (1.0 - source_alpha);
+    };
+
+    return BackgroundPixel {
+        .red = quantize_background_sample(composite_channel(&BackgroundPixel::red), maximum),
+        .green = quantize_background_sample(composite_channel(&BackgroundPixel::green), maximum),
+        .blue = quantize_background_sample(composite_channel(&BackgroundPixel::blue), maximum),
+        .alpha = format_info.has_alpha
+            ? static_cast<std::uint16_t>(maximum)
+            : quantize_background_sample(alpha, maximum),
+    };
+}
+
+[[nodiscard]] BackgroundPixel make_opaque_background_fallback(
+    PixelFormatInfo format_info) noexcept {
+    const auto maximum = format_info.bits_per_channel == 16
+        ? static_cast<std::uint16_t>(65535U)
+        : static_cast<std::uint16_t>(255U);
+    return BackgroundPixel {
+        .red = maximum,
+        .green = maximum,
+        .blue = maximum,
+        .alpha = maximum,
+    };
+}
+
+[[nodiscard]] ImageResult<void> fill_sampled_background(
+    DecodedImage& destination,
+    const DecodedImage& source) {
+    const auto& source_pixels = source.pixels();
+    auto& destination_pixels = destination.pixels();
+    if (source_pixels.format() != destination_pixels.format()) {
+        return make_void_failure(
+            ImageErrorCode::InvalidInput,
+            "Image Background sampling requires matching source and destination pixel formats.");
+    }
+
+    const auto transform = make_background_cover_transform(source_pixels, destination_pixels);
+    const auto fallback = make_opaque_background_fallback(source_pixels.format_info());
+
+    for (std::size_t y = 0; y < destination_pixels.height(); ++y) {
+        for (std::size_t x = 0; x < destination_pixels.width(); ++x) {
+            write_background_pixel(
+                destination_pixels,
+                x,
+                y,
+                read_cover_background_pixel(source_pixels, transform, fallback, x, y));
+        }
+    }
+
+    return ImageResult<void>::success();
+}
+
+[[nodiscard]] std::size_t background_blur_radius(
+    double intensity,
+    PixelSize canvas_size) noexcept {
+    const auto short_edge = static_cast<double>(
+        std::min(canvas_size.width, canvas_size.height));
+    return std::max<std::size_t>(
+        1U,
+        static_cast<std::size_t>(std::round(
+            short_edge * kMaxBackgroundBlurRatio * std::clamp(intensity, 0.0, 1.0))));
+}
+
+void add_background_pixel(
+    std::uint64_t sums[4],
+    std::size_t& count,
+    const BackgroundPixel& pixel) noexcept {
+    sums[0] += pixel.red;
+    sums[1] += pixel.green;
+    sums[2] += pixel.blue;
+    sums[3] += pixel.alpha;
+    ++count;
+}
+
+void remove_background_pixel(
+    std::uint64_t sums[4],
+    std::size_t& count,
+    const BackgroundPixel& pixel) noexcept {
+    sums[0] -= pixel.red;
+    sums[1] -= pixel.green;
+    sums[2] -= pixel.blue;
+    sums[3] -= pixel.alpha;
+    --count;
+}
+
+[[nodiscard]] BackgroundPixel average_background_pixels(
+    const std::uint64_t sums[4],
+    std::size_t count,
+    const BackgroundPixel& fallback) noexcept {
+    if (count == 0) {
+        return fallback;
+    }
+
+    return BackgroundPixel {
+        .red = static_cast<std::uint16_t>(sums[0] / count),
+        .green = static_cast<std::uint16_t>(sums[1] / count),
+        .blue = static_cast<std::uint16_t>(sums[2] / count),
+        .alpha = static_cast<std::uint16_t>(sums[3] / count),
+    };
+}
+
+[[nodiscard]] std::size_t blur_window_size(
+    std::size_t dimension,
+    std::size_t radius) noexcept {
+    if (dimension == 0) {
+        return 0;
+    }
+
+    if (radius > (std::numeric_limits<std::size_t>::max() - 1U) / 2U) {
+        return dimension;
+    }
+
+    return std::min(dimension, radius * 2U + 1U);
+}
+
+[[nodiscard]] ImageResult<void> blur_background(
+    DecodedImage& destination,
+    PixelSize canvas_size,
+    double intensity) {
+    if (intensity <= std::numeric_limits<double>::epsilon()) {
+        return ImageResult<void>::success();
+    }
+
+    const auto width = destination.pixels().width();
+    const auto height = destination.pixels().height();
+    const auto radius = background_blur_radius(intensity, canvas_size);
+    const auto horizontal_window_size = blur_window_size(width, radius);
+    const auto vertical_window_size = blur_window_size(height, radius);
+    const auto work_buffer_size = std::max(horizontal_window_size, vertical_window_size);
+    if (work_buffer_size == 0
+        || work_buffer_size > kBackgroundWorkBufferBudgetBytes / sizeof(BackgroundPixel)) {
+        return make_void_failure(
+            ImageErrorCode::CompositeFailed,
+            "Image Background blur exceeds its bounded work-buffer budget.");
+    }
+
+    BackgroundBlurScratch current_scratch;
+    std::vector<BackgroundPixel>* work_buffer = nullptr;
+    BackgroundBlurScratch* retained_scratch = nullptr;
+    try {
+        auto& retained = retained_background_blur_scratch();
+        if (work_buffer_size
+            <= kBackgroundScratchRetentionCapBytes / sizeof(BackgroundPixel)) {
+            if (retained.capacity_bytes() > kBackgroundScratchRetentionCapBytes) {
+                retained.release();
+            }
+            retained.resize(work_buffer_size);
+            work_buffer = &retained.work_buffer;
+            retained_scratch = &retained;
+        } else {
+            retained.release();
+            current_scratch.resize(work_buffer_size);
+            work_buffer = &current_scratch.work_buffer;
+        }
+    } catch (const std::bad_alloc&) {
+        return make_void_failure(
+            ImageErrorCode::CompositeFailed,
+            "Image Background blur could not allocate its bounded work buffer.");
+    }
+
+    auto& work = *work_buffer;
+
+    auto& pixels = destination.pixels();
+    for (std::size_t y = 0; y < height; ++y) {
+        std::uint64_t sums[4] {};
+        std::size_t count = 0;
+        const auto initial_right = std::min(width - 1U, radius);
+        for (std::size_t x = 0; x <= initial_right; ++x) {
+            const auto pixel = read_background_pixel(pixels, x, y);
+            work[x % horizontal_window_size] = pixel;
+            add_background_pixel(sums, count, pixel);
+        }
+
+        for (std::size_t x = 0; x < width; ++x) {
+            const auto fallback = read_background_pixel(pixels, x, y);
+            write_background_pixel(
+                pixels,
+                x,
+                y,
+                average_background_pixels(sums, count, fallback));
+
+            if (x >= radius) {
+                remove_background_pixel(
+                    sums,
+                    count,
+                    work[(x - radius) % horizontal_window_size]);
+            }
+
+            const auto added_x = x + radius + 1;
+            if (added_x < width) {
+                const auto added_pixel = read_background_pixel(pixels, added_x, y);
+                work[added_x % horizontal_window_size] = added_pixel;
+                add_background_pixel(
+                    sums,
+                    count,
+                    added_pixel);
+            }
+        }
+    }
+
+    for (std::size_t x = 0; x < width; ++x) {
+        std::uint64_t sums[4] {};
+        std::size_t count = 0;
+        const auto initial_bottom = std::min(height - 1U, radius);
+        for (std::size_t y = 0; y <= initial_bottom; ++y) {
+            const auto pixel = read_background_pixel(pixels, x, y);
+            work[y % vertical_window_size] = pixel;
+            add_background_pixel(sums, count, pixel);
+        }
+
+        for (std::size_t y = 0; y < height; ++y) {
+            write_background_pixel(
+                pixels,
+                x,
+                y,
+                average_background_pixels(sums, count, read_background_pixel(pixels, x, y)));
+
+            if (y >= radius) {
+                remove_background_pixel(
+                    sums,
+                    count,
+                    work[(y - radius) % vertical_window_size]);
+            }
+
+            const auto added_y = y + radius + 1;
+            if (added_y < height) {
+                const auto added_pixel = read_background_pixel(pixels, x, added_y);
+                work[added_y % vertical_window_size] = added_pixel;
+                add_background_pixel(
+                    sums,
+                    count,
+                    added_pixel);
+            }
+        }
+    }
+
+    if (retained_scratch != nullptr
+        && retained_scratch->capacity_bytes() > kBackgroundScratchRetentionCapBytes) {
+        retained_scratch->release();
+    }
+
+    return ImageResult<void>::success();
+}
+
+[[nodiscard]] double distance_to_source(
+    std::size_t x,
+    std::size_t y,
+    const PixelRect& image_bounds) noexcept {
+    const auto left = static_cast<double>(image_bounds.x);
+    const auto top = static_cast<double>(image_bounds.y);
+    const auto right = left + image_bounds.width - 1.0;
+    const auto bottom = top + image_bounds.height - 1.0;
+    const auto point_x = static_cast<double>(x);
+    const auto point_y = static_cast<double>(y);
+    const auto dx = point_x < left ? left - point_x : point_x > right ? point_x - right : 0.0;
+    const auto dy = point_y < top ? top - point_y : point_y > bottom ? point_y - bottom : 0.0;
+    return std::sqrt(dx * dx + dy * dy);
+}
+
+void apply_shadow_to_background_pixel(
+    BackgroundPixel& pixel,
+    double opacity,
+    std::uint32_t maximum,
+    bool has_alpha) noexcept {
+    const auto destination_alpha = has_alpha
+        ? static_cast<double>(pixel.alpha) / maximum
+        : 1.0;
+    const auto output_alpha = opacity + destination_alpha * (1.0 - opacity);
+    if (output_alpha <= std::numeric_limits<double>::epsilon()) {
+        pixel = {};
+        return;
+    }
+
+    const auto scale = destination_alpha * (1.0 - opacity) / output_alpha;
+    pixel.red = static_cast<std::uint16_t>(std::clamp(
+        std::round(static_cast<double>(pixel.red) * scale),
+        0.0,
+        static_cast<double>(maximum)));
+    pixel.green = static_cast<std::uint16_t>(std::clamp(
+        std::round(static_cast<double>(pixel.green) * scale),
+        0.0,
+        static_cast<double>(maximum)));
+    pixel.blue = static_cast<std::uint16_t>(std::clamp(
+        std::round(static_cast<double>(pixel.blue) * scale),
+        0.0,
+        static_cast<double>(maximum)));
+    if (has_alpha) {
+        pixel.alpha = static_cast<std::uint16_t>(std::clamp(
+            std::round(output_alpha * maximum),
+            0.0,
+            static_cast<double>(maximum)));
+    }
+}
+
+[[nodiscard]] ImageResult<void> render_background_shadow(
+    DecodedImage& destination,
+    const PixelRect& image_bounds,
+    double intensity) {
+    if (intensity <= std::numeric_limits<double>::epsilon()) {
+        return ImageResult<void>::success();
+    }
+
+    auto& pixels = destination.pixels();
+    const auto radius = 6.0 + intensity * 32.0;
+    const auto maximum = pixels.format_info().bits_per_channel == 16
+        ? 65535U
+        : 255U;
+    const auto clamp_coordinate = [](double value, std::size_t limit) noexcept {
+        if (value <= 0.0) {
+            return std::size_t { 0 };
+        }
+        if (value >= static_cast<double>(limit)) {
+            return limit;
+        }
+        return static_cast<std::size_t>(value);
+    };
+    const auto image_left = static_cast<double>(image_bounds.x);
+    const auto image_top = static_cast<double>(image_bounds.y);
+    const auto image_right = image_left + static_cast<double>(image_bounds.width);
+    const auto image_bottom = image_top + static_cast<double>(image_bounds.height);
+    const auto image_left_pixel = static_cast<std::size_t>(image_bounds.x);
+    const auto image_top_pixel = static_cast<std::size_t>(image_bounds.y);
+    const auto image_right_pixel = image_left_pixel + image_bounds.width;
+    const auto image_bottom_pixel = image_top_pixel + image_bounds.height;
+    const auto horizontal_start = clamp_coordinate(
+        std::floor(image_left - radius),
+        pixels.width());
+    const auto horizontal_end = clamp_coordinate(
+        std::ceil(image_right + radius),
+        pixels.width());
+    const auto top_start = clamp_coordinate(
+        std::floor(image_top - radius),
+        pixels.height());
+    const auto bottom_end = clamp_coordinate(
+        std::ceil(image_bottom + radius),
+        pixels.height());
+
+    const auto apply_candidate = [&](std::size_t x, std::size_t y) {
+        if (is_source_pixel(x, y, image_bounds)) {
+            return;
+        }
+
+        const auto distance = distance_to_source(x, y, image_bounds);
+        if (distance >= radius) {
+            return;
+        }
+
+        const auto opacity = std::clamp(
+            intensity * 0.55 * (1.0 - distance / radius),
+            0.0,
+            1.0);
+        auto pixel = read_background_pixel(pixels, x, y);
+        apply_shadow_to_background_pixel(
+            pixel,
+            opacity,
+            maximum,
+            pixels.format_info().has_alpha);
+        write_background_pixel(pixels, x, y, pixel);
+    };
+
+    // The four bands partition all pixels outside the image rectangle:
+    // top/bottom include the corner distance field, while left/right only
+    // cover the image's vertical span. Their interiors do not overlap.
+    for (std::size_t y = top_start; y < image_top_pixel; ++y) {
+        for (std::size_t x = horizontal_start; x < horizontal_end; ++x) {
+            apply_candidate(x, y);
+        }
+    }
+    for (std::size_t y = image_bottom_pixel; y < bottom_end; ++y) {
+        for (std::size_t x = horizontal_start; x < horizontal_end; ++x) {
+            apply_candidate(x, y);
+        }
+    }
+    for (std::size_t y = image_top_pixel; y < image_bottom_pixel; ++y) {
+        for (std::size_t x = horizontal_start; x < image_left_pixel; ++x) {
+            apply_candidate(x, y);
+        }
+        for (std::size_t x = image_right_pixel; x < horizontal_end; ++x) {
+            apply_candidate(x, y);
+        }
+    }
+
+    return ImageResult<void>::success();
+}
+
+[[nodiscard]] ImageResult<void> draw_solid_rectangle(
+    DecodedImage& destination,
+    const PixelRect& bounds,
+    SrgbRgbaColor color) {
+    if (bounds.width == 0 || bounds.height == 0) {
+        return ImageResult<void>::success();
+    }
+
+    return ColorManagedCompositor::fill_srgb_rectangle(
+        destination,
+        bounds.x,
+        bounds.y,
+        static_cast<std::size_t>(bounds.width),
+        static_cast<std::size_t>(bounds.height),
+        color);
+}
+
+[[nodiscard]] SrgbRgbaColor to_srgb_color(NativeArgbColor color) noexcept {
+    return SrgbRgbaColor {
+        .red = color.red,
+        .green = color.green,
+        .blue = color.blue,
+        .alpha = color.alpha,
+    };
+}
+
+[[nodiscard]] ImageResult<void> render_structural_side(
+    DecodedImage& destination,
+    const ResolvedFrameSide& side,
+    const NativeCompositionPlan& composition) {
+    if (composition.background.mode == NativeBackgroundMode::Image) {
+        // Image mode already populated the entire outer canvas with the
+        // continuous Cover background. Drawing the structural side colors
+        // here would erase that background from Border and InfoBar regions.
+        return ImageResult<void>::success();
+    }
+
+    switch (side.type) {
+    case FrameSideType::Border:
+        return draw_solid_rectangle(destination, side.bounds, *side.color);
+
+    case FrameSideType::InfoBar: {
+        const auto* info_bar = find_info_bar(composition, *side.info_bar_id);
+        if (!info_bar->background_color.has_value()) {
+            return ImageResult<void>::success();
+        }
+
+        return draw_solid_rectangle(
+            destination,
+            side.bounds,
+            to_srgb_color(*info_bar->background_color));
+    }
+
+    case FrameSideType::None:
+        return ImageResult<void>::success();
+
+    default:
+        return make_void_failure(
+            ImageErrorCode::InvalidInput,
+            "The composition contains an unsupported frame-side type.");
+    }
+}
+
+[[nodiscard]] bool contains_raster_items(const NativeInfoBarPlan& info_bar) {
+    return std::any_of(
+        info_bar.items.begin(),
+        info_bar.items.end(),
+        [](const NativeInfoBarItem& item) {
+            if (std::holds_alternative<NativeTextInfoBarItem>(item)) {
+                return true;
+            }
+
+            if (std::holds_alternative<NativeLogoInfoBarItem>(item)
+                || std::holds_alternative<NativeDividerInfoBarItem>(item)) {
+                return true;
+            }
+
+            const auto* connector = std::get_if<NativeConnectorInfoBarItem>(&item);
+            return connector != nullptr;
+        });
+}
+
+[[nodiscard]] bool contains_text_raster_items(const NativeInfoBarPlan& info_bar) {
+    return std::any_of(
+        info_bar.items.begin(),
+        info_bar.items.end(),
+        [](const NativeInfoBarItem& item) {
+            if (std::holds_alternative<NativeTextInfoBarItem>(item)) {
+                return true;
+            }
+
+            const auto* connector = std::get_if<NativeConnectorInfoBarItem>(&item);
+            return connector != nullptr
+                && connector->render_kind == NativeConnectorRenderKind::Glyph;
+        });
+}
+
+[[nodiscard]] std::vector<const NativeInfoBarPlan*> find_info_bar_content_targets(
+    const NativeCompositionPlan& composition) {
+    std::vector<const NativeInfoBarPlan*> targets;
+    const auto append_target = [&composition, &targets](
+                                   const std::optional<std::string>& info_bar_id) {
+        if (!info_bar_id.has_value()) {
+            return;
+        }
+
+        const auto* info_bar = find_info_bar(composition, *info_bar_id);
+        if (info_bar != nullptr) {
+            targets.push_back(info_bar);
+        }
+    };
+
+    const std::array<const ResolvedFrameSide*, 4> structural_sides {
+        &composition.layout.top,
+        &composition.layout.right,
+        &composition.layout.bottom,
+        &composition.layout.left,
+    };
+    for (const auto* side : structural_sides) {
+        if (side->type == FrameSideType::InfoBar) {
+            append_target(side->info_bar_id);
+        }
+    }
+
+    for (const auto& overlay : composition.layout.overlays) {
+        append_target(overlay.info_bar_id);
+    }
+
+    return targets;
+}
+
+[[nodiscard]] bool try_round_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::round(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+[[nodiscard]] bool try_ceil_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::ceil(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+[[nodiscard]] bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::floor(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+[[nodiscard]] ImageResult<std::optional<PixelRect>> clip_primitive_bounds(
+    const NativeContentPixelRect& bounds,
+    const NativeContentPixelRect& clip_bounds,
+    PixelSize canvas_size) {
+    std::int64_t bounds_x = 0;
+    std::int64_t bounds_y = 0;
+    std::int64_t bounds_width = 0;
+    std::int64_t bounds_height = 0;
+    std::int64_t clip_left = 0;
+    std::int64_t clip_top = 0;
+    std::int64_t clip_right = 0;
+    std::int64_t clip_bottom = 0;
+    if (!try_round_to_int64(bounds.x, bounds_x)
+        || !try_round_to_int64(bounds.y, bounds_y)
+        || !try_round_to_int64(bounds.width, bounds_width)
+        || !try_round_to_int64(bounds.height, bounds_height)
+        || !try_ceil_to_int64(clip_bounds.x, clip_left)
+        || !try_ceil_to_int64(clip_bounds.y, clip_top)
+        || !try_floor_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
+        || !try_floor_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom)
+        || bounds_width <= 0
+        || bounds_height <= 0
+        || bounds_x > std::numeric_limits<std::int64_t>::max() - bounds_width
+        || bounds_y > std::numeric_limits<std::int64_t>::max() - bounds_height) {
+        return ImageResult<std::optional<PixelRect>>::failure(ImageError {
+            .code = ImageErrorCode::InvalidInput,
+            .message = "Primitive Connector bounds cannot be converted to a safe physical rectangle.",
+        });
+    }
+
+    const auto left = std::max({ bounds_x, clip_left, std::int64_t { 0 } });
+    const auto top = std::max({ bounds_y, clip_top, std::int64_t { 0 } });
+    const auto right = std::min({
+        bounds_x + bounds_width,
+        clip_right,
+        static_cast<std::int64_t>(canvas_size.width),
+    });
+    const auto bottom = std::min({
+        bounds_y + bounds_height,
+        clip_bottom,
+        static_cast<std::int64_t>(canvas_size.height),
+    });
+    if (right <= left || bottom <= top) {
+        return ImageResult<std::optional<PixelRect>>::success(std::nullopt);
+    }
+
+    return ImageResult<std::optional<PixelRect>>::success(PixelRect {
+        .x = left,
+        .y = top,
+        .width = static_cast<std::uint32_t>(right - left),
+        .height = static_cast<std::uint32_t>(bottom - top),
+    });
+}
+
+[[nodiscard]] ImageResult<void> render_primitive_connector(
+    DecodedImage& destination,
+    const NativeConnectorInfoBarItem& connector) {
+    const auto clipped = clip_primitive_bounds(
+        connector.bounds,
+        connector.clip_bounds,
+        PixelSize {
+            .width = static_cast<std::uint32_t>(destination.pixels().width()),
+            .height = static_cast<std::uint32_t>(destination.pixels().height()),
+        });
+    if (!clipped.succeeded()) {
+        return ImageResult<void>::failure(clipped.error());
+    }
+
+    if (!clipped.value().has_value()) {
+        return ImageResult<void>::success();
+    }
+
+    return draw_solid_rectangle(destination, *clipped.value(), to_srgb_color(connector.color));
+}
+
+[[nodiscard]] ImageResult<void> render_divider(
+    DecodedImage& destination,
+    const NativeDividerInfoBarItem& divider) {
+    const auto clipped = clip_primitive_bounds(
+        divider.bounds,
+        divider.clip_bounds,
+        PixelSize {
+            .width = static_cast<std::uint32_t>(destination.pixels().width()),
+            .height = static_cast<std::uint32_t>(destination.pixels().height()),
+        });
+    if (!clipped.succeeded()) {
+        return ImageResult<void>::failure(clipped.error());
+    }
+
+    if (!clipped.value().has_value()) {
+        return ImageResult<void>::success();
+    }
+
+    return draw_solid_rectangle(destination, *clipped.value(), to_srgb_color(divider.color));
+}
+
+[[nodiscard]] ImageResult<void> render_info_bar_items(
+    DecodedImage& destination,
+    const NativeInfoBarPlan& info_bar,
+    InfoBarTextRenderer* text_renderer,
+    InfoBarTextRenderDiagnostics& diagnostics,
+    RasterFrameRenderTiming* timing) {
+    for (const auto& item : info_bar.items) {
+        if (const auto* logo = std::get_if<NativeLogoInfoBarItem>(&item); logo != nullptr) {
+            InfoBarLogoRenderTiming logo_timing;
+            const auto result = InfoBarLogoRenderer::render(
+                destination,
+                *logo,
+                timing == nullptr ? nullptr : &logo_timing);
+            if (timing != nullptr) {
+                add_logo_timing(*timing, logo_timing);
+            }
+            if (!result.succeeded()) {
+                return result;
+            }
+            continue;
+        }
+
+        if (const auto* text = std::get_if<NativeTextInfoBarItem>(&item); text != nullptr) {
+            if (text_renderer == nullptr) {
+                return make_void_failure(
+                    ImageErrorCode::InvalidInput,
+                    "Text rasterization requires an initialized text renderer.");
+            }
+
+            InfoBarTextRenderTiming text_timing;
+            const auto result = text_renderer->render(
+                destination,
+                *text,
+                diagnostics,
+                timing == nullptr ? nullptr : &text_timing);
+            if (timing != nullptr) {
+                add_text_timing(*timing, text_timing);
+            }
+            if (!result.succeeded()) {
+                return result;
+            }
+            continue;
+        }
+
+        if (const auto* divider = std::get_if<NativeDividerInfoBarItem>(&item); divider != nullptr) {
+            const auto connector_started = SteadyClock::now();
+            const auto result = render_divider(destination, *divider);
+            if (timing != nullptr) {
+                timing->connector_render_microseconds += elapsed_microseconds(connector_started);
+            }
+            if (!result.succeeded()) {
+                return result;
+            }
+            continue;
+        }
+
+        const auto* connector = std::get_if<NativeConnectorInfoBarItem>(&item);
+        if (connector == nullptr) {
+            continue;
+        }
+
+        if (connector->render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine) {
+            const auto connector_started = SteadyClock::now();
+            const auto result = render_primitive_connector(destination, *connector);
+            if (timing != nullptr) {
+                timing->connector_render_microseconds += elapsed_microseconds(connector_started);
+            }
+            if (!result.succeeded()) {
+                return result;
+            }
+            continue;
+        }
+
+        if (connector->render_kind != NativeConnectorRenderKind::Glyph
+            || text_renderer == nullptr
+            || !connector->symbol.has_value()
+            || !connector->font_path.has_value()
+            || !connector->font_size_px.has_value()) {
+            return make_void_failure(
+                ImageErrorCode::InvalidInput,
+                "Glyph Connector lacks final text-rasterization data.");
+        }
+
+        const NativeTextInfoBarItem glyph {
+            .id = connector->id,
+            .bounds = connector->bounds,
+            .clip_bounds = connector->clip_bounds,
+            .text = *connector->symbol,
+            .font_path = *connector->font_path,
+            .color = connector->color,
+            .font_size_px = *connector->font_size_px,
+        };
+        InfoBarTextRenderTiming text_timing;
+        const auto result = text_renderer->render(
+            destination,
+            glyph,
+            diagnostics,
+            timing == nullptr ? nullptr : &text_timing);
+        if (timing != nullptr) {
+            add_text_timing(*timing, text_timing);
+        }
+        if (!result.succeeded()) {
+            return result;
+        }
+    }
+
+    return ImageResult<void>::success();
+}
+
+}  // namespace
+
+ImageResult<DecodedImage> RasterFrameRenderer::render(
+    const DecodedImage& source,
+    const NativeCompositionPlan& composition,
+    InfoBarTextRenderDiagnostics* text_diagnostics,
+    RasterFrameRenderTiming* timing) const {
+    if (timing != nullptr) {
+        *timing = {};
+    }
+    const auto render_started = SteadyClock::now();
+    ImageError validation_error;
+    if (!validate_render_input(source, composition, validation_error)) {
+        return ImageRenderResult::failure(std::move(validation_error));
+    }
+
+    try {
+        const auto& layout = composition.layout;
+        if (timing != nullptr) {
+            timing->diagnostics = RasterFrameRenderDiagnostics {
+                .source_placement_mode = source.pixels().format_info().has_alpha
+                    ? SourcePlacementMode::Composite
+                    : SourcePlacementMode::Copy,
+                .source_format = source.pixels().format(),
+                .destination_format = source.pixels().format(),
+                .source_pixels = static_cast<std::uint64_t>(source.pixels().width())
+                    * static_cast<std::uint64_t>(source.pixels().height()),
+                .source_bytes_processed = static_cast<std::uint64_t>(source.pixels().tight_row_stride())
+                    * static_cast<std::uint64_t>(source.pixels().height()),
+            };
+        }
+
+        const auto canvas_allocate_started = SteadyClock::now();
+        PixelBuffer destination_pixels(
+            static_cast<std::size_t>(layout.canvas_size.width),
+            static_cast<std::size_t>(layout.canvas_size.height),
+            source.pixels().format());
+        DecodedImage destination(
+            std::move(destination_pixels),
+            source.source_format(),
+            copy_color_profile(source));
+        if (timing != nullptr) {
+            timing->canvas_allocate_microseconds = elapsed_microseconds(canvas_allocate_started);
+        }
+
+        const auto canvas_clear_started = SteadyClock::now();
+        const auto initialize_result = source.pixels().format_info().has_alpha
+            ? clear_transparent_canvas(destination)
+            : fill_opaque_white_canvas(destination);
+        if (timing != nullptr) {
+            timing->canvas_clear_microseconds = elapsed_microseconds(canvas_clear_started);
+        }
+        if (!initialize_result.succeeded()) {
+            return ImageRenderResult::failure(initialize_result.error());
+        }
+
+        if (composition.background.mode == NativeBackgroundMode::Image) {
+            const auto background_cover_started = SteadyClock::now();
+            const auto background_result = fill_sampled_background(
+                destination,
+                source);
+            if (timing != nullptr) {
+                timing->background_cover_microseconds = elapsed_microseconds(background_cover_started);
+            }
+            if (!background_result.succeeded()) {
+                return ImageRenderResult::failure(background_result.error());
+            }
+
+            const auto background_blur_started = SteadyClock::now();
+            const auto blur_result = blur_background(
+                destination,
+                layout.canvas_size,
+                composition.background.blur_intensity);
+            if (timing != nullptr) {
+                timing->background_blur_microseconds = elapsed_microseconds(background_blur_started);
+            }
+            if (!blur_result.succeeded()) {
+                return ImageRenderResult::failure(blur_result.error());
+            }
+        }
+
+        if (composition.background.mode == NativeBackgroundMode::Image
+            && source.pixels().format_info().has_alpha) {
+            const auto clear_result = clear_transparent_region(
+                destination,
+                layout.image_bounds);
+            if (!clear_result.succeeded()) {
+                return ImageRenderResult::failure(clear_result.error());
+            }
+        }
+
+        const auto source_place_started = SteadyClock::now();
+        const auto source_result = source.pixels().format_info().has_alpha
+            ? ColorManagedCompositor::composite(
+                destination,
+                source,
+                layout.image_bounds.x,
+                layout.image_bounds.y)
+            : copy_opaque_source(
+                destination,
+                source,
+                static_cast<std::size_t>(layout.image_bounds.x),
+                static_cast<std::size_t>(layout.image_bounds.y));
+        if (timing != nullptr) {
+            timing->source_place_microseconds = elapsed_microseconds(source_place_started);
+        }
+        if (!source_result.succeeded()) {
+            return ImageRenderResult::failure(source_result.error());
+        }
+
+        const std::array<const ResolvedFrameSide*, 4> structural_sides {
+            &layout.top,
+            &layout.right,
+            &layout.bottom,
+            &layout.left,
+        };
+        const auto border_render_started = SteadyClock::now();
+        for (const auto* side : structural_sides) {
+            const auto side_result = render_structural_side(destination, *side, composition);
+            if (!side_result.succeeded()) {
+                return ImageRenderResult::failure(side_result.error());
+            }
+        }
+        if (timing != nullptr) {
+            timing->border_render_microseconds = elapsed_microseconds(border_render_started);
+        }
+
+        const auto shadow_started = SteadyClock::now();
+        const auto shadow_result = render_background_shadow(
+            destination,
+            layout.image_bounds,
+            composition.background.shadow_intensity);
+        if (timing != nullptr
+            && composition.background.shadow_intensity > std::numeric_limits<double>::epsilon()) {
+            timing->shadow_microseconds = elapsed_microseconds(shadow_started);
+        }
+        if (!shadow_result.succeeded()) {
+            return ImageRenderResult::failure(shadow_result.error());
+        }
+
+        const auto content_targets = find_info_bar_content_targets(composition);
+        const auto has_raster_content = std::any_of(
+            content_targets.begin(),
+            content_targets.end(),
+            [](const NativeInfoBarPlan* target) {
+                return contains_raster_items(*target);
+            });
+        if (has_raster_content) {
+            InfoBarTextRenderDiagnostics discarded_diagnostics;
+            auto& diagnostics = text_diagnostics == nullptr
+                ? discarded_diagnostics
+                : *text_diagnostics;
+            const auto requires_text_renderer = std::any_of(
+                content_targets.begin(),
+                content_targets.end(),
+                [](const NativeInfoBarPlan* target) {
+                    return contains_text_raster_items(*target);
+                });
+            std::optional<InfoBarTextRenderer> text_renderer;
+            if (requires_text_renderer) {
+                auto created = InfoBarTextRenderer::create();
+                if (!created.succeeded()) {
+                    return ImageRenderResult::failure(created.error());
+                }
+
+                text_renderer = std::move(created.value());
+            }
+            for (const auto& target : content_targets) {
+                if (!contains_raster_items(*target)) {
+                    continue;
+                }
+
+                const auto content_result = render_info_bar_items(
+                    destination,
+                    *target,
+                    text_renderer.has_value() ? &*text_renderer : nullptr,
+                    diagnostics,
+                    timing);
+                if (!content_result.succeeded()) {
+                    return ImageRenderResult::failure(content_result.error());
+                }
+            }
+        }
+
+        if (timing != nullptr) {
+            const auto elapsed = elapsed_microseconds(render_started);
+            const auto accounted = accounted_render_microseconds(*timing);
+            timing->other_microseconds = elapsed > accounted ? elapsed - accounted : 0U;
+        }
+
+        return ImageRenderResult::success(std::move(destination));
+    } catch (const std::bad_alloc&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "Raster frame rendering could not allocate its destination canvas.");
+    } catch (const std::exception&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "Raster frame rendering could not construct the destination canvas.");
+    }
+}
+
+ImageResult<DecodedImage> prepare_for_jpeg(const DecodedImage& image) {
+    if (!has_valid_pixel_storage(image.pixels())) {
+        return make_failure(
+            ImageErrorCode::InvalidInput,
+            "JPEG preparation requires a non-empty, valid source pixel buffer.");
+    }
+
+    try {
+        PixelBuffer prepared_pixels(
+            image.pixels().width(),
+            image.pixels().height(),
+            PixelFormat::Rgb8);
+        DecodedImage prepared(
+            std::move(prepared_pixels),
+            ImageFormat::Jpeg,
+            copy_color_profile(image));
+
+        if (image.pixels().format() == PixelFormat::Rgb8) {
+            const auto copy_result = copy_opaque_source(prepared, image, 0, 0);
+            if (!copy_result.succeeded()) {
+                return ImageRenderResult::failure(copy_result.error());
+            }
+        } else {
+            const auto white_result = fill_opaque_white_canvas(prepared);
+            if (!white_result.succeeded()) {
+                return ImageRenderResult::failure(white_result.error());
+            }
+
+            const auto composite_result = ColorManagedCompositor::composite(prepared, image, 0, 0);
+            if (!composite_result.succeeded()) {
+                return ImageRenderResult::failure(composite_result.error());
+            }
+        }
+
+        return ImageRenderResult::success(std::move(prepared));
+    } catch (const std::bad_alloc&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "JPEG preparation could not allocate its RGB8 destination image.");
+    } catch (const std::exception&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "JPEG preparation could not create its RGB8 destination image.");
+    }
+}
+
+}  // namespace watermark::core

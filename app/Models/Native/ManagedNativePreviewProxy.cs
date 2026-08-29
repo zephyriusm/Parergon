@@ -1,0 +1,83 @@
+using System.Threading;
+using Watermark.App.Services.Native;
+
+namespace Watermark.App.Models.Native;
+
+/// <summary>
+/// Managed unique owner of one Native prepared source proxy. It exposes only
+/// metadata; Native pixels and the proxy handle remain inaccessible to callers.
+/// </summary>
+public sealed class ManagedNativePreviewProxy : IDisposable
+{
+    private SafePreviewProxyHandle? _proxyHandle;
+
+    internal ManagedNativePreviewProxy(NativePreviewProxyRaw raw, SafePreviewProxyHandle proxyHandle)
+    {
+        ArgumentNullException.ThrowIfNull(proxyHandle);
+        if (proxyHandle.IsInvalid)
+        {
+            throw new ArgumentException("The Native preview proxy handle cannot be null.", nameof(proxyHandle));
+        }
+
+        if (!NativePreviewProxyValidator.TryValidate(raw, out var error))
+        {
+            throw new ArgumentException($"Native preview proxy violates the ABI contract: {error}", nameof(raw));
+        }
+
+        Width = raw.Width;
+        Height = raw.Height;
+        SourceImageFormat = raw.SourceImageFormat;
+        ColorConfiguration = raw.ColorConfiguration;
+        _proxyHandle = proxyHandle;
+    }
+
+    public uint Width { get; }
+
+    public uint Height { get; }
+
+    public NativePreviewSourceImageFormat SourceImageFormat { get; }
+
+    public NativePreviewColorConfiguration ColorConfiguration { get; }
+
+    public bool IsDisposed => Volatile.Read(ref _proxyHandle) is null;
+
+    internal ManagedNativePreviewFrame CreateFrame(IntPtr compositionJsonUtf8, ulong compositionJsonSize)
+    {
+        if (compositionJsonUtf8 == IntPtr.Zero || compositionJsonSize == 0)
+        {
+            throw new ArgumentException("Preview composition JSON must be non-empty.", nameof(compositionJsonUtf8));
+        }
+
+        var proxyHandle = Volatile.Read(ref _proxyHandle)
+            ?? throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
+        var addReferenceSucceeded = false;
+        try
+        {
+            proxyHandle.DangerousAddRef(ref addReferenceSucceeded);
+            if (proxyHandle.IsInvalid)
+            {
+                throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
+            }
+
+            var request = new NativePreviewProxyRenderRequestRaw
+            {
+                ProxyHandle = proxyHandle.DangerousGetHandle(),
+                CompositionJsonUtf8 = compositionJsonUtf8,
+                CompositionJsonSize = compositionJsonSize,
+            };
+            return ManagedNativePreviewFrameFactory.CreatePreviewFrameFromProxy(in request);
+        }
+        finally
+        {
+            if (addReferenceSucceeded)
+            {
+                proxyHandle.DangerousRelease();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Interlocked.Exchange(ref _proxyHandle, null)?.Dispose();
+    }
+}

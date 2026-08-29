@@ -1,0 +1,209 @@
+using System.Text.Json.Serialization;
+using Watermark.App.Models.Fonts;
+using Watermark.App.Models.Logos;
+using Watermark.App.Models.Rendering;
+using Watermark.App.Models.Templates;
+
+namespace Watermark.App.Models.Native;
+
+/// <summary>
+/// Versioned data contract shared by the Managed render planner and Native
+/// rasterizer. Version 7 keeps the final-pixel v6 shape and adds only the
+/// resolved Background mode and normalized composition intensities.
+/// </summary>
+public static class NativeRenderContract
+{
+    public const int Version = 7;
+
+    public const int DefaultJpegQuality = 95;
+}
+
+public enum NativeImageFormat
+{
+    Jpeg,
+    Png,
+}
+
+public enum NativeConnectorRenderKind
+{
+    PrimitiveVerticalLine,
+    Glyph,
+}
+
+public enum NativeLogoFormat
+{
+    Png,
+    Svg,
+    Jpeg,
+}
+
+public enum NativeBackgroundMode
+{
+    Solid,
+    Image,
+}
+
+/// <summary>
+/// The complete, renderer-neutral request serialized as UTF-8 JSON for Native
+/// consumption.
+/// </summary>
+public sealed record NativeRenderRequest(
+    int ContractVersion,
+    NativeInputImage Input,
+    NativeOutputImage Output,
+    NativeCompositionPlan Composition);
+
+public sealed record NativeInputImage(
+    string Path,
+    NativeImageFormat Format,
+    RasterImageSize PixelSize);
+
+public sealed record NativeOutputImage(
+    string Path,
+    NativeImageFormat Format,
+    int? JpegQuality = null);
+
+/// <summary>
+/// Fully resolved composition geometry. Native consumes only final physical
+/// pixels and filesystem resource paths.
+/// </summary>
+public sealed record NativeCompositionPlan {
+    public NativeCompositionPlan(
+        NativeResolvedLayout layout,
+        IReadOnlyList<NativeInfoBarPlan> infoBarPlacements,
+        NativeBackgroundPlan? background = null) {
+        Layout = layout ?? throw new ArgumentNullException(nameof(layout));
+        InfoBarPlacements = infoBarPlacements
+            ?? throw new ArgumentNullException(nameof(infoBarPlacements));
+        Background = background ?? NativeBackgroundPlan.Default;
+    }
+
+    public NativeResolvedLayout Layout { get; }
+
+    public IReadOnlyList<NativeInfoBarPlan> InfoBarPlacements { get; }
+
+    public NativeBackgroundPlan Background { get; }
+}
+
+public sealed record NativeBackgroundPlan(
+    NativeBackgroundMode Mode,
+    double BlurIntensity,
+    double ShadowIntensity) {
+    public static NativeBackgroundPlan Default { get; } = new(
+        NativeBackgroundMode.Solid,
+        0d,
+        0d);
+}
+
+public sealed record NativeResolvedLayout(
+    RasterImageSize CanvasSize,
+    PixelRect ImageBounds,
+    NativeResolvedFrame Frame,
+    IReadOnlyList<NativeResolvedOverlay> Overlays);
+
+public sealed record NativeResolvedFrame(
+    NativeResolvedFrameSide Top,
+    NativeResolvedFrameSide Right,
+    NativeResolvedFrameSide Bottom,
+    NativeResolvedFrameSide Left);
+
+public sealed record NativeResolvedFrameSide(
+    FrameSideType Type,
+    PixelRect Bounds,
+    ArgbColor? Color,
+    string? PlacementId);
+
+public sealed record NativeResolvedOverlay(
+    string Id,
+    PixelRect Bounds,
+    string PlacementId);
+
+public sealed record NativeInfoBarPlan(
+    string Id,
+    ArgbColor? BackgroundColor,
+    IReadOnlyList<NativeInfoBarItem> Items);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(NativeLogoInfoBarItem), "logo")]
+[JsonDerivedType(typeof(NativeTextInfoBarItem), "text")]
+[JsonDerivedType(typeof(NativeConnectorInfoBarItem), "connector")]
+[JsonDerivedType(typeof(NativeDividerInfoBarItem), "divider")]
+public abstract record NativeInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds);
+
+public sealed record NativeLogoInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    NativeResolvedLogo Logo)
+    : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+public sealed record NativeTextInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    string Text,
+    string FontPath,
+    ArgbColor Color,
+    double FontSizePx)
+    : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>
+/// Native receives a fully classified Connector. PrimitiveVerticalLine carries
+/// only final rectangles and color; Glyph additionally carries the measured
+/// glyph inputs needed by the shared text rasterizer.
+/// </summary>
+public sealed record NativeConnectorInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    NativeConnectorRenderKind RenderKind,
+    ArgbColor Color,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Symbol,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FontPath,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FontSizePx)
+    : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+public sealed record NativeDividerInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    ArgbColor Color)
+    : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>
+/// Native's immutable Logo input. The resource path, format, and intrinsic
+/// size were resolved by Managed's LogoRegistry; Native does not discover or
+/// reinterpret a template asset ID.
+/// </summary>
+public sealed record NativeResolvedLogo(
+    string AssetId,
+    string ResourcePath,
+    NativeLogoFormat Format,
+    NativeLogoIntrinsicSize IntrinsicSize);
+
+public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);
+
+/// <summary>
+/// Managed build diagnostics intentionally stay outside the JSON payload.
+/// </summary>
+public sealed record NativeRenderRequestBuildResult(
+    NativeRenderRequest Request,
+    IReadOnlyList<FontRegistryWarning> Warnings);
+
+/// <summary>
+/// The composition-only payload used by synchronous Native preview rendering.
+/// It shares the exact resolved plan semantics of export requests while omitting
+/// file-output settings that Preview does not use.
+/// </summary>
+public sealed record NativePreviewCompositionBuildResult(
+    NativeCompositionPlan Composition,
+    IReadOnlyList<FontRegistryWarning> Warnings);
+
+/// <summary>
+/// Legacy logical resource shape retained only for source compatibility with
+/// callers outside the v6 Logo request path.
+/// </summary>
+public sealed record NativeAssetReference(string Id, AssetKind Kind, string? Variant);

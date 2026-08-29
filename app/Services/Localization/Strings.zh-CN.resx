@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="App_Title" xml:space="preserve"><value>水印工具</value></data>
+  <data name="Window_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Window_Minimize" xml:space="preserve"><value>最小化</value></data>
+  <data name="Window_MaximizeRestore" xml:space="preserve"><value>最大化或还原</value></data>
+  <data name="Window_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>设置</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
+
+  <data name="TemplateBrowser_Title" xml:space="preserve"><value>模板</value></data>
+  <data name="Template_Minimal" xml:space="preserve"><value>简约</value></data>
+  <data name="Template_ClassicCamera" xml:space="preserve"><value>经典相机</value></data>
+  <data name="Template_NotLoaded" xml:space="preserve"><value>未加载</value></data>
+  <data name="Template_LoadFailed" xml:space="preserve"><value>加载失败</value></data>
+  <data name="Preview_EmptyTitle" xml:space="preserve"><value>预览将在此显示</value></data>
+
+  <data name="Inspector_Title" xml:space="preserve"><value>属性检查器</value></data>
+  <data name="Inspector_Subtitle" xml:space="preserve"><value>当前画布的属性</value></data>
+  <data name="Inspector_Watermark" xml:space="preserve"><value>水印</value></data>
+  <data name="Inspector_ResetWatermarkTooltip" xml:space="preserve"><value>将所有水印设置重置为模板默认值</value></data>
+  <data name="Inspector_Position" xml:space="preserve"><value>位置</value></data>
+  <data name="Inspector_Logo" xml:space="preserve"><value>标志</value></data>
+  <data name="Inspector_Spacing" xml:space="preserve"><value>间距</value></data>
+  <data name="Inspector_Background" xml:space="preserve"><value>背景</value></data>
+  <data name="Inspector_Mode" xml:space="preserve"><value>模式</value></data>
+  <data name="Inspector_Blur" xml:space="preserve"><value>模糊</value></data>
+  <data name="Inspector_Shadow" xml:space="preserve"><value>阴影</value></data>
+  <data name="Inspector_Content" xml:space="preserve"><value>内容</value></data>
+  <data name="Inspector_UnsavedChanges" xml:space="preserve"><value>有未保存的更改</value></data>
+  <data name="Inspector_DiscardDraftTooltip" xml:space="preserve"><value>放弃草稿</value></data>
+  <data name="Inspector_DefaultSeparator" xml:space="preserve"><value>默认分隔符</value></data>
+  <data name="Inspector_CustomSeparatorPlaceholder" xml:space="preserve"><value>自定义分隔符</value></data>
+  <data name="Inspector_Selected" xml:space="preserve"><value>已选择</value></data>
+  <data name="Inspector_ReadOnly" xml:space="preserve"><value>只读</value></data>
+  <data name="Inspector_ResetTemplateDefaultTooltip" xml:space="preserve"><value>重置为模板默认值</value></data>
+  <data name="Inspector_RemoveTokenTooltip" xml:space="preserve"><value>移除内容项</value></data>
+  <data name="Inspector_ClearTokensTooltip" xml:space="preserve"><value>清空所有内容项</value></data>
+  <data name="Inspector_ChooseContentTooltip" xml:space="preserve"><value>选择内容</value></data>
+  <data name="Inspector_CustomTextPlaceholder" xml:space="preserve"><value>自定义文本</value></data>
+  <data name="Inspector_CustomTemplate" xml:space="preserve"><value>自定义模板</value></data>
+  <data name="Inspector_DateFormatPlaceholder" xml:space="preserve"><value>日期格式</value></data>
+  <data name="Inspector_TemplateDefault" xml:space="preserve"><value>模板默认值</value></data>
+  <data name="Inspector_ResetContentTooltip" xml:space="preserve"><value>将内容和文本样式重置为模板默认值</value></data>
+  <data name="Inspector_Output" xml:space="preserve"><value>输出</value></data>
+  <data name="Inspector_NotConfigured" xml:space="preserve"><value>未配置</value></data>
+  <data name="Inspector_OutputPlaceholder" xml:space="preserve"><value>输出设置将在此显示。</value></data>
+  <data name="Inspector_ImageData" xml:space="preserve"><value>图像数据</value></data>
+  <data name="Inspector_ExportNotConfiguredTooltip" xml:space="preserve"><value>导出功能尚未配置</value></data>
+
+  <data name="Action_Apply" xml:space="preserve"><value>应用</value></data>
+  <data name="Action_Reset" xml:space="preserve"><value>重置</value></data>
+  <data name="Action_Import" xml:space="preserve"><value>导入</value></data>
+  <data name="Action_ClearSelected" xml:space="preserve"><value>清除所选</value></data>
+  <data name="Action_Export" xml:space="preserve"><value>导出</value></data>
+  <data name="Action_Browse" xml:space="preserve"><value>浏览…</value></data>
+  <data name="Action_Cancel" xml:space="preserve"><value>取消</value></data>
+
+  <data name="Output_Folder" xml:space="preserve"><value>输出文件夹</value></data>
+  <data name="Output_ChooseFolder" xml:space="preserve"><value>选择文件夹</value></data>
+  <data name="Output_Format" xml:space="preserve"><value>文件格式</value></data>
+  <data name="Output_FormatAuto" xml:space="preserve"><value>自动</value></data>
+  <data name="Output_AutoDescription" xml:space="preserve"><value>每张图片按照导入时的 JPEG 或 PNG 格式导出。</value></data>
+  <data name="Output_JpegDescription" xml:space="preserve"><value>所有选中图片统一导出为 JPEG。</value></data>
+  <data name="Output_PngDescription" xml:space="preserve"><value>所有选中图片统一导出为 PNG。</value></data>
+  <data name="Output_JpegQuality" xml:space="preserve"><value>JPEG 质量</value></data>
+  <data name="Output_JpegQualityDescription" xml:space="preserve"><value>只影响 JPEG 文件；PNG 仍为无损编码。</value></data>
+  <data name="Output_FileName" xml:space="preserve"><value>文件名</value></data>
+  <data name="Output_NamingDescription" xml:space="preserve"><value>自动添加 _watermarked；重名时依次添加 _01、_02…，绝不覆盖已有文件。</value></data>
+  <data name="Output_AutoMixedSummary" xml:space="preserve"><value>自动 · {0} JPEG / {1} PNG</value></data>
+  <data name="Output_AutoJpegSummary" xml:space="preserve"><value>自动 · {0} JPEG</value></data>
+  <data name="Output_AutoPngSummary" xml:space="preserve"><value>自动 · {0} PNG</value></data>
+  <data name="Output_ExportUnavailable" xml:space="preserve"><value>导出功能不可用。</value></data>
+  <data name="Output_NoTemplate" xml:space="preserve"><value>请先选择水印模板。</value></data>
+  <data name="FolderPicker_OutputTitle" xml:space="preserve"><value>选择输出文件夹</value></data>
+
+  <data name="Status_Copied" xml:space="preserve"><value>已复制</value></data>
+  <data name="Status_ExportNotConfigured" xml:space="preserve"><value>导出功能未配置</value></data>
+  <data name="Status_ChooseOutputFolder" xml:space="preserve"><value>请选择输出文件夹</value></data>
+  <data name="Status_NoImagesSelected" xml:space="preserve"><value>未选择图片</value></data>
+  <data name="Status_ExportReady" xml:space="preserve"><value>已选择 {0} 张 · {1}</value></data>
+  <data name="Status_ExportingProgress" xml:space="preserve"><value>正在导出第 {0}/{1} 张…</value></data>
+  <data name="Status_ExportCancelled" xml:space="preserve"><value>已取消导出，已处理 {0}/{1} 张。</value></data>
+  <data name="Status_ExportCompleted" xml:space="preserve"><value>已将 {0} 张图片导出到 {1}。</value></data>
+  <data name="Status_ExportCompletedWithFailures" xml:space="preserve"><value>成功导出 {0} 张，{1} 张失败。首个错误：{2}</value></data>
+  <data name="Status_ExportFailed" xml:space="preserve"><value>无法导出图片：{0}</value></data>
+  <data name="Filmstrip_ImagesSeparator" xml:space="preserve"><value> 张图片 · 已选择 </value></data>
+  <data name="Filmstrip_SelectedSuffix" xml:space="preserve"><value> 张</value></data>
+  <data name="Images_SelectAll" xml:space="preserve"><value>全选</value></data>
+  <data name="Images_DeselectAll" xml:space="preserve"><value>取消全选</value></data>
+
+  <data name="Content_Space" xml:space="preserve"><value>空格</value></data>
+  <data name="Content_None" xml:space="preserve"><value>无</value></data>
+  <data name="Content_Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Content_Custom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Content_CustomEllipsis" xml:space="preserve"><value>自定义...</value></data>
+  <data name="Content_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Content_Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="Content_SelectContent" xml:space="preserve"><value>选择内容...</value></data>
+  <data name="Content_Fields" xml:space="preserve"><value>字段</value></data>
+  <data name="Content_Presets" xml:space="preserve"><value>预设</value></data>
+  <data name="Content_CustomText" xml:space="preserve"><value>自定义文本</value></data>
+  <data name="Content_CustomTextEllipsis" xml:space="preserve"><value>自定义文本...</value></data>
+  <data name="Content_CustomTemplate" xml:space="preserve"><value>自定义模板</value></data>
+  <data name="Content_CustomTemplateEllipsis" xml:space="preserve"><value>自定义模板...</value></data>
+  <data name="Content_Field" xml:space="preserve"><value>字段</value></data>
+  <data name="Content_DefaultWithValue" xml:space="preserve"><value>默认（{0}）</value></data>
+  <data name="Content_TemplateDefaultWithValue" xml:space="preserve"><value>模板默认值（{0}）</value></data>
+  <data name="Content_CustomWithValue" xml:space="preserve"><value>自定义（{0}）</value></data>
+  <data name="Separator_CustomOption" xml:space="preserve"><value>自定义...</value></data>
+  <data name="Separator_Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Separator_None" xml:space="preserve"><value>无</value></data>
+  <data name="Separator_Space" xml:space="preserve"><value>空格</value></data>
+  <data name="Content_DefaultFormat" xml:space="preserve"><value>默认（{0}）</value></data>
+  <data name="Content_TemplateDefaultFormat" xml:space="preserve"><value>模板默认值（{0}）</value></data>
+  <data name="Content_CategoryFields" xml:space="preserve"><value>字段</value></data>
+  <data name="Content_CategoryPresets" xml:space="preserve"><value>预设</value></data>
+  <data name="Content_CategoryCustom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Content_CustomTextOption" xml:space="preserve"><value>自定义文本...</value></data>
+  <data name="Content_CustomTemplateOption" xml:space="preserve"><value>自定义模板...</value></data>
+  <data name="Content_TargetPrimary" xml:space="preserve"><value>主要内容</value></data>
+  <data name="Content_TargetSecondary" xml:space="preserve"><value>次要内容</value></data>
+  <data name="Content_TargetDetails" xml:space="preserve"><value>详细信息</value></data>
+  <data name="Content_TargetCaption" xml:space="preserve"><value>说明</value></data>
+  <data name="Content_InfoBarBottom" xml:space="preserve"><value>底部信息栏</value></data>
+
+  <data name="Position_Top" xml:space="preserve"><value>顶部</value></data>
+  <data name="Position_Right" xml:space="preserve"><value>右侧</value></data>
+  <data name="Position_Bottom" xml:space="preserve"><value>底部</value></data>
+  <data name="Position_Left" xml:space="preserve"><value>左侧</value></data>
+  <data name="BackgroundMode_White" xml:space="preserve"><value>白色</value></data>
+  <data name="BackgroundMode_Blurry" xml:space="preserve"><value>模糊</value></data>
+  <data name="BackgroundMode_Black" xml:space="preserve"><value>黑色</value></data>
+
+  <data name="Property_InfoBarSize" xml:space="preserve"><value>信息栏大小</value></data>
+  <data name="Property_SidebarSize" xml:space="preserve"><value>边框大小</value></data>
+  <data name="Property_Blur" xml:space="preserve"><value>模糊</value></data>
+  <data name="Property_Shadow" xml:space="preserve"><value>阴影</value></data>
+  <data name="Property_Size" xml:space="preserve"><value>大小</value></data>
+
+  <data name="LogoSlot_Format" xml:space="preserve"><value>标志 {0}</value></data>
+  <data name="LogoSource_Auto" xml:space="preserve"><value>自动</value></data>
+  <data name="LogoSource_None" xml:space="preserve"><value>无</value></data>
+  <data name="LogoSource_AutoUnavailable" xml:space="preserve"><value>自动（不可用）</value></data>
+  <data name="LogoSource_NoneUnavailable" xml:space="preserve"><value>无（不可用）</value></data>
+  <data name="Common_UnavailableFormat" xml:space="preserve"><value>{0}（不可用）</value></data>
+
+  <data name="Typography_CurrentFontUnavailable" xml:space="preserve"><value>当前字体不可用；预览将使用字体库的回退字体。</value></data>
+  <data name="FontSize_InvalidNumber" xml:space="preserve"><value>字号必须是以点为单位的数字。</value></data>
+  <data name="FontSize_OutOfRange" xml:space="preserve"><value>字号必须介于 {0}pt 和 {1}pt 之间。</value></data>
+  <data name="FontSize_InvalidStep" xml:space="preserve"><value>字号必须从 {1}pt 开始，以 {0}pt 为步长。</value></data>
+  <data name="Color_White" xml:space="preserve"><value>白色</value></data>
+  <data name="Color_Black" xml:space="preserve"><value>黑色</value></data>
+  <data name="Color_LightGray" xml:space="preserve"><value>浅灰色</value></data>
+  <data name="Color_Gray" xml:space="preserve"><value>灰色</value></data>
+  <data name="Color_DarkGray" xml:space="preserve"><value>深灰色</value></data>
+  <data name="Color_InvalidRgb" xml:space="preserve"><value>请输入 #RRGGBB 格式的不透明 RGB 颜色。</value></data>
+
+  <data name="ContentField_CameraModel" xml:space="preserve"><value>相机型号</value></data>
+  <data name="ContentField_LensModel" xml:space="preserve"><value>镜头型号</value></data>
+  <data name="ContentField_FocalLength" xml:space="preserve"><value>焦距</value></data>
+  <data name="ContentField_FocalLengthSummary" xml:space="preserve"><value>焦距</value></data>
+  <data name="ContentField_FocalLength35mm" xml:space="preserve"><value>35mm 等效焦距</value></data>
+  <data name="ContentField_Aperture" xml:space="preserve"><value>光圈</value></data>
+  <data name="ContentField_ShutterSpeed" xml:space="preserve"><value>快门速度</value></data>
+  <data name="ContentField_ShutterSpeedSummary" xml:space="preserve"><value>快门</value></data>
+  <data name="ContentField_Iso" xml:space="preserve"><value>ISO</value></data>
+  <data name="ContentField_ExposureCompensation" xml:space="preserve"><value>曝光补偿</value></data>
+  <data name="ContentField_CaptureDate" xml:space="preserve"><value>拍摄日期</value></data>
+  <data name="ContentField_ExposureMode" xml:space="preserve"><value>曝光模式</value></data>
+  <data name="ContentField_MeteringMode" xml:space="preserve"><value>测光模式</value></data>
+  <data name="ContentField_WhiteBalance" xml:space="preserve"><value>白平衡</value></data>
+
+  <data name="ContentPreset_CameraModel" xml:space="preserve"><value>相机型号</value></data>
+  <data name="ContentPreset_LensModel" xml:space="preserve"><value>镜头型号</value></data>
+  <data name="ContentPreset_CameraLens" xml:space="preserve"><value>相机 + 镜头</value></data>
+  <data name="ContentPreset_FocalApertureShutterIso" xml:space="preserve"><value>焦距 · 光圈 · 快门 · ISO</value></data>
+  <data name="ContentPreset_FocalApertureIso" xml:space="preserve"><value>焦距 · 光圈 · ISO</value></data>
+  <data name="ContentPreset_ApertureShutterIso" xml:space="preserve"><value>光圈 · 快门 · ISO</value></data>
+  <data name="ContentPreset_Focal35mm" xml:space="preserve"><value>焦距 · 35mm 等效焦距</value></data>
+  <data name="ContentPreset_CaptureDate" xml:space="preserve"><value>拍摄日期</value></data>
+
+  <data name="ImageData_Title" xml:space="preserve"><value>图像数据</value></data>
+  <data name="ImageData_Image" xml:space="preserve"><value>图像</value></data>
+  <data name="ImageData_Lens" xml:space="preserve"><value>镜头</value></data>
+  <data name="ImageData_Camera" xml:space="preserve"><value>相机</value></data>
+  <data name="ImageData_Shooting" xml:space="preserve"><value>拍摄参数</value></data>
+  <data name="ImageData_Captured" xml:space="preserve"><value>拍摄时间</value></data>
+  <data name="ImageData_IccProfile" xml:space="preserve"><value>ICC 配置文件</value></data>
+  <data name="ImageData_LabelImage" xml:space="preserve"><value>图像</value></data>
+  <data name="ImageData_LabelLens" xml:space="preserve"><value>镜头</value></data>
+  <data name="ImageData_LabelCamera" xml:space="preserve"><value>相机</value></data>
+  <data name="ImageData_LabelShooting" xml:space="preserve"><value>拍摄参数</value></data>
+  <data name="ImageData_LabelCaptured" xml:space="preserve"><value>拍摄时间</value></data>
+  <data name="ImageData_LabelIccProfile" xml:space="preserve"><value>ICC 配置文件</value></data>
+  <data name="ImageData_ClipboardHeader" xml:space="preserve"><value>图像数据</value></data>
+  <data name="ImageData_NoImageSelected" xml:space="preserve"><value>未选择图像</value></data>
+  <data name="ImageData_Loading" xml:space="preserve"><value>正在加载…</value></data>
+  <data name="ImageData_Unavailable" xml:space="preserve"><value>图像数据不可用</value></data>
+
+  <data name="FilePicker_Title" xml:space="preserve"><value>选择图像</value></data>
+  <data name="FilePicker_Images" xml:space="preserve"><value>图像</value></data>
+  <data name="FilePicker_NoLocalPaths" xml:space="preserve"><value>所选图像没有本地路径。</value></data>
+
+  <data name="Status_Ready" xml:space="preserve"><value>请选择源图像；画布已准备好进行编辑。</value></data>
+  <data name="Status_TemplateLoaded" xml:space="preserve"><value>已加载模板：{0}（{1}）。请选择图像以生成预览。</value></data>
+  <data name="Status_TemplateLoadFailed" xml:space="preserve"><value>无法加载默认模板，请查看诊断输出了解详情。</value></data>
+  <data name="Status_WatermarkResetFailed" xml:space="preserve"><value>无法重置水印：{0}</value></data>
+  <data name="Status_ReadingImages" xml:space="preserve"><value>正在读取 {0} 个图像文件…</value></data>
+  <data name="Status_ImagesAdded" xml:space="preserve"><value>已添加 {0} 个图像。</value></data>
+  <data name="Status_ImagesAddedWithFailures" xml:space="preserve"><value>已添加 {0} 个图像；另有 {1} 个无法读取。</value></data>
+  <data name="Status_SourceImageLoadFailed" xml:space="preserve"><value>无法加载源图像：{0}</value></data>
+  <data name="Status_SelectedImagesRemoved" xml:space="preserve"><value>已移除 {0} 个选中的图像。</value></data>
+  <data name="Status_ImagesCleared" xml:space="preserve"><value>已清空图像集合。</value></data>
+  <data name="Status_LoadingImage" xml:space="preserve"><value>正在加载 {0}…</value></data>
+  <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>已加载 {0}；请选择模板以生成预览。</value></data>
+  <data name="Status_PreparingPreview" xml:space="preserve"><value>正在准备“{0}”预览…</value></data>
+  <data name="Status_PreviewRendered" xml:space="preserve"><value>已渲染“{0}”：{1} × {2} 像素。</value></data>
+  <data name="Status_PreviewRenderFailed" xml:space="preserve"><value>无法渲染“{0}”预览：{1}</value></data>
+  <data name="Status_CurrentTemplate" xml:space="preserve"><value>当前模板</value></data>
+
+  <data name="Validation_NoActiveTemplate" xml:space="preserve"><value>没有可供编辑的活动模板。</value></data>
+  <data name="Validation_PositionNotAllowed" xml:space="preserve"><value>当前功能不允许信息栏位于“{0}”。</value></data>
+  <data name="Validation_PropertyUnavailable" xml:space="preserve"><value>属性“{0}”不可编辑。</value></data>
+  <data name="Validation_PropertyUnavailableForTarget" xml:space="preserve"><value>属性“{0}”不适用于请求的内容目标。</value></data>
+  <data name="Validation_PropertyNotEditable" xml:space="preserve"><value>属性“{0}”不可编辑（模式：{1}）。</value></data>
+  <data name="Validation_PropertyRange" xml:space="preserve"><value>属性“{0}”必须介于 {1} 和 {2} 之间。</value></data>
+  <data name="Validation_PropertyStep" xml:space="preserve"><value>属性“{0}”必须从 {2} 开始，以 {1} 为步长。</value></data>
+  <data name="Validation_LogoAutoNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用自动来源。</value></data>
+  <data name="Validation_LogoNoneNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用“无”来源。</value></data>
+  <data name="Validation_BackgroundModeNotAllowed" xml:space="preserve"><value>当前功能不允许背景模式“{0}”。</value></data>
+  <data name="Validation_ContentModeInvalid" xml:space="preserve"><value>内容模式无效。</value></data>
+  <data name="Validation_CustomContentNotAllowed" xml:space="preserve"><value>所选内容功能不允许自定义内容。</value></data>
+  <data name="Validation_RequiredContentCannotDisable" xml:space="preserve"><value>必填内容槽位不能禁用。</value></data>
+  <data name="Validation_ContentCannotDisable" xml:space="preserve"><value>此内容槽位不能禁用。</value></data>
+  <data name="Validation_ActiveContentNeedsToken" xml:space="preserve"><value>已启用的内容槽位必须至少包含一个内容项。</value></data>
+  <data name="Validation_ContentTokensNull" xml:space="preserve"><value>内容项不能为 null。</value></data>
+  <data name="Validation_LiteralTextNotAllowed" xml:space="preserve"><value>所选内容功能不允许文本常量。</value></data>
+  <data name="Validation_MetadataNotAllowed" xml:space="preserve"><value>所选内容功能不允许元数据来源。</value></data>
+  <data name="Validation_MetadataFieldNotAllowed" xml:space="preserve"><value>此内容项不允许使用元数据字段“{0}”。</value></data>
+  <data name="Validation_ContentSegmentsNull" xml:space="preserve"><value>内容片段不能为 null。</value></data>
+  <data name="Validation_TextSegmentUnsupported" xml:space="preserve"><value>不支持文本片段类型“{0}”。</value></data>
+  <data name="Validation_ContentDraftMismatch" xml:space="preserve"><value>内容草稿与模板的信息栏结构不匹配。</value></data>
+  <data name="Validation_ContentDraftInfoBarMismatch" xml:space="preserve"><value>内容草稿与信息栏“{0}”不匹配。</value></data>
+  <data name="Validation_FontUnavailable" xml:space="preserve"><value>当前字体库中没有字体“{0}”。</value></data>
+  <data name="Validation_FontNotAllowed" xml:space="preserve"><value>当前排版功能不允许使用字体“{0}”。</value></data>
+  <data name="Validation_TextColorOpaque" xml:space="preserve"><value>文本颜色必须使用不透明的 #RRGGBB 颜色。</value></data>
+</root>

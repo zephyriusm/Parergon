@@ -1,0 +1,220 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "watermark_core/image_format.h"
+#include "watermark_core/layout_types.h"
+#include "watermark_core/render_contract.h"
+
+namespace watermark::core {
+
+using NativeImageFormat = ImageFormat;
+
+enum class NativeLogoFormat : std::uint32_t {
+    Png,
+    Svg,
+    Jpeg,
+};
+
+enum class NativeConnectorRenderKind : std::uint32_t {
+    PrimitiveVerticalLine,
+    Glyph,
+};
+
+enum class NativeBackgroundMode : std::uint32_t {
+    Solid,
+    Image,
+};
+
+struct NativeBackgroundPlan {
+    NativeBackgroundMode mode = NativeBackgroundMode::Solid;
+    double blur_intensity = 0.0;
+    double shadow_intensity = 0.0;
+};
+
+struct NativePixelSize {
+    std::int32_t width;
+    std::int32_t height;
+};
+
+struct NativeArgbColor {
+    std::uint8_t alpha;
+    std::uint8_t red;
+    std::uint8_t green;
+    std::uint8_t blue;
+};
+
+/// <summary>
+/// A subpixel-capable final content rectangle. It is parsed only after
+/// Managed Grid resolution, so it cannot carry template layout semantics.
+/// </summary>
+struct NativeContentPixelRect {
+    double x;
+    double y;
+    double width;
+    double height;
+};
+
+struct NativeLogoIntrinsicSize {
+    double width_px;
+    double height_px;
+};
+
+/// <summary>
+/// A resource already resolved by Managed's LogoRegistry. Native does not
+/// discover logical IDs or alter intrinsic metadata; it only decodes/renders
+/// this explicit file.
+/// </summary>
+struct NativeResolvedLogo {
+    std::string asset_id;
+    std::string resource_path;
+    NativeLogoFormat format;
+    NativeLogoIntrinsicSize intrinsic_size;
+};
+
+struct NativeLogoInfoBarItem {
+    std::string id;
+    NativeContentPixelRect bounds;
+    NativeContentPixelRect clip_bounds;
+    NativeResolvedLogo logo;
+};
+
+struct NativeTextInfoBarItem {
+    std::string id;
+    NativeContentPixelRect bounds;
+    NativeContentPixelRect clip_bounds;
+    std::string text;
+    std::string font_path;
+    NativeArgbColor color;
+    double font_size_px;
+};
+
+struct NativeConnectorInfoBarItem {
+    std::string id;
+    NativeContentPixelRect bounds;
+    NativeContentPixelRect clip_bounds;
+    NativeConnectorRenderKind render_kind;
+    NativeArgbColor color;
+    std::optional<std::string> symbol;
+    std::optional<std::string> font_path;
+    std::optional<double> font_size_px;
+};
+
+struct NativeDividerInfoBarItem {
+    std::string id;
+    NativeContentPixelRect bounds;
+    NativeContentPixelRect clip_bounds;
+    NativeArgbColor color;
+};
+
+using NativeInfoBarItem = std::variant<
+    NativeLogoInfoBarItem,
+    NativeTextInfoBarItem,
+    NativeConnectorInfoBarItem,
+    NativeDividerInfoBarItem>;
+
+struct NativeInfoBarPlan {
+    std::string id;
+    std::optional<NativeArgbColor> background_color;
+    std::vector<NativeInfoBarItem> items;
+};
+
+struct NativeCompositionPlan {
+    ResolvedLayout layout;
+    std::vector<NativeInfoBarPlan> info_bars;
+    NativeBackgroundPlan background;
+};
+
+struct NativeInputImage {
+    std::string path;
+    NativeImageFormat format;
+    NativePixelSize pixel_size;
+};
+
+struct NativeOutputImage {
+    std::string path;
+    NativeImageFormat format;
+    std::optional<std::int32_t> jpeg_quality;
+};
+
+/// <summary>
+/// An owned C++ representation of the versioned JSON request. No string or
+/// collection in this structure borrows memory from RenderRequestEnvelope.
+/// </summary>
+struct NativeRenderRequest {
+    std::uint32_t contract_version;
+    NativeInputImage input;
+    NativeOutputImage output;
+    NativeCompositionPlan composition;
+};
+
+enum class NativeRenderRequestParseErrorCode : std::uint32_t {
+    None = 0,
+    InvalidEnvelope,
+    InvalidJson,
+    InvalidRoot,
+    MissingRequiredProperty,
+    InvalidPropertyType,
+    InvalidPropertyValue,
+    UnsupportedEnumValue,
+    UnsupportedItemType,
+    UnsupportedContractVersion,
+    ContractVersionMismatch,
+    InvalidResolvedLayout,
+};
+
+struct NativeRenderRequestParseError {
+    NativeRenderRequestParseErrorCode code = NativeRenderRequestParseErrorCode::None;
+    std::string path;
+    std::string message;
+};
+
+struct NativeRenderRequestParseResult {
+    std::optional<NativeRenderRequest> request;
+    NativeRenderRequestParseError error;
+
+    [[nodiscard]] bool succeeded() const noexcept {
+        return request.has_value()
+            && error.code == NativeRenderRequestParseErrorCode::None;
+    }
+};
+
+/// <summary>
+/// The result of parsing the composition-only payload accepted by preview
+/// rendering. Unlike NativeRenderRequest, it deliberately has no input/output
+/// file settings because preview input is supplied as borrowed pixels.
+/// </summary>
+struct NativePreviewCompositionParseResult {
+    std::optional<NativeCompositionPlan> composition;
+    NativeRenderRequestParseError error;
+
+    [[nodiscard]] bool succeeded() const noexcept {
+        return composition.has_value()
+            && error.code == NativeRenderRequestParseErrorCode::None;
+    }
+};
+
+/// <summary>
+/// Validates the envelope, parses its UTF-8 JSON payload, and returns an owned
+/// Native v7 request. The payload contains final bounds, clip bounds, and
+/// LogoRegistry-resolved Logo resources for every InfoBar item; Native never
+/// resolves rows, columns, order, gap, template percentages, visual scales,
+/// or logical asset IDs.
+/// </summary>
+[[nodiscard]] NativeRenderRequestParseResult parse_native_render_request(
+    const RenderRequestEnvelope& envelope);
+
+/// <summary>
+/// Parses a resolved v7 composition JSON object for preview rendering. The
+/// source size is provided by the borrowed pixel descriptor rather than a
+/// file-based input section.
+/// </summary>
+[[nodiscard]] NativePreviewCompositionParseResult parse_native_preview_composition(
+    std::string_view composition_json_utf8,
+    NativePixelSize source_image_size);
+
+}  // namespace watermark::core

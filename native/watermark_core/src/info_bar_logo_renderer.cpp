@@ -1,0 +1,1202 @@
+#include "watermark_core/info_bar_logo_renderer.h"
+
+#include <algorithm>
+#include <bit>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <limits>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <unordered_map>
+#include <utility>
+
+#include <lunasvg.h>
+
+#include "watermark_core/color_compositor.h"
+#include "watermark_core/color_management.h"
+#include "watermark_core/jpeg_decoder.h"
+#include "watermark_core/pixel_buffer.h"
+#include "watermark_core/png_decoder.h"
+
+namespace watermark::core {
+namespace {
+
+using SteadyClock = std::chrono::steady_clock;
+
+constexpr std::size_t kLogoCacheMaximumBytes = 64U * 1024U * 1024U;
+constexpr std::size_t kLogoCacheMaximumEntries = 128U;
+
+struct LogoCacheKey {
+    std::string resource_path;
+    NativeLogoFormat format = NativeLogoFormat::Png;
+    std::size_t target_width = 0;
+    std::size_t target_height = 0;
+    std::uint64_t intrinsic_width_bits = 0;
+    std::uint64_t intrinsic_height_bits = 0;
+
+    [[nodiscard]] bool operator==(const LogoCacheKey& other) const noexcept {
+        return resource_path == other.resource_path
+            && format == other.format
+            && target_width == other.target_width
+            && target_height == other.target_height
+            && intrinsic_width_bits == other.intrinsic_width_bits
+            && intrinsic_height_bits == other.intrinsic_height_bits;
+    }
+};
+
+struct LogoCacheKeyHash final {
+    [[nodiscard]] std::size_t operator()(const LogoCacheKey& key) const noexcept {
+        std::size_t hash = std::hash<std::string> {}(key.resource_path);
+        const auto combine = [&hash](std::size_t value) {
+            hash ^= value + static_cast<std::size_t>(0x9e3779b9U) + (hash << 6U) + (hash >> 2U);
+        };
+        combine(std::hash<std::uint8_t> {}(static_cast<std::uint8_t>(key.format)));
+        combine(std::hash<std::size_t> {}(key.target_width));
+        combine(std::hash<std::size_t> {}(key.target_height));
+        combine(std::hash<std::uint64_t> {}(key.intrinsic_width_bits));
+        combine(std::hash<std::uint64_t> {}(key.intrinsic_height_bits));
+        return hash;
+    }
+};
+
+using CachedLogo = std::shared_ptr<const DecodedImage>;
+
+struct LogoCacheLookup {
+    std::optional<CachedLogo> image;
+    std::uint64_t generation = 0;
+};
+
+struct LogoCacheEntry {
+    LogoCacheKey key;
+    CachedLogo image;
+    std::size_t storage_bytes = 0;
+};
+
+class LogoRasterCache final {
+public:
+    [[nodiscard]] LogoCacheLookup find(const LogoCacheKey& key) {
+        std::lock_guard lock(_mutex);
+        const auto found = _index.find(key);
+        if (found == _index.end()) {
+            return LogoCacheLookup {
+                .image = std::nullopt,
+                .generation = _generation,
+            };
+        }
+
+        _entries.splice(_entries.begin(), _entries, found->second);
+        return LogoCacheLookup {
+            .image = found->second->image,
+            .generation = _generation,
+        };
+    }
+
+    void insert(
+        LogoCacheKey key,
+        CachedLogo image,
+        std::size_t storage_bytes,
+        std::uint64_t generation) noexcept {
+        if (image == nullptr || storage_bytes > kLogoCacheMaximumBytes) {
+            return;
+        }
+
+        try {
+            std::lock_guard lock(_mutex);
+            if (generation != _generation) {
+                return;
+            }
+
+            const auto found = _index.find(key);
+            if (found != _index.end()) {
+                _storage_bytes -= found->second->storage_bytes;
+                _entries.erase(found->second);
+                _index.erase(found);
+            }
+
+            _entries.push_front(LogoCacheEntry {
+                .key = std::move(key),
+                .image = std::move(image),
+                .storage_bytes = storage_bytes,
+            });
+            try {
+                _index.emplace(_entries.front().key, _entries.begin());
+            } catch (...) {
+                _entries.pop_front();
+                throw;
+            }
+            _storage_bytes += storage_bytes;
+            trim_locked();
+        } catch (...) {
+            // Cache insertion is an optimization; a full cache must not make
+            // an otherwise valid Logo render fail.
+        }
+    }
+
+    void invalidate() noexcept {
+        std::lock_guard lock(_mutex);
+        _index.clear();
+        _entries.clear();
+        _storage_bytes = 0;
+        ++_generation;
+    }
+
+private:
+    void trim_locked() noexcept {
+        while (_entries.size() > kLogoCacheMaximumEntries
+            || _storage_bytes > kLogoCacheMaximumBytes) {
+            auto last = std::prev(_entries.end());
+            _storage_bytes -= last->storage_bytes;
+            _index.erase(last->key);
+            _entries.pop_back();
+        }
+    }
+
+    std::mutex _mutex;
+    std::list<LogoCacheEntry> _entries;
+    std::unordered_map<LogoCacheKey, std::list<LogoCacheEntry>::iterator, LogoCacheKeyHash> _index;
+    std::size_t _storage_bytes = 0;
+    std::uint64_t _generation = 0;
+};
+
+[[nodiscard]] LogoRasterCache& logo_raster_cache() noexcept {
+    static LogoRasterCache cache;
+    return cache;
+}
+
+[[nodiscard]] std::uint64_t elapsed_microseconds(
+    SteadyClock::time_point started,
+    SteadyClock::time_point completed = SteadyClock::now()) noexcept {
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(completed - started).count());
+}
+
+[[nodiscard]] ImageResult<void> make_failure(ImageErrorCode code, std::string message) {
+    return ImageResult<void>::failure(ImageError {
+        .code = code,
+        .message = std::move(message),
+    });
+}
+
+template <typename TValue>
+[[nodiscard]] ImageResult<TValue> make_value_failure(ImageErrorCode code, std::string message) {
+    return ImageResult<TValue>::failure(ImageError {
+        .code = code,
+        .message = std::move(message),
+    });
+}
+
+[[nodiscard]] bool has_valid_pixel_storage(const PixelBuffer& pixels) noexcept {
+    if (pixels.is_empty() || pixels.width() == 0 || pixels.height() == 0) {
+        return false;
+    }
+
+    const auto format = pixels.format_info();
+    if (format.bytes_per_pixel == 0
+        || pixels.width() > std::numeric_limits<std::size_t>::max()
+            / static_cast<std::size_t>(format.bytes_per_pixel)) {
+        return false;
+    }
+
+    const auto required_stride = pixels.width() * static_cast<std::size_t>(format.bytes_per_pixel);
+    return pixels.row_stride() >= required_stride
+        && pixels.height() <= std::numeric_limits<std::size_t>::max() / pixels.row_stride()
+        && pixels.size_bytes() == pixels.height() * pixels.row_stride();
+}
+
+[[nodiscard]] std::optional<ColorProfile> copy_color_profile(const DecodedImage& image) {
+    if (!image.color_profile().has_value()) {
+        return std::nullopt;
+    }
+
+    return ColorProfile {
+        .icc_data = image.color_profile()->icc_data,
+    };
+}
+
+[[nodiscard]] LogoCacheKey make_logo_cache_key(
+    const NativeResolvedLogo& logo,
+    std::size_t target_width,
+    std::size_t target_height) {
+    return LogoCacheKey {
+        .resource_path = logo.resource_path,
+        .format = logo.format,
+        .target_width = target_width,
+        .target_height = target_height,
+        .intrinsic_width_bits = std::bit_cast<std::uint64_t>(logo.intrinsic_size.width_px),
+        .intrinsic_height_bits = std::bit_cast<std::uint64_t>(logo.intrinsic_size.height_px),
+    };
+}
+
+[[nodiscard]] std::size_t cached_logo_storage_bytes(const DecodedImage& image) noexcept {
+    std::size_t total = image.pixels().size_bytes();
+    const auto add = [&total](std::size_t value) {
+        if (value > std::numeric_limits<std::size_t>::max() - total) {
+            total = std::numeric_limits<std::size_t>::max();
+            return;
+        }
+
+        total += value;
+    };
+    if (image.color_profile().has_value()) {
+        add(image.color_profile()->icc_data.size());
+    }
+    for (const auto& block : image.metadata().blocks) {
+        add(block.data.size());
+    }
+
+    return total;
+}
+
+[[nodiscard]] bool try_round_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::round(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+[[nodiscard]] bool try_ceil_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::ceil(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+[[nodiscard]] bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
+    if (!std::isfinite(value)) {
+        return false;
+    }
+
+    const auto rounded = std::floor(value);
+    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
+        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        return false;
+    }
+
+    result = static_cast<std::int64_t>(rounded);
+    return true;
+}
+
+struct RasterBounds {
+    std::int64_t x = 0;
+    std::int64_t y = 0;
+    std::size_t width = 0;
+    std::size_t height = 0;
+};
+
+[[nodiscard]] ImageResult<RasterBounds> resolve_raster_bounds(
+    const NativeContentPixelRect& bounds) {
+    std::int64_t x = 0;
+    std::int64_t y = 0;
+    std::int64_t width = 0;
+    std::int64_t height = 0;
+    if (!try_round_to_int64(bounds.x, x)
+        || !try_round_to_int64(bounds.y, y)
+        || !try_round_to_int64(bounds.width, width)
+        || !try_round_to_int64(bounds.height, height)
+        || width <= 0
+        || height <= 0) {
+        return make_value_failure<RasterBounds>(
+            ImageErrorCode::InvalidInput,
+            "Logo bounds cannot be converted to a positive physical rectangle.");
+    }
+
+    if (static_cast<std::uint64_t>(width) > std::numeric_limits<std::size_t>::max()
+        || static_cast<std::uint64_t>(height) > std::numeric_limits<std::size_t>::max()
+        || width > std::numeric_limits<int>::max() / 4
+        || height > std::numeric_limits<int>::max()) {
+        return make_value_failure<RasterBounds>(
+            ImageErrorCode::InvalidInput,
+            "Logo bounds exceed supported raster dimensions.");
+    }
+
+    return ImageResult<RasterBounds>::success(RasterBounds {
+        .x = x,
+        .y = y,
+        .width = static_cast<std::size_t>(width),
+        .height = static_cast<std::size_t>(height),
+    });
+}
+
+[[nodiscard]] bool approximately_equal(double left, double right) noexcept {
+    const auto tolerance = std::max(0.01, std::abs(right) * 0.0001);
+    return std::abs(left - right) <= tolerance;
+}
+
+[[nodiscard]] ImageResult<std::string> read_svg_file(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input) {
+        return make_value_failure<std::string>(
+            ImageErrorCode::ReadFailed,
+            "Could not open SVG Logo resource for reading.");
+    }
+
+    const auto end = input.tellg();
+    if (end <= 0 || static_cast<std::uintmax_t>(end) > std::numeric_limits<std::size_t>::max()) {
+        return make_value_failure<std::string>(
+            ImageErrorCode::InvalidImageData,
+            "SVG Logo resource is empty or exceeds supported memory limits.");
+    }
+
+    std::string contents(static_cast<std::size_t>(end), '\0');
+    input.seekg(0, std::ios::beg);
+    input.read(contents.data(), static_cast<std::streamsize>(contents.size()));
+    if (!input) {
+        return make_value_failure<std::string>(
+            ImageErrorCode::ReadFailed,
+            "Could not read SVG Logo resource.");
+    }
+
+    return ImageResult<std::string>::success(std::move(contents));
+}
+
+[[nodiscard]] ImageResult<DecodedImage> rasterize_svg(
+    const NativeResolvedLogo& logo,
+    std::size_t target_width,
+    std::size_t target_height) {
+    const auto source = read_svg_file(std::filesystem::path(logo.resource_path));
+    if (!source.succeeded()) {
+        return ImageResult<DecodedImage>::failure(source.error());
+    }
+
+    const auto document = lunasvg::Document::loadFromData(source.value().data(), source.value().size());
+    if (document == nullptr
+        || !std::isfinite(document->width())
+        || !std::isfinite(document->height())
+        || document->width() <= 0.0F
+        || document->height() <= 0.0F) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::InvalidImageData,
+            "SVG Logo resource could not be parsed with positive intrinsic dimensions.");
+    }
+
+    if (!approximately_equal(static_cast<double>(document->width()), logo.intrinsic_size.width_px)
+        || !approximately_equal(static_cast<double>(document->height()), logo.intrinsic_size.height_px)) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::InvalidImageData,
+            "SVG Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
+    }
+
+    auto bitmap = document->renderToBitmap(
+        static_cast<int>(target_width),
+        static_cast<int>(target_height));
+    if (bitmap.isNull() || bitmap.data() == nullptr || bitmap.width() != static_cast<int>(target_width)
+        || bitmap.height() != static_cast<int>(target_height)
+        || bitmap.stride() < static_cast<int>(target_width * 4U)) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            "LunaSVG could not rasterize the Logo at its final bounds.");
+    }
+
+    bitmap.convertToRGBA();
+    PixelBuffer pixels(target_width, target_height, PixelFormat::Rgba8);
+    for (std::size_t row_index = 0; row_index < target_height; ++row_index) {
+        const auto* source_row = bitmap.data()
+            + (row_index * static_cast<std::size_t>(bitmap.stride()));
+        std::memcpy(
+            pixels.row(row_index).data(),
+            source_row,
+            target_width * static_cast<std::size_t>(4));
+    }
+
+    const auto srgb_profile = RgbColorProfile::create_srgb();
+    if (!srgb_profile.succeeded()) {
+        return ImageResult<DecodedImage>::failure(srgb_profile.error());
+    }
+
+    return ImageResult<DecodedImage>::success(DecodedImage(
+        std::move(pixels),
+        ImageFormat::Png,
+        ColorProfile {
+            .icc_data = srgb_profile.value().icc_data(),
+        }));
+}
+
+[[nodiscard]] ImageResult<DecodedImage> decode_raster_logo(const NativeResolvedLogo& logo) {
+    const auto path = std::filesystem::path(logo.resource_path);
+    DecodeOptions options;
+    switch (logo.format) {
+    case NativeLogoFormat::Png: {
+        PngDecoder decoder;
+        return decoder.decode(path, options);
+    }
+    case NativeLogoFormat::Jpeg: {
+        JpegDecoder decoder;
+        return decoder.decode(path, options);
+    }
+    case NativeLogoFormat::Svg:
+        break;
+    }
+
+    return make_value_failure<DecodedImage>(
+        ImageErrorCode::InvalidInput,
+        "SVG Logos must be rasterized through LunaSVG.");
+}
+
+[[nodiscard]] bool matches_raster_intrinsic_size(
+    const DecodedImage& image,
+    const NativeLogoIntrinsicSize& intrinsic_size) noexcept {
+    return approximately_equal(static_cast<double>(image.pixels().width()), intrinsic_size.width_px)
+        && approximately_equal(static_cast<double>(image.pixels().height()), intrinsic_size.height_px);
+}
+
+[[nodiscard]] std::uint16_t read_channel(
+    const PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    std::size_t channel) {
+    const auto format = pixels.format_info();
+    const auto offset = x * static_cast<std::size_t>(format.bytes_per_pixel)
+        + channel * static_cast<std::size_t>(format.bits_per_channel / 8U);
+    const auto row = pixels.row(y);
+    if (format.bits_per_channel == 8) {
+        return std::to_integer<std::uint8_t>(row[offset]);
+    }
+
+    std::uint16_t sample = 0;
+    std::memcpy(&sample, row.data() + offset, sizeof(sample));
+    return sample;
+}
+
+void write_channel(
+    PixelBuffer& pixels,
+    std::size_t x,
+    std::size_t y,
+    std::size_t channel,
+    std::uint16_t sample) {
+    const auto format = pixels.format_info();
+    const auto offset = x * static_cast<std::size_t>(format.bytes_per_pixel)
+        + channel * static_cast<std::size_t>(format.bits_per_channel / 8U);
+    auto row = pixels.row(y);
+    if (format.bits_per_channel == 8) {
+        row[offset] = std::byte { static_cast<unsigned char>(sample) };
+        return;
+    }
+
+    std::memcpy(row.data() + offset, &sample, sizeof(sample));
+}
+
+[[nodiscard]] ImageResult<DecodedImage> resize_bilinear(
+    const DecodedImage& image,
+    std::size_t target_width,
+    std::size_t target_height) {
+    if (!has_valid_pixel_storage(image.pixels()) || target_width == 0 || target_height == 0) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::InvalidInput,
+            "Logo resize requires valid source pixels and positive target dimensions.");
+    }
+
+    const auto& source_pixels = image.pixels();
+    const auto format = source_pixels.format_info();
+    if ((format.channel_count != 3 && format.channel_count != 4)
+        || (format.bits_per_channel != 8 && format.bits_per_channel != 16)) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::UnsupportedPixelFormat,
+            "Logo resize supports only RGB/RGBA 8/16-bit pixel formats.");
+    }
+
+    try {
+        PixelBuffer resized(target_width, target_height, source_pixels.format());
+        const auto max_sample = format.bits_per_channel == 8 ? 255.0 : 65535.0;
+        for (std::size_t y = 0; y < target_height; ++y) {
+            const auto source_y = ((static_cast<double>(y) + 0.5)
+                * static_cast<double>(source_pixels.height()) / static_cast<double>(target_height)) - 0.5;
+            const auto y0_unclamped = static_cast<std::int64_t>(std::floor(source_y));
+            const auto y0 = static_cast<std::size_t>(std::clamp<std::int64_t>(
+                y0_unclamped,
+                0,
+                static_cast<std::int64_t>(source_pixels.height() - 1)));
+            const auto y1 = std::min(y0 + 1, source_pixels.height() - 1);
+            const auto y_weight = source_y - static_cast<double>(y0_unclamped);
+            for (std::size_t x = 0; x < target_width; ++x) {
+                const auto source_x = ((static_cast<double>(x) + 0.5)
+                    * static_cast<double>(source_pixels.width()) / static_cast<double>(target_width)) - 0.5;
+                const auto x0_unclamped = static_cast<std::int64_t>(std::floor(source_x));
+                const auto x0 = static_cast<std::size_t>(std::clamp<std::int64_t>(
+                    x0_unclamped,
+                    0,
+                    static_cast<std::int64_t>(source_pixels.width() - 1)));
+                const auto x1 = std::min(x0 + 1, source_pixels.width() - 1);
+                const auto x_weight = source_x - static_cast<double>(x0_unclamped);
+
+                const auto sample = [&](std::size_t channel) {
+                    const auto top = static_cast<double>(read_channel(source_pixels, x0, y0, channel))
+                        + (static_cast<double>(read_channel(source_pixels, x1, y0, channel))
+                            - static_cast<double>(read_channel(source_pixels, x0, y0, channel))) * x_weight;
+                    const auto bottom = static_cast<double>(read_channel(source_pixels, x0, y1, channel))
+                        + (static_cast<double>(read_channel(source_pixels, x1, y1, channel))
+                            - static_cast<double>(read_channel(source_pixels, x0, y1, channel))) * x_weight;
+                    return top + ((bottom - top) * y_weight);
+                };
+
+                if (format.has_alpha) {
+                    const auto alpha = std::clamp(sample(3), 0.0, max_sample);
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        const auto premultiplied = [&](std::size_t sample_x, std::size_t sample_y) {
+                            return static_cast<double>(read_channel(source_pixels, sample_x, sample_y, channel))
+                                * static_cast<double>(read_channel(source_pixels, sample_x, sample_y, 3))
+                                / max_sample;
+                        };
+                        const auto top = premultiplied(x0, y0)
+                            + (premultiplied(x1, y0) - premultiplied(x0, y0)) * x_weight;
+                        const auto bottom = premultiplied(x0, y1)
+                            + (premultiplied(x1, y1) - premultiplied(x0, y1)) * x_weight;
+                        const auto interpolated = top + ((bottom - top) * y_weight);
+                        const auto color = alpha > 0.0
+                            ? std::clamp(interpolated * max_sample / alpha, 0.0, max_sample)
+                            : 0.0;
+                        write_channel(
+                            resized,
+                            x,
+                            y,
+                            channel,
+                            static_cast<std::uint16_t>(std::lround(color)));
+                    }
+                    write_channel(
+                        resized,
+                        x,
+                        y,
+                        3,
+                        static_cast<std::uint16_t>(std::lround(alpha)));
+                } else {
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        write_channel(
+                            resized,
+                            x,
+                            y,
+                            channel,
+                            static_cast<std::uint16_t>(std::lround(std::clamp(sample(channel), 0.0, max_sample))));
+                    }
+                }
+            }
+        }
+
+        return ImageResult<DecodedImage>::success(DecodedImage(
+            std::move(resized),
+            image.source_format(),
+            copy_color_profile(image)));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory to resize the Logo resource.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo resize failed: ") + exception.what());
+    }
+}
+
+enum class LogoResizeFilter : std::uint8_t {
+    Bilinear,
+    AreaAverage,
+    Lanczos3,
+};
+
+[[nodiscard]] std::uint16_t quantize_sample(double value, double max_sample) noexcept {
+    return static_cast<std::uint16_t>(std::lround(std::clamp(value, 0.0, max_sample)));
+}
+
+[[nodiscard]] double sinc_normalized(double value) noexcept {
+    if (std::abs(value) < 1e-12) {
+        return 1.0;
+    }
+
+    constexpr double pi = 3.14159265358979323846;
+    const auto scaled = pi * value;
+    return std::sin(scaled) / scaled;
+}
+
+// Resamples one axis with the same pixel-center convention as resize_bilinear:
+//   sample = (target + 0.5) * source / target - 0.5
+// Bilinear keeps the legacy two-tap interpolation. AreaAverage integrates the
+// source coverage interval centered on the bilinear sample position and
+// normalizes by the total covered weight, which pre-filters high frequencies
+// before large downscales and avoids non-integer ratio sampling bias.
+// Lanczos3 uses a windowed-sinc reconstruction kernel whose support scales
+// with the downsample ratio, giving a sharper anti-aliased edge than
+// AreaAverage at the cost of slight ringing on high-contrast edges.
+template <typename TReadValue>
+[[nodiscard]] double resample_1d(
+    TReadValue read_value,
+    std::size_t source_length,
+    std::size_t target_length,
+    std::size_t target_index,
+    LogoResizeFilter filter) {
+    const auto ratio = static_cast<double>(source_length) / static_cast<double>(target_length);
+    const auto sample = (static_cast<double>(target_index) + 0.5) * ratio - 0.5;
+
+    if (filter == LogoResizeFilter::Bilinear) {
+        const auto floor_unclamped = static_cast<std::int64_t>(std::floor(sample));
+        const auto index0 = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            floor_unclamped,
+            0,
+            static_cast<std::int64_t>(source_length - 1)));
+        const auto index1 = std::min(index0 + 1, source_length - 1);
+        const auto weight = sample - static_cast<double>(floor_unclamped);
+        return read_value(index0) * (1.0 - weight) + read_value(index1) * weight;
+    }
+
+    if (filter == LogoResizeFilter::AreaAverage) {
+        const auto radius = 0.5 * ratio;
+        const auto begin = std::max(sample - radius, 0.0);
+        const auto end = std::min(sample + radius, static_cast<double>(source_length));
+        double weighted = 0.0;
+        double total_weight = 0.0;
+        auto position = begin;
+        while (position < end) {
+            const auto index = static_cast<std::size_t>(std::floor(position));
+            const auto next = std::min(std::floor(position) + 1.0, end);
+            const auto weight = next - position;
+            weighted += read_value(index) * weight;
+            total_weight += weight;
+            position = next;
+        }
+
+        return total_weight > 0.0 ? weighted / total_weight : 0.0;
+    }
+
+    const auto scale = std::max(1.0, ratio);
+    const auto radius = 3.0 * scale;
+    const auto first = static_cast<std::int64_t>(std::ceil(sample - radius));
+    const auto last = static_cast<std::int64_t>(std::floor(sample + radius));
+    double weighted = 0.0;
+    double total_weight = 0.0;
+    for (auto source_index = first; source_index <= last; ++source_index) {
+        const auto index = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            source_index,
+            0,
+            static_cast<std::int64_t>(source_length - 1)));
+        const auto distance = static_cast<double>(source_index) - sample;
+        const auto x = distance / scale;
+        const auto weight = sinc_normalized(x) * sinc_normalized(x / 3.0);
+        weighted += read_value(index) * weight;
+        total_weight += weight;
+    }
+
+    return total_weight > 0.0 ? weighted / total_weight : 0.0;
+}
+
+// Converts straight RGB/RGBA 8/16-bit samples into premultiplied 16-bit
+// samples. 16-bit intermediates prevent mid-resize quantization to 8-bit.
+[[nodiscard]] ImageResult<PixelBuffer> promote_to_premultiplied_16(const PixelBuffer& source) {
+    const auto info = source.format_info();
+    if (!has_valid_pixel_storage(source)
+        || (info.channel_count != 3 && info.channel_count != 4)
+        || (info.bits_per_channel != 8 && info.bits_per_channel != 16)) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::UnsupportedPixelFormat,
+            "Logo resize supports only RGB/RGBA 8/16-bit pixel formats.");
+    }
+
+    try {
+        const auto target_format = info.has_alpha ? PixelFormat::Rgba16 : PixelFormat::Rgb16;
+        PixelBuffer target(source.width(), source.height(), target_format);
+        const auto source_max = info.bits_per_channel == 8 ? 255.0 : 65535.0;
+        const auto scale = 65535.0 / source_max;
+        for (std::size_t y = 0; y < source.height(); ++y) {
+            for (std::size_t x = 0; x < source.width(); ++x) {
+                if (info.has_alpha) {
+                    const auto alpha = static_cast<double>(read_channel(source, x, y, 3)) * scale;
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        const auto premultiplied = static_cast<double>(read_channel(source, x, y, channel))
+                            * alpha / source_max;
+                        write_channel(target, x, y, channel, quantize_sample(premultiplied, 65535.0));
+                    }
+                    write_channel(target, x, y, 3, quantize_sample(alpha, 65535.0));
+                } else {
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        write_channel(
+                            target,
+                            x,
+                            y,
+                            channel,
+                            quantize_sample(
+                                static_cast<double>(read_channel(source, x, y, channel)) * scale,
+                                65535.0));
+                    }
+                }
+            }
+        }
+
+        return ImageResult<PixelBuffer>::success(std::move(target));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory for the Logo premultiplied 16-bit buffer.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo premultiply failed: ") + exception.what());
+    }
+}
+
+[[nodiscard]] ImageResult<PixelBuffer> resample_horizontal(
+    const PixelBuffer& source,
+    std::size_t target_width,
+    LogoResizeFilter filter) {
+    const auto info = source.format_info();
+    if (!has_valid_pixel_storage(source) || target_width == 0 || info.bits_per_channel != 16) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::InvalidInput,
+            "Logo horizontal resample requires a valid 16-bit source and a positive target width.");
+    }
+
+    try {
+        PixelBuffer target(target_width, source.height(), source.format());
+        for (std::size_t y = 0; y < source.height(); ++y) {
+            for (std::size_t x = 0; x < target_width; ++x) {
+                for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                    const auto value = resample_1d(
+                        [&](std::size_t index) {
+                            return static_cast<double>(read_channel(source, index, y, channel));
+                        },
+                        source.width(),
+                        target_width,
+                        x,
+                        filter);
+                    write_channel(target, x, y, channel, quantize_sample(value, 65535.0));
+                }
+            }
+        }
+
+        return ImageResult<PixelBuffer>::success(std::move(target));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory for the Logo horizontal resample buffer.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo horizontal resample failed: ") + exception.what());
+    }
+}
+
+[[nodiscard]] ImageResult<PixelBuffer> resample_vertical(
+    const PixelBuffer& source,
+    std::size_t target_height,
+    LogoResizeFilter filter) {
+    const auto info = source.format_info();
+    if (!has_valid_pixel_storage(source) || target_height == 0 || info.bits_per_channel != 16) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::InvalidInput,
+            "Logo vertical resample requires a valid 16-bit source and a positive target height.");
+    }
+
+    try {
+        PixelBuffer target(source.width(), target_height, source.format());
+        for (std::size_t y = 0; y < target_height; ++y) {
+            for (std::size_t x = 0; x < source.width(); ++x) {
+                for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                    const auto value = resample_1d(
+                        [&](std::size_t index) {
+                            return static_cast<double>(read_channel(source, x, index, channel));
+                        },
+                        source.height(),
+                        target_height,
+                        y,
+                        filter);
+                    write_channel(target, x, y, channel, quantize_sample(value, 65535.0));
+                }
+            }
+        }
+
+        return ImageResult<PixelBuffer>::success(std::move(target));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory for the Logo vertical resample buffer.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo vertical resample failed: ") + exception.what());
+    }
+}
+
+// Unpremultiplies 16-bit premultiplied samples and quantizes them back into
+// the source pixel format. Fully transparent samples reset to black to avoid
+// RGB contamination.
+[[nodiscard]] ImageResult<PixelBuffer> finalize_from_16(
+    const PixelBuffer& source,
+    PixelFormat target_format) {
+    const auto source_info = source.format_info();
+    const auto target_info = get_pixel_format_info(target_format);
+    if (!has_valid_pixel_storage(source)
+        || source_info.bits_per_channel != 16
+        || target_info.bytes_per_pixel == 0
+        || target_info.channel_count != source_info.channel_count) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::InvalidInput,
+            "Logo finalize requires a valid 16-bit source and a matching target format.");
+    }
+
+    try {
+        PixelBuffer target(source.width(), source.height(), target_format);
+        const auto target_max = target_info.bits_per_channel == 8 ? 255.0 : 65535.0;
+        for (std::size_t y = 0; y < source.height(); ++y) {
+            for (std::size_t x = 0; x < source.width(); ++x) {
+                if (target_info.has_alpha) {
+                    const auto alpha = static_cast<double>(read_channel(source, x, y, 3));
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        const auto unpremultiplied = alpha > 0.0
+                            ? static_cast<double>(read_channel(source, x, y, channel)) * 65535.0 / alpha
+                            : 0.0;
+                        write_channel(
+                            target,
+                            x,
+                            y,
+                            channel,
+                            quantize_sample(unpremultiplied * (target_max / 65535.0), target_max));
+                    }
+                    write_channel(
+                        target,
+                        x,
+                        y,
+                        3,
+                        quantize_sample(alpha * (target_max / 65535.0), target_max));
+                } else {
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        write_channel(
+                            target,
+                            x,
+                            y,
+                            channel,
+                            quantize_sample(
+                                static_cast<double>(read_channel(source, x, y, channel))
+                                    * (target_max / 65535.0),
+                                target_max));
+                    }
+                }
+            }
+        }
+
+        return ImageResult<PixelBuffer>::success(std::move(target));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory for the Logo final buffer.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<PixelBuffer>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo finalize failed: ") + exception.what());
+    }
+}
+
+// Per-axis filter selection: downscaling axes use AreaAverage anti-aliasing;
+// upscaling axes keep the legacy Bilinear kernel. 16-bit premultiplied
+// intermediates prevent 8-bit quantization between the two passes.
+[[nodiscard]] ImageResult<DecodedImage> resize_separable(
+    const DecodedImage& source,
+    std::size_t target_width,
+    std::size_t target_height,
+    LogoResizeFilter horizontal_filter,
+    LogoResizeFilter vertical_filter) {
+    const auto& source_pixels = source.pixels();
+    if (!has_valid_pixel_storage(source_pixels) || target_width == 0 || target_height == 0) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::InvalidInput,
+            "Logo resize requires valid source pixels and positive target dimensions.");
+    }
+
+    try {
+        auto premultiplied = promote_to_premultiplied_16(source_pixels);
+        if (!premultiplied.succeeded()) {
+            return ImageResult<DecodedImage>::failure(premultiplied.error());
+        }
+
+        auto horizontal = resample_horizontal(premultiplied.value(), target_width, horizontal_filter);
+        if (!horizontal.succeeded()) {
+            return ImageResult<DecodedImage>::failure(horizontal.error());
+        }
+
+        auto vertical = resample_vertical(horizontal.value(), target_height, vertical_filter);
+        if (!vertical.succeeded()) {
+            return ImageResult<DecodedImage>::failure(vertical.error());
+        }
+
+        auto final_pixels = finalize_from_16(vertical.value(), source_pixels.format());
+        if (!final_pixels.succeeded()) {
+            return ImageResult<DecodedImage>::failure(final_pixels.error());
+        }
+
+        return ImageResult<DecodedImage>::success(DecodedImage(
+            std::move(final_pixels.value()),
+            source.source_format(),
+            copy_color_profile(source)));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory for the Logo separable resize.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo separable resize failed: ") + exception.what());
+    }
+}
+
+[[nodiscard]] ImageResult<DecodedImage> resize_area_average(
+    const DecodedImage& source,
+    std::size_t target_width,
+    std::size_t target_height) {
+    return resize_separable(
+        source,
+        target_width,
+        target_height,
+        LogoResizeFilter::AreaAverage,
+        LogoResizeFilter::AreaAverage);
+}
+
+[[nodiscard]] ImageResult<DecodedImage> resize_logo(
+    const DecodedImage& source,
+    std::size_t target_width,
+    std::size_t target_height) {
+    const auto& source_pixels = source.pixels();
+    // Downscaling axes use the scaled-support Lanczos3 reconstruction kernel
+    // for a sharper anti-aliased edge. resize_area_average remains available
+    // as the softer fallback option.
+    const auto horizontal_filter = target_width < source_pixels.width()
+        ? LogoResizeFilter::Lanczos3
+        : LogoResizeFilter::Bilinear;
+    const auto vertical_filter = target_height < source_pixels.height()
+        ? LogoResizeFilter::Lanczos3
+        : LogoResizeFilter::Bilinear;
+    if (horizontal_filter == LogoResizeFilter::Bilinear
+        && vertical_filter == LogoResizeFilter::Bilinear) {
+        return resize_bilinear(source, target_width, target_height);
+    }
+
+    return resize_separable(source, target_width, target_height, horizontal_filter, vertical_filter);
+}
+
+struct ClipResult {
+    std::int64_t destination_x = 0;
+    std::int64_t destination_y = 0;
+    std::size_t source_x = 0;
+    std::size_t source_y = 0;
+    std::size_t width = 0;
+    std::size_t height = 0;
+};
+
+[[nodiscard]] ImageResult<std::optional<ClipResult>> clip_logo_bounds(
+    const RasterBounds& bounds,
+    const NativeContentPixelRect& clip_bounds,
+    const PixelBuffer& destination_pixels) {
+    std::int64_t clip_left = 0;
+    std::int64_t clip_top = 0;
+    std::int64_t clip_right = 0;
+    std::int64_t clip_bottom = 0;
+    if (!try_ceil_to_int64(clip_bounds.x, clip_left)
+        || !try_ceil_to_int64(clip_bounds.y, clip_top)
+        || !try_floor_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
+        || !try_floor_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom)
+        || bounds.width > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
+        || bounds.height > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
+        || bounds.x > std::numeric_limits<std::int64_t>::max() - static_cast<std::int64_t>(bounds.width)
+        || bounds.y > std::numeric_limits<std::int64_t>::max() - static_cast<std::int64_t>(bounds.height)
+        || destination_pixels.width() > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
+        || destination_pixels.height() > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())) {
+        return make_value_failure<std::optional<ClipResult>>(
+            ImageErrorCode::InvalidInput,
+            "Logo clipping bounds cannot be converted to safe physical coordinates.");
+    }
+
+    const auto left = std::max({ bounds.x, clip_left, std::int64_t { 0 } });
+    const auto top = std::max({ bounds.y, clip_top, std::int64_t { 0 } });
+    const auto right = std::min({
+        bounds.x + static_cast<std::int64_t>(bounds.width),
+        clip_right,
+        static_cast<std::int64_t>(destination_pixels.width()),
+    });
+    const auto bottom = std::min({
+        bounds.y + static_cast<std::int64_t>(bounds.height),
+        clip_bottom,
+        static_cast<std::int64_t>(destination_pixels.height()),
+    });
+    if (right <= left || bottom <= top) {
+        return ImageResult<std::optional<ClipResult>>::success(std::nullopt);
+    }
+
+    return ImageResult<std::optional<ClipResult>>::success(ClipResult {
+        .destination_x = left,
+        .destination_y = top,
+        .source_x = static_cast<std::size_t>(left - bounds.x),
+        .source_y = static_cast<std::size_t>(top - bounds.y),
+        .width = static_cast<std::size_t>(right - left),
+        .height = static_cast<std::size_t>(bottom - top),
+    });
+}
+
+[[nodiscard]] ImageResult<DecodedImage> crop_image(
+    const DecodedImage& source,
+    const ClipResult& clip) {
+    const auto& source_pixels = source.pixels();
+    if (!has_valid_pixel_storage(source_pixels)
+        || clip.source_x > source_pixels.width()
+        || clip.source_y > source_pixels.height()
+        || clip.width > source_pixels.width() - clip.source_x
+        || clip.height > source_pixels.height() - clip.source_y) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::InvalidInput,
+            "Logo crop is outside the rasterized Logo bounds.");
+    }
+
+    try {
+        PixelBuffer cropped(clip.width, clip.height, source_pixels.format());
+        const auto bytes_per_pixel = static_cast<std::size_t>(source_pixels.format_info().bytes_per_pixel);
+        const auto copy_width = clip.width * bytes_per_pixel;
+        for (std::size_t row_index = 0; row_index < clip.height; ++row_index) {
+            const auto source_row = source_pixels.row(clip.source_y + row_index);
+            std::memcpy(
+                cropped.row(row_index).data(),
+                source_row.data() + (clip.source_x * bytes_per_pixel),
+                copy_width);
+        }
+
+        return ImageResult<DecodedImage>::success(DecodedImage(
+            std::move(cropped),
+            source.source_format(),
+            copy_color_profile(source)));
+    } catch (const std::bad_alloc&) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory to crop the rasterized Logo.");
+    } catch (const std::exception& exception) {
+        return make_value_failure<DecodedImage>(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo crop failed: ") + exception.what());
+    }
+}
+
+}  // namespace
+
+void InfoBarLogoRenderer::invalidate_cache() noexcept {
+    logo_raster_cache().invalidate();
+}
+
+ImageResult<void> InfoBarLogoRenderer::render(
+    DecodedImage& destination,
+    const NativeLogoInfoBarItem& logo,
+    InfoBarLogoRenderTiming* timing) {
+    if (timing != nullptr) {
+        *timing = {};
+    }
+
+    if (!has_valid_pixel_storage(destination.pixels())) {
+        return make_failure(
+            ImageErrorCode::InvalidInput,
+            "Logo rasterization requires valid destination pixel storage.");
+    }
+
+    const auto bounds = resolve_raster_bounds(logo.bounds);
+    if (!bounds.succeeded()) {
+        return ImageResult<void>::failure(bounds.error());
+    }
+
+    try {
+        const auto cache_key = make_logo_cache_key(
+            logo.logo,
+            bounds.value().width,
+            bounds.value().height);
+        CachedLogo scaled;
+        const auto lookup = logo_raster_cache().find(cache_key);
+        if (lookup.image.has_value()) {
+            scaled = *lookup.image;
+        } else {
+            const auto decode_started = SteadyClock::now();
+            ImageResult<DecodedImage> rasterized = logo.logo.format == NativeLogoFormat::Svg
+                ? rasterize_svg(logo.logo, bounds.value().width, bounds.value().height)
+                : decode_raster_logo(logo.logo);
+            if (timing != nullptr) {
+                timing->decode_microseconds = elapsed_microseconds(decode_started);
+            }
+            if (!rasterized.succeeded()) {
+                return ImageResult<void>::failure(rasterized.error());
+            }
+
+            if (logo.logo.format != NativeLogoFormat::Svg
+                && !matches_raster_intrinsic_size(rasterized.value(), logo.logo.intrinsic_size)) {
+                return make_failure(
+                    ImageErrorCode::InvalidImageData,
+                    "Raster Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
+            }
+
+            const auto resize_started = SteadyClock::now();
+            auto resized = logo.logo.format == NativeLogoFormat::Svg
+                ? std::move(rasterized)
+                : resize_logo(rasterized.value(), bounds.value().width, bounds.value().height);
+            if (timing != nullptr) {
+                timing->resize_microseconds = elapsed_microseconds(resize_started);
+            }
+            if (!resized.succeeded()) {
+                return ImageResult<void>::failure(resized.error());
+            }
+
+            auto owned = std::make_shared<DecodedImage>(std::move(resized).take_value());
+            const auto storage_bytes = cached_logo_storage_bytes(*owned);
+            logo_raster_cache().insert(cache_key, owned, storage_bytes, lookup.generation);
+            scaled = std::move(owned);
+        }
+
+        const auto clipped = clip_logo_bounds(bounds.value(), logo.clip_bounds, destination.pixels());
+        if (!clipped.succeeded()) {
+            return ImageResult<void>::failure(clipped.error());
+        }
+
+        if (!clipped.value().has_value()) {
+            return ImageResult<void>::success();
+        }
+
+        const auto composite_started = SteadyClock::now();
+        const auto cropped = crop_image(*scaled, *clipped.value());
+        if (!cropped.succeeded()) {
+            return ImageResult<void>::failure(cropped.error());
+        }
+
+        const auto result = ColorManagedCompositor::composite(
+            destination,
+            cropped.value(),
+            clipped.value()->destination_x,
+            clipped.value()->destination_y);
+        if (timing != nullptr) {
+            timing->composite_microseconds = elapsed_microseconds(composite_started);
+        }
+        return result;
+    } catch (const std::bad_alloc&) {
+        return make_failure(
+            ImageErrorCode::RasterizationFailed,
+            "Not enough memory to decode or rasterize the Logo resource.");
+    } catch (const std::exception& exception) {
+        return make_failure(
+            ImageErrorCode::RasterizationFailed,
+            std::string("Logo rasterization failed: ") + exception.what());
+    }
+}
+
+}  // namespace watermark::core

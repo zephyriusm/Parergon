@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "defaultFontId": "font.pingfang-sc.regular",
+  "fonts": [
+    {
+      "id": "font.alibaba-puhuiti-2.light",
+      "family": "Alibaba PuHuiTi 2",
+      "displayName": "Alibaba PuHuiTi 2 Light",
+      "style": "Light",
+      "weight": 300,
+      "file": "AlibabaPuHuiTi-2-45-Light.otf"
+    },
+    {
+      "id": "font.alibaba-puhuiti-2.bold",
+      "family": "Alibaba PuHuiTi 2",
+      "displayName": "Alibaba PuHuiTi 2 Bold",
+      "style": "Bold",
+      "weight": 700,
+      "file": "AlibabaPuHuiTi-2-85-Bold.otf"
+    },
+    {
+      "id": "font.pingfang-sc.regular",
+      "family": "PingFang SC",
+      "displayName": "PingFang SC Regular",
+      "style": "Regular",
+      "weight": 400,
+      "file": "PingFangSC-Regular.ttf"
+    },
+    {
+      "id": "font.pingfang-sc.medium",
+      "family": "PingFang SC",
+      "displayName": "PingFang SC Medium",
+      "style": "Medium",
+      "weight": 500,
+      "file": "PingFangSC-Medium.ttf"
+    },
+    {
+      "id": "font.roboto.light",
+      "family": "Roboto",
+      "displayName": "Roboto Light",
+      "style": "Light",
+      "weight": 300,
+      "file": "Roboto-Light.ttf"
+    },
+    {
+      "id": "font.roboto.regular",
+      "family": "Roboto",
+      "displayName": "Roboto Regular",
+      "style": "Regular",
+      "weight": 400,
+      "file": "Roboto-Regular.ttf"
+    },
+    {
+      "id": "font.roboto.medium",
+      "family": "Roboto",
+      "displayName": "Roboto Medium",
+      "style": "Medium",
+      "weight": 500,
+      "file": "Roboto-Medium.ttf"
+    },
+    {
+      "id": "font.roboto.bold",
+      "family": "Roboto",
+      "displayName": "Roboto Bold",
+      "style": "Bold",
+      "weight": 700,
+      "file": "Roboto-Bold.ttf"
+    },
+    {
+      "id": "font.source-han-sans-sc.regular",
+      "family": "Source Han Sans SC",
+      "displayName": "Source Han Sans SC Regular",
+      "style": "Regular",
+      "weight": 400,
+      "file": "SourceHanSansSC-Regular.otf"
+    },
+    {
+      "id": "font.source-han-sans-sc.medium",
+      "family": "Source Han Sans SC",
+      "displayName": "Source Han Sans SC Medium",
+      "style": "Medium",
+      "weight": 500,
+      "file": "SourceHanSansSC-Medium.otf"
+    }
+  ]
+}

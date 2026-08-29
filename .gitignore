@@ -1,0 +1,35 @@
+# .NET / IDE
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Native / CMake
+/artifacts/
+/build/
+/out/
+/tests/TestsOutput/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake_install.cmake
+**/CTestTestfile.cmake
+**/Makefile
+CMakeUserPresets.json
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+#Build artifact
+artifacts/
+*.dll
+
+#test resources
+tests/TestsOutput
+tests/TestsPhotos

@@ -1,0 +1,17 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Watermark.App.Converters"
+             x:Class="Watermark.App.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <converters:EnumEqualsConverter x:Key="EnumEqualsConverter" />
+        <converters:ArgbColorToBrushConverter x:Key="ArgbColorToBrushConverter" />
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Watermark.App/Themes/Colors.axaml" />
+        <StyleInclude Source="avares://Watermark.App/Themes/Typography.axaml" />
+        <StyleInclude Source="avares://Watermark.App/Themes/Controls.axaml" />
+    </Application.Styles>
+</Application>

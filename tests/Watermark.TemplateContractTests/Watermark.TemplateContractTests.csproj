@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="xunit.v3" />
+        <PackageReference Include="xunit.runner.visualstudio">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\app\Watermark.App.csproj" />
+        <None Include="..\..\templates\**\*.json"
+              Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="Always" />
+        <None Include="..\..\assets\fonts\**\*"
+              Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\assets\logos\**\*"
+              Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\assets\logos\DJI.jpg"
+              Link="fixtures\DJI.jpg"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\assets\logos\nikon.png"
+              Link="fixtures\nikon.png"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\**\*"
+              Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\TestsPhotos\**\*"
+              Link="photos\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\third_party\exiftool-13.59\win_x64\**\*"
+              Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <WatermarkTextMeasurementLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_text_measurement.dll</WatermarkTextMeasurementLibraryFileName>
+        <WatermarkTextMeasurementLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_text_measurement.so</WatermarkTextMeasurementLibraryFileName>
+        <WatermarkRendererLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_renderer.dll</WatermarkRendererLibraryFileName>
+        <WatermarkRendererLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_renderer.so</WatermarkRendererLibraryFileName>
+    </PropertyGroup>
+
+    <Target Name="CopyWatermarkNativeLibrariesForTests" AfterTargets="Build">
+        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkTextMeasurementLibraryFileName);$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
+              DestinationFolder="$(OutDir)"
+              SkipUnchangedFiles="true" />
+    </Target>
+</Project>

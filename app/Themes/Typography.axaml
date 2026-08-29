@@ -1,0 +1,198 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <FontFamily x:Key="Font.UI">Segoe UI, Microsoft YaHei UI</FontFamily>
+        <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas</FontFamily>
+
+        <x:Double x:Key="Typography.Brand">16</x:Double>
+        <x:Double x:Key="Typography.PanelTitle">15</x:Double>
+        <x:Double x:Key="Typography.SectionTitle">12</x:Double>
+        <x:Double x:Key="Typography.Body">12</x:Double>
+        <x:Double x:Key="Typography.Value">12</x:Double>
+        <x:Double x:Key="Typography.Label">11</x:Double>
+        <x:Double x:Key="Typography.Caption">11</x:Double>
+    </Styles.Resources>
+
+    <Style Selector="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+
+    <Style Selector="TextBlock.window-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.brand-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Brand}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.template-browser-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+
+    <Style Selector="TextBlock.template-item-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style Selector="TextBlock.template-thumbnail-caption">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="Border.template-item:disabled TextBlock.template-item-title">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+
+    <Style Selector="TextBlock.sidebar-section-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+
+    <Style Selector="TextBlock.navigation-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+
+    <Style Selector="TextBlock.navigation-symbol">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <Style Selector="TextBlock.panel-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.panel-subtitle">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="TextBlock.preview-empty-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.preview-empty-caption">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-section-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-section-summary">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="ToolTip.Tip">
+            <Setter.Value>
+                <Binding Path="Text" RelativeSource="{RelativeSource Self}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-placeholder">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-help">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.inspector-value">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="ToolTip.Tip">
+            <Setter.Value>
+                <Binding Path="Text" RelativeSource="{RelativeSource Self}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.image-data-copy-status">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.metadata-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.metadata-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+
+    <Style Selector="TextBlock.metadata-value">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="TextBlock.status">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.export-summary">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.window-control-glyph">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.window-control.close:pointerover TextBlock.window-control-glyph">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+
+    <Style Selector="Button.window-control.close:pressed TextBlock.window-control-glyph">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+</Styles>

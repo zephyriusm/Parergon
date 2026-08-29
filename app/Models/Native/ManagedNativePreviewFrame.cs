@@ -1,0 +1,73 @@
+using System.Threading;
+using Watermark.App.Services.Native;
+
+namespace Watermark.App.Models.Native;
+
+/// <summary>
+/// Owns a validated Native preview frame for deterministic managed disposal.
+/// It exposes metadata and the native data pointer, but never exposes the
+/// ownership handle for manual release.
+/// </summary>
+public sealed class ManagedNativePreviewFrame : IDisposable
+{
+    private readonly IntPtr _data;
+    private SafePreviewFrameHandle? _frameHandle;
+
+    internal ManagedNativePreviewFrame(NativePreviewFrameRaw raw, SafePreviewFrameHandle frameHandle)
+    {
+        ArgumentNullException.ThrowIfNull(frameHandle);
+        if (frameHandle.IsInvalid)
+        {
+            throw new ArgumentException("A managed preview frame requires a non-null ownership handle.", nameof(frameHandle));
+        }
+
+        Width = raw.Width;
+        Height = raw.Height;
+        PixelFormat = raw.PixelFormat;
+        AlphaMode = raw.AlphaMode;
+        RowStride = raw.RowStride;
+        DataSize = raw.DataSize;
+        _data = raw.Data;
+        _frameHandle = frameHandle;
+    }
+
+    public uint Width { get; }
+
+    public uint Height { get; }
+
+    public NativePreviewPixelFormat PixelFormat { get; }
+
+    public NativePreviewAlphaMode AlphaMode { get; }
+
+    public ulong RowStride { get; }
+
+    public ulong DataSize { get; }
+
+    public bool IsDisposed => Volatile.Read(ref _frameHandle) is null;
+
+    /// <summary>
+    /// The Native frame data pointer. Access after Dispose is prohibited.
+    /// </summary>
+    public IntPtr Data
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _data;
+        }
+    }
+
+    public void Dispose()
+    {
+        var frameHandle = Interlocked.Exchange(ref _frameHandle, null);
+        frameHandle?.Dispose();
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (IsDisposed)
+        {
+            throw new ObjectDisposedException(nameof(ManagedNativePreviewFrame));
+        }
+    }
+}

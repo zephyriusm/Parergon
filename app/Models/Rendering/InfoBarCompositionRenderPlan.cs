@@ -1,0 +1,77 @@
+using Watermark.App.Models.Fonts;
+using Watermark.App.Models.Templates;
+using Watermark.App.Models.Logos;
+
+namespace Watermark.App.Models.Rendering;
+
+/// <summary>
+/// Final Managed content plan for one concrete InfoBar placement. All Grid
+/// coordinates and clipping are resolved before this data reaches Native.
+/// </summary>
+public sealed record ResolvedInfoBarRenderPlan(
+    string Id,
+    ArgbColor? BackgroundColor,
+    IReadOnlyList<ResolvedInfoBarItem> Items);
+
+public sealed record InfoBarPlanBuildResult(
+    IReadOnlyList<ResolvedInfoBarRenderPlan> Plans,
+    IReadOnlyList<FontRegistryWarning> Warnings);
+
+/// <summary>
+/// Common final pixels for one visible InfoBar item. Row, column, order, gap,
+/// and logical visual sizing are deliberately absent from this Native-facing
+/// representation.
+/// </summary>
+public abstract record ResolvedInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds);
+
+/// <summary>
+/// A logo with Managed-resolved final bounds and an application-owned resource
+/// resolved by LogoRegistry. Native Contract v6 receives no registry lookup
+/// work, only this final resource identity and its true intrinsic dimensions.
+/// </summary>
+public sealed record ResolvedLogoInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    ResolvedLogo Logo)
+    : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>
+/// Text already resolved from metadata and measured through the Native font
+/// metrics API. Native receives only the final path, font size, bounds, and
+/// clipping required to rasterize it.
+/// </summary>
+public sealed record ResolvedTextInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    string Text,
+    string FontPath,
+    ArgbColor Color,
+    double FontSizePx)
+    : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
+
+public sealed record ResolvedConnectorInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    ConnectorRenderKind RenderKind,
+    ArgbColor Color,
+    string? Symbol,
+    string? FontPath,
+    double? FontSizePx)
+    : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>
+/// A primitive vertical divider. It is intentionally distinct from Connector,
+/// whose semantic role is a Logo-to-Logo relation.
+/// </summary>
+public sealed record ResolvedDividerInfoBarItem(
+    string Id,
+    ContentPixelRect Bounds,
+    ContentPixelRect ClipBounds,
+    ArgbColor Color)
+    : ResolvedInfoBarItem(Id, Bounds, ClipBounds);

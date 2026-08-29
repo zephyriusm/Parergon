@@ -1,0 +1,89 @@
+using Avalonia;
+using Microsoft.Extensions.DependencyInjection;
+using Watermark.App.Services;
+using Watermark.App.Services.Native;
+using Watermark.App.Services.Rendering;
+
+namespace Watermark.App;
+
+internal static class Program {
+    [STAThread]
+    public static int Main(string[] args) {
+        if (RenderCommandOptions.IsRenderCommand(args)) {
+            return RunRenderCommand(args);
+        }
+
+        if (NativeReviewRequestCommandOptions.IsCommand(args)) {
+            return RunNativeReviewRequestCommand(args);
+        }
+
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        return 0;
+    }
+
+    public static AppBuilder BuildAvaloniaApp() {
+        return AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+#if DEBUG
+            .WithDeveloperTools()
+#endif
+            .WithInterFont()
+            .LogToTrace();
+    }
+
+    private static int RunRenderCommand(string[] args) {
+        try {
+            var request = RenderCommandOptions.Parse(args);
+
+            BuildAvaloniaApp().SetupWithoutStarting();
+
+            using var serviceProvider = new ServiceCollection()
+                .AddWatermarkApplication()
+                .BuildServiceProvider();
+
+            var renderPipeline = serviceProvider.GetRequiredService<MinimalImageRenderPipeline>();
+            var result = renderPipeline.Render(request);
+
+            Console.WriteLine(
+                $"Rendered '{result.InputPath}' with '{result.TemplatePath}' to '{result.OutputPath}' ({result.OutputImageSize.Width} × {result.OutputImageSize.Height} px).");
+            return 0;
+        }
+        catch (ArgumentException exception) {
+            Console.Error.WriteLine($"Render command error: {exception.Message}");
+            Console.Error.WriteLine(RenderCommandOptions.Usage);
+            return 2;
+        }
+        catch (Exception exception) {
+            Console.Error.WriteLine($"Render failed: {exception.Message}");
+            return 1;
+        }
+    }
+
+    private static int RunNativeReviewRequestCommand(string[] args) {
+        try {
+            var command = NativeReviewRequestCommandOptions.Parse(args);
+            using var serviceProvider = new ServiceCollection()
+                .AddWatermarkApplication()
+                .BuildServiceProvider();
+            var generator = serviceProvider.GetRequiredService<NativeReviewRequestService>();
+            var result = generator.Generate(command);
+
+            Console.WriteLine(
+                $"Generated Native v7 review request '{result.RequestPath}' for '{result.InputPath}'.");
+            Console.WriteLine($"Native output path: '{result.OutputPath}'.");
+            foreach (var warning in result.MetadataWarnings.Concat(result.FontWarnings)) {
+                Console.Error.WriteLine($"Review request warning: {warning}");
+            }
+            return 0;
+        }
+        catch (ArgumentException exception) {
+            Console.Error.WriteLine($"Native review request error: {exception.Message}");
+            Console.Error.WriteLine(NativeReviewRequestCommandOptions.Usage);
+            return 2;
+        }
+        catch (Exception exception) {
+            Console.Error.WriteLine($"Native review request failed: {exception.Message}");
+            return 1;
+        }
+    }
+}

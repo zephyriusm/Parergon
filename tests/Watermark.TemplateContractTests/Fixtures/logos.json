@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "logos": [
+    { "id": "fixture.svg", "file": "logo-registry.svg", "format": "svg", "makePatterns": ["FIXTURE"] },
+    { "id": "missing.fixture", "file": "missing.png", "format": "png" },
+    { "id": "fixture.fallback", "file": "logo-registry.svg", "format": "svg", "fallback": true }
+  ]
+}

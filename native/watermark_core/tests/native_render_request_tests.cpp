@@ -1,0 +1,435 @@
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <variant>
+
+#include "watermark_core/native_render_request.h"
+
+namespace {
+
+using watermark::core::FrameSideType;
+using watermark::core::NativeBackgroundMode;
+using watermark::core::NativeConnectorInfoBarItem;
+using watermark::core::NativeConnectorRenderKind;
+using watermark::core::NativeDividerInfoBarItem;
+using watermark::core::NativeImageFormat;
+using watermark::core::NativeLogoFormat;
+using watermark::core::NativeLogoInfoBarItem;
+using watermark::core::NativeRenderRequestParseErrorCode;
+using watermark::core::NativeTextInfoBarItem;
+using watermark::core::RenderRequestEncoding;
+using watermark::core::RenderRequestEnvelope;
+
+constexpr std::string_view k_valid_render_request = R"json(
+{
+  "contractVersion": 7,
+  "input": {
+    "path": "C:/input.png",
+    "format": "png",
+    "pixelSize": { "width": 1000, "height": 500 }
+  },
+  "output": {
+    "path": "C:/output.jpg",
+    "format": "jpeg",
+    "jpegQuality": 95
+  },
+  "composition": {
+    "layout": {
+      "canvasSize": { "width": 1080, "height": 700 },
+      "imageBounds": { "x": 40, "y": 40, "width": 1000, "height": 500 },
+      "frame": {
+        "top": { "type": "border", "bounds": { "x": 40, "y": 0, "width": 1000, "height": 40 }, "color": "#FFFFFFFF", "placementId": null },
+        "right": { "type": "border", "bounds": { "x": 1040, "y": 0, "width": 40, "height": 700 }, "color": "#FFFFFFFF", "placementId": null },
+        "bottom": { "type": "infoBar", "bounds": { "x": 40, "y": 540, "width": 1000, "height": 160 }, "color": null, "placementId": "frame.bottom" },
+        "left": { "type": "border", "bounds": { "x": 0, "y": 0, "width": 40, "height": 700 }, "color": "#FFFFFFFF", "placementId": null }
+      },
+      "overlays": []
+    },
+    "infoBarPlacements": [
+      {
+        "id": "frame.bottom",
+        "backgroundColor": "#FFFFFFFF",
+        "items": [
+          {
+            "type": "logo",
+            "id": "primary-logo",
+            "bounds": { "x": 470, "y": 595, "width": 100, "height": 50 },
+            "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
+            "logo": {
+              "assetId": "brand.nikon",
+              "resourcePath": "C:/app/assets/logos/nikon.png",
+              "format": "png",
+              "intrinsicSize": { "widthPx": 2500, "heightPx": 2500 }
+            }
+          },
+          {
+            "type": "divider",
+            "id": "metadata-divider",
+            "bounds": { "x": 582, "y": 564, "width": 2, "height": 112 },
+            "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
+            "color": "#FFD2D2D7"
+          },
+          {
+            "type": "connector",
+            "id": "primitive-connector",
+            "bounds": { "x": 590, "y": 564, "width": 2, "height": 112 },
+            "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
+            "renderKind": "primitiveVerticalLine",
+            "color": "#FFD2D2D7"
+          },
+          {
+            "type": "connector",
+            "id": "logo-connector",
+            "bounds": { "x": 600, "y": 570, "width": 30, "height": 80 },
+            "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
+            "renderKind": "glyph",
+            "color": "#FF202124",
+            "symbol": "×",
+            "fontPath": "C:/app/assets/fonts/PingFangSC-Regular.ttf",
+            "fontSizePx": 80
+          },
+          {
+            "type": "text",
+            "id": "shooting-params",
+            "bounds": { "x": 800, "y": 570, "width": 200, "height": 16 },
+            "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 80 },
+            "text": "50mm  f/2.8",
+            "fontPath": "C:/app/assets/fonts/PingFangSC-Regular.ttf",
+            "color": "#FF202124",
+            "fontSizePx": 16
+          }
+        ]
+      }
+    ],
+    "background": {
+      "mode": "solid",
+      "blurIntensity": 0.0,
+      "shadowIntensity": 0.0
+    }
+  }
+}
+)json";
+
+[[nodiscard]] RenderRequestEnvelope make_envelope(
+    std::string_view payload,
+    std::uint32_t contract_version = watermark::core::k_render_contract_version) {
+    return RenderRequestEnvelope {
+        .contract_version = contract_version,
+        .encoding = RenderRequestEncoding::JsonUtf8,
+        .payload = reinterpret_cast<const std::byte*>(payload.data()),
+        .payload_size = payload.size(),
+    };
+}
+
+[[nodiscard]] bool replace_once(
+    std::string& value,
+    std::string_view source,
+    std::string_view replacement) {
+    const auto position = value.find(source);
+    if (position == std::string::npos) {
+        return false;
+    }
+
+    value.replace(position, source.size(), replacement);
+    return true;
+}
+
+[[nodiscard]] bool parses_a_complete_v7_final_pixel_request() {
+    const auto result = watermark::core::parse_native_render_request(
+        make_envelope(k_valid_render_request));
+    if (!result.succeeded() || !result.request.has_value()) {
+        return false;
+    }
+
+    const auto& request = *result.request;
+    if (request.contract_version != watermark::core::k_render_contract_version
+        || request.input.format != NativeImageFormat::Png
+        || request.output.format != NativeImageFormat::Jpeg
+        || request.output.jpeg_quality != 95
+        || request.composition.layout.canvas_size.width != 1080
+        || request.composition.layout.canvas_size.height != 700
+        || request.composition.layout.image_bounds.x != 40
+        || request.composition.layout.image_bounds.y != 40
+        || request.composition.layout.bottom.type != FrameSideType::InfoBar
+        || request.composition.layout.bottom.info_bar_id != "frame.bottom"
+        || request.composition.info_bars.size() != 1
+        || request.composition.background.mode != NativeBackgroundMode::Solid
+        || request.composition.background.blur_intensity != 0.0
+        || request.composition.background.shadow_intensity != 0.0) {
+        return false;
+    }
+
+    const auto& info_bar = request.composition.info_bars.front();
+    if (info_bar.id != "frame.bottom" || info_bar.items.size() != 5) {
+        return false;
+    }
+
+    const auto* logo = std::get_if<NativeLogoInfoBarItem>(&info_bar.items[0]);
+    const auto* divider = std::get_if<NativeDividerInfoBarItem>(&info_bar.items[1]);
+    const auto* primitive = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[2]);
+    const auto* glyph = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[3]);
+    const auto* text = std::get_if<NativeTextInfoBarItem>(&info_bar.items[4]);
+    if (logo == nullptr || divider == nullptr || primitive == nullptr || glyph == nullptr || text == nullptr) {
+        return false;
+    }
+
+    return logo->logo.asset_id == "brand.nikon"
+        && logo->logo.resource_path == "C:/app/assets/logos/nikon.png"
+        && logo->logo.format == NativeLogoFormat::Png
+        && logo->logo.intrinsic_size.width_px == 2500.0
+        && logo->logo.intrinsic_size.height_px == 2500.0
+        && logo->bounds.width == 100.0
+        && divider->color.alpha == 255
+        && divider->color.red == 210
+        && primitive->render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine
+        && !primitive->symbol.has_value()
+        && glyph->render_kind == NativeConnectorRenderKind::Glyph
+        && glyph->symbol == "×"
+        && glyph->font_size_px == 80.0
+        && text->font_size_px == 16.0
+        && text->color.alpha == 255
+        && text->color.red == 32
+        && text->color.green == 33
+        && text->color.blue == 36;
+}
+
+[[nodiscard]] bool accepts_final_sidebar_and_overlay_placements() {
+    constexpr std::string_view request = R"json(
+{
+  "contractVersion": 7,
+  "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1000, "height": 500 } },
+  "output": { "path": "C:/output.png", "format": "png" },
+  "composition": {
+    "layout": {
+      "canvasSize": { "width": 1100, "height": 500 },
+      "imageBounds": { "x": 0, "y": 0, "width": 1000, "height": 500 },
+      "frame": {
+        "top": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+        "right": { "type": "infoBar", "bounds": { "x": 1000, "y": 0, "width": 100, "height": 500 }, "color": null, "placementId": "frame.right" },
+        "bottom": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+        "left": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null }
+      },
+      "overlays": [
+        { "id": "camera-overlay", "bounds": { "x": 800, "y": 420, "width": 200, "height": 50 }, "placementId": "overlay.camera" }
+      ]
+    },
+    "infoBarPlacements": [
+      { "id": "frame.right", "backgroundColor": "#FFFFFFFF", "items": [] },
+      { "id": "overlay.camera", "backgroundColor": null, "items": [] }
+    ],
+    "background": {
+      "mode": "image",
+      "blurIntensity": 1.0,
+      "shadowIntensity": 1.0
+    }
+  }
+}
+)json";
+
+    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
+    return result.succeeded()
+        && result.request.has_value()
+        && result.request->composition.layout.right.bounds.x == 1000
+        && result.request->composition.layout.overlays.size() == 1
+        && result.request->composition.layout.overlays.front().bounds.y == 420
+        && result.request->composition.background.mode == NativeBackgroundMode::Image
+        && result.request->composition.background.blur_intensity == 1.0
+        && result.request->composition.background.shadow_intensity == 1.0;
+}
+
+[[nodiscard]] bool rejects_invalid_background_values() {
+    std::string unknown_mode(k_valid_render_request);
+    std::string invalid_blur(k_valid_render_request);
+    if (!replace_once(unknown_mode, "\"mode\": \"solid\"", "\"mode\": \"unsupported\"")
+        || !replace_once(invalid_blur, "\"blurIntensity\": 0.0", "\"blurIntensity\": 1.1")) {
+        return false;
+    }
+
+    const auto unknown_mode_result = watermark::core::parse_native_render_request(make_envelope(unknown_mode));
+    const auto invalid_blur_result = watermark::core::parse_native_render_request(make_envelope(invalid_blur));
+    return !unknown_mode_result.succeeded()
+        && unknown_mode_result.error.code == NativeRenderRequestParseErrorCode::UnsupportedEnumValue
+        && unknown_mode_result.error.path == "$.composition.background.mode"
+        && !invalid_blur_result.succeeded()
+        && invalid_blur_result.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyValue
+        && invalid_blur_result.error.path == "$.composition.background";
+}
+
+[[nodiscard]] bool rejects_contract_v5() {
+    std::string request(k_valid_render_request);
+    if (!replace_once(request, "\"contractVersion\": 7", "\"contractVersion\": 5")) {
+        return false;
+    }
+
+    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
+    return !result.succeeded()
+        && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+}
+
+[[nodiscard]] bool rejects_legacy_composition_fields_even_with_v7_version() {
+    constexpr std::string_view request = R"json(
+{
+  "contractVersion": 7,
+  "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1, "height": 1 } },
+  "output": { "path": "C:/output.png", "format": "png" },
+  "composition": { "effectiveTemplate": { "canvasReference": "width" }, "infoBars": [] }
+}
+)json";
+
+    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
+    return !result.succeeded()
+        && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+}
+
+[[nodiscard]] bool rejects_invalid_json_and_color() {
+    const auto invalid_json = watermark::core::parse_native_render_request(make_envelope("{"));
+    std::string invalid_color(k_valid_render_request);
+    if (!replace_once(invalid_color, "#FFFFFFFF", "#FFFFFF")) {
+        return false;
+    }
+
+    const auto color = watermark::core::parse_native_render_request(make_envelope(invalid_color));
+    return !invalid_json.succeeded()
+        && invalid_json.error.code == NativeRenderRequestParseErrorCode::InvalidJson
+        && !color.succeeded()
+        && color.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyValue
+        && color.error.path == "$.composition.layout.frame.top.color";
+}
+
+[[nodiscard]] bool rejects_unknown_type_and_managed_grid_fields() {
+    std::string unknown(k_valid_render_request);
+    std::string item_grid(k_valid_render_request);
+    std::string plan_grid(k_valid_render_request);
+    if (!replace_once(unknown, "\"type\": \"logo\"", "\"type\": \"unsupported\"")
+        || !replace_once(item_grid, "\"id\": \"primary-logo\",", "\"id\": \"primary-logo\", \"row\": 0,")
+        || !replace_once(plan_grid, "\"backgroundColor\": \"#FFFFFFFF\",", "\"backgroundColor\": \"#FFFFFFFF\", \"itemGapPx\": 12,")) {
+        return false;
+    }
+
+    const auto unknown_result = watermark::core::parse_native_render_request(make_envelope(unknown));
+    const auto item_grid_result = watermark::core::parse_native_render_request(make_envelope(item_grid));
+    const auto plan_grid_result = watermark::core::parse_native_render_request(make_envelope(plan_grid));
+    return !unknown_result.succeeded()
+        && unknown_result.error.code == NativeRenderRequestParseErrorCode::UnsupportedItemType
+        && !item_grid_result.succeeded()
+        && item_grid_result.error.path == "$.composition.infoBarPlacements[0].items[0].row"
+        && !plan_grid_result.succeeded()
+        && plan_grid_result.error.path == "$.composition.infoBarPlacements[0].itemGapPx";
+}
+
+[[nodiscard]] bool rejects_invalid_logo_resolution_and_glyph_fields() {
+    std::string relative_logo(k_valid_render_request);
+    std::string incomplete_glyph(k_valid_render_request);
+    std::string unsupported_glyph(k_valid_render_request);
+    if (!replace_once(
+            relative_logo,
+            "\"resourcePath\": \"C:/app/assets/logos/nikon.png\"",
+            "\"resourcePath\": \"assets/logos/nikon.png\"")
+        || !replace_once(
+            incomplete_glyph,
+            "\"fontPath\": \"C:/app/assets/fonts/PingFangSC-Regular.ttf\",\n            \"fontSizePx\": 80",
+            "\"fontSizePx\": 80")
+        || !replace_once(unsupported_glyph, "\"symbol\": \"×\"", "\"symbol\": \"?\"")) {
+        return false;
+    }
+
+    const auto relative_logo_result = watermark::core::parse_native_render_request(make_envelope(relative_logo));
+    const auto incomplete_glyph_result = watermark::core::parse_native_render_request(make_envelope(incomplete_glyph));
+    const auto unsupported_glyph_result = watermark::core::parse_native_render_request(make_envelope(unsupported_glyph));
+    return !relative_logo_result.succeeded()
+        && relative_logo_result.error.path == "$.composition.infoBarPlacements[0].items[0].logo.resourcePath"
+        && !incomplete_glyph_result.succeeded()
+        && incomplete_glyph_result.error.code == NativeRenderRequestParseErrorCode::MissingRequiredProperty
+        && !unsupported_glyph_result.succeeded()
+        && unsupported_glyph_result.error.path == "$.composition.infoBarPlacements[0].items[3].symbol";
+}
+
+[[nodiscard]] bool validates_output_and_final_layout() {
+    std::string png_quality(k_valid_render_request);
+    std::string zero_quality(k_valid_render_request);
+    std::string invalid_layout(k_valid_render_request);
+    std::string unmatched_plan(k_valid_render_request);
+    if (!replace_once(png_quality, "\"format\": \"jpeg\"", "\"format\": \"png\"")
+        || !replace_once(zero_quality, "\"jpegQuality\": 95", "\"jpegQuality\": 0")
+        || !replace_once(
+            invalid_layout,
+            "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }",
+            "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 999, \"height\": 500 }")
+        || !replace_once(unmatched_plan, "\"id\": \"frame.bottom\"", "\"id\": \"missing.placement\"")) {
+        return false;
+    }
+
+    const auto png_quality_result = watermark::core::parse_native_render_request(make_envelope(png_quality));
+    const auto zero_quality_result = watermark::core::parse_native_render_request(make_envelope(zero_quality));
+    const auto invalid_layout_result = watermark::core::parse_native_render_request(make_envelope(invalid_layout));
+    const auto unmatched_plan_result = watermark::core::parse_native_render_request(make_envelope(unmatched_plan));
+    return !png_quality_result.succeeded()
+        && png_quality_result.error.path == "$.output.jpegQuality"
+        && zero_quality_result.succeeded()
+        && zero_quality_result.request.has_value()
+        && zero_quality_result.request->output.jpeg_quality == 0
+        && !invalid_layout_result.succeeded()
+        && invalid_layout_result.error.code == NativeRenderRequestParseErrorCode::InvalidResolvedLayout
+        && !unmatched_plan_result.succeeded()
+        && unmatched_plan_result.error.code == NativeRenderRequestParseErrorCode::InvalidResolvedLayout;
+}
+
+[[nodiscard]] bool rejects_invalid_envelope_before_parsing() {
+    const RenderRequestEnvelope envelope {
+        .contract_version = watermark::core::k_render_contract_version,
+        .encoding = RenderRequestEncoding::JsonUtf8,
+        .payload = nullptr,
+        .payload_size = 1,
+    };
+
+    const auto result = watermark::core::parse_native_render_request(envelope);
+    return !result.succeeded()
+        && result.error.code == NativeRenderRequestParseErrorCode::InvalidEnvelope;
+}
+
+}  // namespace
+
+int main() {
+    if (!parses_a_complete_v7_final_pixel_request()) {
+        return 1;
+    }
+
+    if (!accepts_final_sidebar_and_overlay_placements()) {
+        return 2;
+    }
+
+    if (!rejects_invalid_background_values()) {
+        return 3;
+    }
+
+    if (!rejects_contract_v5()) {
+        return 4;
+    }
+
+    if (!rejects_legacy_composition_fields_even_with_v7_version()) {
+        return 5;
+    }
+
+    if (!rejects_invalid_json_and_color()) {
+        return 6;
+    }
+
+    if (!rejects_unknown_type_and_managed_grid_fields()) {
+        return 7;
+    }
+
+    if (!rejects_invalid_logo_resolution_and_glyph_fields()) {
+        return 8;
+    }
+
+    if (!validates_output_and_final_layout()) {
+        return 9;
+    }
+
+    if (!rejects_invalid_envelope_before_parsing()) {
+        return 10;
+    }
+
+    return 0;
+}

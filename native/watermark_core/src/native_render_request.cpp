@@ -1,0 +1,1788 @@
+#include "watermark_core/native_render_request.h"
+
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <limits>
+#include <string>
+#include <string_view>
+#include <unordered_set>
+#include <utility>
+
+#include <nlohmann/json.hpp>
+
+namespace watermark::core {
+namespace {
+
+using Json = nlohmann::json;
+
+class ParseContext {
+public:
+    bool fail(
+        NativeRenderRequestParseErrorCode code,
+        std::string path,
+        std::string message) {
+        if (_error.code == NativeRenderRequestParseErrorCode::None) {
+            _error = NativeRenderRequestParseError {
+                .code = code,
+                .path = std::move(path),
+                .message = std::move(message),
+            };
+        }
+
+        return false;
+    }
+
+    [[nodiscard]] NativeRenderRequestParseResult failure() const {
+        return NativeRenderRequestParseResult {
+            .request = std::nullopt,
+            .error = _error,
+        };
+    }
+
+    [[nodiscard]] NativePreviewCompositionParseResult preview_failure() const {
+        return NativePreviewCompositionParseResult {
+            .composition = std::nullopt,
+            .error = _error,
+        };
+    }
+
+private:
+    NativeRenderRequestParseError _error;
+};
+
+[[nodiscard]] NativeRenderRequestParseResult make_failure(
+    NativeRenderRequestParseErrorCode code,
+    std::string path,
+    std::string message) {
+    return NativeRenderRequestParseResult {
+        .request = std::nullopt,
+        .error = NativeRenderRequestParseError {
+            .code = code,
+            .path = std::move(path),
+            .message = std::move(message),
+        },
+    };
+}
+
+[[nodiscard]] NativePreviewCompositionParseResult make_preview_failure(
+    NativeRenderRequestParseErrorCode code,
+    std::string path,
+    std::string message) {
+    return NativePreviewCompositionParseResult {
+        .composition = std::nullopt,
+        .error = NativeRenderRequestParseError {
+            .code = code,
+            .path = std::move(path),
+            .message = std::move(message),
+        },
+    };
+}
+
+[[nodiscard]] std::string property_path(
+    const std::string& parent_path,
+    std::string_view property_name) {
+    return parent_path + "." + std::string(property_name);
+}
+
+[[nodiscard]] std::string index_path(const std::string& parent_path, std::size_t index) {
+    return parent_path + "[" + std::to_string(index) + "]";
+}
+
+[[nodiscard]] bool ensure_object(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (value.is_object()) {
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyType,
+        path,
+        "Expected a JSON object.");
+}
+
+[[nodiscard]] const Json* required_member(
+    const Json& object,
+    std::string_view member_name,
+    const std::string& object_path,
+    ParseContext& context) {
+    if (!ensure_object(object, object_path, context)) {
+        return nullptr;
+    }
+
+    const auto member = object.find(std::string(member_name));
+    if (member == object.end() || member->is_null()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::MissingRequiredProperty,
+            property_path(object_path, member_name),
+            "A required property is missing or null.");
+        return nullptr;
+    }
+
+    return &member.value();
+}
+
+[[nodiscard]] const Json* optional_member(
+    const Json& object,
+    std::string_view member_name) {
+    const auto member = object.find(std::string(member_name));
+    if (member == object.end() || member->is_null()) {
+        return nullptr;
+    }
+
+    return &member.value();
+}
+
+[[nodiscard]] bool parse_int32(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::int32_t& parsed_value) {
+    if (value.is_number_integer()) {
+        const auto candidate = value.get<std::int64_t>();
+        if (candidate < std::numeric_limits<std::int32_t>::min()
+            || candidate > std::numeric_limits<std::int32_t>::max()) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "The integer value is outside the supported 32-bit range.");
+        }
+
+        parsed_value = static_cast<std::int32_t>(candidate);
+        return true;
+    }
+
+    if (value.is_number_unsigned()) {
+        const auto candidate = value.get<std::uint64_t>();
+        if (candidate > static_cast<std::uint64_t>(std::numeric_limits<std::int32_t>::max())) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "The integer value is outside the supported 32-bit range.");
+        }
+
+        parsed_value = static_cast<std::int32_t>(candidate);
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyType,
+        path,
+        "Expected an integer.");
+}
+
+[[nodiscard]] bool parse_nonnegative_int32(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::int32_t& parsed_value) {
+    if (!parse_int32(value, path, context, parsed_value)) {
+        return false;
+    }
+
+    if (parsed_value >= 0) {
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+        path,
+        "Expected zero or a positive integer.");
+}
+
+[[nodiscard]] bool parse_uint32(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::uint32_t& parsed_value) {
+    if (value.is_number_integer()) {
+        const auto candidate = value.get<std::int64_t>();
+        if (candidate < 0
+            || static_cast<std::uint64_t>(candidate) > std::numeric_limits<std::uint32_t>::max()) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "The integer value is outside the supported unsigned 32-bit range.");
+        }
+
+        parsed_value = static_cast<std::uint32_t>(candidate);
+        return true;
+    }
+
+    if (value.is_number_unsigned()) {
+        const auto candidate = value.get<std::uint64_t>();
+        if (candidate > std::numeric_limits<std::uint32_t>::max()) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "The integer value is outside the supported unsigned 32-bit range.");
+        }
+
+        parsed_value = static_cast<std::uint32_t>(candidate);
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyType,
+        path,
+        "Expected an unsigned integer.");
+}
+
+[[nodiscard]] bool parse_positive_int32(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::int32_t& parsed_value) {
+    if (!parse_int32(value, path, context, parsed_value)) {
+        return false;
+    }
+
+    if (parsed_value > 0) {
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+        path,
+        "Expected a positive integer.");
+}
+
+[[nodiscard]] bool parse_number(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    double& parsed_value) {
+    if (!value.is_number()) {
+        return context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            path,
+            "Expected a number.");
+    }
+
+    parsed_value = value.get<double>();
+    if (std::isfinite(parsed_value)) {
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+        path,
+        "Expected a finite number.");
+}
+
+[[nodiscard]] bool parse_string(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::string& parsed_value) {
+    if (!value.is_string()) {
+        return context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            path,
+            "Expected a string.");
+    }
+
+    parsed_value = value.get<std::string>();
+    return true;
+}
+
+[[nodiscard]] bool has_visible_character(const std::string& value) {
+    for (const unsigned char character : value) {
+        if (character > 0x20U) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+[[nodiscard]] bool is_supported_glyph_connector_symbol(std::string_view symbol) noexcept {
+    return symbol == "+"
+        || symbol == "×"
+        || symbol == "x"
+        || symbol == "&"
+        || symbol == "·"
+        || symbol == "/";
+}
+
+[[nodiscard]] bool parse_nonblank_string(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::string& parsed_value) {
+    if (!parse_string(value, path, context, parsed_value)) {
+        return false;
+    }
+
+    if (has_visible_character(parsed_value)) {
+        return true;
+    }
+
+    return context.fail(
+        NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+        path,
+        "Expected a non-blank string.");
+}
+
+[[nodiscard]] int decode_hex_digit(char character) noexcept {
+    if (character >= '0' && character <= '9') {
+        return character - '0';
+    }
+
+    if (character >= 'a' && character <= 'f') {
+        return character - 'a' + 10;
+    }
+
+    if (character >= 'A' && character <= 'F') {
+        return character - 'A' + 10;
+    }
+
+    return -1;
+}
+
+[[nodiscard]] bool parse_argb_color(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    NativeArgbColor& parsed_color) {
+    std::string encoded_color;
+    if (!parse_string(value, path, context, encoded_color)) {
+        return false;
+    }
+
+    if (encoded_color.size() != 9 || encoded_color.front() != '#') {
+        return context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "An ARGB color must use the #AARRGGBB format.");
+    }
+
+    std::uint8_t channels[4] {};
+    for (std::size_t index = 0; index < 4; ++index) {
+        const auto high = decode_hex_digit(encoded_color[1 + (index * 2)]);
+        const auto low = decode_hex_digit(encoded_color[2 + (index * 2)]);
+        if (high < 0 || low < 0) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "An ARGB color must contain eight hexadecimal digits.");
+        }
+
+        channels[index] = static_cast<std::uint8_t>((high << 4) | low);
+    }
+
+    parsed_color = NativeArgbColor {
+        .alpha = channels[0],
+        .red = channels[1],
+        .green = channels[2],
+        .blue = channels[3],
+    };
+    return true;
+}
+
+[[nodiscard]] bool parse_optional_color_member(
+    const Json& object,
+    std::string_view member_name,
+    const std::string& object_path,
+    ParseContext& context,
+    std::optional<NativeArgbColor>& parsed_color) {
+    parsed_color.reset();
+    const Json* value = optional_member(object, member_name);
+    if (value == nullptr) {
+        return true;
+    }
+
+    NativeArgbColor color {};
+    if (!parse_argb_color(*value, property_path(object_path, member_name), context, color)) {
+        return false;
+    }
+
+    parsed_color = color;
+    return true;
+}
+
+[[nodiscard]] bool parse_optional_number_member(
+    const Json& object,
+    std::string_view member_name,
+    const std::string& object_path,
+    ParseContext& context,
+    std::optional<double>& parsed_number) {
+    parsed_number.reset();
+    const Json* value = optional_member(object, member_name);
+    if (value == nullptr) {
+        return true;
+    }
+
+    double number = 0;
+    if (!parse_number(*value, property_path(object_path, member_name), context, number)) {
+        return false;
+    }
+
+    parsed_number = number;
+    return true;
+}
+
+[[nodiscard]] std::optional<NativeImageFormat> parse_image_format(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    std::string encoded_format;
+    if (!parse_string(value, path, context, encoded_format)) {
+        return std::nullopt;
+    }
+
+    if (encoded_format == "jpeg") {
+        return NativeImageFormat::Jpeg;
+    }
+
+    if (encoded_format == "png") {
+        return NativeImageFormat::Png;
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
+        path,
+        "Only the jpeg and png image formats are supported by contract version 7.");
+    return std::nullopt;
+}
+
+[[nodiscard]] std::optional<NativeLogoFormat> parse_logo_format(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    std::string encoded_format;
+    if (!parse_string(value, path, context, encoded_format)) {
+        return std::nullopt;
+    }
+
+    if (encoded_format == "png") {
+        return NativeLogoFormat::Png;
+    }
+
+    if (encoded_format == "svg") {
+        return NativeLogoFormat::Svg;
+    }
+
+    if (encoded_format == "jpeg") {
+        return NativeLogoFormat::Jpeg;
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
+        path,
+        "Unsupported Logo format.");
+    return std::nullopt;
+}
+
+[[nodiscard]] std::optional<FrameSideType> parse_frame_side_type(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    std::string encoded_type;
+    if (!parse_string(value, path, context, encoded_type)) {
+        return std::nullopt;
+    }
+
+    if (encoded_type == "border") {
+        return FrameSideType::Border;
+    }
+
+    if (encoded_type == "infoBar") {
+        return FrameSideType::InfoBar;
+    }
+
+    if (encoded_type == "none") {
+        return FrameSideType::None;
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
+        path,
+        "Unsupported frame side type.");
+    return std::nullopt;
+}
+
+[[nodiscard]] std::optional<NativeBackgroundMode> parse_background_mode(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    std::string encoded_mode;
+    if (!parse_string(value, path, context, encoded_mode)) {
+        return std::nullopt;
+    }
+
+    if (encoded_mode == "solid") {
+        return NativeBackgroundMode::Solid;
+    }
+
+    if (encoded_mode == "image") {
+        return NativeBackgroundMode::Image;
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
+        path,
+        "Unsupported Background mode.");
+    return std::nullopt;
+}
+
+[[nodiscard]] std::optional<NativeBackgroundPlan> parse_background_plan(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* mode_value = required_member(value, "mode", path, context);
+    const Json* blur_value = required_member(value, "blurIntensity", path, context);
+    const Json* shadow_value = required_member(value, "shadowIntensity", path, context);
+    if (mode_value == nullptr || blur_value == nullptr || shadow_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto mode = parse_background_mode(*mode_value, property_path(path, "mode"), context);
+    NativeBackgroundPlan plan;
+    if (!parse_number(*blur_value, property_path(path, "blurIntensity"), context, plan.blur_intensity)
+        || !parse_number(*shadow_value, property_path(path, "shadowIntensity"), context, plan.shadow_intensity)
+        || !mode.has_value()) {
+        return std::nullopt;
+    }
+
+    if (plan.blur_intensity < 0.0 || plan.blur_intensity > 1.0
+        || plan.shadow_intensity < 0.0 || plan.shadow_intensity > 1.0) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "Background intensities must be normalized values between 0 and 1.");
+        return std::nullopt;
+    }
+
+    plan.mode = *mode;
+    return plan;
+}
+
+[[nodiscard]] std::optional<NativePixelSize> parse_pixel_size(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* width_value = required_member(value, "width", path, context);
+    const Json* height_value = required_member(value, "height", path, context);
+    if (width_value == nullptr || height_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    if (!parse_positive_int32(*width_value, property_path(path, "width"), context, width)
+        || !parse_positive_int32(*height_value, property_path(path, "height"), context, height)) {
+        return std::nullopt;
+    }
+
+    return NativePixelSize {
+        .width = width,
+        .height = height,
+    };
+}
+
+[[nodiscard]] std::optional<NativeLogoIntrinsicSize> parse_logo_intrinsic_size(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* width_value = required_member(value, "widthPx", path, context);
+    const Json* height_value = required_member(value, "heightPx", path, context);
+    if (width_value == nullptr || height_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeLogoIntrinsicSize size {};
+    if (!parse_number(*width_value, property_path(path, "widthPx"), context, size.width_px)
+        || !parse_number(*height_value, property_path(path, "heightPx"), context, size.height_px)) {
+        return std::nullopt;
+    }
+
+    if (size.width_px <= 0.0 || size.height_px <= 0.0) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "Logo intrinsic size must contain positive finite dimensions.");
+        return std::nullopt;
+    }
+
+    return size;
+}
+
+[[nodiscard]] std::optional<NativeResolvedLogo> parse_resolved_logo(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* asset_id_value = required_member(value, "assetId", path, context);
+    const Json* resource_path_value = required_member(value, "resourcePath", path, context);
+    const Json* format_value = required_member(value, "format", path, context);
+    const Json* intrinsic_size_value = required_member(value, "intrinsicSize", path, context);
+    if (asset_id_value == nullptr || resource_path_value == nullptr || format_value == nullptr
+        || intrinsic_size_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeResolvedLogo logo {};
+    if (!parse_nonblank_string(*asset_id_value, property_path(path, "assetId"), context, logo.asset_id)
+        || !parse_nonblank_string(*resource_path_value, property_path(path, "resourcePath"), context, logo.resource_path)) {
+        return std::nullopt;
+    }
+
+    if (logo.asset_id.find('/') != std::string::npos || logo.asset_id.find('\\') != std::string::npos) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "assetId"),
+            "Logo assetId must be a logical identifier, not a file path.");
+        return std::nullopt;
+    }
+
+    if (!std::filesystem::path(logo.resource_path).is_absolute()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "resourcePath"),
+            "Logo resourcePath must be an absolute path resolved by Managed.");
+        return std::nullopt;
+    }
+
+    const auto format = parse_logo_format(*format_value, property_path(path, "format"), context);
+    const auto intrinsic_size = parse_logo_intrinsic_size(
+        *intrinsic_size_value,
+        property_path(path, "intrinsicSize"),
+        context);
+    if (!format.has_value() || !intrinsic_size.has_value()) {
+        return std::nullopt;
+    }
+
+    logo.format = *format;
+    logo.intrinsic_size = *intrinsic_size;
+    return logo;
+}
+
+struct ParsedInfoBarItemGeometry {
+    std::string id;
+    NativeContentPixelRect bounds;
+    NativeContentPixelRect clip_bounds;
+};
+
+[[nodiscard]] std::optional<NativeContentPixelRect> parse_content_pixel_rect(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* x_value = required_member(value, "x", path, context);
+    const Json* y_value = required_member(value, "y", path, context);
+    const Json* width_value = required_member(value, "width", path, context);
+    const Json* height_value = required_member(value, "height", path, context);
+    if (x_value == nullptr || y_value == nullptr || width_value == nullptr || height_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeContentPixelRect result {};
+    if (!parse_number(*x_value, property_path(path, "x"), context, result.x)
+        || !parse_number(*y_value, property_path(path, "y"), context, result.y)
+        || !parse_number(*width_value, property_path(path, "width"), context, result.width)
+        || !parse_number(*height_value, property_path(path, "height"), context, result.height)) {
+        return std::nullopt;
+    }
+
+    if (result.width <= 0.0 || result.height <= 0.0
+        || !std::isfinite(result.x + result.width)
+        || !std::isfinite(result.y + result.height)) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "Final content bounds require finite origin and positive finite dimensions.");
+        return std::nullopt;
+    }
+
+    return result;
+}
+
+[[nodiscard]] std::optional<ParsedInfoBarItemGeometry> parse_info_bar_item_geometry(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    const Json* id_value = required_member(value, "id", path, context);
+    const Json* bounds_value = required_member(value, "bounds", path, context);
+    const Json* clip_bounds_value = required_member(value, "clipBounds", path, context);
+    if (id_value == nullptr || bounds_value == nullptr || clip_bounds_value == nullptr) {
+        return std::nullopt;
+    }
+
+    ParsedInfoBarItemGeometry result {};
+    if (!parse_nonblank_string(*id_value, property_path(path, "id"), context, result.id)) {
+        return std::nullopt;
+    }
+
+    const auto bounds = parse_content_pixel_rect(*bounds_value, property_path(path, "bounds"), context);
+    const auto clip_bounds = parse_content_pixel_rect(
+        *clip_bounds_value,
+        property_path(path, "clipBounds"),
+        context);
+    if (!bounds.has_value() || !clip_bounds.has_value()) {
+        return std::nullopt;
+    }
+
+    result.bounds = *bounds;
+    result.clip_bounds = *clip_bounds;
+    return result;
+}
+
+[[nodiscard]] std::optional<NativeConnectorRenderKind> parse_connector_render_kind(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    std::string encoded_kind;
+    if (!parse_string(value, path, context, encoded_kind)) {
+        return std::nullopt;
+    }
+
+    if (encoded_kind == "primitiveVerticalLine") {
+        return NativeConnectorRenderKind::PrimitiveVerticalLine;
+    }
+
+    if (encoded_kind == "glyph") {
+        return NativeConnectorRenderKind::Glyph;
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
+        path,
+        "Unsupported Connector render kind.");
+    return std::nullopt;
+}
+
+[[nodiscard]] std::optional<NativeInfoBarItem> parse_logo_info_bar_item(
+    const Json& value,
+    const std::string& path,
+    ParsedInfoBarItemGeometry geometry,
+    ParseContext& context) {
+    const Json* logo_value = required_member(value, "logo", path, context);
+    if (logo_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto logo = parse_resolved_logo(*logo_value, property_path(path, "logo"), context);
+    if (!logo.has_value()) {
+        return std::nullopt;
+    }
+
+    return NativeInfoBarItem(NativeLogoInfoBarItem {
+        .id = std::move(geometry.id),
+        .bounds = geometry.bounds,
+        .clip_bounds = geometry.clip_bounds,
+        .logo = *logo,
+    });
+}
+
+[[nodiscard]] std::optional<NativeInfoBarItem> parse_divider_info_bar_item(
+    const Json& value,
+    const std::string& path,
+    ParsedInfoBarItemGeometry geometry,
+    ParseContext& context) {
+    const Json* color_value = required_member(value, "color", path, context);
+    if (color_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeArgbColor color {};
+    if (!parse_argb_color(*color_value, property_path(path, "color"), context, color)) {
+        return std::nullopt;
+    }
+
+    return NativeInfoBarItem(NativeDividerInfoBarItem {
+        .id = std::move(geometry.id),
+        .bounds = geometry.bounds,
+        .clip_bounds = geometry.clip_bounds,
+        .color = color,
+    });
+}
+
+[[nodiscard]] bool parse_final_text_fields(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::string& text,
+    std::string& font_path,
+    NativeArgbColor& color,
+    double& font_size_px) {
+    const Json* text_value = required_member(value, "text", path, context);
+    const Json* font_path_value = required_member(value, "fontPath", path, context);
+    const Json* color_value = required_member(value, "color", path, context);
+    const Json* font_size_value = required_member(value, "fontSizePx", path, context);
+    if (text_value == nullptr || font_path_value == nullptr || color_value == nullptr
+        || font_size_value == nullptr) {
+        return false;
+    }
+
+    if (!parse_nonblank_string(*text_value, property_path(path, "text"), context, text)
+        || !parse_nonblank_string(*font_path_value, property_path(path, "fontPath"), context, font_path)
+        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)
+        || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)) {
+        return false;
+    }
+
+    if (text.find('\r') != std::string::npos || text.find('\n') != std::string::npos) {
+        return context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "text"),
+            "A text item must contain one logical line and cannot contain CR or LF characters.");
+    }
+
+    if (font_size_px <= 0.0) {
+        return context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "fontSizePx"),
+            "A text item requires a positive finite fontSizePx.");
+    }
+
+    return true;
+}
+
+[[nodiscard]] std::optional<NativeInfoBarItem> parse_text_info_bar_item(
+    const Json& value,
+    const std::string& path,
+    ParsedInfoBarItemGeometry geometry,
+    ParseContext& context) {
+    std::string text;
+    std::string font_path;
+    NativeArgbColor color {};
+    double font_size_px = 0.0;
+    if (!parse_final_text_fields(value, path, context, text, font_path, color, font_size_px)) {
+        return std::nullopt;
+    }
+
+    return NativeInfoBarItem(NativeTextInfoBarItem {
+        .id = std::move(geometry.id),
+        .bounds = geometry.bounds,
+        .clip_bounds = geometry.clip_bounds,
+        .text = std::move(text),
+        .font_path = std::move(font_path),
+        .color = color,
+        .font_size_px = font_size_px,
+    });
+}
+
+[[nodiscard]] std::optional<NativeInfoBarItem> parse_connector_info_bar_item(
+    const Json& value,
+    const std::string& path,
+    ParsedInfoBarItemGeometry geometry,
+    ParseContext& context) {
+    const Json* render_kind_value = required_member(value, "renderKind", path, context);
+    const Json* color_value = required_member(value, "color", path, context);
+    if (render_kind_value == nullptr || color_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto render_kind = parse_connector_render_kind(
+        *render_kind_value,
+        property_path(path, "renderKind"),
+        context);
+    NativeArgbColor color {};
+    if (!render_kind.has_value()
+        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)) {
+        return std::nullopt;
+    }
+
+    const Json* symbol_value = optional_member(value, "symbol");
+    const Json* font_path_value = optional_member(value, "fontPath");
+    const Json* font_size_value = optional_member(value, "fontSizePx");
+    if (*render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine) {
+        if (symbol_value != nullptr || font_path_value != nullptr || font_size_value != nullptr) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                path,
+                "Primitive Connector must not declare glyph text fields.");
+            return std::nullopt;
+        }
+
+        return NativeInfoBarItem(NativeConnectorInfoBarItem {
+            .id = std::move(geometry.id),
+            .bounds = geometry.bounds,
+            .clip_bounds = geometry.clip_bounds,
+            .render_kind = *render_kind,
+            .color = color,
+        });
+    }
+
+    if (symbol_value == nullptr || font_path_value == nullptr || font_size_value == nullptr) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::MissingRequiredProperty,
+            path,
+            "Glyph Connector requires symbol, fontPath, and fontSizePx.");
+        return std::nullopt;
+    }
+
+    std::string symbol;
+    std::string font_path;
+    double font_size_px = 0.0;
+    if (!parse_nonblank_string(*symbol_value, property_path(path, "symbol"), context, symbol)
+        || !parse_nonblank_string(*font_path_value, property_path(path, "fontPath"), context, font_path)
+        || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)) {
+        return std::nullopt;
+    }
+
+    if (symbol.find('\r') != std::string::npos || symbol.find('\n') != std::string::npos
+        || font_size_px <= 0.0) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "Glyph Connector requires one final line of text and a positive fontSizePx.");
+        return std::nullopt;
+    }
+
+    if (!is_supported_glyph_connector_symbol(symbol)) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "symbol"),
+            "Glyph Connector symbol is not supported by the initial Connector renderer.");
+        return std::nullopt;
+    }
+
+    return NativeInfoBarItem(NativeConnectorInfoBarItem {
+        .id = std::move(geometry.id),
+        .bounds = geometry.bounds,
+        .clip_bounds = geometry.clip_bounds,
+        .render_kind = *render_kind,
+        .color = color,
+        .symbol = std::move(symbol),
+        .font_path = std::move(font_path),
+        .font_size_px = font_size_px,
+    });
+}
+
+[[nodiscard]] std::optional<NativeInfoBarItem> parse_info_bar_item(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    for (const auto forbidden_field : { "order", "row", "rowSpan", "column", "itemGapPx" }) {
+        if (optional_member(value, forbidden_field) != nullptr) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(path, forbidden_field),
+                "Native Contract v7 does not accept Managed InfoBar Grid fields.");
+            return std::nullopt;
+        }
+    }
+
+    const Json* type_value = required_member(value, "type", path, context);
+    if (type_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::string item_type;
+    if (!parse_string(*type_value, property_path(path, "type"), context, item_type)) {
+        return std::nullopt;
+    }
+
+    const auto geometry = parse_info_bar_item_geometry(value, path, context);
+    if (!geometry.has_value()) {
+        return std::nullopt;
+    }
+
+    if (item_type == "logo") {
+        return parse_logo_info_bar_item(value, path, *geometry, context);
+    }
+
+    if (item_type == "text") {
+        return parse_text_info_bar_item(value, path, *geometry, context);
+    }
+
+    if (item_type == "connector") {
+        return parse_connector_info_bar_item(value, path, *geometry, context);
+    }
+
+    if (item_type == "divider") {
+        return parse_divider_info_bar_item(value, path, *geometry, context);
+    }
+
+    context.fail(
+        NativeRenderRequestParseErrorCode::UnsupportedItemType,
+        property_path(path, "type"),
+        "Unsupported information-bar item type.");
+    return std::nullopt;
+}
+
+[[nodiscard]] const std::string& item_id_of(const NativeInfoBarItem& item) {
+    return std::visit([](const auto& candidate) -> const std::string& {
+        return candidate.id;
+    }, item);
+}
+
+[[nodiscard]] std::optional<NativeInfoBarPlan> parse_info_bar_plan(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    if (optional_member(value, "itemGapPx") != nullptr) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "itemGapPx"),
+            "Native Contract v7 does not accept Managed InfoBar Grid gap fields.");
+        return std::nullopt;
+    }
+
+    const Json* id_value = required_member(value, "id", path, context);
+    const Json* items_value = required_member(value, "items", path, context);
+    if (id_value == nullptr || items_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::string id;
+    if (!parse_nonblank_string(*id_value, property_path(path, "id"), context, id)) {
+        return std::nullopt;
+    }
+
+    std::optional<NativeArgbColor> background_color;
+    if (!parse_optional_color_member(value, "backgroundColor", path, context, background_color)) {
+        return std::nullopt;
+    }
+
+    if (!items_value->is_array()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            property_path(path, "items"),
+            "Expected an array of information-bar items.");
+        return std::nullopt;
+    }
+
+    std::vector<NativeInfoBarItem> items;
+    items.reserve(items_value->size());
+    std::unordered_set<std::string> item_ids;
+    const auto items_path = property_path(path, "items");
+    for (std::size_t index = 0; index < items_value->size(); ++index) {
+        const auto item_path = index_path(items_path, index);
+        const auto item = parse_info_bar_item((*items_value)[index], item_path, context);
+        if (!item.has_value()) {
+            return std::nullopt;
+        }
+
+        if (!item_ids.insert(item_id_of(*item)).second) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(item_path, "id"),
+                "Information-bar item IDs must be unique within a bar.");
+            return std::nullopt;
+        }
+
+        items.push_back(std::move(*item));
+    }
+
+    return NativeInfoBarPlan {
+        .id = std::move(id),
+        .background_color = background_color,
+        .items = std::move(items),
+    };
+}
+
+[[nodiscard]] std::optional<PixelRect> parse_pixel_rect(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    bool require_positive_size) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* x_value = required_member(value, "x", path, context);
+    const Json* y_value = required_member(value, "y", path, context);
+    const Json* width_value = required_member(value, "width", path, context);
+    const Json* height_value = required_member(value, "height", path, context);
+    if (x_value == nullptr || y_value == nullptr || width_value == nullptr || height_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    if (!parse_int32(*x_value, property_path(path, "x"), context, x)
+        || !parse_int32(*y_value, property_path(path, "y"), context, y)
+        || !parse_uint32(*width_value, property_path(path, "width"), context, width)
+        || !parse_uint32(*height_value, property_path(path, "height"), context, height)) {
+        return std::nullopt;
+    }
+
+    if (require_positive_size && (width == 0 || height == 0)) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            path,
+            "Expected a rectangle with positive width and height.");
+        return std::nullopt;
+    }
+
+    return PixelRect {
+        .x = x,
+        .y = y,
+        .width = width,
+        .height = height,
+    };
+}
+
+[[nodiscard]] bool is_rect_within_canvas(
+    const PixelRect& bounds,
+    const PixelSize& canvas_size) {
+    if (bounds.x < 0 || bounds.y < 0) {
+        return false;
+    }
+
+    const auto right = static_cast<std::uint64_t>(bounds.x) + bounds.width;
+    const auto bottom = static_cast<std::uint64_t>(bounds.y) + bounds.height;
+    return right <= canvas_size.width && bottom <= canvas_size.height;
+}
+
+[[nodiscard]] std::optional<ResolvedFrameSide> parse_resolved_frame_side(
+    const Json& value,
+    const std::string& path,
+    const PixelSize& canvas_size,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* type_value = required_member(value, "type", path, context);
+    const Json* bounds_value = required_member(value, "bounds", path, context);
+    if (type_value == nullptr || bounds_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto type = parse_frame_side_type(*type_value, property_path(path, "type"), context);
+    const auto bounds = parse_pixel_rect(*bounds_value, property_path(path, "bounds"), context, false);
+    if (!type.has_value() || !bounds.has_value()) {
+        return std::nullopt;
+    }
+
+    std::optional<NativeArgbColor> native_color;
+    if (!parse_optional_color_member(value, "color", path, context, native_color)) {
+        return std::nullopt;
+    }
+
+    std::optional<std::string> placement_id;
+    if (const Json* placement_value = optional_member(value, "placementId"); placement_value != nullptr) {
+        std::string parsed_placement_id;
+        if (!parse_nonblank_string(
+                *placement_value,
+                property_path(path, "placementId"),
+                context,
+                parsed_placement_id)) {
+            return std::nullopt;
+        }
+
+        placement_id = std::move(parsed_placement_id);
+    }
+
+    const bool has_positive_size = bounds->width > 0 && bounds->height > 0;
+    if (*type == FrameSideType::Border) {
+        if (!has_positive_size || !native_color.has_value() || placement_id.has_value()
+            || !is_rect_within_canvas(*bounds, canvas_size)) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                path,
+                "A border side requires an in-canvas positive bounds rectangle and color, but no placementId.");
+            return std::nullopt;
+        }
+    } else if (*type == FrameSideType::InfoBar) {
+        if (!has_positive_size || native_color.has_value() || !placement_id.has_value()
+            || !is_rect_within_canvas(*bounds, canvas_size)) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                path,
+                "An information-bar side requires an in-canvas positive bounds rectangle and placementId, but no color.");
+            return std::nullopt;
+        }
+    } else if (bounds->width != 0 || bounds->height != 0 || native_color.has_value() || placement_id.has_value()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+            path,
+            "A none frame side must use empty bounds and cannot declare color or placementId.");
+        return std::nullopt;
+    }
+
+    std::optional<SrgbRgbaColor> color;
+    if (native_color.has_value()) {
+        color = SrgbRgbaColor {
+            .red = native_color->red,
+            .green = native_color->green,
+            .blue = native_color->blue,
+            .alpha = native_color->alpha,
+        };
+    }
+
+    return ResolvedFrameSide {
+        .type = *type,
+        .bounds = *bounds,
+        .color = color,
+        .info_bar_id = std::move(placement_id),
+    };
+}
+
+[[nodiscard]] std::optional<ResolvedOverlay> parse_resolved_overlay(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* id_value = required_member(value, "id", path, context);
+    const Json* bounds_value = required_member(value, "bounds", path, context);
+    const Json* placement_value = required_member(value, "placementId", path, context);
+    if (id_value == nullptr || bounds_value == nullptr || placement_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::string id;
+    std::string placement_id;
+    if (!parse_nonblank_string(*id_value, property_path(path, "id"), context, id)
+        || !parse_nonblank_string(
+            *placement_value,
+            property_path(path, "placementId"),
+            context,
+            placement_id)) {
+        return std::nullopt;
+    }
+
+    const auto bounds = parse_pixel_rect(*bounds_value, property_path(path, "bounds"), context, true);
+    if (!bounds.has_value()) {
+        return std::nullopt;
+    }
+
+    return ResolvedOverlay {
+        .id = std::move(id),
+        .bounds = *bounds,
+        .info_bar_id = std::move(placement_id),
+    };
+}
+
+[[nodiscard]] std::optional<ResolvedLayout> parse_resolved_layout(
+    const Json& value,
+    const std::string& path,
+    const NativePixelSize& source_image_size,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* canvas_size_value = required_member(value, "canvasSize", path, context);
+    const Json* image_bounds_value = required_member(value, "imageBounds", path, context);
+    const Json* frame_value = required_member(value, "frame", path, context);
+    const Json* overlays_value = required_member(value, "overlays", path, context);
+    if (canvas_size_value == nullptr || image_bounds_value == nullptr || frame_value == nullptr
+        || overlays_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto native_canvas_size = parse_pixel_size(
+        *canvas_size_value,
+        property_path(path, "canvasSize"),
+        context);
+    if (!native_canvas_size.has_value()) {
+        return std::nullopt;
+    }
+
+    const PixelSize canvas_size {
+        .width = static_cast<std::uint32_t>(native_canvas_size->width),
+        .height = static_cast<std::uint32_t>(native_canvas_size->height),
+    };
+    const auto image_bounds = parse_pixel_rect(
+        *image_bounds_value,
+        property_path(path, "imageBounds"),
+        context,
+        true);
+    if (!image_bounds.has_value()
+        || !is_rect_within_canvas(*image_bounds, canvas_size)
+        || image_bounds->width != static_cast<std::uint32_t>(source_image_size.width)
+        || image_bounds->height != static_cast<std::uint32_t>(source_image_size.height)) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+            property_path(path, "imageBounds"),
+            "Image bounds must be positive, inside canvasSize, and equal the input pixel size.");
+        return std::nullopt;
+    }
+
+    if (!ensure_object(*frame_value, property_path(path, "frame"), context)) {
+        return std::nullopt;
+    }
+
+    const auto frame_path = property_path(path, "frame");
+    const Json* top_value = required_member(*frame_value, "top", frame_path, context);
+    const Json* right_value = required_member(*frame_value, "right", frame_path, context);
+    const Json* bottom_value = required_member(*frame_value, "bottom", frame_path, context);
+    const Json* left_value = required_member(*frame_value, "left", frame_path, context);
+    if (top_value == nullptr || right_value == nullptr || bottom_value == nullptr || left_value == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto top = parse_resolved_frame_side(*top_value, property_path(frame_path, "top"), canvas_size, context);
+    const auto right = parse_resolved_frame_side(*right_value, property_path(frame_path, "right"), canvas_size, context);
+    const auto bottom = parse_resolved_frame_side(*bottom_value, property_path(frame_path, "bottom"), canvas_size, context);
+    const auto left = parse_resolved_frame_side(*left_value, property_path(frame_path, "left"), canvas_size, context);
+    if (!top.has_value() || !right.has_value() || !bottom.has_value() || !left.has_value()) {
+        return std::nullopt;
+    }
+
+    if (!overlays_value->is_array()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            property_path(path, "overlays"),
+            "Expected an array of resolved overlay placements.");
+        return std::nullopt;
+    }
+
+    std::vector<ResolvedOverlay> overlays;
+    overlays.reserve(overlays_value->size());
+    std::unordered_set<std::string> overlay_ids;
+    const auto overlays_path = property_path(path, "overlays");
+    for (std::size_t index = 0; index < overlays_value->size(); ++index) {
+        const auto overlay_path = index_path(overlays_path, index);
+        const auto overlay = parse_resolved_overlay((*overlays_value)[index], overlay_path, context);
+        if (!overlay.has_value()) {
+            return std::nullopt;
+        }
+
+        if (!overlay_ids.insert(overlay->id).second) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(overlay_path, "id"),
+                "Resolved overlay IDs must be unique.");
+            return std::nullopt;
+        }
+
+        overlays.push_back(*overlay);
+    }
+
+    return ResolvedLayout {
+        .canvas_size = canvas_size,
+        .image_bounds = *image_bounds,
+        .top = *top,
+        .right = *right,
+        .bottom = *bottom,
+        .left = *left,
+        .overlays = std::move(overlays),
+    };
+}
+
+[[nodiscard]] std::optional<NativeCompositionPlan> parse_composition_plan(
+    const Json& value,
+    const std::string& path,
+    const NativePixelSize& source_image_size,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    if (optional_member(value, "effectiveTemplate") != nullptr || optional_member(value, "infoBars") != nullptr) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+            path,
+            "Version 5 accepts final layout and infoBarPlacements; legacy effectiveTemplate/infoBars payload fields are not supported.");
+        return std::nullopt;
+    }
+
+    const Json* layout_value = required_member(value, "layout", path, context);
+    const Json* info_bar_placements_value = required_member(value, "infoBarPlacements", path, context);
+    if (layout_value == nullptr || info_bar_placements_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeBackgroundPlan background;
+    if (const Json* background_value = optional_member(value, "background");
+        background_value != nullptr) {
+        const auto parsed_background = parse_background_plan(
+            *background_value,
+            property_path(path, "background"),
+            context);
+        if (!parsed_background.has_value()) {
+            return std::nullopt;
+        }
+
+        background = *parsed_background;
+    }
+
+    const auto layout = parse_resolved_layout(
+        *layout_value,
+        property_path(path, "layout"),
+        source_image_size,
+        context);
+    if (!layout.has_value()) {
+        return std::nullopt;
+    }
+
+    if (!info_bar_placements_value->is_array()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            property_path(path, "infoBarPlacements"),
+            "Expected an array of resolved information-bar placement plans.");
+        return std::nullopt;
+    }
+
+    std::vector<NativeInfoBarPlan> info_bars;
+    info_bars.reserve(info_bar_placements_value->size());
+    std::unordered_set<std::string> info_bar_ids;
+    const auto info_bars_path = property_path(path, "infoBarPlacements");
+    for (std::size_t index = 0; index < info_bar_placements_value->size(); ++index) {
+        const auto info_bar_path = index_path(info_bars_path, index);
+        const auto info_bar = parse_info_bar_plan(
+            (*info_bar_placements_value)[index],
+            info_bar_path,
+            context);
+        if (!info_bar.has_value()) {
+            return std::nullopt;
+        }
+
+        if (!info_bar_ids.insert(info_bar->id).second) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(info_bar_path, "id"),
+                "Information-bar placement IDs must be unique.");
+            return std::nullopt;
+        }
+
+        info_bars.push_back(*info_bar);
+    }
+
+    std::unordered_set<std::string> layout_placement_ids;
+    const auto add_frame_placement = [&context, &layout_placement_ids](
+                                         const ResolvedFrameSide& side,
+                                         const std::string& side_path) {
+        if (side.type != FrameSideType::InfoBar) {
+            return true;
+        }
+
+        return layout_placement_ids.insert(*side.info_bar_id).second
+            || context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                property_path(side_path, "placementId"),
+                "Each resolved information-bar placement must have a unique placementId.");
+    };
+    const auto layout_path = property_path(path, "layout");
+    const auto frame_path = property_path(layout_path, "frame");
+    if (!add_frame_placement(layout->top, property_path(frame_path, "top"))
+        || !add_frame_placement(layout->right, property_path(frame_path, "right"))
+        || !add_frame_placement(layout->bottom, property_path(frame_path, "bottom"))
+        || !add_frame_placement(layout->left, property_path(frame_path, "left"))) {
+        return std::nullopt;
+    }
+
+    const auto overlays_path = property_path(layout_path, "overlays");
+    for (std::size_t index = 0; index < layout->overlays.size(); ++index) {
+        const auto& overlay = layout->overlays[index];
+        if (!layout_placement_ids.insert(*overlay.info_bar_id).second) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                property_path(index_path(overlays_path, index), "placementId"),
+                "Each resolved information-bar placement must have a unique placementId.");
+            return std::nullopt;
+        }
+    }
+
+    for (const auto& info_bar : info_bars) {
+        if (!layout_placement_ids.erase(info_bar.id)) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                property_path(path, "infoBarPlacements"),
+                "Resolved information-bar placement '" + info_bar.id + "' is not referenced by layout.");
+            return std::nullopt;
+        }
+    }
+
+    if (!layout_placement_ids.empty()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+            property_path(path, "layout"),
+            "Each layout information-bar placement must have exactly one content plan.");
+        return std::nullopt;
+    }
+
+    return NativeCompositionPlan {
+        .layout = *layout,
+        .info_bars = std::move(info_bars),
+        .background = background,
+    };
+}
+
+[[nodiscard]] std::optional<NativeInputImage> parse_input_image(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* path_value = required_member(value, "path", path, context);
+    const Json* format_value = required_member(value, "format", path, context);
+    const Json* pixel_size_value = required_member(value, "pixelSize", path, context);
+    if (path_value == nullptr || format_value == nullptr || pixel_size_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::string image_path;
+    if (!parse_nonblank_string(*path_value, property_path(path, "path"), context, image_path)) {
+        return std::nullopt;
+    }
+
+    const auto format = parse_image_format(*format_value, property_path(path, "format"), context);
+    const auto pixel_size = parse_pixel_size(*pixel_size_value, property_path(path, "pixelSize"), context);
+    if (!format.has_value() || !pixel_size.has_value()) {
+        return std::nullopt;
+    }
+
+    return NativeInputImage {
+        .path = std::move(image_path),
+        .format = *format,
+        .pixel_size = *pixel_size,
+    };
+}
+
+[[nodiscard]] std::optional<NativeOutputImage> parse_output_image(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json* path_value = required_member(value, "path", path, context);
+    const Json* format_value = required_member(value, "format", path, context);
+    if (path_value == nullptr || format_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::string output_path;
+    if (!parse_nonblank_string(*path_value, property_path(path, "path"), context, output_path)) {
+        return std::nullopt;
+    }
+
+    const auto format = parse_image_format(*format_value, property_path(path, "format"), context);
+    if (!format.has_value()) {
+        return std::nullopt;
+    }
+
+    std::optional<std::int32_t> jpeg_quality;
+    if (const Json* jpeg_quality_value = optional_member(value, "jpegQuality"); jpeg_quality_value != nullptr) {
+        std::int32_t parsed_quality = 0;
+        if (!parse_nonnegative_int32(
+                *jpeg_quality_value,
+                property_path(path, "jpegQuality"),
+                context,
+                parsed_quality)) {
+            return std::nullopt;
+        }
+
+        if (parsed_quality > 100) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(path, "jpegQuality"),
+                "JPEG quality must be between 0 and 100.");
+            return std::nullopt;
+        }
+
+        jpeg_quality = parsed_quality;
+    }
+
+    if (*format == NativeImageFormat::Jpeg && !jpeg_quality.has_value()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::MissingRequiredProperty,
+            property_path(path, "jpegQuality"),
+            "JPEG output requires a jpegQuality value.");
+        return std::nullopt;
+    }
+
+    if (*format == NativeImageFormat::Png && jpeg_quality.has_value()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "jpegQuality"),
+            "PNG output cannot declare JPEG quality.");
+        return std::nullopt;
+    }
+
+    return NativeOutputImage {
+        .path = std::move(output_path),
+        .format = *format,
+        .jpeg_quality = jpeg_quality,
+    };
+}
+
+[[nodiscard]] std::optional<NativeRenderRequest> parse_request(
+    const Json& root,
+    const RenderRequestEnvelope& envelope,
+    ParseContext& context) {
+    if (!root.is_object()) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidRoot,
+            "$",
+            "The native render request root must be a JSON object.");
+        return std::nullopt;
+    }
+
+    const Json* version_value = required_member(root, "contractVersion", "$", context);
+    const Json* input_value = required_member(root, "input", "$", context);
+    const Json* output_value = required_member(root, "output", "$", context);
+    const Json* composition_value = required_member(root, "composition", "$", context);
+    if (version_value == nullptr || input_value == nullptr || output_value == nullptr
+        || composition_value == nullptr) {
+        return std::nullopt;
+    }
+
+    std::int32_t contract_version = 0;
+    if (!parse_int32(*version_value, "$.contractVersion", context, contract_version)) {
+        return std::nullopt;
+    }
+
+    if (contract_version != static_cast<std::int32_t>(k_render_contract_version)) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+            "$.contractVersion",
+            "Only native render contract version 7 is supported.");
+        return std::nullopt;
+    }
+
+    if (static_cast<std::uint32_t>(contract_version) != envelope.contract_version) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::ContractVersionMismatch,
+            "$.contractVersion",
+            "The JSON and envelope contract versions must match.");
+        return std::nullopt;
+    }
+
+    const auto input = parse_input_image(*input_value, "$.input", context);
+    const auto output = parse_output_image(*output_value, "$.output", context);
+    if (!input.has_value() || !output.has_value()) {
+        return std::nullopt;
+    }
+
+    const auto composition = parse_composition_plan(
+        *composition_value,
+        "$.composition",
+        input->pixel_size,
+        context);
+    if (!input.has_value() || !output.has_value() || !composition.has_value()) {
+        return std::nullopt;
+    }
+
+    return NativeRenderRequest {
+        .contract_version = static_cast<std::uint32_t>(contract_version),
+        .input = *input,
+        .output = *output,
+        .composition = *composition,
+    };
+}
+
+}  // namespace
+
+NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEnvelope& envelope) {
+    if (validate_render_request_envelope(envelope)
+        != RenderRequestEnvelopeValidationResult::Valid) {
+        return make_failure(
+            NativeRenderRequestParseErrorCode::InvalidEnvelope,
+            "$",
+            "The render request envelope is invalid.");
+    }
+
+    try {
+        const auto* payload_begin = reinterpret_cast<const char*>(envelope.payload);
+        const auto payload_end = payload_begin + envelope.payload_size;
+        const auto root = Json::parse(payload_begin, payload_end, nullptr, false);
+        if (root.is_discarded()) {
+            return make_failure(
+                NativeRenderRequestParseErrorCode::InvalidJson,
+                "$",
+                "The render request payload is not valid UTF-8 JSON.");
+        }
+
+        ParseContext context;
+        const auto request = parse_request(root, envelope, context);
+        if (!request.has_value()) {
+            return context.failure();
+        }
+
+        NativeRenderRequestParseResult result;
+        result.request = *request;
+        return result;
+    } catch (const nlohmann::json::exception& exception) {
+        return make_failure(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            "$",
+            exception.what());
+    }
+}
+
+NativePreviewCompositionParseResult parse_native_preview_composition(
+    std::string_view composition_json_utf8,
+    NativePixelSize source_image_size) {
+    if (composition_json_utf8.empty()) {
+        return make_preview_failure(
+            NativeRenderRequestParseErrorCode::InvalidEnvelope,
+            "$.composition",
+            "The preview composition payload is empty.");
+    }
+
+    if (source_image_size.width <= 0 || source_image_size.height <= 0) {
+        return make_preview_failure(
+            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+            "$.composition.layout.imageBounds",
+            "Preview composition requires positive source pixel dimensions.");
+    }
+
+    try {
+        const auto root = Json::parse(
+            composition_json_utf8.begin(),
+            composition_json_utf8.end(),
+            nullptr,
+            false);
+        if (root.is_discarded()) {
+            return make_preview_failure(
+                NativeRenderRequestParseErrorCode::InvalidJson,
+                "$.composition",
+                "The preview composition payload is not valid UTF-8 JSON.");
+        }
+
+        ParseContext context;
+        const auto composition = parse_composition_plan(
+            root,
+            "$.composition",
+            source_image_size,
+            context);
+        if (!composition.has_value()) {
+            return context.preview_failure();
+        }
+
+        return NativePreviewCompositionParseResult {
+            .composition = *composition,
+        };
+    } catch (const nlohmann::json::exception& exception) {
+        return make_preview_failure(
+            NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            "$.composition",
+            exception.what());
+    }
+}
+
+}  // namespace watermark::core

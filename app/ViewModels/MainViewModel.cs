@@ -1,0 +1,1440 @@
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System.ComponentModel;
+using System.Collections.ObjectModel;
+using Watermark.App.Models.Exporting;
+using Watermark.App.Models.Images;
+using Watermark.App.Models.Logos;
+using Watermark.App.Models.Native;
+using Watermark.App.Models.Rendering;
+using Watermark.App.Models.Templates;
+using Watermark.App.Models.Templates.Capabilities;
+using Watermark.App.Models.WatermarkEditing;
+using Watermark.App.Services.Images;
+using Watermark.App.Services.Exporting;
+using Watermark.App.Services.Fonts;
+using Watermark.App.Services.Localization;
+using Watermark.App.Services.Logos;
+using Watermark.App.Services.Native;
+using Watermark.App.Services.Rendering;
+using Watermark.App.Services.Templates;
+using Watermark.App.Services.WatermarkEditing;
+
+namespace Watermark.App.ViewModels;
+
+public partial class MainViewModel : ViewModelBase, IDisposable {
+    private readonly ImageService _imageService;
+    private readonly ImageDataFormatter _imageDataFormatter;
+    private readonly ImageProbeService _imageProbeService;
+    private readonly EffectiveTemplateBuilder _effectiveTemplateBuilder;
+    private readonly TemplateGeometryResolver _templateGeometryResolver;
+    private readonly WatermarkPropertyEditService _watermarkPropertyEditService;
+    private readonly ContentSectionEditService _contentSectionEditService;
+    private readonly WatermarkResetService _watermarkResetService;
+    private readonly PreviewResolutionEvaluator _previewResolutionEvaluator;
+    private readonly PreviewLevelSelector _previewLevelSelector;
+    private readonly PreviewQualitySettings _previewQualitySettings;
+    private readonly PreviewRenderScheduler _previewRenderScheduler;
+    private readonly ThumbnailCache _thumbnailCache;
+    private readonly ThumbnailScheduler _thumbnailScheduler;
+    private readonly ThumbnailSettings _thumbnailSettings;
+    private readonly LogoRegistry _logoRegistry;
+    private readonly FontRegistry _fontRegistry;
+    private readonly ILocalizationService _localizationService;
+    private readonly IImageExportService? _imageExportService;
+    private WatermarkTemplate? _activeTemplate;
+    private EffectiveTemplate? _effectiveTemplate;
+    private RuntimeTemplateOverrides _runtimeTemplateOverrides = new();
+    private readonly Dictionary<string, RuntimeTemplateOverrides> _runtimeOverridesByTemplateId =
+        new(StringComparer.Ordinal);
+    private LoadedImage? _loadedImage;
+    private WriteableBitmap? _previewBitmap;
+    private PixelSize _fullCanvasPixelSize;
+    private PreviewViewportInput? _previewViewportInput;
+    private PreviewProxyLevel? _requestedPreviewLevel;
+    private PreviewProxyLevel? _committedPreviewLevel;
+    private long _imageVersion;
+    private long _effectiveTemplateRevision;
+    private long _metadataRevision;
+    private CancellationTokenSource? _selectedImageLoadCancellation;
+    private CancellationTokenSource? _exportCancellation;
+    private HashSet<ThumbnailKey> _thumbnailInterest = [];
+    private int _visibleFilmstripStart;
+    private int _visibleFilmstripCount;
+    private int _selectedImageCount;
+    private bool _areAllImagesSelected;
+    private bool _templateLoadFailed;
+    private bool _isExporting;
+    private bool _isCancellingExport;
+    private int _exportProgressValue;
+    private int _exportProgressMaximum = 1;
+    private string _exportProgressText = string.Empty;
+    private string? _activeTemplateId;
+    private string _statusResourceKey = "Status_Ready";
+    private string _statusFallback = "Choose a source in a later phase; this canvas is ready for your composition.";
+    private Func<object?[]> _statusArgumentsFactory = static () => [];
+
+    public MainViewModel(
+        ImageService imageService,
+        ImageDataFormatter imageDataFormatter,
+        ImageProbeService imageProbeService,
+        EffectiveTemplateBuilder effectiveTemplateBuilder,
+        TemplateGeometryResolver templateGeometryResolver,
+        WatermarkPropertyEditService watermarkPropertyEditService,
+        ContentSectionEditService contentSectionEditService,
+        WatermarkResetService watermarkResetService,
+        PreviewResolutionEvaluator previewResolutionEvaluator,
+        PreviewLevelSelector previewLevelSelector,
+        PreviewQualitySettings previewQualitySettings,
+        PreviewRenderScheduler previewRenderScheduler,
+        ThumbnailCache thumbnailCache,
+        ThumbnailScheduler thumbnailScheduler,
+        ThumbnailSettings thumbnailSettings,
+        LogoRegistry logoRegistry,
+        FontRegistry fontRegistry,
+        ILocalizationService? localizationService = null,
+        IImageExportService? imageExportService = null) {
+        _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
+        _imageDataFormatter = imageDataFormatter
+            ?? throw new ArgumentNullException(nameof(imageDataFormatter));
+        _imageProbeService = imageProbeService ?? throw new ArgumentNullException(nameof(imageProbeService));
+        _effectiveTemplateBuilder = effectiveTemplateBuilder
+            ?? throw new ArgumentNullException(nameof(effectiveTemplateBuilder));
+        _templateGeometryResolver = templateGeometryResolver
+            ?? throw new ArgumentNullException(nameof(templateGeometryResolver));
+        _watermarkPropertyEditService = watermarkPropertyEditService
+            ?? throw new ArgumentNullException(nameof(watermarkPropertyEditService));
+        _contentSectionEditService = contentSectionEditService
+            ?? throw new ArgumentNullException(nameof(contentSectionEditService));
+        _watermarkResetService = watermarkResetService
+            ?? throw new ArgumentNullException(nameof(watermarkResetService));
+        _previewResolutionEvaluator = previewResolutionEvaluator
+            ?? throw new ArgumentNullException(nameof(previewResolutionEvaluator));
+        _previewLevelSelector = previewLevelSelector
+            ?? throw new ArgumentNullException(nameof(previewLevelSelector));
+        _previewQualitySettings = previewQualitySettings
+            ?? throw new ArgumentNullException(nameof(previewQualitySettings));
+        _previewRenderScheduler = previewRenderScheduler
+            ?? throw new ArgumentNullException(nameof(previewRenderScheduler));
+        _thumbnailCache = thumbnailCache ?? throw new ArgumentNullException(nameof(thumbnailCache));
+        _thumbnailScheduler = thumbnailScheduler ?? throw new ArgumentNullException(nameof(thumbnailScheduler));
+        _thumbnailSettings = thumbnailSettings ?? throw new ArgumentNullException(nameof(thumbnailSettings));
+        _logoRegistry = logoRegistry ?? throw new ArgumentNullException(nameof(logoRegistry));
+        _fontRegistry = fontRegistry ?? throw new ArgumentNullException(nameof(fontRegistry));
+        _localizationService = localizationService ?? LocalizationService.English;
+        _imageExportService = imageExportService;
+        PositionEditor = new InfoBarPositionEditorViewModel(SubmitPosition, _localizationService);
+        LogoEditor = new LogoEditorViewModel(_logoRegistry, SubmitLogoSource, _localizationService);
+        SpacingEditor = new SpacingEditorViewModel(command => {
+            ApplyPropertyEdit(command);
+        }, _localizationService);
+        BackgroundEditor = new BackgroundEditorViewModel(command => {
+            ApplyPropertyEdit(command);
+        }, _localizationService);
+        TypographyEditor = new TypographyEditorViewModel(
+            _fontRegistry,
+            command => {
+                ApplyPropertyEdit(command);
+            },
+            _localizationService);
+        ContentEditor = new ContentSectionEditorViewModel(
+            ApplyContentSection,
+            DiscardContentDraft,
+            OnContentTargetSelected,
+            ResetContentSection,
+            _localizationService);
+        ImageData = new ImageDataViewModel(_localizationService);
+        OutputEditor = new OutputEditorViewModel(_localizationService);
+        OutputEditor.PropertyChanged += OnOutputEditorPropertyChanged;
+        ResetWatermarkCommand = new RelayCommand(ResetWatermark, () => CanResetWatermark);
+        ChangeLanguageCommand = new RelayCommand<string?>(ChangeLanguage);
+        _localizationService.CultureChanged += OnCultureChanged;
+        RefreshLocalizedState();
+    }
+
+    public ObservableCollection<ImageItemViewModel> Images { get; } = [];
+
+    public ImageDataViewModel ImageData { get; }
+
+    public OutputEditorViewModel OutputEditor { get; }
+
+    public int SelectedImageCount {
+        get => _selectedImageCount;
+        private set {
+            if (_selectedImageCount == value) {
+                return;
+            }
+
+            _selectedImageCount = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasSelectedImages));
+            OnPropertyChanged(nameof(SelectAllButtonLabel));
+        }
+    }
+
+    public bool AreAllImagesSelected {
+        get => _areAllImagesSelected;
+        private set {
+            if (_areAllImagesSelected == value) {
+                return;
+            }
+
+            _areAllImagesSelected = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectAllButtonLabel));
+        }
+    }
+
+    public bool HasSelectedImages => SelectedImageCount > 0;
+
+    public string SelectAllButtonLabel => AreAllImagesSelected
+        ? _localizationService.Get("Images_DeselectAll", "Deselect All")
+        : _localizationService.Get("Images_SelectAll", "Select All");
+
+    [ObservableProperty]
+    public partial string ApplicationTitle { get; set; } = "Watermark Tools";
+
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = "Choose a source in a later phase; this canvas is ready for your composition.";
+
+    [ObservableProperty]
+    public partial string ActiveTemplateName { get; set; } = "Not loaded";
+
+    public string? ActiveTemplateId {
+        get => _activeTemplateId;
+        private set => SetProperty(ref _activeTemplateId, value);
+    }
+
+    public bool IsChineseLanguage => _localizationService.IsChinese;
+
+    public bool IsEnglishLanguage => _localizationService.IsEnglish;
+
+    /// <summary>
+    /// Resolved editor capability surface for the active template. The View
+    /// never reads capabilities.json directly.
+    /// </summary>
+    public ResolvedCapabilitySet ResolvedCapabilities { get; private set; } = ResolvedCapabilitySet.Empty;
+
+    public InfoBarPositionEditorViewModel PositionEditor { get; }
+
+    public LogoEditorViewModel LogoEditor { get; }
+
+    public SpacingEditorViewModel SpacingEditor { get; }
+
+    public BackgroundEditorViewModel BackgroundEditor { get; }
+
+    public TypographyEditorViewModel TypographyEditor { get; }
+
+    public ContentSectionEditorViewModel ContentEditor { get; }
+
+    public RelayCommand ResetWatermarkCommand { get; }
+
+    public IRelayCommand<string?> ChangeLanguageCommand { get; }
+
+    public bool IsExporting {
+        get => _isExporting;
+        private set {
+            if (!SetProperty(ref _isExporting, value)) {
+                return;
+            }
+
+            OnPropertyChanged(nameof(IsNotExporting));
+            OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportDisabledReason));
+            ExportSelectedCommand.NotifyCanExecuteChanged();
+            CancelExportCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public bool IsNotExporting => !IsExporting;
+
+    public bool IsCancellingExport {
+        get => _isCancellingExport;
+        private set {
+            if (!SetProperty(ref _isCancellingExport, value)) {
+                return;
+            }
+
+            CancelExportCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public int ExportProgressValue {
+        get => _exportProgressValue;
+        private set => SetProperty(ref _exportProgressValue, value);
+    }
+
+    public int ExportProgressMaximum {
+        get => _exportProgressMaximum;
+        private set => SetProperty(ref _exportProgressMaximum, Math.Max(1, value));
+    }
+
+    public string ExportProgressText {
+        get => _exportProgressText;
+        private set {
+            if (SetProperty(ref _exportProgressText, value)) {
+                OnPropertyChanged(nameof(ExportSummary));
+            }
+        }
+    }
+
+    public string ExportSummary => IsExporting
+        ? ExportProgressText
+        : OutputEditor.ExportSummary;
+
+    public string ExportDisabledReason {
+        get {
+            if (_imageExportService is null) {
+                return _localizationService.Get("Output_ExportUnavailable", "Export is unavailable.");
+            }
+            if (!OutputEditor.IsConfigured) {
+                return _localizationService.Get("Status_ChooseOutputFolder", "Choose an output folder");
+            }
+            if (!HasSelectedImages) {
+                return _localizationService.Get("Status_NoImagesSelected", "No images selected");
+            }
+            if (_effectiveTemplate is null) {
+                return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
+            }
+
+            return _localizationService.Get("Action_Export", "Export");
+        }
+    }
+
+    public bool CanResetWatermark => _activeTemplate is not null
+        && WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides);
+
+    [ObservableProperty]
+    public partial bool IsWatermarkExpanded { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsOutputExpanded { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsImageDataExpanded { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool HasSourceImage { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPreviewEmpty { get; set; } = true;
+
+    /// <summary>
+    /// The single state boundary between Filmstrip and the existing Preview
+    /// Interactive Pipeline. Thumbnail work never writes PreviewBitmap.
+    /// </summary>
+    [ObservableProperty]
+    public partial ImageItemViewModel? SelectedImage { get; set; }
+
+    /// <summary>
+    /// The full Native-rendered canvas shown by PreviewViewport. It never
+    /// represents the decoded source image by itself.
+    /// </summary>
+    public WriteableBitmap? PreviewBitmap => _previewBitmap;
+
+    public bool HasPreviewBitmap => _previewBitmap is not null;
+
+    public void SetActiveTemplate(WatermarkTemplate template) {
+        SetActiveTemplate(template, ResolvedCapabilitySet.Empty);
+    }
+
+    public void SetActiveTemplate(
+        WatermarkTemplate template,
+        ResolvedCapabilitySet resolvedCapabilities) {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(resolvedCapabilities);
+
+        StoreRuntimeOverridesForActiveTemplate();
+        var hasStoredOverrides = _runtimeOverridesByTemplateId.TryGetValue(
+            template.Id,
+            out var storedOverrides);
+        var runtimeTemplateOverrides = hasStoredOverrides
+            ? RuntimeTemplateOverridesCloner.Clone(storedOverrides)
+            : new RuntimeTemplateOverrides();
+        EffectiveTemplate effectiveTemplate;
+        try {
+            effectiveTemplate = _effectiveTemplateBuilder.Build(
+                template,
+                runtimeTemplateOverrides);
+        }
+        catch (Exception exception) when (hasStoredOverrides && IsRuntimeOverrideBuildFailure(exception)) {
+            _runtimeOverridesByTemplateId.Remove(template.Id);
+            runtimeTemplateOverrides = new RuntimeTemplateOverrides();
+            effectiveTemplate = _effectiveTemplateBuilder.Build(
+                template,
+                runtimeTemplateOverrides);
+        }
+        _activeTemplate = template;
+        _effectiveTemplate = effectiveTemplate;
+        _runtimeTemplateOverrides = runtimeTemplateOverrides;
+        _templateLoadFailed = false;
+        ActiveTemplateId = template.Id;
+        SetResolvedCapabilities(resolvedCapabilities);
+        _effectiveTemplateRevision = checked(_effectiveTemplateRevision + 1);
+        RefreshActiveTemplateName();
+        RefreshPositionEditor(forceContent: true, resetContentSelection: true);
+        if (_loadedImage is null) {
+            SetStatus(
+                "Status_TemplateLoaded",
+                "Loaded template: {0} ({1}). Choose an image to render its preview.",
+                () => [GetTemplateDisplayName(template), template.Id]);
+            return;
+        }
+
+        RefreshFullCanvasPixelSize();
+        QueuePreview(templateChanged: true);
+    }
+
+    public void SetTemplateLoadFailure() {
+        _previewRenderScheduler.InvalidatePendingRequest();
+        StoreRuntimeOverridesForActiveTemplate();
+        _activeTemplate = null;
+        _effectiveTemplate = null;
+        _runtimeTemplateOverrides = new RuntimeTemplateOverrides();
+        _templateLoadFailed = true;
+        ActiveTemplateId = null;
+        SetResolvedCapabilities(ResolvedCapabilitySet.Empty);
+        RefreshPositionEditor(forceContent: true, resetContentSelection: true);
+        _fullCanvasPixelSize = default;
+        _effectiveTemplateRevision = checked(_effectiveTemplateRevision + 1);
+        RefreshActiveTemplateName();
+        SetStatus(
+            "Status_TemplateLoadFailed",
+            "The default template could not be loaded. See diagnostic output for details.");
+    }
+
+    public PropertyEditResult ApplyPropertyEdit(PropertyEditCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        if (_activeTemplate is null || _effectiveTemplate is null)
+        {
+            return PropertyEditResult.ValidationFailed(
+                command.PropertyKey,
+                _localizationService.Get(
+                    "Validation_NoActiveTemplate",
+                    "No active template is available for editing."));
+        }
+
+        var result = _watermarkPropertyEditService.Apply(
+            _activeTemplate,
+            _runtimeTemplateOverrides,
+            ResolvedCapabilities,
+            _effectiveTemplateRevision,
+            command);
+        if (result.Status != PropertyEditStatus.Committed)
+        {
+            if (command.PropertyKey is InfoBarPositionKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                PositionEditor.SetError(result.Error);
+            } else if (command.PropertyKey is LogoSourceKey logoKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                RefreshPositionEditor();
+                LogoEditor.SetError(logoKey.LogoSlot, result.Error);
+            } else if ((command.PropertyKey is InfoBarSizeKey or SidebarWidthKey)
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                RefreshPositionEditor();
+                SpacingEditor.SetError(command.PropertyKey, result.Error);
+            } else if ((command.PropertyKey is BackgroundModeKey or BackgroundBlurKey or BackgroundShadowKey)
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                RefreshPositionEditor();
+                BackgroundEditor.SetError(command.PropertyKey, result.Error);
+            } else if (command.PropertyKey is ContentDefaultSeparatorKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                RefreshPositionEditor();
+                ContentEditor.SetError(result.Error);
+            } else if (command.PropertyKey is ContentSourceKey or ContentEnabledKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null
+                && command.Target is not null) {
+                RefreshPositionEditor();
+                ContentEditor.SetError(result.Error, command.Target);
+            } else if ((command.PropertyKey is TypographyFontKey
+                or TypographyFontSizeKey
+                or TextColorKey)
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null
+                && command.Target is not null) {
+                RefreshPositionEditor();
+                TypographyEditor.SetError(command.Target, result.Error);
+            } else {
+                RefreshPositionEditor();
+            }
+
+            return result;
+        }
+
+        // MainViewModel is the single current-state owner. These assignments
+        // are deliberately synchronous and adjacent: no candidate becomes
+        // visible without its matching effective template and revision.
+        _runtimeTemplateOverrides = result.CandidateOverrides!;
+        _effectiveTemplate = result.CandidateEffectiveTemplate!;
+        _effectiveTemplateRevision = result.Revision!.Value;
+
+        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None)
+        {
+            RefreshFullCanvasPixelSize();
+        }
+
+        if (result.PreviewImpact != PreviewImpact.None)
+        {
+            QueuePreview(templateChanged: false);
+        }
+
+        // Content drafts remain intact while unrelated Inspector properties
+        // are edited. RefreshPositionEditor() only rebuilds Content when it
+        // is not dirty, while the other editor groups always refresh.
+        RefreshPositionEditor();
+        return result;
+    }
+
+    private ContentSectionEditResult ApplyContentSection(ContentSectionDraft draft) {
+        ArgumentNullException.ThrowIfNull(draft);
+
+        if (_activeTemplate is null || _effectiveTemplate is null) {
+            return ContentSectionEditResult.ValidationFailed(
+                _localizationService.Get(
+                    "Validation_NoActiveTemplate",
+                    "No active template is available for editing."));
+        }
+
+        var result = _contentSectionEditService.ApplyContentSection(
+            _activeTemplate,
+            _runtimeTemplateOverrides,
+            _effectiveTemplate,
+            ResolvedCapabilities,
+            _effectiveTemplateRevision,
+            draft);
+        if (result.Status != ContentSectionEditStatus.Committed) {
+            return result;
+        }
+
+        _runtimeTemplateOverrides = result.CandidateOverrides!;
+        _effectiveTemplate = result.CandidateEffectiveTemplate!;
+        _effectiveTemplateRevision = result.Revision!.Value;
+        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None) {
+            RefreshFullCanvasPixelSize();
+        }
+
+        if (result.PreviewImpact != PreviewImpact.None) {
+            QueuePreview(templateChanged: false);
+        }
+
+        RefreshPositionEditor(forceContent: true);
+        return result;
+    }
+
+    private void DiscardContentDraft() {
+        RefreshPositionEditor(forceContent: true);
+    }
+
+    private void ResetContentSection() {
+        if (_activeTemplate is null || _effectiveTemplate is null) {
+            return;
+        }
+
+        var result = _contentSectionEditService.ResetContentSection(
+            _activeTemplate,
+            _runtimeTemplateOverrides,
+            _effectiveTemplateRevision);
+        if (result.Status == ContentSectionEditStatus.ValidationFailed) {
+            if (result.Error is not null) {
+                ContentEditor.SetError(result.Error);
+            }
+
+            return;
+        }
+
+        if (result.Status == ContentSectionEditStatus.NoChange) {
+            RefreshPositionEditor(forceContent: true);
+            return;
+        }
+
+        _runtimeTemplateOverrides = result.CandidateOverrides!;
+        _effectiveTemplate = result.CandidateEffectiveTemplate!;
+        _effectiveTemplateRevision = result.Revision!.Value;
+        if (result.PreviewImpact != PreviewImpact.None) {
+            QueuePreview(templateChanged: false);
+        }
+
+        RefreshPositionEditor(forceContent: true);
+    }
+
+    private void ResetWatermark() {
+        if (_activeTemplate is null || _effectiveTemplate is null) {
+            return;
+        }
+
+        var result = _watermarkResetService.ResetWatermark(
+            _activeTemplate,
+            _runtimeTemplateOverrides,
+            _effectiveTemplateRevision);
+        if (result.Status == WatermarkResetStatus.ValidationFailed) {
+            SetStatus(
+                "Status_WatermarkResetFailed",
+                "Unable to reset watermark: {0}",
+                result.Error);
+            return;
+        }
+
+        if (result.Status == WatermarkResetStatus.NoChange) {
+            RefreshPositionEditor(forceContent: true);
+            return;
+        }
+
+        _runtimeTemplateOverrides = result.CandidateOverrides!;
+        _effectiveTemplate = result.CandidateEffectiveTemplate!;
+        _effectiveTemplateRevision = result.Revision!.Value;
+        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None) {
+            RefreshFullCanvasPixelSize();
+        }
+
+        // Rebuild the Content draft from the committed reset state before the
+        // single preview request. Configure preserves a still-valid selection.
+        RefreshPositionEditor(forceContent: true);
+        if (result.PreviewImpact != PreviewImpact.None) {
+            QueuePreview(templateChanged: false);
+        }
+    }
+
+    private void SubmitPosition(CanvasSide side) {
+        var result = ApplyPropertyEdit(new PropertyEditCommand(
+            new InfoBarPositionKey(),
+            new InfoBarPositionValue(side)));
+        if (result.Status == PropertyEditStatus.ValidationFailed
+            && result.Error is not null) {
+            PositionEditor.SetError(result.Error);
+        }
+    }
+
+    private void SubmitLogoSource(LogoSlot slot, LogoSource source) {
+        ApplyPropertyEdit(new PropertyEditCommand(
+            new LogoSourceKey(slot),
+            new LogoSourceValue(source)));
+    }
+
+    public async Task AddImagesAsync(IEnumerable<string> imagePaths) {
+        ArgumentNullException.ThrowIfNull(imagePaths);
+
+        var paths = imagePaths
+            .Where(static path => !string.IsNullOrWhiteSpace(path))
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (paths.Length == 0) {
+            return;
+        }
+
+        SetStatus(
+            "Status_ReadingImages",
+            "Reading {0} image file(s)…",
+            paths.Length);
+        var results = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer.OrdinalIgnoreCase);
+        var failures = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await Parallel.ForEachAsync(
+            paths,
+            new ParallelOptions { MaxDegreeOfParallelism = 2 },
+            (path, _) => {
+                try {
+                    results[path] = _imageProbeService.Probe(path);
+                }
+                catch (Exception exception) {
+                    failures.Enqueue($"{Path.GetFileName(path)}: {exception.Message}");
+                }
+
+                return ValueTask.CompletedTask;
+            });
+
+        ImageItemViewModel? firstAddedOrChanged = null;
+        foreach (var path in paths) {
+            if (!results.TryGetValue(path, out var probe)) {
+                continue;
+            }
+
+            var existingIndex = FindImageIndex(probe.Identity);
+            if (existingIndex >= 0) {
+                var existing = Images[existingIndex];
+                if (existing.Version == probe.Version) {
+                    firstAddedOrChanged ??= existing;
+                    continue;
+                }
+
+                var wasSelected = existing.IsSelected;
+                UntrackImage(existing);
+                _thumbnailScheduler.CancelImage(existing.Identity);
+                _thumbnailCache.RemoveImage(existing.Identity);
+                existing.Dispose();
+                var refreshed = new ImageItemViewModel(probe, _thumbnailSettings.ThumbnailLongEdge) {
+                    IsSelected = wasSelected,
+                };
+                TrackImage(refreshed);
+                Images[existingIndex] = refreshed;
+                firstAddedOrChanged ??= refreshed;
+                continue;
+            }
+
+            var item = new ImageItemViewModel(probe, _thumbnailSettings.ThumbnailLongEdge);
+            TrackImage(item);
+            Images.Add(item);
+            firstAddedOrChanged ??= item;
+        }
+
+        if (firstAddedOrChanged is not null) {
+            SelectedImage = firstAddedOrChanged;
+            if (SelectedImageCount == 0) {
+                firstAddedOrChanged.IsSelected = true;
+            }
+        }
+
+        UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
+        RefreshImageSelectionState();
+        if (failures.IsEmpty) {
+            SetStatus(
+                "Status_ImagesAdded",
+                "Added {0} image(s).",
+                results.Count);
+        } else {
+            SetStatus(
+                "Status_ImagesAddedWithFailures",
+                "Added {0} image(s); {1} could not be read.",
+                results.Count,
+                failures.Count);
+        }
+    }
+
+    public void ReportSourceImageLoadFailure(string message) {
+        SetStatus(
+            "Status_SourceImageLoadFailed",
+            "Unable to load source image: {0}",
+            message);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExportSelected))]
+    private async Task ExportSelectedAsync() {
+        if (!CanExportSelected() || _imageExportService is null || _effectiveTemplate is null) {
+            return;
+        }
+
+        var sourcePaths = Images
+            .Where(static image => image.IsSelected)
+            .Select(static image => image.SourcePath)
+            .ToArray();
+        var job = new ExportJob(
+            Array.AsReadOnly(sourcePaths),
+            _effectiveTemplate,
+            OutputEditor.DestinationFolder,
+            OutputEditor.FormatMode,
+            OutputEditor.JpegQuality);
+        var cancellation = new CancellationTokenSource();
+        _exportCancellation = cancellation;
+        IsCancellingExport = false;
+        ExportProgressValue = 0;
+        ExportProgressMaximum = sourcePaths.Length;
+        ExportProgressText = string.Format(
+            _localizationService.Culture,
+            _localizationService.Get("Status_ExportingProgress", "Exporting {0} of {1}…"),
+            0,
+            sourcePaths.Length);
+        IsExporting = true;
+
+        var progress = new Progress<ExportProgress>(value => {
+            if (!ReferenceEquals(_exportCancellation, cancellation)) {
+                return;
+            }
+
+            ExportProgressValue = value.Completed;
+            ExportProgressText = string.Format(
+                _localizationService.Culture,
+                _localizationService.Get("Status_ExportingProgress", "Exporting {0} of {1}…"),
+                value.Completed,
+                value.Total);
+        });
+
+        try {
+            var result = await _imageExportService.ExportAsync(job, progress, cancellation.Token);
+            if (result.Cancelled) {
+                SetStatus(
+                    "Status_ExportCancelled",
+                    "Export cancelled after {0} of {1} image(s).",
+                    result.Succeeded + result.Failed,
+                    result.Total);
+            } else if (result.Failed == 0) {
+                SetStatus(
+                    "Status_ExportCompleted",
+                    "Exported {0} image(s) to {1}.",
+                    result.Succeeded,
+                    job.DestinationFolder);
+            } else {
+                SetStatus(
+                    "Status_ExportCompletedWithFailures",
+                    "Exported {0} image(s); {1} failed. First error: {2}",
+                    result.Succeeded,
+                    result.Failed,
+                    result.Failures[0].Message);
+            }
+        }
+        catch (Exception exception) {
+            SetStatus(
+                "Status_ExportFailed",
+                "Unable to export images: {0}",
+                exception.GetBaseException().Message);
+        }
+        finally {
+            if (ReferenceEquals(_exportCancellation, cancellation)) {
+                _exportCancellation = null;
+            }
+            cancellation.Dispose();
+            IsCancellingExport = false;
+            IsExporting = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelExport))]
+    private void CancelExport() {
+        if (_exportCancellation is null || IsCancellingExport) {
+            return;
+        }
+
+        IsCancellingExport = true;
+        _exportCancellation.Cancel();
+    }
+
+    private bool CanExportSelected() {
+        return _imageExportService is not null
+            && !IsExporting
+            && HasSelectedImages
+            && _effectiveTemplate is not null
+            && OutputEditor.IsConfigured;
+    }
+
+    private bool CanCancelExport() {
+        return IsExporting && !IsCancellingExport;
+    }
+
+    [RelayCommand]
+    private void RemoveSelectedImage() {
+        if (SelectedImage is null) {
+            return;
+        }
+
+        var removedIndex = Images.IndexOf(SelectedImage);
+        if (removedIndex < 0) {
+            return;
+        }
+
+        var removed = SelectedImage;
+        UntrackImage(removed);
+        _thumbnailScheduler.CancelImage(removed.Identity);
+        _thumbnailCache.RemoveImage(removed.Identity);
+        Images.RemoveAt(removedIndex);
+        removed.Dispose();
+        SelectedImage = Images.Count == 0
+            ? null
+            : Images[Math.Min(removedIndex, Images.Count - 1)];
+        UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
+        RefreshImageSelectionState();
+    }
+
+    [RelayCommand]
+    private void ToggleSelectAllImages() {
+        if (Images.Count == 0) {
+            return;
+        }
+
+        var shouldSelect = !AreAllImagesSelected;
+        foreach (var image in Images) {
+            image.IsSelected = shouldSelect;
+        }
+
+        RefreshImageSelectionState();
+    }
+
+    [RelayCommand]
+    private void RemoveSelectedImages() {
+        var selectedImages = Images.Where(static image => image.IsSelected).ToArray();
+        if (selectedImages.Length == 0) {
+            return;
+        }
+
+        var selectedSet = selectedImages.ToHashSet();
+        var selectedImageIndex = SelectedImage is null ? -1 : Images.IndexOf(SelectedImage);
+        var selectedImageWasRemoved = SelectedImage is not null && selectedSet.Contains(SelectedImage);
+        var survivors = Images.Where(image => !selectedSet.Contains(image)).ToArray();
+        var nextImage = selectedImageWasRemoved && survivors.Length > 0
+            ? survivors[Math.Min(Math.Max(selectedImageIndex, 0), survivors.Length - 1)]
+            : SelectedImage;
+
+        if (selectedImageWasRemoved) {
+            SelectedImage = null;
+        }
+
+        foreach (var image in selectedImages) {
+            var imageIndex = Images.IndexOf(image);
+            if (imageIndex < 0) {
+                continue;
+            }
+
+            UntrackImage(image);
+            _thumbnailScheduler.CancelImage(image.Identity);
+            _thumbnailCache.RemoveImage(image.Identity);
+            Images.RemoveAt(imageIndex);
+            image.Dispose();
+        }
+
+        if (nextImage is not null && Images.Contains(nextImage)) {
+            SelectedImage = nextImage;
+        }
+
+        UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
+        RefreshImageSelectionState();
+        SetStatus(
+            "Status_SelectedImagesRemoved",
+            "Removed {0} selected image(s).",
+            selectedImages.Length);
+    }
+
+    [RelayCommand]
+    private void ClearImages() {
+        _visibleFilmstripStart = 0;
+        _visibleFilmstripCount = 0;
+        _thumbnailInterest = [];
+        SelectedImage = null;
+        foreach (var image in Images) {
+            UntrackImage(image);
+            _thumbnailScheduler.CancelImage(image.Identity);
+            _thumbnailCache.RemoveImage(image.Identity);
+            image.Dispose();
+        }
+
+        Images.Clear();
+        _thumbnailScheduler.CancelExcept(_thumbnailInterest);
+        ImageData.Clear();
+        RefreshImageSelectionState();
+        SetStatus("Status_ImagesCleared", "Image collection cleared.");
+    }
+
+    public void UpdateFilmstripViewport(int visibleStart, int visibleCount) {
+        _visibleFilmstripStart = Math.Max(0, visibleStart);
+        _visibleFilmstripCount = Math.Max(0, visibleCount);
+        RefreshThumbnailRequests();
+    }
+
+    /// <summary>
+    /// Accepts current Viewport geometry without duplicating any transform or
+    /// Fit mathematics in the View. Pan callers never invoke this method.
+    /// </summary>
+    public void UpdatePreviewViewport(
+        PreviewViewportState state,
+        Size viewportLogicalSize,
+        double renderScaling) {
+        ArgumentNullException.ThrowIfNull(state);
+
+        _previewViewportInput = new PreviewViewportInput(
+            state.Mode,
+            state.CustomZoom,
+            state.OffsetX,
+            state.OffsetY,
+            viewportLogicalSize,
+            renderScaling);
+        QueuePreview(templateChanged: false);
+    }
+
+    public void Dispose() {
+        _localizationService.CultureChanged -= OnCultureChanged;
+        OutputEditor.PropertyChanged -= OnOutputEditorPropertyChanged;
+        _exportCancellation?.Cancel();
+        _exportCancellation?.Dispose();
+        _exportCancellation = null;
+        _selectedImageLoadCancellation?.Cancel();
+        _selectedImageLoadCancellation?.Dispose();
+        _selectedImageLoadCancellation = null;
+        foreach (var image in Images) {
+            UntrackImage(image);
+            image.Dispose();
+        }
+        Images.Clear();
+        _thumbnailScheduler.Dispose();
+        _previewRenderScheduler.Dispose();
+        SpacingEditor.Dispose();
+        BackgroundEditor.Dispose();
+        TypographyEditor.Dispose();
+        ContentEditor.Dispose();
+        SetLoadedImage(null);
+        SetPreviewBitmap(null);
+    }
+
+    partial void OnSelectedImageChanged(ImageItemViewModel? value) {
+        _selectedImageLoadCancellation?.Cancel();
+        _selectedImageLoadCancellation?.Dispose();
+        _selectedImageLoadCancellation = null;
+        _previewRenderScheduler.InvalidatePendingRequest();
+        SetLoadedImage(null);
+        SetPreviewBitmap(null);
+        _requestedPreviewLevel = null;
+        _committedPreviewLevel = null;
+        RefreshThumbnailRequests();
+        HasSourceImage = false;
+
+        if (value is null) {
+            ImageData.Clear();
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _selectedImageLoadCancellation = cancellation;
+        ImageData.BeginLoading(value.DisplayName);
+        SetStatus(
+            "Status_LoadingImage",
+            "Loading {0}…",
+            value.DisplayName);
+        _ = LoadSelectedImageAsync(value, cancellation.Token);
+    }
+
+    private async Task LoadSelectedImageAsync(ImageItemViewModel image, CancellationToken cancellationToken) {
+        try {
+            var loadedImage = await Task.Run(() => _imageService.Open(image.SourcePath), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(SelectedImage, image)) {
+                return;
+            }
+
+            var imageDataPresentation = _imageDataFormatter.Format(image.DisplayName, loadedImage);
+            image.Metadata = loadedImage.Metadata;
+            SetLoadedImage(loadedImage);
+            _imageVersion = checked(_imageVersion + 1);
+            _metadataRevision = checked(_metadataRevision + 1);
+            ImageData.SetPresentation(imageDataPresentation);
+            HasSourceImage = true;
+            RefreshFullCanvasPixelSize();
+            if (_activeTemplate is null) {
+                SetStatus(
+                    "Status_ImageLoadedChooseTemplate",
+                    "Loaded {0}; choose a template to render its preview.",
+                    image.DisplayName);
+            } else {
+                var activeTemplate = _activeTemplate;
+                SetStatus(
+                    "Status_PreparingPreview",
+                    "Preparing {0} preview…",
+                    () => [GetTemplateDisplayName(activeTemplate)]);
+            }
+            QueuePreview(templateChanged: false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+        }
+        catch (Exception exception) {
+            if (ReferenceEquals(SelectedImage, image)) {
+                ImageData.SetUnavailable(image.DisplayName);
+                ReportSourceImageLoadFailure(exception.Message);
+            }
+        }
+    }
+
+    private void RefreshThumbnailRequests() {
+        var prioritized = new Dictionary<ImageItemViewModel, ThumbnailPriority>();
+        if (SelectedImage is not null && Images.Contains(SelectedImage)) {
+            prioritized[SelectedImage] = ThumbnailPriority.Selected;
+        }
+
+        var visibleEnd = Math.Min(Images.Count, checked(_visibleFilmstripStart + _visibleFilmstripCount));
+        for (var index = Math.Min(_visibleFilmstripStart, Images.Count); index < visibleEnd; index++) {
+            prioritized.TryAdd(Images[index], ThumbnailPriority.Visible);
+        }
+
+        var nearStart = Math.Max(0, _visibleFilmstripStart - _thumbnailSettings.NearVisibleDistance);
+        var nearEnd = Math.Min(Images.Count, checked(visibleEnd + _thumbnailSettings.NearVisibleDistance));
+        for (var index = nearStart; index < nearEnd; index++) {
+            prioritized.TryAdd(Images[index], ThumbnailPriority.NearVisible);
+        }
+
+        var nextInterest = prioritized.Keys.Select(static image => image.ThumbnailKey).ToHashSet();
+        foreach (var image in Images) {
+            if (!nextInterest.Contains(image.ThumbnailKey)) {
+                _thumbnailCache.SetRetention(image.ThumbnailKey, ThumbnailPriority.Remaining);
+                image.ClearThumbnail();
+            }
+        }
+
+        _thumbnailInterest = nextInterest;
+        _thumbnailScheduler.CancelExcept(_thumbnailInterest);
+        foreach (var (image, priority) in prioritized.OrderBy(pair => pair.Value)) {
+            _thumbnailCache.SetRetention(image.ThumbnailKey, priority);
+            if (image.ThumbnailBitmap is not null) {
+                continue;
+            }
+
+            image.SetThumbnailLoading();
+            var key = image.ThumbnailKey;
+            _thumbnailScheduler.Request(
+                image.CreateThumbnailRequest(),
+                priority,
+                lease => {
+                    if (_thumbnailInterest.Contains(key) && Images.Contains(image)) {
+                        image.SetThumbnail(lease);
+                    } else {
+                        lease.Dispose();
+                    }
+                },
+                _ => {
+                    if (_thumbnailInterest.Contains(key) && Images.Contains(image)) {
+                        image.SetThumbnailFailure();
+                    }
+                });
+        }
+    }
+
+    private int FindImageIndex(string identity) {
+        for (var index = 0; index < Images.Count; index++) {
+            if (StringComparer.OrdinalIgnoreCase.Equals(Images[index].Identity, identity)) {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private void TrackImage(ImageItemViewModel image) {
+        image.PropertyChanged += OnImagePropertyChanged;
+    }
+
+    private void UntrackImage(ImageItemViewModel image) {
+        image.PropertyChanged -= OnImagePropertyChanged;
+    }
+
+    private void OnImagePropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(ImageItemViewModel.IsSelected)) {
+            RefreshImageSelectionState();
+        }
+    }
+
+    private void OnOutputEditorPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportDisabledReason));
+        ExportSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshImageSelectionState() {
+        var selectedCount = Images.Count(static image => image.IsSelected);
+        SelectedImageCount = selectedCount;
+        AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
+        OutputEditor.UpdateSelection(
+            selectedCount,
+            Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Jpeg),
+            Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Png));
+        OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportDisabledReason));
+        ExportSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    private void SetLoadedImage(LoadedImage? loadedImage) {
+        if (ReferenceEquals(_loadedImage, loadedImage)) {
+            return;
+        }
+
+        _loadedImage = loadedImage;
+    }
+
+    private void SetResolvedCapabilities(ResolvedCapabilitySet resolvedCapabilities) {
+        if (ReferenceEquals(ResolvedCapabilities, resolvedCapabilities)) {
+            return;
+        }
+
+        ResolvedCapabilities = resolvedCapabilities;
+        OnPropertyChanged(nameof(ResolvedCapabilities));
+    }
+
+    private void RefreshPositionEditor(
+        bool forceContent = false,
+        bool resetContentSelection = false) {
+        PositionEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        LogoEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        SpacingEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        BackgroundEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        if (forceContent || !ContentEditor.IsDirty) {
+            ContentEditor.Configure(
+                _activeTemplate,
+                _effectiveTemplate,
+                _runtimeTemplateOverrides,
+                ResolvedCapabilities,
+                resetContentSelection);
+        }
+
+        TypographyEditor.Configure(
+            _effectiveTemplate,
+            ResolvedCapabilities,
+            ContentEditor.SelectedContentTarget);
+        ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
+        ContentEditor.UpdateResetAvailability(
+            _activeTemplate,
+            _runtimeTemplateOverrides);
+        OnPropertyChanged(nameof(CanResetWatermark));
+        ResetWatermarkCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ExportDisabledReason));
+        ExportSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnContentTargetSelected(WatermarkPropertyTarget? target) {
+        TypographyEditor.Configure(
+            _effectiveTemplate,
+            ResolvedCapabilities,
+            target);
+        ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
+        ContentEditor.UpdateResetAvailability(
+            _activeTemplate,
+            _runtimeTemplateOverrides);
+    }
+
+    private void StoreRuntimeOverridesForActiveTemplate() {
+        if (_activeTemplate is null) {
+            return;
+        }
+
+        _runtimeOverridesByTemplateId[_activeTemplate.Id] =
+            RuntimeTemplateOverridesCloner.Clone(_runtimeTemplateOverrides);
+    }
+
+    private static bool IsRuntimeOverrideBuildFailure(Exception exception) {
+        return exception is ArgumentException
+            or InvalidOperationException
+            or NotSupportedException
+            or OverflowException;
+    }
+
+    private void SetPreviewBitmap(WriteableBitmap? previewBitmap) {
+        Dispatcher.UIThread.VerifyAccess();
+
+        if (ReferenceEquals(_previewBitmap, previewBitmap)) {
+            return;
+        }
+
+        var previousBitmap = _previewBitmap;
+        _previewBitmap = previewBitmap;
+        OnPropertyChanged(nameof(PreviewBitmap));
+        OnPropertyChanged(nameof(HasPreviewBitmap));
+        IsPreviewEmpty = previewBitmap is null;
+        previousBitmap?.Dispose();
+    }
+
+    private void RefreshFullCanvasPixelSize() {
+        if (_effectiveTemplate is null || _loadedImage is null) {
+            _fullCanvasPixelSize = default;
+            return;
+        }
+
+        var orientedSource = PreviewImageGeometry.CreateOrientedVariant(_loadedImage);
+        var canvasSize = _templateGeometryResolver.ResolveCanvasSize(
+            _effectiveTemplate,
+            orientedSource.PixelSize);
+        _fullCanvasPixelSize = new PixelSize(
+            canvasSize.Width,
+            canvasSize.Height);
+    }
+
+    private void QueuePreview(bool templateChanged) {
+        if (_loadedImage is null
+            || _effectiveTemplate is null
+            || _previewViewportInput is null
+            || _fullCanvasPixelSize.Width <= 0
+            || _fullCanvasPixelSize.Height <= 0) {
+            return;
+        }
+
+        var viewport = _previewViewportInput.Value;
+        var state = new PreviewViewportState {
+            Mode = viewport.Mode,
+            CustomZoom = viewport.CustomZoom,
+            OffsetX = viewport.OffsetX,
+            OffsetY = viewport.OffsetY,
+        };
+        var orientedSource = PreviewImageGeometry.CreateOrientedVariant(_loadedImage);
+        var requirement = _previewResolutionEvaluator.Evaluate(
+            state,
+            viewport.LogicalSize,
+            _fullCanvasPixelSize,
+            orientedSource.PixelSize,
+            viewport.RenderScaling);
+        if (!requirement.IsValid) {
+            return;
+        }
+
+        var previousLevel = _requestedPreviewLevel ?? _committedPreviewLevel;
+        var level = _previewLevelSelector.Select(
+            requirement,
+            Math.Max(orientedSource.PixelSize.Width, orientedSource.PixelSize.Height),
+            previousLevel);
+        var delay = templateChanged
+            ? _previewQualitySettings.TemplateDebounce
+            : IsDowngrade(level, previousLevel, orientedSource.PixelSize)
+                ? _previewQualitySettings.DowngradeDelay
+                : TimeSpan.Zero;
+        _requestedPreviewLevel = level;
+
+        var request = new PreviewRenderRequest(
+            Path.GetFullPath(_loadedImage.SourcePath),
+            _imageVersion,
+            _effectiveTemplateRevision,
+            _metadataRevision,
+            _loadedImage,
+            _effectiveTemplate,
+            level,
+            NativePreviewColorConfiguration.SourceIccToSrgb);
+        _previewRenderScheduler.Request(
+            request,
+            delay,
+            CommitPreviewBitmap,
+            ReportPreviewRenderFailure);
+    }
+
+    private bool CommitPreviewBitmap(PreviewRequestKey key, WriteableBitmap previewBitmap) {
+        Dispatcher.UIThread.VerifyAccess();
+        if (key.ImageVersion != _imageVersion
+            || key.EffectiveTemplateRevision != _effectiveTemplateRevision
+            || key.MetadataRevision != _metadataRevision
+            || key.ColorConfiguration != NativePreviewColorConfiguration.SourceIccToSrgb) {
+            return false;
+        }
+
+        SetPreviewBitmap(previewBitmap);
+        _committedPreviewLevel = key.ProxyLevel;
+        var activeTemplate = _activeTemplate!;
+        var renderedWidth = previewBitmap.PixelSize.Width;
+        var renderedHeight = previewBitmap.PixelSize.Height;
+        SetStatus(
+            "Status_PreviewRendered",
+            "Rendered {0}: {1} × {2} px.",
+            () => [
+                GetTemplateDisplayName(activeTemplate),
+                renderedWidth,
+                renderedHeight,
+            ]);
+        return true;
+    }
+
+    private void ReportPreviewRenderFailure(PreviewRequestKey key, Exception exception) {
+        Dispatcher.UIThread.VerifyAccess();
+        if (key.ImageVersion != _imageVersion
+            || key.EffectiveTemplateRevision != _effectiveTemplateRevision
+            || key.MetadataRevision != _metadataRevision
+            || key.ColorConfiguration != NativePreviewColorConfiguration.SourceIccToSrgb) {
+            return;
+        }
+
+        var message = exception.GetBaseException().Message;
+        var activeTemplate = _activeTemplate;
+        SetStatus(
+            "Status_PreviewRenderFailed",
+            "Unable to render {0} preview: {1}",
+            () => [
+                activeTemplate is null
+                    ? _localizationService.Get("Status_CurrentTemplate", "current")
+                    : GetTemplateDisplayName(activeTemplate),
+                message,
+            ]);
+    }
+
+    private void ChangeLanguage(string? cultureName) {
+        if (!string.IsNullOrWhiteSpace(cultureName)) {
+            _localizationService.SetCulture(cultureName);
+        }
+    }
+
+    private void OnCultureChanged(object? sender, EventArgs e) {
+        RefreshLocalizedState();
+    }
+
+    private void RefreshLocalizedState() {
+        ApplicationTitle = _localizationService.Get("App_Title", "Watermark Tools");
+        RefreshActiveTemplateName();
+        RefreshStatusMessage();
+        OnPropertyChanged(nameof(SelectAllButtonLabel));
+        OnPropertyChanged(nameof(IsChineseLanguage));
+        OnPropertyChanged(nameof(IsEnglishLanguage));
+        PositionEditor.RefreshLocalization();
+        LogoEditor.RefreshLocalization();
+        SpacingEditor.RefreshLocalization();
+        BackgroundEditor.RefreshLocalization();
+        TypographyEditor.RefreshLocalization();
+        ContentEditor.RefreshLocalization();
+        OutputEditor.RefreshLocalization();
+        OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportDisabledReason));
+        if (IsExporting) {
+            ExportProgressText = string.Format(
+                _localizationService.Culture,
+                _localizationService.Get("Status_ExportingProgress", "Exporting {0} of {1}…"),
+                ExportProgressValue,
+                ExportProgressMaximum);
+        }
+        if (_loadedImage is not null && SelectedImage is not null) {
+            ImageData.SetPresentation(
+                _imageDataFormatter.Format(SelectedImage.DisplayName, _loadedImage));
+        } else {
+            ImageData.RefreshLocalization();
+        }
+    }
+
+    private void RefreshActiveTemplateName() {
+        ActiveTemplateName = _activeTemplate is not null
+            ? GetTemplateDisplayName(_activeTemplate)
+            : _templateLoadFailed
+                ? _localizationService.Get("Template_LoadFailed", "Load failed")
+                : _localizationService.Get("Template_NotLoaded", "Not loaded");
+    }
+
+    private string GetTemplateDisplayName(WatermarkTemplate template) {
+        return LocalizedDisplayNames.Template(
+            _localizationService,
+            template.Id,
+            template.Name);
+    }
+
+    private void SetStatus(
+        string resourceKey,
+        string fallback,
+        params object?[] arguments) {
+        SetStatus(resourceKey, fallback, () => arguments);
+    }
+
+    private void SetStatus(
+        string resourceKey,
+        string fallback,
+        Func<object?[]> argumentsFactory) {
+        _statusResourceKey = resourceKey;
+        _statusFallback = fallback;
+        _statusArgumentsFactory = argumentsFactory;
+        RefreshStatusMessage();
+    }
+
+    private void RefreshStatusMessage() {
+        var format = _localizationService.Get(_statusResourceKey, _statusFallback);
+        var arguments = _statusArgumentsFactory();
+        StatusMessage = arguments.Length == 0
+            ? format
+            : string.Format(_localizationService.Culture, format, arguments);
+    }
+
+    private bool IsDowngrade(
+        PreviewProxyLevel candidate,
+        PreviewProxyLevel? previous,
+        RasterImageSize orientedSourceSize) {
+        return previous is not null
+            && _previewLevelSelector.GetTargetLongEdge(candidate, Math.Max(orientedSourceSize.Width, orientedSourceSize.Height))
+                < _previewLevelSelector.GetTargetLongEdge(previous.Value, Math.Max(orientedSourceSize.Width, orientedSourceSize.Height));
+    }
+
+    private readonly record struct PreviewViewportInput(
+        PreviewZoomMode Mode,
+        double CustomZoom,
+        double OffsetX,
+        double OffsetY,
+        Size LogicalSize,
+        double RenderScaling);
+}

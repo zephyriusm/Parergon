@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "properties": [
+    {
+      "key": "sidebar.width",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 10,
+      "step": 1
+    },
+    {
+      "key": "background.mode",
+      "mode": "editable",
+      "allowedValues": ["white", "blurry", "black"]
+    },
+    {
+      "key": "background.blur",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    },
+    {
+      "key": "background.shadow",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    }
+  ]
+}

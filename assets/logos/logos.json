@@ -1,0 +1,183 @@
+{
+  "version": 2,
+  "logos": [
+    {
+      "id": "brand.apple",
+      "file": "apple.png",
+      "format": "png",
+      "makePatterns": [
+        "APPLE"
+      ]
+    },
+    {
+      "id": "brand.canon",
+      "file": "canon.png",
+      "format": "png",
+      "makePatterns": [
+        "CANON"
+      ]
+    },
+    {
+      "id": "brand.dji",
+      "file": "DJI.jpg",
+      "format": "jpeg",
+      "makePatterns": [
+        "DJI"
+      ]
+    },
+    {
+      "id": "brand.fujifilm",
+      "file": "fujifilm.png",
+      "format": "png",
+      "makePatterns": [
+        "FUJIFILM"
+      ]
+    },
+    {
+      "id": "brand.hasselblad",
+      "file": "hasselblad.png",
+      "format": "png",
+      "makePatterns": [
+        "HASSELBLAD"
+      ]
+    },
+    {
+      "id": "brand.honor",
+      "file": "honor.png",
+      "format": "png",
+      "makePatterns": [
+        "HONOR"
+      ]
+    },
+    {
+      "id": "brand.leica",
+      "file": "Leica.png",
+      "format": "png",
+      "makePatterns": [
+        "LEICA"
+      ]
+    },
+    {
+      "id": "brand.lumix",
+      "file": "lumix.png",
+      "format": "png"
+    },
+    {
+      "id": "brand.nikon",
+      "file": "nikon.png",
+      "format": "png",
+      "makePatterns": [
+        "NIKON"
+      ]
+    },
+    {
+      "id": "brand.olympus",
+      "file": "olympus_blue_gold.png",
+      "format": "png",
+      "makePatterns": [
+        "OLYMPUS"
+      ]
+    },
+    {
+      "id": "brand.oneplus",
+      "file": "oneplus.png",
+      "format": "png",
+      "makePatterns": [
+        "ONEPLUS"
+      ]
+    },
+    {
+      "id": "brand.oppo",
+      "file": "oppo.png",
+      "format": "png",
+      "makePatterns": [
+        "OPPO"
+      ]
+    },
+    {
+      "id": "brand.panasonic",
+      "file": "panasonic2.png",
+      "format": "png",
+      "makePatterns": [
+        "PANASONIC"
+      ]
+    },
+    {
+      "id": "brand.pentax",
+      "file": "pentax.png",
+      "format": "png",
+      "makePatterns": [
+        "PENTAX"
+      ]
+    },
+    {
+      "id": "brand.ricoh",
+      "file": "ricoh.png",
+      "format": "png",
+      "makePatterns": [
+        "RICOH"
+      ]
+    },
+    {
+      "id": "brand.samsung",
+      "file": "samsung.png",
+      "format": "png",
+      "makePatterns": [
+        "SAMSUNG"
+      ]
+    },
+    {
+      "id": "brand.sony-alpha",
+      "file": "sony_alpha.png",
+      "format": "png",
+      "makePatterns": [
+        "SONY"
+      ]
+    },
+    {
+      "id": "brand.sony-xperia",
+      "file": "sony_xperia.png",
+      "format": "png"
+    },
+    {
+      "id": "brand.vivo",
+      "file": "vivo.png",
+      "format": "png",
+      "makePatterns": [
+        "VIVO"
+      ]
+    },
+    {
+      "id": "brand.xiaomi",
+      "file": "xiaomi.png",
+      "format": "png",
+      "makePatterns": [
+        "XIAOMI"
+      ]
+    },
+    {
+      "id": "brand.huawei",
+      "file": "xmage.png",
+      "format": "png",
+      "makePatterns": [
+        "HUAWEI"
+      ]
+    },
+    {
+      "id": "brand.zeiss",
+      "file": "zeiss.png",
+      "format": "png"
+    },
+    {
+      "id": "brand.zephyriusm",
+      "file": "zephyriusm_logo.png",
+      "format": "png"
+    },
+    {
+      "id": "brand.empty",
+      "file": "empty.png",
+      "format": "png",
+      "fallback": true
+    }
+  ]
+}

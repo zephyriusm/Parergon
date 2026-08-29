@@ -1,0 +1,160 @@
+{
+  "formatVersion": 5,
+  "id": "classic-camera",
+  "name": "Classic Camera",
+  "description": "A camera frame with a bottom structural information bar.",
+  "tags": ["camera", "classic", "info-bar"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge"
+  },
+  "background": {
+    "mode": "white",
+    "blur": 50
+  },
+  "frame": {
+    "top": { "type": "border", "percent": 2, "color": "#FFFFFFFF" },
+    "right": { "type": "border", "percent": 2, "color": "#FFFFFFFF" },
+    "bottom": { "type": "infoBar", "percent": 10, "infoBarId": "bottom-info" },
+    "left": { "type": "border", "percent": 2, "color": "#FFFFFFFF" }
+  },
+  "metadataDefaults": { "onMissing": "hide" },
+  "infoBars": [
+    {
+      "id": "bottom-info",
+      "backgroundColor": "#FFFFFFFF",
+      "defaultFontId": "font.pingfang-sc.regular",
+      "itemGapLogical": 12,
+      "rowGapLogical": 0,
+      "items": [
+        {
+          "type": "text",
+          "id": "lens-model",
+          "order": 0,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "left",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "lens.model", "priority": 500 }
+            ]
+          },
+          "font": {
+            "fontId": "font.pingfang-sc.medium",
+            "fontSizePt": 12,
+            "color": "#FF202124"
+          }
+        },
+        {
+          "type": "text",
+          "id": "camera-model",
+          "order": 0,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "left",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "camera.model", "priority": 500 }
+            ]
+          },
+          "font": {
+            "fontId": "font.pingfang-sc.regular",
+            "fontSizePt": 10,
+            "color": "#FF6E6E73"
+          }
+        },
+        {
+          "type": "combination",
+          "id": "shooting-metadata",
+          "order": 100,
+          "row": 0,
+          "rowSpan": 2,
+          "column": "right",
+          "direction": "vertical",
+          "horizontalAlignment": "start",
+          "rowGapLogical": 2,
+          "items": [
+            {
+              "type": "text",
+              "id": "shooting-params",
+              "content": {
+                "separator": " ",
+                "segments": [
+                  { "type": "metadata", "source": "exposure.focalLength", "priority": 400 },
+                  { "type": "metadata", "source": "exposure.aperture", "priority": 300 },
+                  { "type": "metadata", "source": "exposure.shutterSpeed", "priority": 200 },
+                  { "type": "metadata", "source": "exposure.iso", "priority": 100, "onMissing": "hide" }
+                ]
+              },
+              "font": {
+                "fontId": "font.pingfang-sc.medium",
+                "fontSizePt": 12,
+                "color": "#FF202124"
+              }
+            },
+            {
+              "type": "text",
+              "id": "shoot-time",
+              "content": {
+                "segments": [
+                  { "type": "metadata", "source": "capture.dateTimeOriginal", "dateFormat": "yyyy-MM-dd HH:mm", "priority": 500 }
+                ]
+              },
+              "font": {
+                "fontId": "font.pingfang-sc.regular",
+                "fontSizePt": 10,
+                "color": "#FF6E6E73"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "id": "metadata-divider",
+          "order": 200,
+          "row": 0,
+          "rowSpan": 2,
+          "column": "right",
+          "visualScale": 0.70,
+          "thicknessScale": 0.0126,
+          "color": "#FFD2D2D7"
+        },
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 300,
+          "row": 0,
+          "rowSpan": 2,
+          "column": "right",
+          "assetId": "brand.nikon",
+          "logoHeightLogical": 50
+        },
+        {
+          "type": "connector",
+          "id": "logo-connector",
+          "order": 400,
+          "row": 0,
+          "rowSpan": 2,
+          "column": "right",
+          "optional": true,
+          "active": false,
+          "symbol": "×",
+          "visualScale": 0.70,
+          "color": "#FF6E6E73"
+        },
+        {
+          "type": "logo",
+          "id": "secondary-logo",
+          "order": 500,
+          "row": 0,
+          "rowSpan": 2,
+          "column": "right",
+          "optional": true,
+          "active": false,
+          "logoHeightLogical": 50
+        }
+      ]
+    }
+  ],
+  "overlays": []
+}
