@@ -74,7 +74,7 @@ public sealed class CapabilityLoader {
         return Parse(capabilityPath, json);
     }
 
-    private CapabilityLoadResult Parse(string capabilityPath, string json) {
+    public CapabilityLoadResult Parse(string capabilityPath, string json) {
         JsonDocument document;
         try {
             document = JsonDocument.Parse(json);

@@ -21,10 +21,29 @@ public sealed class EffectiveTemplateBuilder {
         _defaults = defaults ?? BuiltInTemplateDefaults.Standard;
     }
 
+    /// <summary>
+    /// Captures the application defaults that must travel with a saved template.
+    /// The caller owns the returned snapshot, including its nested values.
+    /// </summary>
+    public BuiltInTemplateDefaults DefaultsSnapshot => new() {
+        BorderPercent = _defaults.BorderPercent,
+        BorderColor = _defaults.BorderColor,
+        Background = _defaults.Background with { },
+        MetadataDefaults = new MetadataDefaults {
+            OnMissing = _defaults.MetadataDefaults.OnMissing,
+        },
+    };
+
     public EffectiveTemplate Build(
         WatermarkTemplate definition,
-        RuntimeTemplateOverrides? runtimeOverrides = null) {
+        RuntimeTemplateOverrides? runtimeOverrides = null,
+        BuiltInTemplateDefaults? defaultsOverride = null) {
         ArgumentNullException.ThrowIfNull(definition);
+
+        if (defaultsOverride is not null) {
+            return new EffectiveTemplateBuilder(_validator, defaultsOverride)
+                .Build(definition, runtimeOverrides);
+        }
 
         var definitionErrors = _validator.Validate(definition);
         if (definitionErrors.Count != 0) {

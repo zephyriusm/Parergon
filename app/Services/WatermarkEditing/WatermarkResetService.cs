@@ -34,7 +34,8 @@ public sealed class WatermarkResetService {
     public WatermarkResetResult ResetWatermark(
         WatermarkTemplate template,
         RuntimeTemplateOverrides currentOverrides,
-        long currentRevision) {
+        long currentRevision,
+        BuiltInTemplateDefaults? defaultsOverride = null) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
 
@@ -45,7 +46,7 @@ public sealed class WatermarkResetService {
 
         candidate = ClearWatermarkPayloads(candidate);
         try {
-            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate);
+            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate, defaultsOverride);
             return WatermarkResetResult.Committed(
                 candidate,
                 effectiveTemplate,

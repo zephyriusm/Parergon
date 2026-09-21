@@ -27,7 +27,15 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<WatermarkPropertySupportRegistry>();
         services.AddSingleton<CapabilityResolver>();
         services.AddSingleton<TemplateLoader>();
+        services.AddSingleton<UserTemplateSerializer>();
+        services.AddSingleton<UserTemplateStoreOptions>();
+        services.AddSingleton<IUserTemplateRepository, UserTemplateRepository>();
+        services.AddSingleton<UserTemplateService>();
         services.AddSingleton<EffectiveTemplateBuilder>();
+        services.AddSingleton<TemplateThumbnailSettings>();
+        services.AddSingleton<TemplateThumbnailRequestFactory>();
+        services.AddSingleton<ITemplateThumbnailRenderer, TemplateThumbnailRenderer>();
+        services.AddSingleton<TemplateThumbnailService>();
         services.AddSingleton<WatermarkOverrideReducer>();
         services.AddSingleton<WatermarkPropertyImpactResolver>();
         services.AddSingleton<WatermarkPropertyEditService>();

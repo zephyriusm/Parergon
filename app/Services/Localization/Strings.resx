@@ -24,6 +24,51 @@
   <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
 
   <data name="TemplateBrowser_Title" xml:space="preserve"><value>Templates</value></data>
+  <data name="TemplateBrowser_MyVersions" xml:space="preserve"><value>My versions</value></data>
+  <data name="TemplateBrowser_ToggleVersions" xml:space="preserve"><value>Show or hide saved versions</value></data>
+  <data name="TemplateBrowser_Unsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="TemplateBrowser_SaveAsChild" xml:space="preserve"><value>Save as child template</value></data>
+  <data name="TemplateBrowser_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="TemplateBrowser_SaveAs" xml:space="preserve"><value>Save as…</value></data>
+  <data name="TemplateBrowser_Restore" xml:space="preserve"><value>Restore saved settings</value></data>
+  <data name="TemplateBrowser_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="TemplateBrowser_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="TemplateBrowser_More" xml:space="preserve"><value>Template actions</value></data>
+  <data name="TemplateBrowser_Name" xml:space="preserve"><value>Template name</value></data>
+  <data name="TemplateBrowser_NamePlaceholder" xml:space="preserve"><value>Give this version a name</value></data>
+  <data name="TemplateBrowser_Busy" xml:space="preserve"><value>Applying changes…</value></data>
+  <data name="TemplateBrowser_SamplePreview" xml:space="preserve"><value>Sample preview</value></data>
+  <data name="TemplateBrowser_PreviewLoading" xml:space="preserve"><value>Generating preview…</value></data>
+  <data name="TemplateBrowser_PreviewFailed" xml:space="preserve"><value>Preview generation failed</value></data>
+  <data name="TemplateBrowser_RetryPreview" xml:space="preserve"><value>Retry preview</value></data>
+  <data name="Template_SaveAsTitle" xml:space="preserve"><value>Save as child template</value></data>
+  <data name="Template_SaveAsMessage" xml:space="preserve"><value>Save the current configuration under its original preset.</value></data>
+  <data name="Template_RenameTitle" xml:space="preserve"><value>Rename template</value></data>
+  <data name="Template_RenameMessage" xml:space="preserve"><value>Changes to the name will not affect your draft.</value></data>
+  <data name="Template_DeleteTitle" xml:space="preserve"><value>Delete template</value></data>
+  <data name="Template_DeleteMessage" xml:space="preserve"><value>Delete “{0}”? Its saved file and unsaved edits will be removed.</value></data>
+  <data name="Template_CloseTitle" xml:space="preserve"><value>Unsaved template changes</value></data>
+  <data name="Template_CloseMessage" xml:space="preserve"><value>These templates have unsaved changes:
+{0}
+Return to editing to save them, or discard them and exit.</value></data>
+  <data name="Template_ConfirmSave" xml:space="preserve"><value>Save</value></data>
+  <data name="Template_ConfirmRename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Template_ConfirmDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Template_DiscardExit" xml:space="preserve"><value>Discard and exit</value></data>
+  <data name="Template_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Template_ContinueEditing" xml:space="preserve"><value>Continue editing</value></data>
+  <data name="Template_InvalidName" xml:space="preserve"><value>Enter a name of 1–80 characters without control characters.</value></data>
+  <data name="Template_SaveFailed" xml:space="preserve"><value>Unable to save template: {0}</value></data>
+  <data name="Template_OperationFailed" xml:space="preserve"><value>Template operation failed: {0}</value></data>
+  <data name="Template_LoadErrors" xml:space="preserve"><value>Some templates could not be loaded: {0}</value></data>
+  <data name="Template_Saved" xml:space="preserve"><value>Template saved.</value></data>
+  <data name="Template_Renamed" xml:space="preserve"><value>Template renamed.</value></data>
+  <data name="Template_Deleted" xml:space="preserve"><value>Template deleted.</value></data>
+  <data name="Template_BusyClose" xml:space="preserve"><value>Please wait for the template operation to finish before closing.</value></data>
+  <data name="Template_NewName" xml:space="preserve"><value>{0} copy</value></data>
+  <data name="Template_SelectionChanged" xml:space="preserve"><value>The selected template changed. Close this dialog and try again.</value></data>
+  <data name="Template_StorageUnavailable" xml:space="preserve"><value>Template storage is unavailable.</value></data>
+  <data name="Template_NoPresets" xml:space="preserve"><value>No presets are available.</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>Minimal</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>Classic Camera</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>Not loaded</value></data>
@@ -218,7 +263,8 @@
   <data name="FilePicker_NoLocalPaths" xml:space="preserve"><value>The selected images do not have local paths.</value></data>
 
   <data name="Status_Ready" xml:space="preserve"><value>Choose a source in a later phase; this canvas is ready for your composition.</value></data>
-  <data name="Status_TemplateLoaded" xml:space="preserve"><value>Loaded template: {0} ({1}). Choose an image to render its preview.</value></data>
+  <data name="Status_TemplateLoaded" xml:space="preserve"><value>Loaded template: {0}. Choose an image to render its preview.</value></data>
+  <data name="TemplateBrowser_Current" xml:space="preserve"><value>Current template</value></data>
   <data name="Status_TemplateLoadFailed" xml:space="preserve"><value>The default template could not be loaded. See diagnostic output for details.</value></data>
   <data name="Status_WatermarkResetFailed" xml:space="preserve"><value>Unable to reset watermark: {0}</value></data>
   <data name="Status_ReadingImages" xml:space="preserve"><value>Reading {0} image file(s)…</value></data>

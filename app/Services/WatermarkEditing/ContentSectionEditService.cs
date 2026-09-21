@@ -34,7 +34,8 @@ public sealed class ContentSectionEditService {
         EffectiveTemplate currentEffectiveTemplate,
         ResolvedCapabilitySet resolvedCapabilities,
         long currentRevision,
-        ContentSectionDraft draft) {
+        ContentSectionDraft draft,
+        BuiltInTemplateDefaults? defaultsOverride = null) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
         ArgumentNullException.ThrowIfNull(currentEffectiveTemplate);
@@ -201,7 +202,7 @@ public sealed class ContentSectionEditService {
         }
 
         try {
-            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate);
+            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate, defaultsOverride);
             return ContentSectionEditResult.Committed(
                 candidate,
                 effectiveTemplate,
@@ -258,7 +259,8 @@ public sealed class ContentSectionEditService {
     public ContentSectionEditResult ResetContentSection(
         WatermarkTemplate template,
         RuntimeTemplateOverrides currentOverrides,
-        long currentRevision) {
+        long currentRevision,
+        BuiltInTemplateDefaults? defaultsOverride = null) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
 
@@ -331,7 +333,7 @@ public sealed class ContentSectionEditService {
         }
 
         try {
-            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate);
+            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate, defaultsOverride);
             return ContentSectionEditResult.Committed(
                 candidate,
                 effectiveTemplate,

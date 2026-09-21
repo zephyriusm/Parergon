@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="using:Watermark.App.Models.Images"
         xmlns:vm="using:Watermark.App.ViewModels"
+        xmlns:views="using:Watermark.App.Views"
         x:Class="Watermark.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Width="1280"
@@ -23,8 +24,10 @@
 
     <Border Classes="window-root"
             PointerPressed="OnWindowPointerPressed">
+        <Grid>
         <Grid RowDefinitions="Auto,*,Auto,Auto"
-              ColumnDefinitions="232,*,350">
+              ColumnDefinitions="232,*,350"
+              IsEnabled="{Binding !TemplateBrowser.IsDialogOpen}">
             <Border Grid.Row="0"
                     Grid.ColumnSpan="3"
                     Classes="window-chrome"
@@ -103,63 +106,8 @@
                             </Border>
                         </StackPanel>
 
-                        <ScrollViewer Grid.Row="1"
-                                      Classes="template-collection"
-                                      Margin="{DynamicResource Padding.Panel}">
-                            <StackPanel Classes="template-items" Spacing="{DynamicResource Spacing.M}">
-                                <TextBlock Classes="template-browser-title"
-                                           Text="{DynamicResource TemplateBrowser_Title}" />
-
-                                <Border x:Name="MinimalTemplateItem"
-                                        Classes="template-item selected"
-                                        PointerPressed="OnTemplateItemPointerPressed"
-                                        Tag="minimal">
-                                    <StackPanel Spacing="{DynamicResource Spacing.S}">
-                                        <Border Classes="template-thumbnail"
-                                                Height="{DynamicResource TemplateThumbnail.Height}">
-                                            <Border Classes="template-thumbnail-paper"
-                                                    Margin="{DynamicResource Margin.TemplateThumbnailFrame}">
-                                                <Border Classes="template-thumbnail-frame" />
-                                            </Border>
-                                        </Border>
-                                        <TextBlock Classes="template-item-title"
-                                                   Text="{DynamicResource Template_Minimal}" />
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="ClassicCameraTemplateItem"
-                                        Classes="template-item"
-                                        PointerPressed="OnTemplateItemPointerPressed"
-                                        Tag="classic-camera">
-                                    <StackPanel Spacing="{DynamicResource Spacing.S}">
-                                        <Border Classes="template-thumbnail"
-                                                Height="{DynamicResource TemplateThumbnail.Height}">
-                                            <Grid Margin="{DynamicResource Margin.TemplateThumbnailFrame}">
-                                                <Border Classes="template-thumbnail-paper">
-                                                    <Grid RowDefinitions="*,Auto">
-                                                        <StackPanel Grid.Row="0"
-                                                                    VerticalAlignment="Center"
-                                                                    Margin="{DynamicResource Padding.Panel}"
-                                                                    Spacing="{DynamicResource Spacing.XS}">
-                                                            <Border Classes="template-thumbnail-line" />
-                                                            <Border Classes="template-thumbnail-line" />
-                                                            <Border Classes="template-thumbnail-accent-line" />
-                                                        </StackPanel>
-                                                        <Border Grid.Row="1" Classes="template-thumbnail-info-bar">
-                                                            <TextBlock Classes="template-thumbnail-caption"
-                                                                       Text="{DynamicResource Template_ClassicCamera}" />
-                                                        </Border>
-                                                    </Grid>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <TextBlock Classes="template-item-title"
-                                                   Text="{DynamicResource Template_ClassicCamera}" />
-                                    </StackPanel>
-                                </Border>
-
-                            </StackPanel>
-                        </ScrollViewer>
+                        <views:TemplateBrowserView Grid.Row="1"
+                                                   DataContext="{Binding TemplateBrowser}" />
 
                     </Grid>
                 </Border>
@@ -1150,6 +1098,9 @@
                                 IsVisible="{Binding IsExporting}" />
                     </Grid>
                 </Border>
+        </Grid>
+            <views:TemplateDialogView DataContext="{Binding TemplateBrowser}"
+                                      IsVisible="{Binding IsDialogOpen}" />
         </Grid>
     </Border>
 </Window>

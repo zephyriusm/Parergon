@@ -1082,4 +1082,136 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Chrome.ClosePressed}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
     </Style>
+    <Style Selector="Button.template-preset">
+        <Setter Property="Height" Value="{x:Static sys:Double.NaN}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+
+    <Style Selector="Button.template-preset.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+    </Style>
+
+    <Style Selector="Button.template-preset.selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+    </Style>
+
+    <Style Selector="Button.template-expand">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Height" Value="28" />
+    </Style>
+
+    <Style Selector="Border.template-child">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Transparent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+
+    <Style Selector="Border.template-child.selected">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+    </Style>
+
+    <Style Selector="Button.template-child-select">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Button.template-child-menu">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="TextBlock.template-thumbnail-placeholder">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="UserControl.compact TextBlock.template-thumbnail-placeholder">
+        <Setter Property="FontSize" Value="18" />
+    </Style>
+
+    <Style Selector="Border.template-thumbnail-failure">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="3" />
+    </Style>
+
+    <Style Selector="Button.template-thumbnail-retry">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="16" />
+    </Style>
+
+    <Style Selector="TextBlock.template-version-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+
+    <Style Selector="TextBlock.template-version-label.selected">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <Style Selector="TextBlock.template-dirty-marker">
+        <Setter Property="FontSize" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <Style Selector="TextBlock.template-unsaved">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <Style Selector="Border.template-save-panel">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
+    </Style>
+
+    <Style Selector="Button.template-save-action">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="6,0" />
+    </Style>
+
+    <Style Selector="Button.template-restore-action">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+    </Style>
+
+    <Style Selector="Border.template-dialog">
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
+        <Setter Property="BoxShadow" Value="0 12 40 0 #40000000" />
+    </Style>
 </Styles>

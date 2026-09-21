@@ -45,11 +45,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private readonly FontRegistry _fontRegistry;
     private readonly ILocalizationService _localizationService;
     private readonly IImageExportService? _imageExportService;
+    private readonly UserTemplateService? _userTemplateService;
     private WatermarkTemplate? _activeTemplate;
     private EffectiveTemplate? _effectiveTemplate;
     private RuntimeTemplateOverrides _runtimeTemplateOverrides = new();
-    private readonly Dictionary<string, RuntimeTemplateOverrides> _runtimeOverridesByTemplateId =
+    private readonly Dictionary<string, TemplateEditSession> _templateSessionsByEntryId =
         new(StringComparer.Ordinal);
+    private TemplateEditSession? _activeEditSession;
+    private bool _isRestoringTemplateSession;
     private LoadedImage? _loadedImage;
     private WriteableBitmap? _previewBitmap;
     private PixelSize _fullCanvasPixelSize;
@@ -96,7 +99,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         LogoRegistry logoRegistry,
         FontRegistry fontRegistry,
         ILocalizationService? localizationService = null,
-        IImageExportService? imageExportService = null) {
+        IImageExportService? imageExportService = null,
+        UserTemplateService? userTemplateService = null,
+        TemplateLoader? templateLoader = null,
+        TemplateThumbnailService? templateThumbnailService = null,
+        TemplateThumbnailRequestFactory? templateThumbnailFactory = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
@@ -126,6 +133,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _fontRegistry = fontRegistry ?? throw new ArgumentNullException(nameof(fontRegistry));
         _localizationService = localizationService ?? LocalizationService.English;
         _imageExportService = imageExportService;
+        _userTemplateService = userTemplateService;
         PositionEditor = new InfoBarPositionEditorViewModel(SubmitPosition, _localizationService);
         LogoEditor = new LogoEditorViewModel(_logoRegistry, SubmitLogoSource, _localizationService);
         SpacingEditor = new SpacingEditorViewModel(command => {
@@ -146,16 +154,29 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             OnContentTargetSelected,
             ResetContentSection,
             _localizationService);
+        ContentEditor.PropertyChanged += OnContentEditorPropertyChanged;
         ImageData = new ImageDataViewModel(_localizationService);
         OutputEditor = new OutputEditorViewModel(_localizationService);
         OutputEditor.PropertyChanged += OnOutputEditorPropertyChanged;
         ResetWatermarkCommand = new RelayCommand(ResetWatermark, () => CanResetWatermark);
+        RestoreSavedTemplateCommand = new RelayCommand(
+            RestoreSavedTemplate,
+            () => HasUnsavedTemplateChanges);
         ChangeLanguageCommand = new RelayCommand<string?>(ChangeLanguage);
+        TemplateBrowser = new TemplateBrowserViewModel(
+            this,
+            templateLoader ?? new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()),
+            _userTemplateService,
+            _localizationService,
+            thumbnailService: templateThumbnailService,
+            thumbnailFactory: templateThumbnailFactory);
         _localizationService.CultureChanged += OnCultureChanged;
         RefreshLocalizedState();
     }
 
     public ObservableCollection<ImageItemViewModel> Images { get; } = [];
+
+    public TemplateBrowserViewModel TemplateBrowser { get; }
 
     public ImageDataViewModel ImageData { get; }
 
@@ -207,6 +228,33 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         get => _activeTemplateId;
         private set => SetProperty(ref _activeTemplateId, value);
     }
+
+    /// <summary>
+    /// Catalog identity is distinct from the underlying preset definition ID.
+    /// Multiple user entries may share the same definition without sharing edits.
+    /// </summary>
+    public string? ActiveTemplateEntryId => _activeEditSession?.EntryId;
+
+    public string? ActivePresetId => _activeEditSession?.PresetId;
+
+    public bool HasUnsavedTemplateChanges => _activeEditSession is not null
+        && (_activeEditSession.HasUnsavedChanges || ContentEditor.IsDirty);
+
+    public bool HasAnyUnsavedTemplateChanges => HasUnsavedTemplateChanges
+        || _templateSessionsByEntryId.Values.Any(session => session.HasUnsavedChanges);
+
+    public IReadOnlyList<string> UnsavedTemplateNames => _templateSessionsByEntryId.Values
+        .Where(session => IsTemplateEntryDirty(session.EntryId))
+        .Select(session => session.IsUserTemplate ? session.Name : GetTemplateDisplayName(session.BaseTemplate))
+        .ToArray();
+
+    public bool IsTemplateEntryDirty(string entryId) {
+        return string.Equals(ActiveTemplateEntryId, entryId, StringComparison.Ordinal)
+            ? HasUnsavedTemplateChanges
+            : _templateSessionsByEntryId.TryGetValue(entryId, out var session) && session.HasUnsavedChanges;
+    }
+
+    public RelayCommand RestoreSavedTemplateCommand { get; }
 
     public bool IsChineseLanguage => _localizationService.IsChinese;
 
@@ -305,7 +353,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public bool CanResetWatermark => _activeTemplate is not null
-        && WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides);
+        && (WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides)
+            || ContentEditor.IsDirty);
 
     [ObservableProperty]
     public partial bool IsWatermarkExpanded { get; set; } = true;
@@ -345,42 +394,74 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         WatermarkTemplate template,
         ResolvedCapabilitySet resolvedCapabilities) {
         ArgumentNullException.ThrowIfNull(template);
+        SetActiveTemplateEntry(
+            template.Id, template.Id, template.Name, template, resolvedCapabilities);
+    }
+
+    /// <summary>
+    /// Opens an entry once, then resumes its existing in-memory session on
+    /// subsequent selections. The saved baseline is never replaced by a click.
+    /// </summary>
+    public void SetActiveTemplateEntry(
+        string entryId,
+        string presetId,
+        string name,
+        WatermarkTemplate template,
+        ResolvedCapabilitySet resolvedCapabilities,
+        RuntimeTemplateOverrides? savedOverrides = null,
+        BuiltInTemplateDefaults? defaultsSnapshot = null,
+        DateTimeOffset? savedAt = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(entryId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(presetId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
-        StoreRuntimeOverridesForActiveTemplate();
-        var hasStoredOverrides = _runtimeOverridesByTemplateId.TryGetValue(
-            template.Id,
-            out var storedOverrides);
-        var runtimeTemplateOverrides = hasStoredOverrides
-            ? RuntimeTemplateOverridesCloner.Clone(storedOverrides)
-            : new RuntimeTemplateOverrides();
-        EffectiveTemplate effectiveTemplate;
-        try {
-            effectiveTemplate = _effectiveTemplateBuilder.Build(
-                template,
-                runtimeTemplateOverrides);
+        StoreActiveTemplateSession();
+        if (!_templateSessionsByEntryId.TryGetValue(entryId, out var session)) {
+            session = new TemplateEditSession(
+                entryId, presetId, name, template, resolvedCapabilities, savedOverrides,
+                defaultsSnapshot ?? _effectiveTemplateBuilder.DefaultsSnapshot, savedAt);
+        } else if (!string.Equals(session.PresetId, presetId, StringComparison.Ordinal)
+            || !string.Equals(session.BaseTemplate.Id, template.Id, StringComparison.Ordinal)) {
+            throw new ArgumentException(
+                "A template entry cannot be reassigned to another preset during its editing session.",
+                nameof(entryId));
         }
-        catch (Exception exception) when (hasStoredOverrides && IsRuntimeOverrideBuildFailure(exception)) {
-            _runtimeOverridesByTemplateId.Remove(template.Id);
-            runtimeTemplateOverrides = new RuntimeTemplateOverrides();
-            effectiveTemplate = _effectiveTemplateBuilder.Build(
-                template,
-                runtimeTemplateOverrides);
-        }
-        _activeTemplate = template;
+
+        // Validate before replacing active state. A failed selection must leave
+        // the previous preview and its uncommitted draft intact.
+        var definition = session.BaseTemplate;
+        var runtimeTemplateOverrides = session.WorkingOverrides;
+        var effectiveTemplate = _effectiveTemplateBuilder.Build(
+            definition, runtimeTemplateOverrides, session.DefaultsSnapshot);
+        var contentState = session.ContentEditorState;
+        _templateSessionsByEntryId[entryId] = session;
+        _activeEditSession = session;
+        _activeTemplate = definition;
         _effectiveTemplate = effectiveTemplate;
         _runtimeTemplateOverrides = runtimeTemplateOverrides;
         _templateLoadFailed = false;
-        ActiveTemplateId = template.Id;
-        SetResolvedCapabilities(resolvedCapabilities);
+        ActiveTemplateId = definition.Id;
+        SetResolvedCapabilities(session.Capabilities);
         _effectiveTemplateRevision = checked(_effectiveTemplateRevision + 1);
         RefreshActiveTemplateName();
-        RefreshPositionEditor(forceContent: true, resetContentSelection: true);
+        _isRestoringTemplateSession = true;
+        try {
+            RefreshPositionEditor(forceContent: true, resetContentSelection: true);
+            ContentEditor.RestoreSessionState(contentState);
+        }
+        finally {
+            _isRestoringTemplateSession = false;
+        }
+        RefreshTemplateSessionState();
+        OnPropertyChanged(nameof(ActiveTemplateEntryId));
+        OnPropertyChanged(nameof(ActivePresetId));
         if (_loadedImage is null) {
             SetStatus(
                 "Status_TemplateLoaded",
-                "Loaded template: {0} ({1}). Choose an image to render its preview.",
-                () => [GetTemplateDisplayName(template), template.Id]);
+                "Loaded template: {0}. Choose an image to render its preview.",
+                () => [GetActiveTemplateDisplayName()]);
             return;
         }
 
@@ -390,12 +471,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public void SetTemplateLoadFailure() {
         _previewRenderScheduler.InvalidatePendingRequest();
-        StoreRuntimeOverridesForActiveTemplate();
+        StoreActiveTemplateSession();
+        _activeEditSession = null;
         _activeTemplate = null;
         _effectiveTemplate = null;
         _runtimeTemplateOverrides = new RuntimeTemplateOverrides();
         _templateLoadFailed = true;
         ActiveTemplateId = null;
+        OnPropertyChanged(nameof(ActiveTemplateEntryId));
+        OnPropertyChanged(nameof(ActivePresetId));
         SetResolvedCapabilities(ResolvedCapabilitySet.Empty);
         RefreshPositionEditor(forceContent: true, resetContentSelection: true);
         _fullCanvasPixelSize = default;
@@ -404,6 +488,99 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         SetStatus(
             "Status_TemplateLoadFailed",
             "The default template could not be loaded. See diagnostic output for details.");
+    }
+
+    public void SetActiveUserTemplate(UserTemplateDocument document) {
+        var session = GetUserTemplateService().OpenSession(document);
+        SetActiveTemplateEntry(
+            session.EntryId, session.PresetId, session.Name, session.BaseTemplate,
+            session.Capabilities, session.SavedOverrides, session.DefaultsSnapshot, session.SavedAt);
+    }
+
+    public async Task<UserTemplateDocument> SaveActiveTemplateAsAsync(
+        string name,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name.Trim().Length > UserTemplateSerializer.MaximumNameLength) {
+            throw new ArgumentException("Template names must contain at most 80 characters.", nameof(name));
+        }
+        var service = GetUserTemplateService();
+        var source = PrepareTemplateForSave(cancellationToken);
+        var document = await service.SaveAsAsync(source, name, cancellationToken);
+        var savedSession = service.OpenSession(document);
+        _templateSessionsByEntryId.Add(savedSession.EntryId, savedSession);
+
+        // Do not switch away from newer edits or another entry selected while
+        // the file write was pending. The saved sibling remains in the catalog.
+        if (ReferenceEquals(_activeEditSession, source)
+            && !ContentEditor.IsDirty
+            && RuntimeTemplateOverridesComparer.AreEqual(_runtimeTemplateOverrides, document.SavedOverrides)) {
+            SetActiveUserTemplate(document);
+        }
+        return document;
+    }
+
+    public async Task<UserTemplateDocument> SaveActiveTemplateAsync(CancellationToken cancellationToken = default) {
+        var service = GetUserTemplateService();
+        if (_activeEditSession is not { IsUserTemplate: true }) {
+            throw new InvalidOperationException("Save a preset as a new user template first.");
+        }
+        var session = PrepareTemplateForSave(cancellationToken);
+        var document = await service.SaveAsync(session, cancellationToken);
+        if (ReferenceEquals(_activeEditSession, session)) {
+            StoreActiveTemplateSession();
+        }
+        session.AcceptPersistedOverrides(document.SavedOverrides, document.UpdatedAt);
+        RefreshTemplateSessionState();
+        return document;
+    }
+
+    public async Task<UserTemplateDocument> RenameUserTemplateAsync(
+        UserTemplateDocument document,
+        string name,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        if (_templateSessionsByEntryId.TryGetValue(document.Id, out var session)
+            && session.SavedAt != document.UpdatedAt) {
+            throw new InvalidOperationException("The template has changed. Refresh the template list before renaming it.");
+        }
+        var renamed = await GetUserTemplateService().RenameAsync(document, name, cancellationToken);
+        // The user can continue editing while the name is written. Only the
+        // persisted identity/version changes; parameter and Content drafts stay.
+        session?.AcceptPersistedName(renamed.Name, renamed.UpdatedAt);
+        RefreshActiveTemplateName();
+        RefreshStatusMessage();
+        RefreshTemplateSessionState();
+        return renamed;
+    }
+
+    public async Task DeleteUserTemplateAsync(string id, CancellationToken cancellationToken = default) {
+        await GetUserTemplateService().DeleteAsync(id, cancellationToken);
+        if (string.Equals(ActiveTemplateEntryId, id, StringComparison.Ordinal)) {
+            SetTemplateLoadFailure();
+            SetPreviewBitmap(null);
+        }
+        _templateSessionsByEntryId.Remove(id);
+        RefreshTemplateSessionState();
+    }
+
+    private TemplateEditSession PrepareTemplateForSave(CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_activeEditSession is null) {
+            throw new InvalidOperationException("Choose a template before saving.");
+        }
+        if (ContentEditor.IsDirty) {
+            ContentEditor.ApplyCommand.Execute(null);
+            if (ContentEditor.IsDirty) {
+                throw new InvalidOperationException(ContentEditor.Error ?? "Correct the Content draft before saving.");
+            }
+        }
+        StoreActiveTemplateSession();
+        return _activeEditSession;
+    }
+
+    private UserTemplateService GetUserTemplateService() {
+        return _userTemplateService ?? throw new InvalidOperationException("User template storage is unavailable.");
     }
 
     public PropertyEditResult ApplyPropertyEdit(PropertyEditCommand command)
@@ -424,7 +601,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _runtimeTemplateOverrides,
             ResolvedCapabilities,
             _effectiveTemplateRevision,
-            command);
+            command,
+            _activeEditSession?.DefaultsSnapshot);
         if (result.Status != PropertyEditStatus.Committed)
         {
             if (command.PropertyKey is InfoBarPositionKey
@@ -512,7 +690,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _effectiveTemplate,
             ResolvedCapabilities,
             _effectiveTemplateRevision,
-            draft);
+            draft,
+            _activeEditSession?.DefaultsSnapshot);
         if (result.Status != ContentSectionEditStatus.Committed) {
             return result;
         }
@@ -536,6 +715,33 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         RefreshPositionEditor(forceContent: true);
     }
 
+    private void RestoreSavedTemplate() {
+        if (_activeEditSession is null || _activeTemplate is null || !HasUnsavedTemplateChanges) {
+            return;
+        }
+
+        var savedOverrides = _activeEditSession.SavedOverrides;
+        var effectiveTemplate = _effectiveTemplateBuilder.Build(
+            _activeTemplate, savedOverrides, _activeEditSession.DefaultsSnapshot);
+        StoreActiveTemplateSession();
+        _activeEditSession.RestoreSavedOverrides();
+        var contentState = _activeEditSession.ContentEditorState;
+        _runtimeTemplateOverrides = savedOverrides;
+        _effectiveTemplate = effectiveTemplate;
+        _effectiveTemplateRevision = checked(_effectiveTemplateRevision + 1);
+        _isRestoringTemplateSession = true;
+        try {
+            RefreshPositionEditor(forceContent: true);
+            ContentEditor.RestoreSessionState(contentState);
+        }
+        finally {
+            _isRestoringTemplateSession = false;
+        }
+        RefreshTemplateSessionState();
+        RefreshFullCanvasPixelSize();
+        QueuePreview(templateChanged: false);
+    }
+
     private void ResetContentSection() {
         if (_activeTemplate is null || _effectiveTemplate is null) {
             return;
@@ -544,7 +750,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         var result = _contentSectionEditService.ResetContentSection(
             _activeTemplate,
             _runtimeTemplateOverrides,
-            _effectiveTemplateRevision);
+            _effectiveTemplateRevision,
+            _activeEditSession?.DefaultsSnapshot);
         if (result.Status == ContentSectionEditStatus.ValidationFailed) {
             if (result.Error is not null) {
                 ContentEditor.SetError(result.Error);
@@ -576,7 +783,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         var result = _watermarkResetService.ResetWatermark(
             _activeTemplate,
             _runtimeTemplateOverrides,
-            _effectiveTemplateRevision);
+            _effectiveTemplateRevision,
+            _activeEditSession?.DefaultsSnapshot);
         if (result.Status == WatermarkResetStatus.ValidationFailed) {
             SetStatus(
                 "Status_WatermarkResetFailed",
@@ -948,6 +1156,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public void Dispose() {
+        TemplateBrowser.Dispose();
+        ContentEditor.PropertyChanged -= OnContentEditorPropertyChanged;
         _localizationService.CultureChanged -= OnCultureChanged;
         OutputEditor.PropertyChanged -= OnOutputEditorPropertyChanged;
         _exportCancellation?.Cancel();
@@ -1175,10 +1385,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ContentEditor.UpdateResetAvailability(
             _activeTemplate,
             _runtimeTemplateOverrides);
-        OnPropertyChanged(nameof(CanResetWatermark));
-        ResetWatermarkCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
+        RefreshTemplateSessionState();
     }
 
     private void OnContentTargetSelected(WatermarkPropertyTarget? target) {
@@ -1192,29 +1401,42 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _runtimeTemplateOverrides);
     }
 
-    private void StoreRuntimeOverridesForActiveTemplate() {
-        if (_activeTemplate is null) {
+    private void StoreActiveTemplateSession() {
+        if (_activeEditSession is null || _isRestoringTemplateSession) {
             return;
         }
 
-        _runtimeOverridesByTemplateId[_activeTemplate.Id] =
-            RuntimeTemplateOverridesCloner.Clone(_runtimeTemplateOverrides);
+        _activeEditSession.UpdateWorkingOverrides(_runtimeTemplateOverrides);
+        _activeEditSession.StoreContentEditorState(ContentEditor.CaptureSessionState());
     }
 
-    private static bool IsRuntimeOverrideBuildFailure(Exception exception) {
-        return exception is ArgumentException
-            or InvalidOperationException
-            or NotSupportedException
-            or OverflowException;
+    private void RefreshTemplateSessionState() {
+        if (_isRestoringTemplateSession) {
+            return;
+        }
+
+        StoreActiveTemplateSession();
+        OnPropertyChanged(nameof(HasUnsavedTemplateChanges));
+        OnPropertyChanged(nameof(HasAnyUnsavedTemplateChanges));
+        OnPropertyChanged(nameof(UnsavedTemplateNames));
+        RestoreSavedTemplateCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanResetWatermark));
+        ResetWatermarkCommand.NotifyCanExecuteChanged();
+        TemplateBrowser.RefreshState();
+    }
+
+    private void OnContentEditorPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(ContentSectionEditorViewModel.IsDirty)) {
+            RefreshTemplateSessionState();
+        }
     }
 
     private void SetPreviewBitmap(WriteableBitmap? previewBitmap) {
-        Dispatcher.UIThread.VerifyAccess();
-
         if (ReferenceEquals(_previewBitmap, previewBitmap)) {
             return;
         }
 
+        Dispatcher.UIThread.VerifyAccess();
         var previousBitmap = _previewBitmap;
         _previewBitmap = previewBitmap;
         OnPropertyChanged(nameof(PreviewBitmap));
@@ -1364,6 +1586,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         TypographyEditor.RefreshLocalization();
         ContentEditor.RefreshLocalization();
         OutputEditor.RefreshLocalization();
+        TemplateBrowser.RefreshLocalization();
         OnPropertyChanged(nameof(ExportSummary));
         OnPropertyChanged(nameof(ExportDisabledReason));
         if (IsExporting) {
@@ -1383,7 +1606,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private void RefreshActiveTemplateName() {
         ActiveTemplateName = _activeTemplate is not null
-            ? GetTemplateDisplayName(_activeTemplate)
+            ? GetActiveTemplateDisplayName()
             : _templateLoadFailed
                 ? _localizationService.Get("Template_LoadFailed", "Load failed")
                 : _localizationService.Get("Template_NotLoaded", "Not loaded");
@@ -1394,6 +1617,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _localizationService,
             template.Id,
             template.Name);
+    }
+
+    private string GetActiveTemplateDisplayName() {
+        return _activeEditSession is { } session
+            && !string.Equals(session.EntryId, session.PresetId, StringComparison.Ordinal)
+                ? session.Name
+                : _activeTemplate is { } template ? GetTemplateDisplayName(template) : string.Empty;
     }
 
     private void SetStatus(

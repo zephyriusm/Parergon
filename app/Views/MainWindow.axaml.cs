@@ -14,7 +14,6 @@ using Watermark.App.Models.Images;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Services.Localization;
 using Watermark.App.Services.Rendering;
-using Watermark.App.Services.Templates;
 using Watermark.App.ViewModels;
 
 namespace Watermark.App.Views;
@@ -30,9 +29,8 @@ public partial class MainWindow : Window {
     };
     private readonly DispatcherTimer _imageDataCopyStatusTimer;
     private readonly ILocalizationService _localizationService;
-    private readonly TemplateLoader? _templateLoader;
     private MainViewModel? _previewViewModel;
-    private Border? _selectedTemplateItem;
+    private bool _closeConfirmed;
     private bool _isPanning;
     private Point _panStartPosition;
     private double _panStartOffsetX;
@@ -41,13 +39,11 @@ public partial class MainWindow : Window {
     private bool _panCanMoveVertically;
     private double _filmstripHorizontalOffset;
 
-    public MainWindow() : this(null, null) {
+    public MainWindow() : this(null) {
     }
 
     public MainWindow(
-        TemplateLoader? templateLoader,
         ILocalizationService? localizationService = null) {
-        _templateLoader = templateLoader;
         _localizationService = localizationService ?? LocalizationService.English;
         InitializeComponent();
         _imageDataCopyStatusTimer = new DispatcherTimer {
@@ -59,15 +55,16 @@ public partial class MainWindow : Window {
             OnFilmstripPointerWheelChanged,
             RoutingStrategies.Bubble,
             handledEventsToo: true);
-        _selectedTemplateItem = MinimalTemplateItem;
         DataContextChanged += OnDataContextChanged;
         ScalingChanged += OnScalingChanged;
         Opened += OnOpened;
+        Closing += OnClosing;
         Closed += OnClosed;
     }
 
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e) {
-        if (e.Handled
+        if (_previewViewModel?.TemplateBrowser.IsDialogOpen == true
+            || e.Handled
             || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
             || IsInteractivePointerSource(e.Source as Visual)) {
             return;
@@ -211,24 +208,19 @@ public partial class MainWindow : Window {
     private void OnDataContextChanged(object? sender, EventArgs e) {
         if (_previewViewModel is not null) {
             _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
+            _previewViewModel.TemplateBrowser.CloseConfirmed -= OnTemplateCloseConfirmed;
         }
 
         _previewViewModel = DataContext as MainViewModel;
         if (_previewViewModel is not null) {
             _previewViewModel.PropertyChanged += OnPreviewViewModelPropertyChanged;
-            SyncTemplateSelection(_previewViewModel.ActiveTemplateId);
+            _previewViewModel.TemplateBrowser.CloseConfirmed += OnTemplateCloseConfirmed;
         }
 
         UpdatePreviewViewportTransform();
     }
 
     private void OnPreviewViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(MainViewModel.ActiveTemplateId)
-            && _previewViewModel is not null) {
-            SyncTemplateSelection(_previewViewModel.ActiveTemplateId);
-            return;
-        }
-
         if (e.PropertyName == nameof(MainViewModel.SelectedImage)) {
             ResetPreviewViewportToFit();
             return;
@@ -243,16 +235,34 @@ public partial class MainWindow : Window {
         UpdatePreviewViewportTransform();
     }
 
-    private void OnOpened(object? sender, EventArgs e) {
+    private async void OnOpened(object? sender, EventArgs e) {
         // The first DataContext update happens before layout. Re-submit the
         // viewport once it has a real size so an image loaded at startup or
         // immediately after opening can always enqueue its first preview.
         ResetPreviewViewportToFit();
         UpdateFilmstripViewport();
+        if (_previewViewModel is not null) {
+            await _previewViewModel.TemplateBrowser.InitializeAsync();
+        }
+    }
+
+    private void OnClosing(object? sender, WindowClosingEventArgs e) {
+        if (!_closeConfirmed && _previewViewModel is not null) {
+            e.Cancel = !_previewViewModel.TemplateBrowser.RequestClose();
+        }
+    }
+
+    private void OnTemplateCloseConfirmed() {
+        _closeConfirmed = true;
+        Close();
     }
 
     private void OnClosed(object? sender, EventArgs e) {
         _imageDataCopyStatusTimer.Stop();
+        if (_previewViewModel is not null) {
+            _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
+            _previewViewModel.TemplateBrowser.CloseConfirmed -= OnTemplateCloseConfirmed;
+        }
     }
 
     private void OnFilmstripSizeChanged(object? sender, SizeChangedEventArgs e) {
@@ -303,66 +313,12 @@ public partial class MainWindow : Window {
         e.Handled = true;
     }
 
-    private void OnTemplateItemPointerPressed(object? sender, PointerPressedEventArgs e) {
-        if (_templateLoader is null
-            || sender is not Border templateItem
-            || templateItem.Tag is not string templateId
-            || GetTemplateDirectoryName(templateId) is not string templateDirectory
-            || !e.GetCurrentPoint(templateItem).Properties.IsLeftButtonPressed
-            || DataContext is not MainViewModel viewModel) {
-            return;
-        }
-
-        e.Handled = true;
-        var templatePath = Path.Combine(
-            AppContext.BaseDirectory,
-            "templates",
-            templateDirectory,
-            "template.json");
-
-        try {
-            var loadResult = _templateLoader.LoadWithCapabilities(templatePath);
-            viewModel.SetActiveTemplate(loadResult.Template, loadResult.Capabilities);
-            SetSelectedTemplateItem(templateItem);
-        }
-        catch (TemplateLoadException exception) {
-            Trace.WriteLine($"Template selection failed: {exception}");
-        }
-    }
-
-    private void SyncTemplateSelection(string? templateId) {
-        var templateItem = templateId switch {
-            "minimal" => MinimalTemplateItem,
-            "classic-camera" => ClassicCameraTemplateItem,
-            _ => null,
-        };
-
-        if (templateItem is null) {
-            _selectedTemplateItem?.Classes.Remove("selected");
-            _selectedTemplateItem = null;
-            return;
-        }
-
-        SetSelectedTemplateItem(templateItem);
-    }
-
     internal static string? GetTemplateDirectoryName(string? templateId) {
         return templateId switch {
             "minimal" => "minimal",
             "classic-camera" => "classic_camera",
             _ => null,
         };
-    }
-
-    private void SetSelectedTemplateItem(Border templateItem) {
-        if (!ReferenceEquals(_selectedTemplateItem, templateItem)) {
-            _selectedTemplateItem?.Classes.Remove("selected");
-            _selectedTemplateItem = templateItem;
-        }
-
-        if (!templateItem.Classes.Contains("selected")) {
-            templateItem.Classes.Add("selected");
-        }
     }
 
     private void ResetPreviewViewportToFit() {

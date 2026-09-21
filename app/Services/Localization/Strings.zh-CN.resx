@@ -24,6 +24,51 @@
   <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
 
   <data name="TemplateBrowser_Title" xml:space="preserve"><value>模板</value></data>
+  <data name="TemplateBrowser_MyVersions" xml:space="preserve"><value>我的版本</value></data>
+  <data name="TemplateBrowser_ToggleVersions" xml:space="preserve"><value>展开或收起已保存版本</value></data>
+  <data name="TemplateBrowser_Unsaved" xml:space="preserve"><value>有未保存修改</value></data>
+  <data name="TemplateBrowser_SaveAsChild" xml:space="preserve"><value>保存为子模板</value></data>
+  <data name="TemplateBrowser_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="TemplateBrowser_SaveAs" xml:space="preserve"><value>另存为…</value></data>
+  <data name="TemplateBrowser_Restore" xml:space="preserve"><value>恢复已保存设置</value></data>
+  <data name="TemplateBrowser_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="TemplateBrowser_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="TemplateBrowser_More" xml:space="preserve"><value>模板操作</value></data>
+  <data name="TemplateBrowser_Name" xml:space="preserve"><value>模板名称</value></data>
+  <data name="TemplateBrowser_NamePlaceholder" xml:space="preserve"><value>为这个版本起个名字</value></data>
+  <data name="TemplateBrowser_Busy" xml:space="preserve"><value>正在处理…</value></data>
+  <data name="TemplateBrowser_SamplePreview" xml:space="preserve"><value>示例预览</value></data>
+  <data name="TemplateBrowser_PreviewLoading" xml:space="preserve"><value>生成预览中…</value></data>
+  <data name="TemplateBrowser_PreviewFailed" xml:space="preserve"><value>预览生成失败</value></data>
+  <data name="TemplateBrowser_RetryPreview" xml:space="preserve"><value>重试预览</value></data>
+  <data name="Template_SaveAsTitle" xml:space="preserve"><value>另存为子模板</value></data>
+  <data name="Template_SaveAsMessage" xml:space="preserve"><value>将当前配置保存到所属预设下。</value></data>
+  <data name="Template_RenameTitle" xml:space="preserve"><value>重命名模板</value></data>
+  <data name="Template_RenameMessage" xml:space="preserve"><value>修改名称不会影响当前草稿。</value></data>
+  <data name="Template_DeleteTitle" xml:space="preserve"><value>删除模板</value></data>
+  <data name="Template_DeleteMessage" xml:space="preserve"><value>删除“{0}”？其保存文件和未保存修改都将被移除。</value></data>
+  <data name="Template_CloseTitle" xml:space="preserve"><value>模板有未保存修改</value></data>
+  <data name="Template_CloseMessage" xml:space="preserve"><value>以下模板有未保存修改：
+{0}
+返回编辑可继续保存，也可以放弃修改并退出。</value></data>
+  <data name="Template_ConfirmSave" xml:space="preserve"><value>保存</value></data>
+  <data name="Template_ConfirmRename" xml:space="preserve"><value>重命名</value></data>
+  <data name="Template_ConfirmDelete" xml:space="preserve"><value>删除</value></data>
+  <data name="Template_DiscardExit" xml:space="preserve"><value>放弃并退出</value></data>
+  <data name="Template_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Template_ContinueEditing" xml:space="preserve"><value>继续编辑</value></data>
+  <data name="Template_InvalidName" xml:space="preserve"><value>请输入1–80个字符的名称，不可包含控制字符。</value></data>
+  <data name="Template_SaveFailed" xml:space="preserve"><value>无法保存模板：{0}</value></data>
+  <data name="Template_OperationFailed" xml:space="preserve"><value>模板操作失败：{0}</value></data>
+  <data name="Template_LoadErrors" xml:space="preserve"><value>部分模板未能加载：{0}</value></data>
+  <data name="Template_Saved" xml:space="preserve"><value>模板已保存。</value></data>
+  <data name="Template_Renamed" xml:space="preserve"><value>模板已重命名。</value></data>
+  <data name="Template_Deleted" xml:space="preserve"><value>模板已删除。</value></data>
+  <data name="Template_BusyClose" xml:space="preserve"><value>请等待模板操作完成后再关闭。</value></data>
+  <data name="Template_NewName" xml:space="preserve"><value>{0} 副本</value></data>
+  <data name="Template_SelectionChanged" xml:space="preserve"><value>选中的模板已改变，请关闭此窗口后重试。</value></data>
+  <data name="Template_StorageUnavailable" xml:space="preserve"><value>模板存储不可用。</value></data>
+  <data name="Template_NoPresets" xml:space="preserve"><value>没有可用的预设模板。</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>简约</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>经典相机</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>未加载</value></data>
@@ -218,7 +263,8 @@
   <data name="FilePicker_NoLocalPaths" xml:space="preserve"><value>所选图像没有本地路径。</value></data>
 
   <data name="Status_Ready" xml:space="preserve"><value>请选择源图像；画布已准备好进行编辑。</value></data>
-  <data name="Status_TemplateLoaded" xml:space="preserve"><value>已加载模板：{0}（{1}）。请选择图像以生成预览。</value></data>
+  <data name="Status_TemplateLoaded" xml:space="preserve"><value>已加载模板：{0}。请选择图像以生成预览。</value></data>
+  <data name="TemplateBrowser_Current" xml:space="preserve"><value>当前模板</value></data>
   <data name="Status_TemplateLoadFailed" xml:space="preserve"><value>无法加载默认模板，请查看诊断输出了解详情。</value></data>
   <data name="Status_WatermarkResetFailed" xml:space="preserve"><value>无法重置水印：{0}</value></data>
   <data name="Status_ReadingImages" xml:space="preserve"><value>正在读取 {0} 个图像文件…</value></data>

@@ -943,7 +943,7 @@ public sealed class CapabilityResolver {
             "The property key resolves to multiple InfoBar placements.");
     }
 
-    private static TargetResolution ResolveFrameBorderGroup(
+    private TargetResolution ResolveFrameBorderGroup(
         WatermarkTemplate template,
         WatermarkPropertyKey propertyKey) {
         var borderSides = EnumerateFrameSides(template.Frame)
@@ -956,9 +956,9 @@ public sealed class CapabilityResolver {
         }
 
         var defaultPercent = borderSides[0].SideSpec.Percent
-            ?? BuiltInTemplateDefaults.Standard.BorderPercent;
+            ?? _defaults.BorderPercent;
         if (borderSides.Any(entry =>
-                (entry.SideSpec.Percent ?? BuiltInTemplateDefaults.Standard.BorderPercent)
+                (entry.SideSpec.Percent ?? _defaults.BorderPercent)
                 != defaultPercent)) {
             return TargetResolution.Missing(
                 propertyKey,

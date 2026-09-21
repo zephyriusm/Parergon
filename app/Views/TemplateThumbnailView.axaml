@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Watermark.App.ViewModels"
+             x:Class="Watermark.App.Views.TemplateThumbnailView"
+             x:DataType="vm:TemplateBrowserEntryViewModel">
+    <Border Classes="template-thumbnail"
+            ToolTip.Tip="{DynamicResource TemplateBrowser_SamplePreview}">
+        <Grid>
+            <TextBlock Classes="template-thumbnail-placeholder"
+                       IsVisible="{Binding !HasThumbnail}" Text="▧"
+                       AutomationProperties.Name="{DynamicResource TemplateBrowser_SamplePreview}" />
+            <Image Source="{Binding Thumbnail}" IsVisible="{Binding HasThumbnail}"
+                   Stretch="Uniform" Margin="3"
+                   AutomationProperties.Name="{DynamicResource TemplateBrowser_SamplePreview}" />
+            <ProgressBar IsVisible="{Binding IsThumbnailLoading}" IsIndeterminate="True"
+                         Height="2" Margin="3" VerticalAlignment="Bottom"
+                         ToolTip.Tip="{DynamicResource TemplateBrowser_PreviewLoading}"
+                         AutomationProperties.Name="{DynamicResource TemplateBrowser_PreviewLoading}" />
+            <Border Classes="template-thumbnail-failure" IsVisible="{Binding HasThumbnailError}"
+                    ToolTip.Tip="{DynamicResource TemplateBrowser_PreviewFailed}">
+                <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           AutomationProperties.Name="{DynamicResource TemplateBrowser_PreviewFailed}" />
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

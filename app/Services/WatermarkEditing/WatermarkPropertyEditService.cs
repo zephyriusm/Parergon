@@ -48,7 +48,8 @@ public sealed class WatermarkPropertyEditService
         RuntimeTemplateOverrides currentOverrides,
         ResolvedCapabilitySet resolvedCapabilities,
         long currentRevision,
-        PropertyEditCommand command)
+        PropertyEditCommand command,
+        BuiltInTemplateDefaults? defaultsOverride = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
@@ -176,7 +177,8 @@ public sealed class WatermarkPropertyEditService
             var candidateOverrides = reduceResult.CandidateOverrides!;
             var candidateEffectiveTemplate = _effectiveTemplateBuilder.Build(
                 template,
-                candidateOverrides);
+                candidateOverrides,
+                defaultsOverride);
             var impact = _impactResolver.Resolve(command.PropertyKey);
             return PropertyEditResult.Committed(
                 command.PropertyKey,

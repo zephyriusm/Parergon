@@ -227,6 +227,58 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         ResetCommand.NotifyCanExecuteChanged();
     }
 
+    public ContentEditorSessionState CaptureSessionState() {
+        return new ContentEditorSessionState {
+            Draft = IsDirty ? BuildDraft() : null,
+            SelectedTarget = SelectedContentTarget is null ? null : SelectedContentTarget with { },
+            IsTextStyleEditorOpen = _isTextStyleEditorOpen,
+            Error = Error,
+            InfoBars = InfoBars.Select(static infoBar => infoBar.CaptureSessionState()).ToList(),
+        };
+    }
+
+    /// <summary>
+    /// Restore after Configure has rebuilt the editor from the entry's applied
+    /// configuration. Draft values deliberately bypass validation and callbacks.
+    /// </summary>
+    public void RestoreSessionState(ContentEditorSessionState state) {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.Draft is { } draft) {
+            if (draft.InfoBars.Count != InfoBars.Count
+                || draft.InfoBars.Any(group => !InfoBars.Any(infoBar =>
+                    infoBar.InfoBarId == group.InfoBarId
+                    && infoBar.Slots.Count == group.Slots.Count
+                    && group.Slots.All(slot => infoBar.Slots.Any(candidate =>
+                        candidate.Target == slot.Target))))) {
+                throw new ArgumentException(
+                    "The content draft does not match the configured template.",
+                    nameof(state));
+            }
+
+            foreach (var infoBar in InfoBars) {
+                infoBar.RestoreDraft(draft.InfoBars.Single(group =>
+                    group.InfoBarId == infoBar.InfoBarId));
+            }
+        }
+
+        foreach (var infoBar in InfoBars) {
+            infoBar.RestoreSessionState(state.InfoBars.SingleOrDefault(group =>
+                group.InfoBarId == infoBar.InfoBarId));
+        }
+
+        if (state.SelectedTarget is not null) {
+            SetSelectedContentTarget(state.SelectedTarget);
+        }
+
+        _isTextStyleEditorOpen = state.IsTextStyleEditorOpen && SelectedContentTarget is not null;
+        foreach (var slot in InfoBars.SelectMany(static infoBar => infoBar.Slots)) {
+            slot.IsTextStyleEditorOpen = _isTextStyleEditorOpen && slot.IsSelected;
+        }
+
+        IsDirty = state.Draft is not null;
+        Error = state.Error;
+    }
+
     public void SetError(string error, WatermarkPropertyTarget? target = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
         if (target is not null) {
@@ -703,6 +755,48 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
         };
     }
 
+    internal ContentInfoBarSessionState CaptureSessionState() {
+        return new ContentInfoBarSessionState {
+            InfoBarId = InfoBarId,
+            Error = Error,
+            CustomDefaultSeparator = CustomDefaultSeparator,
+            IsCustomDefaultSeparatorSelected = IsCustomDefaultSeparatorVisible,
+            Slots = Slots.Select(static slot => slot.CaptureSessionState()).ToList(),
+        };
+    }
+
+    internal void RestoreDraft(ContentInfoBarDraft draft) {
+        _defaultSeparator = ContentSeparatorPolicyResolver.Clone(draft.DefaultSeparator);
+        if (_defaultSeparator.Mode == SeparatorOverrideMode.Explicit) {
+            _customDefaultSeparator = _defaultSeparator.Value ?? string.Empty;
+        }
+
+        foreach (var slot in Slots) {
+            slot.RestoreDraft(draft.Slots.Single(candidate => candidate.Target == slot.Target));
+        }
+
+        UpdateSlotDefaults(ResolveEffectiveDefault());
+    }
+
+    internal void RestoreSessionState(ContentInfoBarSessionState? state) {
+        Error = state?.Error;
+        _customDefaultSeparator = state?.CustomDefaultSeparator ?? _customDefaultSeparator;
+        DefaultSeparatorOptions = CreateSeparatorOptions(_customDefaultSeparator);
+        DefaultSeparatorOptions[0].DisplayName = _localizationService.Format(
+            "Content_TemplateDefaultFormat",
+            ContentSectionEditorViewModel.FormatSeparator(_templateDefaultSeparator, _localizationService));
+        _selectedDefaultSeparator = state?.IsCustomDefaultSeparatorSelected == true
+            ? DefaultSeparatorOptions.Single(static option => option.IsCustom)
+            : SelectSeparatorOption(DefaultSeparatorOptions, _defaultSeparator);
+        OnPropertyChanged(nameof(DefaultSeparatorOptions));
+        OnPropertyChanged(nameof(SelectedDefaultSeparator));
+        OnPropertyChanged(nameof(CustomDefaultSeparator));
+        OnPropertyChanged(nameof(IsCustomDefaultSeparatorVisible));
+        foreach (var slot in Slots) {
+            slot.RestoreSessionState(state?.Slots.SingleOrDefault(candidate => candidate.Target == slot.Target));
+        }
+    }
+
     public void Dispose() {
         foreach (var slot in Slots) {
             slot.Dispose();
@@ -1059,6 +1153,49 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             Separator = ContentSeparatorPolicyResolver.Clone(_separator),
             IsActive = _isActive,
         };
+    }
+
+    internal ContentSlotSessionState CaptureSessionState() {
+        return new ContentSlotSessionState {
+            Target = Target with { },
+            Error = Error,
+            CustomSeparator = CustomSeparator,
+            IsCustomSeparatorSelected = IsCustomSeparatorVisible,
+            IsAdvancedEditorVisible = IsAdvancedEditorVisible,
+        };
+    }
+
+    internal void RestoreDraft(ContentSlotDraft draft) {
+        DisposeTokensOnly();
+        foreach (var segment in draft.Content.Segments) {
+            Tokens.Add(CreateToken(segment));
+        }
+
+        _contentMode = draft.Mode;
+        _separator = ContentSeparatorPolicyResolver.Clone(draft.Separator);
+        if (_separator.Mode == SeparatorOverrideMode.Explicit) {
+            _customSeparator = _separator.Value ?? string.Empty;
+        }
+
+        _isActive = draft.IsActive;
+        OnPropertyChanged(nameof(IsActive));
+        RefreshTokenState();
+        RebuildPickerOptions();
+    }
+
+    internal void RestoreSessionState(ContentSlotSessionState? state) {
+        Error = state?.Error;
+        _customSeparator = state?.CustomSeparator ?? _customSeparator;
+        IsAdvancedEditorVisible = state?.IsAdvancedEditorVisible == true;
+        UpdateDefaultSeparator(_effectiveDefaultSeparator);
+        if (state?.IsCustomSeparatorSelected == true) {
+            _selectedSeparator = SeparatorOptions.Single(static option => option.IsCustom);
+            OnPropertyChanged(nameof(SelectedSeparator));
+        }
+
+        OnPropertyChanged(nameof(CustomSeparator));
+        OnPropertyChanged(nameof(IsCustomSeparatorVisible));
+        RefreshTokenState();
     }
 
     public void UpdateDefaultSeparator(string defaultSeparator) {
