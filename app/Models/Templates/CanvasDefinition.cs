@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Watermark.App.Models.Templates;
 
 /// <summary>
@@ -10,4 +12,7 @@ public sealed class CanvasDefinition
     public required CoordinateSystem CoordinateSystem { get; init; }
 
     public required VisualReference VisualReference { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FixedCanvasLayout? FixedLayout { get; init; }
 }

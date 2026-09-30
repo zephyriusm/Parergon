@@ -21,7 +21,8 @@ public sealed class MetadataTextResolver {
     public ResolvedTextContent Resolve(
         TextContent content,
         ImageMetadata metadata,
-        MetadataDefaults metadataDefaults) {
+        MetadataDefaults metadataDefaults,
+        bool allowLineBreaks = false) {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(metadata);
         ArgumentNullException.ThrowIfNull(metadataDefaults);
@@ -50,7 +51,7 @@ public sealed class MetadataTextResolver {
         var resolved = new ResolvedTextContent(
             visibleSegments.AsReadOnly(),
             content.Separator ?? string.Empty);
-        if (ContainsLineBreak(resolved.Text)) {
+        if (!allowLineBreaks && ContainsLineBreak(resolved.Text)) {
             throw new ArgumentException(
                 "A Text item must contain one logical line and cannot contain CR or LF characters.",
                 nameof(content));
@@ -65,7 +66,7 @@ public sealed class MetadataTextResolver {
         MetadataDefaults metadataDefaults) {
         ArgumentNullException.ThrowIfNull(field);
 
-        var value = _metadataFormatter.Format(field.Source, metadata, field.DateFormat);
+        var value = _metadataFormatter.Format(field.Source, metadata, field.DateFormat, field.ValueFormat);
         if (string.IsNullOrWhiteSpace(value)) {
             value = ResolveMissingValue(field, metadataDefaults);
         }

@@ -5,7 +5,12 @@
 
 namespace watermark::core {
 
-inline constexpr std::uint32_t k_render_contract_version = 7;
+inline constexpr std::uint32_t k_render_contract_version = 8;
+inline constexpr std::uint32_t k_legacy_render_contract_version = 7;
+
+[[nodiscard]] constexpr bool is_supported_render_contract_version(std::uint32_t version) noexcept {
+    return version == k_render_contract_version || version == k_legacy_render_contract_version;
+}
 
 /// <summary>
 /// Encoding used for the variable-sized managed-to-native render-plan payload.

@@ -855,6 +855,7 @@ public sealed class ContentItemEditorViewModel : ViewModelBase, IDisposable {
 }
 
 public sealed class ContentTokenEditorViewModel : ViewModelBase, IDisposable {
+    private readonly string? _valueFormat;
     private readonly Action _changed;
     private string _literalValue = string.Empty;
     private string _dateFormat = string.Empty;
@@ -880,6 +881,7 @@ public sealed class ContentTokenEditorViewModel : ViewModelBase, IDisposable {
             case MetadataField metadata:
                 Source = metadata.Source;
                 _dateFormat = metadata.DateFormat ?? string.Empty;
+                _valueFormat = metadata.ValueFormat;
                 break;
             case LiteralText literal:
                 IsLiteral = true;
@@ -970,6 +972,7 @@ public sealed class ContentTokenEditorViewModel : ViewModelBase, IDisposable {
         return new MetadataField {
             Priority = 1000,
             Source = Source!,
+            ValueFormat = _valueFormat,
             DateFormat = IsCaptureDate && !string.IsNullOrEmpty(DateFormat)
                 ? DateFormat
                 : null,

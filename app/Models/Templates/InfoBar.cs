@@ -39,6 +39,7 @@ public sealed class InfoBar {
 [JsonDerivedType(typeof(ConnectorInfoBarItem), "connector")]
 [JsonDerivedType(typeof(DividerInfoBarItem), "divider")]
 [JsonDerivedType(typeof(LogoInfoBarItem), "logo")]
+[JsonDerivedType(typeof(IconInfoBarItem), "icon")]
 [JsonDerivedType(typeof(TextInfoBarItem), "text")]
 public abstract class InfoBarItem {
     public required string Id { get; init; }
@@ -74,7 +75,7 @@ public abstract class InfoBarItem {
 
 public sealed class LogoInfoBarItem : InfoBarItem {
     /// <summary>
-    /// Stable logical identity resolved by LogoRegistry. Template v5 never
+    /// Stable logical identity resolved by LogoRegistry. Template JSON never
     /// stores a file path, format, or intrinsic dimensions.
     /// </summary>
     public string? AssetId { get; init; }
@@ -85,6 +86,16 @@ public sealed class LogoInfoBarItem : InfoBarItem {
     /// intrinsic aspect ratio.
     /// </summary>
     public required decimal LogoHeightLogical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArgbColor? TintColor { get; init; }
+}
+
+/// <summary>A fixed template decoration, independent from editable Logo slots.</summary>
+public sealed class IconInfoBarItem : InfoBarItem {
+    public required string AssetId { get; init; }
+
+    public required decimal HeightLogical { get; init; }
 }
 
 public sealed class TextInfoBarItem : InfoBarItem {

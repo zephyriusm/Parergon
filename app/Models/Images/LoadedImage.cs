@@ -27,5 +27,8 @@ public sealed class LoadedImage {
 
     public RasterImageSize PixelSize { get; }
 
+    /// <summary>Unrounded oriented source dimensions retained by preview proxies.</summary>
+    public RasterImageSize? LayoutReferenceSize { get; internal init; }
+
     public string SourcePath { get; }
 }

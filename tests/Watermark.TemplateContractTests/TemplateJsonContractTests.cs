@@ -167,7 +167,7 @@ public sealed class TemplateJsonContractTests
             () => _serializer.Deserialize(root.ToJsonString()));
 
         Assert.Contains("schema/version mismatch", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Only version 5", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Only version 5 or 6", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

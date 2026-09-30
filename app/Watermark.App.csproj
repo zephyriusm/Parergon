@@ -33,6 +33,10 @@
               Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\icons\**\*"
+              Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\third_party\exiftool-13.59\win_x64\**\*"
               Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"

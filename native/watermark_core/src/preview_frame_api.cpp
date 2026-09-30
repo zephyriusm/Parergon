@@ -1379,12 +1379,9 @@ extern "C" int32_t export_rendered_file(
 
     try {
         const auto parsed = watermark::core::parse_native_render_request(
-            watermark::core::RenderRequestEnvelope {
-                .contract_version = watermark::core::k_render_contract_version,
-                .encoding = watermark::core::RenderRequestEncoding::JsonUtf8,
-                .payload = reinterpret_cast<const std::byte*>(request->render_request_json_utf8),
-                .payload_size = static_cast<std::size_t>(request->render_request_json_size),
-            });
+            std::string_view(
+                reinterpret_cast<const char*>(request->render_request_json_utf8),
+                static_cast<std::size_t>(request->render_request_json_size)));
         if (!parsed.succeeded()) {
             return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
         }

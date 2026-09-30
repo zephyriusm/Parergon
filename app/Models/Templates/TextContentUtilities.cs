@@ -30,6 +30,7 @@ public static class TextContentUtilities {
                 Prefix = metadata.Prefix,
                 Suffix = metadata.Suffix,
                 DateFormat = metadata.DateFormat,
+                ValueFormat = metadata.ValueFormat,
                 OnMissing = metadata.OnMissing,
                 Fallback = metadata.Fallback,
             },
@@ -79,7 +80,8 @@ public static class TextContentUtilities {
                 string.Equals(leftLiteral.Value, rightLiteral.Value, StringComparison.Ordinal),
             (MetadataField leftMetadata, MetadataField rightMetadata) =>
                 string.Equals(leftMetadata.Source, rightMetadata.Source, StringComparison.Ordinal)
-                && string.Equals(leftMetadata.DateFormat, rightMetadata.DateFormat, StringComparison.Ordinal),
+                && string.Equals(leftMetadata.DateFormat, rightMetadata.DateFormat, StringComparison.Ordinal)
+                && string.Equals(leftMetadata.ValueFormat, rightMetadata.ValueFormat, StringComparison.Ordinal),
             _ => false,
         };
     }
@@ -93,6 +95,7 @@ public static class TextContentUtilities {
                 && string.Equals(leftMetadata.Prefix, rightMetadata.Prefix, StringComparison.Ordinal)
                 && string.Equals(leftMetadata.Suffix, rightMetadata.Suffix, StringComparison.Ordinal)
                 && string.Equals(leftMetadata.DateFormat, rightMetadata.DateFormat, StringComparison.Ordinal)
+                && string.Equals(leftMetadata.ValueFormat, rightMetadata.ValueFormat, StringComparison.Ordinal)
                 && leftMetadata.OnMissing == rightMetadata.OnMissing
                 && string.Equals(leftMetadata.Fallback, rightMetadata.Fallback, StringComparison.Ordinal),
             (LiteralText leftLiteral, LiteralText rightLiteral) =>

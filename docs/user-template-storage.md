@@ -11,7 +11,7 @@ template contract. `schemaVersion: 1` contains:
 | `name` | Trimmed display name, 1–80 characters, without control characters |
 | `presetId` | Original preset identity, equal to the base definition's ID |
 | `presetRevision` | SHA-256 of the normalized base, capability, and default snapshots |
-| `baseTemplateSnapshot` | Original template definition, `formatVersion: 5` |
+| `baseTemplateSnapshot` | Original template definition, `formatVersion: 5` or `6` |
 | `capabilitiesSnapshot` | Matching editor declarations, `formatVersion: 1` |
 | `defaultsSnapshot` | Explicit application defaults used by this baseline |
 | `savedOverrides` | Complete saved user parameters relative to the original baseline |

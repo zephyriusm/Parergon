@@ -9,7 +9,7 @@ namespace Watermark.App.Services.Templates;
 /// is decoded from disk, and no user's photograph or metadata enters a card.
 /// </summary>
 public static class TemplateThumbnailSample {
-    public const string Version = "sample-v1";
+    public const string Version = "sample-v2";
 
     internal const int Width = 768;
     internal const int Height = 512;

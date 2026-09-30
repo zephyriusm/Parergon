@@ -64,7 +64,7 @@ struct TextMeasurement {
 /// Per-render text orchestrator. It uses HarfBuzz for shaping, FreeType for
 /// metrics and grayscale glyph coverage, and ColorManagedCompositor for the
 /// final color-managed source-over operation. Grid geometry is never resolved
-/// here: Managed Contract v6 supplies final bounds and clip bounds.
+/// here: Managed Contract v8 supplies final bounds and clip bounds.
 /// </summary>
 class InfoBarTextRenderer final {
 public:

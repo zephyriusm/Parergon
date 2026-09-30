@@ -2,7 +2,7 @@ namespace Watermark.App.Models.Native;
 
 /// <summary>
 /// Inputs for the developer-only Phase 8.6.6 command that materializes a
-/// managed v6 request for the standalone Native rasterization review entry.
+/// managed v8 request for the standalone Native rasterization review entry.
 /// The command writes no image itself.
 /// </summary>
 public sealed record NativeReviewRequestCommand(

@@ -23,6 +23,9 @@ public sealed class MetadataField : TextSegment
 
     public string? DateFormat { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ValueFormat { get; init; }
+
     /// <summary>
     /// Overrides the template-level metadata default when specified.
     /// </summary>

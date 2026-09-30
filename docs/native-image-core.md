@@ -9,14 +9,14 @@ Phase 8.5 adds memory-only JPEG and PNG encoding through `JpegEncoder` and
 sample-space transforms. Phase 8.6.2 adds `ColorManagedCompositor` for
 prepared raster layers. Phase 8.6.3 adds managed structural template intent
 and the pure native `LayoutResolver`, which maps a pre-merged effective
-template and source size to logical pixel rectangles. Native Contract v6 carries
+template and source size to logical pixel rectangles. Native Contract v8 carries
 the Managed-resolved final InfoBar content plan, including bounds, clipping,
 and LogoRegistry resources, through the native request. Phase 8.6.4 adds the
 direct `RasterFrameRenderer`, which turns those resolved rectangles into a new
 `DecodedImage` with source placement, Borders, and Structural InfoBar
 backgrounds. Phase 8.6.6 adds `InfoBarTextRenderer`: FreeType/HarfBuzz
 measurement and glyph alpha rasterization followed by existing color-managed
-compositing. Native Contract v6 additionally adds Logo rasterization: PNG/JPEG
+compositing. Native Contract v8 additionally carries Logo rasterization inputs: PNG/JPEG
 use the existing decoders and SVG uses LunaSVG 3.5.0. Native font-registry
 dispatch and P/Invoke remain outside the current native scope.
 
@@ -100,7 +100,7 @@ the canvas for a later raster renderer to clip. A zero-percent Border and a
 None side yield the same zero-size geometry, while retaining distinct template
 semantics.
 
-Native Contract v6 is the current integration boundary. Managed constructs an
+Native Contract v8 is the current integration boundary. Managed constructs an
 `EffectiveTemplate` using defaults and runtime overrides, filters inactive
 optional items, resolves `Combination` and the InfoBar Grid, turns metadata
 into final one-line Text content, converts Text size to `fontSizePx`, resolves
@@ -112,12 +112,14 @@ This preserves one structural geometry authority and one managed content-layout
 authority.
 
 `RasterFrameRenderer` is the Phase 8.6.4/8.6.6 raster consumer of that plan. It
-allocates exactly the resolved canvas, puts an RGB source onto an opaque white
-canvas through a stride-aware row copy, and composites an RGBA source onto a
-transparent canvas through `ColorManagedCompositor`. It fills Border and
+allocates exactly the resolved canvas. Legacy compositions copy the source 1:1;
+v8 `composition.photo` compositions resample the complete source into the
+resolved image bounds, preserve its aspect ratio, and apply the requested
+rounded-corner mask. It fills Border and
 Structural InfoBar rectangles, then asks `InfoBarTextRenderer` to render Text
 and glyph connectors, `InfoBarLogoRenderer` to render Logo items, and the
-primitive route to render dividers/line connectors. Overlay InfoBars remain
+primitive route to render dividers/line connectors. Logo rasterization may
+apply an optional sRGB tint through the decoded alpha mask. Overlay InfoBars remain
 background-transparent but their content is rendered inside the existing
 physical overlay bounds. It preserves the source format and profile bytes,
 discards opaque metadata, and never performs file I/O. `prepare_for_jpeg()`
@@ -211,5 +213,5 @@ new UTF-8 shaping and glyph raster route, including Chinese, missing glyph
 diagnostics, actual metrics, rowSpan clip/baseline behavior, every supported
 pixel format, and color-managed black/white text. The non-CTest
 `watermark_core_native_text_rasterization_visual_review` executable consumes a
-managed v6 request produced from real ExifTool metadata and writes the declared
+managed v8 request produced from real ExifTool metadata and writes the declared
 new JPEG/PNG output path.

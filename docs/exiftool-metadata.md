@@ -6,7 +6,7 @@ of `native/watermark_core`; Native receives only already-resolved UTF-8 text.
 
 ```text
 image file → ExifTool JSON → ExifToolMetadataMapper → ImageMetadata
-           → MetadataFormatter / MetadataTextResolver → Native Contract v6
+           → MetadataFormatter / MetadataTextResolver → Native Contract v8
 ```
 
 ## Runtime and path boundary

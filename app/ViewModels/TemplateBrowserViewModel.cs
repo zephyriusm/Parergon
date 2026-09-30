@@ -425,7 +425,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     private string Format(string key, string fallback, object? value) => string.Format(_localization.Culture, Text(key, fallback), value);
     private static bool IsValidName(string name) => !string.IsNullOrWhiteSpace(name)
         && name.Trim().Length <= UserTemplateSerializer.MaximumNameLength && !name.Any(char.IsControl);
-    private static int PresetOrder(string id) => id switch { "minimal" => 0, "classic-camera" => 1, _ => 2 };
+    private static int PresetOrder(string id) => id switch { "minimal" => 0, "classic-camera" => 1, "impression-frame" => 2, _ => 3 };
 
     public void Dispose() {
         _disposed = true;

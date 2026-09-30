@@ -1,5 +1,6 @@
 #include "watermark_core/native_render_request.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -444,7 +445,7 @@ private:
     context.fail(
         NativeRenderRequestParseErrorCode::UnsupportedEnumValue,
         path,
-        "Only the jpeg and png image formats are supported by contract version 7.");
+        "Only the jpeg and png image formats are supported by the native render contract.");
     return std::nullopt;
 }
 
@@ -561,6 +562,15 @@ private:
     }
 
     plan.mode = *mode;
+    if (!parse_optional_color_member(value, "solidColor", path, context, plan.solid_color)) {
+        return std::nullopt;
+    }
+    if (plan.solid_color.has_value()
+        && (plan.mode != NativeBackgroundMode::Solid || plan.solid_color->alpha != 255)) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "solidColor"), "A solid background color must be opaque and use solid mode.");
+        return std::nullopt;
+    }
     return plan;
 }
 
@@ -672,6 +682,9 @@ private:
 
     logo.format = *format;
     logo.intrinsic_size = *intrinsic_size;
+    if (!parse_optional_color_member(value, "tintColor", path, context, logo.tint_color)) {
+        return std::nullopt;
+    }
     return logo;
 }
 
@@ -1285,6 +1298,7 @@ struct ParsedInfoBarItemGeometry {
     const Json& value,
     const std::string& path,
     const NativePixelSize& source_image_size,
+    bool allow_photo_scaling,
     ParseContext& context) {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
@@ -1318,12 +1332,25 @@ struct ParsedInfoBarItemGeometry {
         true);
     if (!image_bounds.has_value()
         || !is_rect_within_canvas(*image_bounds, canvas_size)
-        || image_bounds->width != static_cast<std::uint32_t>(source_image_size.width)
-        || image_bounds->height != static_cast<std::uint32_t>(source_image_size.height)) {
+        || (!allow_photo_scaling
+            && (image_bounds->width != static_cast<std::uint32_t>(source_image_size.width)
+                || image_bounds->height != static_cast<std::uint32_t>(source_image_size.height)))) {
         context.fail(
             NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
             property_path(path, "imageBounds"),
             "Image bounds must be positive, inside canvasSize, and equal the input pixel size.");
+        return std::nullopt;
+    }
+
+    if (allow_photo_scaling
+        && std::abs(static_cast<double>(image_bounds->width)
+            - static_cast<double>(source_image_size.width) * image_bounds->height / source_image_size.height) > 1.0
+        && std::abs(static_cast<double>(image_bounds->height)
+            - static_cast<double>(source_image_size.height) * image_bounds->width / source_image_size.width) > 1.0) {
+        context.fail(
+            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+            property_path(path, "imageBounds"),
+            "Photo bounds must retain the source aspect ratio within one target pixel of rounding.");
         return std::nullopt;
     }
 
@@ -1393,7 +1420,8 @@ struct ParsedInfoBarItemGeometry {
     const Json& value,
     const std::string& path,
     const NativePixelSize& source_image_size,
-    ParseContext& context) {
+    ParseContext& context,
+    std::uint32_t contract_version = k_render_contract_version) {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
     }
@@ -1424,14 +1452,53 @@ struct ParsedInfoBarItemGeometry {
         }
 
         background = *parsed_background;
+        if (contract_version < 8 && background.solid_color.has_value()) {
+            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                property_path(property_path(path, "background"), "solidColor"),
+                "A full-canvas solid color requires native render contract version 8.");
+            return std::nullopt;
+        }
+    }
+
+    std::optional<NativePhotoPlan> photo;
+    if (value.contains("photo")) {
+        const auto photo_path = property_path(path, "photo");
+        if (contract_version < 8) {
+            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                photo_path, "Photo scaling and corners require native render contract version 8.");
+            return std::nullopt;
+        }
+        const auto& photo_value = value["photo"];
+        if (!ensure_object(photo_value, photo_path, context)) {
+            return std::nullopt;
+        }
+        const auto* radius_value = required_member(photo_value, "cornerRadiusPx", photo_path, context);
+        double radius = 0.0;
+        if (radius_value == nullptr
+            || !parse_number(*radius_value, property_path(photo_path, "cornerRadiusPx"), context, radius)) {
+            return std::nullopt;
+        }
+        if (radius < 0.0) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(photo_path, "cornerRadiusPx"), "Photo corner radius must be nonnegative and finite.");
+            return std::nullopt;
+        }
+        photo = NativePhotoPlan { .corner_radius_px = radius };
     }
 
     const auto layout = parse_resolved_layout(
         *layout_value,
         property_path(path, "layout"),
         source_image_size,
+        photo.has_value(),
         context);
     if (!layout.has_value()) {
+        return std::nullopt;
+    }
+    if (photo.has_value()
+        && photo->corner_radius_px > static_cast<double>(std::min(layout->image_bounds.width, layout->image_bounds.height)) / 2.0) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "photo.cornerRadiusPx"), "Photo corner radius cannot exceed half the target short edge.");
         return std::nullopt;
     }
 
@@ -1455,6 +1522,18 @@ struct ParsedInfoBarItemGeometry {
             context);
         if (!info_bar.has_value()) {
             return std::nullopt;
+        }
+
+        if (contract_version < 8) {
+            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
+                const auto* logo = std::get_if<NativeLogoInfoBarItem>(&info_bar->items[item_index]);
+                if (logo != nullptr && logo->logo.tint_color.has_value()) {
+                    context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                        property_path(index_path(property_path(info_bar_path, "items"), item_index), "logo.tintColor"),
+                        "Logo tint requires native render contract version 8.");
+                    return std::nullopt;
+                }
+            }
         }
 
         if (!info_bar_ids.insert(info_bar->id).second) {
@@ -1525,6 +1604,7 @@ struct ParsedInfoBarItemGeometry {
         .layout = *layout,
         .info_bars = std::move(info_bars),
         .background = background,
+        .photo = photo,
     };
 }
 
@@ -1632,7 +1712,7 @@ struct ParsedInfoBarItemGeometry {
 
 [[nodiscard]] std::optional<NativeRenderRequest> parse_request(
     const Json& root,
-    const RenderRequestEnvelope& envelope,
+    std::optional<std::uint32_t> envelope_version,
     ParseContext& context) {
     if (!root.is_object()) {
         context.fail(
@@ -1656,15 +1736,15 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
-    if (contract_version != static_cast<std::int32_t>(k_render_contract_version)) {
+    if (!is_supported_render_contract_version(static_cast<std::uint32_t>(contract_version))) {
         context.fail(
             NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
             "$.contractVersion",
-            "Only native render contract version 7 is supported.");
+            "Only native render contract versions 7 and 8 are supported.");
         return std::nullopt;
     }
 
-    if (static_cast<std::uint32_t>(contract_version) != envelope.contract_version) {
+    if (envelope_version.has_value() && static_cast<std::uint32_t>(contract_version) != *envelope_version) {
         context.fail(
             NativeRenderRequestParseErrorCode::ContractVersionMismatch,
             "$.contractVersion",
@@ -1682,7 +1762,8 @@ struct ParsedInfoBarItemGeometry {
         *composition_value,
         "$.composition",
         input->pixel_size,
-        context);
+        context,
+        static_cast<std::uint32_t>(contract_version));
     if (!input.has_value() || !output.has_value() || !composition.has_value()) {
         return std::nullopt;
     }
@@ -1695,21 +1776,11 @@ struct ParsedInfoBarItemGeometry {
     };
 }
 
-}  // namespace
-
-NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEnvelope& envelope) {
-    if (validate_render_request_envelope(envelope)
-        != RenderRequestEnvelopeValidationResult::Valid) {
-        return make_failure(
-            NativeRenderRequestParseErrorCode::InvalidEnvelope,
-            "$",
-            "The render request envelope is invalid.");
-    }
-
+[[nodiscard]] NativeRenderRequestParseResult parse_request_payload(
+    std::string_view payload,
+    std::optional<std::uint32_t> envelope_version) {
     try {
-        const auto* payload_begin = reinterpret_cast<const char*>(envelope.payload);
-        const auto payload_end = payload_begin + envelope.payload_size;
-        const auto root = Json::parse(payload_begin, payload_end, nullptr, false);
+        const auto root = Json::parse(payload.begin(), payload.end(), nullptr, false);
         if (root.is_discarded()) {
             return make_failure(
                 NativeRenderRequestParseErrorCode::InvalidJson,
@@ -1718,7 +1789,7 @@ NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEn
         }
 
         ParseContext context;
-        const auto request = parse_request(root, envelope, context);
+        const auto request = parse_request(root, envelope_version, context);
         if (!request.has_value()) {
             return context.failure();
         }
@@ -1732,6 +1803,26 @@ NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEn
             "$",
             exception.what());
     }
+}
+
+}  // namespace
+
+NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEnvelope& envelope) {
+    if (validate_render_request_envelope(envelope)
+        != RenderRequestEnvelopeValidationResult::Valid) {
+        return make_failure(NativeRenderRequestParseErrorCode::InvalidEnvelope,
+            "$", "The render request envelope is invalid.");
+    }
+    return parse_request_payload(std::string_view(
+        reinterpret_cast<const char*>(envelope.payload), envelope.payload_size), envelope.contract_version);
+}
+
+NativeRenderRequestParseResult parse_native_render_request(std::string_view request_json_utf8) {
+    if (request_json_utf8.empty()) {
+        return make_failure(NativeRenderRequestParseErrorCode::InvalidEnvelope,
+            "$", "The render request payload is empty.");
+    }
+    return parse_request_payload(request_json_utf8, std::nullopt);
 }
 
 NativePreviewCompositionParseResult parse_native_preview_composition(

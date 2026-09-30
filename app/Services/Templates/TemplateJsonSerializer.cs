@@ -5,12 +5,13 @@ using Watermark.App.Models.Templates;
 namespace Watermark.App.Services.Templates;
 
 /// <summary>
-/// Serializes and deserializes the breaking version-5 template contract.
-/// Earlier template versions intentionally require explicit migration because
-/// their Geometry and visual-size semantics do not map losslessly to v5.
+/// Reads both the established v5 frame contract and the v6 fixed-canvas
+/// extension. Serialization preserves each definition's declared version.
 /// </summary>
 public sealed class TemplateJsonSerializer {
-    public const int CurrentFormatVersion = 5;
+    public const int CurrentFormatVersion = 6;
+
+    public static bool IsSupportedFormatVersion(int version) => version is 5 or 6;
 
     public static JsonSerializerOptions Options { get; } = CreateOptions();
 
@@ -29,10 +30,10 @@ public sealed class TemplateJsonSerializer {
                 "Template schema/version mismatch: property $.formatVersion must be an integer.");
         }
 
-        if (formatVersion != CurrentFormatVersion) {
+        if (!IsSupportedFormatVersion(formatVersion)) {
             throw new TemplateSchemaVersionMismatchException(
                 $"Template schema/version mismatch: formatVersion '{formatVersion}' is unsupported. "
-                + $"Only version {CurrentFormatVersion} is supported.");
+                + "Only version 5 or 6 is supported.");
         }
 
         return JsonSerializer.Deserialize<WatermarkTemplate>(document.RootElement.GetRawText(), Options)
@@ -42,9 +43,9 @@ public sealed class TemplateJsonSerializer {
     public string Serialize(WatermarkTemplate template) {
         ArgumentNullException.ThrowIfNull(template);
 
-        if (template.FormatVersion != CurrentFormatVersion) {
+        if (!IsSupportedFormatVersion(template.FormatVersion)) {
             throw new ArgumentException(
-                $"Only format version {CurrentFormatVersion} templates can be serialized.",
+                "Only format version 5 or 6 templates can be serialized.",
                 nameof(template));
         }
 
@@ -55,6 +56,7 @@ public sealed class TemplateJsonSerializer {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) {
             PropertyNameCaseInsensitive = false,
             RespectNullableAnnotations = true,
+            RespectRequiredConstructorParameters = true,
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
             WriteIndented = true,
         };

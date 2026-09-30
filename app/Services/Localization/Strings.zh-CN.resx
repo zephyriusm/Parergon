@@ -71,6 +71,8 @@
   <data name="Template_NoPresets" xml:space="preserve"><value>没有可用的预设模板。</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>简约</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>经典相机</value></data>
+  <data name="Template_ImpressionFrame" xml:space="preserve"><value>印象边框</value></data>
+  <data name="Content_InfoBarLeft" xml:space="preserve"><value>左侧信息区</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>未加载</value></data>
   <data name="Template_LoadFailed" xml:space="preserve"><value>加载失败</value></data>
   <data name="Preview_EmptyTitle" xml:space="preserve"><value>预览将在此显示</value></data>

@@ -29,7 +29,7 @@ public abstract record ResolvedInfoBarItem(
 
 /// <summary>
 /// A logo with Managed-resolved final bounds and an application-owned resource
-/// resolved by LogoRegistry. Native Contract v6 receives no registry lookup
+/// resolved by LogoRegistry. Native Contract v8 receives no registry lookup
 /// work, only this final resource identity and its true intrinsic dimensions.
 /// </summary>
 public sealed record ResolvedLogoInfoBarItem(

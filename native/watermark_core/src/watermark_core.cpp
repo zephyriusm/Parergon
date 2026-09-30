@@ -12,7 +12,7 @@ Version get_version() noexcept {
 
 RenderRequestEnvelopeValidationResult validate_render_request_envelope(
     const RenderRequestEnvelope& request) noexcept {
-    if (request.contract_version != k_render_contract_version) {
+    if (!is_supported_render_contract_version(request.contract_version)) {
         return RenderRequestEnvelopeValidationResult::UnsupportedContractVersion;
     }
 

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Services.Fonts;
+using Watermark.App.Services.Icons;
 using Watermark.App.Services.Exporting;
 using Watermark.App.Services.Logos;
 using Watermark.App.Services.Native;
@@ -43,6 +44,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<WatermarkResetService>();
         services.AddSingleton<FontRegistry>();
         services.AddSingleton<LogoRegistry>();
+        services.AddSingleton<IconRegistry>();
         services.AddSingleton<LogoBrandResolver>();
         services.AddSingleton<LogoSourceResolver>();
         services.AddSingleton<NativeRenderContractSerializer>();

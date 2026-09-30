@@ -5,6 +5,7 @@ using Watermark.App.Models.Images;
 using Watermark.App.Models.Native;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Models.Templates;
+using Watermark.App.Services.Rendering;
 
 namespace Watermark.App.Services.Native;
 
@@ -119,7 +120,9 @@ public sealed class NativePreviewBitmapRenderer
             sourceImage.Format,
             new RasterImageSize(checked((int)proxy.Width), checked((int)proxy.Height)),
             sourceImage.IccProfile,
-            sourceImage.Metadata);
+            sourceImage.Metadata) {
+            LayoutReferenceSize = sourceImage.LayoutReferenceSize ?? PreviewImageGeometry.GetOrientedPixelSize(sourceImage),
+        };
     }
 
     private static NativePreviewSourceImageFormat MapImageFormat(ImageFileFormat format)

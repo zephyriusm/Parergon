@@ -42,6 +42,7 @@ using watermark::core::NativeBackgroundMode;
 using watermark::core::NativeBackgroundPlan;
 using watermark::core::NativeCompositionPlan;
 using watermark::core::NativeInfoBarPlan;
+using watermark::core::NativePhotoPlan;
 using watermark::core::PixelBuffer;
 using watermark::core::PixelFormat;
 using watermark::core::PixelRect;
@@ -332,6 +333,60 @@ void set_rgba16(
         && get_rgb8(output.pixels(), 3, 2) == std::array<unsigned char, 3> { 170, 180, 190 };
 }
 
+[[nodiscard]] bool fills_the_entire_fixed_canvas_with_the_requested_solid_color() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    for (std::size_t y = 0; y < 2; ++y) {
+        for (std::size_t x = 0; x < 2; ++x) {
+            set_rgb8(pixels, x, y, { 80, 100, 120 });
+        }
+    }
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+    auto composition = make_no_frame_plan(6, 6);
+    composition.layout.image_bounds = PixelRect { .x = 2, .y = 2, .width = 2, .height = 2 };
+    composition.background = NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Solid,
+        .blur_intensity = 0.0,
+        .shadow_intensity = 0.0,
+        .solid_color = watermark::core::NativeArgbColor {
+            .alpha = 255, .red = 0, .green = 0, .blue = 0,
+        },
+    };
+    RasterFrameRenderer renderer;
+    const auto rendered = renderer.render(source, composition);
+    return rendered.succeeded()
+        && get_rgb8(rendered.value().pixels(), 0, 0) == std::array<unsigned char, 3> { 0, 0, 0 }
+        && get_rgb8(rendered.value().pixels(), 5, 5) == std::array<unsigned char, 3> { 0, 0, 0 }
+        && get_rgb8(rendered.value().pixels(), 2, 2) == std::array<unsigned char, 3> { 80, 100, 120 };
+}
+
+[[nodiscard]] bool scales_the_complete_photo_and_applies_rounded_corners() {
+    auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
+    set_rgb8(pixels, 0, 0, { 220, 20, 20 });
+    set_rgb8(pixels, 1, 0, { 20, 220, 20 });
+    set_rgb8(pixels, 0, 1, { 20, 20, 220 });
+    set_rgb8(pixels, 1, 1, { 220, 220, 20 });
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+    auto composition = make_no_frame_plan(8, 8);
+    composition.layout.image_bounds = PixelRect { .x = 2, .y = 2, .width = 4, .height = 4 };
+    composition.photo = watermark::core::NativePhotoPlan { .corner_radius_px = 2.0 };
+
+    RasterFrameRenderer renderer;
+    const auto rounded = renderer.render(source, composition);
+    composition.photo->corner_radius_px = 0.0;
+    const auto square = renderer.render(source, composition);
+    if (!rounded.succeeded() || !square.succeeded()) {
+        return false;
+    }
+    const auto rounded_corner = get_rgb8(rounded.value().pixels(), 2, 2);
+    const auto square_corner = get_rgb8(square.value().pixels(), 2, 2);
+    const auto lower_right = get_rgb8(rounded.value().pixels(), 5, 5);
+    return get_rgb8(rounded.value().pixels(), 0, 0)
+            == std::array<unsigned char, 3> { 255, 255, 255 }
+        && rounded_corner != square_corner
+        && rounded_corner[1] > square_corner[1]
+        && lower_right[0] > 100 && lower_right[1] > 100;
+}
+
 [[nodiscard]] bool renders_image_background_only_outside_source_bounds() {
     auto pixels = make_pixels(PixelFormat::Rgb8, 2, 2);
     set_rgb8(pixels, 0, 0, { 10, 20, 30 });
@@ -619,6 +674,137 @@ void set_rgba16(
     const auto main_pixel = get_rgba8(output, 1, 1);
     return frame_pixel == std::array<unsigned char, 4> { 255, 255, 255, 255 }
         && main_pixel[3] == 0;
+}
+
+[[nodiscard]] NativeCompositionPlan make_background_sample_plan(
+    std::uint32_t width,
+    std::uint32_t height) {
+    auto composition = make_no_frame_plan(width, height);
+    // Keep the foreground in one corner so the background can be sampled directly.
+    composition.layout.image_bounds = PixelRect {
+        .x = width - 1,
+        .y = height - 1,
+        .width = 1,
+        .height = 1,
+    };
+    composition.photo = NativePhotoPlan { .corner_radius_px = 0.0 };
+    composition.background = NativeBackgroundPlan {
+        .mode = NativeBackgroundMode::Image,
+        .blur_intensity = 1.0,
+        .shadow_intensity = 0.0,
+    };
+    return composition;
+}
+
+[[nodiscard]] bool gaussian_background_has_a_symmetric_falling_impulse_response() {
+    // The larger case exercises the reduced-resolution background path. A box
+    // filter would leave a flat plateau around this narrow bright stripe.
+    for (const auto dimension : { 129U, 1025U }) {
+        auto pixels = make_pixels(PixelFormat::Rgb8, dimension, dimension);
+        const auto center = dimension / 2;
+        const auto stripe_half_width = dimension / 64;
+        for (std::size_t y = 0; y < dimension; ++y) {
+            for (std::size_t x = 0; x < dimension; ++x) {
+                const auto value = static_cast<unsigned char>(
+                    x >= center - stripe_half_width && x <= center + stripe_half_width
+                        ? 255 : 0);
+                set_rgb8(pixels, x, y, { value, value, value });
+            }
+        }
+        DecodedImage source(std::move(pixels), ImageFormat::Png);
+        auto composition = make_background_sample_plan(dimension, dimension);
+        RasterFrameRenderer renderer;
+        const auto result = renderer.render(source, composition);
+        if (!result.succeeded()) {
+            return false;
+        }
+
+        const auto& output = result.value().pixels();
+        const auto inner_offset = dimension / 16;
+        const auto outer_offset = dimension / 8;
+        const auto peak = get_rgb8(output, center, 0)[0];
+        const auto shoulder = get_rgb8(output, center + inner_offset, 0)[0];
+        const auto tail = get_rgb8(output, center + outer_offset, 0)[0];
+        if (!(peak > shoulder && shoulder > tail && tail > 0)
+            || get_rgb8(output, center + dimension / 4, 0)[0] > 2) {
+            return false;
+        }
+        for (std::size_t offset = 0; offset <= outer_offset; ++offset) {
+            const auto left = get_rgb8(output, center - offset, 0);
+            const auto right = get_rgb8(output, center + offset, 0);
+            if (!approximately_equal(left, right)
+                || left[0] != left[1] || left[1] != left[2]) {
+                return false;
+            }
+        }
+
+        composition.background.blur_intensity = 0.0;
+        const auto sharp = renderer.render(source, composition);
+        if (!sharp.succeeded()
+            || get_rgb8(sharp.value().pixels(), center, 0)[0] != 255
+            || get_rgb8(sharp.value().pixels(), center + inner_offset, 0)[0] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool gaussian_background_preserves_constant_colors_and_narrow_edges() {
+    const std::array sizes {
+        PixelSize { .width = 1, .height = 1 },
+        PixelSize { .width = 1, .height = 257 },
+        PixelSize { .width = 257, .height = 1 },
+        PixelSize { .width = 33, .height = 33 },
+        PixelSize { .width = 1025, .height = 513 },
+    };
+    for (const auto size : sizes) {
+        auto pixels = make_pixels(PixelFormat::Rgb8, 1, 1);
+        const std::array<unsigned char, 3> color { 17, 103, 229 };
+        set_rgb8(pixels, 0, 0, color);
+        DecodedImage source(std::move(pixels), ImageFormat::Png);
+        const auto composition = make_background_sample_plan(size.width, size.height);
+        RasterFrameRenderer renderer;
+        const auto result = renderer.render(source, composition);
+        if (!result.succeeded()) {
+            return false;
+        }
+        for (std::size_t y = 0; y < size.height; ++y) {
+            for (std::size_t x = 0; x < size.width; ++x) {
+                if (get_rgb8(result.value().pixels(), x, y) != color) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool gaussian_background_preserves_16bit_color_precision() {
+    for (const auto dimension : { 33U, 1025U }) {
+        auto pixels = make_pixels(PixelFormat::Rgba16, 1, 1, 4);
+        // Values intentionally contain precision that would be lost in an 8-bit
+        // intermediate, including in the reduced-resolution blur path.
+        const std::array<std::uint16_t, 4> color { 0x1234, 0x6789, 0xABCD, 0xFFFF };
+        set_rgba16(pixels, 0, 0, color);
+        DecodedImage source(std::move(pixels), ImageFormat::Png);
+        const auto composition = make_background_sample_plan(dimension, dimension);
+        RasterFrameRenderer renderer;
+        const auto result = renderer.render(source, composition);
+        if (!result.succeeded() || result.value().pixels().format() != PixelFormat::Rgba16) {
+            return false;
+        }
+        for (std::size_t y = 0; y < dimension; ++y) {
+            const auto row = result.value().pixels().row(y);
+            for (std::size_t x = 0; x < dimension; ++x) {
+                for (std::size_t channel = 0; channel < color.size(); ++channel) {
+                    if (load_u16(row, x * 8 + channel * 2) != color[channel]) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
 }
 
 [[nodiscard]] bool preserves_rgba8_alpha_on_a_transparent_canvas() {
@@ -940,52 +1126,72 @@ int main(int argument_count, char* arguments[]) {
         return 3;
     }
 
-    if (!renders_image_background_only_outside_source_bounds()) {
+    if (!fills_the_entire_fixed_canvas_with_the_requested_solid_color()) {
+        return 17;
+    }
+
+    if (!scales_the_complete_photo_and_applies_rounded_corners()) {
         return 4;
     }
 
-    if (!renders_blurry_background_through_all_frame_sides()) {
+    if (!renders_image_background_only_outside_source_bounds()) {
         return 5;
     }
 
-    if (!covers_landscape_and_portrait_sources_without_stretching()) {
+    if (!renders_blurry_background_through_all_frame_sides()) {
         return 6;
     }
 
-    if (!distinguishes_logical_blur_levels_and_records_timing()) {
+    if (!covers_landscape_and_portrait_sources_without_stretching()) {
         return 7;
     }
 
-    if (!makes_blurry_rgba_background_opaque()) {
+    if (!distinguishes_logical_blur_levels_and_records_timing()) {
         return 8;
     }
 
-    if (!preserves_rgba8_alpha_on_a_transparent_canvas()) {
+    if (!makes_blurry_rgba_background_opaque()) {
         return 9;
     }
 
-    if (!preserves_a_prophoto_profile_and_rgba16_alpha(profile_data)) {
+    if (!gaussian_background_has_a_symmetric_falling_impulse_response()) {
+        return 18;
+    }
+
+    if (!gaussian_background_preserves_constant_colors_and_narrow_edges()) {
+        return 19;
+    }
+
+    if (!gaussian_background_preserves_16bit_color_precision()) {
+        return 20;
+    }
+
+    if (!preserves_rgba8_alpha_on_a_transparent_canvas()) {
         return 10;
     }
 
-    if (!preserves_padded_rgb16_without_lowering_bit_depth()) {
+    if (!preserves_a_prophoto_profile_and_rgba16_alpha(profile_data)) {
         return 11;
     }
 
-    if (!rejects_invalid_geometry_and_moved_from_images()) {
+    if (!preserves_padded_rgb16_without_lowering_bit_depth()) {
         return 12;
     }
 
-    if (!explicitly_prepares_rgba_and_16bit_images_for_jpeg()) {
+    if (!rejects_invalid_geometry_and_moved_from_images()) {
         return 13;
     }
 
-    if (!round_trips_decode_render_encode()) {
+    if (!explicitly_prepares_rgba_and_16bit_images_for_jpeg()) {
         return 14;
     }
 
-    if (!round_trips_jpeg_decode_render_encode()) {
+    if (!round_trips_decode_render_encode()) {
         return 15;
+    }
+
+    if (!round_trips_jpeg_decode_render_encode()) {
+        return 16;
     }
 
     return 0;

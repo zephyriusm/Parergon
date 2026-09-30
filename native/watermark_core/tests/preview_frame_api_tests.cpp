@@ -4,6 +4,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -247,11 +248,14 @@ constexpr std::string_view k_border_composition = R"json(
     const auto project_root = std::filesystem::path(__FILE__)
         .parent_path()
         .parent_path()
+        .parent_path()
         .parent_path();
     std::ifstream profile_stream(
         project_root / "third_party/lcms2-2.19.1/testbed/test4.icc",
         std::ios::binary | std::ios::ate);
     if (!profile_stream) {
+        std::cerr << "could not open borrowed ICC fixture at "
+                  << (project_root / "third_party/lcms2-2.19.1/testbed/test4.icc") << '\n';
         return false;
     }
 
@@ -259,6 +263,7 @@ constexpr std::string_view k_border_composition = R"json(
     if (profile_size <= 0
         || profile_size > std::numeric_limits<std::streamsize>::max()
         || static_cast<std::uintmax_t>(profile_size) > std::numeric_limits<std::size_t>::max()) {
+        std::cerr << "borrowed ICC fixture has invalid size " << profile_size << '\n';
         return false;
     }
 
@@ -268,6 +273,7 @@ constexpr std::string_view k_border_composition = R"json(
         reinterpret_cast<char*>(profile_bytes.data()),
         static_cast<std::streamsize>(profile_bytes.size()));
     if (!profile_stream) {
+        std::cerr << "could not read borrowed ICC fixture\n";
         return false;
     }
 
@@ -292,12 +298,17 @@ constexpr std::string_view k_border_composition = R"json(
         && frame.data != nullptr
         && frame.frame_handle != nullptr
         && validate_preview_frame(&frame) == PREVIEW_FRAME_STATUS_SUCCESS;
+    if (!succeeded) {
+        std::cerr << "borrowed ICC preview failed with status " << status
+                  << ", frame=" << frame.frame_handle << '\n';
+    }
     release_preview_frame(frame.frame_handle);
     return succeeded;
 }
 
 [[nodiscard]] bool decodes_and_renders_a_source_file_without_a_prepared_pixel_handle() {
     const auto project_root = std::filesystem::path(__FILE__)
+        .parent_path()
         .parent_path()
         .parent_path()
         .parent_path();
@@ -332,6 +343,7 @@ constexpr std::string_view k_border_composition = R"json(
 
 [[nodiscard]] bool creates_orients_resamples_and_reuses_a_native_preview_proxy() {
     const auto project_root = std::filesystem::path(__FILE__)
+        .parent_path()
         .parent_path()
         .parent_path()
         .parent_path();
@@ -423,6 +435,7 @@ constexpr std::string_view k_border_composition = R"json(
 
 [[nodiscard]] bool creates_a_jpeg_proxy_at_the_requested_long_edge() {
     const auto project_root = std::filesystem::path(__FILE__)
+        .parent_path()
         .parent_path()
         .parent_path()
         .parent_path();
@@ -541,20 +554,47 @@ constexpr std::string_view k_border_composition = R"json(
 }  // namespace
 
 int main() {
-    return creates_and_releases_a_padded_bgra_frame()
-            && rejects_invalid_contracts()
-            && renders_borrowed_pixels_into_a_premultiplied_preview_frame()
-            && renders_the_complete_canvas_through_the_existing_core()
-            && accepts_borrowed_icc_profile_bytes()
-            && decodes_and_renders_a_source_file_without_a_prepared_pixel_handle()
-            && creates_orients_resamples_and_reuses_a_native_preview_proxy()
-            && creates_a_jpeg_proxy_at_the_requested_long_edge()
-            && rejects_invalid_preview_proxy_requests()
-            && rejects_invalid_preview_render_requests()
-            && reports_the_native_abi_layout()
-            && reports_the_native_preview_render_request_abi_layout()
-            && reports_the_native_preview_file_render_request_abi_layout()
-            && reports_the_native_preview_proxy_abi_layouts()
-        ? 0
-        : 1;
+    if (!creates_and_releases_a_padded_bgra_frame()) {
+        return 1;
+    }
+    if (!rejects_invalid_contracts()) {
+        return 2;
+    }
+    if (!renders_borrowed_pixels_into_a_premultiplied_preview_frame()) {
+        return 3;
+    }
+    if (!renders_the_complete_canvas_through_the_existing_core()) {
+        return 4;
+    }
+    if (!accepts_borrowed_icc_profile_bytes()) {
+        return 5;
+    }
+    if (!decodes_and_renders_a_source_file_without_a_prepared_pixel_handle()) {
+        return 6;
+    }
+    if (!creates_orients_resamples_and_reuses_a_native_preview_proxy()) {
+        return 7;
+    }
+    if (!creates_a_jpeg_proxy_at_the_requested_long_edge()) {
+        return 8;
+    }
+    if (!rejects_invalid_preview_proxy_requests()) {
+        return 9;
+    }
+    if (!rejects_invalid_preview_render_requests()) {
+        return 10;
+    }
+    if (!reports_the_native_abi_layout()) {
+        return 11;
+    }
+    if (!reports_the_native_preview_render_request_abi_layout()) {
+        return 12;
+    }
+    if (!reports_the_native_preview_file_render_request_abi_layout()) {
+        return 13;
+    }
+    if (!reports_the_native_preview_proxy_abi_layouts()) {
+        return 14;
+    }
+    return 0;
 }

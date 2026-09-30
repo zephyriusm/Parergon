@@ -4,7 +4,7 @@ using Watermark.App.Models.Templates;
 namespace Watermark.App.Services.Rendering;
 
 /// <summary>
-/// Converts every v5 template percentage into final physical pixels. Geometry
+/// Converts v5/v6 template percentages into final physical pixels. Geometry
 /// values resolve against their own axes; only Border thickness uses the
 /// source-image long edge because it is a visual dimension.
 /// </summary>
@@ -22,6 +22,10 @@ public sealed class TemplateGeometryResolver {
         ArgumentNullException.ThrowIfNull(effectiveTemplate.Frame);
 
         ValidateCoordinateSystem(effectiveTemplate);
+
+        if (effectiveTemplate.Canvas.FixedLayout is { } fixedLayout) {
+            return FixedCanvasGeometry.ResolveCanvasSize(fixedLayout, sourceImageSize);
+        }
 
         var longEdge = Math.Max(sourceImageSize.Width, sourceImageSize.Height);
         var topThickness = ResolveThickness(
@@ -58,6 +62,10 @@ public sealed class TemplateGeometryResolver {
         ArgumentNullException.ThrowIfNull(effectiveTemplate.Frame);
 
         ValidateCoordinateSystem(effectiveTemplate);
+
+        if (effectiveTemplate.Canvas.FixedLayout is not null) {
+            return FixedCanvasGeometry.Resolve(effectiveTemplate, sourceImageSize);
+        }
 
         var infoBars = effectiveTemplate.InfoBars.ToDictionary(
             static infoBar => infoBar.Id,
@@ -147,7 +155,9 @@ public sealed class TemplateGeometryResolver {
                 $"Coordinate system '{effectiveTemplate.Canvas.CoordinateSystem}' is not supported.");
         }
 
-        if (effectiveTemplate.Canvas.VisualReference != VisualReference.LongEdge) {
+        var expectedReference = effectiveTemplate.Canvas.FixedLayout is null
+            ? VisualReference.LongEdge : VisualReference.CanvasLongEdge;
+        if (effectiveTemplate.Canvas.VisualReference != expectedReference) {
             throw new NotSupportedException(
                 $"Visual reference '{effectiveTemplate.Canvas.VisualReference}' is not supported.");
         }

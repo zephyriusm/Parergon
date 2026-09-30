@@ -114,8 +114,8 @@ public sealed class UserTemplateSerializer {
         if (document.CreatedAt == default || document.UpdatedAt < document.CreatedAt) {
             throw new JsonException("User template timestamps must contain a creation time and updatedAt must not precede createdAt.");
         }
-        if (document.BaseTemplateSnapshot.FormatVersion != TemplateJsonSerializer.CurrentFormatVersion) {
-            throw new JsonException($"Unsupported template snapshot formatVersion; expected {TemplateJsonSerializer.CurrentFormatVersion}.");
+        if (!TemplateJsonSerializer.IsSupportedFormatVersion(document.BaseTemplateSnapshot.FormatVersion)) {
+            throw new JsonException("Unsupported template snapshot formatVersion; expected 5 or 6.");
         }
         if (document.CapabilitiesSnapshot.FormatVersion != CapabilityLoader.CurrentFormatVersion) {
             throw new JsonException($"Unsupported capability snapshot formatVersion; expected {CapabilityLoader.CurrentFormatVersion}.");

@@ -19,6 +19,7 @@ namespace {
 using watermark::core::DecodedImage;
 using watermark::core::FrameSideType;
 using watermark::core::ImageFormat;
+using watermark::core::NativeArgbColor;
 using watermark::core::NativeCompositionPlan;
 using watermark::core::NativeContentPixelRect;
 using watermark::core::NativeInfoBarItem;
@@ -146,6 +147,32 @@ using watermark::core::ResolvedOverlay;
 
     return !is_not_white(rgb_at(result.value(), 3, 7))
         && is_not_white(rgb_at(result.value(), 7, 7));
+}
+
+[[nodiscard]] bool applies_an_srgb_tint_to_svg_logo(const std::filesystem::path& svg_path) {
+    NativeLogoInfoBarItem logo {
+        .id = "tinted-svg",
+        .bounds = NativeContentPixelRect { .x = 2, .y = 6, .width = 12, .height = 4 },
+        .clip_bounds = NativeContentPixelRect { .x = 2, .y = 6, .width = 12, .height = 4 },
+        .logo = NativeResolvedLogo {
+            .asset_id = "fixture.svg",
+            .resource_path = svg_path.string(),
+            .format = NativeLogoFormat::Svg,
+            .intrinsic_size = NativeLogoIntrinsicSize { .width_px = 120.0, .height_px = 40.0 },
+            .tint_color = NativeArgbColor { .alpha = 255, .red = 32, .green = 144, .blue = 224 },
+        },
+    };
+
+    RasterFrameRenderer renderer;
+    const auto result = renderer.render(make_white_source(), make_logo_plan(std::move(logo)));
+    if (!result.succeeded()) {
+        return false;
+    }
+
+    const auto center = rgb_at(result.value(), 8, 8);
+    return center[0] >= 28 && center[0] <= 36
+        && center[1] >= 140 && center[1] <= 148
+        && center[2] >= 220 && center[2] <= 228;
 }
 
 // A temporary PNG logo fixture that is removed on destruction.
@@ -551,28 +578,32 @@ int main(int argument_count, char* arguments[]) {
         return 4;
     }
 
-    if (!area_average_preserves_constant_8_bit_color()) {
+    if (!applies_an_srgb_tint_to_svg_logo(svg_path)) {
         return 5;
     }
 
-    if (!area_average_approaches_checkerboard_mean()) {
+    if (!area_average_preserves_constant_8_bit_color()) {
         return 6;
     }
 
-    if (!area_average_produces_diagonal_coverage()) {
+    if (!area_average_approaches_checkerboard_mean()) {
         return 7;
     }
 
-    if (!area_average_keeps_transparent_rgba_free_of_contamination()) {
+    if (!area_average_produces_diagonal_coverage()) {
         return 8;
     }
 
-    if (!area_average_supports_16_bit_rgba()) {
+    if (!area_average_keeps_transparent_rgba_free_of_contamination()) {
         return 9;
     }
 
-    if (!lanczos_keeps_step_edge_transition_steep()) {
+    if (!area_average_supports_16_bit_rgba()) {
         return 10;
+    }
+
+    if (!lanczos_keeps_step_edge_transition_steep()) {
+        return 11;
     }
 
     return 0;

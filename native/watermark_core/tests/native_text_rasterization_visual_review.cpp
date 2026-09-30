@@ -871,7 +871,7 @@ struct CommandLineOptions {
     }
     const auto input_validation_started = SteadyClock::now();
     if (!matches_declared_input(source.value(), request)) {
-        std::cerr << "Native review input pixels do not match the managed v6 request declaration.\n";
+        std::cerr << "Native review input pixels do not match the managed v8 request declaration.\n";
         return false;
     }
     timing.input_validation_microseconds = elapsed_microseconds(input_validation_started);

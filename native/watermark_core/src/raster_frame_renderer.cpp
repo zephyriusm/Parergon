@@ -383,7 +383,10 @@ void add_logo_timing(
         || composition.background.blur_intensity < 0.0
         || composition.background.blur_intensity > 1.0
         || composition.background.shadow_intensity < 0.0
-        || composition.background.shadow_intensity > 1.0) {
+        || composition.background.shadow_intensity > 1.0
+        || (composition.background.solid_color.has_value()
+            && (composition.background.mode != NativeBackgroundMode::Solid
+                || composition.background.solid_color->alpha != 255))) {
         error = ImageError {
             .code = ImageErrorCode::InvalidInput,
             .message = "Background mode and intensities must use supported normalized values.",
@@ -403,13 +406,30 @@ void add_logo_timing(
     }
 
     if (!is_inside_canvas(layout.image_bounds, layout.canvas_size)
-        || layout.image_bounds.width != source_pixels.width()
-        || layout.image_bounds.height != source_pixels.height()) {
+        || layout.image_bounds.width == 0 || layout.image_bounds.height == 0
+        || (!composition.photo.has_value()
+            && (layout.image_bounds.width != source_pixels.width()
+                || layout.image_bounds.height != source_pixels.height()))) {
         error = ImageError {
             .code = ImageErrorCode::InvalidInput,
             .message = "Resolved image bounds must be inside the canvas and exactly match source pixels.",
         };
         return false;
+    }
+
+    if (composition.photo.has_value()) {
+        const auto radius = composition.photo->corner_radius_px;
+        const auto width = static_cast<double>(layout.image_bounds.width);
+        const auto height = static_cast<double>(layout.image_bounds.height);
+        if (!std::isfinite(radius) || radius < 0.0 || radius > std::min(width, height) / 2.0
+            || (std::abs(width - static_cast<double>(source_pixels.width()) * height / source_pixels.height()) > 1.0
+                && std::abs(height - static_cast<double>(source_pixels.height()) * width / source_pixels.width()) > 1.0)) {
+            error = ImageError {
+                .code = ImageErrorCode::InvalidInput,
+                .message = "Photo bounds must preserve the source aspect ratio within one target pixel; corner radius must be finite and within half the target short edge.",
+            };
+            return false;
+        }
     }
 
     if (!validate_info_bar_ids(composition, error)) {
@@ -666,6 +686,121 @@ void write_background_pixel(
     }
 }
 
+[[nodiscard]] double rounded_photo_distance(
+    double x,
+    double y,
+    double width,
+    double height,
+    double radius) noexcept {
+    const auto qx = std::abs(x - width / 2.0) - (width / 2.0 - radius);
+    const auto qy = std::abs(y - height / 2.0) - (height / 2.0 - radius);
+    const auto dx = std::max(qx, 0.0);
+    const auto dy = std::max(qy, 0.0);
+    return std::sqrt(dx * dx + dy * dy) + std::min(std::max(qx, qy), 0.0) - radius;
+}
+
+struct PhotoAxisSamples {
+    std::size_t first;
+    std::size_t last;
+    double begin;
+    double end;
+    bool area;
+
+    [[nodiscard]] double weight(std::size_t index) const noexcept {
+        if (area) {
+            return std::max(0.0, std::min(end, static_cast<double>(index + 1))
+                - std::max(begin, static_cast<double>(index))) / (end - begin);
+        }
+        if (first == last) {
+            return 1.0;
+        }
+        const auto fraction = begin - static_cast<double>(first);
+        return index == first ? 1.0 - fraction : fraction;
+    }
+};
+
+[[nodiscard]] PhotoAxisSamples photo_axis_samples(
+    std::size_t destination_index,
+    std::size_t source_size,
+    std::size_t target_size) noexcept {
+    const auto scale = static_cast<double>(source_size) / static_cast<double>(target_size);
+    if (source_size > target_size) {
+        const auto begin = static_cast<double>(destination_index) * scale;
+        const auto end = std::min(static_cast<double>(destination_index + 1) * scale,
+            static_cast<double>(source_size));
+        return PhotoAxisSamples {
+            .first = std::min(static_cast<std::size_t>(std::floor(begin)), source_size - 1),
+            .last = std::min(static_cast<std::size_t>(std::ceil(end)) - 1, source_size - 1),
+            .begin = begin,
+            .end = end,
+            .area = true,
+        };
+    }
+    // Clamp the coordinate before finding either neighbor so enlargement
+    // extends the edge pixel rather than sampling an artificial border.
+    const auto coordinate = std::clamp((static_cast<double>(destination_index) + 0.5) * scale - 0.5,
+        0.0, static_cast<double>(source_size - 1));
+    const auto first = static_cast<std::size_t>(std::floor(coordinate));
+    return PhotoAxisSamples {
+        .first = first,
+        .last = std::min(first + 1, source_size - 1),
+        .begin = coordinate,
+        .end = coordinate,
+        .area = false,
+    };
+}
+
+[[nodiscard]] DecodedImage prepare_photo_layer(
+    const DecodedImage& source,
+    const PixelRect& bounds,
+    const NativePhotoPlan& photo) {
+    const auto& pixels = source.pixels();
+    const auto source_format = pixels.format_info();
+    const auto needs_alpha = source_format.has_alpha || photo.corner_radius_px > 0.0;
+    const auto target_format = needs_alpha
+        ? (source_format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8)
+        : pixels.format();
+    PixelBuffer target(bounds.width, bounds.height, target_format);
+    const auto maximum = source_format.bits_per_channel == 16 ? 65535.0 : 255.0;
+    const auto quantize = [maximum](double value) {
+        return static_cast<std::uint16_t>(std::clamp(std::round(value), 0.0, maximum));
+    };
+    for (std::size_t y = 0; y < target.height(); ++y) {
+        const auto ys = photo_axis_samples(y, pixels.height(), target.height());
+        for (std::size_t x = 0; x < target.width(); ++x) {
+            const auto xs = photo_axis_samples(x, pixels.width(), target.width());
+            double alpha = 0.0;
+            std::array<double, 3> premultiplied {};
+            for (auto source_y = ys.first; source_y <= ys.last; ++source_y) {
+                const auto y_weight = ys.weight(source_y);
+                for (auto source_x = xs.first; source_x <= xs.last; ++source_x) {
+                    const auto sample = read_background_pixel(pixels, source_x, source_y);
+                    const auto weight = y_weight * xs.weight(source_x);
+                    const auto weighted_alpha = static_cast<double>(sample.alpha) * weight;
+                    alpha += weighted_alpha;
+                    premultiplied[0] += sample.red * weighted_alpha / maximum;
+                    premultiplied[1] += sample.green * weighted_alpha / maximum;
+                    premultiplied[2] += sample.blue * weighted_alpha / maximum;
+                }
+            }
+            auto coverage = 1.0;
+            if (photo.corner_radius_px > 0.0) {
+                coverage = std::clamp(0.5 - rounded_photo_distance(
+                    static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5,
+                    bounds.width, bounds.height, photo.corner_radius_px), 0.0, 1.0);
+            }
+            const auto unpremultiply = alpha > 0.0 ? maximum / alpha : 0.0;
+            write_background_pixel(target, x, y, BackgroundPixel {
+                .red = quantize(premultiplied[0] * unpremultiply),
+                .green = quantize(premultiplied[1] * unpremultiply),
+                .blue = quantize(premultiplied[2] * unpremultiply),
+                .alpha = quantize(alpha * coverage),
+            });
+        }
+    }
+    return DecodedImage(std::move(target), source.source_format(), copy_color_profile(source));
+}
+
 struct BackgroundCoverTransform {
     double scale = 1.0;
     double source_crop_x = 0.0;
@@ -832,67 +967,126 @@ struct BackgroundCoverTransform {
     return ImageResult<void>::success();
 }
 
-[[nodiscard]] std::size_t background_blur_radius(
+[[nodiscard]] double background_blur_sigma(
     double intensity,
     PixelSize canvas_size) noexcept {
     const auto short_edge = static_cast<double>(
         std::min(canvas_size.width, canvas_size.height));
-    return std::max<std::size_t>(
-        1U,
-        static_cast<std::size_t>(std::round(
-            short_edge * kMaxBackgroundBlurRatio * std::clamp(intensity, 0.0, 1.0))));
+    // Match the approximate variance of the former box kernel so saved slider
+    // values remain useful. Positive blur has a half-pixel minimum on tiny images.
+    return std::max(0.5, short_edge * kMaxBackgroundBlurRatio
+        * std::clamp(intensity, 0.0, 1.0) / std::sqrt(3.0));
 }
 
-void add_background_pixel(
-    std::uint64_t sums[4],
-    std::size_t& count,
-    const BackgroundPixel& pixel) noexcept {
-    sums[0] += pixel.red;
-    sums[1] += pixel.green;
-    sums[2] += pixel.blue;
-    sums[3] += pixel.alpha;
-    ++count;
-}
-
-void remove_background_pixel(
-    std::uint64_t sums[4],
-    std::size_t& count,
-    const BackgroundPixel& pixel) noexcept {
-    sums[0] -= pixel.red;
-    sums[1] -= pixel.green;
-    sums[2] -= pixel.blue;
-    sums[3] -= pixel.alpha;
-    --count;
-}
-
-[[nodiscard]] BackgroundPixel average_background_pixels(
-    const std::uint64_t sums[4],
-    std::size_t count,
-    const BackgroundPixel& fallback) noexcept {
-    if (count == 0) {
-        return fallback;
-    }
-
-    return BackgroundPixel {
-        .red = static_cast<std::uint16_t>(sums[0] / count),
-        .green = static_cast<std::uint16_t>(sums[1] / count),
-        .blue = static_cast<std::uint16_t>(sums[2] / count),
-        .alpha = static_cast<std::uint16_t>(sums[3] / count),
-    };
-}
-
-[[nodiscard]] std::size_t blur_window_size(
-    std::size_t dimension,
-    std::size_t radius) noexcept {
-    if (dimension == 0) {
+[[nodiscard]] std::size_t reflected_background_index(
+    std::int64_t index,
+    std::size_t length) noexcept {
+    if (length <= 1) {
         return 0;
     }
-
-    if (radius > (std::numeric_limits<std::size_t>::max() - 1U) / 2U) {
-        return dimension;
+    // Reflect-101: do not repeat the endpoint. This keeps the full kernel at
+    // the canvas edge without introducing black/transparent padding.
+    const auto period = 2 * (static_cast<std::int64_t>(length) - 1);
+    index %= period;
+    if (index < 0) {
+        index += period;
     }
+    return static_cast<std::size_t>(index < static_cast<std::int64_t>(length)
+        ? index : period - index);
+}
 
-    return std::min(dimension, radius * 2U + 1U);
+[[nodiscard]] std::vector<double> background_gaussian_kernel(double sigma) {
+    const auto radius = static_cast<std::size_t>(std::ceil(3.0 * sigma));
+    std::vector<double> kernel(radius + 1);
+    double total = 0.0;
+    for (std::size_t offset = 0; offset <= radius; ++offset) {
+        const auto distance = static_cast<double>(offset) / sigma;
+        kernel[offset] = std::exp(-0.5 * distance * distance);
+        total += kernel[offset] * (offset == 0 ? 1.0 : 2.0);
+    }
+    for (auto& weight : kernel) {
+        weight /= total;
+    }
+    return kernel;
+}
+
+void gaussian_background_pass(
+    PixelBuffer& pixels,
+    const std::vector<double>& kernel,
+    bool horizontal,
+    std::vector<BackgroundPixel>& work) {
+    const auto length = horizontal ? pixels.width() : pixels.height();
+    const auto line_count = horizontal ? pixels.height() : pixels.width();
+    if (length <= 1) {
+        return;
+    }
+    const auto radius = kernel.size() - 1;
+    const auto maximum = pixels.format_info().bits_per_channel == 16 ? 65535.0 : 255.0;
+    for (std::size_t line = 0; line < line_count; ++line) {
+        // Copy the entire source line before writing in place. The reflected
+        // halo is filled once per line, outside the convolution's inner loop.
+        for (std::size_t index = 0; index < length; ++index) {
+            work[radius + index] = read_background_pixel(pixels,
+                horizontal ? index : line, horizontal ? line : index);
+        }
+        for (std::size_t index = 0; index < radius; ++index) {
+            work[index] = work[radius + reflected_background_index(
+                static_cast<std::int64_t>(index) - static_cast<std::int64_t>(radius), length)];
+            work[radius + length + index] = work[radius + reflected_background_index(
+                static_cast<std::int64_t>(length + index), length)];
+        }
+        for (std::size_t index = 0; index < length; ++index) {
+            const auto center = index + radius;
+            double red = work[center].red * kernel[0];
+            double green = work[center].green * kernel[0];
+            double blue = work[center].blue * kernel[0];
+            for (std::size_t offset = 1; offset <= radius; ++offset) {
+                const auto& left = work[center - offset];
+                const auto& right = work[center + offset];
+                red += (static_cast<double>(left.red) + right.red) * kernel[offset];
+                green += (static_cast<double>(left.green) + right.green) * kernel[offset];
+                blue += (static_cast<double>(left.blue) + right.blue) * kernel[offset];
+            }
+            // Cover sampling has already composited transparency over the
+            // opaque fallback. Retain channel depth instead of reducing to RGB8.
+            write_background_pixel(pixels, horizontal ? index : line, horizontal ? line : index,
+                BackgroundPixel {
+                    .red = quantize_background_sample(red, maximum),
+                    .green = quantize_background_sample(green, maximum),
+                    .blue = quantize_background_sample(blue, maximum),
+                    .alpha = static_cast<std::uint16_t>(maximum),
+                });
+        }
+    }
+}
+
+void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& source) {
+    const auto maximum = source.format_info().bits_per_channel == 16 ? 65535.0 : 255.0;
+    for (std::size_t y = 0; y < destination.height(); ++y) {
+        const auto ys = photo_axis_samples(y, source.height(), destination.height());
+        for (std::size_t x = 0; x < destination.width(); ++x) {
+            const auto xs = photo_axis_samples(x, source.width(), destination.width());
+            double red = 0.0;
+            double green = 0.0;
+            double blue = 0.0;
+            for (auto source_y = ys.first; source_y <= ys.last; ++source_y) {
+                const auto y_weight = ys.weight(source_y);
+                for (auto source_x = xs.first; source_x <= xs.last; ++source_x) {
+                    const auto sample = read_background_pixel(source, source_x, source_y);
+                    const auto weight = y_weight * xs.weight(source_x);
+                    red += sample.red * weight;
+                    green += sample.green * weight;
+                    blue += sample.blue * weight;
+                }
+            }
+            write_background_pixel(destination, x, y, BackgroundPixel {
+                .red = quantize_background_sample(red, maximum),
+                .green = quantize_background_sample(green, maximum),
+                .blue = quantize_background_sample(blue, maximum),
+                .alpha = static_cast<std::uint16_t>(maximum),
+            });
+        }
+    }
 }
 
 [[nodiscard]] ImageResult<void> blur_background(
@@ -905,21 +1099,38 @@ void remove_background_pixel(
 
     const auto width = destination.pixels().width();
     const auto height = destination.pixels().height();
-    const auto radius = background_blur_radius(intensity, canvas_size);
-    const auto horizontal_window_size = blur_window_size(width, radius);
-    const auto vertical_window_size = blur_window_size(height, radius);
-    const auto work_buffer_size = std::max(horizontal_window_size, vertical_window_size);
-    if (work_buffer_size == 0
-        || work_buffer_size > kBackgroundWorkBufferBudgetBytes / sizeof(BackgroundPixel)) {
+    const auto sigma = background_blur_sigma(intensity, canvas_size);
+    constexpr double working_long_edge = 512.0;
+    const auto scale = std::min(1.0, working_long_edge / static_cast<double>(std::max(width, height)));
+    auto work_width = std::max<std::size_t>(1, static_cast<std::size_t>(std::round(width * scale)));
+    auto work_height = std::max<std::size_t>(1, static_cast<std::size_t>(std::round(height * scale)));
+    // At low strengths, downsampling would remove more detail than Gaussian
+    // blur itself. In that case convolve full-size lines with bounded scratch.
+    const auto reduced = scale < 1.0 && sigma * std::min(
+        static_cast<double>(work_width) / width, static_cast<double>(work_height) / height) >= 2.0;
+    if (!reduced) {
+        work_width = width;
+        work_height = height;
+    }
+    const auto sigma_x = sigma * static_cast<double>(work_width) / width;
+    const auto sigma_y = sigma * static_cast<double>(work_height) / height;
+    const auto radius_x = static_cast<std::size_t>(std::ceil(3.0 * sigma_x));
+    const auto radius_y = static_cast<std::size_t>(std::ceil(3.0 * sigma_y));
+    const auto work_buffer_size = std::max(work_width + 2 * radius_x, work_height + 2 * radius_y);
+    const auto reduced_bytes = reduced
+        ? work_width * work_height * destination.pixels().format_info().bytes_per_pixel : 0;
+    const auto kernel_bytes = (radius_x + radius_y + 2) * sizeof(double);
+    if (work_buffer_size > kBackgroundWorkBufferBudgetBytes / sizeof(BackgroundPixel)
+        || work_buffer_size * sizeof(BackgroundPixel) + reduced_bytes + kernel_bytes
+            > kBackgroundWorkBufferBudgetBytes) {
         return make_void_failure(
             ImageErrorCode::CompositeFailed,
             "Image Background blur exceeds its bounded work-buffer budget.");
     }
 
-    BackgroundBlurScratch current_scratch;
-    std::vector<BackgroundPixel>* work_buffer = nullptr;
-    BackgroundBlurScratch* retained_scratch = nullptr;
     try {
+        BackgroundBlurScratch current_scratch;
+        std::vector<BackgroundPixel>* work_buffer = nullptr;
         auto& retained = retained_background_blur_scratch();
         if (work_buffer_size
             <= kBackgroundScratchRetentionCapBytes / sizeof(BackgroundPixel)) {
@@ -928,97 +1139,34 @@ void remove_background_pixel(
             }
             retained.resize(work_buffer_size);
             work_buffer = &retained.work_buffer;
-            retained_scratch = &retained;
         } else {
             retained.release();
             current_scratch.resize(work_buffer_size);
             work_buffer = &current_scratch.work_buffer;
         }
+        const auto horizontal_kernel = background_gaussian_kernel(sigma_x);
+        const auto vertical_kernel = background_gaussian_kernel(sigma_y);
+        PixelBuffer reduced_pixels;
+        auto* pixels = &destination.pixels();
+        if (reduced) {
+            reduced_pixels = PixelBuffer(work_width, work_height, pixels->format());
+            resample_opaque_background(reduced_pixels, *pixels);
+            pixels = &reduced_pixels;
+        }
+        gaussian_background_pass(*pixels, horizontal_kernel, true, *work_buffer);
+        gaussian_background_pass(*pixels, vertical_kernel, false, *work_buffer);
+        if (reduced) {
+            // Upsample directly into the existing canvas; no second full-size
+            // raster allocation is needed. The foreground is drawn afterwards.
+            resample_opaque_background(destination.pixels(), reduced_pixels);
+        }
+        if (retained.capacity_bytes() > kBackgroundScratchRetentionCapBytes) {
+            retained.release();
+        }
     } catch (const std::bad_alloc&) {
         return make_void_failure(
             ImageErrorCode::CompositeFailed,
             "Image Background blur could not allocate its bounded work buffer.");
-    }
-
-    auto& work = *work_buffer;
-
-    auto& pixels = destination.pixels();
-    for (std::size_t y = 0; y < height; ++y) {
-        std::uint64_t sums[4] {};
-        std::size_t count = 0;
-        const auto initial_right = std::min(width - 1U, radius);
-        for (std::size_t x = 0; x <= initial_right; ++x) {
-            const auto pixel = read_background_pixel(pixels, x, y);
-            work[x % horizontal_window_size] = pixel;
-            add_background_pixel(sums, count, pixel);
-        }
-
-        for (std::size_t x = 0; x < width; ++x) {
-            const auto fallback = read_background_pixel(pixels, x, y);
-            write_background_pixel(
-                pixels,
-                x,
-                y,
-                average_background_pixels(sums, count, fallback));
-
-            if (x >= radius) {
-                remove_background_pixel(
-                    sums,
-                    count,
-                    work[(x - radius) % horizontal_window_size]);
-            }
-
-            const auto added_x = x + radius + 1;
-            if (added_x < width) {
-                const auto added_pixel = read_background_pixel(pixels, added_x, y);
-                work[added_x % horizontal_window_size] = added_pixel;
-                add_background_pixel(
-                    sums,
-                    count,
-                    added_pixel);
-            }
-        }
-    }
-
-    for (std::size_t x = 0; x < width; ++x) {
-        std::uint64_t sums[4] {};
-        std::size_t count = 0;
-        const auto initial_bottom = std::min(height - 1U, radius);
-        for (std::size_t y = 0; y <= initial_bottom; ++y) {
-            const auto pixel = read_background_pixel(pixels, x, y);
-            work[y % vertical_window_size] = pixel;
-            add_background_pixel(sums, count, pixel);
-        }
-
-        for (std::size_t y = 0; y < height; ++y) {
-            write_background_pixel(
-                pixels,
-                x,
-                y,
-                average_background_pixels(sums, count, read_background_pixel(pixels, x, y)));
-
-            if (y >= radius) {
-                remove_background_pixel(
-                    sums,
-                    count,
-                    work[(y - radius) % vertical_window_size]);
-            }
-
-            const auto added_y = y + radius + 1;
-            if (added_y < height) {
-                const auto added_pixel = read_background_pixel(pixels, x, added_y);
-                work[added_y % vertical_window_size] = added_pixel;
-                add_background_pixel(
-                    sums,
-                    count,
-                    added_pixel);
-            }
-        }
-    }
-
-    if (retained_scratch != nullptr
-        && retained_scratch->capacity_bytes() > kBackgroundScratchRetentionCapBytes) {
-        retained_scratch->release();
     }
 
     return ImageResult<void>::success();
@@ -1077,7 +1225,8 @@ void apply_shadow_to_background_pixel(
 [[nodiscard]] ImageResult<void> render_background_shadow(
     DecodedImage& destination,
     const PixelRect& image_bounds,
-    double intensity) {
+    double intensity,
+    double corner_radius = 0.0) {
     if (intensity <= std::numeric_limits<double>::epsilon()) {
         return ImageResult<void>::success();
     }
@@ -1118,11 +1267,15 @@ void apply_shadow_to_background_pixel(
         pixels.height());
 
     const auto apply_candidate = [&](std::size_t x, std::size_t y) {
-        if (is_source_pixel(x, y, image_bounds)) {
+        const auto rounded_distance = corner_radius > 0.0
+            ? rounded_photo_distance(static_cast<double>(x) + 0.5 - image_left,
+                static_cast<double>(y) + 0.5 - image_top, image_bounds.width, image_bounds.height, corner_radius)
+            : 0.0;
+        if (corner_radius > 0.0 ? rounded_distance <= 0.5 : is_source_pixel(x, y, image_bounds)) {
             return;
         }
 
-        const auto distance = distance_to_source(x, y, image_bounds);
+        const auto distance = corner_radius > 0.0 ? rounded_distance + 0.5 : distance_to_source(x, y, image_bounds);
         if (distance >= radius) {
             return;
         }
@@ -1159,6 +1312,22 @@ void apply_shadow_to_background_pixel(
         }
         for (std::size_t x = image_right_pixel; x < horizontal_end; ++x) {
             apply_candidate(x, y);
+        }
+    }
+
+    if (corner_radius > 0.0) {
+        const auto corner_pixels = static_cast<std::size_t>(std::ceil(corner_radius));
+        for (std::size_t y = image_top_pixel; y < image_bottom_pixel; ++y) {
+            if (y - image_top_pixel >= corner_pixels && image_bottom_pixel - y > corner_pixels) {
+                continue;
+            }
+            const auto left_end = std::min(image_left_pixel + corner_pixels, image_right_pixel);
+            for (auto x = image_left_pixel; x < left_end; ++x) {
+                apply_candidate(x, y);
+            }
+            for (auto x = std::max(left_end, image_right_pixel - corner_pixels); x < image_right_pixel; ++x) {
+                apply_candidate(x, y);
+            }
         }
     }
 
@@ -1566,7 +1735,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
         const auto& layout = composition.layout;
         if (timing != nullptr) {
             timing->diagnostics = RasterFrameRenderDiagnostics {
-                .source_placement_mode = source.pixels().format_info().has_alpha
+                .source_placement_mode = (source.pixels().format_info().has_alpha
+                    || (composition.photo.has_value() && composition.photo->corner_radius_px > 0.0))
                     ? SourcePlacementMode::Composite
                     : SourcePlacementMode::Copy,
                 .source_format = source.pixels().format(),
@@ -1602,6 +1772,16 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
             return ImageRenderResult::failure(initialize_result.error());
         }
 
+        if (composition.background.solid_color.has_value()) {
+            const auto solid_result = draw_solid_rectangle(destination,
+                PixelRect { .x = 0, .y = 0,
+                    .width = layout.canvas_size.width, .height = layout.canvas_size.height },
+                to_srgb_color(*composition.background.solid_color));
+            if (!solid_result.succeeded()) {
+                return ImageRenderResult::failure(solid_result.error());
+            }
+        }
+
         if (composition.background.mode == NativeBackgroundMode::Image) {
             const auto background_cover_started = SteadyClock::now();
             const auto background_result = fill_sampled_background(
@@ -1628,7 +1808,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
         }
 
         if (composition.background.mode == NativeBackgroundMode::Image
-            && source.pixels().format_info().has_alpha) {
+            && source.pixels().format_info().has_alpha
+            && !composition.photo.has_value()) {
             const auto clear_result = clear_transparent_region(
                 destination,
                 layout.image_bounds);
@@ -1638,15 +1819,24 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
         }
 
         const auto source_place_started = SteadyClock::now();
-        const auto source_result = source.pixels().format_info().has_alpha
+        std::optional<DecodedImage> photo_layer;
+        const DecodedImage* foreground = &source;
+        if (composition.photo.has_value()
+            && (layout.image_bounds.width != source.pixels().width()
+                || layout.image_bounds.height != source.pixels().height()
+                || composition.photo->corner_radius_px > 0.0)) {
+            photo_layer.emplace(prepare_photo_layer(source, layout.image_bounds, *composition.photo));
+            foreground = &*photo_layer;
+        }
+        const auto source_result = foreground->pixels().format_info().has_alpha
             ? ColorManagedCompositor::composite(
                 destination,
-                source,
+                *foreground,
                 layout.image_bounds.x,
                 layout.image_bounds.y)
             : copy_opaque_source(
                 destination,
-                source,
+                *foreground,
                 static_cast<std::size_t>(layout.image_bounds.x),
                 static_cast<std::size_t>(layout.image_bounds.y));
         if (timing != nullptr) {
@@ -1677,7 +1867,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
         const auto shadow_result = render_background_shadow(
             destination,
             layout.image_bounds,
-            composition.background.shadow_intensity);
+            composition.background.shadow_intensity,
+            composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0);
         if (timing != nullptr
             && composition.background.shadow_intensity > std::numeric_limits<double>::epsilon()) {
             timing->shadow_microseconds = elapsed_microseconds(shadow_started);

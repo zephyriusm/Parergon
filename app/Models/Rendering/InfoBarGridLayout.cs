@@ -4,7 +4,7 @@ namespace Watermark.App.Models.Rendering;
 
 /// <summary>
 /// Managed-only item placement input. It is intentionally absent from Native
-/// Contract v6 after final bounds and clip bounds have been produced.
+/// Contract v8 after final bounds and clip bounds have been produced.
 /// </summary>
 public sealed record InfoBarGridItem(
     string Id,

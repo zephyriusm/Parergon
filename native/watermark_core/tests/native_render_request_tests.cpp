@@ -23,7 +23,7 @@ using watermark::core::RenderRequestEnvelope;
 
 constexpr std::string_view k_valid_render_request = R"json(
 {
-  "contractVersion": 7,
+  "contractVersion": 8,
   "input": {
     "path": "C:/input.png",
     "format": "png",
@@ -135,7 +135,7 @@ constexpr std::string_view k_valid_render_request = R"json(
     return true;
 }
 
-[[nodiscard]] bool parses_a_complete_v7_final_pixel_request() {
+[[nodiscard]] bool parses_a_complete_v8_final_pixel_request() {
     const auto result = watermark::core::parse_native_render_request(
         make_envelope(k_valid_render_request));
     if (!result.succeeded() || !result.request.has_value()) {
@@ -197,7 +197,7 @@ constexpr std::string_view k_valid_render_request = R"json(
 [[nodiscard]] bool accepts_final_sidebar_and_overlay_placements() {
     constexpr std::string_view request = R"json(
 {
-  "contractVersion": 7,
+  "contractVersion": 8,
   "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1000, "height": 500 } },
   "output": { "path": "C:/output.png", "format": "png" },
   "composition": {
@@ -238,6 +238,107 @@ constexpr std::string_view k_valid_render_request = R"json(
         && result.request->composition.background.shadow_intensity == 1.0;
 }
 
+[[nodiscard]] bool validates_full_canvas_solid_color() {
+    std::string solid(k_valid_render_request);
+    if (!replace_once(solid, "\"shadowIntensity\": 0.0",
+            "\"shadowIntensity\": 0.0, \"solidColor\": \"#FF000000\"")) {
+        return false;
+    }
+    const auto accepted = watermark::core::parse_native_render_request(make_envelope(solid));
+    if (!accepted.succeeded() || !accepted.request.has_value()
+        || !accepted.request->composition.background.solid_color.has_value()
+        || accepted.request->composition.background.solid_color->red != 0) {
+        return false;
+    }
+
+    std::string transparent(solid);
+    std::string image(solid);
+    std::string old_version(solid);
+    if (!replace_once(transparent, "#FF000000", "#80000000")
+        || !replace_once(image, "\"mode\": \"solid\"", "\"mode\": \"image\"")
+        || !replace_once(old_version, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+        return false;
+    }
+    const auto invalid_alpha = watermark::core::parse_native_render_request(make_envelope(transparent));
+    const auto invalid_mode = watermark::core::parse_native_render_request(make_envelope(image));
+    const auto invalid_version = watermark::core::parse_native_render_request(make_envelope(old_version, 7));
+    return !invalid_alpha.succeeded()
+        && invalid_alpha.error.path == "$.composition.background.solidColor"
+        && !invalid_mode.succeeded()
+        && invalid_mode.error.path == "$.composition.background.solidColor"
+        && !invalid_version.succeeded()
+        && invalid_version.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+}
+
+[[nodiscard]] bool accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7() {
+    std::string request(k_valid_render_request);
+    if (!replace_once(
+            request,
+            "\"composition\": {\n    \"layout\": {",
+            "\"composition\": {\n    \"photo\": { \"cornerRadiusPx\": 20.0 },\n    \"layout\": {")
+        || !replace_once(
+            request,
+            "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }",
+            "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 500, \"height\": 250 }")
+        || !replace_once(
+            request,
+            "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 }",
+            "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 },\n              \"tintColor\": \"#FFFFFFFF\"")) {
+        return false;
+    }
+
+    const auto v8_result = watermark::core::parse_native_render_request(make_envelope(request));
+    if (!v8_result.succeeded() || !v8_result.request.has_value()
+        || !v8_result.request->composition.photo.has_value()
+        || v8_result.request->composition.photo->corner_radius_px != 20.0) {
+        return false;
+    }
+
+    const auto* logo = std::get_if<NativeLogoInfoBarItem>(
+        &v8_result.request->composition.info_bars.front().items.front());
+    if (logo == nullptr || !logo->logo.tint_color.has_value()
+        || logo->logo.tint_color->alpha != 255
+        || logo->logo.tint_color->red != 255
+        || logo->logo.tint_color->green != 255
+        || logo->logo.tint_color->blue != 255) {
+        return false;
+    }
+
+    std::string legacy_request(k_valid_render_request);
+    if (!replace_once(legacy_request, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+        return false;
+    }
+    const auto legacy_result = watermark::core::parse_native_render_request(make_envelope(
+        legacy_request,
+        watermark::core::k_legacy_render_contract_version));
+    if (!legacy_result.succeeded() || !legacy_result.request.has_value()
+        || legacy_result.request->composition.photo.has_value()) {
+        return false;
+    }
+
+    std::string legacy_with_v8_fields(request);
+    if (!replace_once(legacy_with_v8_fields, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+        return false;
+    }
+    const auto rejected_legacy = watermark::core::parse_native_render_request(make_envelope(
+        legacy_with_v8_fields,
+        watermark::core::k_legacy_render_contract_version));
+    if (rejected_legacy.succeeded()
+        || rejected_legacy.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
+        || rejected_legacy.error.path != "$.composition.photo") {
+        return false;
+    }
+
+    std::string invalid_photo(request);
+    if (!replace_once(invalid_photo, "\"photo\": { \"cornerRadiusPx\": 20.0 }", "\"photo\": 3")) {
+        return false;
+    }
+    const auto invalid_photo_result = watermark::core::parse_native_render_request(make_envelope(invalid_photo));
+    return !invalid_photo_result.succeeded()
+        && invalid_photo_result.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyType
+        && invalid_photo_result.error.path == "$.composition.photo";
+}
+
 [[nodiscard]] bool rejects_invalid_background_values() {
     std::string unknown_mode(k_valid_render_request);
     std::string invalid_blur(k_valid_render_request);
@@ -258,7 +359,7 @@ constexpr std::string_view k_valid_render_request = R"json(
 
 [[nodiscard]] bool rejects_contract_v5() {
     std::string request(k_valid_render_request);
-    if (!replace_once(request, "\"contractVersion\": 7", "\"contractVersion\": 5")) {
+    if (!replace_once(request, "\"contractVersion\": 8", "\"contractVersion\": 5")) {
         return false;
     }
 
@@ -277,7 +378,9 @@ constexpr std::string_view k_valid_render_request = R"json(
 }
 )json";
 
-    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
+    const auto result = watermark::core::parse_native_render_request(make_envelope(
+        request,
+        watermark::core::k_legacy_render_contract_version));
     return !result.succeeded()
         && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
 }
@@ -391,7 +494,7 @@ constexpr std::string_view k_valid_render_request = R"json(
 }  // namespace
 
 int main() {
-    if (!parses_a_complete_v7_final_pixel_request()) {
+    if (!parses_a_complete_v8_final_pixel_request()) {
         return 1;
     }
 
@@ -399,11 +502,15 @@ int main() {
         return 2;
     }
 
-    if (!rejects_invalid_background_values()) {
+    if (!validates_full_canvas_solid_color()) {
+        return 12;
+    }
+
+    if (!accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7()) {
         return 3;
     }
 
-    if (!rejects_contract_v5()) {
+    if (!rejects_invalid_background_values()) {
         return 4;
     }
 
@@ -411,24 +518,28 @@ int main() {
         return 5;
     }
 
-    if (!rejects_invalid_json_and_color()) {
+    if (!rejects_legacy_composition_fields_even_with_v7_version()) {
         return 6;
     }
 
-    if (!rejects_unknown_type_and_managed_grid_fields()) {
+    if (!rejects_invalid_json_and_color()) {
         return 7;
     }
 
-    if (!rejects_invalid_logo_resolution_and_glyph_fields()) {
+    if (!rejects_unknown_type_and_managed_grid_fields()) {
         return 8;
     }
 
-    if (!validates_output_and_final_layout()) {
+    if (!rejects_invalid_logo_resolution_and_glyph_fields()) {
         return 9;
     }
 
-    if (!rejects_invalid_envelope_before_parsing()) {
+    if (!validates_output_and_final_layout()) {
         return 10;
+    }
+
+    if (!rejects_invalid_envelope_before_parsing()) {
+        return 11;
     }
 
     return 0;

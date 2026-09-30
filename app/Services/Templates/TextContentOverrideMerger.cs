@@ -74,9 +74,18 @@ public static class TextContentOverrideMerger {
                 nameof(proposedSegment));
         }
 
+        if (proposedSegment.ValueFormat is not null
+            && (proposedSegment.ValueFormat != "valueOnly"
+                || proposedSegment.Source is not (MetadataFieldNames.ExposureAperture
+                    or MetadataFieldNames.ExposureShutterSpeed or MetadataFieldNames.ExposureIso))) {
+            throw new ArgumentException(
+                $"Metadata content token {index} uses an unsupported valueFormat.", nameof(proposedSegment));
+        }
+
         return new MetadataField {
             Priority = priority,
             Source = proposedSegment.Source,
+            ValueFormat = proposedSegment.ValueFormat,
             DateFormat = string.Equals(
                 proposedSegment.Source,
                 MetadataFieldNames.CaptureDateTimeOriginal,

@@ -500,6 +500,7 @@ public sealed class EffectiveTemplateBuilder {
 
         return definition switch {
             LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride),
+            IconInfoBarItem icon => BuildIconItem(icon, runtimeOverride),
             TextInfoBarItem text => BuildTextItem(
                 text,
                 runtimeOverride,
@@ -662,6 +663,11 @@ public sealed class EffectiveTemplateBuilder {
                 nameof(runtimeOverride));
         }
 
+        var configuredSource = logoSourceOverride?.Source;
+        if (configuredSource is null && definition.TintColor is not null) {
+            configuredSource = LogoSource.FromTemplate(isActive, runtimeAssetId ?? assetId);
+        }
+
         return new EffectiveLogoInfoBarItem(
             definition.Id,
             definition.Order,
@@ -672,8 +678,27 @@ public sealed class EffectiveTemplateBuilder {
             logoHeightLogical,
             runtimeAssetId,
             isActive) {
-            ConfiguredSource = logoSourceOverride?.Source,
+            ConfiguredSource = configuredSource,
+            TintColor = definition.TintColor,
         };
+    }
+
+    private static EffectiveIconInfoBarItem BuildIconItem(
+        IconInfoBarItem definition,
+        InfoBarItemRuntimeOverride? runtimeOverride) {
+        if (runtimeOverride is not null
+            && (runtimeOverride.AssetId is not null || runtimeOverride.LogoHeightLogical is not null
+                || runtimeOverride.FontId is not null || runtimeOverride.FontSizePt is not null
+                || runtimeOverride.Color is not null || runtimeOverride.ContentOverride is not null
+                || runtimeOverride.ContentMode is not null || runtimeOverride.SeparatorOverride is not null)) {
+            throw new ArgumentException(
+                $"Icon item '{definition.Id}' only supports an activity override; its asset and size are fixed by the template.",
+                nameof(runtimeOverride));
+        }
+        return new EffectiveIconInfoBarItem(
+            definition.Id, definition.Order, definition.Row, definition.RowSpan,
+            definition.Column, definition.AssetId, definition.HeightLogical,
+            ResolveActivity(definition, runtimeOverride));
     }
 
     private static EffectiveTextInfoBarItem BuildTextItem(

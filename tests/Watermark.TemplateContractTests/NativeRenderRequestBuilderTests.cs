@@ -36,7 +36,7 @@ public sealed class NativeRenderRequestBuilderTests
     }
 
     [Fact]
-    public void Create_builds_a_v7_request_with_registry_resolved_logo_divider_and_combination_text()
+    public void Create_builds_a_v8_request_with_registry_resolved_logo_divider_and_combination_text()
     {
         var request = _builder.Create(
             BuildEffectiveTemplate("classic_camera"),
@@ -56,7 +56,7 @@ public sealed class NativeRenderRequestBuilderTests
         var shootTime = Assert.IsType<NativeTextInfoBarItem>(
             infoBar.Items.Single(item => item.Id == "shoot-time"));
 
-        Assert.Equal(7, request.ContractVersion);
+        Assert.Equal(8, request.ContractVersion);
         Assert.Equal(NativeBackgroundMode.Solid, request.Composition.Background.Mode);
         Assert.Equal(0.5d, request.Composition.Background.BlurIntensity);
         Assert.Equal(0.1d, request.Composition.Background.ShadowIntensity);
@@ -104,7 +104,7 @@ public sealed class NativeRenderRequestBuilderTests
         var text = infoBar.GetProperty("items").EnumerateArray()
             .Single(item => item.GetProperty("id").GetString() == "shooting-params");
 
-        Assert.Equal(7, root.GetProperty("contractVersion").GetInt32());
+        Assert.Equal(8, root.GetProperty("contractVersion").GetInt32());
         var background = composition.GetProperty("background");
         Assert.Equal("solid", background.GetProperty("mode").GetString());
         Assert.Equal(0.5d, background.GetProperty("blurIntensity").GetDouble());

@@ -85,6 +85,17 @@ public abstract record EffectiveInfoBarItem(
     InfoBarColumn Column,
     bool IsActive = true);
 
+public sealed record EffectiveIconInfoBarItem(
+    string Id,
+    uint Order,
+    uint Row,
+    uint RowSpan,
+    InfoBarColumn Column,
+    string AssetId,
+    decimal HeightLogical,
+    bool IsActive = true)
+    : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive);
+
 /// <summary>
 /// A resolved Logo item. Legacy template/runtime fields remain available for
 /// compatibility, while <see cref="ConfiguredSource"/> carries the typed
@@ -102,6 +113,8 @@ public sealed record EffectiveLogoInfoBarItem(
     bool IsActive = true)
     : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive) {
     public LogoSource? ConfiguredSource { get; init; }
+
+    public ArgbColor? TintColor { get; init; }
 }
 
 public sealed record EffectiveTextInfoBarItem(

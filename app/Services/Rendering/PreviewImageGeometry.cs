@@ -27,6 +27,8 @@ public static class PreviewImageGeometry
             sourceImage.Format,
             GetOrientedPixelSize(sourceImage),
             sourceImage.IccProfile,
-            sourceImage.Metadata);
+            sourceImage.Metadata) {
+            LayoutReferenceSize = sourceImage.LayoutReferenceSize ?? GetOrientedPixelSize(sourceImage),
+        };
     }
 }

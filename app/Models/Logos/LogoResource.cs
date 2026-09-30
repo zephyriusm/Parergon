@@ -1,3 +1,5 @@
+using Watermark.App.Models.Templates;
+
 namespace Watermark.App.Models.Logos;
 
 /// <summary>
@@ -40,10 +42,12 @@ internal static class LogoDisplayNameFormatter {
 }
 
 /// <summary>
-/// Managed's fully resolved Logo input for the Native v6 plan.
+/// Managed's fully resolved Logo input for the Native v8 plan.
 /// </summary>
 public sealed record ResolvedLogo(
     string AssetId,
     string AbsolutePath,
     LogoFormat Format,
-    LogoIntrinsicSize IntrinsicSize);
+    LogoIntrinsicSize IntrinsicSize) {
+    public ArgbColor? TintColor { get; init; }
+}

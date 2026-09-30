@@ -10,6 +10,7 @@ public enum CoordinateSystem {
 /// </summary>
 public enum VisualReference {
     LongEdge,
+    CanvasLongEdge,
 }
 
 public enum CanvasSide {

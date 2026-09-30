@@ -8,12 +8,13 @@ namespace Watermark.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native
-/// rasterizer. Version 7 keeps the final-pixel v6 shape and adds only the
-/// resolved Background mode and normalized composition intensities.
+/// rasterizer. Version 8 adds an optional independently scaled photo with
+/// rounded corners and an optional full-canvas solid color. Compositions
+/// without a photo retain the legacy 1:1 source copy.
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 7;
+    public const int Version = 8;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -71,11 +72,13 @@ public sealed record NativeCompositionPlan {
     public NativeCompositionPlan(
         NativeResolvedLayout layout,
         IReadOnlyList<NativeInfoBarPlan> infoBarPlacements,
-        NativeBackgroundPlan? background = null) {
+        NativeBackgroundPlan? background = null,
+        NativePhotoPlan? photo = null) {
         Layout = layout ?? throw new ArgumentNullException(nameof(layout));
         InfoBarPlacements = infoBarPlacements
             ?? throw new ArgumentNullException(nameof(infoBarPlacements));
         Background = background ?? NativeBackgroundPlan.Default;
+        Photo = photo;
     }
 
     public NativeResolvedLayout Layout { get; }
@@ -83,12 +86,21 @@ public sealed record NativeCompositionPlan {
     public IReadOnlyList<NativeInfoBarPlan> InfoBarPlacements { get; }
 
     public NativeBackgroundPlan Background { get; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativePhotoPlan? Photo { get; }
 }
+
+/// <summary>The complete source is resampled into Layout.ImageBounds, without cropping.</summary>
+public sealed record NativePhotoPlan(double CornerRadiusPx);
 
 public sealed record NativeBackgroundPlan(
     NativeBackgroundMode Mode,
     double BlurIntensity,
     double ShadowIntensity) {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArgbColor? SolidColor { get; init; }
+
     public static NativeBackgroundPlan Default { get; } = new(
         NativeBackgroundMode.Solid,
         0d,
@@ -182,7 +194,10 @@ public sealed record NativeResolvedLogo(
     string AssetId,
     string ResourcePath,
     NativeLogoFormat Format,
-    NativeLogoIntrinsicSize IntrinsicSize);
+    NativeLogoIntrinsicSize IntrinsicSize) {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArgbColor? TintColor { get; init; }
+}
 
 public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);
 
@@ -204,6 +219,6 @@ public sealed record NativePreviewCompositionBuildResult(
 
 /// <summary>
 /// Legacy logical resource shape retained only for source compatibility with
-/// callers outside the v6 Logo request path.
+/// callers outside the v8 Logo request path.
 /// </summary>
 public sealed record NativeAssetReference(string Id, AssetKind Kind, string? Variant);

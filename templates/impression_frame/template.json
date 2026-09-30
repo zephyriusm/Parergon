@@ -1,0 +1,139 @@
+{
+  "formatVersion": 6,
+  "id": "impression-frame",
+  "name": "Impression Frame",
+  "description": "A landscape frame around the full-size photo, with readable camera details over a blurred or solid background.",
+  "tags": ["impression", "source-size", "landscape", "portrait", "camera"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "canvasLongEdge",
+    "fixedLayout": {
+      "designWidth": 1200,
+      "designHeight": 800,
+      "photoBounds": { "x": 46, "y": 6, "width": 42, "height": 88 },
+      "infoBounds": { "x": 8, "y": 12, "width": 30, "height": 76 },
+      "infoBarId": "left-info",
+      "photoCornerRadiusLogical": 12,
+      "sourceSize": {
+        "borderPercent": 5,
+        "landscapeRightBorderPercent": 6,
+        "portraitRightBorderPercent": 11,
+        "infoPaddingPercent": 6,
+        "minimumInfoWidthPercent": 40,
+        "rowPitchPercent": 8,
+        "itemGapPercent": 6,
+        "maxDesignWidthToPhotoHeight": 3,
+        "minimumLandscapeRatio": 1.05
+      },
+      "infoLayout": {
+        "parameterStartRow": 1,
+        "logoGapMultiplier": 2,
+        "logoBottomInsetPercent": 15.25,
+        "logoCenterXPercent": 50,
+        "iconColumnXPercent": 20,
+        "valueColumnCenterXPercent": 60
+      }
+    }
+  },
+  "background": { "mode": "blurry", "blur": 30 },
+  "frame": {
+    "top": { "type": "none" },
+    "right": { "type": "none" },
+    "bottom": { "type": "none" },
+    "left": { "type": "none" }
+  },
+  "metadataDefaults": { "onMissing": "hide" },
+  "infoBars": [
+    {
+      "id": "left-info",
+      "backgroundColor": "#00000000",
+      "rowGapLogical": 20,
+      "items": [
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 0,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "brand.sony-alpha",
+          "logoHeightLogical": 70,
+          "tintColor": "#FFFFFFFF"
+        },
+        {
+          "type": "icon",
+          "id": "aperture-icon",
+          "order": 0,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.aperture",
+          "heightLogical": 80
+        },
+        {
+          "type": "text",
+          "id": "aperture-value",
+          "order": 1,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "left",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "exposure.aperture", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+            ]
+          },
+          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+        },
+        {
+          "type": "icon",
+          "id": "shutter-icon",
+          "order": 0,
+          "row": 2,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.shutter",
+          "heightLogical": 80
+        },
+        {
+          "type": "text",
+          "id": "shutter-value",
+          "order": 1,
+          "row": 2,
+          "rowSpan": 1,
+          "column": "left",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "exposure.shutterSpeed", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+            ]
+          },
+          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+        },
+        {
+          "type": "icon",
+          "id": "iso-icon",
+          "order": 0,
+          "row": 3,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.iso",
+          "heightLogical": 80
+        },
+        {
+          "type": "text",
+          "id": "iso-value",
+          "order": 1,
+          "row": 3,
+          "rowSpan": 1,
+          "column": "left",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "exposure.iso", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+            ]
+          },
+          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+        }
+      ]
+    }
+  ],
+  "overlays": []
+}

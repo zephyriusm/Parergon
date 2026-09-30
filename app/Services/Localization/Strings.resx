@@ -71,6 +71,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Template_NoPresets" xml:space="preserve"><value>No presets are available.</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>Minimal</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>Classic Camera</value></data>
+  <data name="Template_ImpressionFrame" xml:space="preserve"><value>Impression Frame</value></data>
+  <data name="Content_InfoBarLeft" xml:space="preserve"><value>Left information panel</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>Not loaded</value></data>
   <data name="Template_LoadFailed" xml:space="preserve"><value>Load failed</value></data>
   <data name="Preview_EmptyTitle" xml:space="preserve"><value>Your preview will appear here</value></data>

@@ -9,7 +9,7 @@ namespace Watermark.App.Services.Native;
 
 /// <summary>
 /// Converts a Managed EffectiveTemplate, image, and resolved metadata into a
-/// version-7 Native request. Managed resolves all InfoBar Grid, clipping, and
+/// version-8 Native request. Managed resolves all InfoBar Grid, clipping, and
 /// LogoRegistry resources; Native receives only final physical content bounds
 /// and resolved resources.
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class NativeRenderRequestBuilder
     }
 
     /// <summary>
-    /// Resolves the v7 physical composition shared by Preview and Export. It
+    /// Resolves the v8 physical composition shared by Preview and Export. It
     /// deliberately performs no output-path validation or file operation.
     /// </summary>
     public NativePreviewCompositionBuildResult CreatePreviewCompositionWithDiagnostics(
@@ -74,21 +74,37 @@ public sealed class NativeRenderRequestBuilder
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(sourceImage);
 
-        var geometry = _templateGeometryResolver.Resolve(
-            effectiveTemplate,
-            sourceImage.PixelSize);
-        var visualScale = _visualScaleResolver.Resolve(sourceImage.PixelSize);
-        var infoBarBuild = _infoBarPlanBuilder.CreateContentPlans(
-            effectiveTemplate,
-            geometry.InfoBarPlacements,
-            sourceImage.Metadata,
-            visualScale);
+        var fixedLayout = effectiveTemplate.Canvas.FixedLayout;
+        ResolvedTemplateGeometry geometry;
+        VisualScale visualScale;
+        InfoBarPlanBuildResult infoBarBuild;
+        if (fixedLayout?.SourceSize is { } sourceSizeLayout) {
+            visualScale = new VisualScale(SourceSizeCanvasGeometry.ResolveDesignWidth(
+                sourceSizeLayout, sourceImage.PixelSize, sourceImage.LayoutReferenceSize));
+            var measurement = _infoBarPlanBuilder.MeasureSourceSizeContent(
+                effectiveTemplate, sourceImage.Metadata, visualScale, sourceImage.PixelSize.Height);
+            geometry = SourceSizeCanvasGeometry.Resolve(effectiveTemplate, sourceImage.PixelSize,
+                measurement.MinimumWidthPx, measurement.MinimumHeightPx, sourceImage.LayoutReferenceSize);
+            var content = measurement.Arrange(geometry.InfoBarPlacements.Single().Bounds);
+            infoBarBuild = new InfoBarPlanBuildResult(Array.AsReadOnly(new[] { content }), measurement.Warnings);
+        }
+        else {
+            geometry = _templateGeometryResolver.Resolve(effectiveTemplate, sourceImage.PixelSize);
+            visualScale = _visualScaleResolver.Resolve(
+                fixedLayout is null ? sourceImage.PixelSize : geometry.CanvasSize);
+            infoBarBuild = _infoBarPlanBuilder.CreateContentPlans(
+                effectiveTemplate, geometry.InfoBarPlacements, sourceImage.Metadata, visualScale);
+        }
         var composition = new NativeCompositionPlan(
             MapLayout(geometry, effectiveTemplate.Background.Mode),
             Array.AsReadOnly(infoBarBuild.Plans
-                .Select(infoBar => MapInfoBar(infoBar, effectiveTemplate.Background.Mode))
+                .Select(infoBar => MapInfoBar(infoBar, effectiveTemplate.Background.Mode,
+                    fixedLayout?.InfoLayout is not null))
                 .ToArray()),
-            MapBackground(effectiveTemplate.Background));
+            MapBackground(effectiveTemplate.Background, fixedLayout is not null),
+            fixedLayout is null ? null : new NativePhotoPlan(Math.Min(
+                visualScale.ResolveLogical(fixedLayout.PhotoCornerRadiusLogical),
+                Math.Min(geometry.ImageBounds.Width, geometry.ImageBounds.Height) / 2d)));
 
         return new NativePreviewCompositionBuildResult(composition, infoBarBuild.Warnings);
     }
@@ -111,7 +127,7 @@ public sealed class NativeRenderRequestBuilder
             Array.AsReadOnly(geometry.Overlays.Select(MapOverlay).ToArray()));
     }
 
-    private static NativeBackgroundPlan MapBackground(BackgroundSettings background) {
+    private static NativeBackgroundPlan MapBackground(BackgroundSettings background, bool fixedCanvas) {
         ArgumentNullException.ThrowIfNull(background);
 
         return new NativeBackgroundPlan(
@@ -121,7 +137,9 @@ public sealed class NativeRenderRequestBuilder
                 _ => throw new ArgumentOutOfRangeException(nameof(background), background.Mode, null),
             },
             (double)background.Blur.Value,
-            (double)background.Shadow.Value);
+            (double)background.Shadow.Value) {
+            SolidColor = fixedCanvas ? GetSolidBackgroundColor(background.Mode) : null,
+        };
     }
 
     private static NativeResolvedFrameSide MapSide(
@@ -151,13 +169,17 @@ public sealed class NativeRenderRequestBuilder
 
     private static NativeInfoBarPlan MapInfoBar(
         ResolvedInfoBarRenderPlan infoBar,
-        BackgroundMode backgroundMode)
+        BackgroundMode backgroundMode,
+        bool adaptiveFixedForeground)
     {
         var solidBackgroundColor = GetSolidBackgroundColor(backgroundMode);
+        var foregroundColor = adaptiveFixedForeground && backgroundMode == BackgroundMode.White
+            ? new ArgbColor(255, 32, 33, 36)
+            : (ArgbColor?)null;
         return new NativeInfoBarPlan(
             infoBar.Id,
             solidBackgroundColor ?? infoBar.BackgroundColor,
-            Array.AsReadOnly(infoBar.Items.Select(MapItem).ToArray()));
+            Array.AsReadOnly(infoBar.Items.Select(item => MapItem(item, foregroundColor)).ToArray()));
     }
 
     private static ArgbColor? GetSolidBackgroundColor(BackgroundMode backgroundMode)
@@ -171,7 +193,7 @@ public sealed class NativeRenderRequestBuilder
         };
     }
 
-    private static NativeInfoBarItem MapItem(ResolvedInfoBarItem item)
+    private static NativeInfoBarItem MapItem(ResolvedInfoBarItem item, ArgbColor? foregroundColor)
     {
         return item switch
         {
@@ -179,14 +201,16 @@ public sealed class NativeRenderRequestBuilder
                 logo.Id,
                 logo.Bounds,
                 logo.ClipBounds,
-                MapLogo(logo.Logo)),
+                MapLogo(logo.Logo) with {
+                    TintColor = foregroundColor ?? logo.Logo.TintColor,
+                }),
             ResolvedTextInfoBarItem text => new NativeTextInfoBarItem(
                 text.Id,
                 text.Bounds,
                 text.ClipBounds,
                 text.Text,
                 text.FontPath,
-                text.Color,
+                foregroundColor ?? text.Color,
                 text.FontSizePx),
             ResolvedConnectorInfoBarItem connector => new NativeConnectorInfoBarItem(
                 connector.Id,
@@ -227,7 +251,7 @@ public sealed class NativeRenderRequestBuilder
             MapLogoFormat(logo.Format),
             new NativeLogoIntrinsicSize(
                 logo.IntrinsicSize.WidthPx,
-                logo.IntrinsicSize.HeightPx));
+                logo.IntrinsicSize.HeightPx)) { TintColor = logo.TintColor };
     }
 
     private static NativeLogoFormat MapLogoFormat(LogoFormat format)

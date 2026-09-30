@@ -1094,6 +1094,35 @@ struct ClipResult {
     }
 }
 
+[[nodiscard]] ImageResult<DecodedImage> tint_logo(
+    const DecodedImage& source,
+    const NativeArgbColor& color) {
+    const auto& pixels = source.pixels();
+    const auto format = pixels.format_info();
+    const auto target_format = format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8;
+    PixelBuffer tinted(pixels.width(), pixels.height(), target_format);
+    const auto scale = format.bits_per_channel == 16 ? 257U : 1U;
+    const auto maximum = format.bits_per_channel == 16 ? 65535U : 255U;
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            const auto alpha = format.has_alpha ? static_cast<std::uint32_t>(read_channel(pixels, x, y, 3)) : maximum;
+            write_channel(tinted, x, y, 0, static_cast<std::uint16_t>(color.red * scale));
+            write_channel(tinted, x, y, 1, static_cast<std::uint16_t>(color.green * scale));
+            write_channel(tinted, x, y, 2, static_cast<std::uint16_t>(color.blue * scale));
+            write_channel(tinted, x, y, 3, static_cast<std::uint16_t>((alpha * color.alpha + 127U) / 255U));
+        }
+    }
+    // Tint colors are sRGB declarations, not numbers in the original asset's
+    // ICC space. Keep alpha precision, and let the compositor convert this
+    // newly sRGB-colored layer into the destination profile.
+    const auto srgb_profile = RgbColorProfile::create_srgb();
+    if (!srgb_profile.succeeded()) {
+        return ImageResult<DecodedImage>::failure(srgb_profile.error());
+    }
+    return ImageResult<DecodedImage>::success(DecodedImage(
+        std::move(tinted), source.source_format(), ColorProfile { .icc_data = srgb_profile.value().icc_data() }));
+}
+
 }  // namespace
 
 void InfoBarLogoRenderer::invalidate_cache() noexcept {
@@ -1179,9 +1208,20 @@ ImageResult<void> InfoBarLogoRenderer::render(
             return ImageResult<void>::failure(cropped.error());
         }
 
+        std::optional<DecodedImage> tinted;
+        const DecodedImage* layer = &cropped.value();
+        if (logo.logo.tint_color.has_value()) {
+            auto result = tint_logo(cropped.value(), *logo.logo.tint_color);
+            if (!result.succeeded()) {
+                return ImageResult<void>::failure(result.error());
+            }
+            tinted.emplace(std::move(result).take_value());
+            layer = &*tinted;
+        }
+
         const auto result = ColorManagedCompositor::composite(
             destination,
-            cropped.value(),
+            *layer,
             clipped.value()->destination_x,
             clipped.value()->destination_y);
         if (timing != nullptr) {

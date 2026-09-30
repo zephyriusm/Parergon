@@ -4,8 +4,8 @@ using Watermark.App.Models.Templates;
 namespace Watermark.App.Services.Templates;
 
 /// <summary>
-/// Validates the breaking version-5 template domain. Geometry, visual scale,
-/// and InfoBar Grid content remain explicitly separate.
+/// Validates the v5 frame and v6 fixed-canvas template domains. Geometry,
+/// visual scale, and InfoBar Grid content remain explicitly separate.
 /// </summary>
 public sealed class WatermarkTemplateValidator {
     private static readonly IReadOnlySet<string> SupportedConnectorSymbols = new HashSet<string>(
@@ -16,10 +16,10 @@ public sealed class WatermarkTemplateValidator {
         ArgumentNullException.ThrowIfNull(template);
 
         var errors = new List<TemplateValidationError>();
-        if (template.FormatVersion != TemplateJsonSerializer.CurrentFormatVersion) {
+        if (!TemplateJsonSerializer.IsSupportedFormatVersion(template.FormatVersion)) {
             errors.Add(new TemplateValidationError(
                 "$.formatVersion",
-                $"Only format version {TemplateJsonSerializer.CurrentFormatVersion} is supported."));
+                "Only format version 5 or 6 is supported."));
         }
 
         ValidateSlug(template.Id, "$.id", errors);
@@ -30,9 +30,12 @@ public sealed class WatermarkTemplateValidator {
             errors.Add(new TemplateValidationError("$.metadataDefaults", "Metadata defaults cannot be null."));
         }
 
-        var infoBarIds = ValidateInfoBars(template.InfoBars, errors);
+        var sourceSizeInfoBarId = template.Canvas?.FixedLayout is { SourceSize: not null } sourceLayout
+            ? sourceLayout.InfoBarId : null;
+        var infoBarIds = ValidateInfoBars(template.InfoBars, template.FormatVersion, sourceSizeInfoBarId, errors);
         ValidateFrame(template.Frame, infoBarIds, errors);
         ValidateOverlays(template.Overlays, infoBarIds, errors);
+        ValidateFixedLayout(template, infoBarIds, errors);
         return errors;
     }
 
@@ -68,11 +71,180 @@ public sealed class WatermarkTemplateValidator {
                 "Only the percent coordinate system is supported."));
         }
 
-        if (canvas.VisualReference != VisualReference.LongEdge) {
+        var expectedReference = canvas.FixedLayout is null
+            ? VisualReference.LongEdge
+            : VisualReference.CanvasLongEdge;
+        if (canvas.VisualReference != expectedReference) {
             errors.Add(new TemplateValidationError(
                 "$.canvas.visualReference",
-                "Visual reference must be longEdge."));
+                canvas.FixedLayout is null
+                    ? "Visual reference must be longEdge for a source-sized frame."
+                    : "A fixed layout requires canvasLongEdge as its visual reference."));
         }
+    }
+
+    private static void ValidateFixedLayout(
+        WatermarkTemplate template,
+        IReadOnlySet<string> infoBarIds,
+        List<TemplateValidationError> errors) {
+        if (template.Canvas?.FixedLayout is not { } layout) {
+            return;
+        }
+        const string path = "$.canvas.fixedLayout";
+        if (template.FormatVersion != 6) {
+            errors.Add(new TemplateValidationError(path, "Fixed canvas layouts require format version 6."));
+        }
+        var validDesign = layout.DesignWidth is > 0 and <= 10000
+            && layout.DesignHeight is > 0 and <= 10000;
+        if (layout.DesignWidth is <= 0 or > 10000) {
+            errors.Add(new TemplateValidationError($"{path}.designWidth", "Design width must be between 1 and 10000."));
+        }
+        if (layout.DesignHeight is <= 0 or > 10000) {
+            errors.Add(new TemplateValidationError($"{path}.designHeight", "Design height must be between 1 and 10000."));
+        }
+        var validPhoto = ValidatePercentRect(layout.PhotoBounds, $"{path}.photoBounds", errors);
+        var validInfo = ValidatePercentRect(layout.InfoBounds, $"{path}.infoBounds", errors);
+        if (validPhoto && validInfo
+            && layout.PhotoBounds.X < layout.InfoBounds.X + layout.InfoBounds.Width
+            && layout.InfoBounds.X < layout.PhotoBounds.X + layout.PhotoBounds.Width
+            && layout.PhotoBounds.Y < layout.InfoBounds.Y + layout.InfoBounds.Height
+            && layout.InfoBounds.Y < layout.PhotoBounds.Y + layout.PhotoBounds.Height) {
+            errors.Add(new TemplateValidationError(path, "Photo and information regions must not overlap."));
+        }
+        if (string.IsNullOrWhiteSpace(layout.InfoBarId) || !infoBarIds.Contains(layout.InfoBarId)) {
+            errors.Add(new TemplateValidationError($"{path}.infoBarId", "The fixed layout must reference an existing information bar."));
+        }
+        var maximumRadius = 500m;
+        if (validDesign && validPhoto) {
+            var photoWidth = layout.PhotoBounds.Width * layout.DesignWidth / 100m;
+            var photoHeight = layout.PhotoBounds.Height * layout.DesignHeight / 100m;
+            maximumRadius = Math.Min(photoWidth, photoHeight) * 500m / Math.Max(layout.DesignWidth, layout.DesignHeight);
+        }
+        if (layout.PhotoCornerRadiusLogical < 0m || layout.PhotoCornerRadiusLogical > maximumRadius) {
+            errors.Add(new TemplateValidationError($"{path}.photoCornerRadiusLogical",
+                "Photo corner radius must be non-negative and at most half the photo region's shorter edge."));
+        }
+        if (layout.InfoLayout is { } infoLayout) {
+            var infoPath = $"{path}.infoLayout";
+            var infoBar = template.InfoBars?.FirstOrDefault(bar => bar.Id == layout.InfoBarId);
+            var rowCount = infoBar?.Items is { Count: > 0 } items
+                ? items.Max(item => (ulong)item.Row + item.RowSpan)
+                : 0UL;
+            if (infoLayout.ParameterStartRow == 0 || infoLayout.ParameterStartRow >= rowCount) {
+                errors.Add(new TemplateValidationError($"{infoPath}.parameterStartRow",
+                    "Parameter rows must start after the logo row and before the last row."));
+            }
+            if (infoLayout.LogoGapMultiplier is < 0m or > 10m) {
+                errors.Add(new TemplateValidationError($"{infoPath}.logoGapMultiplier",
+                    "The logo gap multiplier must be between 0 and 10."));
+            }
+            if (infoLayout.LogoBottomInsetPercent is < 0m or >= 100m) {
+                errors.Add(new TemplateValidationError($"{infoPath}.logoBottomInsetPercent",
+                    "The transparent inset below a logo must be between 0 and 100 percent."));
+            }
+            if (infoLayout.LogoCenterXPercent is <= 0m or >= 100m) {
+                errors.Add(new TemplateValidationError($"{infoPath}.logoCenterXPercent",
+                    "The logo center must be greater than 0 and less than 100 percent of the information area."));
+            }
+            if (infoLayout.IconColumnXPercent is < 0m or > 100m
+                || infoLayout.ValueColumnCenterXPercent is < 0m or > 100m
+                || infoLayout.IconColumnXPercent >= infoLayout.ValueColumnCenterXPercent) {
+                errors.Add(new TemplateValidationError(infoPath,
+                    "The icon and value anchors must be ordered percentages inside the information region."));
+            }
+        }
+        if (layout.SourceSize is { } sourceSize) {
+            ValidateSourceSizeLayout(template, layout, sourceSize, errors);
+        }
+        if (template.Frame is { } frame) {
+            foreach (var (side, name) in new[] {
+                (frame.Top, "top"), (frame.Right, "right"), (frame.Bottom, "bottom"), (frame.Left, "left"),
+            }) {
+                if (side is not null && side.Type != FrameSideType.None) {
+                    errors.Add(new TemplateValidationError($"$.frame.{name}.type", "A fixed layout requires all frame sides to be none."));
+                }
+            }
+        }
+        if (template.Overlays is { Count: > 0 }) {
+            errors.Add(new TemplateValidationError("$.overlays", "A fixed layout cannot declare source-relative overlays."));
+        }
+    }
+
+    private static void ValidateSourceSizeLayout(
+        WatermarkTemplate template,
+        FixedCanvasLayout layout,
+        SourceSizeLayout sourceSize,
+        List<TemplateValidationError> errors) {
+        const string path = "$.canvas.fixedLayout.sourceSize";
+        foreach (var (name, value, minimum, maximum, allowMinimum) in new[] {
+            ("borderPercent", sourceSize.BorderPercent, 0m, 25m, true),
+            ("landscapeRightBorderPercent", sourceSize.LandscapeRightBorderPercent, 0m, 50m, true),
+            ("portraitRightBorderPercent", sourceSize.PortraitRightBorderPercent, 0m, 50m, true),
+            ("infoPaddingPercent", sourceSize.InfoPaddingPercent, 0m, 50m, true),
+            ("minimumInfoWidthPercent", sourceSize.MinimumInfoWidthPercent, 0m, 200m, false),
+            ("rowPitchPercent", sourceSize.RowPitchPercent, 0m, 50m, false),
+            ("itemGapPercent", sourceSize.ItemGapPercent, 0m, 100m, true),
+            ("maxDesignWidthToPhotoHeight", sourceSize.MaxDesignWidthToPhotoHeight, 1m, 10m, true),
+            ("minimumLandscapeRatio", sourceSize.MinimumLandscapeRatio, 1m, 3m, false),
+        }) {
+            if (value > maximum || (allowMinimum ? value < minimum : value <= minimum)) {
+                errors.Add(new TemplateValidationError($"{path}.{name}",
+                    $"The value must be {(allowMinimum ? "at least" : "greater than")} {minimum} and at most {maximum}."));
+            }
+        }
+        if (layout.InfoLayout is not { } infoLayout) {
+            errors.Add(new TemplateValidationError("$.canvas.fixedLayout.infoLayout",
+                "A source-size layout requires camera-information positioning settings."));
+            return;
+        }
+
+        var infoBarIndex = template.InfoBars?.FindIndex(bar => bar is not null && bar.Id == layout.InfoBarId) ?? -1;
+        if (infoBarIndex < 0 || template.InfoBars![infoBarIndex].Items is not { } items) {
+            return;
+        }
+        var itemsPath = $"$.infoBars[{infoBarIndex}].items";
+        var parameterSlots = new HashSet<(uint Row, bool IsValue)>();
+        for (var index = 0; index < items.Count; index++) {
+            var item = items[index];
+            if (item is null) {
+                continue;
+            }
+            if (item.RowSpan != 1) {
+                errors.Add(new TemplateValidationError($"{itemsPath}[{index}].rowSpan",
+                    "A source-size information item must occupy exactly one row."));
+            }
+            if (item is not (LogoInfoBarItem or IconInfoBarItem or TextInfoBarItem)) {
+                errors.Add(new TemplateValidationError($"{itemsPath}[{index}]",
+                    "A source-size information area supports only logo, icon, and text items."));
+            }
+            else if (item is LogoInfoBarItem ? item.Row >= infoLayout.ParameterStartRow : item.Row < infoLayout.ParameterStartRow) {
+                errors.Add(new TemplateValidationError($"{itemsPath}[{index}].row",
+                    "Logo rows must precede parameterStartRow; icon and text rows must follow it."));
+            }
+            if (item is IconInfoBarItem or TextInfoBarItem
+                && !parameterSlots.Add((item.Row, item is TextInfoBarItem))) {
+                errors.Add(new TemplateValidationError($"{itemsPath}[{index}].row",
+                    "A source-size parameter row supports at most one icon and one text value."));
+            }
+        }
+    }
+
+    private static bool ValidatePercentRect(
+        TemplatePercentRect? rectangle,
+        string path,
+        List<TemplateValidationError> errors) {
+        if (rectangle is null) {
+            errors.Add(new TemplateValidationError(path, "A percentage rectangle is required."));
+            return false;
+        }
+        // Bounds checks precede addition to avoid overflowing untrusted decimal inputs.
+        if (rectangle.X is < 0m or > 100m || rectangle.Y is < 0m or > 100m
+            || rectangle.Width is <= 0m or > 100m || rectangle.Height is <= 0m or > 100m
+            || rectangle.X > 100m - rectangle.Width || rectangle.Y > 100m - rectangle.Height) {
+            errors.Add(new TemplateValidationError(path, "A region must have positive dimensions and remain within the 0..100 canvas."));
+            return false;
+        }
+        return true;
     }
 
     private static void ValidateFrame(
@@ -168,6 +340,8 @@ public sealed class WatermarkTemplateValidator {
 
     private static IReadOnlySet<string> ValidateInfoBars(
         List<InfoBar>? infoBars,
+        int formatVersion,
+        string? sourceSizeInfoBarId,
         List<TemplateValidationError> errors) {
         var infoBarIds = new HashSet<string>(StringComparer.Ordinal);
         if (infoBars is null) {
@@ -196,7 +370,7 @@ public sealed class WatermarkTemplateValidator {
                 errors.Add(new TemplateValidationError($"{path}.rowGapLogical", "Row gap cannot be negative."));
             }
 
-            ValidateInfoBarItems(infoBar, path, errors);
+            ValidateInfoBarItems(infoBar, path, formatVersion, infoBar.Id == sourceSizeInfoBarId, errors);
         }
 
         return infoBarIds;
@@ -205,6 +379,8 @@ public sealed class WatermarkTemplateValidator {
     private static void ValidateInfoBarItems(
         InfoBar infoBar,
         string infoBarPath,
+        int formatVersion,
+        bool sourceSize,
         List<TemplateValidationError> errors) {
         ArgumentNullException.ThrowIfNull(infoBar);
         var items = infoBar.Items;
@@ -263,6 +439,22 @@ public sealed class WatermarkTemplateValidator {
                 case LogoInfoBarItem logo:
                     ValidateLogoAssetId(logo, itemPath, errors);
                     ValidatePositiveMeasurement(logo.LogoHeightLogical, $"{itemPath}.logoHeightLogical", errors);
+                    if (logo.TintColor is not null && formatVersion != 6) {
+                        errors.Add(new TemplateValidationError(
+                            $"{itemPath}.tintColor",
+                            "Logo tint requires format version 6."));
+                    }
+                    break;
+
+                case IconInfoBarItem icon:
+                    if (formatVersion != 6) {
+                        errors.Add(new TemplateValidationError(itemPath, "Icon items require format version 6."));
+                    }
+                    ValidateRequiredText(icon.AssetId, $"{itemPath}.assetId", errors);
+                    if (icon.AssetId is not null && (icon.AssetId.Contains('/') || icon.AssetId.Contains('\\'))) {
+                        errors.Add(new TemplateValidationError($"{itemPath}.assetId", "Icon assetId must not contain a file path."));
+                    }
+                    ValidatePositiveMeasurement(icon.HeightLogical, $"{itemPath}.heightLogical", errors);
                     break;
 
                 case TextInfoBarItem text:
@@ -298,7 +490,11 @@ public sealed class WatermarkTemplateValidator {
                 "An InfoBar with a Glyph Connector requires an explicit defaultFontId."));
         }
 
-        ValidateLogicalRows(infoBar, infoBarPath, errors);
+        // Source-size layout measures only visible content and supports hidden
+        // headers or parameter rows; the legacy grid still needs sizing rows.
+        if (!sourceSize) {
+            ValidateLogicalRows(infoBar, infoBarPath, errors);
+        }
     }
 
     private static void ValidateLogicalRows(
@@ -331,11 +527,11 @@ public sealed class WatermarkTemplateValidator {
             var hasSizingItem = activeItems.Any(item => item is not null
                 && item.Row == row
                 && item.RowSpan == 1
-                && item is TextInfoBarItem or LogoInfoBarItem or CombinationInfoBarItem);
+                && item is TextInfoBarItem or LogoInfoBarItem or IconInfoBarItem or CombinationInfoBarItem);
             if (!hasSizingItem) {
                 errors.Add(new TemplateValidationError(
                     $"{infoBarPath}.items",
-                    $"InfoBar '{infoBar.Id}' logical row {row} has no rowSpan=1 sizing item; Text, Logo, or Combination must establish its natural height."));
+                    $"InfoBar '{infoBar.Id}' logical row {row} has no rowSpan=1 sizing item; Text, Logo, Icon, or Combination must establish its natural height."));
             }
         }
     }
@@ -512,6 +708,14 @@ public sealed class WatermarkTemplateValidator {
             switch (content.Segments[index]) {
                 case MetadataField metadata:
                     ValidateRequiredText(metadata.Source, $"{path}.segments[{index}].source", errors);
+                    if (metadata.ValueFormat is not null
+                        && (metadata.ValueFormat != "valueOnly"
+                            || metadata.Source is not (MetadataFieldNames.ExposureAperture
+                                or MetadataFieldNames.ExposureShutterSpeed or MetadataFieldNames.ExposureIso))) {
+                        errors.Add(new TemplateValidationError(
+                            $"{path}.segments[{index}].valueFormat",
+                            "Only valueOnly for aperture, shutter speed, or ISO is supported."));
+                    }
                     if (!string.IsNullOrWhiteSpace(metadata.Source)
                         && !MetadataFieldNames.IsSupported(metadata.Source)) {
                         errors.Add(new TemplateValidationError(

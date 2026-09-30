@@ -10,6 +10,7 @@ internal static class LocalizedDisplayNames {
         return templateId switch {
             "minimal" => localizationService.Get("Template_Minimal", fallback),
             "classic-camera" => localizationService.Get("Template_ClassicCamera", fallback),
+            "impression-frame" => localizationService.Get("Template_ImpressionFrame", fallback),
             _ => fallback,
         };
     }
@@ -22,6 +23,9 @@ internal static class LocalizedDisplayNames {
             "Secondary" => localizationService.Get("Content_TargetSecondary", displayName),
             "Details" => localizationService.Get("Content_TargetDetails", displayName),
             "Caption" => localizationService.Get("Content_TargetCaption", displayName),
+            "Aperture" => localizationService.Get("ContentField_Aperture", displayName),
+            "Shutter" => localizationService.Get("ContentField_ShutterSpeed", displayName),
+            "ISO" => localizationService.Get("ContentField_Iso", displayName),
             _ => displayName,
         };
     }
@@ -32,6 +36,7 @@ internal static class LocalizedDisplayNames {
         string fallback) {
         return infoBarId switch {
             "bottom-info" => localizationService.Get("Content_InfoBarBottom", fallback),
+            "left-info" => localizationService.Get("Content_InfoBarLeft", fallback),
             _ => fallback,
         };
     }

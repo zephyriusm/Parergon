@@ -69,7 +69,7 @@ internal static class Program {
             var result = generator.Generate(command);
 
             Console.WriteLine(
-                $"Generated Native v7 review request '{result.RequestPath}' for '{result.InputPath}'.");
+                $"Generated Native v8 review request '{result.RequestPath}' for '{result.InputPath}'.");
             Console.WriteLine($"Native output path: '{result.OutputPath}'.");
             foreach (var warning in result.MetadataWarnings.Concat(result.FontWarnings)) {
                 Console.Error.WriteLine($"Review request warning: {warning}");

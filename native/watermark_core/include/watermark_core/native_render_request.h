@@ -30,12 +30,6 @@ enum class NativeBackgroundMode : std::uint32_t {
     Image,
 };
 
-struct NativeBackgroundPlan {
-    NativeBackgroundMode mode = NativeBackgroundMode::Solid;
-    double blur_intensity = 0.0;
-    double shadow_intensity = 0.0;
-};
-
 struct NativePixelSize {
     std::int32_t width;
     std::int32_t height;
@@ -46,6 +40,17 @@ struct NativeArgbColor {
     std::uint8_t red;
     std::uint8_t green;
     std::uint8_t blue;
+};
+
+struct NativeBackgroundPlan {
+    NativeBackgroundMode mode = NativeBackgroundMode::Solid;
+    double blur_intensity = 0.0;
+    double shadow_intensity = 0.0;
+    std::optional<NativeArgbColor> solid_color;
+};
+
+struct NativePhotoPlan {
+    double corner_radius_px = 0.0;
 };
 
 /// <summary>
@@ -74,6 +79,7 @@ struct NativeResolvedLogo {
     std::string resource_path;
     NativeLogoFormat format;
     NativeLogoIntrinsicSize intrinsic_size;
+    std::optional<NativeArgbColor> tint_color;
 };
 
 struct NativeLogoInfoBarItem {
@@ -127,6 +133,7 @@ struct NativeCompositionPlan {
     ResolvedLayout layout;
     std::vector<NativeInfoBarPlan> info_bars;
     NativeBackgroundPlan background;
+    std::optional<NativePhotoPlan> photo;
 };
 
 struct NativeInputImage {
@@ -200,8 +207,8 @@ struct NativePreviewCompositionParseResult {
 
 /// <summary>
 /// Validates the envelope, parses its UTF-8 JSON payload, and returns an owned
-/// Native v7 request. The payload contains final bounds, clip bounds, and
-/// LogoRegistry-resolved Logo resources for every InfoBar item; Native never
+/// Native v8 or legacy v7 request. The payload contains final bounds, clip
+/// bounds, and LogoRegistry-resolved Logo resources for every InfoBar item; Native never
 /// resolves rows, columns, order, gap, template percentages, visual scales,
 /// or logical asset IDs.
 /// </summary>
@@ -209,7 +216,15 @@ struct NativePreviewCompositionParseResult {
     const RenderRequestEnvelope& envelope);
 
 /// <summary>
-/// Parses a resolved v7 composition JSON object for preview rendering. The
+/// Parses a file-export payload whose contractVersion is carried in JSON only.
+/// The envelope overload additionally checks an explicit transport version.
+/// </summary>
+[[nodiscard]] NativeRenderRequestParseResult parse_native_render_request(
+    std::string_view request_json_utf8);
+
+/// <summary>
+/// Parses a resolved composition JSON object for preview rendering. The optional
+/// photo/tint fields opt into v8 behavior without a separate preview envelope. The
 /// source size is provided by the borrowed pixel descriptor rather than a
 /// file-based input section.
 /// </summary>

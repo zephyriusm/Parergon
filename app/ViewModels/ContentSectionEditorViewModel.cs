@@ -1565,6 +1565,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
 }
 
 public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
+    private readonly string? _valueFormat;
     private readonly Action<ContentDraftTokenViewModel> _remove;
     private readonly Action<ContentDraftTokenViewModel, int> _move;
     private readonly Action _changed;
@@ -1593,6 +1594,7 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
             case MetadataField metadata:
                 Source = metadata.Source;
                 _dateFormat = metadata.DateFormat ?? string.Empty;
+                _valueFormat = metadata.ValueFormat;
                 break;
             case LiteralText literal:
                 IsLiteral = true;
@@ -1692,6 +1694,7 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
         return new MetadataField {
             Priority = 1000,
             Source = Source!,
+            ValueFormat = _valueFormat,
             DateFormat = IsCaptureDate && !string.IsNullOrEmpty(DateFormat)
                 ? DateFormat
                 : null,

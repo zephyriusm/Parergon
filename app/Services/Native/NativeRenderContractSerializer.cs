@@ -28,7 +28,7 @@ public sealed class NativeRenderContractSerializer {
     }
 
     /// <summary>
-    /// Serializes the resolved v7 composition object consumed by the Native
+    /// Serializes the resolved v8 composition object consumed by the Native
     /// Preview ABI. It intentionally omits export input/output wrappers.
     /// </summary>
     public byte[] SerializeCompositionUtf8(NativeCompositionPlan composition) {

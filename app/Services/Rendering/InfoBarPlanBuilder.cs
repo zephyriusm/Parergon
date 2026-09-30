@@ -4,6 +4,7 @@ using Watermark.App.Models.Logos;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Models.Templates;
 using Watermark.App.Services.Fonts;
+using Watermark.App.Services.Icons;
 using Watermark.App.Services.Logos;
 
 namespace Watermark.App.Services.Rendering;
@@ -11,7 +12,7 @@ namespace Watermark.App.Services.Rendering;
 /// <summary>
 /// Resolves every active InfoBar item to a final Managed pixel plan. This
 /// class owns content resolution, exact native font measurement, LogoRegistry
-/// lookup, and the physical Grid. Native Contract v6 receives no row, column,
+/// lookup, and the physical Grid. Native Contract v8 receives no row, column,
 /// order, gap, logical sizing, or registry lookup work from this pipeline.
 /// </summary>
 public sealed class InfoBarPlanBuilder
@@ -25,6 +26,7 @@ public sealed class InfoBarPlanBuilder
     private readonly LogoSourceResolver _logoSourceResolver;
     private readonly MetadataTextResolver _metadataTextResolver;
     private readonly ITextMeasurementService _textMeasurementService;
+    private readonly IconRegistry _iconRegistry;
 
     public InfoBarPlanBuilder(
         MetadataTextResolver metadataTextResolver,
@@ -33,7 +35,8 @@ public sealed class InfoBarPlanBuilder
         LogoBrandResolver logoBrandResolver,
         InfoBarGridResolver gridResolver,
         ITextMeasurementService textMeasurementService,
-        LogoSourceResolver? logoSourceResolver = null)
+        LogoSourceResolver? logoSourceResolver = null,
+        IconRegistry? iconRegistry = null)
     {
         _metadataTextResolver = metadataTextResolver
             ?? throw new ArgumentNullException(nameof(metadataTextResolver));
@@ -44,6 +47,7 @@ public sealed class InfoBarPlanBuilder
         _gridResolver = gridResolver ?? throw new ArgumentNullException(nameof(gridResolver));
         _textMeasurementService = textMeasurementService
             ?? throw new ArgumentNullException(nameof(textMeasurementService));
+        _iconRegistry = iconRegistry ?? new IconRegistry();
     }
 
     public InfoBarPlanBuildResult CreateContentPlans(
@@ -63,11 +67,53 @@ public sealed class InfoBarPlanBuilder
                 metadata,
                 placement,
                 visualScale,
-                warnings))
+                warnings,
+                effectiveTemplate.Canvas.FixedLayout is { } fixedLayout
+                    && fixedLayout.InfoBarId == placement.InfoBarId
+                    ? fixedLayout.InfoLayout
+                    : null))
             .ToArray();
         return new InfoBarPlanBuildResult(
             Array.AsReadOnly(plans),
             Array.AsReadOnly(warnings.Distinct().ToArray()));
+    }
+
+    public SourceSizeInfoBarMeasurement MeasureSourceSizeContent(
+        EffectiveTemplate effectiveTemplate,
+        ImageMetadata metadata,
+        VisualScale designScale,
+        int photoHeightPx) {
+        ArgumentNullException.ThrowIfNull(effectiveTemplate);
+        ArgumentNullException.ThrowIfNull(metadata);
+        if (photoHeightPx <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(photoHeightPx));
+        }
+        var layout = effectiveTemplate.Canvas.FixedLayout
+            ?? throw new ArgumentException("Source-size content requires a fixed layout.", nameof(effectiveTemplate));
+        var options = layout.SourceSize
+            ?? throw new ArgumentException("Source-size content requires sourceSize options.", nameof(effectiveTemplate));
+        var infoLayout = layout.InfoLayout
+            ?? throw new ArgumentException("Source-size content requires infoLayout options.", nameof(effectiveTemplate));
+        var infoBar = effectiveTemplate.InfoBars.Single(item => item.Id == layout.InfoBarId);
+        var warnings = new List<FontRegistryWarning>(_fontRegistry.Warnings);
+        var content = new List<SourceSizeInfoBarContent>();
+        var iconScale = new VisualScale(photoHeightPx);
+        foreach (var definition in infoBar.Items.Where(item => item.IsActive)) {
+            var pending = ResolveItem(effectiveTemplate.MetadataDefaults, metadata, infoBar.DefaultFontId,
+                definition, definition is EffectiveIconInfoBarItem ? iconScale : designScale, 1d, warnings,
+                sourceSize: true);
+            if (pending is null || !pending.GridItem.IsVisible) {
+                continue;
+            }
+            var measured = pending switch {
+                PendingTextInfoBarItem text => text.MeasureSourceSize(),
+                PendingLogoInfoBarItem logo => logo.MeasureSourceSize(definition is EffectiveLogoInfoBarItem),
+                _ => throw new NotSupportedException("Source-size information supports Logo, Icon and Text items."),
+            };
+            content.Add(measured);
+        }
+        return SourceSizeInfoBarLayout.Measure("fixed.info", infoBar.BackgroundColor, content, infoLayout,
+            options, designScale, photoHeightPx, Array.AsReadOnly(warnings.Distinct().ToArray()));
     }
 
     private ResolvedInfoBarRenderPlan CreateInfoBarPlan(
@@ -75,7 +121,8 @@ public sealed class InfoBarPlanBuilder
         ImageMetadata metadata,
         ResolvedInfoBarPlacement placement,
         VisualScale visualScale,
-        List<FontRegistryWarning> warnings)
+        List<FontRegistryWarning> warnings,
+        FixedInfoLayout? fixedInfoLayout)
     {
         ArgumentNullException.ThrowIfNull(placement);
         var infoBar = placement.InfoBar;
@@ -122,14 +169,20 @@ public sealed class InfoBarPlanBuilder
                 Array.Empty<ResolvedInfoBarItem>());
         }
         var pendingById = pendingItems.ToDictionary(item => item.GridItem.Id, StringComparer.Ordinal);
+        var rowGapPx = ResolveRoundedVisualMeasurement(infoBar.RowGapLogical, visualScale, localScale, "Row gap");
+        var gridItems = Array.AsReadOnly(pendingItems.Select(static item => item.GridItem).ToArray());
         var layout = _gridResolver.Resolve(
             infoBar.Id,
             placement.Bounds,
             ResolveVisualMeasurement(infoBar.ItemGapLogical, visualScale, localScale, "Item gap"),
-            ResolveRoundedVisualMeasurement(infoBar.RowGapLogical, visualScale, localScale, "Row gap"),
-            Array.AsReadOnly(pendingItems.Select(static item => item.GridItem).ToArray()),
+            rowGapPx,
+            gridItems,
             gridItem => pendingById[gridItem.Id].GetRowSizingContribution(),
             (gridItem, spanBounds) => pendingById[gridItem.Id].ResolveFinalSize(spanBounds));
+        if (fixedInfoLayout is not null) {
+            layout = FixedInfoBarLayoutResolver.Apply(layout, placement.Bounds, rowGapPx, gridItems,
+                (gridItem, spanBounds) => pendingById[gridItem.Id].ResolveFinalSize(spanBounds), fixedInfoLayout);
+        }
         var items = layout.Items
             .SelectMany(item => pendingById[item.Id].Build(item, layout))
             .ToArray();
@@ -146,20 +199,23 @@ public sealed class InfoBarPlanBuilder
         EffectiveInfoBarItem item,
         VisualScale visualScale,
         double localScale,
-        List<FontRegistryWarning> warnings)
+        List<FontRegistryWarning> warnings,
+        bool sourceSize = false)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         return item switch
         {
             EffectiveLogoInfoBarItem logo => ResolveLogoItem(logo, metadata, visualScale, localScale),
+            EffectiveIconInfoBarItem icon => ResolveIconItem(icon, visualScale, localScale),
             EffectiveTextInfoBarItem text => ResolveTextItem(
                 metadataDefaults,
                 metadata,
                 text,
                 visualScale,
                 localScale,
-                warnings),
+                warnings,
+                sourceSize),
             EffectiveConnectorInfoBarItem connector => ResolveConnectorItem(connector, defaultFontId),
             EffectiveDividerInfoBarItem divider => ResolveDividerItem(divider),
             EffectiveCombinationInfoBarItem combination => ResolveCombinationItem(
@@ -233,7 +289,21 @@ public sealed class InfoBarPlanBuilder
                 $"Logo asset '{logo.AssetId}' resolved to an invalid final width.");
         }
 
-        return new PendingLogoInfoBarItem(CreateGridItem(item), logo, width, height);
+        return new PendingLogoInfoBarItem(
+            CreateGridItem(item), logo with { TintColor = item.TintColor }, width, height);
+    }
+
+    private PendingLogoInfoBarItem ResolveIconItem(
+        EffectiveIconInfoBarItem item,
+        VisualScale visualScale,
+        double localScale) {
+        var icon = _iconRegistry.ResolveRequired(item.AssetId);
+        var height = ResolveVisualMeasurement(item.HeightLogical, visualScale, localScale, "Icon height");
+        var width = height * decimal.ToDouble(icon.IntrinsicSize.WidthPx / icon.IntrinsicSize.HeightPx);
+        if (!double.IsFinite(width) || width <= 0d || height <= 0d) {
+            throw new InvalidOperationException($"Icon asset '{icon.AssetId}' resolved to an invalid size.");
+        }
+        return new PendingLogoInfoBarItem(CreateGridItem(item), icon, width, height);
     }
 
     private PendingTextInfoBarItem ResolveTextItem(
@@ -242,7 +312,8 @@ public sealed class InfoBarPlanBuilder
         EffectiveTextInfoBarItem item,
         VisualScale visualScale,
         double localScale,
-        List<FontRegistryWarning> warnings)
+        List<FontRegistryWarning> warnings,
+        bool sourceSize = false)
     {
         var resolved = ResolveTextContent(
             metadataDefaults,
@@ -251,7 +322,8 @@ public sealed class InfoBarPlanBuilder
             item.Font,
             visualScale,
             localScale,
-            warnings);
+            warnings,
+            sourceSize);
         return new PendingTextInfoBarItem(
             CreateGridItem(item, resolved.Text is not null),
             resolved);
@@ -297,12 +369,14 @@ public sealed class InfoBarPlanBuilder
         FontSpec fontDefinition,
         VisualScale visualScale,
         double localScale,
-        List<FontRegistryWarning> warnings)
+        List<FontRegistryWarning> warnings,
+        bool sourceSize = false)
     {
         ArgumentNullException.ThrowIfNull(contentDefinition);
         ArgumentNullException.ThrowIfNull(fontDefinition);
 
-        var content = _metadataTextResolver.Resolve(contentDefinition, metadata, metadataDefaults);
+        var content = _metadataTextResolver.Resolve(contentDefinition, metadata, metadataDefaults,
+            allowLineBreaks: sourceSize);
         var resolution = _fontRegistry.Resolve(fontDefinition.FontId);
         warnings.AddRange(resolution.Warnings);
         var fontSizePx = ResolveVisualMeasurement(
@@ -310,16 +384,24 @@ public sealed class InfoBarPlanBuilder
             visualScale,
             localScale,
             "Font size");
+        var lines = sourceSize && !content.IsEmpty
+            ? content.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
+            : null;
         var measurement = _textMeasurementService.Measure(
             resolution.Resource.AbsolutePath,
-            content.IsEmpty ? "M" : content.Text,
+            content.IsEmpty || lines is { Length: > 0 } && string.IsNullOrEmpty(lines[0])
+                ? "M" : lines?[0] ?? content.Text,
             fontSizePx);
+        var measuredLines = lines?.Select((line, index) => new PendingMeasuredTextLine(line,
+            index == 0 ? measurement : _textMeasurementService.Measure(resolution.Resource.AbsolutePath,
+                string.IsNullOrEmpty(line) ? "M" : line, fontSizePx))).ToArray();
         return new PendingTextContent(
             content.IsEmpty ? null : content.Text,
             resolution.Resource.AbsolutePath,
             fontDefinition.Color ?? DefaultTextColor,
             fontSizePx,
-            measurement);
+            measurement,
+            measuredLines);
     }
 
     private PendingInfoBarItem ResolveConnectorItem(
@@ -445,6 +527,12 @@ public sealed class InfoBarPlanBuilder
                 : InfoBarRowSizingContribution.None;
         }
 
+        public SourceSizeInfoBarContent MeasureSourceSize(bool isLogo) {
+            var bounds = new ContentPixelRect(0, 0, _size.WidthPx, _size.HeightPx);
+            return new SourceSizeInfoBarContent(GridItem.Row, GridItem.Order, false, isLogo,
+                [new ResolvedLogoInfoBarItem(GridItem.Id, bounds, bounds, _logo)], bounds, bounds);
+        }
+
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
         {
             var scale = Math.Min(1d, spanBounds.Height / _size.HeightPx);
@@ -495,6 +583,40 @@ public sealed class InfoBarPlanBuilder
             return InfoBarRowSizingContribution.Text(
                 _content.Measurement.AscenderPx,
                 -_content.Measurement.DescenderPx);
+        }
+
+        public SourceSizeInfoBarContent MeasureSourceSize() {
+            var lines = _content.Lines ?? [new PendingMeasuredTextLine(_content.Text ?? string.Empty, _content.Measurement)];
+            var items = new List<ResolvedInfoBarItem>();
+            var ink = new List<ContentPixelRect>();
+            var lineBoxes = new List<ContentPixelRect>();
+            var y = 0d;
+            for (var index = 0; index < lines.Count; index++) {
+                var line = lines[index];
+                var metrics = line.Measurement;
+                var bounds = new ContentPixelRect(0, y, metrics.AdvanceWidthPx, metrics.LineHeightPx);
+                lineBoxes.Add(bounds);
+                if (!string.IsNullOrEmpty(line.Text)) {
+                    var visual = metrics.InkBounds.HasInk
+                        ? new ContentPixelRect(metrics.InkBounds.LeftPx,
+                            y + metrics.AscenderPx + metrics.InkBounds.TopPx,
+                            metrics.InkBounds.WidthPx, metrics.InkBounds.HeightPx)
+                        : bounds;
+                    // Individual lines share the value column's visual center.
+                    var x = -(visual.X + visual.Width / 2d);
+                    bounds = new ContentPixelRect(x, bounds.Y, bounds.Width, bounds.Height);
+                    visual = new ContentPixelRect(visual.X + x, visual.Y, visual.Width, visual.Height);
+                    lineBoxes[^1] = bounds;
+                    ink.Add(visual);
+                    items.Add(new ResolvedTextInfoBarItem(index == 0 ? GridItem.Id : $"{GridItem.Id}.line-{index + 1}",
+                        bounds, bounds, line.Text, _content.FontPath, _content.Color, _content.FontSizePx));
+                }
+                y += metrics.LineHeightPx;
+            }
+            var visualBounds = SourceSizeInfoBarLayout.Union(ink.Count > 0 ? ink : lineBoxes);
+            var extent = SourceSizeInfoBarLayout.Union(lineBoxes.Append(visualBounds));
+            return new SourceSizeInfoBarContent(GridItem.Row, GridItem.Order, true, false,
+                items, extent, visualBounds);
         }
 
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
@@ -874,7 +996,10 @@ public sealed class InfoBarPlanBuilder
         string FontPath,
         ArgbColor Color,
         double FontSizePx,
-        TextMeasurement Measurement);
+        TextMeasurement Measurement,
+        IReadOnlyList<PendingMeasuredTextLine>? Lines = null);
+
+    private sealed record PendingMeasuredTextLine(string Text, TextMeasurement Measurement);
 
     private sealed record PendingCombinationTextLeaf(string Id, PendingTextContent Content);
 

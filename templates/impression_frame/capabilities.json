@@ -1,0 +1,65 @@
+{
+  "formatVersion": 1,
+  "properties": [
+    {
+      "key": "logo.1.source",
+      "mode": "editable",
+      "allowAuto": false,
+      "allowNone": false
+    },
+    {
+      "key": "background.mode",
+      "mode": "editable",
+      "allowedValues": ["white", "blurry"]
+    },
+    {
+      "key": "background.blur",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "aperture-value",
+      "displayName": "Aperture",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": ["exposure.aperture"],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": false,
+      "allowCustomTemplate": false,
+      "allowDisable": false
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "shutter-value",
+      "displayName": "Shutter",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": ["exposure.shutterSpeed"],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": false,
+      "allowCustomTemplate": false,
+      "allowDisable": false
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "iso-value",
+      "displayName": "ISO",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": ["exposure.iso"],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": false,
+      "allowCustomTemplate": false,
+      "allowDisable": false
+    }
+  ]
+}

@@ -26,7 +26,7 @@ Phase 8.6.3 建立结构意图层：一个 Frame Side 只能是 `Border`、
 `EffectiveTemplateBuilder` 应用稀疏 Runtime Override 而不修改模板 JSON。
 独立 C++ `LayoutResolver` 将已合并的模板意图解析为 `ResolvedLayout`
 像素几何；它不读 JSON、不创建 PixelBuffer，也不进行色彩或像素渲染。Phase
-8.6.5 之后，Template v5 与 Native Contract v6 将结构意图、托管 Grid 和原生
+8.6.5 之后，Template v5/v6 与 Native Contract v8 将结构意图、托管 Grid 和原生
 栅格化明确分层：托管端解析 `EffectiveTemplate`、optional/active、Combination、
 LogoRegistry 和最终 InfoBar Grid，产生带 final bounds/clip 的 Native Plan；原生端
 不再接受或重算 Grid/布局输入，只消费该最终计划。`LayoutResolver` 仍是唯一的
@@ -50,7 +50,7 @@ Managed `FontRegistry` 从 `assets/fonts/fonts.json` 解析稳定 `fontId` 到�
 固定版本的 FreeType + HarfBuzz 完成 UTF-8 shaping、真实字体 metrics、灰度 glyph
 alpha，并将 sRGB 文本色通过已有 `ColorManagedCompositor` 合成到 RGB/RGBA、8/16-bit
 与原 ICC profile 的目标画布。Logo 由 `assets/logos/logos.json` 的 LogoRegistry
-解析到真实资源元数据；Native v6 用既有 PNG/JPEG 解码链或 LunaSVG 3.5.0 栅格化
+解析到真实资源元数据；Native v8 用既有 PNG/JPEG 解码链或 LunaSVG 3.5.0 栅格化
 SVG。两者只消费最终 bounds/clip，不改变 Side 或 LayoutResolver。无 GUI/PInvoke 的
 `native-review-request` 命令和 Native review executable 用于真实输入的开发验收。
 

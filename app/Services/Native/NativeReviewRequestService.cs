@@ -6,8 +6,8 @@ using Watermark.App.Services.Templates;
 namespace Watermark.App.Services.Native;
 
 /// <summary>
-/// Produces a final v6 JSON request from a physical source image, its real
-/// ExifTool metadata, and a validated Template v5. This intentionally stops
+/// Produces a final v8 JSON request from a physical source image, its real
+/// ExifTool metadata, and a validated Template v5 or v6. This intentionally stops
 /// before P/Invoke or GUI integration; the native visual-review executable
 /// consumes the written request in a separate process.
 /// </summary>

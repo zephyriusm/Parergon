@@ -31,6 +31,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private readonly ImageProbeService _imageProbeService;
     private readonly EffectiveTemplateBuilder _effectiveTemplateBuilder;
     private readonly TemplateGeometryResolver _templateGeometryResolver;
+    private readonly NativeRenderRequestBuilder? _nativeRenderRequestBuilder;
     private readonly WatermarkPropertyEditService _watermarkPropertyEditService;
     private readonly ContentSectionEditService _contentSectionEditService;
     private readonly WatermarkResetService _watermarkResetService;
@@ -103,7 +104,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         UserTemplateService? userTemplateService = null,
         TemplateLoader? templateLoader = null,
         TemplateThumbnailService? templateThumbnailService = null,
-        TemplateThumbnailRequestFactory? templateThumbnailFactory = null) {
+        TemplateThumbnailRequestFactory? templateThumbnailFactory = null,
+        NativeRenderRequestBuilder? nativeRenderRequestBuilder = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
@@ -112,6 +114,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             ?? throw new ArgumentNullException(nameof(effectiveTemplateBuilder));
         _templateGeometryResolver = templateGeometryResolver
             ?? throw new ArgumentNullException(nameof(templateGeometryResolver));
+        _nativeRenderRequestBuilder = nativeRenderRequestBuilder;
         _watermarkPropertyEditService = watermarkPropertyEditService
             ?? throw new ArgumentNullException(nameof(watermarkPropertyEditService));
         _contentSectionEditService = contentSectionEditService
@@ -657,7 +660,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _effectiveTemplate = result.CandidateEffectiveTemplate!;
         _effectiveTemplateRevision = result.Revision!.Value;
 
-        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None)
+        if (NeedsCanvasSizeRefresh(result.PreviewImpact))
         {
             RefreshFullCanvasPixelSize();
         }
@@ -699,7 +702,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _runtimeTemplateOverrides = result.CandidateOverrides!;
         _effectiveTemplate = result.CandidateEffectiveTemplate!;
         _effectiveTemplateRevision = result.Revision!.Value;
-        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None) {
+        if (NeedsCanvasSizeRefresh(result.PreviewImpact)) {
             RefreshFullCanvasPixelSize();
         }
 
@@ -801,7 +804,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _runtimeTemplateOverrides = result.CandidateOverrides!;
         _effectiveTemplate = result.CandidateEffectiveTemplate!;
         _effectiveTemplateRevision = result.Revision!.Value;
-        if ((result.PreviewImpact & PreviewImpact.CanvasGeometry) != PreviewImpact.None) {
+        if (NeedsCanvasSizeRefresh(result.PreviewImpact)) {
             RefreshFullCanvasPixelSize();
         }
 
@@ -1445,6 +1448,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         previousBitmap?.Dispose();
     }
 
+    private bool NeedsCanvasSizeRefresh(PreviewImpact impact) =>
+        (impact & PreviewImpact.CanvasGeometry) != PreviewImpact.None
+        || (impact != PreviewImpact.None && _effectiveTemplate?.Canvas.FixedLayout?.SourceSize is not null);
+
     private void RefreshFullCanvasPixelSize() {
         if (_effectiveTemplate is null || _loadedImage is null) {
             _fullCanvasPixelSize = default;
@@ -1452,9 +1459,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         var orientedSource = PreviewImageGeometry.CreateOrientedVariant(_loadedImage);
-        var canvasSize = _templateGeometryResolver.ResolveCanvasSize(
-            _effectiveTemplate,
-            orientedSource.PixelSize);
+        // Content can expand a source-size layout. Viewport zoom needs the same
+        // measured canvas as Preview/Export, including edited text and fonts.
+        var canvasSize = _effectiveTemplate.Canvas.FixedLayout?.SourceSize is not null
+            && _nativeRenderRequestBuilder is not null
+            ? _nativeRenderRequestBuilder.CreatePreviewCompositionWithDiagnostics(
+                _effectiveTemplate, orientedSource).Composition.Layout.CanvasSize
+            : _templateGeometryResolver.ResolveCanvasSize(_effectiveTemplate, orientedSource.PixelSize);
         _fullCanvasPixelSize = new PixelSize(
             canvasSize.Width,
             canvasSize.Height);

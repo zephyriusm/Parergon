@@ -1,9 +1,9 @@
-# Native render contract v6
+# Native render contract v8
 
 ## Scope
 
-Version 6 is the boundary between the managed render planner and
-`watermark_core`. Managed code loads Template v5, applies runtime overrides,
+Version 8 is the current boundary between the managed render planner and
+`watermark_core`. Managed code loads Template v5 or v6, applies runtime overrides,
 resolves metadata, expands `Combination`, filters inactive optional items,
 resolves the complete InfoBar Grid, and converts every content item to final
 physical bounds and clipping. It resolves Text fonts and LogoRegistry resources
@@ -13,9 +13,10 @@ that final plan; it does not receive or recalculate Grid, `order`, `row`,
 
 `RasterFrameRenderer` still does no resource discovery. Its file-I/O review
 entry decodes the input, rasterizes the final plan, and encodes the output.
-Native v6 adds PNG/JPEG Logo decoding through the existing decoder chain and
-SVG Logo rasterization through LunaSVG 3.5.0; it does not add P/Invoke or an
-Avalonia Multi-Logo switch.
+Native v8 keeps PNG/JPEG Logo decoding through the existing decoder chain and
+SVG Logo rasterization through LunaSVG 3.5.0. It adds an optional photo plan
+for contain resampling and rounded corners, plus optional Logo tinting. It does
+not add resource discovery or an Avalonia-specific rendering path.
 
 ## Envelope
 
@@ -24,14 +25,49 @@ duration of one native call.
 
 | Field | Rule |
 | --- | --- |
-| contract_version | Must equal 6 and JSON contractVersion. |
+| contract_version | Must equal JSON contractVersion. Version 8 is current; version 7 remains accepted for legacy requests. |
 | encoding | JsonUtf8 only. |
 | payload / payload_size | Native copies parsed strings and collections; it never retains or mutates the payload. |
 
-Versions 1 through 5 are deliberately rejected. Their content models do not
-carry the final v6 plan or LogoRegistry-resolved resources.
+Versions 1 through 6 are deliberately rejected. Their content models do not
+carry the final raster-ready plan or LogoRegistry-resolved resources. A v7
+request must omit the v8-only `composition.photo`, `background.solidColor`, and
+`logo.tintColor` fields.
 
-## Final v6 InfoBar payload
+## Final v8 composition payload
+
+`composition.layout` always contains final canvas and image rectangles.
+`composition.background` selects a solid or source-image background and carries
+resolved blur/shadow intensities. A fixed solid canvas may additionally supply
+an opaque `background.solidColor` such as `"#FF000000"`; Native fills the
+whole canvas before placing the photo. The field requires solid mode and v8.
+
+Image backgrounds use a separable Gaussian blur with reflect-101 edges. The
+existing normalized `blur` value remains 0..1: zero bypasses filtering, otherwise
+`sigma = max(0.5, canvasShortEdge * 0.10 * blur / sqrt(3))` pixels, with a
+normalized kernel truncated at three sigma. This approximately matches the
+former box filter's spatial variance; saved intensity values and the contract
+shape are unchanged. No saturation, exposure, or haze adjustment is applied.
+For larger canvases, area downsampling to a 512px working long edge is used
+only when both working sigmas remain at least 2px, followed by Gaussian filtering
+and bilinear enlargement. Lower strengths use full-size line filtering. Both
+paths preserve 8/16-bit channel storage and run before foreground placement.
+Preview, export, and thumbnails share this implementation; replacing the native
+renderer also updates blurred backgrounds in existing template snapshots.
+
+The optional v8 photo field is:
+
+~~~json
+{
+  "photo": { "cornerRadiusPx": 16 }
+}
+~~~
+
+When `photo` exists, Native rescales the complete decoded source into
+`layout.imageBounds` using high-quality contain sampling and applies the corner
+mask. Managed has already centered and aspect-fitted that rectangle; Native
+does not crop or derive layout. When `photo` is absent, the legacy v7 1:1 source
+placement behavior remains in effect.
 
 The `composition.infoBarPlacements` payload contains only raster-ready items:
 
@@ -49,7 +85,8 @@ The `composition.infoBarPlacements` payload contains only raster-ready items:
         "assetId": "brand.nikon",
         "resourcePath": "C:/app/assets/logos/nikon.png",
         "format": "png",
-        "intrinsicSize": { "widthPx": 2500, "heightPx": 2500 }
+        "intrinsicSize": { "widthPx": 2500, "heightPx": 2500 },
+        "tintColor": "#FFFFFFFF"
       }
     },
     {
@@ -74,13 +111,15 @@ The `composition.infoBarPlacements` payload contains only raster-ready items:
 ~~~
 
 Logo `resourcePath` is absolute; `format` is `png`, `jpeg`, or `svg`; and
-`intrinsicSize` must describe the actual registered resource. Text, divider,
+`intrinsicSize` must describe the actual registered resource. Optional v8
+`tintColor` recolors the rasterized non-transparent pixels while preserving
+their alpha. Text, divider,
 and connector items also carry only final bounds and clip bounds. A connector
 is either a primitive vertical line or a glyph with its resolved font inputs.
 There is no Native registry lookup, aspect-ratio correction, content sizing,
 or optional-state decision.
 
-## Historical v3 payload (not accepted by Native v6)
+## Historical v3 payload (not accepted by Native v8)
 
 The content portion of a v3 request has this shape:
 

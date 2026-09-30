@@ -59,9 +59,16 @@ public sealed class MetadataFormatter {
         [8] = "Rotate 270 CW",
     };
 
-    public string? Format(string source, ImageMetadata metadata, string? dateFormat = null) {
+    public string? Format(string source, ImageMetadata metadata, string? dateFormat = null, string? valueFormat = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentNullException.ThrowIfNull(metadata);
+        if (valueFormat is not null
+            && (valueFormat != "valueOnly"
+                || source is not (MetadataFieldNames.ExposureAperture
+                    or MetadataFieldNames.ExposureShutterSpeed or MetadataFieldNames.ExposureIso))) {
+            throw new ArgumentException("Only valueOnly for aperture, shutter speed, or ISO is supported.", nameof(valueFormat));
+        }
+        var valueOnly = valueFormat == "valueOnly";
 
         return source switch {
             MetadataFieldNames.CameraMake => FormatText(metadata.CameraMake),
@@ -70,9 +77,11 @@ public sealed class MetadataFormatter {
             MetadataFieldNames.LensModel => FormatText(metadata.LensModel),
             MetadataFieldNames.ExposureFocalLength => FormatLength(metadata.FocalLengthMillimeters),
             MetadataFieldNames.ExposureFocalLength35mm => FormatLength(metadata.FocalLength35Millimeters),
-            MetadataFieldNames.ExposureAperture => FormatAperture(metadata.Aperture),
-            MetadataFieldNames.ExposureShutterSpeed => FormatShutterSpeed(metadata.ShutterSpeedSeconds),
-            MetadataFieldNames.ExposureIso => metadata.Iso is > 0 ? $"ISO{metadata.Iso.Value}" : null,
+            MetadataFieldNames.ExposureAperture => FormatAperture(metadata.Aperture, valueOnly),
+            MetadataFieldNames.ExposureShutterSpeed => FormatShutterSpeed(metadata.ShutterSpeedSeconds, valueOnly),
+            MetadataFieldNames.ExposureIso => metadata.Iso is > 0
+                ? valueOnly ? metadata.Iso.Value.ToString(CultureInfo.InvariantCulture) : $"ISO{metadata.Iso.Value}"
+                : null,
             MetadataFieldNames.ExposureCompensation => FormatCompensation(metadata.ExposureCompensation),
             MetadataFieldNames.ExposureMode => FormatEnum(metadata.ExposureMode, ExposureModes),
             MetadataFieldNames.ExposureProgram => FormatEnum(metadata.ExposureProgram, ExposurePrograms),
@@ -105,30 +114,33 @@ public sealed class MetadataFormatter {
             : null;
     }
 
-    private static string? FormatAperture(double? value) {
+    private static string? FormatAperture(double? value, bool valueOnly) {
         return value is > 0 && double.IsFinite(value.Value)
-            ? $"f/{value.Value.ToString("0.0", CultureInfo.InvariantCulture)}"
+            ? valueOnly
+                ? value.Value.ToString("0.####", CultureInfo.InvariantCulture)
+                : $"f/{value.Value.ToString("0.0", CultureInfo.InvariantCulture)}"
             : null;
     }
 
-    private static string? FormatShutterSpeed(decimal? seconds) {
+    private static string? FormatShutterSpeed(decimal? seconds, bool valueOnly) {
         if (seconds is not > 0) {
             return null;
         }
 
         var value = seconds.Value;
+        var suffix = valueOnly ? string.Empty : "s";
         if (value >= 1m) {
-            return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}s";
+            return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}{suffix}";
         }
 
         var reciprocal = 1m / value;
         var roundedReciprocal = decimal.Round(reciprocal, 0, MidpointRounding.AwayFromZero);
         if (roundedReciprocal > 0
             && decimal.Abs(reciprocal - roundedReciprocal) / reciprocal <= 0.005m) {
-            return $"1/{roundedReciprocal.ToString(CultureInfo.InvariantCulture)}s";
+            return $"1/{roundedReciprocal.ToString(CultureInfo.InvariantCulture)}{suffix}";
         }
 
-        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}s";
+        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}{suffix}";
     }
 
     private static string? FormatCompensation(double? value) {
