@@ -21,6 +21,8 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
     private string _hexText = "#000000";
     private bool _isEditable;
     private bool _isPopupOpen;
+    private bool _isAutomatic;
+    private bool _isTemplateDefaultAutomatic;
     private string? _error;
     private bool _hasLocalValidationError;
 
@@ -63,6 +65,33 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
 
     public string TemplateDefaultHex => ToRgb(TemplateDefaultColor);
 
+    public bool IsAutomatic {
+        get => _isAutomatic;
+        private set {
+            if (SetProperty(ref _isAutomatic, value)) {
+                OnPropertyChanged(nameof(IsManual));
+            }
+        }
+    }
+
+    public bool IsManual => !IsAutomatic;
+
+    public bool IsTemplateDefaultAutomatic {
+        get => _isTemplateDefaultAutomatic;
+        private set {
+            if (SetProperty(ref _isTemplateDefaultAutomatic, value)) {
+                OnPropertyChanged(nameof(ShowDefaultSwatch));
+                OnPropertyChanged(nameof(TemplateDefaultLabel));
+            }
+        }
+    }
+
+    public bool ShowDefaultSwatch => !IsTemplateDefaultAutomatic;
+
+    public string TemplateDefaultLabel => IsTemplateDefaultAutomatic
+        ? _localizationService.Get("Color_Automatic", "Auto")
+        : _localizationService.Get("Inspector_TemplateDefault", "Template Default");
+
     public string HexText {
         get => _hexText;
         set {
@@ -98,14 +127,18 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
         ArgbColor currentColor,
         ArgbColor? templateDefaultColor,
         ResolvedCapability capability,
-        WatermarkPropertyTarget target) {
+        WatermarkPropertyTarget target,
+        bool isAutomatic = false,
+        bool isTemplateDefaultAutomatic = false) {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(target);
 
         _target = target;
         CurrentColor = currentColor;
         TemplateDefaultColor = templateDefaultColor ?? new ArgbColor(255, 0, 0, 0);
-        HexText = CurrentHex;
+        IsAutomatic = isAutomatic;
+        IsTemplateDefaultAutomatic = isTemplateDefaultAutomatic;
+        HexText = isAutomatic ? string.Empty : CurrentHex;
         IsEditable = capability.Mode == CapabilityMode.Editable
             && (capability.Editable ?? true);
         IsPopupOpen = false;
@@ -120,6 +153,7 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void RefreshLocalization() {
+        OnPropertyChanged(nameof(TemplateDefaultLabel));
         BuildPresets();
         if (_hasLocalValidationError) {
             Error = _localizationService.Get(

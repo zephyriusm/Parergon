@@ -50,4 +50,6 @@ public sealed record ResolvedLogo(
     LogoFormat Format,
     LogoIntrinsicSize IntrinsicSize) {
     public ArgbColor? TintColor { get; init; }
+
+    public bool AutoForeground { get; init; }
 }

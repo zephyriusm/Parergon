@@ -1,23 +1,22 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using Watermark.App.Models.Templates;
 using Watermark.App.Models.Templates.Capabilities;
+using Watermark.App.Models.WatermarkEditing;
 using Watermark.App.Services.Templates;
+using Watermark.App.Services.Templates.Capabilities;
+using Watermark.App.Services.WatermarkEditing;
 using Xunit;
 
 namespace Watermark.TemplateContractTests;
 
-public sealed class SourceSizeTemplateContractTests {
+public sealed class ContentSizedTemplateContractTests {
     private readonly TemplateJsonSerializer _serializer = new();
     private readonly WatermarkTemplateValidator _validator = new();
 
     [Fact]
-    public void Impression_preset_preserves_source_size_settings_in_effective_template_and_saved_child() {
-        var loaded = new TemplateLoader(_serializer, _validator).LoadWithCapabilities(PresetPath());
+    public void Impression_layout_and_standard_styles_round_trip_through_effective_template_and_saved_child() {
+        var loaded = LoadPreset();
         var restored = _serializer.Deserialize(_serializer.Serialize(loaded.Template));
         var effective = new EffectiveTemplateBuilder(_validator).Build(restored);
         var storage = new UserTemplateSerializer();
@@ -31,155 +30,61 @@ public sealed class SourceSizeTemplateContractTests {
         Assert.Equal(6, restored.FormatVersion);
         Assert.Equal(_serializer.Serialize(restored), _serializer.Serialize(saved.BaseTemplateSnapshot));
         Assert.Equal(document.PresetRevision, saved.PresetRevision);
-        Assert.Equal(5m, effective.Canvas.FixedLayout!.SourceSize!.BorderPercent);
-        Assert.Equal(70m, Assert.IsType<LogoInfoBarItem>(restored.InfoBars[0].Items[0]).LogoHeightLogical);
-        Assert.All(restored.InfoBars[0].Items.OfType<IconInfoBarItem>(), icon => Assert.Equal(80m, icon.HeightLogical));
-        Assert.Equal(2m, restored.Canvas.FixedLayout!.InfoLayout!.LogoGapMultiplier);
-        Assert.Equal(50m, restored.Canvas.FixedLayout.InfoLayout.LogoCenterXPercent);
-        Assert.Equal(50m, effective.Canvas.FixedLayout.InfoLayout!.LogoCenterXPercent);
-    }
-
-    [Fact]
-    public void Empty_source_size_options_use_the_documented_defaults() {
-        var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!["sourceSize"] = new JsonObject();
-
-        var restored = _serializer.Deserialize(root.ToJsonString());
-        var settings = restored.Canvas.FixedLayout!.SourceSize!;
-
-        Assert.Empty(_validator.Validate(restored));
-        Assert.Equal(5m, settings.BorderPercent);
-        Assert.Equal(6m, settings.LandscapeRightBorderPercent);
-        Assert.Equal(11m, settings.PortraitRightBorderPercent);
-        Assert.Equal(6m, settings.InfoPaddingPercent);
-        Assert.Equal(40m, settings.MinimumInfoWidthPercent);
-        Assert.Equal(8m, settings.RowPitchPercent);
-        Assert.Equal(6m, settings.ItemGapPercent);
-        Assert.Equal(3m, settings.MaxDesignWidthToPhotoHeight);
-        Assert.Equal(1.05m, settings.MinimumLandscapeRatio);
-    }
-
-    [Fact]
-    public void Legacy_fixed_canvas_child_keeps_its_baseline_hash_without_source_size() {
-        var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!.AsObject().Remove("sourceSize");
-        root["canvas"]!["fixedLayout"]!["infoLayout"]!.AsObject().Remove("logoCenterXPercent");
-        var template = _serializer.Deserialize(root.ToJsonString());
-        var storage = new UserTemplateSerializer();
-        var document = storage.Create(Guid.NewGuid().ToString("N"), "Existing impression", template.Id,
-            template, ResolvedCapabilitySet.Empty, BuiltInTemplateDefaults.Standard,
-            new RuntimeTemplateOverrides(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
-        var legacyOptions = LegacySnapshotOptions();
-        var baseline = JsonSerializer.Serialize(new {
-            document.BaseTemplateSnapshot, document.CapabilitiesSnapshot, document.DefaultsSnapshot,
-        }, legacyOptions);
-        var oldHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(baseline)));
-        var oldDocument = JsonSerializer.Serialize(document with { PresetRevision = oldHash }, legacyOptions);
-
-        var restored = storage.Deserialize(oldDocument);
-
-        Assert.Equal(oldHash, document.PresetRevision);
-        Assert.Equal(oldHash, restored.PresetRevision);
-        Assert.Null(restored.BaseTemplateSnapshot.Canvas.FixedLayout!.SourceSize);
-        Assert.DoesNotContain("sourceSize", storage.Serialize(restored), StringComparison.Ordinal);
-        Assert.DoesNotContain("sourceSize", _serializer.Serialize(template), StringComparison.Ordinal);
-        Assert.Null(restored.BaseTemplateSnapshot.Canvas.FixedLayout.InfoLayout!.LogoCenterXPercent);
-        Assert.DoesNotContain("logoCenterXPercent", storage.Serialize(restored), StringComparison.Ordinal);
-        Assert.DoesNotContain("logoCenterXPercent", _serializer.Serialize(template), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Existing_source_size_child_keeps_its_baseline_hash_without_a_logo_anchor() {
-        var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!["infoLayout"]!.AsObject().Remove("logoCenterXPercent");
-        var template = _serializer.Deserialize(root.ToJsonString());
-        var storage = new UserTemplateSerializer();
-        var document = storage.Create(Guid.NewGuid().ToString("N"), "Existing source-size impression", template.Id,
-            template, ResolvedCapabilitySet.Empty, BuiltInTemplateDefaults.Standard,
-            new RuntimeTemplateOverrides(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
-        var legacyOptions = LegacySnapshotOptions(includeSourceSize: true);
-        var baseline = JsonSerializer.Serialize(new {
-            document.BaseTemplateSnapshot, document.CapabilitiesSnapshot, document.DefaultsSnapshot,
-        }, legacyOptions);
-        var oldHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(baseline)));
-        var oldDocument = JsonSerializer.Serialize(document with { PresetRevision = oldHash }, legacyOptions);
-
-        var restored = storage.Deserialize(oldDocument);
-
-        Assert.Equal(oldHash, document.PresetRevision);
-        Assert.Equal(oldHash, restored.PresetRevision);
-        Assert.NotNull(restored.BaseTemplateSnapshot.Canvas.FixedLayout!.SourceSize);
-        Assert.Null(restored.BaseTemplateSnapshot.Canvas.FixedLayout.InfoLayout!.LogoCenterXPercent);
-        Assert.DoesNotContain("logoCenterXPercent", storage.Serialize(restored), StringComparison.Ordinal);
-        Assert.DoesNotContain("logoCenterXPercent", _serializer.Serialize(template), StringComparison.Ordinal);
+        Assert.Equal(VisualReference.LongEdge, effective.Canvas.VisualReference);
+        Assert.Equal(12m, effective.Canvas.PhotoCornerRadiusLogical);
+        Assert.Equal(1.05m, effective.Canvas.MinimumAspectRatio);
+        Assert.Equal(FrameSizing.Content, effective.Frame.Left.Sizing);
+        Assert.Equal("left-info", effective.Frame.Left.InfoBarId);
+        var bar = Assert.Single(effective.InfoBars);
+        Assert.Equal(InfoBarLayoutKind.LabelValue, bar.Layout!.Type);
+        Assert.Equal("primary-logo", bar.Layout.HeaderItemId);
+        Assert.Equal(40m, bar.ItemGapLogical);
+        Assert.Equal(40m, bar.RowGapLogical);
+        Assert.True(bar.AutoForeground);
+        Assert.False(Assert.IsType<LogoInfoBarItem>(restored.InfoBars[0].Items[0]).TintWithForeground);
+        Assert.True(Assert.IsType<EffectiveLogoInfoBarItem>(bar.Items[0]).AutoForeground);
+        Assert.All(restored.InfoBars[0].Items.OfType<TextInfoBarItem>(), item => Assert.Null(item.Font.Color));
+        Assert.DoesNotContain("fixedLayout", _serializer.Serialize(restored), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(100)]
-    [InlineData(101)]
-    public void Logo_center_anchor_must_be_strictly_inside_the_information_region(int centerPercent) {
+    [InlineData("photoCornerRadiusLogical", -1)]
+    [InlineData("photoCornerRadiusLogical", 501)]
+    [InlineData("minimumAspectRatio", 0)]
+    [InlineData("minimumAspectRatio", 11)]
+    public void Canvas_constraints_outside_the_supported_range_are_rejected(string property, int value) {
         var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!["infoLayout"]!["logoCenterXPercent"] = centerPercent;
+        root["canvas"]![property] = value;
 
         var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
 
-        Assert.Contains(errors, error => error.Path == "$.canvas.fixedLayout.infoLayout.logoCenterXPercent");
+        Assert.Contains(errors, error => error.Path == $"$.canvas.{property}");
     }
 
     [Theory]
-    [InlineData("borderPercent", -1)]
-    [InlineData("borderPercent", 26)]
-    [InlineData("landscapeRightBorderPercent", -1)]
-    [InlineData("landscapeRightBorderPercent", 51)]
-    [InlineData("portraitRightBorderPercent", -1)]
-    [InlineData("portraitRightBorderPercent", 51)]
-    [InlineData("infoPaddingPercent", -1)]
-    [InlineData("infoPaddingPercent", 51)]
-    [InlineData("minimumInfoWidthPercent", 0)]
-    [InlineData("minimumInfoWidthPercent", 201)]
-    [InlineData("rowPitchPercent", 0)]
-    [InlineData("rowPitchPercent", 51)]
-    [InlineData("itemGapPercent", -1)]
-    [InlineData("itemGapPercent", 101)]
-    [InlineData("maxDesignWidthToPhotoHeight", 0)]
-    [InlineData("maxDesignWidthToPhotoHeight", 11)]
-    [InlineData("minimumLandscapeRatio", 1)]
-    [InlineData("minimumLandscapeRatio", 4)]
-    public void Validator_rejects_options_outside_supported_ranges(string property, int value) {
-        var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!["sourceSize"]![property] = value;
-
-        var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
-
-        Assert.Contains(errors, error => error.Path == $"$.canvas.fixedLayout.sourceSize.{property}");
-    }
-
-    [Fact]
-    public void Oversized_source_size_option_is_reported_without_arithmetic_overflow() {
-        var root = LoadPresetNode();
-        root["canvas"]!["fixedLayout"]!["sourceSize"]!["borderPercent"] = decimal.MaxValue;
-
-        var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
-
-        Assert.Contains(errors, error => error.Path == "$.canvas.fixedLayout.sourceSize.borderPercent");
-    }
-
-    [Theory]
-    [InlineData("missing-positioning", "$.canvas.fixedLayout.infoLayout")]
+    [InlineData("fixed-side", "$.infoBars[0].layout")]
+    [InlineData("top-content", "$.frame.top.sizing")]
+    [InlineData("missing-header", "$.infoBars[0].layout.headerItemId")]
+    [InlineData("negative-padding", "$.infoBars[0].layout")]
+    [InlineData("negative-header-gap", "$.infoBars[0].layout")]
     [InlineData("row-span", "$.infoBars[0].items[1].rowSpan")]
-    [InlineData("logo-in-parameters", "$.infoBars[0].items[0].row")]
-    [InlineData("icon-before-parameters", "$.infoBars[0].items[1].row")]
+    [InlineData("center-column", "$.infoBars[0].items[1].column")]
     [InlineData("unsupported-content", "$.infoBars[0].items[1]")]
-    public void Validator_rejects_unsupported_source_size_structure(string change, string expectedPath) {
+    public void Unsupported_label_value_structure_is_rejected(string change, string expectedPath) {
         var root = LoadPresetNode();
         var items = root["infoBars"]![0]!["items"]!.AsArray();
+        var layout = root["infoBars"]![0]!["layout"]!;
         switch (change) {
-            case "missing-positioning": root["canvas"]!["fixedLayout"]!.AsObject().Remove("infoLayout"); break;
+            case "fixed-side": root["frame"]!["left"]!["sizing"] = "fixed"; break;
+            case "top-content":
+                root["frame"]!["top"] = root["frame"]!["left"]!.DeepClone();
+                root["frame"]!["left"] = JsonNode.Parse("""{"type":"none"}""");
+                break;
+            case "missing-header": layout["headerItemId"] = "missing"; break;
+            case "negative-padding": layout["paddingLogical"] = -1; break;
+            case "negative-header-gap": layout["headerGapLogical"] = -1; break;
             case "row-span": items[1]!["rowSpan"] = 2; break;
-            case "logo-in-parameters": items[0]!["row"] = 1; break;
-            case "icon-before-parameters": items[1]!["row"] = 0; break;
+            case "center-column": items[1]!["column"] = "center"; break;
             case "unsupported-content":
                 items[1] = JsonNode.Parse("""
                     {"type":"divider","id":"divider","order":0,"row":1,"column":"left",
@@ -193,20 +98,20 @@ public sealed class SourceSizeTemplateContractTests {
         Assert.Contains(errors, error => error.Path == expectedPath);
     }
 
-    [Fact]
-    public void Multiple_values_or_icons_in_one_source_size_row_are_rejected() {
-        foreach (var itemIndex in new[] { 1, 2 }) {
-            var root = LoadPresetNode();
-            var items = root["infoBars"]![0]!["items"]!.AsArray();
-            var duplicate = items[itemIndex]!.DeepClone();
-            duplicate["id"] = "duplicate-item";
-            duplicate["order"] = 10;
-            items.Add(duplicate);
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Multiple_items_in_one_label_value_cell_are_rejected(int itemIndex) {
+        var root = LoadPresetNode();
+        var items = root["infoBars"]![0]!["items"]!.AsArray();
+        var duplicate = items[itemIndex]!.DeepClone();
+        duplicate["id"] = "duplicate-item";
+        duplicate["order"] = 10;
+        items.Add(duplicate);
 
-            var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
+        var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
 
-            Assert.Contains(errors, error => error.Path == $"$.infoBars[0].items[{items.Count - 1}].row");
-        }
+        Assert.Contains(errors, error => error.Path == $"$.infoBars[0].items[{items.Count - 1}]");
     }
 
     [Fact]
@@ -227,29 +132,52 @@ public sealed class SourceSizeTemplateContractTests {
         _ = new EffectiveTemplateBuilder(_validator).Build(template);
     }
 
-    private static JsonSerializerOptions LegacySnapshotOptions(bool includeSourceSize = false) {
-        // Model the serialized shape before source-size layout existed so a
-        // missing WhenWritingNull annotation cannot silently rewrite hashes.
-        var resolver = new DefaultJsonTypeInfoResolver();
-        resolver.Modifiers.Add(typeInfo => {
-            if (typeInfo.Type == typeof(FixedCanvasLayout) && !includeSourceSize) {
-                var sourceSize = typeInfo.Properties.Single(property => property.Name == "sourceSize");
-                typeInfo.Properties.Remove(sourceSize);
-            }
-            if (typeInfo.Type == typeof(FixedInfoLayout)) {
-                var logoAnchor = typeInfo.Properties.Single(property => property.Name == "logoCenterXPercent");
-                typeInfo.Properties.Remove(logoAnchor);
-            }
-        });
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) {
-            WriteIndented = true, TypeInfoResolver = resolver,
-        };
-        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
-        options.Converters.Add(new UserTemplateIntensityConverter());
-        options.Converters.Add(new UserTemplateLogoSourceConverter());
-        options.Converters.Add(new UserTemplateLogoSlotConverter());
-        return options;
+    [Theory]
+    [InlineData("aperture-value")]
+    [InlineData("shutter-value")]
+    [InlineData("iso-value")]
+    public void Each_parameter_exposes_independent_standard_style_edits_that_survive_storage(string itemId) {
+        var loaded = LoadPreset();
+        var capabilities = loaded.Capabilities.Where(capability => capability.Target?.ItemId == itemId).ToArray();
+        Assert.Single(capabilities, capability => capability.PropertyKey is TypographyFontKey);
+        var sizeCapability = Assert.Single(capabilities, capability => capability.PropertyKey is TypographyFontSizeKey);
+        Assert.Equal(6m, sizeCapability.Minimum);
+        Assert.Equal(72m, sizeCapability.Maximum);
+        Assert.Single(capabilities, capability => capability.PropertyKey is TextColorKey);
+        var target = sizeCapability.Target!;
+        var identity = new WatermarkPropertyTarget(target.InfoBarId, target.ItemId);
+        var builder = new EffectiveTemplateBuilder(_validator);
+        var edits = new WatermarkPropertyEditService(new WatermarkOverrideReducer(), builder,
+            new WatermarkPropertyImpactResolver(new WatermarkPropertySupportRegistry()));
+        var current = new RuntimeTemplateOverrides();
+        long revision = 0;
+        PropertyEditCommand[] commands = [
+            new(new TypographyFontKey(), new FontIdValue("font.italianno.regular", bold: true, italic: true), identity),
+            new(new TypographyFontSizeKey(), new FontSizePtValue(48), identity),
+            new(new TextColorKey(), new ColorValue(ArgbColor.Parse("#FF123456")), identity),
+        ];
+        foreach (var command in commands) {
+            var edit = edits.Apply(loaded.Template, current, loaded.Capabilities, revision, command);
+            Assert.Equal(PropertyEditStatus.Committed, edit.Status);
+            current = edit.CandidateOverrides!;
+            revision = edit.Revision!.Value;
+        }
+        var storage = new UserTemplateSerializer();
+        var document = storage.Create(Guid.NewGuid().ToString("N"), "Edited impression", loaded.Template.Id,
+            loaded.Template, loaded.Capabilities, builder.DefaultsSnapshot,
+            current, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+        var saved = storage.Deserialize(storage.Serialize(document));
+        var effective = builder.Build(saved.BaseTemplateSnapshot, saved.SavedOverrides, saved.DefaultsSnapshot);
+        var text = effective.InfoBars[0].Items.OfType<EffectiveTextInfoBarItem>().Single(item => item.Id == itemId);
+
+        Assert.Equal("font.italianno.regular", text.Font.FontId);
+        Assert.Equal(48m, text.Font.FontSizePt);
+        Assert.Equal(ArgbColor.Parse("#FF123456"), text.Font.Color);
+        Assert.True(text.Font.Bold);
+        Assert.True(text.Font.Italic);
     }
+
+    private TemplateLoadResult LoadPreset() => new TemplateLoader(_serializer, _validator).LoadWithCapabilities(PresetPath());
 
     private static JsonNode LoadPresetNode() => JsonNode.Parse(File.ReadAllText(PresetPath()))!;
 

@@ -34,6 +34,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
         Edit(viewModel, new InfoBarPositionKey(), new InfoBarPositionValue(CanvasSide.Top));
         Edit(viewModel, new InfoBarSizeKey(), new PercentageValue(18m));
         Edit(viewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black));
+        Edit(viewModel, new LogoSourceKey(LogoSlot.Logo1), new LogoSourceValue(LogoSource.Registered("brand.nikon")));
         Edit(viewModel, new LogoSourceKey(LogoSlot.Logo1), new LogoSourceValue(LogoSource.Auto));
         var slot = LensSlot(viewModel);
         slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
@@ -51,7 +52,9 @@ public sealed class UserTemplatePersistenceIntegrationTests {
         var effective = builder.Build(loaded.BaseTemplateSnapshot, loaded.SavedOverrides, loaded.DefaultsSnapshot);
         Assert.Equal(18m, effective.Frame.Top.Percent);
         Assert.Equal(loaded.BaseTemplateSnapshot.Frame.Bottom.Percent, effective.Frame.Top.TemplatePercent);
-        var source = Assert.IsType<AutoLogoSource>(loaded.SavedOverrides.Logos.Single().Source);
+        Assert.Empty(loaded.SavedOverrides.Logos);
+        var source = Assert.IsType<AutoLogoSource>(effective.InfoBars.SelectMany(bar => bar.Items)
+            .OfType<EffectiveLogoInfoBarItem>().Single(item => item.Id == "primary-logo").ConfiguredSource);
         var logoResolver = new LogoSourceResolver(new LogoRegistry());
         Assert.True(logoResolver.TryResolve(source, "SONY", out var sony));
         Assert.True(logoResolver.TryResolve(source, "NIKON", out var nikon));

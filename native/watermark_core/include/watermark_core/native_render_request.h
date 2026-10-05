@@ -42,6 +42,11 @@ struct NativeArgbColor {
     std::uint8_t blue;
 };
 
+struct NativeForegroundPalette {
+    NativeArgbColor dark { 255, 0, 0, 0 };
+    NativeArgbColor light { 255, 255, 255, 255 };
+};
+
 struct NativeBackgroundPlan {
     NativeBackgroundMode mode = NativeBackgroundMode::Solid;
     double blur_intensity = 0.0;
@@ -80,6 +85,7 @@ struct NativeResolvedLogo {
     NativeLogoFormat format;
     NativeLogoIntrinsicSize intrinsic_size;
     std::optional<NativeArgbColor> tint_color;
+    bool auto_foreground = false;
 };
 
 struct NativeLogoInfoBarItem {
@@ -97,6 +103,10 @@ struct NativeTextInfoBarItem {
     std::string font_path;
     NativeArgbColor color;
     double font_size_px;
+    std::int32_t font_face_index = 0;
+    bool synthetic_italic = false;
+    bool synthetic_bold = false;
+    bool auto_foreground = false;
 };
 
 struct NativeConnectorInfoBarItem {
@@ -108,6 +118,8 @@ struct NativeConnectorInfoBarItem {
     std::optional<std::string> symbol;
     std::optional<std::string> font_path;
     std::optional<double> font_size_px;
+    std::int32_t font_face_index = 0;
+    bool auto_foreground = false;
 };
 
 struct NativeDividerInfoBarItem {
@@ -134,6 +146,7 @@ struct NativeCompositionPlan {
     std::vector<NativeInfoBarPlan> info_bars;
     NativeBackgroundPlan background;
     std::optional<NativePhotoPlan> photo;
+    NativeForegroundPalette foreground_palette;
 };
 
 struct NativeInputImage {

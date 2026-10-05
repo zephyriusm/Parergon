@@ -5,7 +5,7 @@ namespace Watermark.App.Models.Templates;
 /// <summary>
 /// Content and styling for an information bar. Its structural or overlay
 /// placement is defined by FrameSideSpec or TemplateOverlay, never here. The
-/// internal grid always uses physical canvas coordinates.
+/// internal layout always uses physical canvas coordinates.
 /// </summary>
 public sealed class InfoBar {
     public required string Id { get; init; }
@@ -30,6 +30,12 @@ public sealed class InfoBar {
     /// template intentionally retains the compact zero-gap default.
     /// </summary>
     public decimal RowGapLogical { get; init; } = 0;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InfoBarLayout? Layout { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AutoForeground { get; init; }
 
     public List<InfoBarItem> Items { get; init; } = [];
 }
@@ -89,6 +95,9 @@ public sealed class LogoInfoBarItem : InfoBarItem {
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TintWithForeground { get; init; }
 }
 
 /// <summary>A fixed template decoration, independent from editable Logo slots.</summary>
@@ -96,6 +105,21 @@ public sealed class IconInfoBarItem : InfoBarItem {
     public required string AssetId { get; init; }
 
     public required decimal HeightLogical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IconTextLabel? Label { get; init; }
+}
+
+/// <summary>
+/// Text drawn inside an icon frame using the final font and color of another
+/// Text item in the same InfoBar. The frame asset contains no baked-in label.
+/// </summary>
+public sealed class IconTextLabel {
+    public required string Text { get; init; }
+
+    public required string FontSourceItemId { get; init; }
+
+    public decimal FontSizeScale { get; init; } = 0.8m;
 }
 
 public sealed class TextInfoBarItem : InfoBarItem {
@@ -126,7 +150,8 @@ public sealed class ConnectorInfoBarItem : InfoBarItem {
     /// </summary>
     public decimal? ThicknessScale { get; init; }
 
-    public required ArgbColor Color { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArgbColor? Color { get; init; }
 }
 
 /// <summary>

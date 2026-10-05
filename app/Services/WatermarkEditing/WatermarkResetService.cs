@@ -21,6 +21,8 @@ public sealed class WatermarkResetService {
         ArgumentNullException.ThrowIfNull(currentOverrides);
 
         return currentOverrides.InfoBarPosition is not null
+            || currentOverrides.PhotoCorners is not null
+            || currentOverrides.OverlayPosition is not null
             || currentOverrides.InfoBarSize is not null
             || currentOverrides.SidebarWidth is not null
             || currentOverrides.BackgroundModeOverride is not null
@@ -65,6 +67,8 @@ public sealed class WatermarkResetService {
         candidate.InfoBars.Clear();
         candidate.Logos.Clear();
         return new RuntimeTemplateOverrides {
+            PhotoCorners = null,
+            OverlayPosition = null,
             InfoBarPosition = null,
             InfoBarSize = null,
             SidebarWidth = null,
@@ -101,6 +105,8 @@ public sealed class WatermarkResetService {
         return item is not null
             && (item.Active is not null
                 || item.FontId is not null
+                || item.Italic is not null
+                || item.Bold is not null
                 || item.FontSizePt is not null
                 || item.Color is not null
                 || item.ContentOverride is not null
@@ -113,6 +119,8 @@ public sealed class WatermarkResetService {
     private static bool HasLeafPayload(InfoBarLeafRuntimeOverride? leaf) {
         return leaf is not null
             && (leaf.FontId is not null
+                || leaf.Italic is not null
+                || leaf.Bold is not null
                 || leaf.FontSizePt is not null
                 || leaf.Color is not null
                 || leaf.ContentOverride is not null

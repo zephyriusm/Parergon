@@ -72,6 +72,14 @@ public static class LogoSlotResolver {
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot.Value, "Unsupported Logo slot."),
         };
     }
+
+    public static LogoSource GetDefaultSource(LogoSlot slot) {
+        return slot.Value switch {
+            1 => LogoSource.Auto,
+            2 => LogoSource.None,
+            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot.Value, "Unsupported Logo slot."),
+        };
+    }
 }
 
 public sealed record LogoSlotTarget(

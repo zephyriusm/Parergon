@@ -675,6 +675,8 @@ public sealed class ContentSectionEditService {
         InfoBarItemRuntimeOverride item) {
         return item.Active is not null
             || item.FontId is not null
+            || item.Italic is not null
+            || item.Bold is not null
             || item.FontSizePt is not null
             || item.Color is not null
             || item.ContentOverride is not null
@@ -685,6 +687,8 @@ public sealed class ContentSectionEditService {
     private static bool HasContentSectionLeafPayload(
         InfoBarLeafRuntimeOverride leaf) {
         return leaf.FontId is not null
+            || leaf.Italic is not null
+            || leaf.Bold is not null
             || leaf.FontSizePt is not null
             || leaf.Color is not null
             || leaf.ContentOverride is not null

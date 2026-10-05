@@ -1,4 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace Watermark.App.Models.Templates;
+
+public enum OverlayContentLayout {
+    ParameterLines,
+}
 
 /// <summary>
 /// A template-defined information-bar placement over the resolved canvas.
@@ -20,4 +26,10 @@ public sealed class TemplateOverlay {
     public required decimal Height { get; init; }
 
     public required string InfoBarId { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OverlayContentLayout? ContentLayout { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? InsetLogical { get; init; }
 }

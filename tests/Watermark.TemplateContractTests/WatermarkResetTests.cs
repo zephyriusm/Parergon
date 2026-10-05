@@ -183,7 +183,7 @@ public sealed class WatermarkResetTests {
                 Items = [
                     new InfoBarItemRuntimeOverride {
                         ItemId = "lens-model",
-                        FontId = "font.roboto.bold",
+                        FontId = "font.montserrat.bold",
                         FontSizePt = 18m,
                         Color = new ArgbColor(255, 1, 2, 3),
                         ContentOverride = TextContentUtilities.Clone(customContent),
@@ -202,7 +202,7 @@ public sealed class WatermarkResetTests {
                 Leaves = [new InfoBarLeafRuntimeOverride {
                     CombinationItemId = "shooting-metadata",
                     LeafId = "shooting-params",
-                    FontId = "font.roboto.bold",
+                    FontId = "font.montserrat.bold",
                     FontSizePt = 16m,
                     Color = new ArgbColor(255, 4, 5, 6),
                     ContentOverride = TextContentUtilities.Clone(customContent),

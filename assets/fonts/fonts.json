@@ -1,86 +1,96 @@
 {
-  "version": 1,
+  "version": 2,
   "defaultFontId": "font.pingfang-sc.regular",
-  "fonts": [
-    {
-      "id": "font.alibaba-puhuiti-2.light",
-      "family": "Alibaba PuHuiTi 2",
-      "displayName": "Alibaba PuHuiTi 2 Light",
-      "style": "Light",
-      "weight": 300,
-      "file": "AlibabaPuHuiTi-2-45-Light.otf"
+  "families": {
+    "alibaba-puhuiti-3": {
+      "name": "Alibaba PuHuiTi 3.0",
+      "variants": {
+        "regular": {"weight": 400, "file": "AlibabaPuHuiTi-3-55-Regular.otf"},
+        "bold": {"weight": 700, "file": "AlibabaPuHuiTi-3-85-Bold.otf"}
+      }
     },
-    {
-      "id": "font.alibaba-puhuiti-2.bold",
-      "family": "Alibaba PuHuiTi 2",
-      "displayName": "Alibaba PuHuiTi 2 Bold",
-      "style": "Bold",
-      "weight": 700,
-      "file": "AlibabaPuHuiTi-2-85-Bold.otf"
+    "pingfang-sc": {
+      "name": "PingFang SC",
+      "variants": {
+        "regular": {"weight": 400, "file": "PingFangSC-Regular.ttf"},
+        "medium": {"weight": 500, "file": "PingFangSC-Medium.ttf"}
+      }
     },
-    {
-      "id": "font.pingfang-sc.regular",
-      "family": "PingFang SC",
-      "displayName": "PingFang SC Regular",
-      "style": "Regular",
-      "weight": 400,
-      "file": "PingFangSC-Regular.ttf"
+    "eb-garamond": {
+      "name": "EB Garamond",
+      "file": "EBGaramond-VariableFont_wght.ttf",
+      "italicFile": "EBGaramond-Italic-VariableFont_wght.ttf",
+      "variants": {
+        "regular": {"weight": 400, "namedInstanceIndex": 1},
+        "medium": {"weight": 500, "namedInstanceIndex": 2},
+        "semibold": {"weight": 600, "namedInstanceIndex": 3},
+        "bold": {"weight": 700, "namedInstanceIndex": 4},
+        "extra-bold": {"weight": 800, "namedInstanceIndex": 5}
+      }
     },
-    {
-      "id": "font.pingfang-sc.medium",
-      "family": "PingFang SC",
-      "displayName": "PingFang SC Medium",
-      "style": "Medium",
-      "weight": 500,
-      "file": "PingFangSC-Medium.ttf"
+    "montserrat": {
+      "name": "Montserrat",
+      "file": "Montserrat-VariableFont_wght.ttf",
+      "italicFile": "Montserrat-Italic-VariableFont_wght.ttf",
+      "variants": {
+        "thin": {"weight": 100, "namedInstanceIndex": 1},
+        "extra-light": {"weight": 200, "namedInstanceIndex": 2},
+        "light": {"weight": 300, "namedInstanceIndex": 3},
+        "regular": {"weight": 400, "namedInstanceIndex": 4},
+        "medium": {"weight": 500, "namedInstanceIndex": 5},
+        "semibold": {"weight": 600, "namedInstanceIndex": 6},
+        "bold": {"weight": 700, "namedInstanceIndex": 7},
+        "extra-bold": {"weight": 800, "namedInstanceIndex": 8},
+        "black": {"weight": 900, "namedInstanceIndex": 9}
+      }
     },
-    {
-      "id": "font.roboto.light",
-      "family": "Roboto",
-      "displayName": "Roboto Light",
-      "style": "Light",
-      "weight": 300,
-      "file": "Roboto-Light.ttf"
+    "source-han-sans-sc": {
+      "name": "Source Han Sans SC",
+      "file": "SourceHanSans-VF.otf.ttc",
+      "faceIndex": 2,
+      "variants": {
+        "extra-light": {"weight": 250, "namedInstanceIndex": 1},
+        "light": {"weight": 300, "namedInstanceIndex": 2},
+        "normal": {"weight": 350, "namedInstanceIndex": 3},
+        "regular": {"weight": 400, "namedInstanceIndex": 4},
+        "medium": {"weight": 500, "namedInstanceIndex": 5},
+        "bold": {"weight": 700, "namedInstanceIndex": 6},
+        "heavy": {"weight": 900, "namedInstanceIndex": 7}
+      }
     },
-    {
-      "id": "font.roboto.regular",
-      "family": "Roboto",
-      "displayName": "Roboto Regular",
-      "style": "Regular",
-      "weight": 400,
-      "file": "Roboto-Regular.ttf"
+    "source-han-serif-sc": {
+      "name": "Source Han Serif SC",
+      "file": "SourceHanSerif-VF.otf.ttc",
+      "faceIndex": 2,
+      "variants": {
+        "extra-light": {"weight": 250, "namedInstanceIndex": 1},
+        "light": {"weight": 300, "namedInstanceIndex": 2},
+        "regular": {"weight": 400, "namedInstanceIndex": 3},
+        "medium": {"weight": 500, "namedInstanceIndex": 4},
+        "semibold": {"weight": 600, "namedInstanceIndex": 5},
+        "bold": {"weight": 700, "namedInstanceIndex": 6},
+        "heavy": {"weight": 900, "namedInstanceIndex": 7}
+      }
     },
-    {
-      "id": "font.roboto.medium",
-      "family": "Roboto",
-      "displayName": "Roboto Medium",
-      "style": "Medium",
-      "weight": 500,
-      "file": "Roboto-Medium.ttf"
+    "italianno": {
+      "name": "Italianno",
+      "variants": {
+        "regular": {"weight": 400, "file": "Italianno-Regular.ttf"}
+      }
     },
-    {
-      "id": "font.roboto.bold",
-      "family": "Roboto",
-      "displayName": "Roboto Bold",
-      "style": "Bold",
-      "weight": 700,
-      "file": "Roboto-Bold.ttf"
+    "tangerine": {
+      "name": "Tangerine",
+      "variants": {
+        "regular": {"weight": 400, "file": "Tangerine-Regular.ttf"},
+        "bold": {"weight": 700, "file": "Tangerine-Bold.ttf"}
+      }
     },
-    {
-      "id": "font.source-han-sans-sc.regular",
-      "family": "Source Han Sans SC",
-      "displayName": "Source Han Sans SC Regular",
-      "style": "Regular",
-      "weight": 400,
-      "file": "SourceHanSansSC-Regular.otf"
-    },
-    {
-      "id": "font.source-han-sans-sc.medium",
-      "family": "Source Han Sans SC",
-      "displayName": "Source Han Sans SC Medium",
-      "style": "Medium",
-      "weight": 500,
-      "file": "SourceHanSansSC-Medium.otf"
+    "oxanium": {
+      "name": "Oxanium",
+      "variants": {
+        "regular": {"weight": 400, "file": "Oxanium-Regular.ttf"},
+        "bold": {"weight": 700, "file": "Oxanium-Bold.ttf"}
+      }
     }
-  ]
+  }
 }

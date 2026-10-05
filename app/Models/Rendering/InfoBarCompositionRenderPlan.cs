@@ -51,7 +51,11 @@ public sealed record ResolvedTextInfoBarItem(
     string Text,
     string FontPath,
     ArgbColor Color,
-    double FontSizePx)
+    double FontSizePx,
+    int FontFaceIndex = 0,
+    bool SyntheticItalic = false,
+    bool SyntheticBold = false,
+    bool AutoForeground = false)
     : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
 
 public sealed record ResolvedConnectorInfoBarItem(
@@ -62,7 +66,9 @@ public sealed record ResolvedConnectorInfoBarItem(
     ArgbColor Color,
     string? Symbol,
     string? FontPath,
-    double? FontSizePx)
+    double? FontSizePx,
+    int FontFaceIndex = 0,
+    bool AutoForeground = false)
     : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
 
 /// <summary>

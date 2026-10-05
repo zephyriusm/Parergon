@@ -752,7 +752,7 @@ public sealed class ContentEditingTests {
                     new InfoBarItemRuntimeOverride {
                         ItemId = "lens-model",
                         Active = true,
-                        FontId = "font.roboto.bold",
+                        FontId = "font.montserrat.bold",
                         FontSizePt = 18m,
                         Color = new ArgbColor(255, 1, 2, 3),
                         ContentOverride = TextContentUtilities.Clone(customContent),
@@ -770,7 +770,7 @@ public sealed class ContentEditingTests {
                 Leaves = [new InfoBarLeafRuntimeOverride {
                     CombinationItemId = "shooting-metadata",
                     LeafId = "shooting-params",
-                    FontId = "font.roboto.bold",
+                    FontId = "font.montserrat.bold",
                     FontSizePt = 20m,
                     Color = new ArgbColor(255, 4, 5, 6),
                     ContentOverride = TextContentUtilities.Clone(customContent),
@@ -815,7 +815,8 @@ public sealed class ContentEditingTests {
         var effectiveLens = GetEffectiveText(effective, "lens-model");
         Assert.Equal(defaultLens.Font.FontId, effectiveLens.Font.FontId);
         Assert.Equal(defaultLens.Font.FontSizePt, effectiveLens.Font.FontSizePt);
-        Assert.Equal(defaultLens.Font.Color, effectiveLens.Font.Color);
+        Assert.Null(defaultLens.Font.Color);
+        Assert.True(effectiveLens.Font.AutoForeground);
         Assert.Equal(
             MetadataFieldNames.LensModel,
             Assert.IsType<MetadataField>(Assert.Single(effectiveLens.Content.Segments)).Source);

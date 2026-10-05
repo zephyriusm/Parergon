@@ -1,4 +1,5 @@
 using Watermark.App.Models.Logos;
+using Watermark.App.Models.Rendering;
 using Watermark.App.Models.Templates;
 using Watermark.App.Services.Templates.Capabilities;
 
@@ -58,9 +59,21 @@ public sealed class EffectiveTemplateBuilder {
         ValidateInfoBarRuntimeOverrides(runtimeOverrides, infoBarIds);
         ValidateInfoBarSizeOverride(runtimeOverrides?.InfoBarSize, definition);
         ValidateSidebarWidthOverride(runtimeOverrides?.SidebarWidth, definition);
+        if (runtimeOverrides?.PhotoCorners is { } photoCorners
+            && !PhotoCornersSettings.IsValidRadius(photoCorners.RadiusLogical)) {
+            throw new ArgumentException(
+                $"Photo corner radius must be an integer between {PhotoCornersSettings.MinimumRadiusLogical} and {PhotoCornersSettings.MaximumRadiusLogical}.",
+                nameof(runtimeOverrides));
+        }
         var logoSourceOverrides = ValidateLogoSourceRuntimeOverrides(
             runtimeOverrides?.Logos,
             definition);
+        var defaultLogoSources = new Dictionary<(string InfoBarId, string ItemId), LogoSource>();
+        foreach (var slot in new[] { LogoSlot.Logo1, LogoSlot.Logo2 }) {
+            if (LogoSlotResolver.TryResolve(definition, slot, out var target) && target is not null) {
+                defaultLogoSources.Add((target.InfoBarId, target.ItemId), LogoSlotResolver.GetDefaultSource(slot));
+            }
+        }
         var frameProjection = ResolveFrameProjection(
             definition,
             runtimeOverrides?.InfoBarPosition,
@@ -69,8 +82,13 @@ public sealed class EffectiveTemplateBuilder {
             runtimeOverrides?.Frame,
             frameProjection);
 
+        var background = BuildBackground(definition, runtimeOverrides);
         var effective = new EffectiveTemplate {
             Definition = definition,
+            ResolvedPhotoCorners = runtimeOverrides?.PhotoCorners is { } corners
+                ? new PhotoCornersSettings(corners.Enabled, corners.RadiusLogical)
+                : null,
+            ResolvedOverlays = ResolveOverlays(definition, runtimeOverrides?.OverlayPosition),
             Frame = new EffectiveFrame {
                 Top = BuildSide(
                     frameProjection.GetSide(CanvasSide.Top),
@@ -101,16 +119,54 @@ public sealed class EffectiveTemplateBuilder {
                     runtimeOverrides?.InfoBarSize,
                     runtimeOverrides?.SidebarWidth),
             },
-            Background = BuildBackground(definition, runtimeOverrides),
+            Background = background,
             InfoBars = Array.AsReadOnly(definition.InfoBars
                 .Select(infoBar => BuildInfoBar(
                     infoBar,
                     FindInfoBarOverride(runtimeOverrides, infoBar.Id),
-                    logoSourceOverrides))
+                    logoSourceOverrides,
+                    defaultLogoSources,
+                    background.Mode))
                 .ToArray()),
         };
 
         return effective;
+    }
+
+    private static IReadOnlyList<TemplateOverlay>? ResolveOverlays(
+        WatermarkTemplate definition,
+        OverlayPositionRuntimeOverride? positionOverride) {
+        if (positionOverride is null) {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(positionOverride.OverlayId)
+            || !Enum.IsDefined(positionOverride.Anchor)) {
+            throw new ArgumentException("Runtime overlay position requires a valid overlay ID and anchor.", nameof(positionOverride));
+        }
+
+        var matches = definition.Overlays.Where(overlay => string.Equals(
+            overlay.Id, positionOverride.OverlayId, StringComparison.Ordinal)).ToArray();
+        if (matches.Length != 1 || matches[0].ContentLayout != OverlayContentLayout.ParameterLines) {
+            throw new ArgumentException(
+                $"Runtime overlay position must target a parameter-lines overlay '{positionOverride.OverlayId}'.",
+                nameof(positionOverride));
+        }
+
+        return Array.AsReadOnly(definition.Overlays.Select(overlay =>
+            string.Equals(overlay.Id, positionOverride.OverlayId, StringComparison.Ordinal)
+                ? new TemplateOverlay {
+                    Id = overlay.Id,
+                    Anchor = positionOverride.Anchor,
+                    OffsetX = overlay.OffsetX,
+                    OffsetY = overlay.OffsetY,
+                    Width = overlay.Width,
+                    Height = overlay.Height,
+                    InfoBarId = overlay.InfoBarId,
+                    ContentLayout = overlay.ContentLayout,
+                    InsetLogical = overlay.InsetLogical,
+                }
+                : overlay).ToArray());
     }
 
     private BackgroundSettings BuildBackground(
@@ -176,6 +232,12 @@ public sealed class EffectiveTemplateBuilder {
 
         var originalSide = matchingSides[0];
         var targetSide = positionOverride.Side;
+        if (originalFrame.GetSide(originalSide).Sizing == FrameSizing.Content
+            && targetSide is not (CanvasSide.Left or CanvasSide.Right)) {
+            throw new ArgumentException(
+                "Content-sized information bars can only be placed on the left or right.",
+                nameof(positionOverride));
+        }
         var targetDefinition = originalFrame.GetSide(targetSide);
         if (targetDefinition.Type == FrameSideType.InfoBar
             && !string.Equals(
@@ -372,7 +434,9 @@ public sealed class EffectiveTemplateBuilder {
     private static EffectiveInfoBar BuildInfoBar(
         InfoBar definition,
         InfoBarRuntimeOverride? runtimeOverride,
-        IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSourceRuntimeOverride> logoSourceOverrides) {
+        IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSourceRuntimeOverride> logoSourceOverrides,
+        IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSource> defaultLogoSources,
+        BackgroundMode backgroundMode) {
         ArgumentNullException.ThrowIfNull(definition);
 
         var itemOverrides = runtimeOverride?.Items ?? [];
@@ -432,6 +496,8 @@ public sealed class EffectiveTemplateBuilder {
             }
 
             if (leafOverride.FontId is null
+                && leafOverride.Italic is null
+                && leafOverride.Bold is null
                 && leafOverride.FontSizePt is null
                 && leafOverride.Color is null
                 && leafOverride.ContentOverride is null
@@ -485,8 +551,56 @@ public sealed class EffectiveTemplateBuilder {
                     logoSourceOverrides.TryGetValue((definition.Id, item.Id), out var logoSourceOverride)
                         ? logoSourceOverride
                         : null,
+                    defaultLogoSources.TryGetValue((definition.Id, item.Id), out var defaultLogoSource)
+                        ? defaultLogoSource
+                        : null,
                     runtimeOverride))
-                .ToArray()));
+                .Select(item => ApplyForeground(item, definition.AutoForeground,
+                    backgroundMode == BackgroundMode.White
+                        ? AutoForegroundPalette.Default.Dark
+                        : AutoForegroundPalette.Default.Light))
+                .ToArray())) {
+            Layout = definition.Layout,
+            AutoForeground = definition.AutoForeground,
+        };
+    }
+
+    private static EffectiveInfoBarItem ApplyForeground(
+        EffectiveInfoBarItem item,
+        bool autoForeground,
+        ArgbColor foreground) {
+        return item switch {
+            EffectiveTextInfoBarItem text when autoForeground => text with {
+                Font = ResolveForeground(text.Font, foreground),
+            },
+            EffectiveCombinationInfoBarItem combination when autoForeground => combination with {
+                Items = Array.AsReadOnly(combination.Items.Select(leaf => leaf with {
+                    Font = ResolveForeground(leaf.Font, foreground),
+                }).ToArray()),
+            },
+            EffectiveLogoInfoBarItem { TintWithForeground: true, TintColor: null } logo => logo with {
+                TintColor = foreground,
+                AutoForeground = autoForeground,
+            },
+            EffectiveLogoInfoBarItem { TintColor: null } logo when autoForeground => logo with {
+                AutoForeground = true,
+            },
+            EffectiveConnectorInfoBarItem { AutoForeground: true } connector when autoForeground => connector with {
+                Color = foreground,
+            },
+            _ => item,
+        };
+    }
+
+    private static FontSpec ResolveForeground(FontSpec font, ArgbColor foreground) {
+        return font.Color is not null ? font : new FontSpec {
+            FontId = font.FontId,
+            FontSizePt = font.FontSizePt,
+            Bold = font.Bold,
+            Italic = font.Italic,
+            Color = foreground,
+            AutoForeground = true,
+        };
     }
 
     private static EffectiveInfoBarItem BuildInfoBarItem(
@@ -495,11 +609,12 @@ public sealed class EffectiveTemplateBuilder {
         InfoBarItemRuntimeOverride? runtimeOverride,
         IReadOnlyList<InfoBarLeafRuntimeOverride> leafOverrides,
         LogoSourceRuntimeOverride? logoSourceOverride,
+        LogoSource? defaultLogoSource,
         InfoBarRuntimeOverride? infoBarRuntimeOverride) {
         ArgumentNullException.ThrowIfNull(definition);
 
         return definition switch {
-            LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride),
+            LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride, defaultLogoSource),
             IconInfoBarItem icon => BuildIconItem(icon, runtimeOverride),
             TextInfoBarItem text => BuildTextItem(
                 text,
@@ -589,7 +704,8 @@ public sealed class EffectiveTemplateBuilder {
     private static EffectiveLogoInfoBarItem BuildLogoItem(
         LogoInfoBarItem definition,
         InfoBarItemRuntimeOverride? runtimeOverride,
-        LogoSourceRuntimeOverride? logoSourceOverride) {
+        LogoSourceRuntimeOverride? logoSourceOverride,
+        LogoSource? defaultLogoSource) {
         if (logoSourceOverride is not null
             && (runtimeOverride?.Active is not null || runtimeOverride?.AssetId is not null)) {
             throw new ArgumentException(
@@ -598,6 +714,8 @@ public sealed class EffectiveTemplateBuilder {
         }
 
         if (runtimeOverride?.FontId is not null
+            || runtimeOverride?.Italic is not null
+            || runtimeOverride?.Bold is not null
             || runtimeOverride?.FontSizePt is not null
             || runtimeOverride?.Color is not null) {
             throw new ArgumentException(
@@ -663,9 +781,19 @@ public sealed class EffectiveTemplateBuilder {
                 nameof(runtimeOverride));
         }
 
-        var configuredSource = logoSourceOverride?.Source;
-        if (configuredSource is null && definition.TintColor is not null) {
+        var configuredSource = logoSourceOverride?.Source
+            ?? (runtimeOverride?.Active == false
+                ? LogoSource.None
+                : !string.IsNullOrWhiteSpace(runtimeAssetId)
+                    ? LogoSource.Registered(runtimeAssetId)
+                    : runtimeOverride?.Active == true && defaultLogoSource is NoneLogoSource
+                        ? LogoSource.FromTemplate(true, assetId)
+                        : defaultLogoSource);
+        if (configuredSource is null && (definition.TintColor is not null || definition.TintWithForeground)) {
             configuredSource = LogoSource.FromTemplate(isActive, runtimeAssetId ?? assetId);
+        }
+        if (configuredSource is not null) {
+            isActive = configuredSource is not NoneLogoSource;
         }
 
         return new EffectiveLogoInfoBarItem(
@@ -680,6 +808,7 @@ public sealed class EffectiveTemplateBuilder {
             isActive) {
             ConfiguredSource = configuredSource,
             TintColor = definition.TintColor,
+            TintWithForeground = definition.TintWithForeground,
         };
     }
 
@@ -688,7 +817,8 @@ public sealed class EffectiveTemplateBuilder {
         InfoBarItemRuntimeOverride? runtimeOverride) {
         if (runtimeOverride is not null
             && (runtimeOverride.AssetId is not null || runtimeOverride.LogoHeightLogical is not null
-                || runtimeOverride.FontId is not null || runtimeOverride.FontSizePt is not null
+                || runtimeOverride.FontId is not null || runtimeOverride.Italic is not null
+                || runtimeOverride.Bold is not null || runtimeOverride.FontSizePt is not null
                 || runtimeOverride.Color is not null || runtimeOverride.ContentOverride is not null
                 || runtimeOverride.ContentMode is not null || runtimeOverride.SeparatorOverride is not null)) {
             throw new ArgumentException(
@@ -698,7 +828,9 @@ public sealed class EffectiveTemplateBuilder {
         return new EffectiveIconInfoBarItem(
             definition.Id, definition.Order, definition.Row, definition.RowSpan,
             definition.Column, definition.AssetId, definition.HeightLogical,
-            ResolveActivity(definition, runtimeOverride));
+            ResolveActivity(definition, runtimeOverride)) {
+            Label = definition.Label,
+        };
     }
 
     private static EffectiveTextInfoBarItem BuildTextItem(
@@ -744,6 +876,8 @@ public sealed class EffectiveTemplateBuilder {
         var font = new FontSpec {
             FontId = fontId,
             FontSizePt = fontSizePt,
+            Italic = runtimeOverride?.Italic ?? definition.Font.Italic,
+            Bold = runtimeOverride?.Bold ?? definition.Font.Bold,
             Color = runtimeOverride?.Color ?? definition.Font.Color,
         };
 
@@ -780,6 +914,8 @@ public sealed class EffectiveTemplateBuilder {
         ConnectorInfoBarItem definition,
         InfoBarItemRuntimeOverride? runtimeOverride) {
         if (runtimeOverride?.FontId is not null
+            || runtimeOverride?.Italic is not null
+            || runtimeOverride?.Bold is not null
             || runtimeOverride?.FontSizePt is not null
             || runtimeOverride?.Color is not null
             || runtimeOverride?.LogoHeightLogical is not null
@@ -813,14 +949,18 @@ public sealed class EffectiveTemplateBuilder {
             definition.Symbol,
             definition.VisualScale,
             definition.ThicknessScale,
-            definition.Color,
-            isActive);
+            definition.Color ?? AutoForegroundPalette.Default.Dark,
+            isActive) {
+            AutoForeground = definition.Color is null,
+        };
     }
 
     private static EffectiveDividerInfoBarItem BuildDividerItem(
         DividerInfoBarItem definition,
         InfoBarItemRuntimeOverride? runtimeOverride) {
         if (runtimeOverride?.FontId is not null
+            || runtimeOverride?.Italic is not null
+            || runtimeOverride?.Bold is not null
             || runtimeOverride?.FontSizePt is not null
             || runtimeOverride?.Color is not null
             || runtimeOverride?.LogoHeightLogical is not null
@@ -862,6 +1002,8 @@ public sealed class EffectiveTemplateBuilder {
         InfoBar infoBarDefinition,
         InfoBarRuntimeOverride? infoBarRuntimeOverride) {
         if (runtimeOverride?.FontId is not null
+            || runtimeOverride?.Italic is not null
+            || runtimeOverride?.Bold is not null
             || runtimeOverride?.FontSizePt is not null
             || runtimeOverride?.Color is not null
             || runtimeOverride?.LogoHeightLogical is not null
@@ -963,6 +1105,8 @@ public sealed class EffectiveTemplateBuilder {
             new FontSpec {
                 FontId = fontId,
                 FontSizePt = fontSizePt,
+                Italic = leafOverride?.Italic ?? definition.Font.Italic,
+                Bold = leafOverride?.Bold ?? definition.Font.Bold,
                 Color = leafOverride?.Color ?? definition.Font.Color,
             });
     }
@@ -1018,10 +1162,10 @@ public sealed class EffectiveTemplateBuilder {
 
         var templatePercent = type == FrameSideType.None
             ? 0m
-            : definition.Percent ?? _defaults.BorderPercent;
+            : definition.Percent ?? (definition.Sizing == FrameSizing.Content ? 0m : _defaults.BorderPercent);
         var percent = type == FrameSideType.None
             ? 0m
-            : requestedPercent ?? _defaults.BorderPercent;
+            : requestedPercent ?? (definition.Sizing == FrameSizing.Content ? 0m : _defaults.BorderPercent);
 
         ArgbColor? color = type == FrameSideType.Border
             ? runtimeOverride?.Color ?? definition.Color ?? _defaults.BorderColor
@@ -1032,6 +1176,7 @@ public sealed class EffectiveTemplateBuilder {
 
         return new EffectiveFrameSide {
             Type = type,
+            Sizing = definition.Sizing,
             Percent = percent,
             TemplatePercent = templatePercent,
             Color = color,

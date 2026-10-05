@@ -15,7 +15,8 @@ internal sealed class StubTextMeasurementService : ITextMeasurementService
 
     public IReadOnlyList<TextMeasurementCall> Calls => _calls;
 
-    public TextMeasurement Measure(string fontPath, string text, double fontSizePx)
+    public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
+        bool syntheticItalic = false, bool syntheticBold = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fontPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -37,7 +38,7 @@ internal sealed class StubTextMeasurementService : ITextMeasurementService
                 -(fontSizePx * 0.7d),
                 glyphCount * fontSizePx * 0.5d,
                 fontSizePx * 0.2d));
-        _calls.Add(new TextMeasurementCall(fontPath, text, fontSizePx, measurement));
+        _calls.Add(new TextMeasurementCall(fontPath, text, fontSizePx, measurement, fontFaceIndex, syntheticItalic, syntheticBold));
         return measurement;
     }
 }
@@ -46,4 +47,7 @@ internal sealed record TextMeasurementCall(
     string FontPath,
     string Text,
     double FontSizePx,
-    TextMeasurement Measurement);
+    TextMeasurement Measurement,
+    int FontFaceIndex = 0,
+    bool SyntheticItalic = false,
+    bool SyntheticBold = false);

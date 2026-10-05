@@ -10,7 +10,10 @@ internal static class LocalizedDisplayNames {
         return templateId switch {
             "minimal" => localizationService.Get("Template_Minimal", fallback),
             "classic-camera" => localizationService.Get("Template_ClassicCamera", fallback),
+            "bury-frame" => localizationService.Get("Template_BuryFrame", fallback),
+            "overlay-frame" => localizationService.Get("Template_OverlayFrame", fallback),
             "impression-frame" => localizationService.Get("Template_ImpressionFrame", fallback),
+            "card-frame" => localizationService.Get("Template_CardFrame", fallback),
             _ => fallback,
         };
     }
@@ -23,6 +26,7 @@ internal static class LocalizedDisplayNames {
             "Secondary" => localizationService.Get("Content_TargetSecondary", displayName),
             "Details" => localizationService.Get("Content_TargetDetails", displayName),
             "Caption" => localizationService.Get("Content_TargetCaption", displayName),
+            "Parameters" => localizationService.Get("Content_TargetParameters", displayName),
             "Aperture" => localizationService.Get("ContentField_Aperture", displayName),
             "Shutter" => localizationService.Get("ContentField_ShutterSpeed", displayName),
             "ISO" => localizationService.Get("ContentField_Iso", displayName),
@@ -37,6 +41,7 @@ internal static class LocalizedDisplayNames {
         return infoBarId switch {
             "bottom-info" => localizationService.Get("Content_InfoBarBottom", fallback),
             "left-info" => localizationService.Get("Content_InfoBarLeft", fallback),
+            "overlay-info" => localizationService.Get("Content_InfoBarOverlay", fallback),
             _ => fallback,
         };
     }
@@ -52,6 +57,24 @@ internal static class LocalizedDisplayNames {
             _ => null,
         };
         return key is null ? side.ToString() : localizationService.Get(key, side.ToString());
+    }
+
+    public static string OverlayAnchor(
+        ILocalizationService localizationService,
+        global::Watermark.App.Models.Templates.OverlayAnchor anchor) {
+        var key = anchor switch {
+            global::Watermark.App.Models.Templates.OverlayAnchor.TopLeft => "OverlayPosition_TopLeft",
+            global::Watermark.App.Models.Templates.OverlayAnchor.TopCenter => "OverlayPosition_TopCenter",
+            global::Watermark.App.Models.Templates.OverlayAnchor.TopRight => "OverlayPosition_TopRight",
+            global::Watermark.App.Models.Templates.OverlayAnchor.CenterLeft => "OverlayPosition_CenterLeft",
+            global::Watermark.App.Models.Templates.OverlayAnchor.Center => "OverlayPosition_Center",
+            global::Watermark.App.Models.Templates.OverlayAnchor.CenterRight => "OverlayPosition_CenterRight",
+            global::Watermark.App.Models.Templates.OverlayAnchor.BottomLeft => "OverlayPosition_BottomLeft",
+            global::Watermark.App.Models.Templates.OverlayAnchor.BottomCenter => "OverlayPosition_BottomCenter",
+            global::Watermark.App.Models.Templates.OverlayAnchor.BottomRight => "OverlayPosition_BottomRight",
+            _ => null,
+        };
+        return key is null ? anchor.ToString() : localizationService.Get(key, anchor.ToString());
     }
 
     public static string BackgroundMode(
@@ -72,6 +95,7 @@ internal static class LocalizedDisplayNames {
         string fallback,
         bool summary = false) {
         var key = source switch {
+            "camera.make" => "ContentField_CameraMake",
             "camera.model" => "ContentField_CameraModel",
             "lens.model" => "ContentField_LensModel",
             "exposure.focalLength" when summary => "ContentField_FocalLengthSummary",

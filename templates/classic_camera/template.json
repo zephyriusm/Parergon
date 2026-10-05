@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "classic-camera",
   "name": "Classic Camera",
   "description": "A camera frame with a bottom structural information bar.",
@@ -13,17 +13,18 @@
     "blur": 50
   },
   "frame": {
-    "top": { "type": "border", "percent": 2, "color": "#FFFFFFFF" },
-    "right": { "type": "border", "percent": 2, "color": "#FFFFFFFF" },
+    "top": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
+    "right": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
     "bottom": { "type": "infoBar", "percent": 10, "infoBarId": "bottom-info" },
-    "left": { "type": "border", "percent": 2, "color": "#FFFFFFFF" }
+    "left": { "type": "border", "percent": 3, "color": "#FFFFFFFF" }
   },
   "metadataDefaults": { "onMissing": "hide" },
   "infoBars": [
     {
       "id": "bottom-info",
       "backgroundColor": "#FFFFFFFF",
-      "defaultFontId": "font.pingfang-sc.regular",
+      "autoForeground": true,
+      "defaultFontId": "font.source-han-sans-sc.regular",
       "itemGapLogical": 12,
       "rowGapLogical": 0,
       "items": [
@@ -40,9 +41,8 @@
             ]
           },
           "font": {
-            "fontId": "font.pingfang-sc.medium",
-            "fontSizePt": 12,
-            "color": "#FF202124"
+            "fontId": "font.source-han-sans-sc.bold",
+            "fontSizePt": 12
           }
         },
         {
@@ -58,9 +58,8 @@
             ]
           },
           "font": {
-            "fontId": "font.pingfang-sc.regular",
-            "fontSizePt": 10,
-            "color": "#FF6E6E73"
+            "fontId": "font.source-han-sans-sc.regular",
+            "fontSizePt": 10
           }
         },
         {
@@ -87,9 +86,8 @@
                 ]
               },
               "font": {
-                "fontId": "font.pingfang-sc.medium",
-                "fontSizePt": 12,
-                "color": "#FF202124"
+                "fontId": "font.source-han-sans-sc.bold",
+                "fontSizePt": 12
               }
             },
             {
@@ -101,9 +99,8 @@
                 ]
               },
               "font": {
-                "fontId": "font.pingfang-sc.regular",
-                "fontSizePt": 10,
-                "color": "#FF6E6E73"
+                "fontId": "font.source-han-sans-sc.regular",
+                "fontSizePt": 10
               }
             }
           ]
@@ -139,8 +136,7 @@
           "optional": true,
           "active": false,
           "symbol": "×",
-          "visualScale": 0.70,
-          "color": "#FF6E6E73"
+          "visualScale": 0.70
         },
         {
           "type": "logo",

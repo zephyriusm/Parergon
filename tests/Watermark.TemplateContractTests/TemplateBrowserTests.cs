@@ -24,6 +24,72 @@ public sealed class TemplateBrowserTests {
     }
 
     [Fact]
+    public async Task Bury_frame_loads_as_an_independent_parent_with_its_own_children() {
+        using var fixture = new Fixture(includeBury: true);
+        var child = await fixture.SeedChildAsync("My Blur Frame", "bury_frame");
+
+        await fixture.InitializeAsync();
+
+        Assert.False(fixture.Browser.HasError);
+        Assert.Equal(3, fixture.Browser.Groups.Count);
+        var bury = Assert.Single(fixture.Browser.Groups, group => group.PresetId == "bury-frame");
+        Assert.Equal("Blur Frame", bury.Name);
+        Assert.False(bury.Preset!.IsUserTemplate);
+        Assert.Equal(child.Id, Assert.Single(bury.Children).Id);
+        Assert.Equal("bury-frame", child.PresetId);
+        Assert.Empty(fixture.ClassicGroup.Children);
+
+        bury.Preset.SelectCommand.Execute(null);
+        Assert.Equal("bury-frame", fixture.Host.ActiveTemplateEntryId);
+        Assert.Equal(2, fixture.Host.ContentEditor.InfoBars.SelectMany(group => group.Slots).Count());
+    }
+
+    [Fact]
+    public async Task Overlay_frame_supports_nine_positions_and_selection_controls_its_saved_lines() {
+        using var fixture = new Fixture(includeOverlay: true);
+        await fixture.InitializeAsync();
+        var overlay = Assert.Single(fixture.Browser.Groups, group => group.PresetId == "overlay-frame");
+        overlay.Preset!.SelectCommand.Execute(null);
+
+        Assert.False(fixture.Browser.HasError);
+        Assert.False(fixture.Host.PositionEditor.IsVisible);
+        Assert.True(fixture.Host.OverlayPositionEditor.IsVisible);
+        Assert.Equal(9, fixture.Host.OverlayPositionEditor.Options.Count);
+        Assert.Equal(OverlayAnchor.BottomRight, fixture.Host.OverlayPositionEditor.CurrentValue);
+        fixture.Host.OverlayPositionEditor.Submit(OverlayAnchor.TopLeft);
+        Assert.Equal(OverlayAnchor.TopLeft, fixture.Host.OverlayPositionEditor.CurrentValue);
+        Assert.False(fixture.Host.OverlayPositionEditor.HasError);
+
+        var slot = Assert.Single(fixture.Host.ContentEditor.InfoBars.SelectMany(group => group.Slots));
+        Assert.Equal(4, slot.Tokens.Count);
+        Assert.False(slot.IsSeparatorEditorVisible);
+        Assert.False(slot.HasEnabledEditor);
+        slot.ClearAllCommand.Execute(null);
+        Assert.Empty(slot.Tokens);
+        Assert.False(slot.IsActive);
+        slot.PickerOptions.Single(option => option.Key == "exposure.iso").ToggleFieldCommand.Execute(null);
+        slot.PickerOptions.Single(option => option.Key == "exposure.focalLength").ToggleFieldCommand.Execute(null);
+        slot.PickerOptions.Single(option => option.Key == "exposure.aperture").ToggleFieldCommand.Execute(null);
+        Assert.True(slot.IsActive);
+        Assert.Equal(["exposure.iso", "exposure.focalLength", "exposure.aperture"], slot.Tokens.Select(token => token.Source));
+
+        var saved = await fixture.Host.SaveActiveTemplateAsAsync("My Overlay", TestContext.Current.CancellationToken);
+        Assert.Equal("overlay-frame", saved.PresetId);
+        Assert.Equal(OverlayAnchor.TopLeft, saved.SavedOverrides.OverlayPosition!.Anchor);
+        var content = Assert.Single(Assert.Single(saved.SavedOverrides.InfoBars).Items).ContentOverride!;
+        Assert.Equal(["exposure.iso", "exposure.focalLength", "exposure.aperture"], content.Segments.OfType<MetadataField>()
+            .Select(field => field.Source));
+        Assert.Equal(MetadataValueFormats.LabelWithSpace,
+            content.Segments.OfType<MetadataField>().Single(field => field.Source == "exposure.iso").ValueFormat);
+        Assert.Equal(MetadataValueFormats.LabelWithSpace,
+            content.Segments.OfType<MetadataField>().Single(field => field.Source == "exposure.aperture").ValueFormat);
+        fixture.SelectClassic();
+        Assert.False(fixture.Host.OverlayPositionEditor.IsVisible);
+        Assert.True(fixture.Host.PositionEditor.IsVisible);
+        Assert.True(LensSlot(fixture.Host).IsSeparatorEditorVisible);
+    }
+
+    [Fact]
     public async Task Catalog_loads_presets_with_one_level_of_children_and_reports_damaged_files() {
         using var fixture = new Fixture();
         var first = await fixture.SeedChildAsync("Travel");
@@ -416,11 +482,17 @@ public sealed class TemplateBrowserTests {
         private readonly string _templatesDirectory;
         private readonly UserTemplateSerializer _serializer = new();
 
-        public Fixture() {
+        public Fixture(bool includeBury = false, bool includeOverlay = false) {
             _directoryPath = Directory.CreateTempSubdirectory("WatermarkTemplateBrowserTests-").FullName;
             UserDirectory = Path.Combine(_directoryPath, "users");
             _templatesDirectory = Path.Combine(_directoryPath, "templates");
-            foreach (var presetFolder in new[] { "classic_camera", "minimal" }) {
+            var presetFolders = includeBury
+                ? new[] { "classic_camera", "minimal", "bury_frame" }
+                : new[] { "classic_camera", "minimal" };
+            if (includeOverlay) {
+                presetFolders = presetFolders.Append("overlay_frame").ToArray();
+            }
+            foreach (var presetFolder in presetFolders) {
                 var sourceDirectory = Path.Combine(AppContext.BaseDirectory, "templates", presetFolder);
                 var targetDirectory = Directory.CreateDirectory(Path.Combine(_templatesDirectory, presetFolder)).FullName;
                 foreach (var file in Directory.EnumerateFiles(sourceDirectory, "*.json")) {
@@ -459,9 +531,9 @@ public sealed class TemplateBrowserTests {
             Browser.RefreshState();
         }
 
-        public async Task<UserTemplateDocument> SeedChildAsync(string name) {
+        public async Task<UserTemplateDocument> SeedChildAsync(string name, string presetFolder = "classic_camera") {
             var loaded = _services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(_templatesDirectory, "classic_camera", "template.json"));
+                Path.Combine(_templatesDirectory, presetFolder, "template.json"));
             var now = DateTimeOffset.UtcNow;
             var document = _serializer.Create(
                 Guid.NewGuid().ToString("N"), name, loaded.Template.Id,

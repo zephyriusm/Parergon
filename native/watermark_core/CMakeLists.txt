@@ -300,6 +300,7 @@ add_dependencies(watermark_libjpeg_turbo libjpeg_turbo_external)
 add_library(Watermark::LibJpegTurbo ALIAS watermark_libjpeg_turbo)
 
 add_library(watermark_core STATIC
+    src/auto_foreground.cpp
     src/color_compositor.cpp
     src/color_management.cpp
     src/decoded_image.cpp
@@ -417,6 +418,11 @@ endif()
 add_dependencies(watermark_renderer watermark_third_party_dependencies)
 
 if(BUILD_TESTING)
+    add_executable(watermark_core_auto_foreground_tests tests/auto_foreground_tests.cpp)
+    target_link_libraries(watermark_core_auto_foreground_tests PRIVATE watermark_core)
+    add_test(NAME watermark_core_auto_foreground_tests COMMAND watermark_core_auto_foreground_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/logos/sony_alpha.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/logos/xiaomi.png")
     add_executable(watermark_renderer_preview_frame_api_tests
         tests/preview_frame_api_tests.cpp
     )
@@ -463,9 +469,11 @@ if(BUILD_TESTING)
     )
 
     set(INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT
-        "${WATERMARK_ROOT}/assets/fonts/Roboto-Regular.ttf")
+        "${WATERMARK_ROOT}/assets/fonts/Montserrat-VariableFont_wght.ttf")
     set(INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT
-        "${WATERMARK_ROOT}/assets/fonts/SourceHanSansSC-Regular.otf")
+        "${WATERMARK_ROOT}/assets/fonts/SourceHanSans-VF.otf.ttc")
+    set(INFO_BAR_TEXT_RENDERER_TEST_SCRIPT_FONT
+        "${WATERMARK_ROOT}/assets/fonts/Italianno-Regular.ttf")
     if(EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}")
         add_executable(watermark_core_text_measurement_api_tests
             tests/text_measurement_api_tests.cpp
@@ -503,10 +511,11 @@ if(BUILD_TESTING)
                 "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}"
         )
     else()
-        message(STATUS "Skipping text measurement API test because its Roboto fixture is unavailable.")
+        message(STATUS "Skipping text measurement API test because its Latin font fixture is unavailable.")
     endif()
     if(EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}"
-        AND EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT}")
+        AND EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT}"
+        AND EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_SCRIPT_FONT}")
         add_executable(watermark_core_info_bar_text_renderer_tests
             tests/info_bar_text_renderer_tests.cpp
         )
@@ -534,6 +543,7 @@ if(BUILD_TESTING)
             COMMAND watermark_core_info_bar_text_renderer_tests
                 "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}"
                 "${INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT}"
+                "${INFO_BAR_TEXT_RENDERER_TEST_SCRIPT_FONT}"
         )
     else()
         message(STATUS "Skipping InfoBar text renderer test because its project font fixtures are unavailable.")

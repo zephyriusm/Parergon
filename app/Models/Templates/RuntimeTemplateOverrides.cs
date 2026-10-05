@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Watermark.App.Models.Logos;
 
 namespace Watermark.App.Models.Templates;
@@ -7,6 +8,12 @@ namespace Watermark.App.Models.Templates;
 /// mutates the loaded WatermarkTemplate definition or its JSON file.
 /// </summary>
 public sealed class RuntimeTemplateOverrides {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PhotoCornersRuntimeOverride? PhotoCorners { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OverlayPositionRuntimeOverride? OverlayPosition { get; init; }
+
     /// <summary>
     /// Sparse placement override for the single frame InfoBar targeted by the
     /// current position capability. The template definition remains unchanged.
@@ -49,6 +56,12 @@ public sealed class RuntimeTemplateOverrides {
     /// operations.
     /// </summary>
     public List<LogoSourceRuntimeOverride> Logos { get; init; } = [];
+}
+
+public sealed class OverlayPositionRuntimeOverride {
+    public required string OverlayId { get; init; }
+
+    public required OverlayAnchor Anchor { get; init; }
 }
 
 public sealed class LogoSourceRuntimeOverride {
@@ -106,6 +119,13 @@ public sealed class InfoBarItemRuntimeOverride {
     /// </summary>
     public string? FontId { get; init; }
 
+    /// <summary>Null inherits the template's additional italic styling.</summary>
+    public bool? Italic { get; init; }
+
+    /// <summary>Null inherits the template's additional bold styling.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Bold { get; init; }
+
     /// <summary>
     /// Optional point-style font size for a Text item in the normalized visual
     /// design space.
@@ -147,6 +167,13 @@ public sealed class InfoBarLeafRuntimeOverride {
     /// leaf. The identity is resolved through FontRegistry.
     /// </summary>
     public string? FontId { get; init; }
+
+    /// <summary>Null inherits the template's additional italic styling.</summary>
+    public bool? Italic { get; init; }
+
+    /// <summary>Null inherits the template's additional bold styling.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Bold { get; init; }
 
     /// <summary>
     /// Optional point-style font size in the normalized visual design space.

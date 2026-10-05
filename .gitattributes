@@ -18,6 +18,8 @@
 *.png binary
 *.otf binary
 *.ttf binary
+*.ttc binary
+*.otc binary
 
 
 # 第三方库保持原样，不做换行符转换

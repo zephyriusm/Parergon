@@ -136,6 +136,24 @@ private:
     return &member.value();
 }
 
+[[nodiscard]] bool parse_optional_bool_member(
+    const Json& value,
+    std::string_view name,
+    const std::string& path,
+    ParseContext& context,
+    bool& result) {
+    const auto member = value.find(std::string(name));
+    if (member == value.end()) {
+        return true;
+    }
+    if (!member->is_boolean()) {
+        return context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            property_path(path, name), "Expected a Boolean.");
+    }
+    result = member->get<bool>();
+    return true;
+}
+
 [[nodiscard]] bool parse_int32(
     const Json& value,
     const std::string& path,
@@ -685,6 +703,9 @@ private:
     if (!parse_optional_color_member(value, "tintColor", path, context, logo.tint_color)) {
         return std::nullopt;
     }
+    if (!parse_optional_bool_member(value, "autoForeground", path, context, logo.auto_foreground)) {
+        return std::nullopt;
+    }
     return logo;
 }
 
@@ -838,7 +859,10 @@ struct ParsedInfoBarItemGeometry {
     std::string& text,
     std::string& font_path,
     NativeArgbColor& color,
-    double& font_size_px) {
+    double& font_size_px,
+    std::int32_t& font_face_index,
+    bool& synthetic_italic,
+    bool& synthetic_bold) {
     const Json* text_value = required_member(value, "text", path, context);
     const Json* font_path_value = required_member(value, "fontPath", path, context);
     const Json* color_value = required_member(value, "color", path, context);
@@ -869,6 +893,33 @@ struct ParsedInfoBarItemGeometry {
             "A text item requires a positive finite fontSizePx.");
     }
 
+    const Json* face_index_value = value.contains("fontFaceIndex") ? &value.at("fontFaceIndex") : nullptr;
+    if (face_index_value != nullptr
+        && !parse_nonnegative_int32(*face_index_value, property_path(path, "fontFaceIndex"), context, font_face_index)) {
+        return false;
+    }
+
+    if (value.contains("syntheticItalic")) {
+        const auto& italic_value = value.at("syntheticItalic");
+        if (!italic_value.is_boolean()) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyType,
+                property_path(path, "syntheticItalic"),
+                "syntheticItalic must be a Boolean.");
+        }
+        synthetic_italic = italic_value.get<bool>();
+    }
+    if (value.contains("syntheticBold")) {
+        const auto& bold_value = value.at("syntheticBold");
+        if (!bold_value.is_boolean()) {
+            return context.fail(
+                NativeRenderRequestParseErrorCode::InvalidPropertyType,
+                property_path(path, "syntheticBold"),
+                "syntheticBold must be a Boolean.");
+        }
+        synthetic_bold = bold_value.get<bool>();
+    }
+
     return true;
 }
 
@@ -881,7 +932,13 @@ struct ParsedInfoBarItemGeometry {
     std::string font_path;
     NativeArgbColor color {};
     double font_size_px = 0.0;
-    if (!parse_final_text_fields(value, path, context, text, font_path, color, font_size_px)) {
+    std::int32_t font_face_index = 0;
+    bool synthetic_italic = false;
+    bool synthetic_bold = false;
+    bool auto_foreground = false;
+    if (!parse_final_text_fields(value, path, context, text, font_path, color, font_size_px,
+            font_face_index, synthetic_italic, synthetic_bold)
+        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)) {
         return std::nullopt;
     }
 
@@ -893,6 +950,10 @@ struct ParsedInfoBarItemGeometry {
         .font_path = std::move(font_path),
         .color = color,
         .font_size_px = font_size_px,
+        .font_face_index = font_face_index,
+        .synthetic_italic = synthetic_italic,
+        .synthetic_bold = synthetic_bold,
+        .auto_foreground = auto_foreground,
     });
 }
 
@@ -912,16 +973,19 @@ struct ParsedInfoBarItemGeometry {
         property_path(path, "renderKind"),
         context);
     NativeArgbColor color {};
+    bool auto_foreground = false;
     if (!render_kind.has_value()
-        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)) {
+        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)
+        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)) {
         return std::nullopt;
     }
 
     const Json* symbol_value = optional_member(value, "symbol");
     const Json* font_path_value = optional_member(value, "fontPath");
     const Json* font_size_value = optional_member(value, "fontSizePx");
+    const Json* face_index_value = value.contains("fontFaceIndex") ? &value.at("fontFaceIndex") : nullptr;
     if (*render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine) {
-        if (symbol_value != nullptr || font_path_value != nullptr || font_size_value != nullptr) {
+        if (symbol_value != nullptr || font_path_value != nullptr || font_size_value != nullptr || face_index_value != nullptr) {
             context.fail(
                 NativeRenderRequestParseErrorCode::InvalidPropertyValue,
                 path,
@@ -935,6 +999,7 @@ struct ParsedInfoBarItemGeometry {
             .clip_bounds = geometry.clip_bounds,
             .render_kind = *render_kind,
             .color = color,
+            .auto_foreground = auto_foreground,
         });
     }
 
@@ -949,9 +1014,12 @@ struct ParsedInfoBarItemGeometry {
     std::string symbol;
     std::string font_path;
     double font_size_px = 0.0;
+    std::int32_t font_face_index = 0;
     if (!parse_nonblank_string(*symbol_value, property_path(path, "symbol"), context, symbol)
         || !parse_nonblank_string(*font_path_value, property_path(path, "fontPath"), context, font_path)
-        || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)) {
+        || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)
+        || (face_index_value != nullptr
+            && !parse_nonnegative_int32(*face_index_value, property_path(path, "fontFaceIndex"), context, font_face_index))) {
         return std::nullopt;
     }
 
@@ -981,6 +1049,8 @@ struct ParsedInfoBarItemGeometry {
         .symbol = std::move(symbol),
         .font_path = std::move(font_path),
         .font_size_px = font_size_px,
+        .font_face_index = font_face_index,
+        .auto_foreground = auto_foreground,
     });
 }
 
@@ -1440,6 +1510,29 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
+    NativeForegroundPalette foreground_palette;
+    if (value.contains("foregroundPalette")) {
+        const auto palette_path = property_path(path, "foregroundPalette");
+        const auto& palette_value = value.at("foregroundPalette");
+        if (contract_version < 8) {
+            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                palette_path, "Automatic foreground requires native render contract version 8.");
+            return std::nullopt;
+        }
+        const auto* dark_value = required_member(palette_value, "dark", palette_path, context);
+        const auto* light_value = required_member(palette_value, "light", palette_path, context);
+        if (dark_value == nullptr || light_value == nullptr
+            || !parse_argb_color(*dark_value, property_path(palette_path, "dark"), context, foreground_palette.dark)
+            || !parse_argb_color(*light_value, property_path(palette_path, "light"), context, foreground_palette.light)) {
+            return std::nullopt;
+        }
+        if (foreground_palette.dark.alpha != 255 || foreground_palette.light.alpha != 255) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                palette_path, "Automatic foreground candidates must be opaque.");
+            return std::nullopt;
+        }
+    }
+
     NativeBackgroundPlan background;
     if (const Json* background_value = optional_member(value, "background");
         background_value != nullptr) {
@@ -1533,6 +1626,16 @@ struct ParsedInfoBarItemGeometry {
                         "Logo tint requires native render contract version 8.");
                     return std::nullopt;
                 }
+                const auto* text = std::get_if<NativeTextInfoBarItem>(&info_bar->items[item_index]);
+                const auto* connector = std::get_if<NativeConnectorInfoBarItem>(&info_bar->items[item_index]);
+                if ((logo != nullptr && logo->logo.auto_foreground)
+                    || (text != nullptr && text->auto_foreground)
+                    || (connector != nullptr && connector->auto_foreground)) {
+                    context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                        index_path(property_path(info_bar_path, "items"), item_index),
+                        "Automatic foreground requires native render contract version 8.");
+                    return std::nullopt;
+                }
             }
         }
 
@@ -1605,6 +1708,7 @@ struct ParsedInfoBarItemGeometry {
         .info_bars = std::move(info_bars),
         .background = background,
         .photo = photo,
+        .foreground_palette = foreground_palette,
     };
 }
 

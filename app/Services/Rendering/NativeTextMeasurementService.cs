@@ -12,10 +12,12 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService
 {
     private const string NativeLibraryName = "watermark_text_measurement";
 
-    public TextMeasurement Measure(string fontPath, string text, double fontSizePx)
+    public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
+        bool syntheticItalic = false, bool syntheticBold = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fontPath);
         ArgumentException.ThrowIfNullOrEmpty(text);
+        ArgumentOutOfRangeException.ThrowIfNegative(fontFaceIndex);
         if (!double.IsFinite(fontSizePx) || fontSizePx <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(fontSizePx), "Font size must be positive and finite.");
@@ -25,6 +27,9 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService
         {
             var status = (NativeTextMeasurementStatus)MeasureUtf8(
                 fontPath,
+                fontFaceIndex,
+                syntheticItalic ? 1 : 0,
+                syntheticBold ? 1 : 0,
                 text,
                 fontSizePx,
                 out var measurement);
@@ -77,11 +82,14 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService
 
     [DllImport(
         NativeLibraryName,
-        EntryPoint = "watermark_measure_text_utf8",
+        EntryPoint = "watermark_measure_text_styled_v3_utf8",
         CallingConvention = CallingConvention.Cdecl,
         ExactSpelling = true)]
     private static extern int MeasureUtf8(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string fontPath,
+        int fontFaceIndex,
+        int syntheticItalic,
+        int syntheticBold,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string text,
         double fontSizePx,
         out NativeTextMeasurement measurement);

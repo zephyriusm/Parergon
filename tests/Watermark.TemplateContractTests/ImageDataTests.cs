@@ -1,6 +1,8 @@
 using Watermark.App.Models.Images;
 using Watermark.App.Models.Rendering;
+using Watermark.App.Models.Templates;
 using Watermark.App.Services.Images;
+using Watermark.App.Services.Rendering;
 using Watermark.App.ViewModels;
 using Xunit;
 
@@ -38,8 +40,8 @@ public sealed class ImageDataTests {
             new ImageDataField("Camera", "Sony ILCE-7RM5"),
             new ImageDataField(
                 "Shooting",
-                "70mm · f/8 · 1/100s · ISO 50",
-                "70mm · f/8",
+                "70mm · f/8.0 · 1/100s · ISO 50",
+                "70mm · f/8.0",
                 "1/100s · ISO 50"),
             new ImageDataField("Captured", "2026-08-23 01:23:54"),
             new ImageDataField("ICC Profile", "Display P3"),
@@ -51,15 +53,76 @@ public sealed class ImageDataTests {
             "Image        7008 × 4672 · PNG",
             "Lens         FE 24-70mm F2.8 GM II",
             "Camera       Sony ILCE-7RM5",
-            "Shooting     70mm · f/8 · 1/100s · ISO 50",
+            "Shooting     70mm · f/8.0 · 1/100s · ISO 50",
             "Captured     2026-08-23 01:23:54",
             "ICC Profile  Display P3",
         ]);
         Assert.Equal(expectedClipboardText, presentation.ClipboardText);
         var shooting = GetField(presentation, "Shooting");
-        Assert.Equal("70mm · f/8", shooting.PrimaryValue);
+        Assert.Equal("70mm · f/8.0", shooting.PrimaryValue);
         Assert.Equal("1/100s · ISO 50", shooting.SecondaryValue);
         Assert.DoesNotContain('\n', shooting.Value);
+    }
+
+    [Fact]
+    public void Shooting_panel_and_clipboard_share_numeric_rules_with_watermarks_without_changing_metadata() {
+        var metadata = new ImageMetadata {
+            FocalLengthMillimeters = 69.5,
+            Aperture = 7.95,
+            ShutterSpeedSeconds = 0.00800001m,
+            Iso = 50,
+        };
+        var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
+            "rounded.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
+        var watermarkFormatter = new MetadataFormatter();
+        var expectedFromWatermark = string.Join(" · ", [
+            watermarkFormatter.Format(MetadataFieldNames.ExposureFocalLength, metadata),
+            watermarkFormatter.Format(MetadataFieldNames.ExposureAperture, metadata),
+            watermarkFormatter.Format(MetadataFieldNames.ExposureShutterSpeed, metadata),
+            watermarkFormatter.Format(MetadataFieldNames.ExposureIso, metadata,
+                valueFormat: MetadataValueFormats.LabelWithSpace),
+        ]);
+
+        var shooting = GetField(presentation, "Shooting");
+        Assert.Equal("70mm · f/8.0 · 1/125s · ISO 50", shooting.Value);
+        Assert.Equal(expectedFromWatermark, shooting.Value);
+        Assert.Equal("70mm · f/8.0", shooting.PrimaryValue);
+        Assert.Equal("1/125s · ISO 50", shooting.SecondaryValue);
+        Assert.Contains($"Shooting     {shooting.Value}", presentation.ClipboardText);
+        Assert.Equal(69.5, metadata.FocalLengthMillimeters);
+        Assert.Equal(7.95, metadata.Aperture);
+        Assert.Equal(0.00800001m, metadata.ShutterSpeedSeconds);
+    }
+
+    [Theory]
+    [InlineData("0.4", "0.4s")]
+    [InlineData("2.55", "2.6s")]
+    public void Decimal_shutter_seconds_keep_one_place_in_the_panel_and_clipboard(string seconds, string expected) {
+        var metadata = new ImageMetadata {
+            ShutterSpeedSeconds = decimal.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture),
+        };
+        var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
+            "decimal-shutter.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
+
+        Assert.Equal(expected, GetValue(presentation, "Shooting"));
+        Assert.Equal(expected, GetField(presentation, "Shooting").SecondaryValue);
+        Assert.Contains($"Shooting     {expected}", presentation.ClipboardText);
+        Assert.Equal(expected, new MetadataFormatter().Format(MetadataFieldNames.ExposureShutterSpeed, metadata));
+    }
+
+    [Fact]
+    public void Invalid_shooting_numbers_do_not_appear_in_the_panel_or_clipboard() {
+        var metadata = new ImageMetadata {
+            FocalLengthMillimeters = double.PositiveInfinity,
+            Aperture = double.NaN,
+            ShutterSpeedSeconds = 0m,
+            Iso = 0,
+        };
+        var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
+            "invalid.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
+
+        Assert.Equal(new ImageDataField("Shooting", "—", "—", null), GetField(presentation, "Shooting"));
+        Assert.Contains("Shooting     —", presentation.ClipboardText);
     }
 
     [Fact]

@@ -32,6 +32,10 @@ public:
     /// </summary>
     static void invalidate_cache() noexcept;
 
+    /// <summary>Shares the untinted raster cache with rendering. Colored or
+    /// unextractable opaque assets do not vote in automatic foreground selection.</summary>
+    [[nodiscard]] static ImageResult<bool> supports_auto_foreground(const NativeLogoInfoBarItem& logo);
+
     [[nodiscard]] static ImageResult<void> render(
         DecodedImage& destination,
         const NativeLogoInfoBarItem& logo,

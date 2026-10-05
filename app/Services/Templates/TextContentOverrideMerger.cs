@@ -27,7 +27,7 @@ public static class TextContentOverrideMerger {
         }
 
         var segments = proposedContent.Segments
-            .Select((segment, index) => BuildSegment(segment, index))
+            .Select((segment, index) => BuildSegment(segment, index, templateContent))
             .ToList();
 
         // Separator Policy is resolved by EffectiveTemplateBuilder. Keeping
@@ -41,7 +41,8 @@ public static class TextContentOverrideMerger {
 
     private static TextSegment BuildSegment(
         TextSegment? proposedSegment,
-        int index) {
+        int index,
+        TextContent templateContent) {
         if (proposedSegment is null) {
             throw new ArgumentException(
                 $"Content token {index} cannot be null.",
@@ -57,7 +58,7 @@ public static class TextContentOverrideMerger {
                         $"Literal content token {index} cannot be null.",
                         nameof(proposedSegment)),
             },
-            MetadataField metadata => BuildMetadataSegment(metadata, priority, index),
+            MetadataField metadata => BuildMetadataSegment(metadata, priority, index, templateContent),
             _ => throw new NotSupportedException(
                 $"Text segment type '{proposedSegment.GetType().Name}' is not supported."),
         };
@@ -66,7 +67,8 @@ public static class TextContentOverrideMerger {
     private static MetadataField BuildMetadataSegment(
         MetadataField proposedSegment,
         int priority,
-        int index) {
+        int index,
+        TextContent templateContent) {
         if (string.IsNullOrWhiteSpace(proposedSegment.Source)
             || !MetadataFieldNames.IsSupported(proposedSegment.Source)) {
             throw new ArgumentException(
@@ -74,18 +76,24 @@ public static class TextContentOverrideMerger {
                 nameof(proposedSegment));
         }
 
-        if (proposedSegment.ValueFormat is not null
-            && (proposedSegment.ValueFormat != "valueOnly"
-                || proposedSegment.Source is not (MetadataFieldNames.ExposureAperture
-                    or MetadataFieldNames.ExposureShutterSpeed or MetadataFieldNames.ExposureIso))) {
+        if (!MetadataValueFormats.IsSupported(proposedSegment.Source, proposedSegment.ValueFormat)) {
             throw new ArgumentException(
                 $"Metadata content token {index} uses an unsupported valueFormat.", nameof(proposedSegment));
+        }
+
+        var valueFormat = proposedSegment.ValueFormat;
+        if (valueFormat is null) {
+            // Re-selecting a field retains its template's label display policy.
+            valueFormat = templateContent.Segments.OfType<MetadataField>()
+                .FirstOrDefault(field => field.Source == proposedSegment.Source
+                    && field.ValueFormat is MetadataValueFormats.FriendlyName
+                        or MetadataValueFormats.LabelWithSpace)?.ValueFormat;
         }
 
         return new MetadataField {
             Priority = priority,
             Source = proposedSegment.Source,
-            ValueFormat = proposedSegment.ValueFormat,
+            ValueFormat = valueFormat,
             DateFormat = string.Equals(
                 proposedSegment.Source,
                 MetadataFieldNames.CaptureDateTimeOriginal,

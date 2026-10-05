@@ -69,7 +69,22 @@ public sealed class WatermarkPropertyEditService
                 $"Property '{command.PropertyKey.CanonicalName}' does not accept a content target identity.");
         }
 
-        var capability = command.PropertyKey is ContentDefaultSeparatorKey
+        // Photo corners are an application setting available to every template;
+        // they do not require a declaration in each template capability sidecar.
+        var capability = command.PropertyKey is PhotoCornersKey
+            ? new ResolvedCapability {
+                PropertyKey = command.PropertyKey,
+                Mode = CapabilityMode.Editable,
+                Editable = true,
+                Target = new WatermarkCapabilityTarget {
+                    Kind = CapabilityTargetKind.Canvas,
+                    DefaultPhotoCorners = PhotoCornersSettings.FromTemplate(template.Canvas),
+                },
+                Minimum = PhotoCornersSettings.MinimumRadiusLogical,
+                Maximum = PhotoCornersSettings.MaximumRadiusLogical,
+                Step = PhotoCornersSettings.RadiusStep,
+            }
+            : command.PropertyKey is ContentDefaultSeparatorKey
             ? resolvedCapabilities.FirstOrDefault(item =>
                 item.PropertyKey is ContentSourceKey
                 && item.Mode != CapabilityMode.Hidden
@@ -118,6 +133,14 @@ public sealed class WatermarkPropertyEditService
         if (!ValidatePositionCommand(command, capability, out var positionError))
         {
             return PropertyEditResult.ValidationFailed(command.PropertyKey, positionError!);
+        }
+
+        if (command.PropertyKey is PhotoCornersKey
+            && (command.Value is not PhotoCornersValue corners
+                || !PhotoCornersSettings.IsValidRadius(corners.RadiusLogical))) {
+            return PropertyEditResult.ValidationFailed(
+                command.PropertyKey,
+                $"Photo corner radius must be an integer between {PhotoCornersSettings.MinimumRadiusLogical} and {PhotoCornersSettings.MaximumRadiusLogical}.");
         }
 
         if (!ValidateLogoCommand(command, capability, out var logoError))
@@ -201,6 +224,18 @@ public sealed class WatermarkPropertyEditService
         out string? error)
     {
         error = null;
+        if (command.PropertyKey is OverlayPositionKey
+            && command.Value is OverlayPositionValue overlayPosition) {
+            if (capability.Target is not { Kind: CapabilityTargetKind.InfoBarPlacement,
+                    OverlayId: not null, DefaultOverlayAnchor: not null }
+                || !Enum.IsDefined(overlayPosition.Anchor)
+                || capability.AllowedOverlayAnchors is { } anchors && !anchors.Contains(overlayPosition.Anchor)) {
+                error = $"Overlay position '{overlayPosition.Anchor}' is not allowed by the resolved capability.";
+                return false;
+            }
+            return true;
+        }
+
         if (command.PropertyKey is not InfoBarPositionKey
             || command.Value is not InfoBarPositionValue position)
         {

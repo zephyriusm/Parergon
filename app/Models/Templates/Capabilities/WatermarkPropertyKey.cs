@@ -11,8 +11,17 @@ public abstract record WatermarkPropertyKey {
     public abstract string CanonicalName { get; }
 }
 
+/// <summary>Built-in photo setting shared by every template.</summary>
+public sealed record PhotoCornersKey : WatermarkPropertyKey {
+    public override string CanonicalName => "photo.corners";
+}
+
 public sealed record InfoBarPositionKey : WatermarkPropertyKey {
     public override string CanonicalName => "infoBar.position";
+}
+
+public sealed record OverlayPositionKey : WatermarkPropertyKey {
+    public override string CanonicalName => "overlay.position";
 }
 
 public sealed record InfoBarSizeKey : WatermarkPropertyKey {

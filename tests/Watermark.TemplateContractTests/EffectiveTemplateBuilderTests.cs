@@ -23,6 +23,7 @@ public sealed class EffectiveTemplateBuilderTests
         Assert.Equal("font.pingfang-sc.regular", text.Font.FontId);
         Assert.Equal(30m, logo.LogoHeightLogical);
         Assert.Equal("brand.nikon", logo.AssetId);
+        Assert.Equal(LogoSource.Auto, logo.ConfiguredSource);
         Assert.True(logo.IsActive);
         Assert.Equal(4m, effective.InfoBars.Single().ItemGapLogical);
         Assert.Equal(3m, effective.InfoBars.Single().RowGapLogical);
@@ -153,9 +154,50 @@ public sealed class EffectiveTemplateBuilderTests
         Assert.True(partner.IsActive);
         Assert.Null(partner.AssetId);
         Assert.Equal("brand.sony-alpha", partner.RuntimeAssetId);
+        Assert.Equal(LogoSource.Registered("brand.sony-alpha"), partner.ConfiguredSource);
         Assert.Equal(20m, partner.LogoHeightLogical);
         Assert.Null(((LogoInfoBarItem)definition.InfoBars[0].Items[2]).AssetId);
         Assert.False(((LogoInfoBarItem)definition.InfoBars[0].Items[2]).Active);
+    }
+
+    [Fact]
+    public void Legacy_logo_identities_use_stable_auto_and_none_defaults_without_layout_order() {
+        var definition = CreateDefinition();
+        definition.InfoBars[0].Items.Add(new LogoInfoBarItem {
+            Id = "partner", Order = 2, Row = 0, Column = InfoBarColumn.Left,
+            Optional = true, Active = true, AssetId = "brand.sony-alpha", LogoHeightLogical = 20m,
+        });
+        definition.InfoBars[0].Items.Reverse();
+
+        var effective = new EffectiveTemplateBuilder(_validator).Build(definition);
+        var logos = effective.InfoBars.Single().Items.OfType<EffectiveLogoInfoBarItem>().ToArray();
+        Assert.Equal(LogoSource.Auto, logos.Single(item => item.Id == "brand").ConfiguredSource);
+        var secondary = logos.Single(item => item.Id == "partner");
+        Assert.Equal(LogoSource.None, secondary.ConfiguredSource);
+        Assert.False(secondary.IsActive);
+    }
+
+    [Fact]
+    public void Legacy_secondary_activation_keeps_the_template_asset_without_a_runtime_asset() {
+        var definition = CreateDefinition();
+        definition.InfoBars[0].Items.Add(new LogoInfoBarItem {
+            Id = "partner", Order = 2, Row = 0, Column = InfoBarColumn.Left,
+            Optional = true, Active = false, AssetId = "brand.sony-alpha", LogoHeightLogical = 20m,
+        });
+        var overrides = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "camera-sidebar",
+                Items = [new InfoBarItemRuntimeOverride { ItemId = "partner", Active = true }],
+            }],
+        };
+
+        var effective = new EffectiveTemplateBuilder(_validator).Build(definition, overrides);
+        var secondary = effective.InfoBars.Single().Items.OfType<EffectiveLogoInfoBarItem>()
+            .Single(item => item.Id == "partner");
+
+        Assert.True(secondary.IsActive);
+        Assert.Equal(LogoSource.Registered("brand.sony-alpha"), secondary.ConfiguredSource);
+        Assert.Null(secondary.RuntimeAssetId);
     }
 
     [Fact]

@@ -19,6 +19,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     private readonly Action _discardDraft;
     private readonly Action? _resetSection;
     private readonly Action<WatermarkPropertyTarget?>? _selectionChanged;
+    private readonly Action? _selectionChanging;
     private readonly ILocalizationService _localizationService;
     private bool _isVisible;
     private bool _isExpanded = true;
@@ -33,11 +34,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         Action discardDraft,
         Action<WatermarkPropertyTarget?>? selectionChanged = null,
         Action? resetSection = null,
-        ILocalizationService? localizationService = null) {
+        ILocalizationService? localizationService = null,
+        Action? selectionChanging = null) {
         _apply = apply ?? throw new ArgumentNullException(nameof(apply));
         _discardDraft = discardDraft ?? throw new ArgumentNullException(nameof(discardDraft));
         _resetSection = resetSection;
         _selectionChanged = selectionChanged;
+        _selectionChanging = selectionChanging;
         _localizationService = localizationService ?? LocalizationService.English;
         ApplyCommand = new RelayCommand(ApplyDraft, () => CanApply);
         DiscardDraftCommand = new RelayCommand(DiscardDraft, () => CanDiscard);
@@ -58,6 +61,12 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         get => _selectedContentTarget;
         private set => SetProperty(ref _selectedContentTarget, value);
     }
+
+    public ContentSlotEditorViewModel? SelectedSlot => InfoBars
+        .SelectMany(static infoBar => infoBar.Slots)
+        .FirstOrDefault(slot => slot.Target == SelectedContentTarget);
+
+    public bool HasSelectedSlot => SelectedSlot is not null;
 
     public bool IsVisible {
         get => _isVisible;
@@ -190,7 +199,10 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                         infoBarOverride),
                     MarkDirty,
                     SelectContentTarget,
-                    _localizationService);
+                    _localizationService,
+                    selectionControlsActive: template.Overlays.Any(overlay =>
+                        overlay.ContentLayout == OverlayContentLayout.ParameterLines
+                        && string.Equals(overlay.InfoBarId, infoBar.Id, StringComparison.Ordinal)));
                 group.Slots.Add(slot);
             }
 
@@ -212,12 +224,11 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             .ToArray();
         var hasVisibleTextStyleCapability = slots.Any(slot =>
             HasVisibleTextStyleCapability(capabilities, slot.Target));
-        var selectedSlot = hasVisibleTextStyleCapability
-            ? slots.FirstOrDefault(slot => previousSelection is not null
+        var selectedSlot = slots.FirstOrDefault(slot => previousSelection is not null
                 && slot.Target == previousSelection)
-                ?? slots.FirstOrDefault(slot =>
-                    HasVisibleTextStyleCapability(capabilities, slot.Target))
-            : null;
+            ?? (hasVisibleTextStyleCapability
+                ? slots.FirstOrDefault(slot => HasVisibleTextStyleCapability(capabilities, slot.Target))
+                : slots.FirstOrDefault());
         SetSelectedContentTarget(selectedSlot?.Target);
         _isTextStyleEditorOpen = reopenTextStyleEditor && selectedSlot is not null;
         IsVisible = InfoBars.Count > 0;
@@ -309,6 +320,11 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void SelectContentTarget(WatermarkPropertyTarget? target) {
+        if (target != SelectedContentTarget
+            && (target is null || InfoBars.SelectMany(static infoBar => infoBar.Slots).Any(slot => slot.Target == target))) {
+            _selectionChanging?.Invoke();
+        }
+
         _isTextStyleEditorOpen = false;
         foreach (var slot in InfoBars.SelectMany(static infoBar => infoBar.Slots)) {
             slot.CloseTextStyleEditor();
@@ -333,7 +349,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     public void OpenTextStyleEditor(WatermarkPropertyTarget target) {
         ArgumentNullException.ThrowIfNull(target);
-        SetSelectedContentTarget(target);
+        SelectContentTarget(target);
         var selectedSlot = InfoBars
             .SelectMany(static infoBar => infoBar.Slots)
             .FirstOrDefault(slot => slot.Target == target);
@@ -438,6 +454,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         foreach (var slot in InfoBars.SelectMany(static infoBar => infoBar.Slots)) {
             slot.SetSelected(slot.Target == target);
         }
+
+        OnPropertyChanged(nameof(SelectedSlot));
+        OnPropertyChanged(nameof(HasSelectedSlot));
 
         if (changed && notify) {
             _selectionChanged?.Invoke(target);
@@ -869,6 +888,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     private readonly TextContent _defaultContent;
     private readonly ContentMode _defaultMode;
     private readonly bool _defaultActive;
+    private readonly bool _selectionControlsActive;
     private string _effectiveDefaultSeparator;
     private string _displayName;
     private ContentMode _contentMode;
@@ -897,7 +917,8 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         string defaultSeparator,
         Action changed,
         Action<WatermarkPropertyTarget>? select = null,
-        ILocalizationService? localizationService = null) {
+        ILocalizationService? localizationService = null,
+        bool selectionControlsActive = false) {
         _sourceDisplayName = displayName ?? throw new ArgumentNullException(nameof(displayName));
         _localizationService = localizationService ?? LocalizationService.English;
         _displayName = LocalizedDisplayNames.Capability(
@@ -917,6 +938,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             : " · ";
         _isActive = isActive;
         IsOptional = isOptional;
+        _selectionControlsActive = selectionControlsActive && CanDisable;
         _changed = changed ?? throw new ArgumentNullException(nameof(changed));
         _select = select ?? (_ => { });
         ClearAllCommand = new RelayCommand(ClearAll, () => IsEditable && HasTokens);
@@ -975,7 +997,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         && _sourceCapability?.AllowDisable == true
         && _enabledCapability is { Mode: CapabilityMode.Editable };
 
-    public bool HasEnabledEditor => CanDisable;
+    public bool HasEnabledEditor => CanDisable && !_selectionControlsActive;
 
     public bool IsActive {
         get => _isActive;
@@ -1027,7 +1049,10 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         }
     }
 
-    public bool IsCustomSeparatorVisible => SelectedSeparator?.IsCustom == true;
+    public bool IsSeparatorEditorVisible => !_selectionControlsActive;
+
+    public bool IsCustomSeparatorVisible => IsSeparatorEditorVisible
+        && SelectedSeparator?.IsCustom == true;
 
     public bool IsTokenPickerOpen {
         get => _isTokenPickerOpen;
@@ -1234,6 +1259,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             }));
         }
 
+        SynchronizeSelectionActiveState();
         RefreshTokenState();
         RebuildPickerOptions();
         _changed();
@@ -1266,11 +1292,14 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void RemoveToken(ContentDraftTokenViewModel token) {
-        if (!IsEditable || Tokens.Count <= 1 || !Tokens.Remove(token)) {
+        if (!IsEditable
+            || (Tokens.Count <= 1 && !_selectionControlsActive)
+            || !Tokens.Remove(token)) {
             return;
         }
 
         token.Dispose();
+        SynchronizeSelectionActiveState();
         RefreshTokenState();
         RebuildPickerOptions();
         _changed();
@@ -1316,6 +1345,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         }
 
         Tokens.Clear();
+        SynchronizeSelectionActiveState();
         RefreshTokenState();
         RebuildPickerOptions();
         _changed();
@@ -1338,6 +1368,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         _separator = new SeparatorOverride(SeparatorOverrideMode.Inherit);
         _selectedSeparator = SelectSeparatorOption(SeparatorOptions, _separator);
         _isActive = _defaultActive;
+        SynchronizeSelectionActiveState();
         IsAdvancedEditorVisible = false;
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(SelectedSeparator));
@@ -1401,7 +1432,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     private void RefreshTokenState() {
         foreach (var token in Tokens) {
             token.IsEditable = IsEditable;
-            token.CanDelete = IsEditable && Tokens.Count > 1;
+            token.CanDelete = IsEditable && (Tokens.Count > 1 || _selectionControlsActive);
             token.CanMoveUp = IsEditable && Tokens.IndexOf(token) > 0;
             token.CanMoveDown = IsEditable && Tokens.IndexOf(token) < Tokens.Count - 1;
         }
@@ -1421,6 +1452,13 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(ActiveDisplayName));
         ClearAllCommand.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged();
+    }
+
+    private void SynchronizeSelectionActiveState() {
+        if (_selectionControlsActive && _isActive != HasTokens) {
+            _isActive = HasTokens;
+            OnPropertyChanged(nameof(IsActive));
+        }
     }
 
     private void RebuildPickerOptions() {

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Watermark.App.Models.Fonts;
 using Watermark.App.Models.Templates;
 using Watermark.App.Models.Templates.Capabilities;
 using Watermark.App.Models.WatermarkEditing;
@@ -9,8 +10,8 @@ namespace Watermark.App.ViewModels;
 
 /// <summary>
 /// Capability-driven Typography Inspector. Each editor is backed by one real
-/// Text item or Combination Text leaf; InfoBar and Content Section aggregate
-/// typography controls are deliberately not introduced.
+/// Text item or Combination Text leaf. The shared Content toolbar edits only
+/// the currently selected target.
 /// </summary>
 public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
     private readonly FontRegistry _fontRegistry;
@@ -229,7 +230,8 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
                             null,
                             null,
                             text.Content,
-                            text.Font);
+                            text.Font,
+                            infoBar.AutoForeground);
                         break;
                     case CombinationInfoBarItem combination:
                         foreach (var leaf in combination.Items.OfType<CombinationTextInfoBarItem>()) {
@@ -239,7 +241,8 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
                                 combination.Id,
                                 leaf.Id,
                                 leaf.Content,
-                                leaf.Font);
+                                leaf.Font,
+                                infoBar.AutoForeground);
                         }
 
                         break;
@@ -254,7 +257,8 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
         string? combinationItemId,
         string? leafId,
         TextContent content,
-        FontSpec font) {
+        FontSpec font,
+        bool autoForeground) {
         return new WatermarkCapabilityTarget {
             Kind = CapabilityTargetKind.InfoBarItem,
             InfoBarId = infoBarId,
@@ -264,8 +268,11 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
             ItemKind = CapabilityItemKind.Text,
             DefaultContent = TextContentUtilities.Clone(content),
             DefaultFontId = font.FontId,
+            DefaultItalic = font.Italic,
+            DefaultBold = font.Bold,
             DefaultFontSizePt = font.FontSizePt,
             DefaultTextColor = font.Color,
+            DefaultAutoForeground = autoForeground && font.Color is null,
         };
     }
 
@@ -322,7 +329,10 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
     private bool _isColorVisible;
     private bool _isFontEditable;
     private bool _isCurrentFontAvailable;
+    private bool _italic;
+    private bool _bold;
     private FontOptionViewModel? _selectedFont;
+    private FontFamilyOptionViewModel? _selectedFamily;
     private string? _error;
 
     public TypographyTargetEditorViewModel(
@@ -348,23 +358,84 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<FontOptionViewModel> FontOptions { get; } = [];
 
-    public FontOptionViewModel? SelectedFont {
-        get => _selectedFont;
+    public ObservableCollection<FontFamilyOptionViewModel> FontFamilyOptions { get; } = [];
+
+    public FontFamilyOptionViewModel? SelectedFamily {
+        get => _selectedFamily;
         set {
-            if (!SetProperty(ref _selectedFont, value)
-                || value is null
-                || _isConfiguring
-                || !IsFontEditable
-                || !value.IsAvailable) {
+            if (value is null || _isConfiguring || !IsFontEditable
+                || value == _selectedFamily || !FontFamilyOptions.Contains(value)) {
                 return;
             }
 
-            _submit(new PropertyEditCommand(
-                new TypographyFontKey(),
-                new FontIdValue(value.FontId),
-                Target));
+            var faces = FontOptions.Select(option => option.Resource).ToArray();
+            var bold = IsBold;
+            var italic = IsItalic;
+            var weight = PreferredStyleWeight;
+            var face = FontStyleSelector.FindStyledFace(faces, value.Family, bold, italic, weight)
+                ?? FontStyleSelector.FindStyledFace(faces, value.Family, false, italic, 400)
+                ?? FontStyleSelector.FindFace(faces, value.Family, false, false, 400)
+                ?? faces.FirstOrDefault(face => face.Family == value.Family);
+            if (face is not null) {
+                ApplyFont(FontOptions.Single(option => option.FontId == face.Id), bold, italic);
+            }
         }
     }
+
+    public FontOptionViewModel? SelectedFont {
+        get => _selectedFont;
+        set {
+            if (value is null
+                || _isConfiguring
+                || !IsFontEditable
+                || !value.IsAvailable
+                || !FontOptions.Contains(value)) {
+                return;
+            }
+
+            ApplyFont(value, FontStyleSelector.IsBold(value.Resource), FontStyleSelector.IsItalic(value.Resource));
+        }
+    }
+
+    public bool IsBold {
+        get => _bold || SelectedFont is { } font && FontStyleSelector.IsBold(font.Resource);
+        set => SelectStyle(value, IsItalic, value ? 700 : 400, nameof(IsBold));
+    }
+
+    public bool IsItalic {
+        get => _italic || SelectedFont is { } font && FontStyleSelector.IsItalic(font.Resource);
+        set => SelectStyle(IsBold, value, PreferredStyleWeight, nameof(IsItalic));
+    }
+
+    public bool CanToggleBold => IsFontEditable && FindStyle(!IsBold, IsItalic, IsBold ? 400 : 700) is not null;
+
+    public bool CanToggleItalic => IsFontEditable && FindStyle(IsBold, !IsItalic, PreferredStyleWeight) is not null;
+
+    public bool IsSyntheticItalic => _italic && SelectedFont is { } font && !FontStyleSelector.IsItalic(font.Resource);
+
+    public bool IsSyntheticBold => _bold && SelectedFont is { } font && !FontStyleSelector.IsBold(font.Resource);
+
+    public string CurrentFaceName => SelectedFont?.DisplayName ?? string.Empty;
+
+    public string BoldToolTip => !IsFontEditable
+        ? _localizationService.Get("Inspector_ReadOnly", "Read-only")
+        : !CanToggleBold
+            ? _localizationService.Get("Typography_BoldUnavailable")
+            : IsSyntheticBold || (!IsBold
+                && FindStyle(true, IsItalic, 700) is { } face
+                && !FontStyleSelector.IsBold(face))
+                ? _localizationService.Get("Typography_SyntheticBold")
+                : _localizationService.Get("Typography_Bold");
+
+    public string ItalicToolTip => !IsFontEditable
+        ? _localizationService.Get("Inspector_ReadOnly", "Read-only")
+        : !CanToggleItalic
+            ? _localizationService.Get("Typography_ItalicUnavailable")
+            : IsSyntheticItalic || (!IsItalic
+                && FindStyle(IsBold, true, PreferredStyleWeight) is { } face
+                && !FontStyleSelector.IsItalic(face))
+                ? _localizationService.Get("Typography_SyntheticItalic")
+                : _localizationService.Get("Typography_Italic");
 
     public FontSizeEditorViewModel? SizeEditor { get; private set; }
 
@@ -426,9 +497,12 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
         ColorEditor?.Dispose();
         ColorEditor = null;
         FontOptions.Clear();
+        FontFamilyOptions.Clear();
         Error = null;
         _isConfiguring = true;
         try {
+            _italic = current.Italic;
+            _bold = current.Bold;
             IsFontVisible = fontCapability is not null;
             IsSizeVisible = sizeCapability is not null;
             IsFontEditable = fontCapability?.Mode == CapabilityMode.Editable
@@ -441,10 +515,10 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
                         || allowedFontIds.Contains(resource.Id, StringComparer.Ordinal))
                     .ToArray();
                 foreach (var resource in resources) {
-                    FontOptions.Add(new FontOptionViewModel(
-                        resource.Id,
-                        resource.DisplayName,
-                        true));
+                    FontOptions.Add(new FontOptionViewModel(resource));
+                }
+                foreach (var family in resources.Select(resource => resource.Family).Distinct(StringComparer.Ordinal)) {
+                    FontFamilyOptions.Add(new FontFamilyOptionViewModel(family));
                 }
 
                 _selectedFont = FontOptions.FirstOrDefault(option => string.Equals(
@@ -457,9 +531,11 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
             }
             else {
                 _isCurrentFontAvailable = false;
+                _selectedFont = null;
                 OnPropertyChanged(nameof(IsCurrentFontUnavailable));
             }
 
+            RefreshFontState();
             IsColorVisible = colorCapability is not null;
 
             if (sizeCapability is not null) {
@@ -478,7 +554,9 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
                     current.Color ?? new ArgbColor(255, 0, 0, 0),
                     target.DefaultTextColor,
                     colorCapability,
-                    Target);
+                    Target,
+                    current.AutoForeground,
+                    target.DefaultAutoForeground);
                 ColorEditor = editor;
                 OnPropertyChanged(nameof(ColorEditor));
             }
@@ -497,6 +575,8 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
         DisplayName = LocalizedDisplayNames.Capability(_localizationService, _sourceDisplayName);
         Error = null;
         OnPropertyChanged(nameof(CurrentFontStatus));
+        OnPropertyChanged(nameof(BoldToolTip));
+        OnPropertyChanged(nameof(ItalicToolTip));
         SizeEditor?.RefreshLocalization();
         ColorEditor?.RefreshLocalization();
     }
@@ -507,19 +587,97 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
         ColorEditor?.Dispose();
         ColorEditor = null;
         FontOptions.Clear();
+        FontFamilyOptions.Clear();
+    }
+
+    private int PreferredStyleWeight => IsBold
+        && SelectedFont is { } font
+        && !FontStyleSelector.IsBold(font.Resource)
+        ? 700
+        : SelectedFont?.Resource.Weight ?? 400;
+
+    private FontResource? FindStyle(bool bold, bool italic, int preferredWeight) {
+        return SelectedFont is { } current
+            ? FontStyleSelector.FindStyledFace(
+                FontOptions.Select(option => option.Resource),
+                current.Resource.Family,
+                bold,
+                italic,
+                preferredWeight)
+            : null;
+    }
+
+    private void SelectStyle(bool bold, bool italic, int preferredWeight, string propertyName) {
+        if (_isConfiguring || !IsFontEditable || (bold == IsBold && italic == IsItalic)) {
+            return;
+        }
+
+        var face = FindStyle(bold, italic, preferredWeight);
+        if (face is null) {
+            OnPropertyChanged(propertyName);
+            return;
+        }
+
+        ApplyFont(FontOptions.Single(option => option.FontId == face.Id), bold, italic);
+    }
+
+    private void ApplyFont(FontOptionViewModel font, bool bold, bool italic) {
+        var additionalItalic = italic && !FontStyleSelector.IsItalic(font.Resource);
+        var additionalBold = bold && !FontStyleSelector.IsBold(font.Resource);
+        if (_selectedFont == font && _italic == additionalItalic && _bold == additionalBold) {
+            return;
+        }
+
+        _selectedFont = font;
+        _italic = additionalItalic;
+        _bold = additionalBold;
+        OnPropertyChanged(nameof(SelectedFont));
+        RefreshFontState();
+        _submit(new PropertyEditCommand(
+            new TypographyFontKey(),
+            new FontIdValue(font.FontId, additionalItalic, additionalBold),
+            Target));
+    }
+
+    private void RefreshFontState() {
+        _selectedFamily = FontFamilyOptions.FirstOrDefault(option => option.Family == SelectedFont?.Resource.Family);
+        _isCurrentFontAvailable = SelectedFont is not null;
+        OnPropertyChanged(nameof(SelectedFamily));
+        OnPropertyChanged(nameof(IsCurrentFontUnavailable));
+        OnPropertyChanged(nameof(CurrentFaceName));
+        OnPropertyChanged(nameof(IsBold));
+        OnPropertyChanged(nameof(IsItalic));
+        OnPropertyChanged(nameof(IsSyntheticItalic));
+        OnPropertyChanged(nameof(IsSyntheticBold));
+        OnPropertyChanged(nameof(CanToggleBold));
+        OnPropertyChanged(nameof(CanToggleItalic));
+        OnPropertyChanged(nameof(BoldToolTip));
+        OnPropertyChanged(nameof(ItalicToolTip));
     }
 }
 
 public sealed class FontOptionViewModel {
-    public FontOptionViewModel(string fontId, string displayName, bool isAvailable) {
-        FontId = fontId;
-        DisplayName = displayName;
-        IsAvailable = isAvailable;
+    public FontOptionViewModel(FontResource resource) {
+        Resource = resource;
     }
 
-    public string FontId { get; }
+    public FontResource Resource { get; }
 
-    public string DisplayName { get; }
+    public string FontId => Resource.Id;
 
-    public bool IsAvailable { get; }
+    public string DisplayName => Resource.DisplayName;
+
+    public bool IsAvailable => Resource.IsAvailable;
+}
+
+public sealed class FontFamilyOptionViewModel {
+    public FontFamilyOptionViewModel(string family) {
+        Family = family;
+    }
+
+    public string Family { get; }
+
+    public string DisplayName => Family;
+
+    public override string ToString() => DisplayName;
 }

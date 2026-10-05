@@ -101,8 +101,14 @@ public partial class MainWindow : Window {
             return;
         }
 
-        viewModel.ContentEditor.OpenTextStyleEditor(slot.Target);
-        e.Handled = true;
+        viewModel.ContentEditor.SelectContentTarget(slot.Target);
+    }
+
+    private void OnContentSlotGotFocus(object? sender, FocusChangedEventArgs e) {
+        if (sender is Control { DataContext: ContentSlotEditorViewModel slot }
+            && DataContext is MainViewModel viewModel) {
+            viewModel.ContentEditor.SelectContentTarget(slot.Target);
+        }
     }
 
     private void OnFontSizeComboBoxLostFocus(object? sender, RoutedEventArgs e) {
@@ -172,6 +178,19 @@ public partial class MainWindow : Window {
     private void OnImageDataCopyStatusTimerTick(object? sender, EventArgs e) {
         _imageDataCopyStatusTimer.Stop();
         ImageDataCopyStatus.IsVisible = false;
+    }
+
+    private void OnPhotoCornerSizeLostFocus(object? sender, RoutedEventArgs e) {
+        if (DataContext is MainViewModel viewModel) {
+            viewModel.PhotoCornersEditor.Commit();
+        }
+    }
+
+    private void OnPhotoCornerSizeKeyDown(object? sender, KeyEventArgs e) {
+        if (e.Key == Key.Enter && DataContext is MainViewModel viewModel) {
+            viewModel.PhotoCornersEditor.Commit();
+            e.Handled = true;
+        }
     }
 
     private void OnSpacingSliderPointerReleased(object? sender, PointerReleasedEventArgs e) {
@@ -248,6 +267,7 @@ public partial class MainWindow : Window {
 
     private void OnClosing(object? sender, WindowClosingEventArgs e) {
         if (!_closeConfirmed && _previewViewModel is not null) {
+            _previewViewModel.PhotoCornersEditor.Commit();
             e.Cancel = !_previewViewModel.TemplateBrowser.RequestClose();
         }
     }

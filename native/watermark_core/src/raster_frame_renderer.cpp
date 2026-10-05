@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "watermark_core/color_compositor.h"
+#include "watermark_core/auto_foreground.h"
 #include "watermark_core/info_bar_logo_renderer.h"
 #include "watermark_core/pixel_buffer.h"
 
@@ -1697,6 +1698,7 @@ void apply_shadow_to_background_pixel(
             .font_path = *connector->font_path,
             .color = connector->color,
             .font_size_px = *connector->font_size_px,
+            .font_face_index = connector->font_face_index,
         };
         InfoBarTextRenderTiming text_timing;
         const auto result = text_renderer->render(
@@ -1885,6 +1887,10 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
                 return contains_raster_items(*target);
             });
         if (has_raster_content) {
+            const auto resolved = resolve_auto_foreground(destination, content_targets, composition.foreground_palette);
+            if (!resolved.succeeded()) {
+                return ImageRenderResult::failure(resolved.error());
+            }
             InfoBarTextRenderDiagnostics discarded_diagnostics;
             auto& diagnostics = text_diagnostics == nullptr
                 ? discarded_diagnostics
@@ -1904,14 +1910,14 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
 
                 text_renderer = std::move(created.value());
             }
-            for (const auto& target : content_targets) {
-                if (!contains_raster_items(*target)) {
+            for (const auto& target : resolved.value()) {
+                if (!contains_raster_items(target)) {
                     continue;
                 }
 
                 const auto content_result = render_info_bar_items(
                     destination,
-                    *target,
+                    target,
                     text_renderer.has_value() ? &*text_renderer : nullptr,
                     diagnostics,
                     timing);

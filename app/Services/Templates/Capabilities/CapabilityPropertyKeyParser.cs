@@ -11,6 +11,7 @@ public sealed class CapabilityPropertyKeyParser {
     private static readonly IReadOnlyDictionary<string, Func<WatermarkPropertyKey>> KnownKeys =
         new Dictionary<string, Func<WatermarkPropertyKey>>(StringComparer.Ordinal) {
             ["infoBar.position"] = static () => new InfoBarPositionKey(),
+            ["overlay.position"] = static () => new OverlayPositionKey(),
             ["infoBar.size"] = static () => new InfoBarSizeKey(),
             ["sidebar.width"] = static () => new SidebarWidthKey(),
             ["background.mode"] = static () => new BackgroundModeKey(),

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Watermark.App.Models.Templates;
 
 public sealed class FontSpec
@@ -16,5 +18,20 @@ public sealed class FontSpec
     /// </summary>
     public required decimal FontSizePt { get; init; }
 
+    /// <summary>
+    /// Requests italic styling independently of the registered face. Upright
+    /// faces receive a synthetic oblique; native italic faces are not slanted twice.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Italic { get; init; }
+
+    /// <summary>Requests bold styling in addition to the registered face.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Bold { get; init; }
+
     public ArgbColor? Color { get; init; }
+
+    /// <summary>Runtime provenance; automatic colors are selected from rendered background pixels.</summary>
+    [JsonIgnore]
+    public bool AutoForeground { get; init; }
 }

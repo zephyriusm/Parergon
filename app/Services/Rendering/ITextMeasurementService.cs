@@ -9,5 +9,6 @@ namespace Watermark.App.Services.Rendering;
 /// </summary>
 public interface ITextMeasurementService
 {
-    TextMeasurement Measure(string fontPath, string text, double fontSizePx);
+    TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
+        bool syntheticItalic = false, bool syntheticBold = false);
 }

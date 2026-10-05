@@ -76,9 +76,11 @@ public sealed class TemplateLayoutCalculator {
             FrameSideType.Border => ResolvePixels(template, sourceImageSize, side.Percent ?? 0m),
             FrameSideType.InfoBar => ResolveAxisPixels(
                 side.Percent ?? throw new InvalidOperationException("An information bar requires a percent."),
-                canvasSide is CanvasSide.Top or CanvasSide.Bottom
-                    ? sourceImageSize.Height
-                    : sourceImageSize.Width),
+                template.Canvas.InfoBarSizeReference == InfoBarSizeReference.LongEdge
+                    ? Math.Max(sourceImageSize.Width, sourceImageSize.Height)
+                    : canvasSide is CanvasSide.Top or CanvasSide.Bottom
+                        ? sourceImageSize.Height
+                        : sourceImageSize.Width),
             _ => throw new NotSupportedException($"Frame side type '{side.Type}' is not supported."),
         };
     }

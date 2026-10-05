@@ -35,7 +35,7 @@ public sealed class TemplateThumbnailRequestFactory {
         var snapshot = _serializer.Deserialize(json);
         using var parsed = JsonDocument.Parse(json);
         var overrides = parsed.RootElement.GetProperty("savedOverrides").GetRawText();
-        var fingerprint = string.Join("|", "template-thumbnail-v1", TemplateThumbnailSample.Version,
+        var fingerprint = string.Join("|", "template-thumbnail-v3", TemplateThumbnailSample.Version,
             _settings.TargetLongEdge.ToString(System.Globalization.CultureInfo.InvariantCulture),
             snapshot.PresetRevision.ToUpperInvariant(), overrides);
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));

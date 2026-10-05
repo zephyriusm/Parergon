@@ -1,0 +1,86 @@
+{
+  "formatVersion": 6,
+  "id": "card-frame",
+  "name": "Card Frame",
+  "description": "An equal-width card frame with a centered camera brand information bar.",
+  "tags": ["card", "camera", "info-bar"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge",
+    "infoBarSizeReference": "longEdge"
+  },
+  "background": {
+    "mode": "white",
+    "blur": 50
+  },
+  "frame": {
+    "top": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
+    "right": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
+    "bottom": { "type": "infoBar", "percent": 8, "infoBarId": "bottom-info" },
+    "left": { "type": "border", "percent": 3, "color": "#FFFFFFFF" }
+  },
+  "metadataDefaults": { "onMissing": "hide" },
+  "infoBars": [
+    {
+      "id": "bottom-info",
+      "backgroundColor": "#FFFFFFFF",
+      "autoForeground": true,
+      "defaultFontId": "font.source-han-sans-sc.regular",
+      "itemGapLogical": 12,
+      "rowGapLogical": 0,
+      "items": [
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 100,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "assetId": "brand.nikon",
+          "logoHeightLogical": 70
+        },
+        {
+          "type": "connector",
+          "id": "logo-connector",
+          "order": 200,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false,
+          "symbol": "×",
+          "visualScale": 0.70
+        },
+        {
+          "type": "logo",
+          "id": "secondary-logo",
+          "order": 300,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false,
+          "logoHeightLogical": 50
+        },
+        {
+          "type": "text",
+          "id": "camera-make",
+          "order": 400,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "camera.make", "valueFormat": "friendlyName", "priority": 500 }
+            ]
+          },
+          "font": {
+            "fontId": "font.source-han-sans-sc.bold",
+            "fontSizePt": 30
+          }
+        }
+      ]
+    }
+  ],
+  "overlays": []
+}

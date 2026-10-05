@@ -4,13 +4,16 @@
     {
       "key": "logo.1.source",
       "mode": "editable",
-      "allowAuto": false,
+      "allowAuto": true,
       "allowNone": false
     },
     {
       "key": "background.mode",
       "mode": "editable",
-      "allowedValues": ["white", "blurry"]
+      "allowedValues": [
+        "white",
+        "blurry"
+      ]
     },
     {
       "key": "background.blur",
@@ -25,8 +28,13 @@
       "targetInfoBarId": "left-info",
       "targetItemId": "aperture-value",
       "displayName": "Aperture",
-      "allowedSources": ["metadata", "text"],
-      "allowedMetadataFields": ["exposure.aperture"],
+      "allowedSources": [
+        "metadata",
+        "text"
+      ],
+      "allowedMetadataFields": [
+        "exposure.aperture"
+      ],
       "allowMetadataField": true,
       "allowLiteralText": true,
       "allowPreset": false,
@@ -39,8 +47,13 @@
       "targetInfoBarId": "left-info",
       "targetItemId": "shutter-value",
       "displayName": "Shutter",
-      "allowedSources": ["metadata", "text"],
-      "allowedMetadataFields": ["exposure.shutterSpeed"],
+      "allowedSources": [
+        "metadata",
+        "text"
+      ],
+      "allowedMetadataFields": [
+        "exposure.shutterSpeed"
+      ],
       "allowMetadataField": true,
       "allowLiteralText": true,
       "allowPreset": false,
@@ -53,13 +66,90 @@
       "targetInfoBarId": "left-info",
       "targetItemId": "iso-value",
       "displayName": "ISO",
-      "allowedSources": ["metadata", "text"],
-      "allowedMetadataFields": ["exposure.iso"],
+      "allowedSources": [
+        "metadata",
+        "text"
+      ],
+      "allowedMetadataFields": [
+        "exposure.iso"
+      ],
       "allowMetadataField": true,
       "allowLiteralText": true,
       "allowPreset": false,
       "allowCustomTemplate": false,
       "allowDisable": false
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "aperture-value",
+      "displayName": "Aperture"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "aperture-value",
+      "displayName": "Aperture",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "aperture-value",
+      "displayName": "Aperture"
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "shutter-value",
+      "displayName": "Shutter"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "shutter-value",
+      "displayName": "Shutter",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "shutter-value",
+      "displayName": "Shutter"
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "iso-value",
+      "displayName": "ISO"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "iso-value",
+      "displayName": "ISO",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "left-info",
+      "targetItemId": "iso-value",
+      "displayName": "ISO"
     }
   ]
 }

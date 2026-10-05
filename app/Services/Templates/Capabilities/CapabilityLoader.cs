@@ -161,6 +161,7 @@ public sealed class CapabilityLoader {
             WatermarkPropertyKey? propertyKey = null;
             CapabilityMode? mode = null;
             IReadOnlyList<CanvasSide>? allowedValues = null;
+            IReadOnlyList<OverlayAnchor>? allowedOverlayAnchors = null;
             IReadOnlyList<BackgroundMode>? allowedBackgroundModes = null;
             IReadOnlyList<ContentSourceKind>? allowedContentSources = null;
             IReadOnlyList<string>? allowedMetadataFields = null;
@@ -208,6 +209,11 @@ public sealed class CapabilityLoader {
                 try {
                     if (propertyKey is BackgroundModeKey) {
                         allowedBackgroundModes = _allowedValuesParser.ParseBackgroundModes(
+                            propertyKey,
+                            rawProperty.AllowedValues);
+                    }
+                    else if (propertyKey is OverlayPositionKey) {
+                        allowedOverlayAnchors = _allowedValuesParser.ParseOverlayAnchors(
                             propertyKey,
                             rawProperty.AllowedValues);
                     }
@@ -311,6 +317,7 @@ public sealed class CapabilityLoader {
                     : rawProperty.DisplayName.Trim(),
                 Editable = rawProperty.Editable,
                 AllowedValues = allowedValues,
+                AllowedOverlayAnchors = allowedOverlayAnchors,
                 AllowedBackgroundModes = allowedBackgroundModes,
                 TargetInfoBarId = rawProperty.TargetInfoBarId,
                 TargetItemId = rawProperty.TargetItemId,

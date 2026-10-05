@@ -12,13 +12,13 @@ public sealed class TemplateJsonContractTests
     private readonly WatermarkTemplateValidator _validator = new();
 
     [Theory]
-    [InlineData("minimal")]
-    [InlineData("classic_camera")]
-    public void V5_template_json_deserializes_and_passes_domain_validation(string templateDirectory)
+    [InlineData("minimal", 5)]
+    [InlineData("classic_camera", 6)]
+    public void Template_json_deserializes_and_passes_domain_validation(string templateDirectory, int expectedVersion)
     {
         var template = DeserializeTemplate(templateDirectory);
 
-        Assert.Equal(5, template.FormatVersion);
+        Assert.Equal(expectedVersion, template.FormatVersion);
         Assert.Equal(VisualReference.LongEdge, template.Canvas.VisualReference);
         Assert.Empty(_validator.Validate(template));
     }
@@ -114,7 +114,7 @@ public sealed class TemplateJsonContractTests
     }
 
     [Fact]
-    public void Serializer_round_trips_the_classic_camera_template_as_v5_without_legacy_logo_asset_shape()
+    public void Serializer_round_trips_the_classic_camera_template_as_v6_without_legacy_logo_asset_shape()
     {
         var template = DeserializeTemplate("classic_camera");
 
@@ -125,7 +125,8 @@ public sealed class TemplateJsonContractTests
         var root = JsonNode.Parse(serialized)!.AsObject();
         var primaryJson = FindItem(root, "primary-logo");
 
-        Assert.Equal(5, restored.FormatVersion);
+        Assert.Equal(6, restored.FormatVersion);
+        Assert.True(Assert.Single(restored.InfoBars).AutoForeground);
         Assert.Equal("brand.nikon", primary.AssetId);
         Assert.True(primaryJson.ContainsKey("assetId"));
         Assert.False(primaryJson.ContainsKey("asset"));

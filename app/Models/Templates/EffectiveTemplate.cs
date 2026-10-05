@@ -17,11 +17,18 @@ public sealed class EffectiveTemplate {
 
     public CanvasDefinition Canvas => Definition.Canvas;
 
+    public PhotoCornersSettings? ResolvedPhotoCorners { get; init; }
+
+    public PhotoCornersSettings PhotoCorners => ResolvedPhotoCorners
+        ?? PhotoCornersSettings.FromTemplate(Canvas);
+
     public MetadataDefaults MetadataDefaults => Definition.MetadataDefaults;
 
     public required IReadOnlyList<EffectiveInfoBar> InfoBars { get; init; }
 
-    public IReadOnlyList<TemplateOverlay> Overlays => Definition.Overlays;
+    public IReadOnlyList<TemplateOverlay>? ResolvedOverlays { get; init; }
+
+    public IReadOnlyList<TemplateOverlay> Overlays => ResolvedOverlays ?? Definition.Overlays;
 }
 
 public sealed class EffectiveFrame {
@@ -51,6 +58,8 @@ public sealed class EffectiveFrame {
 public sealed class EffectiveFrameSide {
     public required FrameSideType Type { get; init; }
 
+    public FrameSizing Sizing { get; init; }
+
     public required decimal Percent { get; init; }
 
     /// <summary>
@@ -75,7 +84,11 @@ public sealed record EffectiveInfoBar(
     string? DefaultFontId,
     decimal ItemGapLogical,
     decimal RowGapLogical,
-    IReadOnlyList<EffectiveInfoBarItem> Items);
+    IReadOnlyList<EffectiveInfoBarItem> Items) {
+    public InfoBarLayout? Layout { get; init; }
+
+    public bool AutoForeground { get; init; }
+}
 
 public abstract record EffectiveInfoBarItem(
     string Id,
@@ -94,7 +107,9 @@ public sealed record EffectiveIconInfoBarItem(
     string AssetId,
     decimal HeightLogical,
     bool IsActive = true)
-    : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive);
+    : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive) {
+    public IconTextLabel? Label { get; init; }
+}
 
 /// <summary>
 /// A resolved Logo item. Legacy template/runtime fields remain available for
@@ -115,6 +130,10 @@ public sealed record EffectiveLogoInfoBarItem(
     public LogoSource? ConfiguredSource { get; init; }
 
     public ArgbColor? TintColor { get; init; }
+
+    public bool TintWithForeground { get; init; }
+
+    public bool AutoForeground { get; init; }
 }
 
 public sealed record EffectiveTextInfoBarItem(
@@ -139,7 +158,9 @@ public sealed record EffectiveConnectorInfoBarItem(
     decimal? ThicknessScale,
     ArgbColor Color,
     bool IsActive = true)
-    : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive);
+    : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive) {
+    public bool AutoForeground { get; init; }
+}
 
 public sealed record EffectiveDividerInfoBarItem(
     string Id,

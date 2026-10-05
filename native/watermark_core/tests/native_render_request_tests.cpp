@@ -135,6 +135,128 @@ constexpr std::string_view k_valid_render_request = R"json(
     return true;
 }
 
+[[nodiscard]] bool parses_automatic_foreground_and_validates_its_fields() {
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"composition\": {",
+            "\"composition\": { \"foregroundPalette\": { \"dark\": \"#FF202124\", \"light\": \"#FFFFFFFF\" },")
+        || !replace_once(payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"autoForeground\": true")
+        || !replace_once(payload, "\"renderKind\": \"primitiveVerticalLine\"",
+            "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true")
+        || !replace_once(payload, "\"assetId\": \"brand.nikon\"", "\"assetId\": \"brand.nikon\", \"autoForeground\": true")) {
+        return false;
+    }
+    const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
+    if (!result.succeeded()
+        || !std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0]).logo.auto_foreground
+        || !std::get<NativeTextInfoBarItem>(result.request->composition.info_bars[0].items[4]).auto_foreground
+        || !std::get<NativeConnectorInfoBarItem>(result.request->composition.info_bars[0].items[2]).auto_foreground
+        || result.request->composition.foreground_palette.dark.green != 33) {
+        return false;
+    }
+    for (const auto invalid_flag : { "null", "0", "\"true\"", "{}" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true",
+                std::string("\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": ") + invalid_flag)
+            || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
+            return false;
+        }
+    }
+    for (const auto invalid_flag : { "null", "0", "\"true\"", "{}" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"autoForeground\": true", std::string("\"autoForeground\": ") + invalid_flag)
+            || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
+            return false;
+        }
+    }
+    auto translucent = payload;
+    if (!replace_once(translucent, "#FF202124", "#80202124")
+        || watermark::core::parse_native_render_request(make_envelope(translucent)).succeeded()) {
+        return false;
+    }
+    auto legacy = payload;
+    return replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")
+        && !watermark::core::parse_native_render_request(make_envelope(legacy, 7)).succeeded();
+}
+
+[[nodiscard]] bool selects_font_members_and_rejects_invalid_indices() {
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"fontSizePx\": 80", "\"fontSizePx\": 80, \"fontFaceIndex\": 262146")
+        || !replace_once(payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"fontFaceIndex\": 458752, \"syntheticItalic\": true")) {
+        return false;
+    }
+    const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
+    if (!result.succeeded() || !result.request.has_value()) {
+        return false;
+    }
+    const auto& items = result.request->composition.info_bars.front().items;
+    const auto* glyph = std::get_if<NativeConnectorInfoBarItem>(&items[3]);
+    const auto* text = std::get_if<NativeTextInfoBarItem>(&items[4]);
+    if (glyph == nullptr || text == nullptr || glyph->font_face_index != 262146
+        || text->font_face_index != 458752 || !text->synthetic_italic) {
+        return false;
+    }
+    for (const auto replacement : { "null", "1", "\"true\"", "{}" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"syntheticItalic\": true", std::string("\"syntheticItalic\": ") + replacement)) {
+            return false;
+        }
+        const auto rejected = watermark::core::parse_native_render_request(make_envelope(invalid));
+        if (rejected.succeeded() || rejected.error.path != "$.composition.infoBarPlacements[0].items[4].syntheticItalic") {
+            return false;
+        }
+    }
+    for (const auto replacement : { "-1", "1.5", "2147483648", "null" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"fontFaceIndex\": 458752", std::string("\"fontFaceIndex\": ") + replacement)) {
+            return false;
+        }
+        const auto rejected = watermark::core::parse_native_render_request(make_envelope(invalid));
+        if (rejected.succeeded() || rejected.error.path != "$.composition.infoBarPlacements[0].items[4].fontFaceIndex") {
+            return false;
+        }
+    }
+    auto primitive = payload;
+    if (!replace_once(primitive, "\"renderKind\": \"primitiveVerticalLine\"",
+            "\"renderKind\": \"primitiveVerticalLine\", \"fontFaceIndex\": 0")) {
+        return false;
+    }
+    return !watermark::core::parse_native_render_request(make_envelope(primitive)).succeeded();
+}
+
+[[nodiscard]] bool parses_synthetic_bold_and_rejects_non_boolean_flags() {
+    for (const auto enabled : { false, true }) {
+        std::string payload(k_valid_render_request);
+        if (!replace_once(payload, "\"fontSizePx\": 16",
+                enabled ? "\"fontSizePx\": 16, \"syntheticBold\": true, \"syntheticItalic\": true"
+                    : "\"fontSizePx\": 16, \"syntheticBold\": false")) {
+            return false;
+        }
+        const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
+        if (!result.succeeded() || !result.request.has_value()) {
+            return false;
+        }
+        const auto* text = std::get_if<NativeTextInfoBarItem>(
+            &result.request->composition.info_bars.front().items[4]);
+        if (text == nullptr || text->synthetic_bold != enabled || text->synthetic_italic != enabled) {
+            return false;
+        }
+    }
+    for (const auto replacement : { "null", "0", "1", "\"true\"", "{}", "[]" }) {
+        std::string payload(k_valid_render_request);
+        if (!replace_once(payload, "\"fontSizePx\": 16",
+                std::string("\"fontSizePx\": 16, \"syntheticBold\": ") + replacement)) {
+            return false;
+        }
+        const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
+        if (result.succeeded()
+            || result.error.code != NativeRenderRequestParseErrorCode::InvalidPropertyType
+            || result.error.path != "$.composition.infoBarPlacements[0].items[4].syntheticBold") {
+            return false;
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] bool parses_a_complete_v8_final_pixel_request() {
     const auto result = watermark::core::parse_native_render_request(
         make_envelope(k_valid_render_request));
@@ -191,7 +313,9 @@ constexpr std::string_view k_valid_render_request = R"json(
         && text->color.alpha == 255
         && text->color.red == 32
         && text->color.green == 33
-        && text->color.blue == 36;
+        && text->color.blue == 36
+        && !text->synthetic_italic
+        && !text->synthetic_bold;
 }
 
 [[nodiscard]] bool accepts_final_sidebar_and_overlay_placements() {
@@ -494,6 +618,15 @@ constexpr std::string_view k_valid_render_request = R"json(
 }  // namespace
 
 int main() {
+    if (!parses_automatic_foreground_and_validates_its_fields()) {
+        return 14;
+    }
+    if (!parses_synthetic_bold_and_rejects_non_boolean_flags()) {
+        return 14;
+    }
+    if (!selects_font_members_and_rejects_invalid_indices()) {
+        return 13;
+    }
     if (!parses_a_complete_v8_final_pixel_request()) {
         return 1;
     }

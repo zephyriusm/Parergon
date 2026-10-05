@@ -138,7 +138,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _imageExportService = imageExportService;
         _userTemplateService = userTemplateService;
         PositionEditor = new InfoBarPositionEditorViewModel(SubmitPosition, _localizationService);
+        OverlayPositionEditor = new OverlayPositionEditorViewModel(SubmitOverlayPosition, _localizationService);
         LogoEditor = new LogoEditorViewModel(_logoRegistry, SubmitLogoSource, _localizationService);
+        PhotoCornersEditor = new PhotoCornersEditorViewModel(command => {
+            ApplyPropertyEdit(command);
+        }, _localizationService);
         SpacingEditor = new SpacingEditorViewModel(command => {
             ApplyPropertyEdit(command);
         }, _localizationService);
@@ -156,7 +160,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             DiscardContentDraft,
             OnContentTargetSelected,
             ResetContentSection,
-            _localizationService);
+            _localizationService,
+            selectionChanging: () => TypographyEditor.CurrentTarget?.SizeEditor?.Commit());
         ContentEditor.PropertyChanged += OnContentEditorPropertyChanged;
         ImageData = new ImageDataViewModel(_localizationService);
         OutputEditor = new OutputEditorViewModel(_localizationService);
@@ -173,6 +178,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _localizationService,
             thumbnailService: templateThumbnailService,
             thumbnailFactory: templateThumbnailFactory);
+        PhotoCornersEditor.PropertyChanged += OnPhotoCornersEditorPropertyChanged;
         _localizationService.CultureChanged += OnCultureChanged;
         RefreshLocalizedState();
     }
@@ -241,7 +247,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     public string? ActivePresetId => _activeEditSession?.PresetId;
 
     public bool HasUnsavedTemplateChanges => _activeEditSession is not null
-        && (_activeEditSession.HasUnsavedChanges || ContentEditor.IsDirty);
+        && (_activeEditSession.HasUnsavedChanges || ContentEditor.IsDirty || PhotoCornersEditor.IsDirty);
 
     public bool HasAnyUnsavedTemplateChanges => HasUnsavedTemplateChanges
         || _templateSessionsByEntryId.Values.Any(session => session.HasUnsavedChanges);
@@ -271,7 +277,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public InfoBarPositionEditorViewModel PositionEditor { get; }
 
+    public OverlayPositionEditorViewModel OverlayPositionEditor { get; }
+
     public LogoEditorViewModel LogoEditor { get; }
+
+    public PhotoCornersEditorViewModel PhotoCornersEditor { get; }
 
     public SpacingEditorViewModel SpacingEditor { get; }
 
@@ -357,7 +367,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public bool CanResetWatermark => _activeTemplate is not null
         && (WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides)
-            || ContentEditor.IsDirty);
+            || ContentEditor.IsDirty || PhotoCornersEditor.IsDirty);
 
     [ObservableProperty]
     public partial bool IsWatermarkExpanded { get; set; } = true;
@@ -420,6 +430,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
+        PhotoCornersEditor.Commit();
         StoreActiveTemplateSession();
         if (!_templateSessionsByEntryId.TryGetValue(entryId, out var session)) {
             session = new TemplateEditSession(
@@ -517,6 +528,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         // the file write was pending. The saved sibling remains in the catalog.
         if (ReferenceEquals(_activeEditSession, source)
             && !ContentEditor.IsDirty
+            && !PhotoCornersEditor.IsDirty
             && RuntimeTemplateOverridesComparer.AreEqual(_runtimeTemplateOverrides, document.SavedOverrides)) {
             SetActiveUserTemplate(document);
         }
@@ -572,6 +584,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         if (_activeEditSession is null) {
             throw new InvalidOperationException("Choose a template before saving.");
         }
+        PhotoCornersEditor.Commit();
         if (ContentEditor.IsDirty) {
             ContentEditor.ApplyCommand.Execute(null);
             if (ContentEditor.IsDirty) {
@@ -612,6 +625,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 && result.Status == PropertyEditStatus.ValidationFailed
                 && result.Error is not null) {
                 PositionEditor.SetError(result.Error);
+            } else if (command.PropertyKey is OverlayPositionKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                OverlayPositionEditor.SetError(result.Error);
             } else if (command.PropertyKey is LogoSourceKey logoKey
                 && result.Status == PropertyEditStatus.ValidationFailed
                 && result.Error is not null) {
@@ -734,7 +751,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _effectiveTemplateRevision = checked(_effectiveTemplateRevision + 1);
         _isRestoringTemplateSession = true;
         try {
-            RefreshPositionEditor(forceContent: true);
+            RefreshPositionEditor(forceContent: true, discardPhotoCornersInput: true);
             ContentEditor.RestoreSessionState(contentState);
         }
         finally {
@@ -797,7 +814,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         if (result.Status == WatermarkResetStatus.NoChange) {
-            RefreshPositionEditor(forceContent: true);
+            RefreshPositionEditor(forceContent: true, discardPhotoCornersInput: true);
             return;
         }
 
@@ -810,7 +827,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
         // Rebuild the Content draft from the committed reset state before the
         // single preview request. Configure preserves a still-valid selection.
-        RefreshPositionEditor(forceContent: true);
+        RefreshPositionEditor(forceContent: true, discardPhotoCornersInput: true);
         if (result.PreviewImpact != PreviewImpact.None) {
             QueuePreview(templateChanged: false);
         }
@@ -830,6 +847,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ApplyPropertyEdit(new PropertyEditCommand(
             new LogoSourceKey(slot),
             new LogoSourceValue(source)));
+    }
+
+    private void SubmitOverlayPosition(OverlayAnchor anchor) {
+        var result = ApplyPropertyEdit(new PropertyEditCommand(
+            new OverlayPositionKey(),
+            new OverlayPositionValue(anchor)));
+        if (result.Status == PropertyEditStatus.ValidationFailed
+            && result.Error is not null) {
+            OverlayPositionEditor.SetError(result.Error);
+        }
     }
 
     public async Task AddImagesAsync(IEnumerable<string> imagePaths) {
@@ -934,6 +961,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             return;
         }
 
+        PhotoCornersEditor.Commit();
         var sourcePaths = Images
             .Where(static image => image.IsSelected)
             .Select(static image => image.SourcePath)
@@ -1161,6 +1189,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     public void Dispose() {
         TemplateBrowser.Dispose();
         ContentEditor.PropertyChanged -= OnContentEditorPropertyChanged;
+        PhotoCornersEditor.PropertyChanged -= OnPhotoCornersEditorPropertyChanged;
         _localizationService.CultureChanged -= OnCultureChanged;
         OutputEditor.PropertyChanged -= OnOutputEditorPropertyChanged;
         _exportCancellation?.Cancel();
@@ -1366,9 +1395,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private void RefreshPositionEditor(
         bool forceContent = false,
-        bool resetContentSelection = false) {
+        bool resetContentSelection = false,
+        bool discardPhotoCornersInput = false) {
         PositionEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        OverlayPositionEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         LogoEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
+        PhotoCornersEditor.Configure(_effectiveTemplate, discardPhotoCornersInput);
         SpacingEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         BackgroundEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         if (forceContent || !ContentEditor.IsDirty) {
@@ -1434,6 +1466,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
     }
 
+    private void OnPhotoCornersEditorPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(PhotoCornersEditorViewModel.IsDirty)) {
+            RefreshTemplateSessionState();
+        }
+    }
+
     private void SetPreviewBitmap(WriteableBitmap? previewBitmap) {
         if (ReferenceEquals(_previewBitmap, previewBitmap)) {
             return;
@@ -1450,7 +1488,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private bool NeedsCanvasSizeRefresh(PreviewImpact impact) =>
         (impact & PreviewImpact.CanvasGeometry) != PreviewImpact.None
-        || (impact != PreviewImpact.None && _effectiveTemplate?.Canvas.FixedLayout?.SourceSize is not null);
+        || (impact != PreviewImpact.None && _effectiveTemplate is not null
+            && TemplateGeometryResolver.RequiresContentMeasurement(_effectiveTemplate));
 
     private void RefreshFullCanvasPixelSize() {
         if (_effectiveTemplate is null || _loadedImage is null) {
@@ -1459,9 +1498,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         var orientedSource = PreviewImageGeometry.CreateOrientedVariant(_loadedImage);
-        // Content can expand a source-size layout. Viewport zoom needs the same
+        // Content can expand a structural InfoBar. Viewport zoom needs the same
         // measured canvas as Preview/Export, including edited text and fonts.
-        var canvasSize = _effectiveTemplate.Canvas.FixedLayout?.SourceSize is not null
+        var canvasSize = TemplateGeometryResolver.RequiresContentMeasurement(_effectiveTemplate)
             && _nativeRenderRequestBuilder is not null
             ? _nativeRenderRequestBuilder.CreatePreviewCompositionWithDiagnostics(
                 _effectiveTemplate, orientedSource).Composition.Layout.CanvasSize
@@ -1591,7 +1630,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(IsChineseLanguage));
         OnPropertyChanged(nameof(IsEnglishLanguage));
         PositionEditor.RefreshLocalization();
+        OverlayPositionEditor.RefreshLocalization();
         LogoEditor.RefreshLocalization();
+        PhotoCornersEditor.RefreshLocalization();
         SpacingEditor.RefreshLocalization();
         BackgroundEditor.RefreshLocalization();
         TypographyEditor.RefreshLocalization();

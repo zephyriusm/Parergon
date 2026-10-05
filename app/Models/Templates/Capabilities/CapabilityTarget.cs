@@ -9,6 +9,7 @@ public enum CapabilityTargetKind {
     InfoBarPlacement,
     InfoBarItem,
     Background,
+    Canvas,
 }
 
 public enum CapabilityItemKind {
@@ -26,9 +27,15 @@ public enum CapabilityItemKind {
 public sealed record WatermarkCapabilityTarget {
     public required CapabilityTargetKind Kind { get; init; }
 
+    public PhotoCornersSettings? DefaultPhotoCorners { get; init; }
+
     public CanvasSide? Side { get; init; }
 
     public string? InfoBarId { get; init; }
+
+    public string? OverlayId { get; init; }
+
+    public OverlayAnchor? DefaultOverlayAnchor { get; init; }
 
     public string? ItemId { get; init; }
 
@@ -48,9 +55,15 @@ public sealed record WatermarkCapabilityTarget {
 
     public string? DefaultFontId { get; init; }
 
+    public bool DefaultItalic { get; init; }
+
+    public bool DefaultBold { get; init; }
+
     public decimal? DefaultFontSizePt { get; init; }
 
     public ArgbColor? DefaultTextColor { get; init; }
+
+    public bool DefaultAutoForeground { get; init; }
 
     public bool? DefaultActive { get; init; }
 

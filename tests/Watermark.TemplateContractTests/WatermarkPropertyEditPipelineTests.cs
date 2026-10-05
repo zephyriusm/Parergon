@@ -266,21 +266,21 @@ public sealed class WatermarkPropertyEditPipelineTests
 
         var result = new WatermarkOverrideReducer().Reduce(
             current,
-            new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Auto)),
+            new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Registered("brand.nikon"))),
             target);
 
         Assert.Equal(ReduceStatus.Changed, result.Status);
         Assert.Equal(CanvasSide.Left, result.CandidateOverrides!.InfoBarPosition!.Side);
         Assert.Equal(2, result.CandidateOverrides.Logos.Count);
         Assert.Contains(result.CandidateOverrides.Logos, logo =>
-            logo.Slot == LogoSlot.Logo1 && logo.Source == LogoSource.Auto);
+            logo.Slot == LogoSlot.Logo1 && logo.Source == LogoSource.Registered("brand.nikon"));
         Assert.Contains(result.CandidateOverrides.Logos, logo =>
             logo.Slot == LogoSlot.Logo2 && logo.Source == LogoSource.Registered("brand.sony-alpha"));
         Assert.DoesNotContain(current.Logos, logo => logo.Slot == LogoSlot.Logo1);
     }
 
     [Fact]
-    public void Reducer_removes_a_logo_override_when_the_template_default_is_selected()
+    public void Reducer_removes_a_logo_override_when_auto_is_selected()
     {
         var current = new RuntimeTemplateOverrides {
             Logos = [new LogoSourceRuntimeOverride {
@@ -296,7 +296,7 @@ public sealed class WatermarkPropertyEditPipelineTests
             current,
             new PropertyEditCommand(
                 new LogoSourceKey(1),
-                new LogoSourceValue(LogoSource.Registered("brand.nikon"))),
+                new LogoSourceValue(LogoSource.Auto)),
             target);
 
         Assert.Equal(ReduceStatus.Changed, result.Status);
@@ -312,7 +312,7 @@ public sealed class WatermarkPropertyEditPipelineTests
                 Slot = LogoSlot.Logo1,
                 InfoBarId = "bottom-info",
                 ItemId = "primary-logo",
-                Source = LogoSource.Auto,
+                Source = LogoSource.Registered("brand.sony-alpha"),
             }],
         };
 
@@ -320,7 +320,7 @@ public sealed class WatermarkPropertyEditPipelineTests
             current,
             new PropertyEditCommand(
                 new LogoSourceKey(1),
-                new LogoSourceValue(LogoSource.Auto)),
+                new LogoSourceValue(LogoSource.Registered("brand.sony-alpha"))),
             LogoTarget(LogoSlot.Logo1));
 
         Assert.Equal(ReduceStatus.NoChange, result.Status);
@@ -336,7 +336,14 @@ public sealed class WatermarkPropertyEditPipelineTests
 
         var auto = service.Apply(
             template,
-            new RuntimeTemplateOverrides(),
+            new RuntimeTemplateOverrides {
+                Logos = [new LogoSourceRuntimeOverride {
+                    Slot = LogoSlot.Logo1,
+                    InfoBarId = "bottom-info",
+                    ItemId = "primary-logo",
+                    Source = LogoSource.Registered("brand.nikon"),
+                }],
+            },
             capability,
             currentRevision: 11,
             new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Auto)));
@@ -345,7 +352,7 @@ public sealed class WatermarkPropertyEditPipelineTests
         var autoLogo = Assert.IsType<EffectiveLogoInfoBarItem>(
             auto.CandidateEffectiveTemplate!.InfoBars.Single().Items.Single(item => item.Id == "primary-logo"));
         Assert.Equal(LogoSource.Auto, autoLogo.ConfiguredSource);
-        Assert.Null(autoLogo.AssetId);
+        Assert.Empty(auto.CandidateOverrides!.Logos);
 
         var none = service.Apply(
             template,
@@ -358,6 +365,53 @@ public sealed class WatermarkPropertyEditPipelineTests
             none.CandidateEffectiveTemplate!.InfoBars.Single().Items.Single(item => item.Id == "primary-logo"));
         Assert.False(noneLogo.IsActive);
         Assert.Null(noneLogo.AssetId);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Service_migrates_legacy_logo_selection_without_losing_size_or_separator(bool selectAuto, bool preserveSize) {
+        var current = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "),
+                Items = [new InfoBarItemRuntimeOverride {
+                    ItemId = "primary-logo", Active = true, AssetId = "brand.sony-alpha",
+                    LogoHeightLogical = preserveSize ? 48m : null,
+                }],
+            }],
+        };
+        var source = selectAuto ? LogoSource.Auto : LogoSource.Registered("brand.nikon");
+
+        var result = CreateEditService().Apply(LoadClassic(), current, EditableLogoCapability(LogoSlot.Logo1),
+            11, new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(source)));
+
+        Assert.Equal(PropertyEditStatus.Committed, result.Status);
+        var infoBar = Assert.Single(result.CandidateOverrides!.InfoBars);
+        Assert.Equal(" | ", infoBar.DefaultSeparatorOverride!.Value);
+        if (preserveSize) {
+            var size = Assert.Single(infoBar.Items);
+            Assert.Equal(48m, size.LogoHeightLogical);
+            Assert.Null(size.Active);
+            Assert.Null(size.AssetId);
+        }
+        else {
+            Assert.Empty(infoBar.Items);
+        }
+        var logo = result.CandidateEffectiveTemplate!.InfoBars.SelectMany(bar => bar.Items)
+            .OfType<EffectiveLogoInfoBarItem>().Single(item => item.Id == "primary-logo");
+        Assert.Equal(source, logo.ConfiguredSource);
+        Assert.True(logo.IsActive);
+        if (selectAuto) {
+            Assert.Empty(result.CandidateOverrides.Logos);
+        }
+        else {
+            Assert.Equal(source, Assert.Single(result.CandidateOverrides.Logos).Source);
+        }
+        Assert.Equal("brand.sony-alpha", current.InfoBars[0].Items[0].AssetId);
+        Assert.True(current.InfoBars[0].Items[0].Active);
     }
 
     [Fact]
@@ -798,7 +852,7 @@ public sealed class WatermarkPropertyEditPipelineTests
             Slot = slot.Value,
             LogoSlot = slot,
             DefaultLogoSource = slot == LogoSlot.Logo1
-                ? LogoSource.Registered("brand.nikon")
+                ? LogoSource.Auto
                 : LogoSource.None,
         };
     }

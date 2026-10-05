@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Watermark.App.Models.Images;
+using Watermark.App.Models.Logos;
 using Watermark.App.Models.Native;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Models.Templates;
@@ -15,6 +16,7 @@ using Watermark.App.Services;
 using Watermark.App.Services.Native;
 using Watermark.App.Services.Rendering;
 using Watermark.App.Services.Templates;
+using Watermark.App.Services.WatermarkEditing;
 using Watermark.App.Services.Localization;
 using Watermark.App.ViewModels;
 using Xunit;
@@ -48,15 +50,15 @@ public sealed class ImpressionFrameTests {
         var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
             fixture.Template, Source(width, height)).Composition;
 
-        Assert.NotNull(fixture.Template.Canvas.FixedLayout!.SourceSize);
+        Assert.Equal(FrameSizing.Content, fixture.Template.Frame.Left.Sizing);
         Assert.Equal(geometry.CanvasSize, resolver.ResolveCanvasSize(fixture.Template, new RasterImageSize(width, height)));
         Assert.Equal(width, geometry.ImageBounds.Width);
         Assert.Equal(height, geometry.ImageBounds.Height);
         AssertSourceSizeAndContentFit(composition, width, height);
         // Degenerate aspect ratios must remain finite without a near-zero
         // denominator producing an impractically tall design canvas.
-        Assert.InRange(composition.Layout.CanvasSize.Height, height + 1, height * 4);
-        Assert.InRange(composition.Layout.CanvasSize.Width, width + 1, width + height * 10);
+        Assert.InRange(composition.Layout.CanvasSize.Height, height + 1, height + Math.Max(width, height) * 3);
+        Assert.InRange(composition.Layout.CanvasSize.Width, width + 1, width + Math.Max(width, height) * 10);
     }
 
     [Fact]
@@ -74,15 +76,19 @@ public sealed class ImpressionFrameTests {
         Assert.Contains("2.8", texts);
         Assert.Contains("1/125", texts);
         Assert.Contains("400", texts);
+        Assert.Contains("F", texts);
+        Assert.Contains("S", texts);
+        Assert.Contains("ISO", texts);
         var icons = landscapeItems.OfType<NativeLogoInfoBarItem>()
             .Where(item => item.Logo.AssetId.StartsWith("icon.camera.", StringComparison.Ordinal)).ToArray();
         Assert.Equal(3, icons.Length);
         Assert.All(icons, item => {
+            Assert.Equal("icon.camera.parameter-frame", item.Logo.AssetId);
             Assert.Equal(57m / 41m, item.Logo.IntrinsicSize.WidthPx / item.Logo.IntrinsicSize.HeightPx);
             Assert.True(File.Exists(item.Logo.ResourcePath));
         });
         Assert.Contains(landscapeItems.OfType<NativeLogoInfoBarItem>(), item =>
-            item.Logo.AssetId.StartsWith("brand.", StringComparison.Ordinal) && item.Logo.TintColor == new ArgbColor(255, 255, 255, 255));
+            item.Logo.AssetId.StartsWith("brand.", StringComparison.Ordinal) && item.Logo.TintColor is null);
     }
 
     [Fact]
@@ -127,101 +133,122 @@ public sealed class ImpressionFrameTests {
         Assert.NotEqual(values[0].Bounds.X - (icons[0].Bounds.X + icons[0].Bounds.Width),
             values[1].Bounds.X - (icons[1].Bounds.X + icons[1].Bounds.Width));
         var parameterGap = icons[1].Bounds.Y - (icons[0].Bounds.Y + icons[0].Bounds.Height);
-        var logoBottomInsetPercent = fixture.Template.Canvas.FixedLayout!.InfoLayout!.LogoBottomInsetPercent;
-        var opticalLogoBottom = logo.Bounds.Y + logo.Bounds.Height * (1d - (double)logoBottomInsetPercent / 100d);
-        var logoGap = icons[0].Bounds.Y - opticalLogoBottom;
-        Assert.Equal(parameterGap * (double)fixture.Template.Canvas.FixedLayout.InfoLayout.LogoGapMultiplier,
-            logoGap, 4);
+        var bar = Assert.Single(fixture.Template.InfoBars);
+        Assert.Equal((double)bar.RowGapLogical * 2.4d, parameterGap, 4);
+        var logoGap = icons[0].Bounds.Y - (logo.Bounds.Y + logo.Bounds.Height);
+        Assert.Equal((double)bar.Layout!.HeaderGapLogical * 2.4d, logoGap, 4);
         Assert.True(logo.Bounds.Y >= infoBounds.Y);
     }
 
     [Theory]
-    [InlineData(45)]
-    [InlineData(55)]
-    public void Independent_logo_anchor_moves_only_the_logo_when_the_existing_region_has_space(int centerPercent) {
+    [InlineData("start", 0d)]
+    [InlineData("center", 0.5d)]
+    [InlineData("end", 1d)]
+    public void Header_alignment_moves_only_the_header(string alignment, double fraction) {
         using var fixture = new Fixture();
         var source = Source(1600, 2400);
         var original = fixture.Builder.CreatePreviewCompositionWithDiagnostics(fixture.Template, source).Composition;
-        var shifted = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
-            WithLogoPosition(fixture, centerPercent), source).Composition;
+        var template = WithConfiguration(fixture, root => root["infoBars"]![0]!["layout"]!["headerAlignment"] = alignment);
+        var shifted = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, source).Composition;
         var originalItems = Assert.Single(original.InfoBarPlacements).Items;
         var shiftedItems = Assert.Single(shifted.InfoBarPlacements).Items;
         var logo = shiftedItems.Single(item => item.Id == "primary-logo");
-        var originalLogo = originalItems.Single(item => item.Id == "primary-logo");
         var info = shifted.Layout.Frame.Left.Bounds;
+        var padding = (double)template.InfoBars[0].Layout!.PaddingLogical * 2.4d;
 
         Assert.Equal(original.Layout.CanvasSize, shifted.Layout.CanvasSize);
-        Assert.Equal(original.Layout.ImageBounds, shifted.Layout.ImageBounds);
-        Assert.Equal(info.X + info.Width * centerPercent / 100d,
-            logo.Bounds.X + logo.Bounds.Width / 2d, 5);
-        Assert.NotEqual(originalLogo.Bounds.X, logo.Bounds.X);
-        Assert.Equal(originalLogo.Bounds.Y, logo.Bounds.Y);
-        Assert.Equal(originalLogo.Bounds.Width, logo.Bounds.Width);
-        Assert.Equal(originalLogo.Bounds.Height, logo.Bounds.Height);
+        Assert.Equal(info.X + padding + (info.Width - 2d * padding - logo.Bounds.Width) * fraction, logo.Bounds.X, 5);
         foreach (var item in originalItems.Where(item => item.Id != "primary-logo")) {
             Assert.Equal(item.Bounds, shiftedItems.Single(shiftedItem => shiftedItem.Id == item.Id).Bounds);
         }
         AssertSourceSizeAndContentFit(shifted, 1600, 2400);
     }
 
-    [Theory]
-    [InlineData(45)]
-    [InlineData(50)]
-    [InlineData(55)]
-    public void Fixed_contain_layout_can_position_the_logo_without_moving_parameter_rows(int centerPercent) {
+    [Fact]
+    public void Standard_row_and_column_gaps_change_spacing_without_rescaling_text() {
         using var fixture = new Fixture();
         var source = Source(2400, 1600);
-        var original = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
-            WithLogoPosition(fixture, null, sourceSize: false), source).Composition;
-        var shifted = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
-            WithLogoPosition(fixture, centerPercent, sourceSize: false), source).Composition;
-        var originalItems = Assert.Single(original.InfoBarPlacements).Items;
-        var shiftedItems = Assert.Single(shifted.InfoBarPlacements).Items;
-        var logo = shiftedItems.Single(item => item.Id == "primary-logo");
-        var originalLogo = originalItems.Single(item => item.Id == "primary-logo");
-
-        Assert.Equal(original.Layout.CanvasSize, shifted.Layout.CanvasSize);
-        Assert.Equal(original.Layout.ImageBounds, shifted.Layout.ImageBounds);
-        Assert.Equal(logo.ClipBounds.X + logo.ClipBounds.Width * centerPercent / 100d,
-            logo.Bounds.X + logo.Bounds.Width / 2d, 5);
-        Assert.Equal(originalLogo.Bounds.Y, logo.Bounds.Y);
-        Assert.Equal(originalLogo.Bounds.Width, logo.Bounds.Width);
-        Assert.Equal(originalLogo.Bounds.Height, logo.Bounds.Height);
-        AssertRectContains(logo.ClipBounds, logo.Bounds, logo.Id);
-        foreach (var item in originalItems.Where(item => item.Id != "primary-logo")) {
-            Assert.Equal(item.Bounds, shiftedItems.Single(shiftedItem => shiftedItem.Id == item.Id).Bounds);
+        var original = fixture.Builder.CreatePreviewCompositionWithDiagnostics(fixture.Template, source).Composition;
+        var template = WithConfiguration(fixture, root => {
+            root["infoBars"]![0]!["itemGapLogical"] = 90;
+            root["infoBars"]![0]!["rowGapLogical"] = 80;
+        });
+        var changed = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, source).Composition;
+        var before = Assert.Single(original.InfoBarPlacements).Items;
+        var after = Assert.Single(changed.InfoBarPlacements).Items;
+        var icons = after.OfType<NativeLogoInfoBarItem>().Where(item => item.Id.EndsWith("-icon", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(80d * 2.4d, icons[1].Bounds.Y - icons[0].Bounds.Y - icons[0].Bounds.Height, 4);
+        var metrics = fixture.Services.GetRequiredService<ITextMeasurementService>();
+        var values = after.OfType<NativeTextInfoBarItem>().Where(item => item.Id.EndsWith("-value", StringComparison.Ordinal)).ToArray();
+        var leftmostInk = values.Select(item => GetInkBounds(metrics, item).X).Min();
+        Assert.Equal(90d * 2.4d, leftmostInk - icons[0].Bounds.X - icons[0].Bounds.Width, 4);
+        foreach (var value in values) {
+            Assert.Equal(Assert.IsType<NativeTextInfoBarItem>(before.Single(item => item.Id == value.Id)).FontSizePx, value.FontSizePx);
         }
-    }
-
-    [Theory]
-    [InlineData(10, 20)]
-    [InlineData(90, 20)]
-    [InlineData(20, 160)]
-    [InlineData(80, 160)]
-    public void Independent_logo_anchor_expands_information_region_to_keep_the_full_logo_inside(int centerPercent, int logoHeight) {
-        using var fixture = new Fixture();
-        var template = WithLogoPosition(fixture, centerPercent, logoHeight);
-        var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, Source(2400, 1600)).Composition;
-        var logo = Assert.Single(composition.InfoBarPlacements).Items.Single(item => item.Id == "primary-logo");
-        var info = composition.Layout.Frame.Left.Bounds;
-
-        Assert.Equal(info.X + info.Width * centerPercent / 100d,
-            logo.Bounds.X + logo.Bounds.Width / 2d, 5);
-        AssertSourceSizeAndContentFit(composition, 2400, 1600);
-        var padding = 1600d * (double)template.Canvas.FixedLayout!.SourceSize!.InfoPaddingPercent / 100d;
-        Assert.True(logo.Bounds.X >= info.X + padding - 0.01d);
-        Assert.True(logo.Bounds.X + logo.Bounds.Width <= info.X + info.Width - padding + 0.01d);
+        AssertSourceSizeAndContentFit(changed, 2400, 1600);
     }
 
     [Fact]
-    public void Missing_logo_anchor_preserves_legacy_shared_left_boundary() {
+    public void Text_header_uses_visible_ink_for_centering_and_keeps_italic_bounds_inside_with_zero_padding() {
         using var fixture = new Fixture();
-        var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
-            WithLogoPosition(fixture, null), Source(2400, 1600)).Composition;
-        var items = Assert.Single(composition.InfoBarPlacements).Items;
+        var template = WithConfiguration(fixture, root => {
+            root["infoBars"]![0]!["layout"]!["paddingLogical"] = 0;
+            root["infoBars"]![0]!["items"]![0] = JsonNode.Parse("""
+                {"type":"text","id":"primary-logo","order":0,"row":0,"column":"left",
+                 "content":{"segments":[{"type":"literal","value":"Impression"}]},
+                 "font":{"fontId":"font.italianno.regular","fontSizePt":72,"bold":true,"italic":true}}
+                """);
+        });
+        var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, Source(2400, 1600)).Composition;
+        var header = Assert.IsType<NativeTextInfoBarItem>(Assert.Single(composition.InfoBarPlacements).Items
+            .Single(item => item.Id == "primary-logo"));
+        var ink = GetInkBounds(fixture.Services.GetRequiredService<ITextMeasurementService>(), header);
+        Assert.Equal(composition.Layout.Frame.Left.Bounds.Width / 2d, ink.X + ink.Width / 2d, 5);
+        AssertRectContains(header.ClipBounds, ink, header.Id);
+        AssertSourceSizeAndContentFit(composition, 2400, 1600);
+    }
 
-        Assert.Equal(items.Single(item => item.Id == "primary-logo").Bounds.X,
-            items.Single(item => item.Id == "aperture-icon").Bounds.X, 5);
+    [Fact]
+    public void Right_content_side_with_zero_minimum_expands_without_rescaling_content() {
+        using var fixture = new Fixture();
+        var template = WithConfiguration(fixture, root => {
+            root["frame"]!["right"] = root["frame"]!["left"]!.DeepClone();
+            root["frame"]!["right"]!["percent"] = 0;
+            root["frame"]!["left"] = JsonNode.Parse("""{"type":"border","percent":7,"color":"#00000000"}""");
+        });
+        var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, Source(1600, 2400)).Composition;
+        var photo = composition.Layout.ImageBounds;
+        var right = composition.Layout.Frame.Right.Bounds;
+        Assert.Equal(1600, photo.Width);
+        Assert.Equal(2400, photo.Height);
+        Assert.Equal(photo.X + photo.Width, right.X);
+        Assert.True(right.Width > 0);
+        Assert.True(composition.Layout.CanvasSize.Width >= composition.Layout.CanvasSize.Height * 1.05d);
+        Assert.All(Assert.Single(composition.InfoBarPlacements).Items, item => AssertRectContains(item.ClipBounds, item.Bounds, item.Id));
+        var text = Assert.IsType<NativeTextInfoBarItem>(composition.InfoBarPlacements[0].Items.Single(item => item.Id == "iso-value"));
+        Assert.Equal(26d * 96d / 72d * 2.4d, text.FontSizePx, 6);
+    }
+
+    [Theory]
+    [InlineData("#FFFF5500")]
+    [InlineData("#FFFFFFFF")]
+    public void Explicit_user_color_survives_white_background_and_is_inherited_by_label_and_frame(string color) {
+        using var fixture = new Fixture();
+        var expected = ArgbColor.Parse(color);
+        var template = fixture.Services.GetRequiredService<EffectiveTemplateBuilder>().Build(fixture.Loaded.Template,
+            new RuntimeTemplateOverrides {
+                BackgroundModeOverride = BackgroundMode.White,
+                InfoBars = [new InfoBarRuntimeOverride {
+                    InfoBarId = "left-info",
+                    Items = [new InfoBarItemRuntimeOverride { ItemId = "iso-value", Color = expected }],
+                }],
+            });
+        var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(template, Source(2400, 1600)).Composition;
+        var items = Assert.Single(composition.InfoBarPlacements).Items;
+        Assert.Equal(expected, Assert.IsType<NativeTextInfoBarItem>(items.Single(item => item.Id == "iso-value")).Color);
+        Assert.Equal(expected, Assert.IsType<NativeTextInfoBarItem>(items.Single(item => item.Id == "iso-icon.label")).Color);
+        Assert.Equal(expected, Assert.IsType<NativeLogoInfoBarItem>(items.Single(item => item.Id == "iso-icon")).Logo.TintColor);
+        Assert.Equal(ArgbColor.Parse("#FF000000"), Assert.IsType<NativeTextInfoBarItem>(items.Single(item => item.Id == "aperture-value")).Color);
     }
 
     [Theory]
@@ -250,22 +277,29 @@ public sealed class ImpressionFrameTests {
         var expandedItems = Assert.Single(expanded.InfoBarPlacements).Items;
         var value = Assert.IsType<NativeTextInfoBarItem>(expandedItems.Single(item => item.Id == "iso-value"));
         Assert.Equal(customValue, value.Text);
-        foreach (var id in new[] { "primary-logo", "aperture-icon", "shutter-icon", "iso-icon", "aperture-value" }) {
+        foreach (var id in new[] { "primary-logo", "aperture-value" }) {
             var before = originalItems.Single(item => item.Id == id);
             var after = expandedItems.Single(item => item.Id == id);
             Assert.Equal(before.Bounds.Width, after.Bounds.Width, 5);
             Assert.Equal(before.Bounds.Height, after.Bounds.Height, 5);
         }
+        var parameterFrames = new[] { "aperture-icon", "shutter-icon", "iso-icon" }
+            .Select(id => expandedItems.Single(item => item.Id == id)).ToArray();
+        Assert.All(parameterFrames, frame => {
+            Assert.Equal(parameterFrames[0].Bounds.Width, frame.Bounds.Width, 5);
+            Assert.Equal(parameterFrames[0].Bounds.Height, frame.Bounds.Height, 5);
+            Assert.True(frame.Bounds.Width >= originalItems.Single(item => item.Id == frame.Id).Bounds.Width);
+        });
         Assert.Equal(original.Photo, expanded.Photo);
     }
 
     [Fact]
-    public void Background_editor_exposes_all_three_modes_and_solid_modes_tint_the_fixed_canvas() {
+    public void Background_editor_exposes_configured_modes_and_default_foreground_follows_background() {
         using var fixture = new Fixture();
         var capability = Assert.Single(fixture.Loaded.Capabilities,
             item => item.PropertyKey is BackgroundModeKey);
         Assert.Equal(CapabilityMode.Editable, capability.Mode);
-        Assert.Equal([BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black],
+        Assert.Equal([BackgroundMode.White, BackgroundMode.Blurry],
             capability.AllowedBackgroundModes);
 
         foreach (var mode in new[] { BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black }) {
@@ -282,15 +316,92 @@ public sealed class ImpressionFrameTests {
                 _ => (ArgbColor?)null,
             }, composition.Background.SolidColor);
             var expectedForeground = mode == BackgroundMode.White
-                ? new ArgbColor(255, 32, 33, 36)
+                ? new ArgbColor(255, 0, 0, 0)
                 : new ArgbColor(255, 255, 255, 255);
             var items = Assert.Single(composition.InfoBarPlacements).Items;
             Assert.All(items.OfType<NativeTextInfoBarItem>(), item => Assert.Equal(expectedForeground, item.Color));
-            Assert.All(items.OfType<NativeLogoInfoBarItem>(), item => Assert.Equal(
-                mode == BackgroundMode.White || item.Id == "primary-logo"
-                    ? expectedForeground
-                    : (ArgbColor?)null,
-                item.Logo.TintColor));
+            Assert.All(items.OfType<NativeLogoInfoBarItem>().Where(item => item.Id != "primary-logo"),
+                item => Assert.Equal(expectedForeground, item.Logo.TintColor));
+            Assert.Null(Assert.IsType<NativeLogoInfoBarItem>(items.Single(item => item.Id == "primary-logo")).Logo.TintColor);
+        }
+    }
+
+    [Theory]
+    [InlineData("brand.xiaomi", BackgroundMode.Blurry)]
+    [InlineData("brand.xiaomi", BackgroundMode.White)]
+    [InlineData("brand.nikon", BackgroundMode.Blurry)]
+    [InlineData("brand.nikon", BackgroundMode.White)]
+    [InlineData("brand.dji", BackgroundMode.Blurry)]
+    [InlineData("brand.sony-alpha", BackgroundMode.White)]
+    public void Switching_registered_brands_preserves_the_selected_asset_and_its_colors(
+        string assetId, BackgroundMode background) {
+        using var fixture = new Fixture();
+        var edit = fixture.Services.GetRequiredService<WatermarkPropertyEditService>().Apply(
+            fixture.Loaded.Template,
+            new RuntimeTemplateOverrides { BackgroundModeOverride = background },
+            fixture.Loaded.Capabilities, 0,
+            new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Registered(assetId))));
+
+        Assert.True(edit.Status == PropertyEditStatus.Committed, edit.Error ?? edit.Status.ToString());
+        var plan = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
+            edit.CandidateEffectiveTemplate!, Source(1200, 800)).Composition;
+        var logo = Assert.IsType<NativeLogoInfoBarItem>(Assert.Single(plan.InfoBarPlacements).Items
+            .Single(item => item.Id == "primary-logo"));
+        Assert.Equal(assetId, logo.Logo.AssetId);
+        Assert.Null(logo.Logo.TintColor);
+    }
+
+    [Theory]
+    [InlineData("brand.xiaomi", 200, 50, 180, 60)]
+    [InlineData("brand.nikon", 180, 180, 255, 140)]
+    public void Native_preview_and_export_keep_colored_logos_when_photo_make_is_different(
+        string assetId, int minimumRed, int minimumGreen, int maximumGreen, int maximumBlue) {
+        using var fixture = new Fixture();
+        const int width = 360;
+        const int height = 240;
+        var input = Path.Combine(fixture.DirectoryPath, "logo-source.png");
+        var output = Path.Combine(fixture.DirectoryPath, "logo-export.png");
+        using (var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96),
+            PixelFormat.Bgra8888, AlphaFormat.Premul)) {
+            using (var buffer = bitmap.Lock()) {
+                for (var y = 0; y < height; y++) {
+                    for (var x = 0; x < width; x++) {
+                        Marshal.WriteInt32(buffer.Address, y * buffer.RowBytes + x * 4, unchecked((int)0xff304050));
+                    }
+                }
+            }
+            bitmap.Save(input, PngBitmapEncoderOptions.Default);
+        }
+        var source = new LoadedImage(input, ImageFileFormat.Png,
+            new RasterImageSize(width, height), null, Source(width, height).Metadata);
+        var edit = fixture.Services.GetRequiredService<WatermarkPropertyEditService>().Apply(
+            fixture.Loaded.Template, new RuntimeTemplateOverrides(), fixture.Loaded.Capabilities, 0,
+            new PropertyEditCommand(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Registered(assetId))));
+        Assert.True(edit.Status == PropertyEditStatus.Committed, edit.Error ?? edit.Status.ToString());
+        var template = edit.CandidateEffectiveTemplate!;
+        var request = fixture.Builder.Create(template, source, new NativeOutputImage(output, NativeImageFormat.Png));
+        var logo = Assert.IsType<NativeLogoInfoBarItem>(Assert.Single(request.Composition.InfoBarPlacements).Items
+            .Single(item => item.Id == "primary-logo"));
+        Assert.Equal(assetId, logo.Logo.AssetId);
+        fixture.Services.GetRequiredService<NativeImageExportWriter>().Write(request, 1);
+        using var exported = new Bitmap(output);
+        using var preview = fixture.Services.GetRequiredService<NativePreviewBitmapRenderer>().Render(template, source);
+
+        foreach (var bitmap in new Bitmap[] { exported, preview }) {
+            var pixels = ReadPixels(bitmap);
+            var coloredPixels = 0;
+            for (var y = (int)Math.Ceiling(logo.Bounds.Y); y < Math.Floor(logo.Bounds.Y + logo.Bounds.Height); y++) {
+                for (var x = (int)Math.Ceiling(logo.Bounds.X); x < Math.Floor(logo.Bounds.X + logo.Bounds.Width); x++) {
+                    var offset = (y * bitmap.PixelSize.Width + x) * 4;
+                    if (pixels[offset + 2] >= minimumRed
+                        && pixels[offset + 1] >= minimumGreen && pixels[offset + 1] <= maximumGreen
+                        && pixels[offset] <= maximumBlue) {
+                        coloredPixels++;
+                    }
+                }
+            }
+            Assert.True(coloredPixels > logo.Bounds.Width * logo.Bounds.Height / 10d,
+                $"{assetId} lost its source colors in the rendered logo bounds.");
         }
     }
 
@@ -330,7 +441,7 @@ public sealed class ImpressionFrameTests {
     }
 
     [Fact]
-    public void Thumbnail_uses_the_formal_native_fixed_composition() {
+    public void Thumbnail_uses_the_formal_native_composition() {
         using var fixture = new Fixture();
         var request = fixture.Services.GetRequiredService<TemplateThumbnailRequestFactory>().CreateForPreset(fixture.Loaded);
         var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
@@ -341,7 +452,7 @@ public sealed class ImpressionFrameTests {
         Assert.InRange(Math.Abs(thumbnail.PixelSize.Height - 384d * composition.Layout.CanvasSize.Height
             / composition.Layout.CanvasSize.Width), 0d, 1d);
         Assert.Contains(Assert.Single(composition.InfoBarPlacements).Items.OfType<NativeLogoInfoBarItem>(),
-            item => item.Logo.AssetId == "brand.sony-alpha");
+            item => item.Logo.AssetId == "brand.nikon");
     }
 
     [Fact]
@@ -368,16 +479,11 @@ public sealed class ImpressionFrameTests {
         var stored = await fixture.Services.GetRequiredService<IUserTemplateRepository>()
             .LoadAsync(child.Id, TestContext.Current.CancellationToken);
         Assert.Equal(6, stored.BaseTemplateSnapshot.FormatVersion);
-        Assert.Equal(fixture.Template.Canvas.FixedLayout!.PhotoBounds, stored.BaseTemplateSnapshot.Canvas.FixedLayout!.PhotoBounds);
-        Assert.Equal(fixture.Template.Canvas.FixedLayout.InfoLayout!.LogoGapMultiplier,
-            stored.BaseTemplateSnapshot.Canvas.FixedLayout.InfoLayout!.LogoGapMultiplier);
-        Assert.Equal(fixture.Template.Canvas.FixedLayout.InfoLayout.LogoBottomInsetPercent,
-            stored.BaseTemplateSnapshot.Canvas.FixedLayout.InfoLayout.LogoBottomInsetPercent);
-        Assert.Equal(fixture.Template.Canvas.FixedLayout.InfoLayout.LogoCenterXPercent,
-            stored.BaseTemplateSnapshot.Canvas.FixedLayout.InfoLayout.LogoCenterXPercent);
-        Assert.NotNull(stored.BaseTemplateSnapshot.Canvas.FixedLayout.SourceSize);
-        Assert.Equal(JsonSerializer.Serialize(fixture.Template.Canvas.FixedLayout.SourceSize),
-            JsonSerializer.Serialize(stored.BaseTemplateSnapshot.Canvas.FixedLayout.SourceSize));
+        Assert.Equal(fixture.Template.Canvas.PhotoCornerRadiusLogical, stored.BaseTemplateSnapshot.Canvas.PhotoCornerRadiusLogical);
+        Assert.Equal(fixture.Template.Canvas.MinimumAspectRatio, stored.BaseTemplateSnapshot.Canvas.MinimumAspectRatio);
+        Assert.Equal(FrameSizing.Content, stored.BaseTemplateSnapshot.Frame.Left.Sizing);
+        Assert.Equal(JsonSerializer.Serialize(fixture.Template.InfoBars[0].Layout),
+            JsonSerializer.Serialize(stored.BaseTemplateSnapshot.InfoBars[0].Layout));
         Assert.Equal(3, stored.BaseTemplateSnapshot.InfoBars.SelectMany(bar => bar.Items).OfType<IconInfoBarItem>().Count());
     }
 
@@ -421,10 +527,12 @@ public sealed class ImpressionFrameTests {
         if (multiline) {
             var items = Assert.Single(composition.InfoBarPlacements).Items;
             var textItems = items.OfType<NativeTextInfoBarItem>().ToArray();
-            Assert.Equal(5, textItems.Length);
+            var values = textItems.Where(item => !item.Id.EndsWith(".label", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(8, textItems.Length);
+            Assert.Equal(5, values.Length);
             Assert.Contains(textItems, item => item.Text == "Third line");
             var metrics = fixture.Services.GetRequiredService<ITextMeasurementService>();
-            var ink = textItems.Select(item => GetInkBounds(metrics, item)).ToArray();
+            var ink = values.Select(item => GetInkBounds(metrics, item)).ToArray();
             var valueCenterY = (ink.Min(bounds => bounds.Y) + ink.Max(bounds => bounds.Y + bounds.Height)) / 2d;
             Assert.Equal(composition.Layout.CanvasSize.Height / 2d, valueCenterY, 5);
             Assert.All(textItems, item => AssertRectContains(item.ClipBounds, GetInkBounds(metrics, item), item.Id));
@@ -460,22 +568,10 @@ public sealed class ImpressionFrameTests {
         Assert.Equal("valueOnly", Assert.IsType<MetadataField>(token.BuildSegment()).ValueFormat);
     }
 
-    private static EffectiveTemplate WithLogoPosition(Fixture fixture, decimal? centerPercent,
-        decimal? logoHeight = null, bool sourceSize = true) {
+    private static EffectiveTemplate WithConfiguration(Fixture fixture, Action<JsonNode> change) {
         var serializer = new TemplateJsonSerializer();
         var root = JsonNode.Parse(serializer.Serialize(fixture.Loaded.Template))!;
-        var infoLayout = root["canvas"]!["fixedLayout"]!["infoLayout"]!.AsObject();
-        if (centerPercent.HasValue) {
-            infoLayout["logoCenterXPercent"] = centerPercent.Value;
-        } else {
-            infoLayout.Remove("logoCenterXPercent");
-        }
-        if (logoHeight.HasValue) {
-            root["infoBars"]![0]!["items"]![0]!["logoHeightLogical"] = logoHeight.Value;
-        }
-        if (!sourceSize) {
-            root["canvas"]!["fixedLayout"]!.AsObject().Remove("sourceSize");
-        }
+        change(root);
         return fixture.Services.GetRequiredService<EffectiveTemplateBuilder>().Build(serializer.Deserialize(root.ToJsonString()));
     }
 
@@ -486,7 +582,8 @@ public sealed class ImpressionFrameTests {
         });
 
     private static ContentPixelRect GetInkBounds(ITextMeasurementService service, NativeTextInfoBarItem item) {
-        var metrics = service.Measure(item.FontPath, item.Text, item.FontSizePx);
+        var metrics = service.Measure(item.FontPath, item.Text, item.FontSizePx, item.FontFaceIndex,
+            item.SyntheticItalic, item.SyntheticBold);
         var ink = metrics.InkBounds;
         return new ContentPixelRect(item.Bounds.X + ink.LeftPx,
             item.Bounds.Y + metrics.AscenderPx + ink.TopPx, ink.WidthPx, ink.HeightPx);

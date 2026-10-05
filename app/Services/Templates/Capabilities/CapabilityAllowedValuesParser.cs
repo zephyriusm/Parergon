@@ -64,6 +64,55 @@ public sealed class CapabilityAllowedValuesParser
         return Array.AsReadOnly(values.ToArray());
     }
 
+    public IReadOnlyList<OverlayAnchor>? ParseOverlayAnchors(
+        WatermarkPropertyKey propertyKey,
+        IReadOnlyList<string>? rawValues) {
+        ArgumentNullException.ThrowIfNull(propertyKey);
+        if (rawValues is null) {
+            return null;
+        }
+
+        if (propertyKey is not OverlayPositionKey) {
+            throw new CapabilityAllowedValuesParseException(
+                $"allowedValues is not supported for property '{propertyKey.CanonicalName}'.");
+        }
+
+        if (rawValues.Count == 0) {
+            throw new CapabilityAllowedValuesParseException(
+                "Editable overlay position requires at least one allowed value.");
+        }
+
+        var values = new List<OverlayAnchor>(rawValues.Count);
+        var seen = new HashSet<OverlayAnchor>();
+        foreach (var rawValue in rawValues) {
+            var anchor = rawValue switch {
+                "topLeft" => OverlayAnchor.TopLeft,
+                "topCenter" => OverlayAnchor.TopCenter,
+                "topRight" => OverlayAnchor.TopRight,
+                "centerLeft" => OverlayAnchor.CenterLeft,
+                "center" => OverlayAnchor.Center,
+                "centerRight" => OverlayAnchor.CenterRight,
+                "bottomLeft" => OverlayAnchor.BottomLeft,
+                "bottomCenter" => OverlayAnchor.BottomCenter,
+                "bottomRight" => OverlayAnchor.BottomRight,
+                _ => (OverlayAnchor?)null,
+            };
+            if (anchor is null) {
+                throw new CapabilityAllowedValuesParseException(
+                    $"Unknown overlay position: {rawValue ?? "<null>"}.");
+            }
+
+            if (!seen.Add(anchor.Value)) {
+                throw new CapabilityAllowedValuesParseException(
+                    $"Duplicate overlay position: {rawValue}.");
+            }
+
+            values.Add(anchor.Value);
+        }
+
+        return Array.AsReadOnly(values.ToArray());
+    }
+
     public IReadOnlyList<BackgroundMode>? ParseBackgroundModes(
         WatermarkPropertyKey propertyKey,
         IReadOnlyList<string>? rawValues) {

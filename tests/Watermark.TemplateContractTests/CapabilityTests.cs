@@ -210,7 +210,7 @@ public sealed class CapabilityTests {
         Assert.Equal("primary-logo", capability.Target.ItemId);
         Assert.Equal(CapabilityItemKind.Logo, capability.Target.ItemKind);
         Assert.Equal(LogoSlot.Logo1, capability.Target.LogoSlot);
-        Assert.Equal(LogoSource.Registered("brand.nikon"), capability.Target.DefaultLogoSource);
+        Assert.Equal(LogoSource.Auto, capability.Target.DefaultLogoSource);
     }
 
     [Fact]

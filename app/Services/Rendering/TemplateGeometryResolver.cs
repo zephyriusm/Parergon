@@ -5,8 +5,8 @@ namespace Watermark.App.Services.Rendering;
 
 /// <summary>
 /// Converts v5/v6 template percentages into final physical pixels. Geometry
-/// values resolve against their own axes; only Border thickness uses the
-/// source-image long edge because it is a visual dimension.
+/// values resolve against their own axes. Border thickness uses the source
+/// long edge; v6 frames may also select it for structural InfoBar thickness.
 /// </summary>
 public sealed class TemplateGeometryResolver {
     /// <summary>
@@ -23,58 +23,31 @@ public sealed class TemplateGeometryResolver {
 
         ValidateCoordinateSystem(effectiveTemplate);
 
-        if (effectiveTemplate.Canvas.FixedLayout is { } fixedLayout) {
-            return FixedCanvasGeometry.ResolveCanvasSize(fixedLayout, sourceImageSize);
-        }
-
-        var longEdge = Math.Max(sourceImageSize.Width, sourceImageSize.Height);
-        var topThickness = ResolveThickness(
-            effectiveTemplate.Frame.Top,
-            CanvasSide.Top,
-            sourceImageSize,
-            longEdge);
-        var rightThickness = ResolveThickness(
-            effectiveTemplate.Frame.Right,
-            CanvasSide.Right,
-            sourceImageSize,
-            longEdge);
-        var bottomThickness = ResolveThickness(
-            effectiveTemplate.Frame.Bottom,
-            CanvasSide.Bottom,
-            sourceImageSize,
-            longEdge);
-        var leftThickness = ResolveThickness(
-            effectiveTemplate.Frame.Left,
-            CanvasSide.Left,
-            sourceImageSize,
-            longEdge);
-
+        var thickness = ResolveFrameThickness(effectiveTemplate, sourceImageSize, null);
         return new RasterImageSize(
-            checked(sourceImageSize.Width + leftThickness + rightThickness),
-            checked(sourceImageSize.Height + topThickness + bottomThickness));
+            checked(sourceImageSize.Width + thickness.Horizontal),
+            checked(sourceImageSize.Height + thickness.Vertical));
     }
 
     public ResolvedTemplateGeometry Resolve(
         EffectiveTemplate effectiveTemplate,
-        RasterImageSize sourceImageSize) {
+        RasterImageSize sourceImageSize,
+        IReadOnlyDictionary<string, (double Width, double Height)>? contentSizes = null) {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(effectiveTemplate.Definition);
         ArgumentNullException.ThrowIfNull(effectiveTemplate.Frame);
 
         ValidateCoordinateSystem(effectiveTemplate);
 
-        if (effectiveTemplate.Canvas.FixedLayout is not null) {
-            return FixedCanvasGeometry.Resolve(effectiveTemplate, sourceImageSize);
-        }
-
         var infoBars = effectiveTemplate.InfoBars.ToDictionary(
             static infoBar => infoBar.Id,
             StringComparer.Ordinal);
         var longEdge = Math.Max(sourceImageSize.Width, sourceImageSize.Height);
-        var topThickness = ResolveThickness(effectiveTemplate.Frame.Top, CanvasSide.Top, sourceImageSize, longEdge);
-        var rightThickness = ResolveThickness(effectiveTemplate.Frame.Right, CanvasSide.Right, sourceImageSize, longEdge);
-        var bottomThickness = ResolveThickness(effectiveTemplate.Frame.Bottom, CanvasSide.Bottom, sourceImageSize, longEdge);
-        var leftThickness = ResolveThickness(effectiveTemplate.Frame.Left, CanvasSide.Left, sourceImageSize, longEdge);
+        var thickness = ResolveFrameThickness(effectiveTemplate, sourceImageSize, contentSizes);
+        var topThickness = thickness.Top;
+        var rightThickness = thickness.Right;
+        var bottomThickness = thickness.Bottom;
+        var leftThickness = thickness.Left;
 
         var canvasSize = new RasterImageSize(
             checked(sourceImageSize.Width + leftThickness + rightThickness),
@@ -155,11 +128,57 @@ public sealed class TemplateGeometryResolver {
                 $"Coordinate system '{effectiveTemplate.Canvas.CoordinateSystem}' is not supported.");
         }
 
-        var expectedReference = effectiveTemplate.Canvas.FixedLayout is null
-            ? VisualReference.LongEdge : VisualReference.CanvasLongEdge;
-        if (effectiveTemplate.Canvas.VisualReference != expectedReference) {
+        if (effectiveTemplate.Canvas.VisualReference != VisualReference.LongEdge) {
             throw new NotSupportedException(
                 $"Visual reference '{effectiveTemplate.Canvas.VisualReference}' is not supported.");
+        }
+    }
+
+    public static bool RequiresContentMeasurement(EffectiveTemplate template) =>
+        template.Frame.Left.Sizing == FrameSizing.Content || template.Frame.Right.Sizing == FrameSizing.Content;
+
+    private static FrameThickness ResolveFrameThickness(
+        EffectiveTemplate template,
+        RasterImageSize sourceSize,
+        IReadOnlyDictionary<string, (double Width, double Height)>? contentSizes) {
+        var longEdge = Math.Max(sourceSize.Width, sourceSize.Height);
+        var reference = template.Canvas.InfoBarSizeReference;
+        var top = ResolveThickness(template.Frame.Top, CanvasSide.Top, sourceSize, longEdge, reference);
+        var right = ResolveThickness(template.Frame.Right, CanvasSide.Right, sourceSize, longEdge, reference);
+        var bottom = ResolveThickness(template.Frame.Bottom, CanvasSide.Bottom, sourceSize, longEdge, reference);
+        var left = ResolveThickness(template.Frame.Left, CanvasSide.Left, sourceSize, longEdge, reference);
+        var requiredHeight = 0;
+        left = Expand(template.Frame.Left, left);
+        right = Expand(template.Frame.Right, right);
+
+        // Measure at the source-image scale once. Extra canvas space must not
+        // feed back into text or icon scaling.
+        var extraHeight = Math.Max(0, checked(requiredHeight - sourceSize.Height - top - bottom));
+        top = checked(top + extraHeight / 2);
+        bottom = checked(bottom + extraHeight - extraHeight / 2);
+        if (template.Canvas.MinimumAspectRatio is { } minimumRatio && RequiresContentMeasurement(template)) {
+            var minimumWidth = checked((int)Math.Ceiling((sourceSize.Height + (double)top + bottom) * (double)minimumRatio));
+            var extraWidth = Math.Max(0, checked(minimumWidth - sourceSize.Width - left - right));
+            if (template.Frame.Left.Sizing == FrameSizing.Content) {
+                left = checked(left + extraWidth);
+            } else {
+                right = checked(right + extraWidth);
+            }
+        }
+        return new FrameThickness(top, right, bottom, left);
+
+        int Expand(EffectiveFrameSide side, int minimumThickness) {
+            if (side.Sizing != FrameSizing.Content) {
+                return minimumThickness;
+            }
+            if (side.InfoBarId is { } id && contentSizes?.TryGetValue(id, out var size) == true) {
+                if (!double.IsFinite(size.Width) || !double.IsFinite(size.Height) || size.Width < 0 || size.Height < 0) {
+                    throw new ArgumentOutOfRangeException(nameof(contentSizes), "Content dimensions must be finite and non-negative.");
+                }
+                requiredHeight = Math.Max(requiredHeight, checked((int)Math.Ceiling(size.Height)));
+                minimumThickness = Math.Max(minimumThickness, checked((int)Math.Ceiling(size.Width)));
+            }
+            return Math.Max(1, minimumThickness);
         }
     }
 
@@ -215,9 +234,10 @@ public sealed class TemplateGeometryResolver {
             side,
             sourceImageSize,
             longEdge,
+            effectiveTemplate.Canvas.InfoBarSizeReference,
             effectiveSide.TemplatePercent);
         var actualThickness = GetThickness(bounds, side);
-        if (defaultThickness <= 0 || actualThickness < 0) {
+        if ((defaultThickness <= 0 && effectiveSide.Sizing != FrameSizing.Content) || actualThickness < 0) {
             throw new InvalidOperationException($"{side} information bar has an invalid physical thickness.");
         }
 
@@ -236,7 +256,7 @@ public sealed class TemplateGeometryResolver {
             bounds,
             defaultThickness,
             actualThickness,
-            actualThickness / (double)defaultThickness));
+            effectiveSide.Sizing == FrameSizing.Content ? 1d : actualThickness / (double)defaultThickness));
         return new ResolvedFrameSide(FrameSideType.InfoBar, bounds, null, placementId);
     }
 
@@ -277,7 +297,7 @@ public sealed class TemplateGeometryResolver {
         return Array.AsReadOnly(overlays.ToArray());
     }
 
-    private static PixelRect ResolveOverlayBounds(
+    internal static PixelRect ResolveOverlayBounds(
         PixelRect container,
         OverlayAnchor anchor,
         int width,
@@ -309,6 +329,7 @@ public sealed class TemplateGeometryResolver {
         CanvasSide canvasSide,
         RasterImageSize sourceImageSize,
         int longEdge,
+        InfoBarSizeReference? sizeReference,
         decimal? percentOverride = null) {
         var percent = percentOverride ?? side.Percent;
         return side.Type switch {
@@ -316,7 +337,8 @@ public sealed class TemplateGeometryResolver {
             FrameSideType.Border => ResolveAxisPixels(percent, longEdge, "border thickness"),
             FrameSideType.InfoBar => ResolveAxisPixels(
                 percent,
-                IsHorizontalSide(canvasSide) ? sourceImageSize.Height : sourceImageSize.Width,
+                sizeReference == InfoBarSizeReference.LongEdge ? longEdge
+                    : IsHorizontalSide(canvasSide) ? sourceImageSize.Height : sourceImageSize.Width,
                 "information-bar thickness"),
             _ => throw new NotSupportedException($"Frame side type '{side.Type}' is not supported."),
         };

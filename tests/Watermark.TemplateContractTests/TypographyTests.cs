@@ -154,14 +154,14 @@ public sealed class TypographyTests {
             5,
             new PropertyEditCommand(
                 new TypographyFontKey(),
-                new FontIdValue("font.roboto.bold"),
+                new FontIdValue("font.montserrat.bold"),
                 target));
 
         Assert.Equal(PropertyEditStatus.Committed, fontResult.Status);
         Assert.Equal(PreviewImpact.Composition, fontResult.PreviewImpact);
         var fontCandidate = Assert.Single(fontResult.CandidateOverrides!.InfoBars);
         var fontItem = Assert.Single(fontCandidate.Items);
-        Assert.Equal("font.roboto.bold", fontItem.FontId);
+        Assert.Equal("font.montserrat.bold", fontItem.FontId);
         Assert.Null(fontItem.FontSizePt);
         Assert.Equal("NIKKOR", Assert.IsType<LiteralText>(
             Assert.Single(fontItem.ContentOverride!.Segments)).Value);
@@ -183,7 +183,7 @@ public sealed class TypographyTests {
 
         Assert.Equal(PropertyEditStatus.Committed, sizeResult.Status);
         var sizedItem = Assert.Single(Assert.Single(sizeResult.CandidateOverrides!.InfoBars).Items);
-        Assert.Equal("font.roboto.bold", sizedItem.FontId);
+        Assert.Equal("font.montserrat.bold", sizedItem.FontId);
         Assert.Equal(18m, sizedItem.FontSizePt);
 
         var effectiveItem = Assert.IsType<EffectiveTextInfoBarItem>(
@@ -191,7 +191,7 @@ public sealed class TypographyTests {
                 .Single(infoBar => infoBar.Id == "bottom-info")
                 .Items
                 .Single(item => item.Id == "lens-model"));
-        Assert.Equal("font.roboto.bold", effectiveItem.Font.FontId);
+        Assert.Equal("font.montserrat.bold", effectiveItem.Font.FontId);
         Assert.Equal(18m, effectiveItem.Font.FontSizePt);
         Assert.Equal("NIKKOR", Assert.IsType<LiteralText>(
             Assert.Single(effectiveItem.Content.Segments)).Value);
@@ -281,6 +281,56 @@ public sealed class TypographyTests {
             .Single(item => item.Id == "shooting-params");
         Assert.Equal(20m, leaf.Font.FontSizePt);
         Assert.Equal("font.pingfang-sc.medium", leaf.Font.FontId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Independent_italic_survives_size_edits_save_reload_and_reset_for_items_and_leaves(bool isLeaf) {
+        var loaded = LoadClassicWithCapabilities();
+        var fontCapability = loaded.Capabilities.First(capability => capability.PropertyKey is TypographyFontKey
+            && (isLeaf ? capability.Target?.LeafId == "shooting-params" : capability.Target?.ItemId == "lens-model"));
+        var target = fontCapability.Target!;
+        var identity = new WatermarkPropertyTarget(target.InfoBarId, target.ItemId, target.CombinationItemId, target.LeafId);
+        var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
+        var service = CreateService();
+        var italic = service.Apply(loaded.Template, new RuntimeTemplateOverrides(), loaded.Capabilities, 0,
+            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue(target.DefaultFontId!, true), identity));
+
+        Assert.Equal(PropertyEditStatus.Committed, italic.Status);
+        var styleOnly = Assert.Single(italic.CandidateOverrides!.InfoBars);
+        Assert.True(isLeaf ? Assert.Single(styleOnly.Leaves).Italic : Assert.Single(styleOnly.Items).Italic);
+        Assert.Null(isLeaf ? Assert.Single(styleOnly.Leaves).FontId : Assert.Single(styleOnly.Items).FontId);
+        Assert.True(WatermarkResetService.HasWatermarkOverrides(italic.CandidateOverrides));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(new RuntimeTemplateOverrides(), italic.CandidateOverrides));
+
+        var sized = service.Apply(loaded.Template, italic.CandidateOverrides, loaded.Capabilities, italic.Revision!.Value,
+            new PropertyEditCommand(new TypographyFontSizeKey(), new FontSizePtValue(target.DefaultFontSizePt!.Value + 1m), identity));
+        Assert.Equal(PropertyEditStatus.Committed, sized.Status);
+        var serializer = new UserTemplateSerializer();
+        var timestamp = new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero);
+        var document = serializer.Create(Guid.NewGuid().ToString("N"), "Italic", loaded.Template.Id,
+            loaded.Template, loaded.Capabilities, builder.DefaultsSnapshot, sized.CandidateOverrides!, timestamp, timestamp);
+        var restored = serializer.Deserialize(serializer.Serialize(document));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(sized.CandidateOverrides, restored.SavedOverrides));
+        var effective = builder.Build(restored.BaseTemplateSnapshot, restored.SavedOverrides, restored.DefaultsSnapshot);
+        var infoBar = effective.InfoBars.Single(bar => bar.Id == target.InfoBarId);
+        var font = isLeaf
+            ? infoBar.Items.OfType<EffectiveCombinationInfoBarItem>().Single(item => item.Id == target.CombinationItemId)
+                .Items.Single(leaf => leaf.Id == target.LeafId).Font
+            : infoBar.Items.OfType<EffectiveTextInfoBarItem>().Single(item => item.Id == target.ItemId).Font;
+        Assert.True(font.Italic);
+        Assert.Equal(target.DefaultFontSizePt + 1m, font.FontSizePt);
+
+        var upright = service.Apply(loaded.Template, restored.SavedOverrides, loaded.Capabilities, sized.Revision!.Value,
+            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue(target.DefaultFontId!, false), identity));
+        Assert.Equal(PropertyEditStatus.Committed, upright.Status);
+        var after = Assert.Single(upright.CandidateOverrides!.InfoBars);
+        Assert.Null(isLeaf ? Assert.Single(after.Leaves).Italic : Assert.Single(after.Items).Italic);
+        Assert.NotNull(isLeaf ? Assert.Single(after.Leaves).FontSizePt : Assert.Single(after.Items).FontSizePt);
+        var reset = new WatermarkResetService(builder).ResetWatermark(loaded.Template,
+            italic.CandidateOverrides, italic.Revision.Value);
+        Assert.False(WatermarkResetService.HasWatermarkOverrides(reset.CandidateOverrides!));
     }
 
     private static ResolvedCapability ItemCapability(

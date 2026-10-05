@@ -39,7 +39,40 @@ extern "C" std::int32_t watermark_measure_text_utf8(
     const char* text_utf8,
     double font_size_px,
     watermark::core::NativeTextMeasurement* output) noexcept {
-    if (font_path_utf8 == nullptr || text_utf8 == nullptr || output == nullptr) {
+    return watermark_measure_text_face_utf8(font_path_utf8, 0, text_utf8, font_size_px, output);
+}
+
+extern "C" std::int32_t watermark_measure_text_face_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept {
+    return watermark_measure_text_styled_utf8(font_path_utf8, font_face_index, 0, text_utf8, font_size_px, output);
+}
+
+extern "C" std::int32_t watermark_measure_text_styled_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    std::int32_t synthetic_italic,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept {
+    return watermark_measure_text_styled_v3_utf8(font_path_utf8, font_face_index, synthetic_italic,
+        0, text_utf8, font_size_px, output);
+}
+
+extern "C" std::int32_t watermark_measure_text_styled_v3_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    std::int32_t synthetic_italic,
+    std::int32_t synthetic_bold,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept {
+    if (font_path_utf8 == nullptr || text_utf8 == nullptr || output == nullptr || font_face_index < 0
+        || (synthetic_italic != 0 && synthetic_italic != 1)
+        || (synthetic_bold != 0 && synthetic_bold != 1)) {
         return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::InvalidArgument);
     }
 
@@ -74,6 +107,9 @@ extern "C" std::int32_t watermark_measure_text_utf8(
                     .blue = 0,
                 },
                 .font_size_px = font_size_px,
+                .font_face_index = font_face_index,
+                .synthetic_italic = synthetic_italic != 0,
+                .synthetic_bold = synthetic_bold != 0,
             },
             diagnostics);
         return static_cast<std::int32_t>(to_status(result, output));

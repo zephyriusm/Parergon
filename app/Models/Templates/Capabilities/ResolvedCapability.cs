@@ -14,6 +14,8 @@ public sealed record ResolvedCapability {
 
     public IReadOnlyList<CanvasSide>? AllowedValues { get; init; }
 
+    public IReadOnlyList<OverlayAnchor>? AllowedOverlayAnchors { get; init; }
+
     public IReadOnlyList<BackgroundMode>? AllowedBackgroundModes { get; init; }
 
     public string? TargetInfoBarId { get; init; }

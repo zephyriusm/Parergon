@@ -1,0 +1,69 @@
+{
+  "formatVersion": 6,
+  "id": "overlay-frame",
+  "name": "Overlay Frame",
+  "description": "Selected parameters in a transparent information overlay with nine image positions.",
+  "tags": ["overlay", "parameters", "info-bar"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge"
+  },
+  "background": {
+    "mode": "white",
+    "blur": 50
+  },
+  "frame": {
+    "top": { "type": "none" },
+    "right": { "type": "none" },
+    "bottom": { "type": "none" },
+    "left": { "type": "none" }
+  },
+  "metadataDefaults": { "onMissing": "hide" },
+  "infoBars": [
+    {
+      "id": "overlay-info",
+      "backgroundColor": "#00FFFFFF",
+      "autoForeground": true,
+      "defaultFontId": "font.oxanium.regular",
+      "itemGapLogical": 0,
+      "rowGapLogical": 3,
+      "items": [
+        {
+          "type": "text",
+          "id": "shooting-params",
+          "optional": true,
+          "order": 0,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "right",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "exposure.focalLength", "priority": 400 },
+              { "type": "metadata", "source": "exposure.aperture", "valueFormat": "labelWithSpace", "priority": 300 },
+              { "type": "metadata", "source": "exposure.shutterSpeed", "priority": 200 },
+              { "type": "metadata", "source": "exposure.iso", "valueFormat": "labelWithSpace", "priority": 100, "onMissing": "hide" }
+            ]
+          },
+          "font": {
+            "fontId": "font.oxanium.bold",
+            "fontSizePt":30,
+            "italic": true
+          }
+        }
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "id": "parameter-overlay",
+      "anchor": "bottomRight",
+      "offsetX": 0,
+      "offsetY": 0,
+      "width": 100,
+      "height": 100,
+      "infoBarId": "overlay-info",
+      "contentLayout": "parameterLines",
+      "insetLogical": 30
+    }
+  ]
+}

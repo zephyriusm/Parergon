@@ -71,7 +71,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Template_NoPresets" xml:space="preserve"><value>No presets are available.</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>Minimal</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>Classic Camera</value></data>
+  <data name="Template_BuryFrame" xml:space="preserve"><value>Blur Frame</value></data>
+  <data name="Template_OverlayFrame" xml:space="preserve"><value>Overlay Frame</value></data>
   <data name="Template_ImpressionFrame" xml:space="preserve"><value>Impression Frame</value></data>
+  <data name="Template_CardFrame" xml:space="preserve"><value>Card Frame</value></data>
   <data name="Content_InfoBarLeft" xml:space="preserve"><value>Left information panel</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>Not loaded</value></data>
   <data name="Template_LoadFailed" xml:space="preserve"><value>Load failed</value></data>
@@ -91,7 +94,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Inspector_Content" xml:space="preserve"><value>Content</value></data>
   <data name="Inspector_UnsavedChanges" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="Inspector_DiscardDraftTooltip" xml:space="preserve"><value>Discard Draft</value></data>
-  <data name="Inspector_DefaultSeparator" xml:space="preserve"><value>Default Separator</value></data>
+  <data name="Inspector_DefaultSeparator" xml:space="preserve"><value>Delimiter</value></data>
   <data name="Inspector_CustomSeparatorPlaceholder" xml:space="preserve"><value>Custom separator</value></data>
   <data name="Inspector_Selected" xml:space="preserve"><value>Selected</value></data>
   <data name="Inspector_ReadOnly" xml:space="preserve"><value>Read-only</value></data>
@@ -166,15 +169,15 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Content_CustomTemplate" xml:space="preserve"><value>Custom Template</value></data>
   <data name="Content_CustomTemplateEllipsis" xml:space="preserve"><value>Custom Template...</value></data>
   <data name="Content_Field" xml:space="preserve"><value>Field</value></data>
-  <data name="Content_DefaultWithValue" xml:space="preserve"><value>Default ({0})</value></data>
-  <data name="Content_TemplateDefaultWithValue" xml:space="preserve"><value>Template default ({0})</value></data>
+  <data name="Content_DefaultWithValue" xml:space="preserve"><value>Default({0})</value></data>
+  <data name="Content_TemplateDefaultWithValue" xml:space="preserve"><value>Default({0})</value></data>
   <data name="Content_CustomWithValue" xml:space="preserve"><value>Custom ({0})</value></data>
   <data name="Separator_CustomOption" xml:space="preserve"><value>Custom...</value></data>
   <data name="Separator_Default" xml:space="preserve"><value>Default</value></data>
   <data name="Separator_None" xml:space="preserve"><value>None</value></data>
   <data name="Separator_Space" xml:space="preserve"><value>Space</value></data>
-  <data name="Content_DefaultFormat" xml:space="preserve"><value>Default ({0})</value></data>
-  <data name="Content_TemplateDefaultFormat" xml:space="preserve"><value>Template default ({0})</value></data>
+  <data name="Content_DefaultFormat" xml:space="preserve"><value>Default({0})</value></data>
+  <data name="Content_TemplateDefaultFormat" xml:space="preserve"><value>Default({0})</value></data>
   <data name="Content_CategoryFields" xml:space="preserve"><value>Fields</value></data>
   <data name="Content_CategoryPresets" xml:space="preserve"><value>Presets</value></data>
   <data name="Content_CategoryCustom" xml:space="preserve"><value>Custom</value></data>
@@ -183,13 +186,24 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Content_TargetPrimary" xml:space="preserve"><value>Primary</value></data>
   <data name="Content_TargetSecondary" xml:space="preserve"><value>Secondary</value></data>
   <data name="Content_TargetDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="Content_TargetParameters" xml:space="preserve"><value>Parameters</value></data>
   <data name="Content_TargetCaption" xml:space="preserve"><value>Caption</value></data>
   <data name="Content_InfoBarBottom" xml:space="preserve"><value>Bottom Info</value></data>
+  <data name="Content_InfoBarOverlay" xml:space="preserve"><value>Overlay information</value></data>
 
   <data name="Position_Top" xml:space="preserve"><value>Top</value></data>
   <data name="Position_Right" xml:space="preserve"><value>Right</value></data>
   <data name="Position_Bottom" xml:space="preserve"><value>Bottom</value></data>
   <data name="Position_Left" xml:space="preserve"><value>Left</value></data>
+  <data name="OverlayPosition_TopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="OverlayPosition_TopCenter" xml:space="preserve"><value>Top</value></data>
+  <data name="OverlayPosition_TopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="OverlayPosition_CenterLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="OverlayPosition_Center" xml:space="preserve"><value>Center</value></data>
+  <data name="OverlayPosition_CenterRight" xml:space="preserve"><value>Right</value></data>
+  <data name="OverlayPosition_BottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="OverlayPosition_BottomCenter" xml:space="preserve"><value>Bottom</value></data>
+  <data name="OverlayPosition_BottomRight" xml:space="preserve"><value>Bottom right</value></data>
   <data name="BackgroundMode_White" xml:space="preserve"><value>White</value></data>
   <data name="BackgroundMode_Blurry" xml:space="preserve"><value>Blurry</value></data>
   <data name="BackgroundMode_Black" xml:space="preserve"><value>Black</value></data>
@@ -208,10 +222,17 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Common_UnavailableFormat" xml:space="preserve"><value>{0} (Unavailable)</value></data>
 
   <data name="Typography_CurrentFontUnavailable" xml:space="preserve"><value>Current font unavailable; preview uses the registry fallback.</value></data>
+  <data name="Typography_Bold" xml:space="preserve"><value>Bold</value></data>
+  <data name="Typography_Italic" xml:space="preserve"><value>Italic</value></data>
+  <data name="Typography_SyntheticItalic" xml:space="preserve"><value>Italic (synthetic oblique, approximately 12°)</value></data>
+  <data name="Typography_SyntheticBold" xml:space="preserve"><value>Bold (synthetic emboldening)</value></data>
+  <data name="Typography_BoldUnavailable" xml:space="preserve"><value>This font has no available matching bold or regular face.</value></data>
+  <data name="Typography_ItalicUnavailable" xml:space="preserve"><value>This font has no available matching italic or upright face.</value></data>
   <data name="FontSize_InvalidNumber" xml:space="preserve"><value>Font size must be a number in points.</value></data>
   <data name="FontSize_OutOfRange" xml:space="preserve"><value>Font size must be between {0}pt and {1}pt.</value></data>
   <data name="FontSize_InvalidStep" xml:space="preserve"><value>Font size must use a {0}pt step starting at {1}pt.</value></data>
   <data name="Color_White" xml:space="preserve"><value>White</value></data>
+  <data name="Color_Automatic" xml:space="preserve"><value>Auto</value></data>
   <data name="Color_Black" xml:space="preserve"><value>Black</value></data>
   <data name="Color_LightGray" xml:space="preserve"><value>Light Gray</value></data>
   <data name="Color_Gray" xml:space="preserve"><value>Gray</value></data>
@@ -219,6 +240,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Color_InvalidRgb" xml:space="preserve"><value>Use an opaque RGB color in #RRGGBB format.</value></data>
 
   <data name="ContentField_CameraModel" xml:space="preserve"><value>Camera Model</value></data>
+  <data name="ContentField_CameraMake" xml:space="preserve"><value>Camera Manufacturer</value></data>
   <data name="ContentField_LensModel" xml:space="preserve"><value>Lens Model</value></data>
   <data name="ContentField_FocalLength" xml:space="preserve"><value>Focal Length</value></data>
   <data name="ContentField_FocalLengthSummary" xml:space="preserve"><value>Focal</value></data>
@@ -308,4 +330,5 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Validation_FontUnavailable" xml:space="preserve"><value>Font '{0}' is not available in the current FontRegistry.</value></data>
   <data name="Validation_FontNotAllowed" xml:space="preserve"><value>Font '{0}' is not allowed by the current typography capability.</value></data>
   <data name="Validation_TextColorOpaque" xml:space="preserve"><value>Text color edits must use an opaque #RRGGBB color.</value></data>
+  <data name="Property_PhotoCorners" xml:space="preserve"><value>Corner Size</value></data>
 </root>

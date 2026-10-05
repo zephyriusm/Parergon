@@ -6,36 +6,12 @@ using Watermark.App.Services.Localization;
 namespace Watermark.App.Services.Images;
 
 /// <summary>
-/// Builds the fixed six-row Image Data presentation independently from the
-/// template-facing metadata formatting rules used by watermark content.
+/// Builds the fixed six-row Image Data presentation, sharing numeric shooting
+/// parameter rules with watermark content while keeping its own labels.
 /// </summary>
 public sealed class ImageDataFormatter {
     private const string MissingValue = "—";
     private const int ClipboardLabelWidth = 13;
-
-    private static readonly IReadOnlyDictionary<string, string> CameraMakeNames =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-            ["APPLE"] = "Apple",
-            ["CANON"] = "Canon",
-            ["CANON INC."] = "Canon",
-            ["DJI"] = "DJI",
-            ["FUJIFILM"] = "Fujifilm",
-            ["GOOGLE"] = "Google",
-            ["HASSELBLAD"] = "Hasselblad",
-            ["LEICA"] = "Leica",
-            ["LEICA CAMERA AG"] = "Leica",
-            ["NIKON"] = "Nikon",
-            ["NIKON CORPORATION"] = "Nikon",
-            ["OLYMPUS"] = "Olympus",
-            ["OLYMPUS IMAGING CORP."] = "Olympus",
-            ["OM DIGITAL SOLUTIONS"] = "OM System",
-            ["PANASONIC"] = "Panasonic",
-            ["PENTAX"] = "Pentax",
-            ["RICOH"] = "Ricoh",
-            ["RICOH IMAGING COMPANY, LTD."] = "Ricoh",
-            ["SAMSUNG"] = "Samsung",
-            ["SONY"] = "Sony",
-        };
 
     private readonly ImageColorProfileResolver _colorProfileResolver;
     private readonly ILocalizationService _localizationService;
@@ -95,9 +71,7 @@ public sealed class ImageDataFormatter {
             return model ?? MissingValue;
         }
 
-        var make = CameraMakeNames.TryGetValue(rawMake, out var friendlyMake)
-            ? friendlyMake
-            : rawMake;
+        var make = CameraMakeFormatter.Format(rawMake) ?? rawMake;
         if (model is null) {
             return make;
         }
@@ -114,10 +88,14 @@ public sealed class ImageDataFormatter {
     }
 
     private static ShootingPresentation FormatShooting(ImageMetadata metadata) {
-        var focalLength = FormatPositiveDouble(metadata.FocalLengthMillimeters, "mm");
-        var aperture = FormatAperture(metadata.Aperture);
-        var shutterSpeed = FormatShutterSpeed(metadata.ShutterSpeedSeconds);
-        var iso = metadata.Iso is > 0 ? $"ISO {metadata.Iso.Value}" : null;
+        var focalLength = ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLengthMillimeters)
+            is { } focalNumber ? $"{focalNumber}mm" : null;
+        var aperture = ShootingParameterValueFormatter.FormatAperture(metadata.Aperture)
+            is { } apertureNumber ? $"f/{apertureNumber}" : null;
+        var shutterSpeed = ShootingParameterValueFormatter.FormatShutterSpeed(metadata.ShutterSpeedSeconds)
+            is { } shutterNumber ? $"{shutterNumber}s" : null;
+        var iso = ShootingParameterValueFormatter.FormatIso(metadata.Iso)
+            is { } isoNumber ? $"ISO {isoNumber}" : null;
         var value = JoinAvailable(focalLength, aperture, shutterSpeed, iso);
         if (value is null) {
             return new ShootingPresentation(MissingValue, MissingValue, null);
@@ -133,38 +111,6 @@ public sealed class ImageDataFormatter {
         return metadata.DateTimeOriginal?.ToString(
             "yyyy-MM-dd HH:mm:ss",
             CultureInfo.InvariantCulture) ?? MissingValue;
-    }
-
-    private static string? FormatAperture(double? value) {
-        return value is > 0 && double.IsFinite(value.Value)
-            ? $"f/{value.Value.ToString("0.####", CultureInfo.InvariantCulture)}"
-            : null;
-    }
-
-    private static string? FormatPositiveDouble(double? value, string suffix) {
-        return value is > 0 && double.IsFinite(value.Value)
-            ? value.Value.ToString("0.####", CultureInfo.InvariantCulture) + suffix
-            : null;
-    }
-
-    private static string? FormatShutterSpeed(decimal? seconds) {
-        if (seconds is not > 0) {
-            return null;
-        }
-
-        var value = seconds.Value;
-        if (value >= 1m) {
-            return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}s";
-        }
-
-        var reciprocal = 1m / value;
-        var roundedReciprocal = decimal.Round(reciprocal, 0, MidpointRounding.AwayFromZero);
-        if (roundedReciprocal > 0
-            && decimal.Abs(reciprocal - roundedReciprocal) / reciprocal <= 0.005m) {
-            return $"1/{roundedReciprocal.ToString(CultureInfo.InvariantCulture)}s";
-        }
-
-        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}s";
     }
 
     private string FormatClipboardText(

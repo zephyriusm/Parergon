@@ -24,7 +24,7 @@ public sealed class ColorTests {
                     Items = [
                         new InfoBarItemRuntimeOverride {
                             ItemId = "lens-model",
-                            FontId = "font.roboto.bold",
+                            FontId = "font.montserrat.bold",
                             FontSizePt = 18m,
                             ContentOverride = new TextContent {
                                 Segments = [new LiteralText { Value = "NIKKOR" }],
@@ -51,7 +51,7 @@ public sealed class ColorTests {
         var explicitItem = Assert.Single(Assert.Single(
             explicitResult.CandidateOverrides!.InfoBars).Items);
         Assert.Equal(Red, explicitItem.Color);
-        Assert.Equal("font.roboto.bold", explicitItem.FontId);
+        Assert.Equal("font.montserrat.bold", explicitItem.FontId);
         Assert.Equal(18m, explicitItem.FontSizePt);
         Assert.Equal(Red, Assert.IsType<EffectiveTextInfoBarItem>(
             explicitResult.CandidateEffectiveTemplate!.InfoBars
@@ -73,7 +73,7 @@ public sealed class ColorTests {
         var resetOverride = Assert.Single(Assert.Single(
             resetResult.CandidateOverrides!.InfoBars).Items);
         Assert.Null(resetOverride.Color);
-        Assert.Equal("font.roboto.bold", resetOverride.FontId);
+        Assert.Equal("font.montserrat.bold", resetOverride.FontId);
         Assert.Equal(18m, resetOverride.FontSizePt);
         var templateItem = Assert.IsType<TextInfoBarItem>(
             template.InfoBars.Single(infoBar => infoBar.Id == "bottom-info")
@@ -82,7 +82,9 @@ public sealed class ColorTests {
             resetResult.CandidateEffectiveTemplate!.InfoBars
                 .Single(infoBar => infoBar.Id == "bottom-info")
                 .Items.Single(item => item.Id == "lens-model"));
-        Assert.Equal(templateItem.Font.Color, resetItem.Font.Color);
+        Assert.Null(templateItem.Font.Color);
+        Assert.True(resetItem.Font.AutoForeground);
+        Assert.Equal(new ArgbColor(255, 0, 0, 0), resetItem.Font.Color);
     }
 
     [Fact]

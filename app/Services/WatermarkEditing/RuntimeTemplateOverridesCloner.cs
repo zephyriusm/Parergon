@@ -9,6 +9,13 @@ namespace Watermark.App.Services.WatermarkEditing;
 public static class RuntimeTemplateOverridesCloner {
     public static RuntimeTemplateOverrides Clone(RuntimeTemplateOverrides? source) {
         return new RuntimeTemplateOverrides {
+            PhotoCorners = source?.PhotoCorners is { } photoCorners ? photoCorners with { } : null,
+            OverlayPosition = source?.OverlayPosition is { } overlayPosition
+                ? new OverlayPositionRuntimeOverride {
+                    OverlayId = overlayPosition.OverlayId,
+                    Anchor = overlayPosition.Anchor,
+                }
+                : null,
             InfoBarPosition = source?.InfoBarPosition is { } position
                 ? new InfoBarPositionRuntimeOverride {
                     InfoBarId = position.InfoBarId,
@@ -105,6 +112,8 @@ public static class RuntimeTemplateOverridesCloner {
                 ItemId = item.ItemId,
                 Active = item.Active,
                 FontId = item.FontId,
+                Italic = item.Italic,
+                Bold = item.Bold,
                 FontSizePt = item.FontSizePt,
                 Color = item.Color,
                 LogoHeightLogical = item.LogoHeightLogical,
@@ -132,6 +141,8 @@ public static class RuntimeTemplateOverridesCloner {
                 CombinationItemId = leaf.CombinationItemId,
                 LeafId = leaf.LeafId,
                 FontId = leaf.FontId,
+                Italic = leaf.Italic,
+                Bold = leaf.Bold,
                 FontSizePt = leaf.FontSizePt,
                 Color = leaf.Color,
                 ContentOverride = leaf.ContentOverride is null

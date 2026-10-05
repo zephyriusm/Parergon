@@ -13,12 +13,12 @@ using Xunit;
 
 namespace Watermark.TemplateContractTests;
 
-public sealed class FixedCanvasTemplateContractTests {
+public sealed class LabelValueTemplateContractTests {
     private readonly TemplateJsonSerializer _serializer = new();
     private readonly WatermarkTemplateValidator _validator = new();
 
     [Fact]
-    public void V6_fixed_layout_icons_and_tinted_logo_round_trip_into_effective_content() {
+    public void V6_label_value_layout_icons_and_tinted_logo_round_trip_into_effective_content() {
         var template = CreateTemplate();
         var json = _serializer.Serialize(template);
         var restored = _serializer.Deserialize(json);
@@ -26,9 +26,12 @@ public sealed class FixedCanvasTemplateContractTests {
 
         Assert.Equal(6, restored.FormatVersion);
         Assert.Empty(_validator.Validate(restored));
-        Assert.Equal(VisualReference.CanvasLongEdge, restored.Canvas.VisualReference);
-        Assert.Equal(new TemplatePercentRect(50, 10, 45, 80), restored.Canvas.FixedLayout!.PhotoBounds);
-        Assert.Equal(18m, restored.Canvas.FixedLayout.PhotoCornerRadiusLogical);
+        Assert.Equal(VisualReference.LongEdge, restored.Canvas.VisualReference);
+        Assert.Equal(18m, restored.Canvas.PhotoCornerRadiusLogical);
+        Assert.Equal(1.05m, restored.Canvas.MinimumAspectRatio);
+        Assert.Equal(FrameSizing.Content, effective.Frame.Left.Sizing);
+        Assert.Equal(InfoBarLayoutKind.LabelValue, effective.InfoBars[0].Layout!.Type);
+        Assert.Equal("primary-logo", effective.InfoBars[0].Layout!.HeaderItemId);
         Assert.Equal(3, effective.InfoBars[0].Items.Count);
         var icon = Assert.IsType<EffectiveIconInfoBarItem>(effective.InfoBars[0].Items[0]);
         Assert.Equal("icon.aperture", icon.AssetId);
@@ -58,21 +61,9 @@ public sealed class FixedCanvasTemplateContractTests {
     }
 
     [Fact]
-    public void Icon_can_establish_its_own_logical_rows_natural_height() {
-        var template = CreateTemplate();
-        template.InfoBars[0].Items.RemoveAt(1);
-
-        Assert.Empty(_validator.Validate(template));
-        Assert.IsType<EffectiveIconInfoBarItem>(new EffectiveTemplateBuilder(_validator)
-            .Build(template).InfoBars[0].Items[0]);
-    }
-
-    [Fact]
-    public void Icon_is_a_v6_extension_even_without_a_fixed_layout() {
+    public void Icons_and_tinted_logos_require_v6() {
         var root = JsonNode.Parse(_serializer.Serialize(CreateTemplate()))!;
         root["formatVersion"] = 5;
-        root["canvas"]!["visualReference"] = "longEdge";
-        root["canvas"]!.AsObject().Remove("fixedLayout");
 
         var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
 
@@ -98,67 +89,13 @@ public sealed class FixedCanvasTemplateContractTests {
     }
 
     [Theory]
-    [InlineData("version", "$.canvas.fixedLayout")]
-    [InlineData("reference", "$.canvas.visualReference")]
-    [InlineData("design-zero", "$.canvas.fixedLayout.designWidth")]
-    [InlineData("design-large", "$.canvas.fixedLayout.designHeight")]
-    [InlineData("outside", "$.canvas.fixedLayout.photoBounds")]
-    [InlineData("negative", "$.canvas.fixedLayout.infoBounds")]
-    [InlineData("empty", "$.canvas.fixedLayout.photoBounds")]
-    [InlineData("overlap", "$.canvas.fixedLayout")]
-    [InlineData("missing-info", "$.canvas.fixedLayout.infoBarId")]
-    [InlineData("negative-radius", "$.canvas.fixedLayout.photoCornerRadiusLogical")]
-    [InlineData("large-radius", "$.canvas.fixedLayout.photoCornerRadiusLogical")]
-    [InlineData("frame", "$.frame.top.type")]
-    [InlineData("overlay", "$.overlays")]
-    [InlineData("icon-path", "$.infoBars[0].items[0].assetId")]
-    [InlineData("icon-size", "$.infoBars[0].items[0].heightLogical")]
-    public void Validator_rejects_incoherent_fixed_layouts_and_icons(string change, string expectedPath) {
-        var root = JsonNode.Parse(_serializer.Serialize(CreateTemplate()))!.AsObject();
-        var layout = root["canvas"]!["fixedLayout"]!;
-        switch (change) {
-            case "version": root["formatVersion"] = 5; break;
-            case "reference": root["canvas"]!["visualReference"] = "longEdge"; break;
-            case "design-zero": layout["designWidth"] = 0; break;
-            case "design-large": layout["designHeight"] = 10001; break;
-            case "outside": layout["photoBounds"]!["x"] = 80; break;
-            case "negative": layout["infoBounds"]!["y"] = -1; break;
-            case "empty": layout["photoBounds"]!["height"] = 0; break;
-            case "overlap": layout["infoBounds"]!["width"] = 60; break;
-            case "missing-info": layout["infoBarId"] = "missing"; break;
-            case "negative-radius": layout["photoCornerRadiusLogical"] = -1; break;
-            case "large-radius": layout["photoCornerRadiusLogical"] = 500; break;
-            case "frame": root["frame"]!["top"]!["type"] = "border"; break;
-            case "overlay": root["overlays"]!.AsArray().Add(JsonSerializer.SerializeToNode(new TemplateOverlay {
-                Id = "extra", Anchor = OverlayAnchor.Center, Width = 10, Height = 10, InfoBarId = "details",
-            }, TemplateJsonSerializer.Options)); break;
-            case "icon-path": root["infoBars"]![0]!["items"]![0]!["assetId"] = "icons/aperture.svg"; break;
-            case "icon-size": root["infoBars"]![0]!["items"]![0]!["heightLogical"] = 0; break;
-        }
-
-        var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
-
-        Assert.Contains(errors, error => error.Path == expectedPath);
-    }
-
-    [Theory]
-    [InlineData("photoBounds", "width")]
-    [InlineData("infoBounds", "x")]
-    public void Rectangle_constructor_parameters_cannot_be_omitted(string rectangle, string property) {
+    [InlineData("fixedLayout", "{}")]
+    [InlineData("visualReference", "\"canvasLongEdge\"")]
+    public void Removed_fixed_canvas_contract_is_rejected_on_load(string property, string value) {
         var root = JsonNode.Parse(_serializer.Serialize(CreateTemplate()))!;
-        root["canvas"]!["fixedLayout"]![rectangle]!.AsObject().Remove(property);
+        root["canvas"]![property] = JsonNode.Parse(value);
 
         Assert.Throws<JsonException>(() => _serializer.Deserialize(root.ToJsonString()));
-    }
-
-    [Fact]
-    public void Oversized_decimal_rectangle_is_reported_without_arithmetic_overflow() {
-        var root = JsonNode.Parse(_serializer.Serialize(CreateTemplate()))!;
-        root["canvas"]!["fixedLayout"]!["photoBounds"]!["width"] = decimal.MaxValue;
-
-        var errors = _validator.Validate(_serializer.Deserialize(root.ToJsonString()));
-
-        Assert.Contains(errors, error => error.Path == "$.canvas.fixedLayout.photoBounds");
     }
 
     [Fact]
@@ -173,7 +110,7 @@ public sealed class FixedCanvasTemplateContractTests {
 
         Assert.Equal(6, restored.BaseTemplateSnapshot.FormatVersion);
         Assert.Equal(document.PresetRevision, restored.PresetRevision);
-        Assert.Equal(18m, restored.BaseTemplateSnapshot.Canvas.FixedLayout!.PhotoCornerRadiusLogical);
+        Assert.Equal(18m, restored.BaseTemplateSnapshot.Canvas.PhotoCornerRadiusLogical);
         Assert.Equal("icon.aperture", Assert.IsType<IconInfoBarItem>(restored.BaseTemplateSnapshot.InfoBars[0].Items[0]).AssetId);
     }
 
@@ -183,9 +120,19 @@ public sealed class FixedCanvasTemplateContractTests {
     public void Old_v5_user_documents_keep_their_original_baseline_hash_and_version(string directory) {
         var loaded = new TemplateLoader(_serializer, _validator).LoadWithCapabilities(
             Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+        // Keep this a v5 fixture even when the bundled preset adopts v6 defaults.
+        var legacyRoot = JsonNode.Parse(_serializer.Serialize(loaded.Template))!;
+        legacyRoot["formatVersion"] = 5;
+        foreach (var bar in legacyRoot["infoBars"]!.AsArray()) {
+            bar!.AsObject().Remove("autoForeground");
+            foreach (var item in bar["items"]!.AsArray().Where(item => item!["type"]!.GetValue<string>() == "connector")) {
+                item!["color"] = "#FF6E6E73";
+            }
+        }
+        var legacyTemplate = _serializer.Deserialize(legacyRoot.ToJsonString());
         var storage = new UserTemplateSerializer();
         var document = storage.Create(Guid.NewGuid().ToString("N"), "Existing preset", loaded.Template.Id,
-            loaded.Template, loaded.Capabilities, BuiltInTemplateDefaults.Standard,
+            legacyTemplate, loaded.Capabilities, BuiltInTemplateDefaults.Standard,
             new RuntimeTemplateOverrides(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
         var legacyOptions = LegacySnapshotOptions();
         var legacyBaseline = JsonSerializer.Serialize(new {
@@ -203,7 +150,7 @@ public sealed class FixedCanvasTemplateContractTests {
         Assert.DoesNotContain("fixedLayout", serialized, StringComparison.Ordinal);
         Assert.DoesNotContain("tintColor", serialized, StringComparison.Ordinal);
         Assert.DoesNotContain("valueFormat", serialized, StringComparison.Ordinal);
-        Assert.Equal(5, _serializer.Deserialize(_serializer.Serialize(loaded.Template)).FormatVersion);
+        Assert.Equal(5, _serializer.Deserialize(_serializer.Serialize(legacyTemplate)).FormatVersion);
     }
 
     private static JsonSerializerOptions LegacySnapshotOptions() {
@@ -242,25 +189,22 @@ public sealed class FixedCanvasTemplateContractTests {
         Name = "Impression test",
         Canvas = new CanvasDefinition {
             CoordinateSystem = CoordinateSystem.Percent,
-            VisualReference = VisualReference.CanvasLongEdge,
-            FixedLayout = new FixedCanvasLayout {
-                DesignWidth = 1500, DesignHeight = 1000,
-                PhotoBounds = new TemplatePercentRect(50, 10, 45, 80),
-                InfoBounds = new TemplatePercentRect(5, 20, 40, 60),
-                InfoBarId = "details", PhotoCornerRadiusLogical = 18,
-            },
+            VisualReference = VisualReference.LongEdge,
+            PhotoCornerRadiusLogical = 18,
+            MinimumAspectRatio = 1.05m,
         },
         Frame = new FrameDefinition {
             Top = new FrameSideSpec { Type = FrameSideType.None },
             Right = new FrameSideSpec { Type = FrameSideType.None },
             Bottom = new FrameSideSpec { Type = FrameSideType.None },
-            Left = new FrameSideSpec { Type = FrameSideType.None },
+            Left = new FrameSideSpec { Type = FrameSideType.InfoBar, Percent = 28, Sizing = FrameSizing.Content, InfoBarId = "details" },
         },
         InfoBars = [new InfoBar {
             Id = "details",
+            Layout = new InfoBarLayout { Type = InfoBarLayoutKind.LabelValue, HeaderItemId = "primary-logo" },
             Items = [
                 new IconInfoBarItem {
-                    Id = "aperture-icon", Order = 0, Row = 0, Column = InfoBarColumn.Left,
+                    Id = "aperture-icon", Order = 0, Row = 1, Column = InfoBarColumn.Left,
                     AssetId = "icon.aperture", HeightLogical = 24, Optional = true,
                 },
                 new LogoInfoBarItem {
@@ -268,7 +212,7 @@ public sealed class FixedCanvasTemplateContractTests {
                     AssetId = "brand.sony", LogoHeightLogical = 45, TintColor = ArgbColor.Parse("#FFFFFFFF"),
                 },
                 new TextInfoBarItem {
-                    Id = "aperture", Order = 0, Row = 1, Column = InfoBarColumn.Left,
+                    Id = "aperture", Order = 0, Row = 1, Column = InfoBarColumn.Right,
                     Content = new TextContent { Segments = [new MetadataField { Source = "exposure.aperture", ValueFormat = "valueOnly" }] },
                     Font = new FontSpec { FontId = "font.pingfang-sc.regular", FontSizePt = 14 },
                 },

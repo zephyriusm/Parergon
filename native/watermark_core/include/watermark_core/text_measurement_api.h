@@ -52,4 +52,34 @@ WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_utf8(
     double font_size_px,
     watermark::core::NativeTextMeasurement* output) noexcept;
 
+/// Measures a collection member / variable-font named instance using the
+/// FreeType face index (member in bits 0..15, instance in bits 16..30).
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_face_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept;
+
+/// Adds a synthetic oblique before rasterization, shared with final rendering.
+/// synthetic_italic must be 0 (upright/native italic) or 1 (synthetic oblique).
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_styled_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    std::int32_t synthetic_italic,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept;
+
+/// Adds independent synthetic oblique and light outline emboldening. Both
+/// flags must be 0 or 1. Older entry points retain their ABI and disable bold.
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_styled_v3_utf8(
+    const char* font_path_utf8,
+    std::int32_t font_face_index,
+    std::int32_t synthetic_italic,
+    std::int32_t synthetic_bold,
+    const char* text_utf8,
+    double font_size_px,
+    watermark::core::NativeTextMeasurement* output) noexcept;
+
 }

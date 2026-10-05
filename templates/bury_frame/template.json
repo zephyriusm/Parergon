@@ -1,0 +1,106 @@
+{
+  "formatVersion": 6,
+  "id": "bury-frame",
+  "name": "Blur Frame",
+  "description": "A blurred camera frame with two centered information rows.",
+  "tags": ["camera", "blur", "info-bar"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge"
+  },
+  "background": {
+    "mode": "blurry",
+    "blur": 50
+  },
+  "frame": {
+    "top": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
+    "right": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
+    "bottom": { "type": "infoBar", "percent": 12, "infoBarId": "bottom-info" },
+    "left": { "type": "border", "percent": 4, "color": "#FFFFFFFF" }
+  },
+  "metadataDefaults": { "onMissing": "hide" },
+  "infoBars": [
+    {
+      "id": "bottom-info",
+      "backgroundColor": "#FFFFFFFF",
+      "autoForeground": true,
+      "defaultFontId": "font.source-han-sans-sc.regular",
+      "itemGapLogical": 18,
+      "rowGapLogical": 0,
+      "items": [
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 100,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "assetId": "brand.nikon",
+          "logoHeightLogical": 35
+        },
+        {
+          "type": "connector",
+          "id": "logo-connector",
+          "order": 200,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false,
+          "symbol": "×",
+          "visualScale": 0.70
+        },
+        {
+          "type": "logo",
+          "id": "secondary-logo",
+          "order": 300,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false,
+          "logoHeightLogical": 40
+        },
+        {
+          "type": "text",
+          "id": "camera-make",
+          "order": 400,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "camera.make", "valueFormat": "friendlyName", "priority": 500 }
+            ]
+          },
+          "font": {
+            "fontId": "font.source-han-sans-sc.medium",
+            "fontSizePt": 20
+          }
+        },
+        {
+          "type": "text",
+          "id": "shooting-params",
+          "order": 100,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "center",
+          "content": {
+            "separator": " ",
+            "segments": [
+              { "type": "metadata", "source": "exposure.focalLength", "priority": 400 },
+              { "type": "metadata", "source": "exposure.aperture", "priority": 300 },
+              { "type": "metadata", "source": "exposure.shutterSpeed", "priority": 200 },
+              { "type": "metadata", "source": "exposure.iso", "priority": 100, "onMissing": "hide" }
+            ]
+          },
+          "font": {
+            "fontId": "font.source-han-sans-sc.medium",
+            "fontSizePt": 20
+          }
+        }
+      ]
+    }
+  ],
+  "overlays": []
+}

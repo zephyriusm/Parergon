@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "source": {
+    "file": "_DSC6697.png",
+    "sha256": "1517FD786844473324307E30561BE5201038257606C65382173190206E8734A6",
+    "width": 3135,
+    "height": 2351,
+    "metadata": {
+      "cameraMake": "SONY",
+      "cameraModel": "ILCE-7M4",
+      "lensModel": "E 50-300mm F4.5-6.3 A069",
+      "focalLengthMillimeters": 300,
+      "aperture": 7.1,
+      "shutterSpeedSeconds": 0.004,
+      "iso": 50,
+      "dateTimeOriginal": "2026-03-31T15:40:17.126"
+    }
+  },
+  "previews": [
+    {
+      "id": "bury-frame",
+      "file": "bury_frame.png",
+      "thumbnailKey": "727281C8D5143D96E4FF9D85E8B34647E4262C5A02212E899F2CB8105F3FA431",
+      "width": 768,
+      "height": 626
+    },
+    {
+      "id": "card-frame",
+      "file": "card_frame.png",
+      "thumbnailKey": "9CF696062E30879748DEAB15EE1A9FFCC31FF7A70B33D3D9E4E44F930FAFC87E",
+      "width": 768,
+      "height": 623
+    },
+    {
+      "id": "classic-camera",
+      "file": "classic_camera.png",
+      "thumbnailKey": "4AD0D6AD06F6276EDAA0C371060C866F97B50583FC4F8C9A5079AD0D0EA3FFF6",
+      "width": 768,
+      "height": 619
+    },
+    {
+      "id": "impression-frame",
+      "file": "impression_frame.png",
+      "thumbnailKey": "AFBA470F6678B4BA1416C0F28F80A634E980EB77605BC654644BF8137EB22D4F",
+      "width": 768,
+      "height": 491
+    },
+    {
+      "id": "minimal",
+      "file": "minimal.png",
+      "thumbnailKey": "5CD8A6B6CD9C69868A1A249A671742BFF1D5E1FFF9CEFAB176624C8A186F1385",
+      "width": 768,
+      "height": 583
+    },
+    {
+      "id": "overlay-frame",
+      "file": "overlay_frame.png",
+      "thumbnailKey": "9000E9031C012EC89CF1E50811A147632BABC9F4F241088A52A11F43B0F98B5B",
+      "width": 768,
+      "height": 576
+    }
+  ]
+}

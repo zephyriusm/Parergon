@@ -197,6 +197,45 @@ public sealed class TemplateSessionIntegrationTests {
             .BuildServiceProvider();
     }
 
+    [Fact]
+    public void Shared_text_toolbar_keeps_styles_and_delimiters_scoped_to_the_selected_item() {
+        using var services = CreateServices();
+        var viewModel = services.GetRequiredService<MainViewModel>();
+        var template = LoadClassic(services);
+        Open(viewModel, template, "toolbar", BackgroundMode.White);
+        var primaryTarget = GetLensSlot(viewModel).Target;
+        viewModel.ContentEditor.SelectContentTarget(primaryTarget);
+        var typography = viewModel.TypographyEditor.CurrentTarget!;
+        typography.SelectedFamily = typography.FontFamilyOptions.Single(option => option.Family == "Montserrat");
+        viewModel.TypographyEditor.CurrentTarget!.IsBold = true;
+        viewModel.TypographyEditor.CurrentTarget!.IsItalic = true;
+        viewModel.TypographyEditor.CurrentTarget!.SizeEditor!.Text = "18 pt";
+
+        var secondaryTarget = viewModel.ContentEditor.InfoBars.Single().Slots
+            .Single(slot => slot.Target.ItemId == "camera-model").Target;
+        viewModel.ContentEditor.SelectContentTarget(secondaryTarget);
+        var secondary = viewModel.ContentEditor.SelectedSlot!;
+        secondary.SelectedSeparator = secondary.SeparatorOptions.Single(option => option.Override.Value == " | ");
+
+        Assert.True(viewModel.ContentEditor.IsDirty);
+        Assert.Equal(secondaryTarget, secondary.Target);
+        Assert.Equal("font.pingfang-sc.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
+        viewModel.ContentEditor.SelectContentTarget(primaryTarget);
+        Assert.Equal(primaryTarget, viewModel.ContentEditor.SelectedSlot!.Target);
+        Assert.Equal("font.montserrat.bold-italic", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
+        Assert.Equal("18 pt", viewModel.TypographyEditor.CurrentTarget!.SizeEditor!.Text);
+        Assert.NotEqual(" | ", viewModel.ContentEditor.SelectedSlot.SelectedSeparator!.Override.Value);
+
+        viewModel.ContentEditor.ApplyCommand.Execute(null);
+        Assert.False(viewModel.ContentEditor.IsDirty);
+        viewModel.ContentEditor.SelectContentTarget(secondaryTarget);
+        Assert.Equal(" | ", viewModel.ContentEditor.SelectedSlot!.SelectedSeparator!.Override.Value);
+        Assert.Equal("font.pingfang-sc.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
+        viewModel.ContentEditor.SelectContentTarget(primaryTarget);
+        Assert.True(viewModel.TypographyEditor.CurrentTarget!.IsBold);
+        Assert.True(viewModel.TypographyEditor.CurrentTarget!.IsItalic);
+    }
+
     private static TemplateLoadResult LoadClassic(ServiceProvider services) {
         return services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
             Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));

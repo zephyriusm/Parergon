@@ -86,6 +86,7 @@ public sealed class UserTemplateSerializerTests {
 
     [Theory]
     [InlineData("classic_camera")]
+    [InlineData("bury_frame")]
     [InlineData("minimal")]
     public void Capability_snapshot_resolves_to_the_same_editor_surface(string templateDirectory) {
         var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())

@@ -131,6 +131,7 @@ public sealed class TemplateEditSession {
     private static ResolvedCapabilitySet CloneCapabilities(ResolvedCapabilitySet source) {
         return new ResolvedCapabilitySet(source.Select(static capability => capability with {
             AllowedValues = AsReadOnly(capability.AllowedValues),
+            AllowedOverlayAnchors = AsReadOnly(capability.AllowedOverlayAnchors),
             AllowedBackgroundModes = AsReadOnly(capability.AllowedBackgroundModes),
             AllowedContentSources = AsReadOnly(capability.AllowedContentSources),
             AllowedMetadataFields = AsReadOnly(capability.AllowedMetadataFields),

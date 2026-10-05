@@ -40,6 +40,8 @@ public sealed record PropertyEditCommand
     {
         var isValid = propertyKey switch
         {
+            PhotoCornersKey => value is PhotoCornersValue,
+            OverlayPositionKey => value is OverlayPositionValue,
             InfoBarPositionKey => value is InfoBarPositionValue,
             BackgroundModeKey => value is BackgroundModeValue,
             InfoBarSizeKey or SidebarWidthKey => value is PercentageValue,

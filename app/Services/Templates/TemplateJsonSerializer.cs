@@ -5,7 +5,7 @@ using Watermark.App.Models.Templates;
 namespace Watermark.App.Services.Templates;
 
 /// <summary>
-/// Reads both the established v5 frame contract and the v6 fixed-canvas
+/// Reads the established v5 frame contract and the v6 content-sized layout
 /// extension. Serialization preserves each definition's declared version.
 /// </summary>
 public sealed class TemplateJsonSerializer {

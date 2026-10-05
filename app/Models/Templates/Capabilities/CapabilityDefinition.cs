@@ -22,6 +22,8 @@ public sealed record CapabilityDefinition {
     /// </summary>
     public IReadOnlyList<CanvasSide>? AllowedValues { get; init; }
 
+    public IReadOnlyList<OverlayAnchor>? AllowedOverlayAnchors { get; init; }
+
     public IReadOnlyList<BackgroundMode>? AllowedBackgroundModes { get; init; }
 
     /// <summary>

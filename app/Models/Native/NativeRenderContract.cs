@@ -89,6 +89,9 @@ public sealed record NativeCompositionPlan {
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NativePhotoPlan? Photo { get; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AutoForegroundPalette? ForegroundPalette { get; init; }
 }
 
 /// <summary>The complete source is resampled into Layout.ImageBounds, without cropping.</summary>
@@ -159,7 +162,11 @@ public sealed record NativeTextInfoBarItem(
     string Text,
     string FontPath,
     ArgbColor Color,
-    double FontSizePx)
+    double FontSizePx,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticItalic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticBold = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 /// <summary>
@@ -175,7 +182,9 @@ public sealed record NativeConnectorInfoBarItem(
     ArgbColor Color,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Symbol,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FontPath,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FontSizePx)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FontSizePx,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 public sealed record NativeDividerInfoBarItem(
@@ -197,6 +206,9 @@ public sealed record NativeResolvedLogo(
     NativeLogoIntrinsicSize IntrinsicSize) {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AutoForeground { get; init; }
 }
 
 public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);

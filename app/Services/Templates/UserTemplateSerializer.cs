@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Watermark.App.Models.Templates;
@@ -77,6 +78,18 @@ public sealed class UserTemplateSerializer {
             ValidateJsonTree(parsed.RootElement, "$");
             var document = JsonSerializer.Deserialize<UserTemplateDocument>(parsed.RootElement.GetRawText(), Options)
                 ?? throw new JsonException("User template document cannot be null.");
+            // Previously saved corner overrides used tenths in the 0-50 range.
+            // Upgrade only those valid legacy values; new edits remain integer-only.
+            if (document.SavedOverrides.PhotoCorners is { RadiusLogical: var legacyRadius }
+                && legacyRadius is >= 0m and <= 50m
+                && legacyRadius % 0.1m == 0m
+                && legacyRadius % 1m != 0m) {
+                var upgraded = JsonNode.Parse(parsed.RootElement.GetRawText())!;
+                upgraded["savedOverrides"]!["photoCorners"]!["radiusLogical"] =
+                    decimal.Round(legacyRadius, 0, MidpointRounding.AwayFromZero);
+                document = upgraded.Deserialize<UserTemplateDocument>(Options)
+                    ?? throw new JsonException("User template document cannot be null.");
+            }
             Validate(document);
             return document;
         });
@@ -165,6 +178,7 @@ public sealed class UserTemplateSerializer {
                 DisplayName = capability.DisplayName,
                 Editable = capability.PropertyKey is ContentSourceKey ? capability.Editable : null,
                 AllowedValues = capability.AllowedBackgroundModes?.Select(EnumName).ToList()
+                    ?? capability.AllowedOverlayAnchors?.Select(EnumName).ToList()
                     ?? capability.AllowedValues?.Select(EnumName).ToList(),
                 TargetInfoBarId = capability.TargetInfoBarId,
                 TargetItemId = capability.TargetItemId,
@@ -293,6 +307,12 @@ public sealed class UserTemplateSerializer {
                 && overrides.InfoBarPosition is { } position
                 && capability.AllowedValues is { } sides && !sides.Contains(position.Side)) {
                 throw new JsonException("Saved InfoBar position is not allowed by the capability snapshot.");
+            }
+            if (capability.PropertyKey is OverlayPositionKey
+                && overrides.OverlayPosition is { } overlayPosition
+                && (capability.Target?.OverlayId != overlayPosition.OverlayId
+                    || capability.AllowedOverlayAnchors is { } anchors && !anchors.Contains(overlayPosition.Anchor))) {
+                throw new JsonException("Saved overlay position is not allowed by the capability snapshot.");
             }
             if (capability.PropertyKey is BackgroundModeKey
                 && overrides.BackgroundModeOverride is { } mode

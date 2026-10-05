@@ -16,6 +16,9 @@ public static class RuntimeTemplateOverridesComparer {
         }
 
         return left?.InfoBarPosition?.InfoBarId == right?.InfoBarPosition?.InfoBarId
+            && left?.PhotoCorners == right?.PhotoCorners
+            && left?.OverlayPosition?.OverlayId == right?.OverlayPosition?.OverlayId
+            && left?.OverlayPosition?.Anchor == right?.OverlayPosition?.Anchor
             && left?.InfoBarPosition?.Side == right?.InfoBarPosition?.Side
             && left?.InfoBarSize?.InfoBarId == right?.InfoBarSize?.InfoBarId
             && left?.InfoBarSize?.Percent == right?.InfoBarSize?.Percent
@@ -70,6 +73,8 @@ public static class RuntimeTemplateOverridesComparer {
         InfoBarItemRuntimeOverride right) {
         return left.Active == right.Active
             && left.FontId == right.FontId
+            && left.Italic == right.Italic
+            && left.Bold == right.Bold
             && left.FontSizePt == right.FontSizePt
             && left.Color == right.Color
             && left.LogoHeightLogical == right.LogoHeightLogical
@@ -83,6 +88,8 @@ public static class RuntimeTemplateOverridesComparer {
         InfoBarLeafRuntimeOverride left,
         InfoBarLeafRuntimeOverride right) {
         return left.FontId == right.FontId
+            && left.Italic == right.Italic
+            && left.Bold == right.Bold
             && left.FontSizePt == right.FontSizePt
             && left.Color == right.Color
             && left.ContentMode == right.ContentMode
@@ -101,6 +108,8 @@ public static class RuntimeTemplateOverridesComparer {
         return entry is not null
             && (entry.Active is not null
                 || entry.FontId is not null
+                || entry.Italic is not null
+                || entry.Bold is not null
                 || entry.FontSizePt is not null
                 || entry.Color is not null
                 || entry.LogoHeightLogical is not null
@@ -113,6 +122,8 @@ public static class RuntimeTemplateOverridesComparer {
     private static bool HasLeafPayload(InfoBarLeafRuntimeOverride? entry) {
         return entry is not null
             && (entry.FontId is not null
+                || entry.Italic is not null
+                || entry.Bold is not null
                 || entry.FontSizePt is not null
                 || entry.Color is not null
                 || entry.ContentMode is not null

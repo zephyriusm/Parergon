@@ -98,6 +98,11 @@ public sealed class CapabilityResolver {
                 propertyKey,
                 propertyPath,
                 errors);
+            var allowedOverlayAnchors = ResolveAllowedOverlayAnchors(
+                definition,
+                propertyKey,
+                propertyPath,
+                errors);
             var allowedBackgroundModes = ResolveAllowedBackgroundModes(
                 definition,
                 propertyKey,
@@ -145,6 +150,16 @@ public sealed class CapabilityResolver {
                     propertyKey.CanonicalName));
             }
 
+            if (propertyKey is OverlayPositionKey
+                && targetResolution.Target?.DefaultOverlayAnchor is { } currentAnchor
+                && allowedOverlayAnchors is not null
+                && !allowedOverlayAnchors.Contains(currentAnchor)) {
+                errors.Add(new CapabilityValidationError(
+                    propertyPath,
+                    $"Current overlay position '{currentAnchor}' is not included in allowedValues.",
+                    propertyKey.CanonicalName));
+            }
+
             if (propertyKey is BackgroundModeKey
                 && targetResolution.Target?.DefaultBackgroundMode is { } currentMode
                 && allowedBackgroundModes is not null
@@ -163,6 +178,7 @@ public sealed class CapabilityResolver {
                     Editable = definition.Editable ?? definition.Mode == CapabilityMode.Editable,
                     Target = targetResolution.Target,
                     AllowedValues = allowedValues,
+                    AllowedOverlayAnchors = allowedOverlayAnchors,
                     AllowedBackgroundModes = allowedBackgroundModes,
                     TargetInfoBarId = definition.TargetInfoBarId,
                     TargetItemId = definition.TargetItemId,
@@ -217,6 +233,7 @@ public sealed class CapabilityResolver {
                     Editable = definition.Editable ?? definition.Mode == CapabilityMode.Editable,
                     Target = targetResolution.Target,
                     AllowedValues = allowedValues,
+                    AllowedOverlayAnchors = allowedOverlayAnchors,
                     AllowedBackgroundModes = allowedBackgroundModes,
                     TargetInfoBarId = definition.TargetInfoBarId,
                     TargetItemId = definition.TargetItemId,
@@ -294,6 +311,48 @@ public sealed class CapabilityResolver {
             }
 
             values.Add(value);
+        }
+
+        return Array.AsReadOnly(values.ToArray());
+    }
+
+    private static IReadOnlyList<OverlayAnchor>? ResolveAllowedOverlayAnchors(
+        CapabilityDefinition definition,
+        WatermarkPropertyKey propertyKey,
+        string propertyPath,
+        ICollection<CapabilityValidationError> errors) {
+        if (propertyKey is not OverlayPositionKey) {
+            if (definition.AllowedOverlayAnchors is not null) {
+                errors.Add(new CapabilityValidationError(
+                    $"{propertyPath}.allowedValues",
+                    $"Capability property '{propertyKey.CanonicalName}' does not support overlay position allowedValues.",
+                    propertyKey.CanonicalName));
+            }
+            return null;
+        }
+
+        if (definition.AllowedOverlayAnchors is null) {
+            return Array.AsReadOnly(Enum.GetValues<OverlayAnchor>());
+        }
+
+        if (definition.AllowedOverlayAnchors.Count == 0) {
+            errors.Add(new CapabilityValidationError(
+                $"{propertyPath}.allowedValues",
+                "Editable overlay position requires at least one allowed value.",
+                propertyKey.CanonicalName));
+        }
+
+        var values = new List<OverlayAnchor>(definition.AllowedOverlayAnchors.Count);
+        var seen = new HashSet<OverlayAnchor>();
+        foreach (var anchor in definition.AllowedOverlayAnchors) {
+            if (!Enum.IsDefined(anchor) || !seen.Add(anchor)) {
+                errors.Add(new CapabilityValidationError(
+                    $"{propertyPath}.allowedValues",
+                    $"Unsupported or duplicate overlay position: {anchor}.",
+                    propertyKey.CanonicalName));
+                continue;
+            }
+            values.Add(anchor);
         }
 
         return Array.AsReadOnly(values.ToArray());
@@ -595,7 +654,8 @@ public sealed class CapabilityResolver {
                 or TypographyFontKey
                 or TypographyFontSizeKey
                 or TextColorKey;
-            if (!isTargetedTextProperty && definition.TargetInfoBarId is not null) {
+            if (!isTargetedTextProperty && propertyKey is not OverlayPositionKey
+                && definition.TargetInfoBarId is not null) {
                 errors.Add(new CapabilityValidationError(
                     $"{propertyPath}.targetInfoBarId",
                     $"Capability property '{propertyKey.CanonicalName}' does not support targetInfoBarId.",
@@ -736,6 +796,10 @@ public sealed class CapabilityResolver {
 
         var allowAuto = definition.AllowAuto ?? false;
         var allowNone = definition.AllowNone ?? false;
+        // Editable primary slots keep Auto usable, including older saved capability snapshots.
+        if (definition.Mode == CapabilityMode.Editable && target?.DefaultLogoSource is AutoLogoSource) {
+            allowAuto = true;
+        }
         if (allowAuto && logoKey.Slot != 1) {
             errors.Add(new CapabilityValidationError(
                 $"{propertyPath}.allowAuto",
@@ -760,6 +824,7 @@ public sealed class CapabilityResolver {
         CapabilityDefinition definition,
         WatermarkPropertyKey propertyKey) {
         return propertyKey switch {
+            OverlayPositionKey => ResolveOverlayPlacement(template, definition, propertyKey),
             InfoBarPositionKey => ResolveInfoBarPlacement(template, definition, propertyKey),
             InfoBarSizeKey => ResolveInfoBarPlacement(template, definition, propertyKey),
             SidebarWidthKey => ResolveFrameBorderGroup(template, propertyKey),
@@ -829,8 +894,11 @@ public sealed class CapabilityResolver {
                 DefaultActive = text.Active,
                 IsOptional = text.Optional,
                 DefaultFontId = text.Font.FontId,
+                DefaultItalic = text.Font.Italic,
+                DefaultBold = text.Font.Bold,
                 DefaultFontSizePt = text.Font.FontSizePt,
                 DefaultTextColor = text.Font.Color,
+                DefaultAutoForeground = infoBar.AutoForeground && text.Font.Color is null,
             }, null);
         }
 
@@ -859,8 +927,11 @@ public sealed class CapabilityResolver {
             ItemKind = CapabilityItemKind.Text,
             DefaultContent = TextContentUtilities.Clone(textLeaf.Content),
             DefaultFontId = textLeaf.Font.FontId,
+            DefaultItalic = textLeaf.Font.Italic,
+            DefaultBold = textLeaf.Font.Bold,
             DefaultFontSizePt = textLeaf.Font.FontSizePt,
             DefaultTextColor = textLeaf.Font.Color,
+            DefaultAutoForeground = infoBar.AutoForeground && textLeaf.Font.Color is null,
         }, null);
     }
 
@@ -896,6 +967,28 @@ public sealed class CapabilityResolver {
             DefaultBlurIntensity = blur,
             DefaultShadowIntensity = defaults.Shadow,
         }, null);
+    }
+
+    private static TargetResolution ResolveOverlayPlacement(
+        WatermarkTemplate template,
+        CapabilityDefinition definition,
+        WatermarkPropertyKey propertyKey) {
+        var placements = template.Overlays
+            .Where(overlay => overlay.ContentLayout == OverlayContentLayout.ParameterLines
+                && (definition.TargetInfoBarId is null || string.Equals(
+                    overlay.InfoBarId, definition.TargetInfoBarId, StringComparison.Ordinal)))
+            .Select(overlay => new WatermarkCapabilityTarget {
+                Kind = CapabilityTargetKind.InfoBarPlacement,
+                InfoBarId = overlay.InfoBarId,
+                OverlayId = overlay.Id,
+                DefaultOverlayAnchor = overlay.Anchor,
+            }).ToList();
+
+        return SelectSingleTarget(
+            placements,
+            propertyKey,
+            "The template does not contain a parameter-lines overlay placement.",
+            "The property key resolves to multiple parameter-lines overlay placements.");
     }
 
     private static TargetResolution ResolveInfoBarPlacement(
@@ -999,7 +1092,7 @@ public sealed class CapabilityResolver {
             ItemKind = CapabilityItemKind.Logo,
             Slot = propertyKey.Slot,
             LogoSlot = logo.Slot,
-            DefaultLogoSource = LogoSource.FromTemplate(logo.Item.Active, logo.Item.AssetId),
+            DefaultLogoSource = LogoSlotResolver.GetDefaultSource(logo.Slot),
         }, null);
     }
 

@@ -1,5 +1,7 @@
 using System.Globalization;
 using Watermark.App.Models.Images;
+using Watermark.App.Models.Templates;
+using Watermark.App.Services.Images;
 
 namespace Watermark.App.Services.Rendering;
 
@@ -62,26 +64,23 @@ public sealed class MetadataFormatter {
     public string? Format(string source, ImageMetadata metadata, string? dateFormat = null, string? valueFormat = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentNullException.ThrowIfNull(metadata);
-        if (valueFormat is not null
-            && (valueFormat != "valueOnly"
-                || source is not (MetadataFieldNames.ExposureAperture
-                    or MetadataFieldNames.ExposureShutterSpeed or MetadataFieldNames.ExposureIso))) {
-            throw new ArgumentException("Only valueOnly for aperture, shutter speed, or ISO is supported.", nameof(valueFormat));
+        if (!MetadataValueFormats.IsSupported(source, valueFormat)) {
+            throw new ArgumentException("Unsupported metadata value format for this source.", nameof(valueFormat));
         }
-        var valueOnly = valueFormat == "valueOnly";
+        var valueOnly = valueFormat == MetadataValueFormats.ValueOnly;
+        var labelWithSpace = valueFormat == MetadataValueFormats.LabelWithSpace;
 
         return source switch {
-            MetadataFieldNames.CameraMake => FormatText(metadata.CameraMake),
+            MetadataFieldNames.CameraMake => valueFormat == MetadataValueFormats.FriendlyName
+                ? CameraMakeFormatter.Format(metadata.CameraMake) : FormatText(metadata.CameraMake),
             MetadataFieldNames.CameraModel => FormatText(metadata.CameraModel),
             MetadataFieldNames.LensMake => FormatText(metadata.LensMake),
             MetadataFieldNames.LensModel => FormatText(metadata.LensModel),
             MetadataFieldNames.ExposureFocalLength => FormatLength(metadata.FocalLengthMillimeters),
             MetadataFieldNames.ExposureFocalLength35mm => FormatLength(metadata.FocalLength35Millimeters),
-            MetadataFieldNames.ExposureAperture => FormatAperture(metadata.Aperture, valueOnly),
+            MetadataFieldNames.ExposureAperture => FormatAperture(metadata.Aperture, valueOnly, labelWithSpace),
             MetadataFieldNames.ExposureShutterSpeed => FormatShutterSpeed(metadata.ShutterSpeedSeconds, valueOnly),
-            MetadataFieldNames.ExposureIso => metadata.Iso is > 0
-                ? valueOnly ? metadata.Iso.Value.ToString(CultureInfo.InvariantCulture) : $"ISO{metadata.Iso.Value}"
-                : null,
+            MetadataFieldNames.ExposureIso => FormatIso(metadata.Iso, valueOnly, labelWithSpace),
             MetadataFieldNames.ExposureCompensation => FormatCompensation(metadata.ExposureCompensation),
             MetadataFieldNames.ExposureMode => FormatEnum(metadata.ExposureMode, ExposureModes),
             MetadataFieldNames.ExposureProgram => FormatEnum(metadata.ExposureProgram, ExposurePrograms),
@@ -109,38 +108,25 @@ public sealed class MetadataFormatter {
     }
 
     private static string? FormatLength(double? value) {
-        return value is > 0 && double.IsFinite(value.Value)
-            ? $"{value.Value.ToString("0.####", CultureInfo.InvariantCulture)}mm"
-            : null;
+        var number = ShootingParameterValueFormatter.FormatFocalLength(value);
+        return number is null ? null : $"{number}mm";
     }
 
-    private static string? FormatAperture(double? value, bool valueOnly) {
-        return value is > 0 && double.IsFinite(value.Value)
-            ? valueOnly
-                ? value.Value.ToString("0.####", CultureInfo.InvariantCulture)
-                : $"f/{value.Value.ToString("0.0", CultureInfo.InvariantCulture)}"
-            : null;
+    private static string? FormatAperture(double? value, bool valueOnly, bool labelWithSpace) {
+        var number = ShootingParameterValueFormatter.FormatAperture(value);
+        var label = labelWithSpace ? "F " : "f/";
+        return number is null ? null : valueOnly ? number : $"{label}{number}";
     }
 
     private static string? FormatShutterSpeed(decimal? seconds, bool valueOnly) {
-        if (seconds is not > 0) {
-            return null;
-        }
+        var number = ShootingParameterValueFormatter.FormatShutterSpeed(seconds);
+        return number is null ? null : valueOnly ? number : $"{number}s";
+    }
 
-        var value = seconds.Value;
-        var suffix = valueOnly ? string.Empty : "s";
-        if (value >= 1m) {
-            return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}{suffix}";
-        }
-
-        var reciprocal = 1m / value;
-        var roundedReciprocal = decimal.Round(reciprocal, 0, MidpointRounding.AwayFromZero);
-        if (roundedReciprocal > 0
-            && decimal.Abs(reciprocal - roundedReciprocal) / reciprocal <= 0.005m) {
-            return $"1/{roundedReciprocal.ToString(CultureInfo.InvariantCulture)}{suffix}";
-        }
-
-        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)}{suffix}";
+    private static string? FormatIso(int? value, bool valueOnly, bool labelWithSpace) {
+        var number = ShootingParameterValueFormatter.FormatIso(value);
+        var label = labelWithSpace ? "ISO " : "ISO";
+        return number is null ? null : valueOnly ? number : $"{label}{number}";
     }
 
     private static string? FormatCompensation(double? value) {

@@ -530,17 +530,136 @@ struct ChangedBounds {
     return true;
 }
 
+[[nodiscard]] bool synthetic_oblique_uses_measured_ink_and_does_not_change_cached_upright_glyphs(
+    InfoBarTextRenderer& renderer,
+    const std::string& font_path) {
+    auto item = make_text_item("oblique", std::string(ChineseText) + " HHHH", font_path, 48.0);
+    item.font_face_index = 2 | (4 << 16);
+    InfoBarTextRenderDiagnostics diagnostics;
+    const auto upright = renderer.measure(item, diagnostics);
+    item.synthetic_italic = true;
+    const auto oblique = renderer.measure(item, diagnostics);
+    item.synthetic_italic = false;
+    const auto upright_again = renderer.measure(item, diagnostics);
+    if (!upright.succeeded() || !oblique.succeeded() || !upright_again.succeeded()
+        || !approximately_equal(upright.value().advance_width_px, oblique.value().advance_width_px)
+        || oblique.value().ink_right_px <= upright.value().ink_right_px
+        || !approximately_equal(upright.value().ink_right_px, upright_again.value().ink_right_px)
+        || !diagnostics.warnings.empty()) {
+        return false;
+    }
+
+    item.bounds = { .x = 24.0, .y = 24.0, .width = 580.0, .height = oblique.value().line_height_px };
+    item.clip_bounds = { .x = 0.0, .y = 0.0, .width = 640.0, .height = 180.0 };
+    std::vector<std::byte> upright_pixels;
+    std::vector<std::byte> oblique_pixels;
+    for (const auto italic : { false, true, false }) {
+        auto pixels = make_solid_pixels(PixelFormat::Rgb8, 640, 180, { 255, 255, 255, 0 });
+        const auto before = snapshot(pixels);
+        DecodedImage image(std::move(pixels), ImageFormat::Png);
+        item.synthetic_italic = italic;
+        if (!renderer.render(image, item, diagnostics).succeeded()) {
+            return false;
+        }
+        const auto rendered = snapshot(image.pixels());
+        if (italic) {
+            const auto painted = changed_bounds(image.pixels(), before);
+            const auto measured_right = item.bounds.x + oblique.value().ink_right_px;
+            if (!painted.has_pixels
+                || std::abs(static_cast<double>(painted.right_exclusive) - measured_right) > 2.0) {
+                return false;
+            }
+            oblique_pixels = rendered;
+        } else if (upright_pixels.empty()) {
+            upright_pixels = rendered;
+        } else if (upright_pixels != rendered) {
+            return false;
+        }
+    }
+    return upright_pixels != oblique_pixels;
+}
+
+[[nodiscard]] bool synthetic_bold_matches_ink_and_preserves_cached_regular_runs(
+    InfoBarTextRenderer& renderer,
+    const std::string& font_path) {
+    auto item = make_text_item("synthetic-bold", "Watermark 012345", font_path, 48.0);
+    InfoBarTextRenderDiagnostics diagnostics;
+    const auto regular_metrics = renderer.measure(item, diagnostics);
+    if (!regular_metrics.succeeded()) {
+        return false;
+    }
+    constexpr std::array<std::pair<bool, bool>, 5> styles {{
+        { false, false }, { true, false }, { true, true }, { false, true }, { false, false },
+    }};
+    std::array<std::vector<std::byte>, 4> rendered_styles;
+    std::array<double, 4> coverage {};
+    for (std::size_t index = 0; index < styles.size(); ++index) {
+        item.synthetic_bold = styles[index].first;
+        item.synthetic_italic = styles[index].second;
+        const auto measured = renderer.measure(item, diagnostics);
+        if (!measured.succeeded() || !diagnostics.warnings.empty()
+            || !approximately_equal(measured.value().advance_width_px, regular_metrics.value().advance_width_px)
+            || !approximately_equal(measured.value().line_height_px, regular_metrics.value().line_height_px)
+            || measured.value().glyph_count != regular_metrics.value().glyph_count) {
+            return false;
+        }
+        const auto& metrics = measured.value();
+        item.bounds = { .x = 24.0, .y = 24.0, .width = metrics.advance_width_px, .height = metrics.line_height_px };
+        item.clip_bounds = { .x = 0.0, .y = 0.0, .width = 640.0, .height = 180.0 };
+        auto pixels = make_solid_pixels(PixelFormat::Rgb8, 640, 180, { 255, 255, 255, 0 });
+        const auto before = snapshot(pixels);
+        DecodedImage image(std::move(pixels), ImageFormat::Png);
+        if (!renderer.render(image, item, diagnostics).succeeded()) {
+            return false;
+        }
+        const auto painted = changed_bounds(image.pixels(), before);
+        const auto baseline = item.bounds.y + metrics.ascender_px;
+        if (!painted.has_pixels
+            || std::abs(static_cast<double>(painted.left) - (item.bounds.x + metrics.ink_left_px)) > 2.0
+            || std::abs(static_cast<double>(painted.right_exclusive) - (item.bounds.x + metrics.ink_right_px)) > 2.0
+            || std::abs(static_cast<double>(painted.top) - (baseline + metrics.ink_top_px)) > 2.0
+            || std::abs(static_cast<double>(painted.bottom_exclusive) - (baseline + metrics.ink_bottom_px)) > 2.0) {
+            return false;
+        }
+        const auto rendered = snapshot(image.pixels());
+        if (index == styles.size() - 1) {
+            if (rendered != rendered_styles[0]
+                || !approximately_equal(metrics.ink_left_px, regular_metrics.value().ink_left_px)
+                || !approximately_equal(metrics.ink_top_px, regular_metrics.value().ink_top_px)
+                || !approximately_equal(metrics.ink_right_px, regular_metrics.value().ink_right_px)
+                || !approximately_equal(metrics.ink_bottom_px, regular_metrics.value().ink_bottom_px)) {
+                return false;
+            }
+            continue;
+        }
+        rendered_styles[index] = rendered;
+        for (std::size_t y = 0; y < image.pixels().height(); ++y) {
+            const auto row = image.pixels().row(y);
+            for (std::size_t x = 0; x < image.pixels().width(); ++x) {
+                coverage[index] += 255.0 - std::to_integer<unsigned char>(row[x * 3]);
+            }
+        }
+    }
+    return rendered_styles[1] != rendered_styles[0]
+        && rendered_styles[2] != rendered_styles[1]
+        && rendered_styles[2] != rendered_styles[3]
+        && coverage[1] > coverage[0]
+        && coverage[2] > coverage[3];
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
-    if (argument_count != 3) {
+    if (argument_count != 4) {
         return 1;
     }
 
     const std::string roboto_font_path(arguments[1]);
     const std::string source_han_font_path(arguments[2]);
+    const std::string script_font_path(arguments[3]);
     if (!std::filesystem::exists(std::filesystem::u8path(roboto_font_path))
-        || !std::filesystem::exists(std::filesystem::u8path(source_han_font_path))) {
+        || !std::filesystem::exists(std::filesystem::u8path(source_han_font_path))
+        || !std::filesystem::exists(std::filesystem::u8path(script_font_path))) {
         return 2;
     }
 
@@ -549,6 +668,28 @@ int main(int argument_count, char* arguments[]) {
         return 3;
     }
     auto renderer = std::move(renderer_result).take_value();
+
+    if (!synthetic_oblique_uses_measured_ink_and_does_not_change_cached_upright_glyphs(renderer, source_han_font_path)) {
+        return 13;
+    }
+    if (!synthetic_bold_matches_ink_and_preserves_cached_regular_runs(renderer, roboto_font_path)
+        || !synthetic_bold_matches_ink_and_preserves_cached_regular_runs(renderer, script_font_path)) {
+        return 14;
+    }
+
+    auto regular = make_text_item("regular", "Watermark 012345", roboto_font_path, 24.0);
+    regular.font_face_index = 4 << 16;
+    auto bold = regular;
+    bold.font_face_index = 7 << 16;
+    InfoBarTextRenderDiagnostics instance_diagnostics;
+    const auto regular_metrics = renderer.measure(regular, instance_diagnostics);
+    const auto bold_metrics = renderer.measure(bold, instance_diagnostics);
+    const auto regular_again = renderer.measure(regular, instance_diagnostics);
+    if (!regular_metrics.succeeded() || !bold_metrics.succeeded() || !regular_again.succeeded()
+        || approximately_equal(regular_metrics.value().advance_width_px, bold_metrics.value().advance_width_px)
+        || !approximately_equal(regular_metrics.value().advance_width_px, regular_again.value().advance_width_px)) {
+        return 12;
+    }
 
     if (!measures_utf8_with_stable_harfbuzz_metrics(
             renderer,

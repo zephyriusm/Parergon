@@ -79,9 +79,12 @@ Alpha 而被扁平化的唯一位置，不发生在 `RasterFrameRenderer` 或 `J
 - Overlay 可保留布局解析器允许的画布外 bounds；当前阶段不会对其产生像素写入。
 - RGB 无 alpha 的主图走逐行 copy 快路径，仍使用每行 `row_stride`；RGBA 走现有
   compositing path。四种 `Rgb8`、`Rgba8`、`Rgb16`、`Rgba16` 均保持格式不变。
-- Text 只能使用 Managed 已解析的绝对 `fontPath`；Native 不扫描字体目录、不调用
-  系统字体。相同 `fontPath` 在一个 renderer 生命周期内共享 FreeType Face 与
+- Text 只能使用 Managed 已解析的绝对 `fontPath` 和字体成员／实例索引 `fontFaceIndex`；Native 不扫描字体目录、不调用
+  系统字体。相同 `fontPath` 和 `fontFaceIndex` 在一个 renderer 生命周期内共享 FreeType Face 与
   HarfBuzz Font。缺字绘制 `.notdef` 并记录 warning，不触发 fallback。
+- Text 的可选 `syntheticItalic` 在字形栅格化前向右倾斜约 12°。测量和绘制共用该处理，
+  shaped advance 保持不变；Managed 根据倾斜后的 ink bounds 为伸出的笔画预留横向空间。
+  倾斜只作用于当前加载的 glyph，重新加载直立字形即可恢复，不改变缓存的字体 Face。
 - 文字溢出按 Grid 的横向 content bounds 与纵向 rowSpan bounds 裁剪；不自动缩放、
   换行、ellipsis 或重排。字体打开、字号、shaping、glyph raster 失败均显式返回错误。
 - 输出使用新的 `PixelBuffer`，不保留 EXIF/IPTC/XMP `MetadataBundle`；这是当前

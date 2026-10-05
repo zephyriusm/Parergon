@@ -66,6 +66,7 @@
       "id": "brand.nikon",
       "file": "nikon.png",
       "format": "png",
+      "fallback": true,
       "makePatterns": [
         "NIKON"
       ]
@@ -176,8 +177,7 @@
     {
       "id": "brand.empty",
       "file": "empty.png",
-      "format": "png",
-      "fallback": true
+      "format": "png"
     }
   ]
 }

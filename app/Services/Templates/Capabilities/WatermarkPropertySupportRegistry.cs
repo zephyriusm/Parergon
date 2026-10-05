@@ -48,6 +48,18 @@ public sealed class WatermarkPropertySupportRegistry {
         ArgumentNullException.ThrowIfNull(propertyKey);
 
         support = propertyKey switch {
+            PhotoCornersKey => new WatermarkPropertySupport(
+                CapabilityTargetKind.Canvas,
+                EngineSupported: true,
+                RuntimeOverrideSupported: true) {
+                    PreviewImpact = PreviewImpact.Composition,
+                },
+            OverlayPositionKey => new WatermarkPropertySupport(
+                CapabilityTargetKind.InfoBarPlacement,
+                EngineSupported: true,
+                RuntimeOverrideSupported: true) {
+                    PreviewImpact = PreviewImpact.Composition,
+                },
             InfoBarPositionKey => new WatermarkPropertySupport(
                 CapabilityTargetKind.InfoBarPlacement,
                 EngineSupported: true,

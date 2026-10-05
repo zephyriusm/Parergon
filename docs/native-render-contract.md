@@ -32,13 +32,13 @@ duration of one native call.
 Versions 1 through 6 are deliberately rejected. Their content models do not
 carry the final raster-ready plan or LogoRegistry-resolved resources. A v7
 request must omit the v8-only `composition.photo`, `background.solidColor`, and
-`logo.tintColor` fields.
+`logo.tintColor` fields. Automatic foreground and its palette also require v8.
 
 ## Final v8 composition payload
 
 `composition.layout` always contains final canvas and image rectangles.
 `composition.background` selects a solid or source-image background and carries
-resolved blur/shadow intensities. A fixed solid canvas may additionally supply
+resolved blur/shadow intensities. A solid canvas may additionally supply
 an opaque `background.solidColor` such as `"#FF000000"`; Native fills the
 whole canvas before placing the photo. The field requires solid mode and v8.
 
@@ -54,6 +54,30 @@ and bilinear enlargement. Lower strengths use full-size line filtering. Both
 paths preserve 8/16-bit channel storage and run before foreground placement.
 Preview, export, and thumbnails share this implementation; replacing the native
 renderer also updates blurred backgrounds in existing template snapshots.
+
+Automatic text and connectors add optional `autoForeground: true`; automatic logos carry the
+same flag inside their resolved `logo` object. Existing requests without these
+flags retain their explicit colors. Managed sends optional
+`composition.foregroundPalette: { "dark": "#FF000000", "light": "#FFFFFFFF" }`;
+both candidates must be opaque. Native uses the same defaults if it is omitted.
+
+Before drawing any watermark content, Native collects every visible placement
+and samples 64 pixels from each visible automatic item's clipped bounds. Hidden
+or unplaced items and colored Logos do not vote. It converts only the small
+sample grid to sRGB and preserves 8/16-bit sample precision. Each candidate's
+10th-percentile contrast per item is scored; the smallest item score determines
+the composition score. The stronger candidate is applied to all automatic text,
+connectors, and monochrome Logos across every placement. Ties use total item
+scores, then the dark candidate. Explicit colors and decorative dividers remain
+unchanged. Preview, export and thumbnails share this calculation. No second
+image decode, background generation or full-image luminance scan is performed.
+
+Automatic logo tinting is restricted to grayscale assets with preserved alpha
+or an extractable uniform white/black backing. Colored assets keep their original
+raster; explicit tinting still follows the declared `tintColor`. Cached logo
+rasters remain untinted so a background change can select a different candidate.
+Monochrome classification is cached alongside each raster and is shared by
+automatic selection and painting, avoiding duplicate decoding or analysis.
 
 The optional v8 photo field is:
 
@@ -118,6 +142,45 @@ and connector items also carry only final bounds and clip bounds. A connector
 is either a primitive vertical line or a glyph with its resolved font inputs.
 There is no Native registry lookup, aspect-ratio correction, content sizing,
 or optional-state decision.
+
+Text and Glyph Connector may carry an optional nonnegative `fontFaceIndex`.
+It is the resolved FreeType index: bits 0..15 select the collection member,
+bits 16..30 select a variable-font named instance. Omission means zero and
+preserves existing static-font requests. Primitive Connector must not declare
+this field. The measurement API `watermark_measure_text_face_utf8` accepts the
+same index; the original `watermark_measure_text_utf8` remains available for
+the default face. Typeface caches distinguish file path and face index.
+
+Text may additionally carry `syntheticItalic`, a Boolean omitted when false.
+True applies FreeType's approximately 12-degree right oblique to each outline
+before rasterization, including positioned-mark offsets. Native does not
+select another font face. Managed reserves horizontal ink overhangs in Grid
+layout and supplies the resulting pen bounds and clip bounds. Actual shaped
+advances and line metrics are unchanged. Measurement uses
+`watermark_measure_text_styled_utf8` with the same face index and a 0/1 style
+flag; both older measurement entry points continue to measure without a
+synthetic transform. Preview and export share this behavior.
+
+Text may carry `syntheticBold`, another optional Boolean defaulting to false.
+True emboldens the freshly loaded scalable outline with
+[FreeType `FT_Outline_EmboldenXY`](https://freetype.org/freetype2/docs/reference/ft2-outline_processing.html#ft_outline_emboldenxy),
+before applying any requested synthetic oblique. Horizontal and vertical
+strength are `fontSizePx / 48`, rounded to 1/64 pixel with a 1/64-pixel minimum.
+This light weight preserves cursive details. HarfBuzz advances, kerning,
+positioned marks, and font line metrics retain their original values so
+connected scripts keep their shaping. Managed reserves the actual measured
+ink extents, including horizontal and vertical growth, rather than assuming
+the shaped advance contains every pixel. Native measures and renders through
+the same outline transformation; cached faces never retain modified glyphs.
+Managed selects a registered Bold face when available and only requests
+synthetic bold when that face has no real Bold counterpart.
+
+`watermark_measure_text_styled_v3_utf8(fontPath, fontFaceIndex, syntheticItalic,
+syntheticBold, text, fontSizePx, output)` exposes both independent 0/1 flags.
+Its result structure and status codes are unchanged. All three previous entry
+points remain available with their existing signatures and disable synthetic
+bold. Omitted style fields preserve prior v8 payloads and pixel rendering;
+both transforms can be enabled together for preview and export.
 
 ## Historical v3 payload (not accepted by Native v8)
 

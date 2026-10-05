@@ -10,7 +10,20 @@ public enum CoordinateSystem {
 /// </summary>
 public enum VisualReference {
     LongEdge,
-    CanvasLongEdge,
+}
+
+public enum FrameSizing {
+    Fixed,
+    Content,
+}
+
+public enum InfoBarLayoutKind {
+    LabelValue,
+}
+
+public enum InfoBarSizeReference {
+    ImageAxis,
+    LongEdge,
 }
 
 public enum CanvasSide {

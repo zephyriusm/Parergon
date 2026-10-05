@@ -1,6 +1,7 @@
 #include "watermark_core/info_bar_logo_renderer.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -9,6 +10,7 @@
 #include <cstring>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -38,6 +40,11 @@ using SteadyClock = std::chrono::steady_clock;
 
 constexpr std::size_t kLogoCacheMaximumBytes = 64U * 1024U * 1024U;
 constexpr std::size_t kLogoCacheMaximumEntries = 128U;
+
+// Stroke width in the parameter frame's 57 x 41 SVG coordinate system.
+// Edit this value and rebuild; 1.0 preserves the original frame thickness.
+constexpr double kParameterFrameStrokeWidth = 3.0;
+static_assert(kParameterFrameStrokeWidth > 0.0 && kParameterFrameStrokeWidth < 41.0);
 
 struct LogoCacheKey {
     std::string resource_path;
@@ -74,14 +81,21 @@ struct LogoCacheKeyHash final {
 
 using CachedLogo = std::shared_ptr<const DecodedImage>;
 
+struct MonochromeLogoAnalysis {
+    bool can_tint = false;
+    std::optional<double> opaque_background;
+};
+
 struct LogoCacheLookup {
     std::optional<CachedLogo> image;
+    MonochromeLogoAnalysis analysis;
     std::uint64_t generation = 0;
 };
 
 struct LogoCacheEntry {
     LogoCacheKey key;
     CachedLogo image;
+    MonochromeLogoAnalysis analysis;
     std::size_t storage_bytes = 0;
 };
 
@@ -100,6 +114,7 @@ public:
         _entries.splice(_entries.begin(), _entries, found->second);
         return LogoCacheLookup {
             .image = found->second->image,
+            .analysis = found->second->analysis,
             .generation = _generation,
         };
     }
@@ -107,6 +122,7 @@ public:
     void insert(
         LogoCacheKey key,
         CachedLogo image,
+        MonochromeLogoAnalysis analysis,
         std::size_t storage_bytes,
         std::uint64_t generation) noexcept {
         if (image == nullptr || storage_bytes > kLogoCacheMaximumBytes) {
@@ -129,6 +145,7 @@ public:
             _entries.push_front(LogoCacheEntry {
                 .key = std::move(key),
                 .image = std::move(image),
+                .analysis = analysis,
                 .storage_bytes = storage_bytes,
             });
             try {
@@ -378,6 +395,21 @@ struct RasterBounds {
     return ImageResult<std::string>::success(std::move(contents));
 }
 
+void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
+    auto frame = document.getElementById("watermark-parameter-frame");
+    if (frame.isNull()) {
+        return;
+    }
+
+    // Keep the full stroke inside the viewport when increasing its thickness.
+    const auto inset = std::format("{}", kParameterFrameStrokeWidth / 2.0);
+    frame.setAttribute("stroke-width", std::format("{}", kParameterFrameStrokeWidth));
+    frame.setAttribute("x", inset);
+    frame.setAttribute("y", inset);
+    frame.setAttribute("width", std::format("{}", document.width() - kParameterFrameStrokeWidth));
+    frame.setAttribute("height", std::format("{}", document.height() - kParameterFrameStrokeWidth));
+}
+
 [[nodiscard]] ImageResult<DecodedImage> rasterize_svg(
     const NativeResolvedLogo& logo,
     std::size_t target_width,
@@ -404,6 +436,8 @@ struct RasterBounds {
             ImageErrorCode::InvalidImageData,
             "SVG Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
     }
+
+    apply_parameter_frame_stroke_width(*document);
 
     auto bitmap = document->renderToBitmap(
         static_cast<int>(target_width),
@@ -1094,9 +1128,102 @@ struct ClipResult {
     }
 }
 
+[[nodiscard]] MonochromeLogoAnalysis analyze_monochrome_logo(const DecodedImage& image) {
+    const auto& pixels = image.pixels();
+    const auto format = pixels.format_info();
+    const auto maximum = format.bits_per_channel == 16 ? 65535.0 : 255.0;
+    bool transparent = false;
+    double darkest = 1.0;
+    double lightest = 0.0;
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            const auto alpha = format.has_alpha ? read_channel(pixels, x, y, 3) / maximum : 1.0;
+            transparent = transparent || alpha < 0.99;
+            if (alpha < 0.03) {
+                continue;
+            }
+            const auto red = read_channel(pixels, x, y, 0) / maximum;
+            const auto green = read_channel(pixels, x, y, 1) / maximum;
+            const auto blue = read_channel(pixels, x, y, 2) / maximum;
+            // Gray anti-aliasing and small JPEG errors count as monochrome;
+            // even a small colored brand detail keeps the original raster.
+            if (std::max({ red, green, blue }) - std::min({ red, green, blue }) > 12.0 / 255.0) {
+                return {};
+            }
+            const auto tone = (red + green + blue) / 3.0;
+            darkest = std::min(darkest, tone);
+            lightest = std::max(lightest, tone);
+        }
+    }
+    if (transparent) {
+        return { .can_tint = true };
+    }
+
+    std::array<double, 4> corners;
+    std::size_t index = 0;
+    for (const auto y : { std::size_t(0), pixels.height() - 1 }) {
+        for (const auto x : { std::size_t(0), pixels.width() - 1 }) {
+            corners[index++] = (read_channel(pixels, x, y, 0) + read_channel(pixels, x, y, 1)
+                + read_channel(pixels, x, y, 2)) / (3.0 * maximum);
+        }
+    }
+    const auto [minimum_corner, maximum_corner] = std::minmax_element(corners.begin(), corners.end());
+    const auto background = (corners[0] + corners[1] + corners[2] + corners[3]) / 4.0;
+    if (*maximum_corner - *minimum_corner <= 0.1 && lightest - darkest >= 0.2
+        && (background >= 0.9 || background <= 0.1)) {
+        return { .can_tint = true, .opaque_background = background };
+    }
+    return {};
+}
+
+struct PreparedLogo {
+    CachedLogo image;
+    MonochromeLogoAnalysis analysis;
+};
+
+[[nodiscard]] ImageResult<PreparedLogo> prepare_logo_raster(
+    const NativeResolvedLogo& logo,
+    std::size_t width,
+    std::size_t height,
+    InfoBarLogoRenderTiming* timing = nullptr) {
+    const auto cache_key = make_logo_cache_key(logo, width, height);
+    const auto lookup = logo_raster_cache().find(cache_key);
+    if (lookup.image.has_value()) {
+        return ImageResult<PreparedLogo>::success({ *lookup.image, lookup.analysis });
+    }
+    const auto decode_started = SteadyClock::now();
+    auto rasterized = logo.format == NativeLogoFormat::Svg
+        ? rasterize_svg(logo, width, height) : decode_raster_logo(logo);
+    if (timing != nullptr) {
+        timing->decode_microseconds = elapsed_microseconds(decode_started);
+    }
+    if (!rasterized.succeeded()) {
+        return ImageResult<PreparedLogo>::failure(rasterized.error());
+    }
+    if (logo.format != NativeLogoFormat::Svg
+        && !matches_raster_intrinsic_size(rasterized.value(), logo.intrinsic_size)) {
+        return ImageResult<PreparedLogo>::failure({ ImageErrorCode::InvalidImageData,
+            "Raster Logo intrinsic dimensions do not match the Managed LogoRegistry resolution." });
+    }
+    const auto resize_started = SteadyClock::now();
+    auto resized = logo.format == NativeLogoFormat::Svg
+        ? std::move(rasterized) : resize_logo(rasterized.value(), width, height);
+    if (timing != nullptr) {
+        timing->resize_microseconds = elapsed_microseconds(resize_started);
+    }
+    if (!resized.succeeded()) {
+        return ImageResult<PreparedLogo>::failure(resized.error());
+    }
+    auto owned = std::make_shared<DecodedImage>(std::move(resized).take_value());
+    const auto analysis = analyze_monochrome_logo(*owned);
+    logo_raster_cache().insert(cache_key, owned, analysis, cached_logo_storage_bytes(*owned), lookup.generation);
+    return ImageResult<PreparedLogo>::success({ std::move(owned), analysis });
+}
+
 [[nodiscard]] ImageResult<DecodedImage> tint_logo(
     const DecodedImage& source,
-    const NativeArgbColor& color) {
+    const NativeArgbColor& color,
+    std::optional<double> opaque_background = std::nullopt) {
     const auto& pixels = source.pixels();
     const auto format = pixels.format_info();
     const auto target_format = format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8;
@@ -1105,7 +1232,15 @@ struct ClipResult {
     const auto maximum = format.bits_per_channel == 16 ? 65535U : 255U;
     for (std::size_t y = 0; y < pixels.height(); ++y) {
         for (std::size_t x = 0; x < pixels.width(); ++x) {
-            const auto alpha = format.has_alpha ? static_cast<std::uint32_t>(read_channel(pixels, x, y, 3)) : maximum;
+            auto alpha = format.has_alpha ? static_cast<std::uint32_t>(read_channel(pixels, x, y, 3)) : maximum;
+            if (opaque_background.has_value()) {
+                const auto tone = (static_cast<double>(read_channel(pixels, x, y, 0))
+                    + read_channel(pixels, x, y, 1) + read_channel(pixels, x, y, 2)) / (3.0 * maximum);
+                const auto background = *opaque_background;
+                const auto coverage = background >= 0.5
+                    ? (background - tone) / background : (tone - background) / (1.0 - background);
+                alpha = static_cast<std::uint32_t>(std::round(alpha * std::clamp(coverage, 0.0, 1.0)));
+            }
             write_channel(tinted, x, y, 0, static_cast<std::uint16_t>(color.red * scale));
             write_channel(tinted, x, y, 1, static_cast<std::uint16_t>(color.green * scale));
             write_channel(tinted, x, y, 2, static_cast<std::uint16_t>(color.blue * scale));
@@ -1129,6 +1264,21 @@ void InfoBarLogoRenderer::invalidate_cache() noexcept {
     logo_raster_cache().invalidate();
 }
 
+ImageResult<bool> InfoBarLogoRenderer::supports_auto_foreground(const NativeLogoInfoBarItem& logo) {
+    const auto bounds = resolve_raster_bounds(logo.bounds);
+    if (!bounds.succeeded()) {
+        return ImageResult<bool>::failure(bounds.error());
+    }
+    try {
+        const auto prepared = prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height);
+        return prepared.succeeded() ? ImageResult<bool>::success(prepared.value().analysis.can_tint)
+            : ImageResult<bool>::failure(prepared.error());
+    } catch (const std::exception& exception) {
+        return ImageResult<bool>::failure({ ImageErrorCode::RasterizationFailed,
+            std::string("Automatic Logo classification failed: ") + exception.what() });
+    }
+}
+
 ImageResult<void> InfoBarLogoRenderer::render(
     DecodedImage& destination,
     const NativeLogoInfoBarItem& logo,
@@ -1149,49 +1299,11 @@ ImageResult<void> InfoBarLogoRenderer::render(
     }
 
     try {
-        const auto cache_key = make_logo_cache_key(
-            logo.logo,
-            bounds.value().width,
-            bounds.value().height);
-        CachedLogo scaled;
-        const auto lookup = logo_raster_cache().find(cache_key);
-        if (lookup.image.has_value()) {
-            scaled = *lookup.image;
-        } else {
-            const auto decode_started = SteadyClock::now();
-            ImageResult<DecodedImage> rasterized = logo.logo.format == NativeLogoFormat::Svg
-                ? rasterize_svg(logo.logo, bounds.value().width, bounds.value().height)
-                : decode_raster_logo(logo.logo);
-            if (timing != nullptr) {
-                timing->decode_microseconds = elapsed_microseconds(decode_started);
-            }
-            if (!rasterized.succeeded()) {
-                return ImageResult<void>::failure(rasterized.error());
-            }
-
-            if (logo.logo.format != NativeLogoFormat::Svg
-                && !matches_raster_intrinsic_size(rasterized.value(), logo.logo.intrinsic_size)) {
-                return make_failure(
-                    ImageErrorCode::InvalidImageData,
-                    "Raster Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
-            }
-
-            const auto resize_started = SteadyClock::now();
-            auto resized = logo.logo.format == NativeLogoFormat::Svg
-                ? std::move(rasterized)
-                : resize_logo(rasterized.value(), bounds.value().width, bounds.value().height);
-            if (timing != nullptr) {
-                timing->resize_microseconds = elapsed_microseconds(resize_started);
-            }
-            if (!resized.succeeded()) {
-                return ImageResult<void>::failure(resized.error());
-            }
-
-            auto owned = std::make_shared<DecodedImage>(std::move(resized).take_value());
-            const auto storage_bytes = cached_logo_storage_bytes(*owned);
-            logo_raster_cache().insert(cache_key, owned, storage_bytes, lookup.generation);
-            scaled = std::move(owned);
+        const auto prepared = prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height, timing);
+        if (!prepared.succeeded()) {
+            return ImageResult<void>::failure(prepared.error());
         }
+        const auto& scaled = prepared.value().image;
 
         const auto clipped = clip_logo_bounds(bounds.value(), logo.clip_bounds, destination.pixels());
         if (!clipped.succeeded()) {
@@ -1210,8 +1322,9 @@ ImageResult<void> InfoBarLogoRenderer::render(
 
         std::optional<DecodedImage> tinted;
         const DecodedImage* layer = &cropped.value();
-        if (logo.logo.tint_color.has_value()) {
-            auto result = tint_logo(cropped.value(), *logo.logo.tint_color);
+        const auto analysis = logo.logo.auto_foreground ? prepared.value().analysis : MonochromeLogoAnalysis {};
+        if (logo.logo.tint_color.has_value() && (!logo.logo.auto_foreground || analysis.can_tint)) {
+            auto result = tint_logo(cropped.value(), *logo.logo.tint_color, analysis.opaque_background);
             if (!result.succeeded()) {
                 return ImageResult<void>::failure(result.error());
             }

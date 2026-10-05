@@ -3,9 +3,9 @@ using Watermark.App.Models.Logos;
 namespace Watermark.App.Services.Logos;
 
 /// <summary>
-/// Resolves an explicit configured LogoSource for the current image. Auto is
-/// intentionally independent from the registry fallback entry: no Make match
-/// means that no Logo resource is rendered.
+/// Resolves an explicit configured LogoSource for the current image. Auto
+/// uses the registry fallback when Make is missing, unmatched, or its resource
+/// is unavailable. Explicit registered and None sources never fall back.
 /// </summary>
 public sealed class LogoSourceResolver {
     private readonly LogoRegistry _logoRegistry;
@@ -20,13 +20,22 @@ public sealed class LogoSourceResolver {
         out ResolvedLogo? logo) {
         ArgumentNullException.ThrowIfNull(source);
 
+        if (source is AutoLogoSource) {
+            return TryResolveAsset(_logoRegistry.TryResolveAssetIdByMake(cameraMake), out logo)
+                || TryResolveAsset(_logoRegistry.TryGetFallbackAssetId(), out logo);
+        }
+
         logo = null;
         var assetId = source switch {
             NoneLogoSource => null,
-            AutoLogoSource => _logoRegistry.TryResolveAssetIdByMake(cameraMake),
             RegisteredLogoSource registered => registered.AssetId,
             _ => null,
         };
+        return TryResolveAsset(assetId, out logo);
+    }
+
+    private bool TryResolveAsset(string? assetId, out ResolvedLogo? logo) {
+        logo = null;
         if (string.IsNullOrWhiteSpace(assetId)) {
             return false;
         }

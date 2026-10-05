@@ -8,15 +8,17 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <new>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_OUTLINE_H
+#include FT_SYNTHESIS_H
 
 #include <hb-ft.h>
 #include <hb.h>
@@ -127,6 +129,29 @@ template <typename TValue>
     return std::filesystem::path(utf8_path);
 }
 
+[[nodiscard]] VoidImageResult apply_synthetic_style(FT_GlyphSlot glyph, const NativeTextInfoBarItem& item) {
+    if (item.synthetic_bold) {
+        if (glyph->format != FT_GLYPH_FORMAT_OUTLINE) {
+            return make_failure(ImageErrorCode::UnsupportedFont,
+                "Synthetic bold requires a scalable glyph outline.");
+        }
+        if (glyph->outline.n_points != 0) {
+            // Keep HarfBuzz advances and positioned marks intact, especially
+            // for connected scripts. Managed reserves the resulting ink bounds.
+            const auto strength = std::max<FT_Pos>(1,
+                static_cast<FT_Pos>(std::llround(item.font_size_px * 64.0 / 48.0)));
+            if (FT_Outline_EmboldenXY(&glyph->outline, strength, strength) != 0) {
+                return make_failure(ImageErrorCode::RasterizationFailed,
+                    "FreeType could not embolden the glyph outline.");
+            }
+        }
+    }
+    if (item.synthetic_italic) {
+        FT_GlyphSlot_Oblique(glyph);
+    }
+    return VoidImageResult::success();
+}
+
 }  // namespace
 
 class InfoBarTextRenderer::Impl {
@@ -214,7 +239,7 @@ public:
                 "A text item must contain one logical line and cannot contain CR or LF characters.");
         }
 
-        auto face = get_face(item.font_path);
+        auto face = get_face(item.font_path, item.font_face_index);
         if (!face.succeeded()) {
             return make_failure<PreparedTextRun>(face.error().code, face.error().message);
         }
@@ -397,14 +422,19 @@ public:
     }
 
 private:
-    [[nodiscard]] ImageResult<FaceEntry*> get_face(const std::string& font_path) {
+    [[nodiscard]] ImageResult<FaceEntry*> get_face(const std::string& font_path, std::int32_t font_face_index) {
         if (font_path.empty()) {
             return make_failure<FaceEntry*>(
                 ImageErrorCode::FontOpenFailed,
                 "A Text Item requires a resolved fontPath.");
         }
 
-        const auto cached = _faces.find(font_path);
+        if (font_face_index < 0) {
+            return make_failure<FaceEntry*>(ImageErrorCode::InvalidInput, "Font face index must be nonnegative.");
+        }
+
+        const auto key = std::pair { font_path, font_face_index };
+        const auto cached = _faces.find(key);
         if (cached != _faces.end()) {
             return ImageResult<FaceEntry*>::success(cached->second.get());
         }
@@ -451,7 +481,7 @@ private:
                 _library,
                 entry->bytes.data(),
                 static_cast<FT_Long>(entry->bytes.size()),
-                0,
+                font_face_index,
                 &entry->face);
             if (open_error == FT_Err_Unknown_File_Format) {
                 return make_failure<FaceEntry*>(
@@ -477,7 +507,7 @@ private:
             }
 
             auto* result = entry.get();
-            _faces.emplace(font_path, std::move(entry));
+            _faces.emplace(key, std::move(entry));
             return ImageResult<FaceEntry*>::success(result);
         } catch (const std::bad_alloc&) {
             return make_failure<FaceEntry*>(
@@ -536,6 +566,13 @@ private:
                         "FreeType could not load a shaped glyph.");
                 }
 
+                // Reload before each transform: cached faces and HarfBuzz
+                // fonts never retain synthesized outline state.
+                const auto style_result = apply_synthetic_style(run.face->face->glyph, *run.item);
+                if (!style_result.succeeded()) {
+                    return make_failure<std::vector<RasterGlyph>>(
+                        style_result.error().code, style_result.error().message);
+                }
                 const auto render_error = FT_Render_Glyph(run.face->face->glyph, FT_RENDER_MODE_NORMAL);
                 if (render_error != 0) {
                     return make_failure<std::vector<RasterGlyph>>(
@@ -555,6 +592,9 @@ private:
 
                     const auto glyph_left = pen_x
                         + (static_cast<double>(position.x_offset) / 64.0)
+                        // Keep positioned marks aligned with FreeType's oblique outline.
+                        + (run.item->synthetic_italic
+                            ? static_cast<double>(position.y_offset) / 64.0 * (0x0366A / 65536.0) : 0.0)
                         + static_cast<double>(run.face->face->glyph->bitmap_left);
                     const auto glyph_top = pen_y
                         - (static_cast<double>(position.y_offset) / 64.0)
@@ -776,7 +816,7 @@ private:
     }
 
     FT_Library _library = nullptr;
-    std::unordered_map<std::string, std::unique_ptr<FaceEntry>> _faces;
+    std::map<std::pair<std::string, std::int32_t>, std::unique_ptr<FaceEntry>> _faces;
 };
 
 InfoBarTextRenderer::InfoBarTextRenderer(std::unique_ptr<Impl> implementation) noexcept

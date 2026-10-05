@@ -40,7 +40,7 @@
     {
       "key": "background.mode",
       "mode": "editable",
-      "allowedValues": ["white", "blurry", "black"]
+      "allowedValues": ["white", "black"]
     },
     {
       "key": "background.blur",

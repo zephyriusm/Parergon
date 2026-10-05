@@ -3,51 +3,54 @@
   "id": "impression-frame",
   "name": "Impression Frame",
   "description": "A landscape frame around the full-size photo, with readable camera details over a blurred or solid background.",
-  "tags": ["impression", "source-size", "landscape", "portrait", "camera"],
+  "tags": [
+    "impression",
+    "source-size",
+    "landscape",
+    "portrait",
+    "camera"
+  ],
   "canvas": {
     "coordinateSystem": "percent",
-    "visualReference": "canvasLongEdge",
-    "fixedLayout": {
-      "designWidth": 1200,
-      "designHeight": 800,
-      "photoBounds": { "x": 46, "y": 6, "width": 42, "height": 88 },
-      "infoBounds": { "x": 8, "y": 12, "width": 30, "height": 76 },
-      "infoBarId": "left-info",
-      "photoCornerRadiusLogical": 12,
-      "sourceSize": {
-        "borderPercent": 5,
-        "landscapeRightBorderPercent": 6,
-        "portraitRightBorderPercent": 11,
-        "infoPaddingPercent": 6,
-        "minimumInfoWidthPercent": 40,
-        "rowPitchPercent": 8,
-        "itemGapPercent": 6,
-        "maxDesignWidthToPhotoHeight": 3,
-        "minimumLandscapeRatio": 1.05
-      },
-      "infoLayout": {
-        "parameterStartRow": 1,
-        "logoGapMultiplier": 2,
-        "logoBottomInsetPercent": 15.25,
-        "logoCenterXPercent": 50,
-        "iconColumnXPercent": 20,
-        "valueColumnCenterXPercent": 60
-      }
+    "visualReference": "longEdge",
+    "photoCornerRadiusLogical": 12,
+    "minimumAspectRatio": 1.05
+  },
+  "background": {
+    "mode": "blurry",
+    "blur": 30
+  },
+  "frame": {
+    "top": {
+      "type": "border",
+      "percent": 5.8,
+      "color": "#00000000"
+    },
+    "right": {
+      "type": "border",
+      "percent": 7,
+      "color": "#00000000"
+    },
+    "bottom": {
+      "type": "border",
+      "percent": 5.8,
+      "color": "#00000000"
+    },
+    "left": {
+      "type": "infoBar",
+      "percent": 28,
+      "sizing": "content",
+      "infoBarId": "left-info"
     }
   },
-  "background": { "mode": "blurry", "blur": 30 },
-  "frame": {
-    "top": { "type": "none" },
-    "right": { "type": "none" },
-    "bottom": { "type": "none" },
-    "left": { "type": "none" }
+  "metadataDefaults": {
+    "onMissing": "hide"
   },
-  "metadataDefaults": { "onMissing": "hide" },
   "infoBars": [
     {
       "id": "left-info",
       "backgroundColor": "#00000000",
-      "rowGapLogical": 20,
+      "rowGapLogical": 40,
       "items": [
         {
           "type": "logo",
@@ -57,8 +60,7 @@
           "rowSpan": 1,
           "column": "left",
           "assetId": "brand.sony-alpha",
-          "logoHeightLogical": 70,
-          "tintColor": "#FFFFFFFF"
+          "logoHeightLogical": 82
         },
         {
           "type": "icon",
@@ -67,8 +69,13 @@
           "row": 1,
           "rowSpan": 1,
           "column": "left",
-          "assetId": "icon.camera.aperture",
-          "heightLogical": 80
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "F",
+            "fontSourceItemId": "aperture-value",
+            "fontSizeScale": 0.8
+          }
         },
         {
           "type": "text",
@@ -76,13 +83,23 @@
           "order": 1,
           "row": 1,
           "rowSpan": 1,
-          "column": "left",
+          "column": "right",
           "content": {
             "segments": [
-              { "type": "metadata", "source": "exposure.aperture", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+              {
+                "type": "metadata",
+                "source": "exposure.aperture",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
             ]
           },
-          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+          "font": {
+            "fontId": "font.source-han-sans-sc.regular",
+            "fontSizePt": 26
+          }
         },
         {
           "type": "icon",
@@ -91,8 +108,13 @@
           "row": 2,
           "rowSpan": 1,
           "column": "left",
-          "assetId": "icon.camera.shutter",
-          "heightLogical": 80
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "S",
+            "fontSourceItemId": "shutter-value",
+            "fontSizeScale": 0.8
+          }
         },
         {
           "type": "text",
@@ -100,13 +122,23 @@
           "order": 1,
           "row": 2,
           "rowSpan": 1,
-          "column": "left",
+          "column": "right",
           "content": {
             "segments": [
-              { "type": "metadata", "source": "exposure.shutterSpeed", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+              {
+                "type": "metadata",
+                "source": "exposure.shutterSpeed",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
             ]
           },
-          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+          "font": {
+            "fontId": "font.source-han-sans-sc.regular",
+            "fontSizePt": 26
+          }
         },
         {
           "type": "icon",
@@ -115,8 +147,13 @@
           "row": 3,
           "rowSpan": 1,
           "column": "left",
-          "assetId": "icon.camera.iso",
-          "heightLogical": 80
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "ISO",
+            "fontSourceItemId": "iso-value",
+            "fontSizeScale": 0.8
+          }
         },
         {
           "type": "text",
@@ -124,15 +161,36 @@
           "order": 1,
           "row": 3,
           "rowSpan": 1,
-          "column": "left",
+          "column": "right",
           "content": {
             "segments": [
-              { "type": "metadata", "source": "exposure.iso", "valueFormat": "valueOnly", "onMissing": "fallback", "fallback": "—", "priority": 500 }
+              {
+                "type": "metadata",
+                "source": "exposure.iso",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
             ]
           },
-          "font": { "fontId": "font.pingfang-sc.regular", "fontSizePt": 22, "color": "#FFFFFFFF" }
+          "font": {
+            "fontId": "font.source-han-sans-sc.regular",
+            "fontSizePt": 26
+          }
         }
-      ]
+      ],
+      "autoForeground": true,
+      "layout": {
+        "type": "labelValue",
+        "headerItemId": "primary-logo",
+        "paddingLogical": 40,
+        "headerGapLogical": 70,
+        "headerAlignment": "center",
+        "labelAlignment": "start",
+        "valueAlignment": "center"
+      },
+      "itemGapLogical": 40
     }
   ],
   "overlays": []

@@ -95,6 +95,10 @@ public sealed class WatermarkOverrideReducer
 
         return (command.PropertyKey, command.Value) switch
         {
+            (PhotoCornersKey, PhotoCornersValue photoCorners) =>
+                ReducePhotoCorners(currentOverrides, command.PropertyKey, photoCorners, target),
+            (OverlayPositionKey, OverlayPositionValue overlayPosition) =>
+                ReduceOverlayPosition(currentOverrides, command.PropertyKey, overlayPosition, target),
             (InfoBarPositionKey, InfoBarPositionValue position) =>
                 ReduceInfoBarPosition(currentOverrides, command.PropertyKey, position, target),
             (BackgroundModeKey, BackgroundModeValue mode) =>
@@ -165,6 +169,85 @@ public sealed class WatermarkOverrideReducer
         };
     }
 
+    private static ReduceResult ReducePhotoCorners(
+        RuntimeTemplateOverrides? currentOverrides,
+        WatermarkPropertyKey propertyKey,
+        PhotoCornersValue value,
+        WatermarkCapabilityTarget? target) {
+        if (target?.Kind != CapabilityTargetKind.Canvas
+            || target.DefaultPhotoCorners is not { } defaults
+            || !PhotoCornersSettings.IsValidRadius(value.RadiusLogical)) {
+            return ReduceResult.Rejected(
+                propertyKey,
+                $"Photo corners require a resolved canvas target and an integer radius between {PhotoCornersSettings.MinimumRadiusLogical} and {PhotoCornersSettings.MaximumRadiusLogical}.");
+        }
+
+        var inherited = value.Enabled == defaults.Enabled
+            && value.RadiusLogical == defaults.RadiusLogical;
+        var next = inherited ? null : new PhotoCornersRuntimeOverride(value.Enabled, value.RadiusLogical);
+        if (currentOverrides?.PhotoCorners == next) {
+            return ReduceResult.NoChange(propertyKey);
+        }
+
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        return ReduceResult.Changed(propertyKey, new RuntimeTemplateOverrides {
+            PhotoCorners = next,
+            OverlayPosition = candidate.OverlayPosition,
+            InfoBarPosition = candidate.InfoBarPosition,
+            InfoBarSize = candidate.InfoBarSize,
+            SidebarWidth = candidate.SidebarWidth,
+            BackgroundModeOverride = candidate.BackgroundModeOverride,
+            BackgroundBlurOverride = candidate.BackgroundBlurOverride,
+            BackgroundShadowOverride = candidate.BackgroundShadowOverride,
+            Frame = candidate.Frame,
+            InfoBars = candidate.InfoBars,
+            Logos = candidate.Logos,
+        });
+    }
+
+    private static ReduceResult ReduceOverlayPosition(
+        RuntimeTemplateOverrides? currentOverrides,
+        WatermarkPropertyKey propertyKey,
+        OverlayPositionValue value,
+        WatermarkCapabilityTarget? target) {
+        if (target?.Kind != CapabilityTargetKind.InfoBarPlacement
+            || string.IsNullOrWhiteSpace(target.OverlayId)
+            || target.DefaultOverlayAnchor is not { } defaultAnchor
+            || !Enum.IsDefined(value.Anchor)) {
+            return ReduceResult.Rejected(
+                propertyKey,
+                "The overlay position property requires a resolved parameter-lines overlay placement and valid anchor.");
+        }
+
+        var currentPosition = currentOverrides?.OverlayPosition;
+        if (currentPosition is null && value.Anchor == defaultAnchor
+            || currentPosition is not null
+                && string.Equals(currentPosition.OverlayId, target.OverlayId, StringComparison.Ordinal)
+                && currentPosition.Anchor == value.Anchor && value.Anchor != defaultAnchor) {
+            return ReduceResult.NoChange(propertyKey);
+        }
+
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        return ReduceResult.Changed(propertyKey, new RuntimeTemplateOverrides {
+            PhotoCorners = candidate.PhotoCorners,
+            OverlayPosition = value.Anchor == defaultAnchor
+                ? null
+                : new OverlayPositionRuntimeOverride {
+                    OverlayId = target.OverlayId,
+                    Anchor = value.Anchor,
+                },
+            InfoBarPosition = candidate.InfoBarPosition,
+            InfoBarSize = candidate.InfoBarSize,
+            SidebarWidth = candidate.SidebarWidth,
+            BackgroundModeOverride = candidate.BackgroundModeOverride,
+            BackgroundBlurOverride = candidate.BackgroundBlurOverride,
+            BackgroundShadowOverride = candidate.BackgroundShadowOverride,
+            Frame = candidate.Frame,
+            InfoBars = candidate.InfoBars,
+            Logos = candidate.Logos,
+        });
+    }
+
     private static ReduceResult ReduceInfoBarPosition(
         RuntimeTemplateOverrides? currentOverrides,
         WatermarkPropertyKey propertyKey,
@@ -196,6 +279,8 @@ public sealed class WatermarkOverrideReducer
 
         var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         var candidateOverrides = new RuntimeTemplateOverrides {
+            PhotoCorners = candidate.PhotoCorners,
+            OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = value.Position == defaultSide
                 ? null
                 : new InfoBarPositionRuntimeOverride {
@@ -279,6 +364,8 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                PhotoCorners = candidate.PhotoCorners,
+                OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
                 InfoBarSize = candidate.InfoBarSize,
                 SidebarWidth = candidate.SidebarWidth,
@@ -407,6 +494,8 @@ public sealed class WatermarkOverrideReducer
         if (existing is not null
             && (existing.Active is not null
                 || existing.FontId is not null
+                || existing.Italic is not null
+                || existing.Bold is not null
                 || existing.FontSizePt is not null
                 || existing.Color is not null
                 || existing.LogoHeightLogical is not null
@@ -418,6 +507,8 @@ public sealed class WatermarkOverrideReducer
                 ItemId = existing.ItemId,
                 Active = existing.Active,
                 FontId = existing.FontId,
+                Italic = existing.Italic,
+                Bold = existing.Bold,
                 FontSizePt = existing.FontSizePt,
                 Color = existing.Color,
                 LogoHeightLogical = existing.LogoHeightLogical,
@@ -456,7 +547,9 @@ public sealed class WatermarkOverrideReducer
             propertyKey,
             target,
             value.FontId,
-            null);
+            null,
+            value.Italic,
+            value.Bold);
     }
 
     private static ReduceResult ReduceTypographyFontSize(
@@ -477,7 +570,9 @@ public sealed class WatermarkOverrideReducer
         WatermarkPropertyKey propertyKey,
         WatermarkCapabilityTarget? target,
         string? requestedFontId,
-        decimal? requestedFontSizePt) {
+        decimal? requestedFontSizePt,
+        bool? requestedItalic = null,
+        bool? requestedBold = null) {
         if (!IsTextContentTarget(target)
             || string.IsNullOrWhiteSpace(target!.InfoBarId)
             || (requestedFontId is null && requestedFontSizePt is null)
@@ -523,10 +618,16 @@ public sealed class WatermarkOverrideReducer
             var existing = matches.SingleOrDefault();
             var currentFontId = existing?.FontId ?? target.DefaultFontId;
             var currentFontSizePt = existing?.FontSizePt ?? target.DefaultFontSizePt;
+            var currentItalic = existing?.Italic ?? target.DefaultItalic;
+            var currentBold = existing?.Bold ?? target.DefaultBold;
             var requestedCurrentFontId = requestedFontId ?? currentFontId;
             var requestedCurrentFontSizePt = requestedFontSizePt ?? currentFontSizePt;
+            var requestedCurrentItalic = requestedItalic ?? currentItalic;
+            var requestedCurrentBold = requestedBold ?? currentBold;
             if (string.Equals(currentFontId, requestedCurrentFontId, StringComparison.Ordinal)
-                && currentFontSizePt == requestedCurrentFontSizePt) {
+                && currentFontSizePt == requestedCurrentFontSizePt
+                && currentItalic == requestedCurrentItalic
+                && currentBold == requestedCurrentBold) {
                 return ReduceResult.NoChange(propertyKey);
             }
 
@@ -540,6 +641,12 @@ public sealed class WatermarkOverrideReducer
                 : requestedFontSizePt == target.DefaultFontSizePt
                     ? null
                     : requestedFontSizePt;
+            var nextItalic = requestedItalic is null
+                ? existing?.Italic
+                : requestedItalic == target.DefaultItalic ? null : requestedItalic;
+            var nextBold = requestedBold is null
+                ? existing?.Bold
+                : requestedBold == target.DefaultBold ? null : requestedBold;
             var nextLeaves = leaves
                 .Where(leaf => leaf is null
                     || !string.Equals(leaf.CombinationItemId, target.CombinationItemId, StringComparison.Ordinal)
@@ -551,12 +658,16 @@ public sealed class WatermarkOverrideReducer
                     LeafId = target.LeafId,
                     FontId = nextFontId,
                     FontSizePt = nextFontSizePt,
+                    Italic = nextItalic,
+                    Bold = nextBold,
                 }
                 : new InfoBarLeafRuntimeOverride {
                     CombinationItemId = existing.CombinationItemId,
                     LeafId = existing.LeafId,
                     FontId = nextFontId,
                     FontSizePt = nextFontSizePt,
+                    Italic = nextItalic,
+                    Bold = nextBold,
                     Color = existing.Color,
                     ContentOverride = existing.ContentOverride is null
                         ? null
@@ -594,10 +705,16 @@ public sealed class WatermarkOverrideReducer
         var existingItem = itemMatches.SingleOrDefault();
         var currentItemFontId = existingItem?.FontId ?? target.DefaultFontId;
         var currentItemFontSizePt = existingItem?.FontSizePt ?? target.DefaultFontSizePt;
+        var currentItemItalic = existingItem?.Italic ?? target.DefaultItalic;
+        var currentItemBold = existingItem?.Bold ?? target.DefaultBold;
         var requestedItemFontId = requestedFontId ?? currentItemFontId;
         var requestedItemFontSizePt = requestedFontSizePt ?? currentItemFontSizePt;
+        var requestedItemItalic = requestedItalic ?? currentItemItalic;
+        var requestedItemBold = requestedBold ?? currentItemBold;
         if (string.Equals(currentItemFontId, requestedItemFontId, StringComparison.Ordinal)
-            && currentItemFontSizePt == requestedItemFontSizePt) {
+            && currentItemFontSizePt == requestedItemFontSizePt
+            && currentItemItalic == requestedItemItalic
+            && currentItemBold == requestedItemBold) {
             return ReduceResult.NoChange(propertyKey);
         }
 
@@ -611,6 +728,12 @@ public sealed class WatermarkOverrideReducer
             : requestedFontSizePt == target.DefaultFontSizePt
                 ? null
                 : requestedFontSizePt;
+        var nextItemItalic = requestedItalic is null
+            ? existingItem?.Italic
+            : requestedItalic == target.DefaultItalic ? null : requestedItalic;
+        var nextItemBold = requestedBold is null
+            ? existingItem?.Bold
+            : requestedBold == target.DefaultBold ? null : requestedBold;
         var nextItems = items
             .Where(item => item is null
                 || !string.Equals(item.ItemId, target.ItemId, StringComparison.Ordinal))
@@ -620,12 +743,16 @@ public sealed class WatermarkOverrideReducer
                 ItemId = target.ItemId,
                 FontId = nextItemFontId,
                 FontSizePt = nextItemFontSizePt,
+                Italic = nextItemItalic,
+                Bold = nextItemBold,
             }
             : new InfoBarItemRuntimeOverride {
                 ItemId = existingItem.ItemId,
                 Active = existingItem.Active,
                 FontId = nextItemFontId,
                 FontSizePt = nextItemFontSizePt,
+                Italic = nextItemItalic,
+                Bold = nextItemBold,
                 Color = existingItem.Color,
                 LogoHeightLogical = existingItem.LogoHeightLogical,
                 AssetId = existingItem.AssetId,
@@ -719,6 +846,8 @@ public sealed class WatermarkOverrideReducer
                     CombinationItemId = existing.CombinationItemId,
                     LeafId = existing.LeafId,
                     FontId = existing.FontId,
+                    Italic = existing.Italic,
+                    Bold = existing.Bold,
                     FontSizePt = existing.FontSizePt,
                     Color = reset ? null : requestedColor,
                     ContentOverride = existing.ContentOverride is null
@@ -774,6 +903,8 @@ public sealed class WatermarkOverrideReducer
                 ItemId = existingItem.ItemId,
                 Active = existingItem.Active,
                 FontId = existingItem.FontId,
+                Italic = existingItem.Italic,
+                Bold = existingItem.Bold,
                 FontSizePt = existingItem.FontSizePt,
                 Color = reset ? null : requestedColor,
                 LogoHeightLogical = existingItem.LogoHeightLogical,
@@ -855,6 +986,8 @@ public sealed class WatermarkOverrideReducer
         var contentOverride = desiredContentOverride;
         if (existing is not null
             && (existing.FontId is not null
+                || existing.Italic is not null
+                || existing.Bold is not null
                 || existing.FontSizePt is not null
                 || existing.Color is not null
                 || contentOverride is not null
@@ -864,6 +997,8 @@ public sealed class WatermarkOverrideReducer
                 CombinationItemId = existing.CombinationItemId,
                 LeafId = existing.LeafId,
                 FontId = existing.FontId,
+                Italic = existing.Italic,
+                Bold = existing.Bold,
                 FontSizePt = existing.FontSizePt,
                 Color = existing.Color,
                 ContentOverride = contentOverride,
@@ -1007,6 +1142,8 @@ public sealed class WatermarkOverrideReducer
                         ItemId = existing.ItemId,
                         Active = existing.Active,
                         FontId = existing.FontId,
+                        Italic = existing.Italic,
+                        Bold = existing.Bold,
                         FontSizePt = existing.FontSizePt,
                         Color = existing.Color,
                         LogoHeightLogical = existing.LogoHeightLogical,
@@ -1037,6 +1174,8 @@ public sealed class WatermarkOverrideReducer
 
                 var existing = infoBarOverride.Leaves[index];
                 if (existing.FontId is not null
+                    || existing.Italic is not null
+                    || existing.Bold is not null
                     || existing.FontSizePt is not null
                     || existing.Color is not null
                     || existing.ContentOverride is not null
@@ -1045,6 +1184,8 @@ public sealed class WatermarkOverrideReducer
                         CombinationItemId = existing.CombinationItemId,
                         LeafId = existing.LeafId,
                         FontId = existing.FontId,
+                        Italic = existing.Italic,
+                        Bold = existing.Bold,
                         FontSizePt = existing.FontSizePt,
                         Color = existing.Color,
                         ContentOverride = existing.ContentOverride is null
@@ -1064,6 +1205,8 @@ public sealed class WatermarkOverrideReducer
         InfoBarItemRuntimeOverride item) {
         return item.Active is not null
             || item.FontId is not null
+            || item.Italic is not null
+            || item.Bold is not null
             || item.FontSizePt is not null
             || item.Color is not null
             || item.LogoHeightLogical is not null
@@ -1081,6 +1224,8 @@ public sealed class WatermarkOverrideReducer
     private static bool HasLeafOverridePayload(
         InfoBarLeafRuntimeOverride leaf) {
         return leaf.FontId is not null
+            || leaf.Italic is not null
+            || leaf.Bold is not null
             || leaf.FontSizePt is not null
             || leaf.Color is not null
             || leaf.ContentOverride is not null
@@ -1195,6 +1340,8 @@ public sealed class WatermarkOverrideReducer
             ItemId = existing.ItemId,
             Active = existing.Active,
             FontId = existing.FontId,
+            Italic = existing.Italic,
+            Bold = existing.Bold,
             FontSizePt = existing.FontSizePt,
             Color = existing.Color,
             LogoHeightLogical = existing.LogoHeightLogical,
@@ -1233,6 +1380,8 @@ public sealed class WatermarkOverrideReducer
             CombinationItemId = existing.CombinationItemId,
             LeafId = existing.LeafId,
             FontId = existing.FontId,
+            Italic = existing.Italic,
+            Bold = existing.Bold,
             FontSizePt = existing.FontSizePt,
             Color = existing.Color,
             ContentOverride = existing.ContentOverride is null
@@ -1313,6 +1462,8 @@ public sealed class WatermarkOverrideReducer
                 ItemId = target.ItemId,
                 Active = value.IsEnabled,
                 FontId = existing?.FontId,
+                Italic = existing?.Italic,
+                Bold = existing?.Bold,
                 FontSizePt = existing?.FontSizePt,
                 Color = existing?.Color,
                 LogoHeightLogical = existing?.LogoHeightLogical,
@@ -1328,6 +1479,8 @@ public sealed class WatermarkOverrideReducer
         }
         else if (existing is not null
             && (existing.FontId is not null
+                || existing.Italic is not null
+                || existing.Bold is not null
                 || existing.FontSizePt is not null
                 || existing.Color is not null
                 || existing.LogoHeightLogical is not null
@@ -1338,6 +1491,8 @@ public sealed class WatermarkOverrideReducer
             nextItems.Add(new InfoBarItemRuntimeOverride {
                 ItemId = existing.ItemId,
                 FontId = existing.FontId,
+                Italic = existing.Italic,
+                Bold = existing.Bold,
                 FontSizePt = existing.FontSizePt,
                 Color = existing.Color,
                 LogoHeightLogical = existing.LogoHeightLogical,
@@ -1440,6 +1595,8 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                PhotoCorners = candidate.PhotoCorners,
+                OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
                 InfoBarSize = candidate.InfoBarSize,
                 SidebarWidth = candidate.SidebarWidth,
@@ -1486,6 +1643,8 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                PhotoCorners = candidate.PhotoCorners,
+                OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
                 InfoBarSize = candidate.InfoBarSize,
                 SidebarWidth = candidate.SidebarWidth,
@@ -1542,6 +1701,8 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                PhotoCorners = candidate.PhotoCorners,
+                OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
                 InfoBarSize = candidate.InfoBarSize,
                 SidebarWidth = sidebarOverride,
@@ -1587,6 +1748,8 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                PhotoCorners = candidate.PhotoCorners,
+                OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
                 InfoBarSize = logicalOverride,
                 SidebarWidth = candidate.SidebarWidth,
@@ -1646,37 +1809,22 @@ public sealed class WatermarkOverrideReducer
                 }
 
                 if (item.FontId is not null
+                    || item.Italic is not null
+                    || item.Bold is not null
                     || item.FontSizePt is not null
                     || item.Color is not null
-                    || item.LogoHeightLogical is not null) {
-                    items.Add(new InfoBarItemRuntimeOverride {
-                        ItemId = item.ItemId,
-                        Active = item.Active,
-                        FontId = item.FontId,
-                        FontSizePt = item.FontSizePt,
-                        Color = item.Color,
-                        LogoHeightLogical = item.LogoHeightLogical,
-                        AssetId = item.AssetId,
-                        ContentOverride = item.ContentOverride is null
-                            ? null
-                            : TextContentUtilities.Clone(item.ContentOverride),
-                        ContentMode = item.ContentMode,
-                        SeparatorOverride = item.SeparatorOverride is null
-                            ? null
-                            : ContentSeparatorPolicyResolver.Clone(item.SeparatorOverride),
-                    });
-                }
-                else if (item.Active is not null
-                    || item.AssetId is not null
-                    || item.Color is not null
+                    || item.LogoHeightLogical is not null
                     || item.ContentOverride is not null
                     || item.ContentMode is not null
                     || item.SeparatorOverride is not null) {
                     items.Add(new InfoBarItemRuntimeOverride {
                         ItemId = item.ItemId,
-                        Active = item.Active,
+                        FontId = item.FontId,
+                        Italic = item.Italic,
+                        Bold = item.Bold,
+                        FontSizePt = item.FontSizePt,
                         Color = item.Color,
-                        AssetId = item.AssetId,
+                        LogoHeightLogical = item.LogoHeightLogical,
                         ContentOverride = item.ContentOverride is null
                             ? null
                             : TextContentUtilities.Clone(item.ContentOverride),
@@ -1688,7 +1836,7 @@ public sealed class WatermarkOverrideReducer
                 }
             }
 
-            if (items.Count > 0 || infoBar.Leaves.Count > 0) {
+            if (items.Count > 0 || infoBar.Leaves.Count > 0 || infoBar.DefaultSeparatorOverride is not null) {
                 result.Add(new InfoBarRuntimeOverride {
                     InfoBarId = infoBar.InfoBarId,
                     DefaultSeparatorOverride = infoBar.DefaultSeparatorOverride is null
@@ -1700,6 +1848,8 @@ public sealed class WatermarkOverrideReducer
                             CombinationItemId = leaf.CombinationItemId,
                             LeafId = leaf.LeafId,
                             FontId = leaf.FontId,
+                            Italic = leaf.Italic,
+                            Bold = leaf.Bold,
                             FontSizePt = leaf.FontSizePt,
                             Color = leaf.Color,
                             ContentOverride = leaf.ContentOverride is null
@@ -1774,6 +1924,8 @@ public sealed class WatermarkOverrideReducer
     {
         var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         return new RuntimeTemplateOverrides {
+            PhotoCorners = candidate.PhotoCorners,
+            OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = candidate.InfoBarPosition,
             InfoBarSize = candidate.InfoBarSize,
             SidebarWidth = candidate.SidebarWidth,

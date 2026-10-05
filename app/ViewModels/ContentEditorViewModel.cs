@@ -207,7 +207,7 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             includeInherit: true,
             customValue: _customDefaultSeparator);
         DefaultSeparatorOptions[0].DisplayName =
-            $"Template default ({FormatSeparator(ContentSeparatorPolicyResolver.GetTemplateDefaultSeparator(infoBar))})";
+            $"Default({FormatSeparator(ContentSeparatorPolicyResolver.GetTemplateDefaultSeparator(infoBar))})";
         _selectedDefaultSeparator = SelectSeparatorOption(
             DefaultSeparatorOptions,
             explicitOverride is null

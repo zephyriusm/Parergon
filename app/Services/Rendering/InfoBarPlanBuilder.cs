@@ -15,7 +15,7 @@ namespace Watermark.App.Services.Rendering;
 /// lookup, and the physical Grid. Native Contract v8 receives no row, column,
 /// order, gap, logical sizing, or registry lookup work from this pipeline.
 /// </summary>
-public sealed class InfoBarPlanBuilder
+public sealed partial class InfoBarPlanBuilder
 {
     private static readonly ArgbColor DefaultTextColor = new(255, 0, 0, 0);
 
@@ -67,53 +67,50 @@ public sealed class InfoBarPlanBuilder
                 metadata,
                 placement,
                 visualScale,
-                warnings,
-                effectiveTemplate.Canvas.FixedLayout is { } fixedLayout
-                    && fixedLayout.InfoBarId == placement.InfoBarId
-                    ? fixedLayout.InfoLayout
-                    : null))
+                warnings))
             .ToArray();
         return new InfoBarPlanBuildResult(
             Array.AsReadOnly(plans),
             Array.AsReadOnly(warnings.Distinct().ToArray()));
     }
 
-    public SourceSizeInfoBarMeasurement MeasureSourceSizeContent(
-        EffectiveTemplate effectiveTemplate,
+    public LabelValueInfoBarMeasurement MeasureLabelValueContent(
+        MetadataDefaults metadataDefaults,
         ImageMetadata metadata,
-        VisualScale designScale,
-        int photoHeightPx) {
-        ArgumentNullException.ThrowIfNull(effectiveTemplate);
+        EffectiveInfoBar infoBar,
+        VisualScale visualScale) {
+        ArgumentNullException.ThrowIfNull(metadataDefaults);
         ArgumentNullException.ThrowIfNull(metadata);
-        if (photoHeightPx <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(photoHeightPx));
+        ArgumentNullException.ThrowIfNull(infoBar);
+        if (infoBar.Layout is not { Type: InfoBarLayoutKind.LabelValue } layout) {
+            throw new ArgumentException("Label/value content requires a labelValue layout.", nameof(infoBar));
         }
-        var layout = effectiveTemplate.Canvas.FixedLayout
-            ?? throw new ArgumentException("Source-size content requires a fixed layout.", nameof(effectiveTemplate));
-        var options = layout.SourceSize
-            ?? throw new ArgumentException("Source-size content requires sourceSize options.", nameof(effectiveTemplate));
-        var infoLayout = layout.InfoLayout
-            ?? throw new ArgumentException("Source-size content requires infoLayout options.", nameof(effectiveTemplate));
-        var infoBar = effectiveTemplate.InfoBars.Single(item => item.Id == layout.InfoBarId);
         var warnings = new List<FontRegistryWarning>(_fontRegistry.Warnings);
-        var content = new List<SourceSizeInfoBarContent>();
-        var iconScale = new VisualScale(photoHeightPx);
+        var content = new List<LabelValueInfoBarContent>();
+        var pendingById = ResolvePendingItems(metadataDefaults, metadata, infoBar,
+            visualScale, 1d, warnings, allowMultiline: true)
+            .ToDictionary(item => item.GridItem.Id, StringComparer.Ordinal);
         foreach (var definition in infoBar.Items.Where(item => item.IsActive)) {
-            var pending = ResolveItem(effectiveTemplate.MetadataDefaults, metadata, infoBar.DefaultFontId,
-                definition, definition is EffectiveIconInfoBarItem ? iconScale : designScale, 1d, warnings,
-                sourceSize: true);
-            if (pending is null || !pending.GridItem.IsVisible) {
+            if (!pendingById.TryGetValue(definition.Id, out var pending) || !pending.GridItem.IsVisible) {
                 continue;
             }
+            var alignment = definition.Id == layout.HeaderItemId
+                ? layout.HeaderAlignment
+                : definition.Column == InfoBarColumn.Left ? layout.LabelAlignment : layout.ValueAlignment;
             var measured = pending switch {
-                PendingTextInfoBarItem text => text.MeasureSourceSize(),
-                PendingLogoInfoBarItem logo => logo.MeasureSourceSize(definition is EffectiveLogoInfoBarItem),
-                _ => throw new NotSupportedException("Source-size information supports Logo, Icon and Text items."),
+                PendingTextInfoBarItem text => text.MeasureLabelValue(alignment),
+                PendingLogoInfoBarItem logo => logo.MeasureLabelValue(),
+                PendingLabeledIconInfoBarItem icon => icon.MeasureLabelValue(),
+                _ => throw new NotSupportedException("Label/value information supports Logo, Icon and Text items."),
             };
             content.Add(measured);
         }
-        return SourceSizeInfoBarLayout.Measure("fixed.info", infoBar.BackgroundColor, content, infoLayout,
-            options, designScale, photoHeightPx, Array.AsReadOnly(warnings.Distinct().ToArray()));
+        return LabelValueInfoBarLayout.Measure(infoBar.BackgroundColor, content, layout,
+            ResolveVisualMeasurement(layout.PaddingLogical, visualScale, 1d, "InfoBar padding"),
+            ResolveVisualMeasurement(layout.HeaderGapLogical, visualScale, 1d, "Header gap"),
+            ResolveVisualMeasurement(infoBar.ItemGapLogical, visualScale, 1d, "Item gap"),
+            ResolveVisualMeasurement(infoBar.RowGapLogical, visualScale, 1d, "Row gap"),
+            Array.AsReadOnly(warnings.Distinct().ToArray()));
     }
 
     private ResolvedInfoBarRenderPlan CreateInfoBarPlan(
@@ -121,13 +118,18 @@ public sealed class InfoBarPlanBuilder
         ImageMetadata metadata,
         ResolvedInfoBarPlacement placement,
         VisualScale visualScale,
-        List<FontRegistryWarning> warnings,
-        FixedInfoLayout? fixedInfoLayout)
+        List<FontRegistryWarning> warnings)
     {
         ArgumentNullException.ThrowIfNull(placement);
         var infoBar = placement.InfoBar;
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(infoBar.Items);
+
+        if (infoBar.Layout?.Type == InfoBarLayoutKind.LabelValue) {
+            var measurement = MeasureLabelValueContent(metadataDefaults, metadata, infoBar, visualScale);
+            warnings.AddRange(measurement.Warnings);
+            return measurement.Arrange(placement.PlacementId, placement.Bounds);
+        }
 
         var localScale = placement.LocalScale;
         if (!double.IsFinite(localScale) || localScale <= 0d)
@@ -149,18 +151,8 @@ public sealed class InfoBarPlanBuilder
                 Array.Empty<ResolvedInfoBarItem>());
         }
 
-        var pendingItems = activeItems
-            .Select(item => ResolveItem(
-                metadataDefaults,
-                metadata,
-                infoBar.DefaultFontId,
-                item,
-                visualScale,
-                localScale,
-                warnings))
-            .Where(static item => item is not null)
-            .Cast<PendingInfoBarItem>()
-            .ToArray();
+        var pendingItems = ResolvePendingItems(metadataDefaults, metadata, infoBar,
+            visualScale, localScale, warnings);
         if (pendingItems.Length == 0)
         {
             return new ResolvedInfoBarRenderPlan(
@@ -179,10 +171,6 @@ public sealed class InfoBarPlanBuilder
             gridItems,
             gridItem => pendingById[gridItem.Id].GetRowSizingContribution(),
             (gridItem, spanBounds) => pendingById[gridItem.Id].ResolveFinalSize(spanBounds));
-        if (fixedInfoLayout is not null) {
-            layout = FixedInfoBarLayoutResolver.Apply(layout, placement.Bounds, rowGapPx, gridItems,
-                (gridItem, spanBounds) => pendingById[gridItem.Id].ResolveFinalSize(spanBounds), fixedInfoLayout);
-        }
         var items = layout.Items
             .SelectMany(item => pendingById[item.Id].Build(item, layout))
             .ToArray();
@@ -200,7 +188,7 @@ public sealed class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         List<FontRegistryWarning> warnings,
-        bool sourceSize = false)
+        bool allowMultiline = false)
     {
         ArgumentNullException.ThrowIfNull(item);
 
@@ -215,7 +203,7 @@ public sealed class InfoBarPlanBuilder
                 visualScale,
                 localScale,
                 warnings,
-                sourceSize),
+                allowMultiline),
             EffectiveConnectorInfoBarItem connector => ResolveConnectorItem(connector, defaultFontId),
             EffectiveDividerInfoBarItem divider => ResolveDividerItem(divider),
             EffectiveCombinationInfoBarItem combination => ResolveCombinationItem(
@@ -290,7 +278,10 @@ public sealed class InfoBarPlanBuilder
         }
 
         return new PendingLogoInfoBarItem(
-            CreateGridItem(item), logo with { TintColor = item.TintColor }, width, height);
+            CreateGridItem(item), logo with {
+                TintColor = item.TintColor,
+                AutoForeground = item.AutoForeground,
+            }, width, height);
     }
 
     private PendingLogoInfoBarItem ResolveIconItem(
@@ -313,7 +304,7 @@ public sealed class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         List<FontRegistryWarning> warnings,
-        bool sourceSize = false)
+        bool allowMultiline = false)
     {
         var resolved = ResolveTextContent(
             metadataDefaults,
@@ -323,7 +314,7 @@ public sealed class InfoBarPlanBuilder
             visualScale,
             localScale,
             warnings,
-            sourceSize);
+            allowMultiline);
         return new PendingTextInfoBarItem(
             CreateGridItem(item, resolved.Text is not null),
             resolved);
@@ -370,38 +361,48 @@ public sealed class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         List<FontRegistryWarning> warnings,
-        bool sourceSize = false)
+        bool allowMultiline = false)
     {
         ArgumentNullException.ThrowIfNull(contentDefinition);
         ArgumentNullException.ThrowIfNull(fontDefinition);
 
         var content = _metadataTextResolver.Resolve(contentDefinition, metadata, metadataDefaults,
-            allowLineBreaks: sourceSize);
+            allowLineBreaks: allowMultiline);
         var resolution = _fontRegistry.Resolve(fontDefinition.FontId);
         warnings.AddRange(resolution.Warnings);
+        var syntheticItalic = fontDefinition.Italic && !FontStyleSelector.IsItalic(resolution.Resource);
+        var syntheticBold = fontDefinition.Bold && !FontStyleSelector.IsBold(resolution.Resource);
         var fontSizePx = ResolveVisualMeasurement(
             fontDefinition.FontSizePt * 96m / 72m,
             visualScale,
             localScale,
             "Font size");
-        var lines = sourceSize && !content.IsEmpty
+        var lines = allowMultiline && !content.IsEmpty
             ? content.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
             : null;
         var measurement = _textMeasurementService.Measure(
             resolution.Resource.AbsolutePath,
             content.IsEmpty || lines is { Length: > 0 } && string.IsNullOrEmpty(lines[0])
                 ? "M" : lines?[0] ?? content.Text,
-            fontSizePx);
+            fontSizePx,
+            resolution.Resource.FreeTypeFaceIndex,
+            syntheticItalic,
+            syntheticBold);
         var measuredLines = lines?.Select((line, index) => new PendingMeasuredTextLine(line,
             index == 0 ? measurement : _textMeasurementService.Measure(resolution.Resource.AbsolutePath,
-                string.IsNullOrEmpty(line) ? "M" : line, fontSizePx))).ToArray();
+                string.IsNullOrEmpty(line) ? "M" : line, fontSizePx, resolution.Resource.FreeTypeFaceIndex,
+                syntheticItalic, syntheticBold))).ToArray();
         return new PendingTextContent(
             content.IsEmpty ? null : content.Text,
             resolution.Resource.AbsolutePath,
             fontDefinition.Color ?? DefaultTextColor,
             fontSizePx,
             measurement,
-            measuredLines);
+            measuredLines,
+            resolution.Resource.FreeTypeFaceIndex,
+            syntheticItalic,
+            syntheticBold,
+            fontDefinition.AutoForeground);
     }
 
     private PendingInfoBarItem ResolveConnectorItem(
@@ -415,7 +416,8 @@ public sealed class InfoBarPlanBuilder
                 item.VisualScale,
                 item.ThicknessScale ?? throw new InvalidOperationException(
                     $"Primitive Connector '{item.Id}' is missing thicknessScale."),
-                item.Color);
+                item.Color,
+                item.AutoForeground);
         }
 
         if (string.IsNullOrWhiteSpace(defaultFontId))
@@ -431,7 +433,9 @@ public sealed class InfoBarPlanBuilder
             item.VisualScale,
             item.Color,
             font.AbsolutePath,
-            _textMeasurementService);
+            font.FreeTypeFaceIndex,
+            _textMeasurementService,
+            item.AutoForeground);
     }
 
     private static PendingDividerInfoBarItem ResolveDividerItem(EffectiveDividerInfoBarItem item)
@@ -527,9 +531,9 @@ public sealed class InfoBarPlanBuilder
                 : InfoBarRowSizingContribution.None;
         }
 
-        public SourceSizeInfoBarContent MeasureSourceSize(bool isLogo) {
+        public LabelValueInfoBarContent MeasureLabelValue() {
             var bounds = new ContentPixelRect(0, 0, _size.WidthPx, _size.HeightPx);
-            return new SourceSizeInfoBarContent(GridItem.Row, GridItem.Order, false, isLogo,
+            return new LabelValueInfoBarContent(GridItem.Id, GridItem.Row, GridItem.Order, GridItem.Column,
                 [new ResolvedLogoInfoBarItem(GridItem.Id, bounds, bounds, _logo)], bounds, bounds);
         }
 
@@ -581,11 +585,15 @@ public sealed class InfoBarPlanBuilder
             }
 
             return InfoBarRowSizingContribution.Text(
-                _content.Measurement.AscenderPx,
-                -_content.Measurement.DescenderPx);
+                _content.SyntheticBold && _content.Measurement.InkBounds.HasInk
+                    ? Math.Max(_content.Measurement.AscenderPx, -_content.Measurement.InkBounds.TopPx)
+                    : _content.Measurement.AscenderPx,
+                _content.SyntheticBold && _content.Measurement.InkBounds.HasInk
+                    ? Math.Max(-_content.Measurement.DescenderPx, _content.Measurement.InkBounds.BottomPx)
+                    : -_content.Measurement.DescenderPx);
         }
 
-        public SourceSizeInfoBarContent MeasureSourceSize() {
+        public LabelValueInfoBarContent MeasureLabelValue(CombinationHorizontalAlignment alignment) {
             var lines = _content.Lines ?? [new PendingMeasuredTextLine(_content.Text ?? string.Empty, _content.Measurement)];
             var items = new List<ResolvedInfoBarItem>();
             var ink = new List<ContentPixelRect>();
@@ -594,36 +602,40 @@ public sealed class InfoBarPlanBuilder
             for (var index = 0; index < lines.Count; index++) {
                 var line = lines[index];
                 var metrics = line.Measurement;
-                var bounds = new ContentPixelRect(0, y, metrics.AdvanceWidthPx, metrics.LineHeightPx);
+                var topPadding = _content.SyntheticBold ? ResolveInkTopPadding(metrics) : 0d;
+                var bounds = new ContentPixelRect(0, y + topPadding, metrics.AdvanceWidthPx, metrics.LineHeightPx);
                 lineBoxes.Add(bounds);
                 if (!string.IsNullOrEmpty(line.Text)) {
                     var visual = metrics.InkBounds.HasInk
                         ? new ContentPixelRect(metrics.InkBounds.LeftPx,
-                            y + metrics.AscenderPx + metrics.InkBounds.TopPx,
+                            bounds.Y + metrics.AscenderPx + metrics.InkBounds.TopPx,
                             metrics.InkBounds.WidthPx, metrics.InkBounds.HeightPx)
                         : bounds;
-                    // Individual lines share the value column's visual center.
-                    var x = -(visual.X + visual.Width / 2d);
+                    // Each line follows its column's visual alignment, including
+                    // italic overhangs and synthetic styles.
+                    var x = -visual.X - visual.Width * LabelValueInfoBarLayout.AlignmentFraction(alignment);
                     bounds = new ContentPixelRect(x, bounds.Y, bounds.Width, bounds.Height);
                     visual = new ContentPixelRect(visual.X + x, visual.Y, visual.Width, visual.Height);
                     lineBoxes[^1] = bounds;
                     ink.Add(visual);
                     items.Add(new ResolvedTextInfoBarItem(index == 0 ? GridItem.Id : $"{GridItem.Id}.line-{index + 1}",
-                        bounds, bounds, line.Text, _content.FontPath, _content.Color, _content.FontSizePx));
+                        bounds, bounds, line.Text, _content.FontPath, _content.Color, _content.FontSizePx,
+                        _content.FontFaceIndex, _content.SyntheticItalic, _content.SyntheticBold,
+                        _content.AutoForeground));
                 }
-                y += metrics.LineHeightPx;
+                y += _content.SyntheticBold ? ResolveInkLineHeight(metrics) : metrics.LineHeightPx;
             }
-            var visualBounds = SourceSizeInfoBarLayout.Union(ink.Count > 0 ? ink : lineBoxes);
-            var extent = SourceSizeInfoBarLayout.Union(lineBoxes.Append(visualBounds));
-            return new SourceSizeInfoBarContent(GridItem.Row, GridItem.Order, true, false,
+            var visualBounds = LabelValueInfoBarLayout.Union(ink.Count > 0 ? ink : lineBoxes);
+            var extent = LabelValueInfoBarLayout.Union(lineBoxes.Append(visualBounds));
+            return new LabelValueInfoBarContent(GridItem.Id, GridItem.Row, GridItem.Order, GridItem.Column,
                 items, extent, visualBounds);
         }
 
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
         {
             return new InfoBarIntrinsicSize(
-                _content.Measurement.AdvanceWidthPx,
-                _content.Measurement.LineHeightPx);
+                _content.LayoutWidthPx,
+                _content.LayoutHeightPx);
         }
 
         public override IReadOnlyList<ResolvedInfoBarItem> Build(
@@ -648,15 +660,19 @@ public sealed class InfoBarPlanBuilder
                 new ResolvedTextInfoBarItem(
                     layout.Id,
                     new ContentPixelRect(
-                        layout.X,
+                        layout.X + _content.PenOffsetPx,
                         baseline.Value - _content.Measurement.AscenderPx,
-                        layout.WidthPx,
+                        _content.HasSyntheticStyle ? _content.Measurement.AdvanceWidthPx : layout.WidthPx,
                         _content.Measurement.LineHeightPx),
                     layout.ClipBounds,
                     _content.Text,
                     _content.FontPath,
                     _content.Color,
-                    _content.FontSizePx),
+                    _content.FontSizePx,
+                    _content.FontFaceIndex,
+                    _content.SyntheticItalic,
+                    _content.SyntheticBold,
+                    _content.AutoForeground),
             };
         }
 
@@ -733,18 +749,20 @@ public sealed class InfoBarPlanBuilder
                     items.Add(new ResolvedTextInfoBarItem(
                         leaf.Id,
                         new ContentPixelRect(
-                            ResolveLeafX(layout.X, layout.WidthPx, content.Measurement.AdvanceWidthPx),
-                            currentY,
+                            ResolveLeafX(layout.X, layout.WidthPx, content.LayoutWidthPx) + content.PenOffsetPx,
+                            currentY + content.PenTopOffsetPx,
                             content.Measurement.AdvanceWidthPx,
                             content.Measurement.LineHeightPx),
                         layout.ClipBounds,
                         content.Text,
                         content.FontPath,
                         content.Color,
-                        content.FontSizePx));
+                        content.FontSizePx,
+                        content.FontFaceIndex, content.SyntheticItalic, content.SyntheticBold,
+                        content.AutoForeground));
                 }
 
-                currentY += content.Measurement.LineHeightPx;
+                currentY += content.LayoutHeightPx;
                 if (!double.IsFinite(currentY))
                 {
                     throw new InvalidOperationException("Combination leaf position could not be represented as final pixels.");
@@ -767,13 +785,13 @@ public sealed class InfoBarPlanBuilder
         {
             var width = _leaves
                 .Where(static leaf => leaf.Content.Text is not null)
-                .Select(static leaf => leaf.Content.Measurement.AdvanceWidthPx)
+                .Select(static leaf => leaf.Content.LayoutWidthPx)
                 .DefaultIfEmpty(1d)
                 .Max();
             var height = 0d;
             for (var index = 0; index < _leaves.Count; index++)
             {
-                height += _leaves[index].Content.Measurement.LineHeightPx;
+                height += _leaves[index].Content.LayoutHeightPx;
                 if (!double.IsFinite(height))
                 {
                     throw new InvalidOperationException("Combination natural height could not be represented as final pixels.");
@@ -818,6 +836,7 @@ public sealed class InfoBarPlanBuilder
     private sealed class PendingPrimitiveConnectorInfoBarItem : PendingInfoBarItem
     {
         private readonly ArgbColor _color;
+        private readonly bool _autoForeground;
         private readonly decimal _thicknessScale;
         private readonly decimal _visualScale;
 
@@ -825,12 +844,14 @@ public sealed class InfoBarPlanBuilder
             InfoBarGridItem gridItem,
             decimal visualScale,
             decimal thicknessScale,
-            ArgbColor color)
+            ArgbColor color,
+            bool autoForeground)
             : base(gridItem)
         {
             _visualScale = visualScale;
             _thicknessScale = thicknessScale;
             _color = color;
+            _autoForeground = autoForeground;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -863,7 +884,8 @@ public sealed class InfoBarPlanBuilder
                     _color,
                     null,
                     null,
-                    null),
+                    null,
+                    AutoForeground: _autoForeground),
             };
         }
     }
@@ -920,7 +942,9 @@ public sealed class InfoBarPlanBuilder
     private sealed class PendingGlyphConnectorInfoBarItem : PendingInfoBarItem
     {
         private readonly ArgbColor _color;
+        private readonly bool _autoForeground;
         private readonly string _fontPath;
+        private readonly int _fontFaceIndex;
         private readonly ITextMeasurementService _measurementService;
         private readonly decimal _visualScale;
         private readonly string _symbol;
@@ -933,14 +957,18 @@ public sealed class InfoBarPlanBuilder
             decimal visualScale,
             ArgbColor color,
             string fontPath,
-            ITextMeasurementService measurementService)
+            int fontFaceIndex,
+            ITextMeasurementService measurementService,
+            bool autoForeground)
             : base(gridItem)
         {
             _symbol = symbol;
             _visualScale = visualScale;
             _color = color;
             _fontPath = fontPath;
+            _fontFaceIndex = fontFaceIndex;
             _measurementService = measurementService;
+            _autoForeground = autoForeground;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -957,7 +985,7 @@ public sealed class InfoBarPlanBuilder
             }
 
             _fontSizePx = fontSizePx;
-            _measurement = _measurementService.Measure(_fontPath, _symbol, fontSizePx);
+            _measurement = _measurementService.Measure(_fontPath, _symbol, fontSizePx, _fontFaceIndex);
             return new InfoBarIntrinsicSize(_measurement.AdvanceWidthPx, _measurement.LineHeightPx);
         }
 
@@ -986,7 +1014,9 @@ public sealed class InfoBarPlanBuilder
                     _color,
                     _symbol,
                     _fontPath,
-                    _fontSizePx),
+                    _fontSizePx,
+                    _fontFaceIndex,
+                    _autoForeground),
             };
         }
     }
@@ -997,7 +1027,31 @@ public sealed class InfoBarPlanBuilder
         ArgbColor Color,
         double FontSizePx,
         TextMeasurement Measurement,
-        IReadOnlyList<PendingMeasuredTextLine>? Lines = null);
+        IReadOnlyList<PendingMeasuredTextLine>? Lines = null,
+        int FontFaceIndex = 0,
+        bool SyntheticItalic = false,
+        bool SyntheticBold = false,
+        bool AutoForeground = false) {
+        public bool HasSyntheticStyle => SyntheticItalic || SyntheticBold;
+        // Preserve shaped advances while reserving room for styled ink overhangs.
+        public double PenOffsetPx => HasSyntheticStyle && Measurement.InkBounds.HasInk
+            ? -Math.Min(0d, Measurement.InkBounds.LeftPx) : 0d;
+
+        public double LayoutWidthPx => HasSyntheticStyle && Measurement.InkBounds.HasInk
+            ? Math.Max(Measurement.AdvanceWidthPx, Measurement.InkBounds.RightPx) + PenOffsetPx
+            : Measurement.AdvanceWidthPx;
+
+        public double PenTopOffsetPx => SyntheticBold ? ResolveInkTopPadding(Measurement) : 0d;
+
+        public double LayoutHeightPx => SyntheticBold ? ResolveInkLineHeight(Measurement) : Measurement.LineHeightPx;
+    }
+
+    private static double ResolveInkTopPadding(TextMeasurement measurement) => measurement.InkBounds.HasInk
+        ? Math.Max(0d, -measurement.InkBounds.TopPx - measurement.AscenderPx) : 0d;
+
+    private static double ResolveInkLineHeight(TextMeasurement measurement) =>
+        Math.Max(measurement.LineHeightPx, measurement.InkBounds.HasInk
+            ? measurement.AscenderPx + measurement.InkBounds.BottomPx : 0d) + ResolveInkTopPadding(measurement);
 
     private sealed record PendingMeasuredTextLine(string Text, TextMeasurement Measurement);
 

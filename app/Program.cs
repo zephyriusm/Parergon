@@ -3,12 +3,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Watermark.App.Services;
 using Watermark.App.Services.Native;
 using Watermark.App.Services.Rendering;
+using Watermark.App.Services.Templates;
 
 namespace Watermark.App;
 
 internal static class Program {
     [STAThread]
     public static int Main(string[] args) {
+        if (TemplatePreviewGenerationCommandOptions.IsCommand(args)) {
+            return RunTemplatePreviewGenerationCommand(args);
+        }
+
         if (RenderCommandOptions.IsRenderCommand(args)) {
             return RunRenderCommand(args);
         }
@@ -29,6 +34,29 @@ internal static class Program {
 #endif
             .WithInterFont()
             .LogToTrace();
+    }
+
+    private static int RunTemplatePreviewGenerationCommand(string[] args) {
+        try {
+            var command = TemplatePreviewGenerationCommandOptions.Parse(args);
+            BuildAvaloniaApp().SetupWithoutStarting();
+            using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
+            var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
+            Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");
+            foreach (var warning in result.Warnings) {
+                Console.Error.WriteLine($"Template preview warning: {warning}");
+            }
+            return 0;
+        }
+        catch (ArgumentException exception) {
+            Console.Error.WriteLine($"Template preview command error: {exception.Message}");
+            Console.Error.WriteLine(TemplatePreviewGenerationCommandOptions.Usage);
+            return 2;
+        }
+        catch (Exception exception) {
+            Console.Error.WriteLine($"Template preview generation failed: {exception.Message}");
+            return 1;
+        }
     }
 
     private static int RunRenderCommand(string[] args) {

@@ -5,7 +5,11 @@ namespace Watermark.App.Models.WatermarkEditing;
 
 public abstract record WatermarkPropertyValue;
 
+public sealed record PhotoCornersValue(bool Enabled, decimal RadiusLogical) : WatermarkPropertyValue;
+
 public sealed record InfoBarPositionValue(CanvasSide Position) : WatermarkPropertyValue;
+
+public sealed record OverlayPositionValue(OverlayAnchor Anchor) : WatermarkPropertyValue;
 
 public sealed record BackgroundModeValue(BackgroundMode Mode) : WatermarkPropertyValue;
 
@@ -26,12 +30,18 @@ public sealed record LogoSourceValue : WatermarkPropertyValue {
 public sealed record BoolValue(bool IsEnabled) : WatermarkPropertyValue;
 
 public sealed record FontIdValue : WatermarkPropertyValue {
-    public FontIdValue(string fontId) {
+    public FontIdValue(string fontId, bool? italic = null, bool? bold = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(fontId);
         FontId = fontId.Trim();
+        Italic = italic;
+        Bold = bold;
     }
 
     public string FontId { get; }
+
+    public bool? Italic { get; }
+
+    public bool? Bold { get; }
 }
 
 public sealed record FontSizePtValue(decimal FontSizePt) : WatermarkPropertyValue;

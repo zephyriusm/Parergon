@@ -16,6 +16,14 @@ left each describe exactly one border, infoBar, or none region. The native
 LayoutResolver remains the sole authority for structural and Overlay pixel
 bounds.
 
+Source-sized v6 frames may declare `canvas.infoBarSizeReference: "longEdge"`
+to resolve structural InfoBar thickness against `max(source.width, source.height)`.
+Omitted/null values or `"imageAxis"` preserve the placement's physical image
+axis. The optional field is omitted during serialization when null, preserving
+existing preset and user-snapshot hashes. Fixed layouts and v5 templates cannot
+declare this field. Both template thickness and runtime thickness use the same
+reference when calculating local content scale.
+
 ## InfoBar Grid
 
 An InfoBar is reusable content. A structural side or a template Overlay
@@ -136,17 +144,40 @@ Native auto-fits or adjusts values because of overflow.
 
 ## Font resources and defaults
 
-Template Text uses `font.fontId` and `font.fontSizePt`. `FontRegistry` reads
-the explicit `assets/fonts/fonts.json` registry; each entry provides a stable
-ID, descriptive metadata, and a relative `.ttf` or `.otf` file. Directory
-scanning and family/weight matching are intentionally absent.
+Template Text uses `font.fontId` and `font.fontSizePt`. Optional `font.bold`
+(default false) requests additional bold styling: regular resources receive
+synthetic bold, while already bold resources are not emboldened twice. Runtime
+item and Combination leaf overrides use nullable `bold` (null inherits, false
+explicitly disables the additional style). The toolbar prefers native bold
+and otherwise stores the allowed regular font ID with bold true. Both default
+template bold false and runtime bold null are omitted from JSON.
+
+Optional `font.italic`
+(default false) requests additional italic styling independently of the
+resource ID. Upright resources receive a synthetic oblique; an already italic
+resource is not slanted twice. Text-item and Combination-leaf runtime patches
+use nullable `italic` (null inherits, false explicitly disables the additional
+style). The registered face's inherent italic style still comes from fontId.
+The toolbar chooses native italic first and otherwise stores an upright fontId
+with italic true. `FontRegistry` reads manifest version 2 from the explicit
+`assets/fonts/fonts.json` registry. Family definitions contain `name`, shared
+resource defaults, and weight `variants`; their keys generate stable IDs as
+`font.{familyKey}.{variantKey}`. Static variants can supply individual files;
+variable fonts share `file`, with optional `italicFile` expanding native italic
+variants. Version 1 manifests are no longer supported, while existing template
+and saved-text font IDs remain unchanged. Optional `faceIndex` selects a
+zero-based collection member and variant `namedInstanceIndex` selects a
+one-based variable-font named instance. Both default to zero. Files can be
+organized in family subdirectories; directory names do not register fonts.
+See [font-assets.md](font-assets.md) for inheritance and italic-ID rules.
 
 For ordinary Text, an unavailable requested font produces a diagnostic and
 uses the configured registry default (or the first usable registered font).
 Glyph Connectors use the InfoBar's explicitly configured `defaultFontId` and
 must not silently fall back. Managed resolves every selected font to an
-absolute `fontPath` only after content is resolved, so Native never receives a
-logical font lookup request.
+absolute `fontPath` and a FreeType `fontFaceIndex` only after content is
+resolved, so Native never receives a logical font lookup request. Measurement
+and rasterization receive the same member and instance selection.
 
 ## Metadata, assets, and colors
 
@@ -162,6 +193,28 @@ ExifTool namespace or raw tag directly. In particular, the former
 under `exposure.*` and `capture.dateTimeOriginal`. This semantic migration does
 not change the InfoBar or Native v8 render-contract shape.
 
+`camera.make` may use `valueFormat: "friendlyName"` to render the shared
+manufacturer display name, such as `NIKON CORPORATION` to `Nikon`. Unknown
+manufacturers retain their trimmed source text; missing values retain normal
+hide/fallback behavior. Re-selecting this metadata field in a template that
+declares the format preserves its friendly-name policy in runtime content edits.
+Other fields reject this format, and unformatted camera.make remains unchanged.
+
+`exposure.iso` and `exposure.aperture` may use `valueFormat: "labelWithSpace"`
+to display `ISO 400` and `F 8.0`. Re-selecting the field preserves this template
+policy; the defaults remain `ISO400` and `f/8.0`.
+
+Shooting parameters share invariant numeric display rules across templates and
+the Image Data panel. Focal length (including 35mm equivalent) is rounded to an
+integer, aperture always has one decimal place (also with `valueOnly`), and ISO
+remains an integer. Shutter speeds below one second use `1/N` when the reciprocal
+is within 0.5% of an integer; a reciprocal of one displays as `1`. Other fractional
+second values keep decimal notation with exactly one decimal place, such as
+`0.4` and `2.5`; exact whole seconds remain integers. Rounding uses midpoint away
+from zero.
+Labels, units, spacing, and explicit affixes remain presentation-specific;
+the typed source metadata retains its original precision.
+
 Templates use logical logo IDs, never paths, formats, or `intrinsicSize`.
 `LogoRegistry` owns physical logo metadata, and its registered dimensions must
 match the actual source asset; it is not a layout-aspect-ratio override. Native
@@ -171,65 +224,71 @@ exception at the managed-to-Native boundary: Native receives an absolute,
 already-resolved `fontPath`, never a template path or lookup ID. Colors use
 #AARRGGBB.
 
-## Fixed canvas and v6 additions
+## Content-sized frames and v6 additions
 
-`canvas.fixedLayout` opts into a renderer-independent fixed composition. It
-contains `designWidth`, `designHeight`, percentage `photoBounds` and
-`infoBounds`, an `infoBarId`, and `photoCornerRadiusLogical`. Its
-`visualReference` must be `canvasLongEdge`; a source-sized v5 layout continues
-to use `longEdge`.
+Templates use `canvas.visualReference: "longEdge"`. `canvas.fixedLayout` and
+`canvasLongEdge` are no longer supported; deserialization rejects the old format.
+The photo keeps its oriented source dimensions. Optional
+`canvas.photoCornerRadiusLogical` controls its corner radius independently of
+layout. All visual units, including icons and text, use the source long edge.
 
-Without `fixedLayout.sourceSize`, the resolver preserves the fixed design aspect ratio at any preview/export
-size. It scales the complete source image uniformly into `photoBounds`
-(`contain`) and centers it without cropping. A portrait, landscape, square, or
-extreme-aspect source therefore changes only the unused space inside the photo
-region. It never changes the canvas, information-region bounds, or Grid plan.
-Fixed layouts require all four frame sides to be `none` and cannot declare
-source-relative overlays.
+A left or right InfoBar may declare `sizing: "content"` on its frame side.
+Its percentage is a minimum thickness (null/zero is allowed), and measured
+content can expand that side and, when needed, the top/bottom space. The local
+scale stays one while the canvas grows. Optional `canvas.minimumAspectRatio`
+adds width to the content side; if both sides use content sizing, extra width
+is added to the left. Geometry-only sizing returns the configured minimum;
+Preview, Export, thumbnails, and viewport sizing also measure content.
 
-An optional `fixedLayout.infoLayout` repositions a fixed InfoBar after its
-content has been measured. `parameterStartRow` separates the leading Logo
-rows from the camera-parameter rows; the latter are centered vertically in
-`infoBounds`. `logoGapMultiplier` scales the visible gap between adjacent
-camera icons for the Logo-to-first-icon gap; `logoBottomInsetPercent` excludes
-transparent pixels below the rendered Logo from that measurement.
-`iconColumnXPercent` anchors the camera icons and, when no independent Logo
-anchor is set, the Logo, while `valueColumnCenterXPercent` centers each measured
-value on a shared horizontal line. These percentages are relative to
-`infoBounds`. The Impression Frame preset documents its editable values in
-`docs/impression-frame-layout.md`.
+`infoBars[].layout.type: "labelValue"` declares an optional two-column layout.
+`headerItemId` identifies its header independently from item type. Remaining
+items use `column: "left"` or `"right"`, one item per column per row, with
+`rowSpan: 1`. This layout accepts Logo, Icon, and Text; ordinary Grid layouts
+continue to support the other existing item types. The layout must have one
+structural left/right placement with content sizing, and cannot be an overlay.
 
-Optional `logoCenterXPercent` independently centers leading Logos at a percentage
-of the information area's width (strictly between 0 and 100). The current
-Impression Frame preset uses 50. Omitted/null values preserve the former shared
-icon left anchor and are omitted during serialization to preserve old snapshot
-hashes. In source-size mode the parameter group is centered separately; the
-information area expands when necessary to keep the anchored Logo and padding
-inside its bounds. The percentage refers to the full asset rectangle, including
-any transparent margins.
+`itemGapLogical` and `rowGapLogical` control actual column and row gaps.
+The layout adds `paddingLogical` and `headerGapLogical`; its optional
+`headerAlignment`, `labelAlignment`, and `valueAlignment` use start/center/end,
+with defaults center/start/center. Parameter value ink is centered vertically,
+with the header above. Measured content controls minimum width and height.
 
-`fixedLayout.sourceSize` is an optional v6 extension for an unscaled photograph
-with a measured, expandable information region. Older fixed-layout snapshots
-omit it and retain their contain behavior. Its initial design width is
-`D = H / (short/long - 2 * borderPercent/100)`, bounded by
-`maxDesignWidthToPhotoHeight * H`; nonpositive denominators use that bound.
-Source dimensions are EXIF-oriented before resolving this layout. The final
-photo rectangle retains those dimensions exactly.
+`autoForeground: true` enables automatic text colors when a font has no explicit
+color. Runtime colors precede template colors, and either precedes automatic
+color. Built-in information templates omit fixed font colors and use this mode;
+older saved snapshots with explicit colors retain them. The inspector shows
+Auto and allows a manual color or a return to Auto.
 
-Borders and Logo/Text visual units use the frozen design width. Icon visual
-units and information padding use photograph height. `rowPitchPercent` uses
-design width; `itemGapPercent` uses photograph height. Full text and resource
-measurement determines the minimum information width and canvas height before
-final placement. Extra width or symmetric vertical padding preserves content
-size and the parameter values' independent vertical center. A configurable
-`minimumLandscapeRatio` keeps the output horizontal. Neither the initial
-short/long ratio nor the original percentage rectangles constrain final content
-to clipping bounds. `photoBounds`, `infoBounds`, and the legacy column anchors
-remain present for compatibility but are unused by this mode.
+One rendered image is one automatic color group, spanning every visible
+information placement, row, text leaf, monochrome Logo, and parameter label or
+frame. Each image in a batch chooses independently. Explicit colors and colored
+brand Logos retain their declared appearance; photo borders and decorative
+dividers retain their template colors.
 
-Preview composition, export, and source-size viewport sizing share this
-content measurement. The Native v8 contract is unchanged: it receives only the
-final canvas, an unscaled photo rectangle, and measured content rectangles.
+Native samples each visible automatic item's actual background after the photo,
+blur, frame and shadow have been rendered, before painting any information
+content. An 8×8 grid is converted from the image ICC profile to sRGB. For each
+candidate, each item's 10th-percentile sample contrast is its score; the weakest
+item decides the group score. The candidate with the greater group score wins.
+Ties use the total item scores, then black, so item order cannot change the result.
+`AutoForegroundPalette.Default` defines the shared `#000000` / `#FFFFFF` palette.
+This applies to transparent photo overlays and solid/blurred frame backgrounds.
+No outline or backdrop is added. One color cannot guarantee high contrast at
+every point of a mixed background.
+
+Logo-to-Logo connectors may omit `color` when their InfoBar enables automatic
+foreground; they then share the group color. Explicit connector colors remain
+fixed, including those in existing saved templates. Without automatic mode,
+connector color is still required.
+
+Logo items without an explicit `tintColor` also participate in automatic mode.
+Only grayscale logos vote in selection and are recolored; colored brands retain
+their original pixels and do not influence the automatic candidate.
+Transparent logos retain their alpha contour. Opaque monochrome logos with a
+uniform white or black backing use the luminance difference from that backing
+as coverage, avoiding a solid tinted rectangle. `tintWithForeground` remains
+supported and explicit `tintColor` wins. Icon labels and their parameter frames
+inherit both automatic intent and manual color from their source Text item.
 
 Version 6 also adds:
 
@@ -238,10 +297,40 @@ Version 6 also adds:
 - metadata `valueFormat: "valueOnly"` for aperture, shutter speed, and ISO, so
   templates can display `2.8`, `1/125`, and `400` without the usual labels.
 
-Icons are fixed template decoration rather than editable Logo slots. A tinted
-template Logo is treated as an explicitly selected registered asset unless a
-runtime Logo source override is supplied; image camera metadata cannot replace
-that template default.
+Icons are template decoration rather than editable Logo slots. An icon may
+optionally contain a dynamic text label over a registered frame-only asset:
+
+```json
+"assetId": "icon.camera.parameter-frame",
+"heightLogical": 80,
+"label": {
+  "text": "F",
+  "fontSourceItemId": "aperture-value",
+  "fontSizeScale": 0.8
+}
+```
+
+`label.text` must be non-empty single-line text. `fontSourceItemId` references an
+independent Text item in the same InfoBar; it cannot reference another InfoBar,
+an icon, a Logo, or a Combination leaf. The final effective font identity, bold,
+italic, and color come from that Text item, including runtime overrides. The
+label point size is the source point size multiplied by `fontSizeScale`, which
+defaults to `0.8` and must be greater than zero and at most `2`. There is no
+separate runtime typography override for the label.
+
+Label ink is centered inside the frame. Labelled icons sharing an asset within
+one InfoBar use the same required frame size, preserving the asset aspect ratio;
+`heightLogical` is a minimum and measured label ink may expand it. This also
+accounts for italic overhang and synthetic bold. Native receives the resolved
+frame and a normal Text item with generated ID `<icon-id>.label`, so preview and
+export reuse the same text renderer. This ID is reserved within the InfoBar.
+Omitting `label` preserves the existing static icon behavior and serialization.
+The former `icon.camera.aperture`, `icon.camera.shutter`, and `icon.camera.iso`
+assets remain registered for saved templates.
+
+A tinted template Logo is treated as an explicitly selected registered asset
+unless a runtime Logo source override is supplied; image camera metadata cannot
+replace that template default.
 
 ## Phase boundary
 

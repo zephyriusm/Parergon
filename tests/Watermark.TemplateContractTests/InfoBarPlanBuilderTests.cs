@@ -73,7 +73,7 @@ public sealed class InfoBarPlanBuilderTests
     }
 
     [Fact]
-    public void Create_content_plans_resolves_configured_auto_and_hides_unmatched_auto()
+    public void Create_content_plans_resolves_configured_auto_and_uses_nikon_for_unmatched_auto()
     {
         var autoOverride = new RuntimeTemplateOverrides {
             Logos = [new LogoSourceRuntimeOverride {
@@ -98,7 +98,35 @@ public sealed class InfoBarPlanBuilderTests
             new RasterImageSize(1000, 500),
             new ImageMetadata { CameraMake = "unknown manufacturer" },
             autoOverride).Plans);
-        Assert.DoesNotContain(unknown.Items, item => item.Id == "primary-logo");
+        Assert.Equal("brand.nikon", Assert.IsType<ResolvedLogoInfoBarItem>(
+            unknown.Items.Single(item => item.Id == "primary-logo")).Logo.AssetId);
+    }
+
+    [Fact]
+    public void Manual_nikon_wins_over_sony_metadata_and_none_never_uses_fallback() {
+        var overrides = new RuntimeTemplateOverrides {
+            Logos = [new LogoSourceRuntimeOverride {
+                Slot = LogoSlot.Logo1,
+                InfoBarId = "bottom-info",
+                ItemId = "primary-logo",
+                Source = LogoSource.Registered("brand.nikon"),
+            }],
+        };
+        var manual = Assert.Single(BuildPlans("classic_camera", new RasterImageSize(1000, 500),
+            new ImageMetadata { CameraMake = "SONY" }, overrides).Plans);
+        Assert.Equal("brand.nikon", Assert.IsType<ResolvedLogoInfoBarItem>(
+            manual.Items.Single(item => item.Id == "primary-logo")).Logo.AssetId);
+
+        var none = Assert.Single(BuildPlans("classic_camera", new RasterImageSize(1000, 500),
+            new ImageMetadata(), new RuntimeTemplateOverrides {
+                Logos = [new LogoSourceRuntimeOverride {
+                    Slot = LogoSlot.Logo1,
+                    InfoBarId = "bottom-info",
+                    ItemId = "primary-logo",
+                    Source = LogoSource.None,
+                }],
+            }).Plans);
+        Assert.DoesNotContain(none.Items, item => item is ResolvedLogoInfoBarItem);
     }
 
     [Fact]

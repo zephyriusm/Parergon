@@ -76,7 +76,7 @@ public sealed class LogoRegistryTests
     [Fact]
     public void Try_get_fallback_asset_id_returns_the_single_declared_fallback()
     {
-        Assert.Equal("brand.empty", new LogoRegistry().TryGetFallbackAssetId());
+        Assert.Equal("brand.nikon", new LogoRegistry().TryGetFallbackAssetId());
 
         var fixtureDirectory = Path.Combine(AppContext.BaseDirectory, "fixtures");
         Assert.Equal(

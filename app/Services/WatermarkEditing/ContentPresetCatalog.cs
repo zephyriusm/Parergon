@@ -15,6 +15,7 @@ public sealed record ContentPresetDefinition(
 
 public static class ContentFieldCatalog {
     public static IReadOnlyList<ContentFieldDefinition> All { get; } = [
+        Field(MetadataFieldNames.CameraMake, "Camera Manufacturer", "Camera Manufacturer"),
         Field(MetadataFieldNames.CameraModel, "Camera Model", "Camera Model"),
         Field(MetadataFieldNames.LensModel, "Lens Model", "Lens Model"),
         Field(MetadataFieldNames.ExposureFocalLength, "Focal Length", "Focal"),
