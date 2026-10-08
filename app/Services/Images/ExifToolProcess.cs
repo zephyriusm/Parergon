@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Windows ExifTool launcher. It uses an absolute executable path and UTF-8

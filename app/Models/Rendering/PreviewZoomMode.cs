@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// The user-selected rule for deriving the preview scale.

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Localization;
+namespace Parergon.App.Services.Localization;
 
 internal static class LocalizedDisplayNames {
     public static string Template(
@@ -48,12 +48,12 @@ internal static class LocalizedDisplayNames {
 
     public static string CanvasSide(
         ILocalizationService localizationService,
-        global::Watermark.App.Models.Templates.CanvasSide side) {
+        global::Parergon.App.Models.Templates.CanvasSide side) {
         var key = side switch {
-            global::Watermark.App.Models.Templates.CanvasSide.Top => "Position_Top",
-            global::Watermark.App.Models.Templates.CanvasSide.Right => "Position_Right",
-            global::Watermark.App.Models.Templates.CanvasSide.Bottom => "Position_Bottom",
-            global::Watermark.App.Models.Templates.CanvasSide.Left => "Position_Left",
+            global::Parergon.App.Models.Templates.CanvasSide.Top => "Position_Top",
+            global::Parergon.App.Models.Templates.CanvasSide.Right => "Position_Right",
+            global::Parergon.App.Models.Templates.CanvasSide.Bottom => "Position_Bottom",
+            global::Parergon.App.Models.Templates.CanvasSide.Left => "Position_Left",
             _ => null,
         };
         return key is null ? side.ToString() : localizationService.Get(key, side.ToString());
@@ -61,17 +61,17 @@ internal static class LocalizedDisplayNames {
 
     public static string OverlayAnchor(
         ILocalizationService localizationService,
-        global::Watermark.App.Models.Templates.OverlayAnchor anchor) {
+        global::Parergon.App.Models.Templates.OverlayAnchor anchor) {
         var key = anchor switch {
-            global::Watermark.App.Models.Templates.OverlayAnchor.TopLeft => "OverlayPosition_TopLeft",
-            global::Watermark.App.Models.Templates.OverlayAnchor.TopCenter => "OverlayPosition_TopCenter",
-            global::Watermark.App.Models.Templates.OverlayAnchor.TopRight => "OverlayPosition_TopRight",
-            global::Watermark.App.Models.Templates.OverlayAnchor.CenterLeft => "OverlayPosition_CenterLeft",
-            global::Watermark.App.Models.Templates.OverlayAnchor.Center => "OverlayPosition_Center",
-            global::Watermark.App.Models.Templates.OverlayAnchor.CenterRight => "OverlayPosition_CenterRight",
-            global::Watermark.App.Models.Templates.OverlayAnchor.BottomLeft => "OverlayPosition_BottomLeft",
-            global::Watermark.App.Models.Templates.OverlayAnchor.BottomCenter => "OverlayPosition_BottomCenter",
-            global::Watermark.App.Models.Templates.OverlayAnchor.BottomRight => "OverlayPosition_BottomRight",
+            global::Parergon.App.Models.Templates.OverlayAnchor.TopLeft => "OverlayPosition_TopLeft",
+            global::Parergon.App.Models.Templates.OverlayAnchor.TopCenter => "OverlayPosition_TopCenter",
+            global::Parergon.App.Models.Templates.OverlayAnchor.TopRight => "OverlayPosition_TopRight",
+            global::Parergon.App.Models.Templates.OverlayAnchor.CenterLeft => "OverlayPosition_CenterLeft",
+            global::Parergon.App.Models.Templates.OverlayAnchor.Center => "OverlayPosition_Center",
+            global::Parergon.App.Models.Templates.OverlayAnchor.CenterRight => "OverlayPosition_CenterRight",
+            global::Parergon.App.Models.Templates.OverlayAnchor.BottomLeft => "OverlayPosition_BottomLeft",
+            global::Parergon.App.Models.Templates.OverlayAnchor.BottomCenter => "OverlayPosition_BottomCenter",
+            global::Parergon.App.Models.Templates.OverlayAnchor.BottomRight => "OverlayPosition_BottomRight",
             _ => null,
         };
         return key is null ? anchor.ToString() : localizationService.Get(key, anchor.ToString());
@@ -79,11 +79,11 @@ internal static class LocalizedDisplayNames {
 
     public static string BackgroundMode(
         ILocalizationService localizationService,
-        global::Watermark.App.Models.Templates.BackgroundMode mode) {
+        global::Parergon.App.Models.Templates.BackgroundMode mode) {
         var key = mode switch {
-            global::Watermark.App.Models.Templates.BackgroundMode.White => "BackgroundMode_White",
-            global::Watermark.App.Models.Templates.BackgroundMode.Blurry => "BackgroundMode_Blurry",
-            global::Watermark.App.Models.Templates.BackgroundMode.Black => "BackgroundMode_Black",
+            global::Parergon.App.Models.Templates.BackgroundMode.White => "BackgroundMode_White",
+            global::Parergon.App.Models.Templates.BackgroundMode.Blurry => "BackgroundMode_Blurry",
+            global::Parergon.App.Models.Templates.BackgroundMode.Black => "BackgroundMode_Black",
             _ => null,
         };
         return key is null ? mode.ToString() : localizationService.Get(key, mode.ToString());

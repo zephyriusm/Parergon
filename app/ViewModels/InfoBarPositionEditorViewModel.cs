@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Small capability-driven editor model for the first real Watermark

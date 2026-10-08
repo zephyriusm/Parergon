@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 public enum LogoRegistryWarningCode
 {

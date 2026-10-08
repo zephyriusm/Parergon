@@ -1,8 +1,8 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:converters="using:Watermark.App.Converters"
+             xmlns:converters="using:Parergon.App.Converters"
              xmlns:semi="https://irihi.tech/semi"
-             x:Class="Watermark.App.App"
+             x:Class="Parergon.App.App"
              RequestedThemeVariant="Light">
     <Application.Resources>
         <converters:EnumEqualsConverter x:Key="EnumEqualsConverter" />
@@ -12,9 +12,9 @@
 
     <Application.Styles>
         <semi:SemiTheme Locale="en-US" />
-        <StyleInclude Source="avares://Watermark.App/Themes/Colors.axaml" />
-        <StyleInclude Source="avares://Watermark.App/Themes/Icons.axaml" />
-        <StyleInclude Source="avares://Watermark.App/Themes/Typography.axaml" />
-        <StyleInclude Source="avares://Watermark.App/Themes/Controls.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/Colors.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/Icons.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/Typography.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/Controls.axaml" />
     </Application.Styles>
 </Application>

@@ -2,9 +2,9 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Converters;
+namespace Parergon.App.Converters;
 
 public sealed class ArgbColorToBrushConverter : IValueConverter {
     public object? Convert(

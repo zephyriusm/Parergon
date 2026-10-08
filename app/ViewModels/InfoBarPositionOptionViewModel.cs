@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public sealed class InfoBarPositionOptionViewModel : ViewModelBase {
     private readonly Action<CanvasSide> _submit;

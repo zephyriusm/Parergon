@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using Watermark.App.Models.Logos;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Logos;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Presentation state for one stable Logo slot. Selection submits the typed

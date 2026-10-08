@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Native;
+namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native

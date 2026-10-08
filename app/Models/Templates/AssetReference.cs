@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// A logical asset identifier. Resolving the identifier to a file is the responsibility of a later asset catalog.

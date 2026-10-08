@@ -1,6 +1,6 @@
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// One logical LogoSource choice. The picker receives only registry identity

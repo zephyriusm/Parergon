@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Signals that a template belongs to a different explicit schema version.

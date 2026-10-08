@@ -1,6 +1,6 @@
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// The immutable render input produced from BuiltInTemplateDefaults,

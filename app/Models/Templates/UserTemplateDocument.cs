@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// A saved child of one built-in preset. Its complete baseline is independent

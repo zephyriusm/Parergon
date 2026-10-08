@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Watermark.App.ViewModels"
-             x:Class="Watermark.App.Views.TemplateThumbnailView"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             x:Class="Parergon.App.Views.TemplateThumbnailView"
              x:DataType="vm:TemplateBrowserEntryViewModel">
     <Border Classes="template-thumbnail"
             ToolTip.Tip="{DynamicResource TemplateBrowser_SamplePreview}">

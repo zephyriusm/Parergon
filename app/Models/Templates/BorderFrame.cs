@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// A template frame has four structural sides. A side can be a border, an

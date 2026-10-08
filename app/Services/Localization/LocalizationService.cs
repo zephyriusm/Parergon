@@ -6,13 +6,13 @@ using System.Resources;
 using Avalonia;
 using Semi.Avalonia;
 
-namespace Watermark.App.Services.Localization;
+namespace Parergon.App.Services.Localization;
 
 public sealed class LocalizationService : ILocalizationService {
     public const string EnglishCultureName = "en-US";
     public const string ChineseCultureName = "zh-CN";
 
-    private const string ResourceBaseName = "Watermark.App.Services.Localization.Strings";
+    private const string ResourceBaseName = "Parergon.App.Services.Localization.Strings";
     private static readonly ResourceManager ResourceManager = new(
         ResourceBaseName,
         typeof(LocalizationService).Assembly);
@@ -23,7 +23,11 @@ public sealed class LocalizationService : ILocalizationService {
     private readonly string? _preferencePath;
 
     public LocalizationService()
-        : this(CreateDefaultOptions()) {
+        : this(new ApplicationDataPaths()) {
+    }
+
+    internal LocalizationService(ApplicationDataPaths paths)
+        : this(CreateDefaultOptions(paths)) {
     }
 
     public LocalizationService(string initialCultureName, string? preferencePath)
@@ -83,9 +87,11 @@ public sealed class LocalizationService : ILocalizationService {
         CultureChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private static LocalizationOptions CreateDefaultOptions() {
-        var preferencePath = GetDefaultPreferencePath();
+    private static LocalizationOptions CreateDefaultOptions(ApplicationDataPaths paths) {
+        var legacyCultureName = new LegacyApplicationDataMigration(paths).MigrateLanguagePreference();
+        var preferencePath = paths.LanguagePreferencePath;
         var cultureName = TryReadPreference(preferencePath)
+            ?? legacyCultureName
             ?? NormalizeCultureName(CultureInfo.CurrentUICulture.Name);
         return new LocalizationOptions(cultureName, preferencePath);
     }
@@ -103,13 +109,6 @@ public sealed class LocalizationService : ILocalizationService {
         catch (CultureNotFoundException) {
             return EnglishCultureName;
         }
-    }
-
-    private static string GetDefaultPreferencePath() {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WatermarkTools",
-            "ui-language.txt");
     }
 
     private static string? TryReadPreference(string path) {
@@ -157,12 +156,7 @@ public sealed class LocalizationService : ILocalizationService {
         }
 
         try {
-            var directory = Path.GetDirectoryName(_preferencePath);
-            if (!string.IsNullOrWhiteSpace(directory)) {
-                Directory.CreateDirectory(directory);
-            }
-
-            File.WriteAllText(_preferencePath, Culture.Name);
+            LegacyApplicationDataMigration.WriteAtomic(_preferencePath, Culture.Name, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             Trace.WriteLine($"UI language preference could not be saved: {exception.Message}");

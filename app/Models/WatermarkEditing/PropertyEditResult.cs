@@ -1,7 +1,7 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 public enum PropertyEditStatus
 {

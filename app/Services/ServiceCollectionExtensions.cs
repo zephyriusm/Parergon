@@ -1,19 +1,19 @@
 using Microsoft.Extensions.DependencyInjection;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Fonts;
-using Watermark.App.Services.Icons;
-using Watermark.App.Services.Exporting;
-using Watermark.App.Services.Logos;
-using Watermark.App.Services.Native;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Rendering;
-using Watermark.App.Services.Templates;
-using Watermark.App.Services.Templates.Capabilities;
-using Watermark.App.Services.WatermarkEditing;
-using Watermark.App.ViewModels;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Icons;
+using Parergon.App.Services.Exporting;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Native;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Capabilities;
+using Parergon.App.Services.WatermarkEditing;
+using Parergon.App.ViewModels;
 
-namespace Watermark.App.Services;
+namespace Parergon.App.Services;
 
 public static class ServiceCollectionExtensions {
     public static IServiceCollection AddWatermarkApplication(this IServiceCollection services) {

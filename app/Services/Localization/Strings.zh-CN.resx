@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
 
-  <data name="App_Title" xml:space="preserve"><value>水印工具</value></data>
+  <data name="App_Title" xml:space="preserve"><value>Parergon</value></data>
   <data name="Window_Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Window_Minimize" xml:space="preserve"><value>最小化</value></data>
   <data name="Window_MaximizeRestore" xml:space="preserve"><value>最大化或还原</value></data>

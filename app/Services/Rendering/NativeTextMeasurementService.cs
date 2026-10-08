@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Managed adapter for the Native FreeType + HarfBuzz measurement component.

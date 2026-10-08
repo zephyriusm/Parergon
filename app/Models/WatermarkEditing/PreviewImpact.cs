@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 [Flags]
 public enum PreviewImpact

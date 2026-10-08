@@ -1,6 +1,6 @@
 using Avalonia.Media.Imaging;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Keeps a displayed bitmap alive after cache eviction or service shutdown.

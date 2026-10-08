@@ -1,6 +1,6 @@
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Transfers a returned non-owning NativePreviewProxyRaw into its unique

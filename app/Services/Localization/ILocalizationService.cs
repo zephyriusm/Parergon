@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 
-namespace Watermark.App.Services.Localization;
+namespace Parergon.App.Services.Localization;
 
 public interface ILocalizationService : INotifyPropertyChanged {
     event EventHandler? CultureChanged;

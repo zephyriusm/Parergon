@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Centralized safe first-pass values. They are deliberately independent from

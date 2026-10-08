@@ -1,6 +1,6 @@
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Resolves a concise color-profile label without exposing backend tag names

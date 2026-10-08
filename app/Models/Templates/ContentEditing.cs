@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// Describes how the current content was assembled. It is deliberately a

@@ -1,12 +1,12 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public sealed partial class PhotoCornersEditorViewModel : ViewModelBase {
     private readonly Action<PropertyEditCommand> _submit;

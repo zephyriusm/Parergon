@@ -1,11 +1,11 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Native;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Rendering;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Rendering;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Converts a Managed EffectiveTemplate, image, and resolved metadata into a

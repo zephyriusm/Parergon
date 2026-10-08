@@ -631,7 +631,7 @@ if(BUILD_TESTING)
     set(LOGO_RASTERIZATION_TEST_PNG
         "${WATERMARK_ROOT}/assets/logos/nikon.png")
     set(LOGO_RASTERIZATION_TEST_SVG
-        "${WATERMARK_ROOT}/tests/Watermark.TemplateContractTests/Fixtures/logo-registry.svg")
+        "${WATERMARK_ROOT}/tests/Parergon.TemplateContractTests/Fixtures/logo-registry.svg")
     if(EXISTS "${LOGO_RASTERIZATION_TEST_PNG}"
         AND EXISTS "${LOGO_RASTERIZATION_TEST_SVG}")
         add_executable(watermark_core_logo_rasterization_tests

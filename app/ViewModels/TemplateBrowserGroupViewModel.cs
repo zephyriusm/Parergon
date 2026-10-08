@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Services.Localization;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public sealed class TemplateBrowserGroupViewModel : ObservableObject {
     private readonly ILocalizationService _localization;

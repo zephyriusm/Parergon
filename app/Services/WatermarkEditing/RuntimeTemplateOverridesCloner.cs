@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 /// <summary>
 /// Creates isolated session-override snapshots for atomic edit candidates and

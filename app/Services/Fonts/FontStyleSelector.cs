@@ -1,6 +1,6 @@
-using Watermark.App.Models.Fonts;
+using Parergon.App.Models.Fonts;
 
-namespace Watermark.App.Services.Fonts;
+namespace Parergon.App.Services.Fonts;
 
 /// <summary>
 /// Selects registered faces for the text toolbar, preferring native styles

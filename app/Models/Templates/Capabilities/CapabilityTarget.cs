@@ -1,7 +1,7 @@
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Templates.Capabilities;
+namespace Parergon.App.Models.Templates.Capabilities;
 
 public enum CapabilityTargetKind {
     FrameSide,

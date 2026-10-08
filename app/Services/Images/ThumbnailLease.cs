@@ -1,6 +1,6 @@
 using Avalonia.Media.Imaging;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// A UI borrow from ThumbnailCache. Disposing it is the explicit signal that

@@ -1,7 +1,7 @@
 using Avalonia.Media.Imaging;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 public interface ITemplateThumbnailRenderer {
     /// <summary>

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(MetadataField), "metadata")]

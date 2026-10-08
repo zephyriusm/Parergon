@@ -1,9 +1,9 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Native;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Produces a final v8 JSON request from a physical source image, its real

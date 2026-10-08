@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// Defines the template coordinate system and visual-size reference. Geometry

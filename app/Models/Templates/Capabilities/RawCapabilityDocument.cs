@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates.Capabilities;
+namespace Parergon.App.Models.Templates.Capabilities;
 
 /// <summary>
 /// The JSON-shaped capability sidecar. Raw models are intentionally kept at

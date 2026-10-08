@@ -118,7 +118,7 @@ The upper area displays:
 Current placeholder:
 
 ```text
-Watermark Tools
+Parergon
 ```
 
 The product name is not part of the UI design contract and may change later.

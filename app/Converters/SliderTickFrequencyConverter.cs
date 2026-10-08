@@ -2,7 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Data.Converters;
 
-namespace Watermark.App.Converters;
+namespace Parergon.App.Converters;
 
 /// <summary>
 /// Keeps visual tick marks readable without changing the Slider's snap step.

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// The normalized visual-design scale for one source image. One thousand

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// A file-level outcome, retaining the error type and detail for diagnostics.

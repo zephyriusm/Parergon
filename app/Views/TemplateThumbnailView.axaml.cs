@@ -3,9 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Watermark.App.ViewModels;
+using Parergon.App.ViewModels;
 
-namespace Watermark.App.Views;
+namespace Parergon.App.Views;
 
 /// <summary>
 /// Reports actual viewport visibility so collapsed and offscreen previews do

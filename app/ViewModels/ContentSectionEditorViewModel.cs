@@ -1,15 +1,15 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Templates;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.WatermarkEditing;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Templates;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.WatermarkEditing;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Content Inspector. The section owns one draft spanning all InfoBars;

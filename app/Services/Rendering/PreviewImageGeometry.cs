@@ -1,7 +1,7 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Mirrors the EXIF orientation geometry used by the Native proxy before a

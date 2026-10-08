@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("Watermark.TemplateContractTests")]
+[assembly: InternalsVisibleTo("Parergon.TemplateContractTests")]

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// User-owned viewport state. The effective render scale is deliberately not stored here.

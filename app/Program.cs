@@ -1,11 +1,11 @@
 using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
-using Watermark.App.Services;
-using Watermark.App.Services.Native;
-using Watermark.App.Services.Rendering;
-using Watermark.App.Services.Templates;
+using Parergon.App.Services;
+using Parergon.App.Services.Native;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App;
+namespace Parergon.App;
 
 internal static class Program {
     [STAThread]

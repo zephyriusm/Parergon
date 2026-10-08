@@ -6,7 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
-namespace Watermark.App.Views;
+namespace Parergon.App.Views;
 
 /// <summary>Edits a slider value as a unit-free numeric draft, committing only whole values.</summary>
 public partial class SliderValueEditor : UserControl {

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// Image information read from a source file, independent of any UI image-decoding implementation.

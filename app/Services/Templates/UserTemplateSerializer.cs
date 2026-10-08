@@ -4,11 +4,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Services.Templates.Capabilities;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Services.Templates.Capabilities;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Versioned persistence boundary for user templates. Preset definitions and

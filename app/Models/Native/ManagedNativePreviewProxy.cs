@@ -1,7 +1,7 @@
 using System.Threading;
-using Watermark.App.Services.Native;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Models.Native;
+namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Managed unique owner of one Native prepared source proxy. It exposes only

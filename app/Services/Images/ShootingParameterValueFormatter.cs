@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Shared numeric display rules for shooting parameters. Labels and units are

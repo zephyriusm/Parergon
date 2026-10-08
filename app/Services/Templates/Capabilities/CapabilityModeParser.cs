@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Services.Templates.Capabilities;
+namespace Parergon.App.Services.Templates.Capabilities;
 
 public sealed class CapabilityModeParser {
     private static readonly IReadOnlyDictionary<string, CapabilityMode> KnownModes =

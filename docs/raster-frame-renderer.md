@@ -123,7 +123,7 @@ Overlay 本阶段透明，因而不会出现额外的覆盖色块。
 Phase 8.6.6 的真实 Exif/Text 验收改用两步无窗口入口：
 
 ```powershell
-dotnet run --project .\app\Watermark.App.csproj -- native-review-request `
+dotnet run --project .\app\Parergon.App.csproj -- native-review-request `
     --input .\tests\TestsPhotos\DSC_0411-3.jpg `
     --template .\templates\classic_camera\template.json `
     --output .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.jpg `

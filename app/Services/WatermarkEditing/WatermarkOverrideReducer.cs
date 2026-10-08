@@ -1,10 +1,10 @@
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 public enum ReduceStatus
 {

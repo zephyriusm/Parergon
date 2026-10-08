@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Fonts;
+namespace Parergon.App.Models.Fonts;
 
 /// <summary>
 /// One font explicitly registered by assets/fonts/fonts.json. The registry

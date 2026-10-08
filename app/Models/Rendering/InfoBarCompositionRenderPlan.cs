@@ -1,8 +1,8 @@
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// Final Managed content plan for one concrete InfoBar placement. All Grid

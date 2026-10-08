@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// The background rendering mode exposed by the template and Inspector.

@@ -1,10 +1,10 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Media.Imaging;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Managed adapter for the source-only Thumbnail Native Pipeline. It creates

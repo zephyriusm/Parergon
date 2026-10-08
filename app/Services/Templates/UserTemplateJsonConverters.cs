@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 internal sealed class UserTemplateLogoSourceConverter : JsonConverter<LogoSource> {
     public override LogoSource Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {

@@ -3,9 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Watermark.App.ViewModels;
+using Parergon.App.ViewModels;
 
-namespace Watermark.App.Views;
+namespace Parergon.App.Views;
 
 public partial class TemplateDialogView : UserControl {
     private TopLevel? _topLevel;

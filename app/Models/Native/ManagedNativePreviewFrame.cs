@@ -1,7 +1,7 @@
 using System.Threading;
-using Watermark.App.Services.Native;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Models.Native;
+namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Owns a validated Native preview frame for deterministic managed disposal.

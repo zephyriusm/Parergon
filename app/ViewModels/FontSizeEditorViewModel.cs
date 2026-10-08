@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Inspector state for one typography font size. The editor accepts text for

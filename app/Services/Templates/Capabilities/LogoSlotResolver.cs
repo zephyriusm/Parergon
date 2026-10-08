@@ -1,7 +1,7 @@
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates.Capabilities;
+namespace Parergon.App.Services.Templates.Capabilities;
 
 /// <summary>
 /// Maps the public Logo slots to the template's stable item identities.

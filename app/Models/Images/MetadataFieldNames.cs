@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// Stable MetadataField v2 source names exposed to templates. These names are

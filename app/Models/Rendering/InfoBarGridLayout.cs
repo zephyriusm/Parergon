@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// Managed-only item placement input. It is intentionally absent from Native

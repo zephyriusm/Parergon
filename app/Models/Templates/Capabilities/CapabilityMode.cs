@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Templates.Capabilities;
+namespace Parergon.App.Models.Templates.Capabilities;
 
 public enum CapabilityMode {
     Hidden,

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// Derived physical resolution needed for a complete rendered canvas and its

@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Indicates that an image could not be opened as a supported source image.

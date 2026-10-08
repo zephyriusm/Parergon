@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// A source-only thumbnail request. The native producer receives no Preview

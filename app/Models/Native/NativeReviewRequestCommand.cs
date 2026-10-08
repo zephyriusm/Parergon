@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Native;
+namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Inputs for the developer-only Phase 8.6.6 command that materializes a

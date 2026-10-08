@@ -1,7 +1,7 @@
 using Avalonia;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Derives preview source quality from the complete final canvas, independently

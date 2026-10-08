@@ -1,6 +1,6 @@
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 public static class MetadataValueFormats {
     public const string ValueOnly = "valueOnly";

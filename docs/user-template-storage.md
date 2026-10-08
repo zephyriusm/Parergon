@@ -39,9 +39,32 @@ Default snapshots must explicitly contain every required default field.
 ## Storage and failure handling
 
 The default directory is the platform LocalApplicationData directory followed
-by `WatermarkTools/user-templates`. `UserTemplateStoreOptions.DirectoryPath`
-allows tests or a host to supply another dedicated directory. Configuration and
-reading an absent store do not create directories.
+by `Parergon/user-templates`. `UserTemplateStoreOptions.DirectoryPath` allows
+tests or a host to supply another dedicated directory. Explicitly supplied
+directories do not trigger migration of the user's default application data.
+
+On the default repository's first operation, a one-time migration copies saved
+templates from the former `WatermarkTools/user-templates` directory. Only
+documents that pass `UserTemplateSerializer` validation and have a GUID filename
+matching their document ID are copied. Existing target files take precedence and
+are never overwritten; the old files and directory remain intact. Template and
+language-preference migrations track completion independently. The language
+preference is migrated when the default `LocalizationService` is constructed,
+and only a valid saved language is copied.
+
+An I/O failure leaves migration incomplete so a later initialization can retry.
+Configuration and reading an absent store do not create directories when no
+legacy data is available.
+
+Migration I/O or permission failures do not hide templates already stored in
+`Parergon`: `LoadAllAsync` returns the migration failure as a
+`UserTemplateLoadResult` alongside readable current entries, or returns that
+failure alone when the current store does not yet exist. `LoadAsync` can still
+read an existing current file and traces the migration failure. Cancellation
+continues to propagate. Create, update, rename, and delete require migration to
+finish first; this prevents a failed migration retry from restoring a template
+the user deleted before completion. No completion marker is written after an
+unfinished read or write, and a subsequent operation retries the migration.
 
 Each entry is stored in `<id>.json`; names never determine filesystem paths.
 Create does not overwrite an existing entry. Update requires an existing entry,

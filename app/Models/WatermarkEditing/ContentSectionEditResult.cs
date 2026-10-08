@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 public enum ContentSectionEditStatus {
     NoChange,

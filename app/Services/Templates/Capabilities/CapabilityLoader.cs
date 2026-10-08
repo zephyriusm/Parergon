@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Services.Templates.Capabilities;
+namespace Parergon.App.Services.Templates.Capabilities;
 
 /// <summary>
 /// Loads and parses a template's optional capabilities.json sidecar.

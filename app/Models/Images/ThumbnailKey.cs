@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// Only source-image facts that affect thumbnail pixels participate in this

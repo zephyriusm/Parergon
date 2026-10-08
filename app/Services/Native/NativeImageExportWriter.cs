@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 public sealed class NativeImageExportWriter {
     private readonly NativeRenderContractSerializer _serializer;

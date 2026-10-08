@@ -1,8 +1,8 @@
 using System.Globalization;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Services.Templates.Capabilities;
+namespace Parergon.App.Services.Templates.Capabilities;
 
 /// <summary>
 /// The only component that knows the capability sidecar key protocol.

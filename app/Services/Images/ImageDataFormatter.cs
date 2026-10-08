@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
-using Watermark.App.Models.Images;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Images;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Builds the fixed six-row Image Data presentation, sharing numeric shooting

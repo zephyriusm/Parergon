@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Watermark.App.Models.Templates.Capabilities;
+namespace Parergon.App.Models.Templates.Capabilities;
 
 /// <summary>
 /// Stable, UI-facing capability output. It is immutable from the caller's

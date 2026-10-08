@@ -1,7 +1,7 @@
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
 
-namespace Watermark.App.Services.Templates.Capabilities;
+namespace Parergon.App.Services.Templates.Capabilities;
 
 /// <summary>
 /// Application-level support facts for domain properties. It intentionally

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Selects the smallest sufficient proxy tier while using asymmetric

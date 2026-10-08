@@ -1,8 +1,8 @@
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>Content measured at a fixed visual scale, ready for a content-sized frame.</summary>
 public sealed record LabelValueInfoBarMeasurement(

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 /// <summary>
 /// Stable logical identity for the two Inspector Logo slots. The value is

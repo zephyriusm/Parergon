@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 public enum CoordinateSystem {
     Percent,

@@ -1,7 +1,7 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.WatermarkEditing;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.WatermarkEditing;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Coordinates versioned snapshots and disk persistence without owning UI state.

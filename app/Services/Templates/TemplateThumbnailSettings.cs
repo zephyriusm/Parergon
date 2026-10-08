@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Limits for the independent in-memory template-thumbnail cache.

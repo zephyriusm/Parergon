@@ -1,7 +1,7 @@
 using Avalonia;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Derives preview placement from user state and the current display geometry without mutating either.

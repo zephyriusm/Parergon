@@ -1,7 +1,7 @@
-using Watermark.App.Models.Logos;
-using Watermark.App.Services.Logos;
+using Parergon.App.Models.Logos;
+using Parergon.App.Services.Logos;
 
-namespace Watermark.App.Services.Icons;
+namespace Parergon.App.Services.Icons;
 
 /// <summary>
 /// Resolves fixed template decorations from an independent manifest. The

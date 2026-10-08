@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// Sparse, session-scoped changes made by the UI. Applying this patch never

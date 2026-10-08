@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// Renderer-independent, typed MetadataField v2 values from a source image.

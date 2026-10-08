@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// Pixel dimensions of a decoded source image or rendered canvas.

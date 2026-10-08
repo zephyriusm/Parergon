@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Fonts;
+namespace Parergon.App.Models.Fonts;
 
 /// <summary>
 /// Location of the application-owned font registry. fonts.json is the sole

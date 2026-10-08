@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Watermark.App.Models.Native;
+namespace Parergon.App.Models.Native;
 
 public enum NativePreviewPixelFormat : uint
 {

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Parses the small no-GUI command surface used to prepare a real ExifTool
@@ -8,7 +8,7 @@ namespace Watermark.App.Services.Native;
 /// </summary>
 internal static class NativeReviewRequestCommandOptions
 {
-    public const string Usage = "Usage: Watermark.App native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json>";
+    public const string Usage = "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json>";
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {

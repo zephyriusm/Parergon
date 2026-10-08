@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 /// <summary>
 /// One application-owned resource from assets/logos/logos.json. File identity,

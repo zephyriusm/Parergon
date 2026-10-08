@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 /// <summary>
 /// In-memory Content Inspector state, including unvalidated input. Restoring it

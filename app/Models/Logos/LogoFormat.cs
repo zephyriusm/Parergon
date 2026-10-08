@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 /// <summary>
 /// Runtime file format declared by the application-owned logo registry.

@@ -1,6 +1,6 @@
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Context supplied to a metadata backend. SourcePath is populated only for a

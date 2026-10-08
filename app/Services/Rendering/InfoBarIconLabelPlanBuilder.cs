@@ -1,10 +1,10 @@
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 public sealed partial class InfoBarPlanBuilder {
     private PendingInfoBarItem[] ResolvePendingItems(

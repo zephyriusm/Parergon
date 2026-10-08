@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Legacy MetadataExtractor normalization retained for callers that opt into

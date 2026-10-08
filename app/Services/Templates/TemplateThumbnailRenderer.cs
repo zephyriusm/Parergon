@@ -2,11 +2,11 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Watermark.App.Models.Native;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Native;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Uses the same resolved composition and Native rasterizer as full previews,

@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Normalizes only documented, semantically equivalent ExifTool sources into

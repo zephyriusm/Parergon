@@ -1,7 +1,7 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Inline editor for the optional connector between two Logo slots.

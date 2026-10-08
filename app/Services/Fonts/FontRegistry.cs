@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Watermark.App.Models.Fonts;
+using Parergon.App.Models.Fonts;
 
-namespace Watermark.App.Services.Fonts;
+namespace Parergon.App.Services.Fonts;
 
 /// <summary>
 /// Resolves application-owned fonts from the explicit fonts.json registry.

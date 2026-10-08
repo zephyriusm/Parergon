@@ -5,9 +5,9 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
-using Watermark.App.Models.Fonts;
+using Parergon.App.Models.Fonts;
 
-namespace Watermark.App.Converters;
+namespace Parergon.App.Converters;
 
 /// <summary>Loads font menu labels from bundled fonts or their static Regular menu subsets.</summary>
 public sealed class FontPreviewConverter : IValueConverter {

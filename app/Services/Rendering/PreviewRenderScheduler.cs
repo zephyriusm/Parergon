@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Watermark.App.Models.Native;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Native;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Serializes preview proxy/render work, deduplicates request keys, and commits

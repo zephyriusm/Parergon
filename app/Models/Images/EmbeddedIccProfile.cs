@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// The raw bytes and descriptive fields of an ICC profile embedded in an image.

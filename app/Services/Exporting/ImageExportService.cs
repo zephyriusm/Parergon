@@ -1,11 +1,11 @@
-using Watermark.App.Models.Exporting;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Native;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Native;
-using Watermark.App.Services.Rendering;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Native;
+using Parergon.App.Services.Rendering;
 
-namespace Watermark.App.Services.Exporting;
+namespace Parergon.App.Services.Exporting;
 
 public sealed class ImageExportService : IImageExportService {
     private readonly ImageService _imageService;

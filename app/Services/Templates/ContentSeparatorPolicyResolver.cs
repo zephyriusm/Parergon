@@ -1,7 +1,7 @@
 using System.Text;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Resolves the InfoBar-level and Slot-level separator policy without folding

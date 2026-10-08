@@ -1,6 +1,6 @@
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.Services.Logos;
+namespace Parergon.App.Services.Logos;
 
 /// <summary>
 /// Resolves an explicit configured LogoSource for the current image. Auto

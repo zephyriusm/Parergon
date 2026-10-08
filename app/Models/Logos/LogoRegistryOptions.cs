@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 /// <summary>
 /// Location of the application-owned logo registry.

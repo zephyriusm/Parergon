@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Owns the two-level catalog and its interaction state. Editing and disk state
@@ -425,7 +425,16 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     private string Format(string key, string fallback, object? value) => string.Format(_localization.Culture, Text(key, fallback), value);
     private static bool IsValidName(string name) => !string.IsNullOrWhiteSpace(name)
         && name.Trim().Length <= UserTemplateSerializer.MaximumNameLength && !name.Any(char.IsControl);
-    private static int PresetOrder(string id) => id switch { "minimal" => 0, "classic-camera" => 1, "impression-frame" => 2, "card-frame" => 3, _ => 4 };
+    // Lower values appear first; gaps leave room to insert future presets.
+    private static int PresetOrder(string id) => id switch {
+        "classic-camera" => 1000,
+        "impression-frame" => 2000,
+        "bury-frame" => 3000,
+        "card-frame" => 4000,
+        "overlay-frame" => 5000,
+        "minimal" => 6000,
+        _ => int.MaxValue,
+    };
 
     public void Dispose() {
         _disposed = true;

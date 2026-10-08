@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Watermark.App.ViewModels"
-             xmlns:views="using:Watermark.App.Views"
-             x:Class="Watermark.App.Views.TemplateBrowserView"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views"
+             x:Class="Parergon.App.Views.TemplateBrowserView"
              x:DataType="vm:TemplateBrowserViewModel">
     <Grid RowDefinitions="*,Auto" IsEnabled="{Binding !IsBusy}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled"

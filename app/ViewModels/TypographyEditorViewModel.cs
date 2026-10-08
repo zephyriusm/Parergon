@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Fonts;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Capability-driven Typography Inspector. Each editor is backed by one real

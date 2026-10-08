@@ -1,6 +1,6 @@
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// Immutable identity of one renderable PreviewBitmap result. Revisions make a

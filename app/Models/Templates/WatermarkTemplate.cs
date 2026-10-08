@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>
 /// A renderer-independent watermark template definition.

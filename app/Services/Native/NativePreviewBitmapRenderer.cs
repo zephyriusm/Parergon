@@ -1,13 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Media.Imaging;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Native;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Rendering;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Rendering;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Produces a fully independent Avalonia preview bitmap through the formal

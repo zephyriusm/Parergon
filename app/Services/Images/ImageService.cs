@@ -1,6 +1,6 @@
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Opens JPEG and PNG files and returns their decoded pixels, dimensions, ICC profile, and metadata.

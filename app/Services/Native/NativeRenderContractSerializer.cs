@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Serializes the versioned managed-to-native render request as UTF-8 JSON.

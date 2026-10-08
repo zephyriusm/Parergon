@@ -1,15 +1,15 @@
 using System.Text;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Fonts;
-using Watermark.App.Services.Logos;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 /// <summary>
 /// Orchestrates capability checks, pure reduction, candidate validation, and

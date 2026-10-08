@@ -1,7 +1,7 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Validates the v5 frame and v6 content-sized template domains. Geometry,

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 /// <summary>
 /// Stable identity of the template content targeted by a property edit. The

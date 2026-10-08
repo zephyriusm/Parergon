@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// An application-owned, deterministic landscape and metadata sample. Nothing

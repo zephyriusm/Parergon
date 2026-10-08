@@ -1,4 +1,0 @@
-<Solution>
-    <Project Path="app/Watermark.App.csproj" />
-    <Project Path="tests/Watermark.TemplateContractTests/Watermark.TemplateContractTests.csproj" />
-</Solution>

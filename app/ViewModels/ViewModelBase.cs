@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public abstract class ViewModelBase : ObservableObject {
 }

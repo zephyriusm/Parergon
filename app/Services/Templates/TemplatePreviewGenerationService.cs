@@ -3,11 +3,11 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 public sealed record GeneratedTemplatePreview(string Id, string File, string ThumbnailKey, int Width, int Height);
 

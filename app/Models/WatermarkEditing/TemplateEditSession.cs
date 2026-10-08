@@ -1,8 +1,8 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Services.WatermarkEditing;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Services.WatermarkEditing;
 
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 /// <summary>
 /// In-memory editing state for one catalog entry. Multiple entries may share

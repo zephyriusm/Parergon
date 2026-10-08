@@ -1,8 +1,8 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 /// <summary>
 /// Resets every Watermark runtime payload for one active template as a single

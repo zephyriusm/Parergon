@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Windows production metadata backend. It never falls back to another reader:

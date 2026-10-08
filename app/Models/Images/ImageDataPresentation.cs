@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Images;
+namespace Parergon.App.Models.Images;
 
 /// <summary>
 /// One stable label/value row in the Image Data inspector section. Value is

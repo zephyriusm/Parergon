@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Parergon.App</RootNamespace>
+        <AssemblyName>Parergon</AssemblyName>
+        <Product>Parergon</Product>
+        <AssemblyTitle>Parergon</AssemblyTitle>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>..\branding\zephyrius_yuanjiao_logo.ico</ApplicationIcon>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <WatermarkNativeLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_text_measurement.dll</WatermarkNativeLibraryFileName>
+        <WatermarkNativeLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_text_measurement.so</WatermarkNativeLibraryFileName>
+        <WatermarkRendererLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_renderer.dll</WatermarkRendererLibraryFileName>
+        <WatermarkRendererLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_renderer.so</WatermarkRendererLibraryFileName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**" Exclude="Assets\**\.gitkeep" />
+        <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.ico"
+                          Link="Assets\Branding\zephyrius_yuanjiao_logo.ico" />
+        <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.svg"
+                          Link="Assets\Branding\zephyrius_yuanjiao_logo.svg" />
+        <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.png"
+                          Link="Assets\Branding\zephyrius_yuanjiao_logo.png" />
+        <None Include="..\templates\**\*.json"
+              Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="Always" />
+        <None Include="..\assets\fonts\**\*"
+              Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\logos\**\*"
+              Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\icons\**\*"
+              Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\template-previews\previews.json"
+              Condition="Exists('..\assets\template-previews\previews.json')"
+              Link="assets\template-previews\previews.json"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\template-previews\**\*.png"
+              Exclude="..\assets\template-previews\_DSC6697.png"
+              Link="assets\template-previews\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\third_party\exiftool-13.59\win_x64\**\*"
+              Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="BuildWatermarkNativeTextMeasurement"
+            BeforeTargets="CopyFilesToOutputDirectory"
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(BuildNativeTextMeasurement)' != 'false'">
+        <Exec Command="cmake -S &quot;$(MSBuildProjectDirectory)\..\native\watermark_core&quot; -B &quot;$(WatermarkNativeBuildDirectory)&quot;" />
+        <Exec Command="cmake --build &quot;$(WatermarkNativeBuildDirectory)&quot; --config $(Configuration) --target watermark_text_measurement" />
+        <Exec Command="cmake --build &quot;$(WatermarkNativeBuildDirectory)&quot; --config $(Configuration) --target watermark_renderer" />
+        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkNativeLibraryFileName)"
+              DestinationFolder="$(OutDir)"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
+              DestinationFolder="$(OutDir)"
+              SkipUnchangedFiles="true" />
+    </Target>
+
+    <Target Name="CopyWatermarkNativeLibrariesToPublish"
+            AfterTargets="Publish"
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(BuildNativeTextMeasurement)' != 'false'">
+        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkNativeLibraryFileName);$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
+              DestinationFolder="$(PublishDir)"
+              SkipUnchangedFiles="true" />
+    </Target>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
+        <PackageReference Include="Semi.Avalonia" />
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+            <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+            <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="MetadataExtractor" />
+    </ItemGroup>
+</Project>

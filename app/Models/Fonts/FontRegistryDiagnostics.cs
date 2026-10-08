@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Fonts;
+namespace Parergon.App.Models.Fonts;
 
 public enum FontRegistryWarningCode
 {

@@ -1,7 +1,7 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 public sealed record ContentFieldDefinition(
     string Source,

@@ -5,25 +5,25 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
 using System.Collections.ObjectModel;
-using Watermark.App.Models.Exporting;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Native;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Exporting;
-using Watermark.App.Services.Fonts;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Logos;
-using Watermark.App.Services.Native;
-using Watermark.App.Services.Rendering;
-using Watermark.App.Services.Templates;
-using Watermark.App.Services.WatermarkEditing;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Exporting;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Native;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
+using Parergon.App.Services.WatermarkEditing;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public partial class MainViewModel : ViewModelBase, IDisposable {
     private readonly ImageService _imageService;
@@ -233,7 +233,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         : _localizationService.Get("Images_SelectAll", "Select All");
 
     [ObservableProperty]
-    public partial string ApplicationTitle { get; set; } = "Watermark Tools";
+    public partial string ApplicationTitle { get; set; } = "Parergon";
 
     [ObservableProperty]
     public partial string StatusMessage { get; set; } = "Choose a source in a later phase; this canvas is ready for your composition.";
@@ -1725,7 +1725,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private void RefreshLocalizedState() {
-        ApplicationTitle = _localizationService.Get("App_Title", "Watermark Tools");
+        ApplicationTitle = _localizationService.Get("App_Title", "Parergon");
         RefreshActiveTemplateName();
         RefreshStatusMessage();
         OnPropertyChanged(nameof(SelectAllButtonLabel));

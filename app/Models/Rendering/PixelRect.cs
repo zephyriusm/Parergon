@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>
 /// An axis-aligned rectangle expressed in raster pixels, independent of any UI framework.

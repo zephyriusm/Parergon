@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Watermark.App.Models.Images;
-using Watermark.App.Services.Native;
+using Parergon.App.Models.Images;
+using Parergon.App.Services.Native;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// A bounded, independently-owned thumbnail work queue. It shares neither a

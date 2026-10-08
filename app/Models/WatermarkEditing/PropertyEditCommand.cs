@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates.Capabilities;
+using Parergon.App.Models.Templates.Capabilities;
 
-namespace Watermark.App.Models.WatermarkEditing;
+namespace Parergon.App.Models.WatermarkEditing;
 
 /// <summary>
 /// A domain-only request to change one typed Watermark property. It contains

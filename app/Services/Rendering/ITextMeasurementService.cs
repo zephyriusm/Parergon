@@ -1,6 +1,6 @@
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Reads exact final-pixel font metrics without owning any InfoBar layout

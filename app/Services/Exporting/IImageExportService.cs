@@ -1,6 +1,6 @@
-using Watermark.App.Models.Exporting;
+using Parergon.App.Models.Exporting;
 
-namespace Watermark.App.Services.Exporting;
+namespace Parergon.App.Services.Exporting;
 
 public interface IImageExportService {
     Task<ExportResult> ExportAsync(

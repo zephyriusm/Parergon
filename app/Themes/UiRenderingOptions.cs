@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 
-namespace Watermark.App.Themes;
+namespace Parergon.App.Themes;
 
 /// <summary>Applies consistent text rendering to windows and their UI controls.</summary>
 public sealed class UiRenderingOptions : AvaloniaObject {

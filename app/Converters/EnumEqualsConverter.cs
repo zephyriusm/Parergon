@@ -1,7 +1,7 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 
-namespace Watermark.App.Converters;
+namespace Parergon.App.Converters;
 
 public sealed class EnumEqualsConverter : IValueConverter
 {

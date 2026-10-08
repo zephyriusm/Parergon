@@ -1,11 +1,11 @@
-using Watermark.App.Models.Templates;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Templates.Capabilities;
-using Watermark.App.Models.WatermarkEditing;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.WatermarkEditing;
+namespace Parergon.App.Services.WatermarkEditing;
 
 /// <summary>
 /// Validates and applies the complete Content Inspector draft as one managed

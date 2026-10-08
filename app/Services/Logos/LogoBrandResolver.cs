@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Logos;
+namespace Parergon.App.Services.Logos;
 
 /// <summary>
 /// Resolves the final Logo assetId for a Logo InfoBar item with the priority:

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 internal static class NativeExportFileInterop {
     private const string NativeLibraryName = "watermark_renderer";

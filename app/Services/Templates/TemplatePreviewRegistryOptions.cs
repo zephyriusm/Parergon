@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>Location of application-owned, pre-rendered template previews.</summary>
 public sealed class TemplatePreviewRegistryOptions {

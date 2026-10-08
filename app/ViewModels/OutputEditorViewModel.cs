@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Exporting;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public sealed class OutputEditorViewModel : ViewModelBase {
     private readonly ILocalizationService _localizationService;

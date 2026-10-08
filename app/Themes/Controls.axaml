@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:converters="using:Watermark.App.Converters"
+        xmlns:converters="using:Parergon.App.Converters"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <Styles.Resources>
         <converters:SliderTickFrequencyConverter x:Key="Converter.SliderTickFrequency" />

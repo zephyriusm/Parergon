@@ -1,7 +1,7 @@
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Creates the first render plan: a source image surrounded only by four frame edges.

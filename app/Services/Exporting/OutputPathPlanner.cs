@@ -1,8 +1,8 @@
-using Watermark.App.Models.Exporting;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Exporting;
+namespace Parergon.App.Services.Exporting;
 
 public sealed class OutputPathPlanner {
     public string CreateAvailablePath(

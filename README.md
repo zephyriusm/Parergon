@@ -1,6 +1,6 @@
-# Watermark Tools
+# Parergon
 
-Watermark Tools 是一个面向桌面的图片水印工具工程。当前处于 Phase 0，重点是建立稳定的工程边界和可验证的构建入口。
+Parergon 是一个面向桌面的图片水印工具工程。当前处于 Phase 0，重点是建立稳定的工程边界和可验证的构建入口。
 
 ## 目录职责
 
@@ -21,8 +21,8 @@ Watermark Tools 是一个面向桌面的图片水印工具工程。当前处于 
 ## 验证构建
 
 ```powershell
-dotnet restore WatermarkTools.slnx
-dotnet build WatermarkTools.slnx --configuration Debug
+dotnet restore Parergon.slnx
+dotnet build Parergon.slnx --configuration Debug
 
 cmake -S native/watermark_core -B build/native
 cmake --build build/native --config Debug
@@ -34,7 +34,7 @@ cmake --build build/native --config Debug
 启动桌面应用：
 
 ```powershell
-dotnet run --project app/Watermark.App.csproj
+dotnet run --project app/Parergon.App.csproj
 ```
 
 ## Minimal JPEG 渲染
@@ -42,7 +42,7 @@ dotnet run --project app/Watermark.App.csproj
 桌面程序也提供无窗口的首个渲染命令。它读取 JPEG 或 PNG 源图，使用 Minimal 模板计算四边框，并生成 JPEG：
 
 ```powershell
-dotnet run --project app/Watermark.App.csproj -- render `
+dotnet run --project app/Parergon.App.csproj -- render `
     --input "<Your test picture input file path>" `
     --template "templates\minimal\template.json" `
     --output "<output picture file path>"

@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Exporting;
+namespace Parergon.App.Models.Exporting;
 
 public enum OutputFormatMode {
     Auto,

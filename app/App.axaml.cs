@@ -2,12 +2,12 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
-using Watermark.App.Services;
-using Watermark.App.Services.Localization;
-using Watermark.App.ViewModels;
-using Watermark.App.Views;
+using Parergon.App.Services;
+using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels;
+using Parergon.App.Views;
 
-namespace Watermark.App;
+namespace Parergon.App;
 
 public partial class App : Application {
     private ServiceProvider? _serviceProvider;

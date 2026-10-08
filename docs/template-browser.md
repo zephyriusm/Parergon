@@ -25,8 +25,24 @@ editing or saving.
 preset root is `templates` below the application directory; the constructor
 accepts a separate root for hosts and tests. Initialization loads each immediate
 preset directory's `template.json` and capabilities, then reads user documents
-through `UserTemplateService`. Minimal and Classic Camera are listed first,
-followed by other presets ordered by ID.
+through `UserTemplateService`. Preset groups use application-level display order
+values, with smaller values listed first:
+
+| Preset | ID | Display order |
+| --- | --- | --- |
+| Classic Camera | `classic-camera` | 1000 |
+| Impression Frame | `impression-frame` | 2000 |
+| Blurry Frame | `bury-frame` | 3000 |
+| Card Frame | `card-frame` | 4000 |
+| Overlay Frame | `overlay-frame` | 5000 |
+| Minimal | `minimal` | 6000 |
+
+The interval of 1000 leaves room for new presets; for example, 1500 inserts a
+preset between Classic Camera and Impression Frame without renumbering existing
+presets. Unregistered presets follow all registered presets. Equal order values
+use preset ID with `StringComparer.Ordinal` as a deterministic fallback. These
+values do not change the template JSON format or the existing parent/child
+grouping and child order.
 
 Malformed presets, duplicate preset IDs, individual damaged user files, and
 directory-access errors are reported in the browser while available entries
@@ -35,7 +51,8 @@ remain accessible under a named group using their captured snapshots. There is
 no recursive child structure or automatic repair of files.
 
 Initialization selects the first available preset if no template is already
-active, falling back to a saved entry when only user templates are available.
+active, making Classic Camera the default when all built-in presets are available,
+and falls back to a saved entry when only user templates are available.
 Selecting that fallback also expands its group. Successful initialization is
 performed once per browser instance. A canceled initialization can be retried;
 the browser is not a filesystem watcher or an automatic catalog refresh service.

@@ -3,12 +3,12 @@ using System.Linq;
 using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Images;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Images;
 
-namespace Watermark.App.Services.Logos;
+namespace Parergon.App.Services.Logos;
 
 /// <summary>
 /// Resolves application-owned Logo resources from the explicit logos.json

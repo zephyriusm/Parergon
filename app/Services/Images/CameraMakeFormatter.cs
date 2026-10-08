@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>Shared camera manufacturer display names for image data and templates.</summary>
 public static class CameraMakeFormatter {

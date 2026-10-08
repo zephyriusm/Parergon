@@ -1,12 +1,12 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Images;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Composes a source image with a Minimal frame and writes an opaque JPEG result.

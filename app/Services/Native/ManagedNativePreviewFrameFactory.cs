@@ -1,6 +1,6 @@
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Centralizes transfer from a non-owning raw ABI frame to its unique managed

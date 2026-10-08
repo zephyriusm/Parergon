@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Exporting;
+namespace Parergon.App.Models.Exporting;
 
 public sealed record ExportJob(
     IReadOnlyList<string> SourcePaths,

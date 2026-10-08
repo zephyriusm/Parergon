@@ -1,7 +1,7 @@
 using Avalonia.Media.Imaging;
-using Watermark.App.Models.Images;
+using Parergon.App.Models.Images;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Thread-safe byte-bounded thumbnail cache. Cache membership owns each

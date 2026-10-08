@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Images;
+namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Reads raster dimensions from JPEG and PNG container headers without decoding pixels.

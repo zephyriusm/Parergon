@@ -1,4 +1,4 @@
-namespace Watermark.App.Models.Logos;
+namespace Parergon.App.Models.Logos;
 
 /// <summary>
 /// Configured Logo source selected by the Inspector. It deliberately carries

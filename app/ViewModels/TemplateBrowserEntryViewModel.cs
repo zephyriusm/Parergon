@@ -2,11 +2,11 @@ using System.Diagnostics;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Templates;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposable {
     private readonly ILocalizationService _localization;

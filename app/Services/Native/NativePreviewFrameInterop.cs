@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Watermark.App.Models.Native;
+using Parergon.App.Models.Native;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// The direct Native renderer ABI. This is internal so formal callers cannot

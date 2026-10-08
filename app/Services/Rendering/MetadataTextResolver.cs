@@ -1,8 +1,8 @@
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Resolves template text segments against strongly typed image metadata without any raster rendering.

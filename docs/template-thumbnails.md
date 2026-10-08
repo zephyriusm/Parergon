@@ -44,7 +44,7 @@ entries produce diagnostic warnings and fall back without breaking the browser.
 Run from the repository root after building the app and Native libraries:
 
 ```powershell
-dotnet run --project app/Watermark.App.csproj --no-build -- generate-template-previews --source assets/template-previews/_DSC6697.png --templates templates --output assets/template-previews
+dotnet run --project app/Parergon.App.csproj --no-build -- generate-template-previews --source assets/template-previews/_DSC6697.png --templates templates --output assets/template-previews
 ```
 
 The offline command validates every immediate template directory, reads EXIF

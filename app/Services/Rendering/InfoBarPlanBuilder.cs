@@ -1,13 +1,13 @@
-using Watermark.App.Models.Fonts;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Fonts;
-using Watermark.App.Services.Icons;
-using Watermark.App.Services.Logos;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Icons;
+using Parergon.App.Services.Logos;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Resolves every active InfoBar item to a final Managed pixel plan. This

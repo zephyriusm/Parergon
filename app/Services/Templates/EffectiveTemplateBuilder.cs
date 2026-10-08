@@ -1,10 +1,10 @@
 using System.Text;
-using Watermark.App.Models.Logos;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Models.Templates;
-using Watermark.App.Services.Templates.Capabilities;
+using Parergon.App.Models.Logos;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Templates.Capabilities;
 
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Applies the explicit precedence order BuiltInDefaults &lt;

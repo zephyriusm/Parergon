@@ -10,13 +10,13 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Diagnostics;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Localization;
-using Watermark.App.Services.Rendering;
-using Watermark.App.ViewModels;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels;
 
-namespace Watermark.App.Views;
+namespace Parergon.App.Views;
 
 public partial class MainWindow : Window {
     private const double WheelZoomFactor = 1.15d;

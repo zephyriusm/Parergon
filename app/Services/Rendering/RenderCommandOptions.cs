@@ -1,12 +1,12 @@
-using Watermark.App.Models.Rendering;
+using Parergon.App.Models.Rendering;
 
-namespace Watermark.App.Services.Rendering;
+namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Parses the small command surface exposed by the desktop application's first render pipeline.
 /// </summary>
 internal static class RenderCommandOptions {
-    public const string Usage = "Usage: Watermark.App render --input <input.jpg|input.png> --template <template.json> --output <output.jpg>";
+    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <template.json> --output <output.jpg>";
 
     public static bool IsRenderCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);

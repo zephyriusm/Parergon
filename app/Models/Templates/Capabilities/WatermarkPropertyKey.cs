@@ -1,6 +1,6 @@
-using Watermark.App.Models.Logos;
+using Parergon.App.Models.Logos;
 
-namespace Watermark.App.Models.Templates.Capabilities;
+namespace Parergon.App.Models.Templates.Capabilities;
 
 /// <summary>
 /// Strongly typed identity for a property that can be exposed by the

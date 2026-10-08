@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 public sealed record TemplatePreviewGenerationCommand(
     string SourcePath,
@@ -6,7 +6,7 @@ public sealed record TemplatePreviewGenerationCommand(
     string OutputDirectory);
 
 internal static class TemplatePreviewGenerationCommandOptions {
-    public const string Usage = "Usage: Watermark.App generate-template-previews --source <photo.png|photo.jpg> --templates <templates-directory> --output <preview-directory>";
+    public const string Usage = "Usage: Parergon generate-template-previews --source <photo.png|photo.jpg> --templates <templates-directory> --output <preview-directory>";
 
     public static bool IsCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);

@@ -211,7 +211,7 @@ The content portion of a v3 request has this shape:
       "rowSpan": 2,
       "column": "center",
       "text": "|",
-      "fontPath": "C:/WatermarkTools/assets/fonts/Roboto-Regular.ttf",
+      "fontPath": "C:/Parergon/assets/fonts/Roboto-Regular.ttf",
       "color": "#FF202124",
       "fontSizePx": 16
     }

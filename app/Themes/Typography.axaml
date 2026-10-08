@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:themes="using:Watermark.App.Themes">
+        xmlns:themes="using:Parergon.App.Themes">
     <Styles.Resources>
         <!-- YaHei UI retains clear hinted Chinese strokes at desktop label sizes. -->
         <FontFamily x:Key="Font.UI">fonts:Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>

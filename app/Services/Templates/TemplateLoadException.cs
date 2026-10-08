@@ -1,4 +1,4 @@
-namespace Watermark.App.Services.Templates;
+namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Indicates that a template file could not be read, deserialized, or validated.

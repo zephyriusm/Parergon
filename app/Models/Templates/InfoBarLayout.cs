@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Watermark.App.Models.Templates;
+namespace Parergon.App.Models.Templates;
 
 /// <summary>Content-driven rows with a label column, a value column, and an optional header.</summary>
 public sealed class InfoBarLayout {

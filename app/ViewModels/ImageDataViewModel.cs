@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using Watermark.App.Models.Images;
-using Watermark.App.Services.Localization;
+using Parergon.App.Models.Images;
+using Parergon.App.Services.Localization;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// Owns the Inspector-only state for the currently selected image. Loading

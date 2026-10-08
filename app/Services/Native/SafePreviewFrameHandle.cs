@@ -1,6 +1,6 @@
 using Microsoft.Win32.SafeHandles;
 
-namespace Watermark.App.Services.Native;
+namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// The sole managed owner of one Native FrameHandle. Its finalizer path is a

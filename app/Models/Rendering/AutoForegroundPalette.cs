@@ -1,6 +1,6 @@
-using Watermark.App.Models.Templates;
+using Parergon.App.Models.Templates;
 
-namespace Watermark.App.Models.Rendering;
+namespace Parergon.App.Models.Rendering;
 
 /// <summary>Shared sRGB candidates for automatic text and monochrome logos.</summary>
 public sealed record AutoForegroundPalette(ArgbColor Dark, ArgbColor Light) {

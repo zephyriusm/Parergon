@@ -1,10 +1,10 @@
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Watermark.App.Models.Images;
-using Watermark.App.Models.Rendering;
-using Watermark.App.Services.Images;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Images;
 
-namespace Watermark.App.ViewModels;
+namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// One collection item. Its thumbnail is a cache lease rather than an owned
