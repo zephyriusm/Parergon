@@ -517,8 +517,12 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
                 foreach (var resource in resources) {
                     FontOptions.Add(new FontOptionViewModel(resource));
                 }
-                foreach (var family in resources.Select(resource => resource.Family).Distinct(StringComparer.Ordinal)) {
-                    FontFamilyOptions.Add(new FontFamilyOptionViewModel(family));
+                foreach (var family in resources.GroupBy(resource => resource.Family, StringComparer.Ordinal)) {
+                    var previewResource = family
+                        .OrderBy(resource => resource.Style.Contains("italic", StringComparison.OrdinalIgnoreCase))
+                        .ThenBy(resource => Math.Abs(resource.Weight - 400))
+                        .First();
+                    FontFamilyOptions.Add(new FontFamilyOptionViewModel(previewResource));
                 }
 
                 _selectedFont = FontOptions.FirstOrDefault(option => string.Equals(
@@ -671,13 +675,22 @@ public sealed class FontOptionViewModel {
 }
 
 public sealed class FontFamilyOptionViewModel {
-    public FontFamilyOptionViewModel(string family) {
-        Family = family;
+    public FontFamilyOptionViewModel(FontResource previewResource) {
+        PreviewResource = previewResource;
     }
 
-    public string Family { get; }
+    public FontResource PreviewResource { get; }
+
+    public string Family => PreviewResource.Family;
 
     public string DisplayName => Family;
+
+    // Script hairlines need more pixels while keeping the actual bundled face.
+    public double PreviewFontSize => Family switch {
+        "Italianno" or "Tangerine" => 26,
+        "EB Garamond" => 22,
+        _ => 20,
+    };
 
     public override string ToString() => DisplayName;
 }

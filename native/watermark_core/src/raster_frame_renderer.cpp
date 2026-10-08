@@ -99,13 +99,17 @@ void add_logo_timing(
     return false;
 }
 
-[[nodiscard]] bool is_supported_glyph_connector_symbol(const std::string& symbol) noexcept {
-    return symbol == "+"
-        || symbol == "×"
-        || symbol == "x"
-        || symbol == "&"
-        || symbol == "·"
-        || symbol == "/";
+[[nodiscard]] bool is_valid_glyph_connector_text(const std::string& symbol) noexcept {
+    if (symbol.empty() || symbol.size() > 48U) {
+        return false;
+    }
+
+    for (const unsigned char character : symbol) {
+        if (character < 0x20U || character == 0x7FU) {
+            return false;
+        }
+    }
+    return true;
 }
 
 [[nodiscard]] bool fits_size_t(std::uint64_t value) noexcept {
@@ -246,7 +250,7 @@ void add_logo_timing(
 
                     if (candidate.render_kind == NativeConnectorRenderKind::Glyph) {
                         return candidate.symbol.has_value()
-                            && is_supported_glyph_connector_symbol(*candidate.symbol)
+                            && is_valid_glyph_connector_text(*candidate.symbol)
                             && candidate.font_path.has_value()
                             && has_visible_character(*candidate.font_path)
                             && candidate.font_size_px.has_value()

@@ -167,6 +167,82 @@ public sealed class TemplateSessionIntegrationTests {
     }
 
     [Fact]
+    public void Live_content_commit_preserves_the_editor_and_section_reset_clears_applied_or_pending_changes() {
+        using var services = CreateServices();
+        var viewModel = services.GetRequiredService<MainViewModel>();
+        viewModel.EnableLiveContentEditing();
+        var template = LoadClassic(services);
+        Open(viewModel, template, "live", BackgroundMode.White);
+        var slot = GetLensSlot(viewModel);
+
+        slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
+        slot.SimpleCustomText = "Live signature";
+        Assert.True(viewModel.ContentEditor.CanReset);
+        viewModel.ContentEditor.ApplyCommand.Execute(null);
+
+        Assert.False(viewModel.ContentEditor.IsDirty);
+        Assert.Same(slot, GetLensSlot(viewModel));
+        Assert.True(viewModel.ContentEditor.CanReset);
+        Assert.True(viewModel.HasUnsavedTemplateChanges);
+
+        viewModel.ContentEditor.ResetCommand.Execute(null);
+        Assert.False(viewModel.ContentEditor.IsDirty);
+        Assert.False(GetLensSlot(viewModel).IsSimpleCustomTextVisible);
+        Assert.False(viewModel.ContentEditor.CanReset);
+        Assert.False(viewModel.HasUnsavedTemplateChanges);
+
+        slot = GetLensSlot(viewModel);
+        slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
+        Assert.True(viewModel.ContentEditor.IsDirty);
+        Assert.True(viewModel.ContentEditor.CanReset);
+        viewModel.ContentEditor.ResetCommand.Execute(null);
+        Assert.False(viewModel.ContentEditor.IsDirty);
+        Assert.False(GetLensSlot(viewModel).IsSimpleCustomTextVisible);
+    }
+
+    [Theory]
+    [InlineData(true, 18d, 6d)]
+    [InlineData(false, 7d, 1d)]
+    public void Spacing_live_commits_preserve_sliders_when_the_drag_direction_changes(
+        bool editInfoBar,
+        double increasedValue,
+        double decreasedValue) {
+        using var services = CreateServices();
+        var viewModel = services.GetRequiredService<MainViewModel>();
+        var template = LoadClassic(services);
+        viewModel.SetActiveTemplate(template.Template, template.Capabilities);
+        var editors = viewModel.SpacingEditor.Editors.ToArray();
+        var editor = editors.Single(item => editInfoBar
+            ? item.PropertyKey is InfoBarSizeKey
+            : item.PropertyKey is SidebarWidthKey);
+        var defaultValue = editor.Value;
+        var collectionChanges = 0;
+        var visibilityChanges = 0;
+        viewModel.SpacingEditor.Editors.CollectionChanged += (_, _) => collectionChanges++;
+        viewModel.SpacingEditor.PropertyChanged += (_, args) => {
+            if (args.PropertyName == nameof(SpacingEditorViewModel.IsVisible)) {
+                visibilityChanges++;
+            }
+        };
+
+        foreach (var value in new[] { increasedValue, decreasedValue, increasedValue, defaultValue }) {
+            editor.Value = value;
+            editor.CommitNow();
+
+            Assert.Equal(value, editor.Value);
+            Assert.False(editor.HasError);
+            Assert.Equal(value != defaultValue, viewModel.HasUnsavedTemplateChanges);
+            Assert.Equal(editors.Length, viewModel.SpacingEditor.Editors.Count);
+            for (var index = 0; index < editors.Length; index++) {
+                Assert.Same(editors[index], viewModel.SpacingEditor.Editors[index]);
+            }
+        }
+
+        Assert.Equal(0, collectionChanges);
+        Assert.Equal(0, visibilityChanges);
+    }
+
+    [Fact]
     public void Preset_selection_and_load_failure_preserve_the_session() {
         using var services = CreateServices();
         var viewModel = services.GetRequiredService<MainViewModel>();

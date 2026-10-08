@@ -27,6 +27,8 @@ public sealed record LogoSourceValue : WatermarkPropertyValue {
     public LogoSource Source { get; }
 }
 
+public sealed record LogoConnectorTextValue(string Text) : WatermarkPropertyValue;
+
 public sealed record BoolValue(bool IsEnabled) : WatermarkPropertyValue;
 
 public sealed record FontIdValue : WatermarkPropertyValue {

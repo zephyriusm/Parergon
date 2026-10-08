@@ -66,6 +66,31 @@ public sealed class UserTemplateSerializerTests {
     }
 
     [Fact]
+    public void Logo_connector_text_round_trips_in_a_saved_child_template() {
+        var document = CreateDocument(new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Items = [new InfoBarItemRuntimeOverride {
+                    ItemId = "logo-connector",
+                    Active = true,
+                    ConnectorText = "和 /",
+                }],
+            }],
+        });
+
+        var reloaded = _serializer.Deserialize(_serializer.Serialize(document));
+        var connector = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
+            .Build(reloaded.BaseTemplateSnapshot, reloaded.SavedOverrides)
+            .InfoBars.SelectMany(bar => bar.Items)
+            .OfType<EffectiveConnectorInfoBarItem>()
+            .Single(item => item.Id == "logo-connector");
+
+        Assert.Equal("和 /", reloaded.SavedOverrides.InfoBars.Single().Items.Single().ConnectorText);
+        Assert.True(connector.IsActive);
+        Assert.Equal("和 /", connector.Symbol);
+    }
+
+    [Fact]
     public void Creation_copies_mutable_data_and_does_not_follow_future_preset_changes() {
         var loaded = LoadClassic();
         var overrides = CreateRichOverrides();

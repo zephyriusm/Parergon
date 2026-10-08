@@ -150,6 +150,12 @@ public sealed class InfoBarItemRuntimeOverride {
     /// </summary>
     public string? AssetId { get; init; }
 
+    /// <summary>
+    /// Optional single-line text for a Logo connector. Null inherits its
+    /// template symbol; an inactive connector is represented by Active=false.
+    /// </summary>
+    public string? ConnectorText { get; init; }
+
     public TextContent? ContentOverride { get; init; }
 
     public ContentMode? ContentMode { get; init; }

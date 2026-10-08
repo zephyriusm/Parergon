@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Resources;
 using Avalonia;
+using Semi.Avalonia;
 
 namespace Watermark.App.Services.Localization;
 
@@ -132,6 +133,8 @@ public sealed class LocalizationService : ILocalizationService {
         if (Application.Current is not { } application) {
             return;
         }
+
+        SemiTheme.OverrideLocaleResources(application, Culture);
 
         var neutralResources = ResourceManager.GetResourceSet(
             CultureInfo.InvariantCulture,

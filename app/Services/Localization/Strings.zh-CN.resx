@@ -108,6 +108,7 @@
   <data name="Inspector_TemplateDefault" xml:space="preserve"><value>模板默认值</value></data>
   <data name="Inspector_ResetContentTooltip" xml:space="preserve"><value>将内容和文本样式重置为模板默认值</value></data>
   <data name="Inspector_Output" xml:space="preserve"><value>输出</value></data>
+  <data name="Inspector_ResetOutputTooltip" xml:space="preserve"><value>重置输出文件夹、格式和 JPEG 质量</value></data>
   <data name="Inspector_NotConfigured" xml:space="preserve"><value>未配置</value></data>
   <data name="Inspector_OutputPlaceholder" xml:space="preserve"><value>输出设置将在此显示。</value></data>
   <data name="Inspector_ImageData" xml:space="preserve"><value>图像数据</value></data>
@@ -116,7 +117,8 @@
   <data name="Action_Apply" xml:space="preserve"><value>应用</value></data>
   <data name="Action_Reset" xml:space="preserve"><value>重置</value></data>
   <data name="Action_Import" xml:space="preserve"><value>导入</value></data>
-  <data name="Action_ClearSelected" xml:space="preserve"><value>清除所选</value></data>
+  <data name="Action_ClearSelected" xml:space="preserve"><value>移除所选</value></data>
+  <data name="Images_RemoveSelectedToolTip" xml:space="preserve"><value>仅从当前集合移除所选图片，不会删除源文件。</value></data>
   <data name="Action_Export" xml:space="preserve"><value>导出</value></data>
   <data name="Action_Browse" xml:space="preserve"><value>浏览…</value></data>
   <data name="Action_Cancel" xml:space="preserve"><value>取消</value></data>
@@ -137,6 +139,12 @@
   <data name="Output_AutoPngSummary" xml:space="preserve"><value>自动 · {0} PNG</value></data>
   <data name="Output_ExportUnavailable" xml:space="preserve"><value>导出功能不可用。</value></data>
   <data name="Output_NoTemplate" xml:space="preserve"><value>请先选择水印模板。</value></data>
+  <data name="Output_ExportSummary" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Status_ExportCancelling" xml:space="preserve"><value>正在取消导出…</value></data>
+  <data name="Status_ExportCancelledSummary" xml:space="preserve"><value>已取消 · 已处理 {0}/{1} 张</value></data>
+  <data name="Status_ExportCompletedSummary" xml:space="preserve"><value>已导出 {0} 张图片</value></data>
+  <data name="Status_ExportFailuresSummary" xml:space="preserve"><value>已导出 {0} 张 · 失败 {1} 张</value></data>
+  <data name="Status_ExportFailedSummary" xml:space="preserve"><value>导出失败</value></data>
   <data name="FolderPicker_OutputTitle" xml:space="preserve"><value>选择输出文件夹</value></data>
 
   <data name="Status_Copied" xml:space="preserve"><value>已复制</value></data>
@@ -313,6 +321,7 @@
   <data name="Validation_PropertyStep" xml:space="preserve"><value>属性“{0}”必须从 {2} 开始，以 {1} 为步长。</value></data>
   <data name="Validation_LogoAutoNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用自动来源。</value></data>
   <data name="Validation_LogoNoneNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用“无”来源。</value></data>
+  <data name="Validation_LogoConnectorText" xml:space="preserve"><value>Logo 分隔符须为不超过 12 个字符的单行文本。</value></data>
   <data name="Validation_BackgroundModeNotAllowed" xml:space="preserve"><value>当前功能不允许背景模式“{0}”。</value></data>
   <data name="Validation_ContentModeInvalid" xml:space="preserve"><value>内容模式无效。</value></data>
   <data name="Validation_CustomContentNotAllowed" xml:space="preserve"><value>所选内容功能不允许自定义内容。</value></data>

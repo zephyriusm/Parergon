@@ -1,3 +1,4 @@
+using System.Text;
 using Watermark.App.Models.Logos;
 using Watermark.App.Models.Rendering;
 using Watermark.App.Models.Templates;
@@ -612,6 +613,12 @@ public sealed class EffectiveTemplateBuilder {
         LogoSource? defaultLogoSource,
         InfoBarRuntimeOverride? infoBarRuntimeOverride) {
         ArgumentNullException.ThrowIfNull(definition);
+        if (runtimeOverride?.ConnectorText is not null
+            && definition is not ConnectorInfoBarItem) {
+            throw new ArgumentException(
+                $"Only Connector item '{definition.Id}' can receive connector text.",
+                nameof(runtimeOverride));
+        }
 
         return definition switch {
             LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride, defaultLogoSource),
@@ -913,6 +920,15 @@ public sealed class EffectiveTemplateBuilder {
     private static EffectiveConnectorInfoBarItem BuildConnectorItem(
         ConnectorInfoBarItem definition,
         InfoBarItemRuntimeOverride? runtimeOverride) {
+        var connectorText = runtimeOverride?.ConnectorText ?? definition.Symbol;
+        if (runtimeOverride?.ConnectorText is { } text
+            && (string.IsNullOrEmpty(text)
+                || text.EnumerateRunes().Count() > 12
+                || text.Any(char.IsControl))) {
+            throw new ArgumentException(
+                $"Connector item '{definition.Id}' requires at most 12 single-line characters.",
+                nameof(runtimeOverride));
+        }
         if (runtimeOverride?.FontId is not null
             || runtimeOverride?.Italic is not null
             || runtimeOverride?.Bold is not null
@@ -946,7 +962,7 @@ public sealed class EffectiveTemplateBuilder {
             definition.Row,
             definition.RowSpan,
             definition.Column,
-            definition.Symbol,
+            connectorText,
             definition.VisualScale,
             definition.ThicknessScale,
             definition.Color ?? AutoForegroundPalette.Default.Dark,

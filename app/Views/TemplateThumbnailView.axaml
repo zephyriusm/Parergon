@@ -6,9 +6,11 @@
     <Border Classes="template-thumbnail"
             ToolTip.Tip="{DynamicResource TemplateBrowser_SamplePreview}">
         <Grid>
-            <TextBlock Classes="template-thumbnail-placeholder"
-                       IsVisible="{Binding !HasThumbnail}" Text="▧"
-                       AutomationProperties.Name="{DynamicResource TemplateBrowser_SamplePreview}" />
+            <PathIcon Classes="ui-icon large" Data="{StaticResource Geometry.Image}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Foreground="{DynamicResource Brush.Text.Tertiary}"
+                      IsVisible="{Binding !HasThumbnail}"
+                      AutomationProperties.Name="{DynamicResource TemplateBrowser_SamplePreview}" />
             <Image Source="{Binding Thumbnail}" IsVisible="{Binding HasThumbnail}"
                    Stretch="Uniform" Margin="3"
                    AutomationProperties.Name="{DynamicResource TemplateBrowser_SamplePreview}" />
@@ -18,8 +20,10 @@
                          AutomationProperties.Name="{DynamicResource TemplateBrowser_PreviewLoading}" />
             <Border Classes="template-thumbnail-failure" IsVisible="{Binding HasThumbnailError}"
                     ToolTip.Tip="{DynamicResource TemplateBrowser_PreviewFailed}">
-                <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           AutomationProperties.Name="{DynamicResource TemplateBrowser_PreviewFailed}" />
+                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Warning}"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Foreground="{DynamicResource Brush.Status.Warning}"
+                          AutomationProperties.Name="{DynamicResource TemplateBrowser_PreviewFailed}" />
             </Border>
         </Grid>
     </Border>

@@ -16,17 +16,47 @@ public sealed class LogoEditorViewModel : ViewModelBase {
     private readonly Action<LogoSlot, LogoSource> _submit;
     private readonly ILocalizationService _localizationService;
     private bool _isVisible;
+    private LogoSlotEditorViewModel? _logo1;
+    private LogoSlotEditorViewModel? _logo2;
 
     public LogoEditorViewModel(
         LogoRegistry logoRegistry,
         Action<LogoSlot, LogoSource> submit,
-        ILocalizationService? localizationService = null) {
+        ILocalizationService? localizationService = null,
+        Action<string>? submitConnectorText = null) {
         _logoRegistry = logoRegistry ?? throw new ArgumentNullException(nameof(logoRegistry));
         _submit = submit ?? throw new ArgumentNullException(nameof(submit));
         _localizationService = localizationService ?? LocalizationService.English;
+        Connector = new LogoConnectorEditorViewModel(
+            submitConnectorText ?? (_ => { }),
+            _localizationService);
     }
 
     public ObservableCollection<LogoSlotEditorViewModel> Slots { get; } = [];
+
+    public LogoSlotEditorViewModel? Logo1 {
+        get => _logo1;
+        private set {
+            if (SetProperty(ref _logo1, value)) {
+                OnPropertyChanged(nameof(HasLogo1));
+            }
+        }
+    }
+
+    public bool HasLogo1 => Logo1 is not null;
+
+    public LogoSlotEditorViewModel? Logo2 {
+        get => _logo2;
+        private set {
+            if (SetProperty(ref _logo2, value)) {
+                OnPropertyChanged(nameof(HasLogo2));
+            }
+        }
+    }
+
+    public bool HasLogo2 => Logo2 is not null;
+
+    public LogoConnectorEditorViewModel Connector { get; }
 
     public bool IsVisible {
         get => _isVisible;
@@ -39,8 +69,11 @@ public sealed class LogoEditorViewModel : ViewModelBase {
         ArgumentNullException.ThrowIfNull(capabilities);
 
         Slots.Clear();
-        IsVisible = false;
+        Logo1 = null;
+        Logo2 = null;
         if (effectiveTemplate is null) {
+            Connector.Configure(string.Empty, false);
+            IsVisible = false;
             return;
         }
 
@@ -81,8 +114,26 @@ public sealed class LogoEditorViewModel : ViewModelBase {
                 entry.Capability.Mode == CapabilityMode.Editable,
                 _logoRegistry.Resources);
             Slots.Add(editor);
+            if (slot == LogoSlot.Logo1) {
+                Logo1 = editor;
+            }
+            else if (slot == LogoSlot.Logo2) {
+                Logo2 = editor;
+            }
         }
 
+        var connector = effectiveTemplate.InfoBars
+            .SelectMany(static infoBar => infoBar.Items)
+            .OfType<EffectiveConnectorInfoBarItem>()
+            .SingleOrDefault(static item => item.Id == "logo-connector");
+        var defaultConnector = effectiveTemplate.Definition.InfoBars
+            .SelectMany(static infoBar => infoBar.Items)
+            .OfType<ConnectorInfoBarItem>()
+            .SingleOrDefault(static item => item.Id == "logo-connector");
+        Connector.Configure(
+            connector?.IsActive == true ? connector.Symbol : string.Empty,
+            connector is not null && Logo1 is not null && Logo2 is not null,
+            defaultConnector?.Active == true ? defaultConnector.Symbol : string.Empty);
         IsVisible = Slots.Count > 0;
     }
 
@@ -92,6 +143,7 @@ public sealed class LogoEditorViewModel : ViewModelBase {
     }
 
     public void RefreshLocalization() {
+        Connector.RefreshLocalization();
         foreach (var slot in Slots) {
             slot.RefreshLocalization();
         }

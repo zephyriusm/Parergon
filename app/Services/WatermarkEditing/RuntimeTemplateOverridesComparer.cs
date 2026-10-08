@@ -79,6 +79,7 @@ public static class RuntimeTemplateOverridesComparer {
             && left.Color == right.Color
             && left.LogoHeightLogical == right.LogoHeightLogical
             && left.AssetId == right.AssetId
+            && left.ConnectorText == right.ConnectorText
             && left.ContentMode == right.ContentMode
             && left.SeparatorOverride == right.SeparatorOverride
             && TextContentUtilities.AreEqual(left.ContentOverride, right.ContentOverride);
@@ -114,6 +115,7 @@ public static class RuntimeTemplateOverridesComparer {
                 || entry.Color is not null
                 || entry.LogoHeightLogical is not null
                 || entry.AssetId is not null
+                || entry.ConnectorText is not null
                 || entry.ContentMode is not null
                 || entry.SeparatorOverride is not null
                 || entry.ContentOverride is not null);

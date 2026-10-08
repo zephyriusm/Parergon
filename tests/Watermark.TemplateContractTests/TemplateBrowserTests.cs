@@ -56,8 +56,14 @@ public sealed class TemplateBrowserTests {
         Assert.True(fixture.Host.OverlayPositionEditor.IsVisible);
         Assert.Equal(9, fixture.Host.OverlayPositionEditor.Options.Count);
         Assert.Equal(OverlayAnchor.BottomRight, fixture.Host.OverlayPositionEditor.CurrentValue);
-        fixture.Host.OverlayPositionEditor.Submit(OverlayAnchor.TopLeft);
+        Assert.Equal(OverlayAnchor.BottomRight, fixture.Host.OverlayPositionEditor.SelectedOption?.Value);
+        var topLeftOption = fixture.Host.OverlayPositionEditor.Options.Single(
+            option => option.Value == OverlayAnchor.TopLeft);
+        fixture.Host.OverlayPositionEditor.SelectedOption = topLeftOption;
         Assert.Equal(OverlayAnchor.TopLeft, fixture.Host.OverlayPositionEditor.CurrentValue);
+        Assert.Equal(OverlayAnchor.TopLeft, fixture.Host.OverlayPositionEditor.SelectedOption?.Value);
+        Assert.Same(topLeftOption, fixture.Host.OverlayPositionEditor.SelectedOption);
+        Assert.Same(topLeftOption, Assert.Single(fixture.Host.OverlayPositionEditor.Options, option => option.IsSelected));
         Assert.False(fixture.Host.OverlayPositionEditor.HasError);
 
         var slot = Assert.Single(fixture.Host.ContentEditor.InfoBars.SelectMany(group => group.Slots));
@@ -86,6 +92,14 @@ public sealed class TemplateBrowserTests {
         fixture.SelectClassic();
         Assert.False(fixture.Host.OverlayPositionEditor.IsVisible);
         Assert.True(fixture.Host.PositionEditor.IsVisible);
+        Assert.Equal(4, fixture.Host.PositionEditor.Options.Count);
+        Assert.Equal(CanvasSide.Bottom, fixture.Host.PositionEditor.SelectedOption?.Value);
+        var topOption = fixture.Host.PositionEditor.Options.Single(
+            option => option.Value == CanvasSide.Top);
+        fixture.Host.PositionEditor.SelectedOption = topOption;
+        Assert.Equal(CanvasSide.Top, fixture.Host.PositionEditor.CurrentValue);
+        Assert.Same(topOption, fixture.Host.PositionEditor.SelectedOption);
+        Assert.Same(topOption, Assert.Single(fixture.Host.PositionEditor.Options, option => option.IsSelected));
         Assert.True(LensSlot(fixture.Host).IsSeparatorEditorVisible);
     }
 

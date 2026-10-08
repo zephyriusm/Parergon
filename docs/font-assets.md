@@ -135,6 +135,25 @@ member, variable-font instance, available styles, or stable IDs, so automatic
 registration based on directory name is not used. Keep the single explicit
 registry instead.
 
+## Menu previews
+
+The font-family menu uses small static ASCII Regular 400 derivatives for
+Montserrat, Source Han Sans SC, and Source Han Serif SC. Avalonia's stream
+loader otherwise reads their variable-font defaults at weights 100/250.
+These assets live in `assets/fonts/previews/`, use private family names, and
+retain the source attribution and OFL license. The explicit font registry
+continues to select the original files and instances for watermark text.
+
+Regenerate into a new directory with fonttools 4.66.1:
+
+```powershell
+python scripts/generate-font-menu-previews.py --output-directory artifacts/font-menu-previews
+```
+
+The converter falls back to the original bundled face when a menu preview
+asset is unavailable. The converter tests check Regular 400 and coverage of
+every character displayed in the menu label.
+
 ## Existing references
 
 The card template now uses `font.alibaba-puhuiti-3.bold`. Removed Alibaba 2

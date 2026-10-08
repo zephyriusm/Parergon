@@ -113,7 +113,8 @@ public sealed class WatermarkResetService {
                 || item.ContentMode is not null
                 || item.SeparatorOverride is not null
                 || item.LogoHeightLogical is not null
-                || item.AssetId is not null);
+                || item.AssetId is not null
+                || item.ConnectorText is not null);
     }
 
     private static bool HasLeafPayload(InfoBarLeafRuntimeOverride? leaf) {

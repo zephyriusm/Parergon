@@ -108,6 +108,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Inspector_TemplateDefault" xml:space="preserve"><value>Template Default</value></data>
   <data name="Inspector_ResetContentTooltip" xml:space="preserve"><value>Reset Content and Text Style to template defaults</value></data>
   <data name="Inspector_Output" xml:space="preserve"><value>Output</value></data>
+  <data name="Inspector_ResetOutputTooltip" xml:space="preserve"><value>Reset output folder, format, and JPEG quality</value></data>
   <data name="Inspector_NotConfigured" xml:space="preserve"><value>Not configured</value></data>
   <data name="Inspector_OutputPlaceholder" xml:space="preserve"><value>Output settings will appear here.</value></data>
   <data name="Inspector_ImageData" xml:space="preserve"><value>Image Data</value></data>
@@ -116,7 +117,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Action_Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Action_Reset" xml:space="preserve"><value>Reset</value></data>
   <data name="Action_Import" xml:space="preserve"><value>Import</value></data>
-  <data name="Action_ClearSelected" xml:space="preserve"><value>Clear Selected</value></data>
+  <data name="Action_ClearSelected" xml:space="preserve"><value>Remove Selected</value></data>
+  <data name="Images_RemoveSelectedToolTip" xml:space="preserve"><value>Remove selected images from this collection. Source files are not deleted.</value></data>
   <data name="Action_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Action_Browse" xml:space="preserve"><value>Browse…</value></data>
   <data name="Action_Cancel" xml:space="preserve"><value>Cancel</value></data>
@@ -137,6 +139,12 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Output_AutoPngSummary" xml:space="preserve"><value>Auto · {0} PNG</value></data>
   <data name="Output_ExportUnavailable" xml:space="preserve"><value>Export is unavailable.</value></data>
   <data name="Output_NoTemplate" xml:space="preserve"><value>Choose a watermark template first.</value></data>
+  <data name="Output_ExportSummary" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Status_ExportCancelling" xml:space="preserve"><value>Cancelling export…</value></data>
+  <data name="Status_ExportCancelledSummary" xml:space="preserve"><value>Cancelled · {0} of {1} processed</value></data>
+  <data name="Status_ExportCompletedSummary" xml:space="preserve"><value>Exported {0} image(s)</value></data>
+  <data name="Status_ExportFailuresSummary" xml:space="preserve"><value>Exported {0} · {1} failed</value></data>
+  <data name="Status_ExportFailedSummary" xml:space="preserve"><value>Export failed</value></data>
   <data name="FolderPicker_OutputTitle" xml:space="preserve"><value>Choose an output folder</value></data>
 
   <data name="Status_Copied" xml:space="preserve"><value>Copied</value></data>
@@ -313,6 +321,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Validation_PropertyStep" xml:space="preserve"><value>Property '{0}' must use a {1} step starting at {2}.</value></data>
   <data name="Validation_LogoAutoNotAllowed" xml:space="preserve"><value>Logo slot {0} does not allow Auto source.</value></data>
   <data name="Validation_LogoNoneNotAllowed" xml:space="preserve"><value>Logo slot {0} does not allow None source.</value></data>
+  <data name="Validation_LogoConnectorText" xml:space="preserve"><value>Logo delimiter must be one line of at most 12 characters.</value></data>
   <data name="Validation_BackgroundModeNotAllowed" xml:space="preserve"><value>Background mode '{0}' is not allowed by the current capability.</value></data>
   <data name="Validation_ContentModeInvalid" xml:space="preserve"><value>Content mode is invalid.</value></data>
   <data name="Validation_CustomContentNotAllowed" xml:space="preserve"><value>The selected content capability does not allow Custom content.</value></data>

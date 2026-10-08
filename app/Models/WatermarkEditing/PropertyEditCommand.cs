@@ -46,6 +46,7 @@ public sealed record PropertyEditCommand
             BackgroundModeKey => value is BackgroundModeValue,
             InfoBarSizeKey or SidebarWidthKey => value is PercentageValue,
             LogoSourceKey => value is LogoSourceValue,
+            LogoConnectorTextKey => value is LogoConnectorTextValue,
             FramePercentKey => value is PercentageValue,
             FrameColorKey => value is ColorValue,
             BackgroundBlurKey or BackgroundShadowKey => value is NormalizedIntensityValue,

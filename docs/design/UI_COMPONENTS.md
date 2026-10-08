@@ -1,7 +1,7 @@
 # UI Components
 
-**Version:** v1
-**Status:** Baseline
+**Version:** v2
+**Status:** Approved baseline
 **Scope:** Shared UI component geometry, visual states, and interaction conventions.
 
 > `UI_FOUNDATION.md` defines global visual tokens.
@@ -46,16 +46,20 @@ General rules:
 * Do not use scale, ripple, bounce, or decorative glow interactions.
 * State changes should remain subtle and immediate.
 * Equivalent controls must not receive different visual treatments in different application areas.
+* Apply shared input styles and typography globally, including dialogs and settings.
+* Use shared vector icons rather than text glyphs for interface actions.
+* Use Semi.Avalonia's native control templates and state resources. Keep custom
+  styling scoped to application layout and specialized editing controls.
 
 ---
 
 # 2. Standard Control Geometry
 
-Three control heights are available:
+Three semantic height roles use Semi's compact and default sizes:
 
 ```text
 Control.Small       24px
-Control.Standard    28px
+Control.Standard    32px
 Control.Primary     32px
 ```
 
@@ -71,13 +75,13 @@ Primary actions        Primary
 Standard interactive control radius:
 
 ```text
-Radius.Medium = 6px
+Radius.Control = 6px (SemiBorderRadiusMedium)
 ```
 
-Small embedded visual elements may use:
+Native dropdown surfaces and application navigation items may use:
 
 ```text
-Radius.Small = 4px
+Radius.Medium = 6px (SemiBorderRadiusMedium)
 ```
 
 ---
@@ -99,9 +103,9 @@ Ghost
 ## Geometry
 
 ```text
-Standard Height     28px
+Standard Height     32px
 Primary Height      32px
-Radius              Medium / 6px
+Radius              Control / 6px
 Horizontal Padding  Spacing.M / 12px
 ```
 
@@ -146,11 +150,13 @@ Used for normal explicit actions.
 Examples:
 
 ```text
-Clear
+Remove Selected
 Select All
+Save as child template
 ```
 
-Uses neutral Surface / Border treatment rather than Accent-filled presentation.
+Uses Semi's default Light button with neutral foreground and fill. Primary
+actions use SolidButton, and Ghost actions use BorderlessButton.
 
 ---
 
@@ -170,12 +176,12 @@ Geometry:
 
 ```text
 Small       24 × 24
-Standard    28 × 28
+Standard    32 × 32
 
 Icon.Small      14px
 Icon.Standard   16px
 
-Radius          Medium / 6px
+Radius          Control / 6px
 ```
 
 Rules:
@@ -184,6 +190,7 @@ Rules:
 * PointerOver should provide a subtle background response.
 * Pressed should use color/background change rather than scale.
 * Avoid using IconButton for destructive actions without sufficient context.
+* Supply an accessible name and use a shared vector icon.
 
 ---
 
@@ -192,8 +199,8 @@ Rules:
 ## Geometry
 
 ```text
-Height       28px
-Radius       Medium / 6px
+Height       32px
+Radius       Control / 6px
 Padding      Foundation spacing tokens
 ```
 
@@ -201,15 +208,15 @@ States:
 
 ```text
 Default
-    Surface background
-    Border.Default
+    Semi neutral fill
+    Border.Default outline
 
 PointerOver
-    Border.Strong
+    Semi pointer-over fill and Border.Strong outline
 
 Focused
     Accent.Default border
-    Accent.Soft focus indication
+    Semi focus surface
 
 Disabled
     reduced foreground emphasis
@@ -228,8 +235,8 @@ TextBox geometry must remain consistent inside and outside the Inspector.
 Uses the same basic geometry and state language as TextBox.
 
 ```text
-Height       28px
-Radius       Medium / 6px
+Height       32px
+Radius       Control / 6px
 ```
 
 Rules:
@@ -237,7 +244,13 @@ Rules:
 * Default, PointerOver, Focused and Disabled states should visually match TextBox.
 * Dropdown indication should remain low-weight.
 * Popup elevation is allowed because the dropdown is a floating surface.
-* Popup geometry may use `Radius.Large`.
+* The native popup uses Semi's medium / 6px radius and elevation.
+* Separator dropdowns center their selected text within the entire rectangle,
+  including the arrow column. Use a compact 20px arrow column and 24px left / 4px
+  right padding to balance it. Narrow selections keep trailing ellipsis and a
+  tooltip for the full label.
+* The Watermark Position dropdown contains only values allowed by the active
+  template capability. Show the current effective position as its selection.
 
 ---
 
@@ -246,8 +259,8 @@ Rules:
 NumericUpDown follows standard input geometry:
 
 ```text
-Height       28px
-Radius       Medium / 6px
+Height       32px
+Radius       Control / 6px
 ```
 
 Rules:
@@ -296,8 +309,20 @@ Rules:
 * Dragging should update immediately.
 * Do not apply decorative animation during drag.
 * Slider motion must not delay value updates.
+* Double-click the Inspector value to edit it directly. The input contains
+  only the numeric value, without `%` or other units. Enter or focus loss
+  commits; Escape cancels. A submitted decimal is truncated toward zero and
+  clamped to the Slider's integer range.
 
-Detailed track and thumb geometry may be refined after implementation testing.
+Inspector sliders use Semi's 4 px rounded track and 16 px white circular thumb
+with a 2 px Accent border. The interaction area is 32 px high.
+Show shallow gray tick marks below the track, using about ten intervals
+across the parameter range and aligning them to the existing step. Visual
+tick frequency is independent of Slider snap frequency, so fine adjustment
+remains available. PointerOver and Pressed use the corresponding Accent
+state for the filled track; keyboard focus gives the thumb a 2 px Accent
+border. Disabled sliders use muted neutral colors. These styles reuse the
+Semi Slider template and its interaction behavior.
 
 ---
 
@@ -315,7 +340,7 @@ Enabled / Disabled
 Toggle transition:
 
 ```text
-Motion.Slow = 160ms
+Semi ToggleSwitch transition = 200ms
 ```
 
 Allowed motion:
@@ -324,6 +349,18 @@ Allowed motion:
 * thumb translation.
 
 Do not use bounce or spring-like motion.
+
+Content's Bold and Italic controls are independent 32px rectangular
+ToggleButtons. Both may be selected together; Semi supplies their hover,
+pressed, checked, and disabled states.
+
+Inspector segmented choices, including Watermark's Background Mode and Output's
+format selector, use 1px Border.Strong outlines and 6px corners when unselected.
+Hover strengthens the outline; selected/focused choices retain the Accent border
+and light selection fill. Adjacent choices must remain individually distinguishable.
+Watermark Background Mode reserves a 32px row and insets each 30px button by 2px
+horizontally and 1px vertically. The resulting 4px gaps keep rounded outlines
+complete even when UniformGrid layout rounding extends the last cell.
 
 ---
 
@@ -397,8 +434,10 @@ Structure:
 InspectorSection
 │
 ├── Header
-│   ├── Chevron
-│   └── Section Title
+│   ├── Section Title (left)
+│   ├── Summary (right, flexible width)
+│   ├── Reset
+│   └── Chevron
 │
 └── Content
     └── Controls
@@ -416,11 +455,23 @@ Disabled
 Rules:
 
 * Every template editing section must support collapse.
-* Section itself is not a Card.
-* Radius is `None`.
-* No independent Surface background is required by default.
-* Section hierarchy is established through typography, spacing and Divider.
+* Watermark, Content, and Output each use the same Surface container as
+  Image Data: a 1 px Border.Default border, Large / 8 px radius, and 12 px
+  inner padding around both header and controls.
+* Nested editing groups use typography, spacing, and Divider without
+  additional cards.
 * Equivalent sections must look identical regardless of template.
+* Reuse the native Semi Expander within the shared application card. Keep the
+  whole header toggle interaction and Semi's chevron behavior.
+* Watermark, Content, and Output place their Reset action in the section
+  header. Reset affects that section's settings; an unavailable action is
+  disabled.
+* Section titles are left-aligned and vertically centered. Watermark's
+  template name and Output's summary are right-aligned in a flexible column
+  before Reset and the collapse control. Long summaries use a trailing
+  ellipsis without overlapping either action.
+* Content changes auto-commit after a short typing pause. Do not add Apply or
+  Cancel buttons to the Content section footer.
 
 Conceptual presentation:
 
@@ -453,7 +504,7 @@ Chevron:
 
 ```text
 Collapsed → Expanded
-Motion.Slow / 160ms
+Semi Expander transition / 250ms
 ```
 
 Content may appear/disappear immediately or with a subtle opacity transition.
@@ -473,14 +524,25 @@ Metadata is always the final item in Inspector content.
 Rules:
 
 * Read-only.
+* Image Data is always expanded, with no collapse control.
+* The title area has a static appearance, without hover highlights or transitions.
 * Scrolls with Inspector.
 * Does not permanently reserve visible Inspector height.
 * May be outside the visible Inspector viewport.
 * Missing values should not create meaningless empty rows.
 
-Metadata may use an independent visual grouping because its semantic role differs from editable Inspector Sections.
+Metadata shares the Surface grouping used by the three top-level editable
+Inspector sections.
 
-If a Surface container is used:
+The filename sits at the far right of the title row, aligned with the data values.
+Labels are left-aligned and values are right-aligned inside their existing
+columns, with both vertically centered within each row. Long values and
+filenames preserve the beginning and use a trailing ellipsis. Values remain
+selectable; tooltips and double-click copying expose the complete value.
+Multi-line values such as Shooting share one hover and focus background
+across their full combined height.
+
+Image Data uses one Surface container around both its title and data rows:
 
 ```text
 Radius       Large / 8px
@@ -530,10 +592,13 @@ Rules:
 Geometry:
 
 ```text
+Outer Size           136 × 104
 Thumbnail Radius     Small / 4px
 ```
 
-Exact thumbnail dimensions are determined with the Filmstrip layout.
+The outer frame includes the thumbnail and filename. Keep filenames to one line
+with ellipsis and expose the full name in a Tooltip. Reserve Filmstrip space for
+the horizontal ScrollBar so that the 104px item height is never clipped.
 
 ---
 
@@ -543,9 +608,11 @@ Exact thumbnail dimensions are determined with the Filmstrip layout.
 
 Primary entry point for adding images to the collection.
 
-ImportItem is located at the beginning of the Filmstrip.
+ImportItem is fixed at the left of the Filmstrip, outside the horizontally
+scrolling thumbnail viewport.
 
-It is visually larger and more identifiable than ordinary Filmstrip items.
+It uses the same 136 × 104 outer frame as FilmstripItem. Its icon and label make
+the entry action identifiable without competing with the Export Primary button.
 
 Structure may contain:
 
@@ -561,7 +628,9 @@ Rules:
 * Should not appear as an unrelated large Primary Button.
 * Uses the standard interaction state language.
 
-Detailed dimensions are determined with the Filmstrip layout.
+ImportItem remains visible when the thumbnail collection scrolls horizontally.
+It remains available after images are loaded, when the Preview empty-state
+Import button is no longer available.
 
 ---
 
@@ -571,10 +640,11 @@ Current collection commands:
 
 ```text
 Select All / Deselect All
-Clear Selected
+Remove Selected
 ```
 
-These use standard Button or lightweight command presentation.
+These use 32px Secondary buttons in the left group of the 48px BottomBar, after
+the persistent collection count. They do not occupy a Filmstrip command row.
 
 ## Select All / Deselect All
 
@@ -589,11 +659,13 @@ Deselect All
 
 controls simultaneously.
 
-## Clear Selected
+## Remove Selected
 
 Acts only on selected collection items.
 
 Its visual treatment should indicate a normal collection action rather than source-file deletion.
+The Tooltip must clarify that source files are retained. Disable commands when
+they have no applicable collection or selection.
 
 ---
 
@@ -604,7 +676,7 @@ Its visual treatment should indicate a normal collection action rather than sour
 Provide a compact persistent area for:
 
 ```text
-Status / Progress
+Collection Count / Collection Commands
 Export Summary
 Export Action
 ```
@@ -612,9 +684,9 @@ Export Action
 Conceptual structure:
 
 ```text
-┌────────────────────────────────────────────────────────┐
-│ Status / Progress       Export Summary       [Export] │
-└────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Count  [Select All] [Remove Selected]           Summary       [Export] │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 Rules:
@@ -623,32 +695,37 @@ Rules:
 * No Card container.
 * Spans the application width.
 * Uses Divider/background hierarchy.
-* Status remains left aligned.
+* Collection count and commands remain left aligned and visible.
 * Export context remains right aligned.
 * Export is the dominant interactive element.
+* Height is 48px; vertically center all controls.
+* Keep one row at the 980px minimum window width in both Chinese and English.
+* The right summary may shrink and use ellipsis; count and action buttons must
+  remain visible. Provide complete export context in a Tooltip.
+* Export progress replaces the right summary; Cancel replaces Export in place.
 
-Exact BottomBar height is derived during layout implementation using Foundation density tokens.
+No ordinary state change may add a second row or change the BottomBar height.
 
 ---
 
 # 19. Status / Progress
 
-Status is primarily textual.
+Collection status is primarily textual and persists on the left:
 
 Examples:
 
 ```text
-Ready
 12 images · 3 selected
-Rendering preview…
-Exporting · 7 / 20
 ```
 
 Rules:
 
 * Normal status uses secondary text emphasis.
 * Do not wrap ordinary status text in a Chip.
-* Progress may temporarily replace normal status.
+* Never replace the left collection count with export or preview progress.
+* Show export progress and completed/total counts in the right summary area.
+* On completion or failure, the same right summary area may show a concise
+  result; preserve access to the effective configuration in a Tooltip.
 * Error/Warning may use semantic status colors.
 * Avoid unnecessary notification animation.
 
@@ -661,13 +738,13 @@ ExportSummary is informational rather than a collection of independent controls.
 Preferred structure:
 
 ```text
-Quality 95 · 8-bit (Default)
+Output Folder · JPEG · Quality 95 · 8-bit (Default)
 ```
 
 or:
 
 ```text
-16-bit (Follow Source)
+Output Folder · PNG · 16-bit (Follow Source)
 ```
 
 Rules:
@@ -677,6 +754,11 @@ Rules:
 * JPEG quality appears only for JPEG output.
 * PNG does not show an empty or unavailable quality field.
 * Bit depth and active policy should be understandable at a glance.
+* Give the output destination first priority; prompt for an output folder when
+  none is configured.
+* Use ellipsis for long paths, with the complete destination and configuration
+  in a Tooltip. Detailed editing stays in the Inspector.
+* During export, show progress in this same region without changing its layout.
 
 ---
 
@@ -697,7 +779,10 @@ Typical layout:
 Quality 95 · 8-bit (Default)    [ Export ]
 ```
 
-Exporting state must remain representable without changing the fundamental BottomBar layout.
+During export, Cancel replaces Export at the same location and control height.
+Use a stable minimum width for both labels. Show a neutral Cancel treatment and
+disable it when cancellation has already been requested. Collection counts stay
+visible while command availability follows the existing export business rules.
 
 ---
 
@@ -723,9 +808,9 @@ If a genuinely reusable new requirement appears, update the component specificat
 
 ---
 
-# 23. v1 Component Set
+# 23. v2 Component Set
 
-The v1 shared component baseline contains:
+The v2 shared component baseline contains:
 
 ```text
 Generic Controls
@@ -756,4 +841,4 @@ Components not listed here may be added incrementally when an actual UI requirem
 
 Do not pre-design unused component families.
 
-This document is the **UI Components v1 baseline**.
+This document is the **UI Components v2 baseline**.

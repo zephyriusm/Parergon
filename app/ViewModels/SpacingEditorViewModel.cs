@@ -35,12 +35,13 @@ public sealed class SpacingEditorViewModel : ViewModelBase, IDisposable {
         ResolvedCapabilitySet capabilities) {
         ArgumentNullException.ThrowIfNull(capabilities);
 
-        DisposeEditors();
-        IsVisible = false;
         if (effectiveTemplate is null) {
+            DisposeEditors();
+            IsVisible = false;
             return;
         }
 
+        var configurations = new List<(ResolvedCapability Capability, decimal Percent)>();
         foreach (var capability in capabilities.Where(static item =>
                      (item.PropertyKey is InfoBarSizeKey or SidebarWidthKey)
                      && item.Mode != CapabilityMode.Hidden)) {
@@ -57,9 +58,25 @@ public sealed class SpacingEditorViewModel : ViewModelBase, IDisposable {
                 continue;
             }
 
-            var editor = new PercentagePropertyEditorViewModel(_submit, _localizationService);
-            editor.Configure(capability, currentPercent.Value);
-            Editors.Add(editor);
+            configurations.Add((capability, currentPercent.Value));
+        }
+
+        // Live commits must keep the ItemsControl rows attached so the active
+        // Slider retains pointer capture while the drag changes direction.
+        if (!Editors.Select(editor => editor.PropertyKey).SequenceEqual(
+                configurations.Select(configuration => configuration.Capability.PropertyKey))) {
+            DisposeEditors();
+        }
+
+        for (var index = 0; index < configurations.Count; index++) {
+            var configuration = configurations[index];
+            var editor = index < Editors.Count
+                ? Editors[index]
+                : new PercentagePropertyEditorViewModel(_submit, _localizationService);
+            editor.Configure(configuration.Capability, configuration.Percent);
+            if (index >= Editors.Count) {
+                Editors.Add(editor);
+            }
         }
 
         IsVisible = Editors.Count > 0;

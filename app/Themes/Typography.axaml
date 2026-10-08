@@ -1,23 +1,58 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:themes="using:Watermark.App.Themes">
     <Styles.Resources>
-        <FontFamily x:Key="Font.UI">Segoe UI, Microsoft YaHei UI</FontFamily>
+        <!-- YaHei UI retains clear hinted Chinese strokes at desktop label sizes. -->
+        <FontFamily x:Key="Font.UI">fonts:Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
         <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas</FontFamily>
 
         <x:Double x:Key="Typography.Brand">16</x:Double>
-        <x:Double x:Key="Typography.PanelTitle">15</x:Double>
-        <x:Double x:Key="Typography.SectionTitle">12</x:Double>
-        <x:Double x:Key="Typography.Body">12</x:Double>
-        <x:Double x:Key="Typography.Value">12</x:Double>
-        <x:Double x:Key="Typography.Label">11</x:Double>
-        <x:Double x:Key="Typography.Caption">11</x:Double>
+        <x:Double x:Key="Typography.PanelTitle">16</x:Double>
+        <x:Double x:Key="Typography.SectionTitle">14</x:Double>
+        <x:Double x:Key="Typography.Body">14</x:Double>
+        <x:Double x:Key="Typography.Value">14</x:Double>
+        <x:Double x:Key="Typography.Label">12</x:Double>
+        <x:Double x:Key="Typography.Caption">12</x:Double>
     </Styles.Resources>
+
+    <!-- Keep menus and windows on the same native-DPI text rendering policy. -->
+    <Style Selector=":is(TopLevel)">
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
+    </Style>
+
+    <Style Selector=":is(TemplatedControl)">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
+    </Style>
 
     <Style Selector="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
-        <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.font-menu-preview">
+        <Setter Property="themes:UiRenderingOptions.UseNaturalText" Value="True" />
+    </Style>
+
+    <Style Selector=":is(TextBlock)">
+        <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
+    </Style>
+
+    <Style Selector="TextBox">
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="ContentPresenter">
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button, ToggleButton, RadioButton, CheckBox, ComboBox, ComboBoxItem, NumericUpDown, MenuItem">
+        <Setter Property="ContentControl.HorizontalContentAlignment" Value="Center" />
+        <Setter Property="ContentControl.VerticalContentAlignment" Value="Center" />
     </Style>
 
     <Style Selector="TextBlock.window-title">
@@ -95,12 +130,15 @@
     <Style Selector="TextBlock.inspector-section-title">
         <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="TextBlock.inspector-section-summary">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="ToolTip.Tip">
@@ -132,7 +170,7 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="ToolTip.Tip">
             <Setter.Value>
@@ -166,7 +204,7 @@
     </Style>
 
     <Style Selector="TextBlock.status">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -174,7 +212,7 @@
     </Style>
 
     <Style Selector="TextBlock.export-summary">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />

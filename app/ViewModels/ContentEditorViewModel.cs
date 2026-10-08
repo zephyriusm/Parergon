@@ -5,6 +5,7 @@ using Watermark.App.Models.Images;
 using Watermark.App.Models.Templates;
 using Watermark.App.Models.Templates.Capabilities;
 using Watermark.App.Models.WatermarkEditing;
+using Watermark.App.Services.Localization;
 using Watermark.App.Services.Templates;
 using Watermark.App.Services.WatermarkEditing;
 
@@ -1015,7 +1016,39 @@ public sealed class ContentEditorOptionViewModel {
     public string Category { get; }
 }
 
-public sealed class SeparatorOptionViewModel {
+public sealed class SeparatorOptionViewModel : ViewModelBase {
+    public static IReadOnlyList<SeparatorOptionViewModel> CreateOptions(
+        string defaultSeparator,
+        string customValue,
+        ILocalizationService localizationService) {
+        return [
+            new(
+                localizationService.Format(
+                    "Content_DefaultFormat",
+                    ContentSectionEditorViewModel.FormatSeparator(defaultSeparator, localizationService)),
+                new SeparatorOverride(SeparatorOverrideMode.Inherit)),
+            new("·", new SeparatorOverride(SeparatorOverrideMode.Explicit, " · ")),
+            new("•", new SeparatorOverride(SeparatorOverrideMode.Explicit, " • ")),
+            new("×", new SeparatorOverride(SeparatorOverrideMode.Explicit, " × ")),
+            new("/", new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ")),
+            new("|", new SeparatorOverride(SeparatorOverrideMode.Explicit, " | ")),
+            new("-", new SeparatorOverride(SeparatorOverrideMode.Explicit, " - ")),
+            new("—", new SeparatorOverride(SeparatorOverrideMode.Explicit, " — ")),
+            new("+", new SeparatorOverride(SeparatorOverrideMode.Explicit, " + ")),
+            new(",", new SeparatorOverride(SeparatorOverrideMode.Explicit, ", ")),
+            new(
+                localizationService.Get("Separator_Space", "Space"),
+                new SeparatorOverride(SeparatorOverrideMode.Explicit, " ")),
+            new(
+                localizationService.Get("Separator_None", "None"),
+                new SeparatorOverride(SeparatorOverrideMode.None)),
+            new(
+                localizationService.Get("Separator_CustomOption", "Custom..."),
+                new SeparatorOverride(SeparatorOverrideMode.Explicit, customValue),
+                isCustom: true),
+        ];
+    }
+
     public SeparatorOptionViewModel(
         string displayName,
         SeparatorOverride @override,
@@ -1027,9 +1060,18 @@ public sealed class SeparatorOptionViewModel {
 
     public string DisplayName { get; set; }
 
-    public SeparatorOverride Override { get; }
+    public SeparatorOverride Override { get; private set; }
 
     public bool IsCustom { get; }
+
+    public void SetCustomValue(string value) {
+        if (!IsCustom || string.Equals(Override.Value, value, StringComparison.Ordinal)) {
+            return;
+        }
+
+        Override = new SeparatorOverride(SeparatorOverrideMode.Explicit, value);
+        OnPropertyChanged(nameof(ToolTip));
+    }
 
     public string CompactDisplayName => Override.Mode switch {
         SeparatorOverrideMode.Inherit => "Default",

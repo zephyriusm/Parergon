@@ -90,6 +90,12 @@ public sealed class WatermarkPropertySupportRegistry {
                 RuntimeOverrideSupported: true) {
                     PreviewImpact = PreviewImpact.Resource | PreviewImpact.Composition,
                 },
+            LogoConnectorTextKey => new WatermarkPropertySupport(
+                CapabilityTargetKind.InfoBarItem,
+                EngineSupported: true,
+                RuntimeOverrideSupported: true) {
+                    PreviewImpact = PreviewImpact.Composition,
+                },
             FramePercentKey => new WatermarkPropertySupport(
                 CapabilityTargetKind.FrameSide,
                 EngineSupported: true,

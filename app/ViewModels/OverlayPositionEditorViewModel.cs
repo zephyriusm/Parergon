@@ -29,6 +29,8 @@ public sealed class OverlayPositionEditorViewModel : ViewModelBase {
     private string? _error;
     private bool _isEditable;
     private bool _isVisible;
+    private bool _isConfiguring;
+    private OverlayPositionOptionViewModel? _selectedOption;
 
     public OverlayPositionEditorViewModel(
         Action<OverlayAnchor> submit,
@@ -39,6 +41,23 @@ public sealed class OverlayPositionEditorViewModel : ViewModelBase {
     }
 
     public ObservableCollection<OverlayPositionOptionViewModel> Options { get; } = [];
+
+    public OverlayPositionOptionViewModel? SelectedOption {
+        get => _selectedOption;
+        set {
+            if (!SetProperty(ref _selectedOption, value)
+                || _isConfiguring
+                || !IsEditable
+                || value is null
+                || !Options.Contains(value)
+                || !value.IsEnabled
+                || value.Value == CurrentValue) {
+                return;
+            }
+
+            Submit(value.Value);
+        }
+    }
 
     public bool IsVisible {
         get => _isVisible;
@@ -104,14 +123,29 @@ public sealed class OverlayPositionEditorViewModel : ViewModelBase {
         CurrentValue = overlay.Anchor;
         Error = null;
 
-        Options.Clear();
-        foreach (var value in allowedValues) {
-            Options.Add(new OverlayPositionOptionViewModel(
-                value,
-                value == CurrentValue,
-                IsEditable,
-                Submit,
-                _localizationService));
+        _isConfiguring = true;
+        try {
+            if (!Options.Select(option => option.Value).SequenceEqual(allowedValues)
+                || Options.Any(option => option.IsEnabled != IsEditable)) {
+                Options.Clear();
+                foreach (var value in allowedValues) {
+                    Options.Add(new OverlayPositionOptionViewModel(
+                        value,
+                        value == CurrentValue,
+                        IsEditable,
+                        Submit,
+                        _localizationService));
+                }
+            } else {
+                foreach (var option in Options) {
+                    option.SetSelected(option.Value == CurrentValue);
+                }
+            }
+
+            SelectedOption = Options.First(option => option.Value == CurrentValue);
+        }
+        finally {
+            _isConfiguring = false;
         }
     }
 
@@ -124,6 +158,13 @@ public sealed class OverlayPositionEditorViewModel : ViewModelBase {
     public void SetError(string error) {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
         Error = error;
+        _isConfiguring = true;
+        try {
+            SelectedOption = Options.FirstOrDefault(option => option.Value == CurrentValue);
+        }
+        finally {
+            _isConfiguring = false;
+        }
     }
 
     public void ClearError() {
@@ -141,7 +182,14 @@ public sealed class OverlayPositionEditorViewModel : ViewModelBase {
     private void Hide() {
         IsVisible = false;
         IsEditable = false;
-        Options.Clear();
+        _isConfiguring = true;
+        try {
+            Options.Clear();
+            SelectedOption = null;
+        }
+        finally {
+            _isConfiguring = false;
+        }
         ClearError();
     }
 }

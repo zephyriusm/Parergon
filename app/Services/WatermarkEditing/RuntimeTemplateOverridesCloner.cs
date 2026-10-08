@@ -118,6 +118,7 @@ public static class RuntimeTemplateOverridesCloner {
                 Color = item.Color,
                 LogoHeightLogical = item.LogoHeightLogical,
                 AssetId = item.AssetId,
+                ConnectorText = item.ConnectorText,
                 ContentOverride = item.ContentOverride is null
                     ? null
                     : TextContentUtilities.Clone(item.ContentOverride),

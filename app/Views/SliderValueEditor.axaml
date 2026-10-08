@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Watermark.App.Views.SliderValueEditor"
+             x:Name="EditorRoot"
+             x:CompileBindings="False"
+             Width="48"
+             MinWidth="48"
+             VerticalAlignment="Center">
+    <Grid MinHeight="{DynamicResource Control.Standard}">
+        <TextBlock Classes="inspector-percentage-value"
+                   Text="{Binding DisplayText, ElementName=EditorRoot}"
+                   ToolTip.Tip="{Binding DisplayText, ElementName=EditorRoot}"
+                   IsVisible="{Binding !IsEditing, ElementName=EditorRoot}"
+                   VerticalAlignment="Center"
+                   DoubleTapped="OnValueDoubleTapped" />
+        <TextBox x:Name="ValueInput"
+                 Classes="inspector-control slider-value-input"
+                 IsVisible="{Binding IsEditing, ElementName=EditorRoot}"
+                 TextAlignment="Center"
+                 FontSize="{DynamicResource Typography.Value}"
+                 Padding="2,0"
+                 KeyDown="OnInputKeyDown"
+                 LostFocus="OnInputLostFocus" />
+    </Grid>
+</UserControl>

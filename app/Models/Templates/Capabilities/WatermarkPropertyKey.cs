@@ -48,6 +48,11 @@ public sealed record LogoSourceKey : WatermarkPropertyKey {
     public override string CanonicalName => $"logo.{Slot}.source";
 }
 
+/// <summary>Application-owned editor for the optional Logo connector item.</summary>
+public sealed record LogoConnectorTextKey : WatermarkPropertyKey {
+    public override string CanonicalName => "logo.connectorText";
+}
+
 public sealed record FramePercentKey : WatermarkPropertyKey {
     public FramePercentKey(CanvasSide? side) {
         Side = side;

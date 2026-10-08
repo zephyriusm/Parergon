@@ -317,13 +317,17 @@ private:
     return false;
 }
 
-[[nodiscard]] bool is_supported_glyph_connector_symbol(std::string_view symbol) noexcept {
-    return symbol == "+"
-        || symbol == "×"
-        || symbol == "x"
-        || symbol == "&"
-        || symbol == "·"
-        || symbol == "/";
+[[nodiscard]] bool is_valid_glyph_connector_text(std::string_view symbol) noexcept {
+    if (symbol.empty() || symbol.size() > 48U) {
+        return false;
+    }
+
+    for (const unsigned char character : symbol) {
+        if (character < 0x20U || character == 0x7FU) {
+            return false;
+        }
+    }
+    return true;
 }
 
 [[nodiscard]] bool parse_nonblank_string(
@@ -1015,7 +1019,7 @@ struct ParsedInfoBarItemGeometry {
     std::string font_path;
     double font_size_px = 0.0;
     std::int32_t font_face_index = 0;
-    if (!parse_nonblank_string(*symbol_value, property_path(path, "symbol"), context, symbol)
+    if (!parse_string(*symbol_value, property_path(path, "symbol"), context, symbol)
         || !parse_nonblank_string(*font_path_value, property_path(path, "fontPath"), context, font_path)
         || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)
         || (face_index_value != nullptr
@@ -1032,11 +1036,11 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
-    if (!is_supported_glyph_connector_symbol(symbol)) {
+    if (!is_valid_glyph_connector_text(symbol)) {
         context.fail(
             NativeRenderRequestParseErrorCode::InvalidPropertyValue,
             property_path(path, "symbol"),
-            "Glyph Connector symbol is not supported by the initial Connector renderer.");
+            "Glyph Connector text must be a non-empty single line of at most 48 UTF-8 bytes.");
         return std::nullopt;
     }
 

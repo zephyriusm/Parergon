@@ -75,7 +75,7 @@ public partial class MainWindow : Window {
 
     private bool IsInteractivePointerSource(Visual? source) {
         for (var visual = source; visual is not null; visual = visual.GetVisualParent()) {
-            if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or ListBoxItem or ScrollBar or Slider) {
+            if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock or ListBoxItem or ScrollBar or Slider or SliderValueEditor) {
                 return true;
             }
         }
@@ -205,6 +205,16 @@ public partial class MainWindow : Window {
         }
     }
 
+    private void OnSliderValueCommitted(object? sender, RoutedEventArgs e) {
+        if (sender is not SliderValueEditor control) {
+            return;
+        }
+
+        var editor = control.DataContext as PercentagePropertyEditorViewModel
+            ?? control.Tag as PercentagePropertyEditorViewModel;
+        editor?.CommitNow();
+    }
+
     private void OnCloseClick(object? sender, RoutedEventArgs e) {
         Close();
     }
@@ -320,6 +330,13 @@ public partial class MainWindow : Window {
             maxOffsetX);
         scrollViewer.Offset = new Vector(nextOffsetX, scrollViewer.Offset.Y);
         e.Handled = true;
+    }
+
+    private void OnFilmstripItemTapped(object? sender, TappedEventArgs e) {
+        if (sender is Border { DataContext: ImageItemViewModel image }
+            && DataContext is MainViewModel viewModel) {
+            viewModel.SelectedImage = image;
+        }
     }
 
     private void OnFilmstripItemDoubleTapped(object? sender, TappedEventArgs e) {

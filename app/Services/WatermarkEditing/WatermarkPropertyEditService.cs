@@ -1,3 +1,4 @@
+using System.Text;
 using Watermark.App.Models.Templates;
 using Watermark.App.Models.Templates.Capabilities;
 using Watermark.App.Models.Images;
@@ -84,6 +85,8 @@ public sealed class WatermarkPropertyEditService
                 Maximum = PhotoCornersSettings.MaximumRadiusLogical,
                 Step = PhotoCornersSettings.RadiusStep,
             }
+            : command.PropertyKey is LogoConnectorTextKey
+            ? ResolveLogoConnectorCapability(template)
             : command.PropertyKey is ContentDefaultSeparatorKey
             ? resolvedCapabilities.FirstOrDefault(item =>
                 item.PropertyKey is ContentSourceKey
@@ -146,6 +149,11 @@ public sealed class WatermarkPropertyEditService
         if (!ValidateLogoCommand(command, capability, out var logoError))
         {
             return PropertyEditResult.ValidationFailed(command.PropertyKey, logoError!);
+        }
+
+        if (!ValidateLogoConnectorCommand(command, capability, out var connectorError))
+        {
+            return PropertyEditResult.ValidationFailed(command.PropertyKey, connectorError!);
         }
 
         if (!ValidatePercentageCommand(command, capability, out var percentageError))
@@ -216,6 +224,62 @@ public sealed class WatermarkPropertyEditService
                 command.PropertyKey,
                 exception.Message);
         }
+    }
+
+    private static ResolvedCapability? ResolveLogoConnectorCapability(WatermarkTemplate template) {
+        var connectors = template.InfoBars
+            .SelectMany(infoBar => infoBar.Items
+                .OfType<ConnectorInfoBarItem>()
+                .Where(item => item.Id == "logo-connector" && item.Optional)
+                .Select(item => (InfoBar: infoBar, Item: item)))
+            .ToArray();
+        if (connectors.Length != 1) {
+            return null;
+        }
+
+        var connector = connectors[0];
+        return new ResolvedCapability {
+            PropertyKey = new LogoConnectorTextKey(),
+            Mode = CapabilityMode.Editable,
+            Editable = true,
+            Target = new WatermarkCapabilityTarget {
+                Kind = CapabilityTargetKind.InfoBarItem,
+                InfoBarId = connector.InfoBar.Id,
+                ItemId = connector.Item.Id,
+                ItemKind = CapabilityItemKind.Connector,
+                DefaultActive = connector.Item.Active,
+                IsOptional = true,
+                DefaultConnectorText = connector.Item.Symbol,
+            },
+        };
+    }
+
+    private bool ValidateLogoConnectorCommand(
+        PropertyEditCommand command,
+        ResolvedCapability capability,
+        out string? error) {
+        error = null;
+        if (command.PropertyKey is not LogoConnectorTextKey) {
+            return true;
+        }
+
+        if (capability.Target is not { Kind: CapabilityTargetKind.InfoBarItem,
+                ItemKind: CapabilityItemKind.Connector, IsOptional: true,
+                InfoBarId: not null, ItemId: not null, DefaultConnectorText: not null }
+            || command.Value is not LogoConnectorTextValue value) {
+            error = "The Logo connector is unavailable for this template.";
+            return false;
+        }
+
+        var text = value.Text;
+        if (text is null || text.EnumerateRunes().Count() > 12 || text.Any(char.IsControl)) {
+            error = _localizationService.Get(
+                "Validation_LogoConnectorText",
+                "Logo delimiter must be one line of at most 12 characters.");
+            return false;
+        }
+
+        return true;
     }
 
     private bool ValidatePositionCommand(

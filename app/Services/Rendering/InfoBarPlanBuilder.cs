@@ -409,7 +409,8 @@ public sealed partial class InfoBarPlanBuilder
         EffectiveConnectorInfoBarItem item,
         string? defaultFontId)
     {
-        if (string.Equals(item.Symbol, "|", StringComparison.Ordinal))
+        if (string.Equals(item.Symbol, "|", StringComparison.Ordinal)
+            && item.ThicknessScale is not null)
         {
             return new PendingPrimitiveConnectorInfoBarItem(
                 CreateGridItem(item),

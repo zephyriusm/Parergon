@@ -1,85 +1,43 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
-        <!-- Semantic background roles. The preview workspace intentionally has its own visual layer. -->
-        <Color x:Key="Color.Background.Window">#F1F5F9</Color>
-        <Color x:Key="Color.Background.Panel">#F8FAFC</Color>
-        <Color x:Key="Color.Background.Surface">#FFFFFF</Color>
-        <Color x:Key="Color.Background.Muted">#F1F5F9</Color>
-        <Color x:Key="Color.Background.Workspace">#D9DEE5</Color>
-        <Color x:Key="Color.Background.WorkspaceStage">#CDD3DB</Color>
+        <!-- Map application roles to Semi brushes, including their opacity. -->
+        <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorTertiaryLight" />
+        <StaticResource x:Key="Brush.Background.Panel" ResourceKey="SemiColorTertiaryLight" />
+        <StaticResource x:Key="Brush.Background.Surface" ResourceKey="SemiColorBackground0" />
+        <StaticResource x:Key="Brush.Background.Muted" ResourceKey="SemiColorFill0" />
+        <StaticResource x:Key="Brush.Background.Overlay" ResourceKey="SemiColorOverlayBackground" />
+        <StaticResource x:Key="Brush.Text.Primary" ResourceKey="SemiColorText0" />
+        <StaticResource x:Key="Brush.Text.Secondary" ResourceKey="SemiColorText1" />
+        <StaticResource x:Key="Brush.Text.Tertiary" ResourceKey="SemiColorText2" />
+        <StaticResource x:Key="Brush.Text.Disabled" ResourceKey="SemiColorDisabledText" />
+        <StaticResource x:Key="Brush.Border.Default" ResourceKey="SemiGrey2" />
+        <StaticResource x:Key="Brush.Border.Strong" ResourceKey="SemiGrey3" />
+        <StaticResource x:Key="Brush.Border.Window" ResourceKey="SemiColorBorder" />
+        <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
+        <StaticResource x:Key="Brush.Divider" ResourceKey="SemiGrey2" />
+        <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
+        <StaticResource x:Key="Brush.Accent.Default" ResourceKey="SemiColorPrimary" />
+        <StaticResource x:Key="Brush.Accent.Hover" ResourceKey="SemiColorPrimaryPointerover" />
+        <StaticResource x:Key="Brush.Accent.Pressed" ResourceKey="SemiColorPrimaryActive" />
+        <StaticResource x:Key="Brush.Accent.Soft" ResourceKey="SemiColorPrimaryLight" />
+        <StaticResource x:Key="Brush.Selection.Border" ResourceKey="SemiColorPrimary" />
+        <StaticResource x:Key="Brush.Selection.Surface" ResourceKey="SemiColorPrimaryLight" />
+        <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
+        <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
+        <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
+        <StaticResource x:Key="Brush.Interaction.Focus" ResourceKey="SemiColorPrimaryLight" />
+        <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
+        <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
+        <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
+        <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
+        <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
+        <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
+        <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
 
-        <Color x:Key="Color.Text.Primary">#0F172A</Color>
-        <Color x:Key="Color.Text.Secondary">#475569</Color>
-        <Color x:Key="Color.Text.Tertiary">#94A3B8</Color>
-        <Color x:Key="Color.Text.Disabled">#CBD5E1</Color>
-
-        <Color x:Key="Color.Border.Default">#E2E8F0</Color>
-        <Color x:Key="Color.Border.Strong">#CBD5E1</Color>
-        <Color x:Key="Color.Divider">#E2E8F0</Color>
-        <Color x:Key="Color.Border.Disabled">#E2E8F0</Color>
-
-        <Color x:Key="Color.Accent.Default">#3B82F6</Color>
-        <Color x:Key="Color.Accent.Hover">#2563EB</Color>
-        <Color x:Key="Color.Accent.Pressed">#1D4ED8</Color>
-        <Color x:Key="Color.Accent.Soft">#DBEAFE</Color>
-
-        <Color x:Key="Color.Selection.Border">#3B82F6</Color>
-        <Color x:Key="Color.Selection.Surface">#DBEAFE</Color>
-
-        <Color x:Key="Color.Disabled.Surface">#F1F5F9</Color>
-        <Color x:Key="Color.Interaction.Hover">#F8FAFC</Color>
-        <Color x:Key="Color.Interaction.Pressed">#E2E8F0</Color>
-        <Color x:Key="Color.Interaction.Focus">#DBEAFE</Color>
-
-        <Color x:Key="Color.Status.Success">#22C55E</Color>
-        <Color x:Key="Color.Status.Warning">#F59E0B</Color>
-        <Color x:Key="Color.Status.Error">#EF4444</Color>
-
-        <Color x:Key="Color.Chrome.Hover">#E5E7EB</Color>
-        <Color x:Key="Color.Chrome.Pressed">#CBD5E1</Color>
-        <Color x:Key="Color.Chrome.CloseHover">#C42B1C</Color>
-        <Color x:Key="Color.Chrome.ClosePressed">#A1261D</Color>
-        <Color x:Key="Color.Transparent">#00000000</Color>
-
-        <SolidColorBrush x:Key="Brush.Background.Window" Color="{DynamicResource Color.Background.Window}" />
-        <SolidColorBrush x:Key="Brush.Background.Panel" Color="{DynamicResource Color.Background.Panel}" />
-        <SolidColorBrush x:Key="Brush.Background.Surface" Color="{DynamicResource Color.Background.Surface}" />
-        <SolidColorBrush x:Key="Brush.Background.Muted" Color="{DynamicResource Color.Background.Muted}" />
-        <SolidColorBrush x:Key="Brush.Background.Workspace" Color="{DynamicResource Color.Background.Workspace}" />
-        <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="{DynamicResource Color.Background.WorkspaceStage}" />
-
-        <SolidColorBrush x:Key="Brush.Text.Primary" Color="{DynamicResource Color.Text.Primary}" />
-        <SolidColorBrush x:Key="Brush.Text.Secondary" Color="{DynamicResource Color.Text.Secondary}" />
-        <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="{DynamicResource Color.Text.Tertiary}" />
-        <SolidColorBrush x:Key="Brush.Text.Disabled" Color="{DynamicResource Color.Text.Disabled}" />
-
-        <SolidColorBrush x:Key="Brush.Border.Default" Color="{DynamicResource Color.Border.Default}" />
-        <SolidColorBrush x:Key="Brush.Border.Strong" Color="{DynamicResource Color.Border.Strong}" />
-        <SolidColorBrush x:Key="Brush.Divider" Color="{DynamicResource Color.Divider}" />
-        <SolidColorBrush x:Key="Brush.Border.Disabled" Color="{DynamicResource Color.Border.Disabled}" />
-
-        <SolidColorBrush x:Key="Brush.Accent.Default" Color="{DynamicResource Color.Accent.Default}" />
-        <SolidColorBrush x:Key="Brush.Accent.Hover" Color="{DynamicResource Color.Accent.Hover}" />
-        <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="{DynamicResource Color.Accent.Pressed}" />
-        <SolidColorBrush x:Key="Brush.Accent.Soft" Color="{DynamicResource Color.Accent.Soft}" />
-
-        <SolidColorBrush x:Key="Brush.Selection.Border" Color="{DynamicResource Color.Selection.Border}" />
-        <SolidColorBrush x:Key="Brush.Selection.Surface" Color="{DynamicResource Color.Selection.Surface}" />
-
-        <SolidColorBrush x:Key="Brush.Disabled.Surface" Color="{DynamicResource Color.Disabled.Surface}" />
-        <SolidColorBrush x:Key="Brush.Interaction.Hover" Color="{DynamicResource Color.Interaction.Hover}" />
-        <SolidColorBrush x:Key="Brush.Interaction.Pressed" Color="{DynamicResource Color.Interaction.Pressed}" />
-        <SolidColorBrush x:Key="Brush.Interaction.Focus" Color="{DynamicResource Color.Interaction.Focus}" />
-
-        <SolidColorBrush x:Key="Brush.Status.Success" Color="{DynamicResource Color.Status.Success}" />
-        <SolidColorBrush x:Key="Brush.Status.Warning" Color="{DynamicResource Color.Status.Warning}" />
-        <SolidColorBrush x:Key="Brush.Status.Error" Color="{DynamicResource Color.Status.Error}" />
-
-        <SolidColorBrush x:Key="Brush.Chrome.Hover" Color="{DynamicResource Color.Chrome.Hover}" />
-        <SolidColorBrush x:Key="Brush.Chrome.Pressed" Color="{DynamicResource Color.Chrome.Pressed}" />
-        <SolidColorBrush x:Key="Brush.Chrome.CloseHover" Color="{DynamicResource Color.Chrome.CloseHover}" />
-        <SolidColorBrush x:Key="Brush.Chrome.ClosePressed" Color="{DynamicResource Color.Chrome.ClosePressed}" />
-        <SolidColorBrush x:Key="Brush.Transparent" Color="{DynamicResource Color.Transparent}" />
+        <!-- The photo workspace keeps a distinct neutral backdrop. -->
+        <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#D9DEE5" />
+        <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#CDD3DB" />
+        <SolidColorBrush x:Key="Brush.Transparent" Color="Transparent" />
     </Styles.Resources>
 </Styles>

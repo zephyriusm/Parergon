@@ -115,6 +115,8 @@ public sealed class WatermarkOverrideReducer
                 ReduceFramePercent(currentOverrides, command.PropertyKey, side, percentage),
             (LogoSourceKey logoKey, LogoSourceValue source) =>
                 ReduceLogoSource(currentOverrides, command.PropertyKey, logoKey, source, target),
+            (LogoConnectorTextKey, LogoConnectorTextValue connectorText) =>
+                ReduceLogoConnectorText(currentOverrides, command.PropertyKey, connectorText, target),
             (ContentSourceKey, ContentTextValue content) =>
                 ReduceContentSource(
                     template,
@@ -1407,6 +1409,64 @@ public sealed class WatermarkOverrideReducer
         }
 
         return TextContentUtilities.AreTokensEqual(left, right);
+    }
+
+    private static ReduceResult ReduceLogoConnectorText(
+        RuntimeTemplateOverrides? currentOverrides,
+        WatermarkPropertyKey propertyKey,
+        LogoConnectorTextValue value,
+        WatermarkCapabilityTarget? target) {
+        if (target is not { Kind: CapabilityTargetKind.InfoBarItem,
+                ItemKind: CapabilityItemKind.Connector, IsOptional: true,
+                InfoBarId: not null, ItemId: not null,
+                DefaultActive: not null, DefaultConnectorText: not null }) {
+            return ReduceResult.Rejected(propertyKey, "The Logo connector target is unavailable.");
+        }
+
+        var desiredActive = !string.IsNullOrEmpty(value.Text);
+        var desiredText = desiredActive ? value.Text : target.DefaultConnectorText;
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var infoBars = candidate.InfoBars
+            .Where(infoBar => infoBar.InfoBarId == target.InfoBarId)
+            .ToArray();
+        if (infoBars.Length > 1) {
+            return ReduceResult.Rejected(propertyKey, "Runtime overrides contain duplicate Logo connector information bars.");
+        }
+
+        var existingItems = (infoBars.SingleOrDefault()?.Items ?? [])
+            .Where(item => item.ItemId == target.ItemId)
+            .ToArray();
+        if (existingItems.Length > 1) {
+            return ReduceResult.Rejected(propertyKey, "Runtime overrides contain duplicate Logo connector items.");
+        }
+
+        var existing = existingItems.SingleOrDefault();
+        var currentActive = existing?.Active ?? target.DefaultActive.Value;
+        var currentText = existing?.ConnectorText ?? target.DefaultConnectorText;
+        if (currentActive == desiredActive
+            && string.Equals(currentText, desiredText, StringComparison.Ordinal)) {
+            return ReduceResult.NoChange(propertyKey);
+        }
+
+        var nextItems = (infoBars.SingleOrDefault()?.Items ?? [])
+            .Where(item => item.ItemId != target.ItemId)
+            .ToList();
+        bool? activeOverride = desiredActive == target.DefaultActive.Value
+            ? null
+            : desiredActive;
+        var textOverride = string.Equals(desiredText, target.DefaultConnectorText, StringComparison.Ordinal)
+            ? null
+            : desiredText;
+        if (activeOverride is not null || textOverride is not null) {
+            nextItems.Add(new InfoBarItemRuntimeOverride {
+                ItemId = target.ItemId,
+                Active = activeOverride,
+                ConnectorText = textOverride,
+            });
+        }
+
+        ReplaceInfoBarItems(candidate, target.InfoBarId, nextItems);
+        return ReduceResult.Changed(propertyKey, candidate);
     }
 
     private static ReduceResult ReduceContentEnabled(

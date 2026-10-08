@@ -85,7 +85,7 @@ constexpr std::string_view k_valid_render_request = R"json(
             "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
             "renderKind": "glyph",
             "color": "#FF202124",
-            "symbol": "×",
+            "symbol": "A&B",
             "fontPath": "C:/app/assets/fonts/PingFangSC-Regular.ttf",
             "fontSizePx": 80
           },
@@ -307,7 +307,7 @@ constexpr std::string_view k_valid_render_request = R"json(
         && primitive->render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine
         && !primitive->symbol.has_value()
         && glyph->render_kind == NativeConnectorRenderKind::Glyph
-        && glyph->symbol == "×"
+        && glyph->symbol == "A&B"
         && glyph->font_size_px == 80.0
         && text->font_size_px == 16.0
         && text->color.alpha == 255
@@ -316,6 +316,27 @@ constexpr std::string_view k_valid_render_request = R"json(
         && text->color.blue == 36
         && !text->synthetic_italic
         && !text->synthetic_bold;
+}
+
+[[nodiscard]] bool accepts_space_connectors_and_rejects_empty_or_control_text() {
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"symbol\": \"A&B\"", "\"symbol\": \" \"")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload));
+    if (!parsed.succeeded()
+        || std::get<NativeConnectorInfoBarItem>(parsed.request->composition.info_bars[0].items[3]).symbol != " ") {
+        return false;
+    }
+    for (const auto invalid_text : { "", "\\t", "\\n", "\\u007f" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"symbol\": \" \"",
+                std::string("\"symbol\": \"") + invalid_text + "\"")
+            || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 [[nodiscard]] bool accepts_final_sidebar_and_overlay_placements() {
@@ -548,7 +569,7 @@ constexpr std::string_view k_valid_render_request = R"json(
 [[nodiscard]] bool rejects_invalid_logo_resolution_and_glyph_fields() {
     std::string relative_logo(k_valid_render_request);
     std::string incomplete_glyph(k_valid_render_request);
-    std::string unsupported_glyph(k_valid_render_request);
+    std::string overlong_glyph(k_valid_render_request);
     if (!replace_once(
             relative_logo,
             "\"resourcePath\": \"C:/app/assets/logos/nikon.png\"",
@@ -557,19 +578,22 @@ constexpr std::string_view k_valid_render_request = R"json(
             incomplete_glyph,
             "\"fontPath\": \"C:/app/assets/fonts/PingFangSC-Regular.ttf\",\n            \"fontSizePx\": 80",
             "\"fontSizePx\": 80")
-        || !replace_once(unsupported_glyph, "\"symbol\": \"×\"", "\"symbol\": \"?\"")) {
+        || !replace_once(
+            overlong_glyph,
+            "\"symbol\": \"A&B\"",
+            "\"symbol\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"")) {
         return false;
     }
 
     const auto relative_logo_result = watermark::core::parse_native_render_request(make_envelope(relative_logo));
     const auto incomplete_glyph_result = watermark::core::parse_native_render_request(make_envelope(incomplete_glyph));
-    const auto unsupported_glyph_result = watermark::core::parse_native_render_request(make_envelope(unsupported_glyph));
+    const auto overlong_glyph_result = watermark::core::parse_native_render_request(make_envelope(overlong_glyph));
     return !relative_logo_result.succeeded()
         && relative_logo_result.error.path == "$.composition.infoBarPlacements[0].items[0].logo.resourcePath"
         && !incomplete_glyph_result.succeeded()
         && incomplete_glyph_result.error.code == NativeRenderRequestParseErrorCode::MissingRequiredProperty
-        && !unsupported_glyph_result.succeeded()
-        && unsupported_glyph_result.error.path == "$.composition.infoBarPlacements[0].items[3].symbol";
+        && !overlong_glyph_result.succeeded()
+        && overlong_glyph_result.error.path == "$.composition.infoBarPlacements[0].items[3].symbol";
 }
 
 [[nodiscard]] bool validates_output_and_final_layout() {
@@ -629,6 +653,10 @@ int main() {
     }
     if (!parses_a_complete_v8_final_pixel_request()) {
         return 1;
+    }
+
+    if (!accepts_space_connectors_and_rejects_empty_or_control_text()) {
+        return 15;
     }
 
     if (!accepts_final_sidebar_and_overlay_placements()) {

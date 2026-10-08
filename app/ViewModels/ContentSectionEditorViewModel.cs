@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Watermark.App.Models.Images;
 using Watermark.App.Models.Templates;
@@ -11,16 +12,20 @@ using Watermark.App.Services.WatermarkEditing;
 namespace Watermark.App.ViewModels;
 
 /// <summary>
-/// Draft-based Content Inspector. The section owns one draft spanning all
-/// InfoBars and commits it through one managed Apply operation.
+/// Content Inspector. The section owns one draft spanning all InfoBars;
+/// the desktop UI commits valid edits after a short typing debounce.
 /// </summary>
 public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
+    private static readonly TimeSpan CommitDebounce = TimeSpan.FromMilliseconds(75);
+
     private readonly Func<ContentSectionDraft, ContentSectionEditResult> _apply;
     private readonly Action _discardDraft;
     private readonly Action? _resetSection;
     private readonly Action<WatermarkPropertyTarget?>? _selectionChanged;
     private readonly Action? _selectionChanging;
     private readonly ILocalizationService _localizationService;
+    private readonly DispatcherTimer _autoApplyTimer;
+    private bool _isAutoApplyEnabled;
     private bool _isVisible;
     private bool _isExpanded = true;
     private bool _isDirty;
@@ -42,6 +47,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         _selectionChanged = selectionChanged;
         _selectionChanging = selectionChanging;
         _localizationService = localizationService ?? LocalizationService.English;
+        _autoApplyTimer = new DispatcherTimer { Interval = CommitDebounce };
+        _autoApplyTimer.Tick += OnAutoApplyTimerTick;
         ApplyCommand = new RelayCommand(ApplyDraft, () => CanApply);
         DiscardDraftCommand = new RelayCommand(DiscardDraft, () => CanDiscard);
         ResetCommand = new RelayCommand(ResetContentSection, () => CanReset);
@@ -86,6 +93,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 OnPropertyChanged(nameof(CanDiscard));
                 ApplyCommand.NotifyCanExecuteChanged();
                 DiscardDraftCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(CanReset));
+                ResetCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -96,7 +105,16 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     public bool CanCancel => CanDiscard;
 
-    public bool CanReset => IsVisible && _canReset && _resetSection is not null;
+    public bool CanReset => IsVisible && (_canReset || IsDirty) && _resetSection is not null;
+
+    public void EnableAutoApply() {
+        if (_isAutoApplyEnabled) {
+            return;
+        }
+
+        _isAutoApplyEnabled = true;
+        ScheduleAutoApply();
+    }
 
     public string? Error {
         get => _error;
@@ -128,6 +146,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         bool resetSelection = false) {
         ArgumentNullException.ThrowIfNull(runtimeOverrides);
         ArgumentNullException.ThrowIfNull(capabilities);
+        _autoApplyTimer.Stop();
 
         var previousSelection = resetSelection ? null : SelectedContentTarget;
         var reopenTextStyleEditor = !resetSelection && _isTextStyleEditorOpen;
@@ -288,6 +307,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
         IsDirty = state.Draft is not null;
         Error = state.Error;
+        ScheduleAutoApply();
     }
 
     public void SetError(string error, WatermarkPropertyTarget? target = null) {
@@ -313,6 +333,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void Dispose() {
+        _autoApplyTimer.Stop();
+        _autoApplyTimer.Tick -= OnAutoApplyTimerTick;
         DisposeInfoBars();
         _isTextStyleEditorOpen = false;
         SetSelectedContentTarget(null, notify: false);
@@ -381,7 +403,29 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     internal void MarkDirty() {
         Error = null;
+        foreach (var infoBar in InfoBars) {
+            infoBar.ClearError();
+            foreach (var slot in infoBar.Slots) {
+                slot.ClearError();
+            }
+        }
+
         IsDirty = true;
+        ScheduleAutoApply();
+    }
+
+    private void ScheduleAutoApply() {
+        if (!_isAutoApplyEnabled || !IsDirty || !IsVisible) {
+            return;
+        }
+
+        _autoApplyTimer.Stop();
+        _autoApplyTimer.Start();
+    }
+
+    private void OnAutoApplyTimerTick(object? sender, EventArgs e) {
+        _autoApplyTimer.Stop();
+        ApplyDraft();
     }
 
     private ContentSectionDraft BuildDraft() {
@@ -393,6 +437,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     private void ApplyDraft() {
+        _autoApplyTimer.Stop();
         if (!CanApply) {
             return;
         }
@@ -407,8 +452,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 SetError(result.Error!, result.ErrorTarget);
                 break;
             case ContentSectionEditStatus.Committed:
-                // MainViewModel reconfigures this section from the committed
-                // effective state, clearing the draft without a second apply.
+                // Keep the current editors and their focus after the live commit.
                 IsDirty = false;
                 Error = null;
                 break;
@@ -416,6 +460,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     private void DiscardDraft() {
+        _autoApplyTimer.Stop();
         if (!CanDiscard) {
             return;
         }
@@ -424,6 +469,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     private void ResetContentSection() {
+        _autoApplyTimer.Stop();
         if (!CanReset) {
             return;
         }
@@ -743,6 +789,10 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
         Error = error;
     }
 
+    internal void ClearError() {
+        Error = null;
+    }
+
     public void RefreshLocalization() {
         DisplayName = LocalizedDisplayNames.InfoBar(
             _localizationService,
@@ -840,29 +890,10 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
 
     private IReadOnlyList<SeparatorOptionViewModel> CreateSeparatorOptions(
         string customValue) {
-        return [
-            new SeparatorOptionViewModel(
-                _localizationService.Get("Separator_Default", "Default"),
-                new SeparatorOverride(SeparatorOverrideMode.Inherit)),
-            new SeparatorOptionViewModel("·", new SeparatorOverride(SeparatorOverrideMode.Explicit, " · ")),
-            new SeparatorOptionViewModel("•", new SeparatorOverride(SeparatorOverrideMode.Explicit, " • ")),
-            new SeparatorOptionViewModel("/", new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ")),
-            new SeparatorOptionViewModel("|", new SeparatorOverride(SeparatorOverrideMode.Explicit, " | ")),
-            new SeparatorOptionViewModel("-", new SeparatorOverride(SeparatorOverrideMode.Explicit, " - ")),
-            new SeparatorOptionViewModel("—", new SeparatorOverride(SeparatorOverrideMode.Explicit, " — ")),
-            new SeparatorOptionViewModel("+", new SeparatorOverride(SeparatorOverrideMode.Explicit, " + ")),
-            new SeparatorOptionViewModel(",", new SeparatorOverride(SeparatorOverrideMode.Explicit, ", ")),
-            new SeparatorOptionViewModel(
-                _localizationService.Get("Separator_Space", "Space"),
-                new SeparatorOverride(SeparatorOverrideMode.Explicit, " ")),
-            new SeparatorOptionViewModel(
-                _localizationService.Get("Separator_None", "None"),
-                new SeparatorOverride(SeparatorOverrideMode.None)),
-            new SeparatorOptionViewModel(
-                _localizationService.Get("Separator_CustomOption", "Custom..."),
-                new SeparatorOverride(SeparatorOverrideMode.Explicit, customValue),
-                isCustom: true),
-        ];
+        return SeparatorOptionViewModel.CreateOptions(
+            _templateDefaultSeparator,
+            customValue,
+            _localizationService);
     }
 
     private static SeparatorOptionViewModel SelectSeparatorOption(
@@ -1130,6 +1161,10 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
 
     public void SetError(string error) {
         Error = error;
+    }
+
+    internal void ClearError() {
+        Error = null;
     }
 
     public void RefreshLocalization() {
@@ -1553,35 +1588,10 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     private IReadOnlyList<SeparatorOptionViewModel> CreateSeparatorOptions(
         string defaultSeparator,
         string customValue) {
-        var options = new List<SeparatorOptionViewModel> {
-            new(
-                _localizationService.Get("Separator_Default", "Default"),
-                new SeparatorOverride(SeparatorOverrideMode.Inherit)),
-            new("·", new SeparatorOverride(SeparatorOverrideMode.Explicit, " · ")),
-            new("•", new SeparatorOverride(SeparatorOverrideMode.Explicit, " • ")),
-            new("/", new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ")),
-            new("|", new SeparatorOverride(SeparatorOverrideMode.Explicit, " | ")),
-            new("-", new SeparatorOverride(SeparatorOverrideMode.Explicit, " - ")),
-            new("—", new SeparatorOverride(SeparatorOverrideMode.Explicit, " — ")),
-            new("+", new SeparatorOverride(SeparatorOverrideMode.Explicit, " + ")),
-            new(",", new SeparatorOverride(SeparatorOverrideMode.Explicit, ", ")),
-            new(
-                _localizationService.Get("Separator_Space", "Space"),
-                new SeparatorOverride(SeparatorOverrideMode.Explicit, " ")),
-            new(
-                _localizationService.Get("Separator_None", "None"),
-                new SeparatorOverride(SeparatorOverrideMode.None)),
-            new(
-                _localizationService.Get("Separator_CustomOption", "Custom..."),
-                new SeparatorOverride(SeparatorOverrideMode.Explicit, customValue),
-                true),
-        };
-        options[0].DisplayName = _localizationService.Format(
-            "Content_DefaultFormat",
-            ContentSectionEditorViewModel.FormatSeparator(
-                defaultSeparator,
-                _localizationService));
-        return options;
+        return SeparatorOptionViewModel.CreateOptions(
+            defaultSeparator,
+            customValue,
+            _localizationService);
     }
 
     private static SeparatorOptionViewModel SelectSeparatorOption(

@@ -51,6 +51,8 @@ public sealed record WatermarkCapabilityTarget {
 
     public LogoSource? DefaultLogoSource { get; init; }
 
+    public string? DefaultConnectorText { get; init; }
+
     public TextContent? DefaultContent { get; init; }
 
     public string? DefaultFontId { get; init; }

@@ -60,6 +60,18 @@ dirty indicators are tracked by entry ID, independently of the underlying preset
 definition. Preset labels follow the selected application language; user names
 and custom content remain literal user data.
 
+The Inspector presents only controls supported by the active template. Its
+Position dropdown lists only the positions allowed by that template's resolved
+capability; templates without a position capability do not show it. Content
+changes auto-commit after a short typing pause, while invalid drafts remain
+available for correction. Watermark, Content, and Output each have a header
+Reset action for their respective settings.
+
+After importing images, the first imported or refreshed image becomes the
+current preview automatically. The preview's empty-state Import button is
+available only while the image collection is empty; the Filmstrip Import item
+remains available for adding more images.
+
 Names are trimmed and must contain 1–80 characters without control characters.
 They do not determine file paths. Rename uses the document version shown by the
 browser, updates an already cached session's name and timestamp, and does not

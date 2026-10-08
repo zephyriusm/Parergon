@@ -3,33 +3,34 @@
              xmlns:vm="using:Watermark.App.ViewModels"
              x:Class="Watermark.App.Views.TemplateDialogView"
              x:DataType="vm:TemplateBrowserViewModel"
-             Background="#88000000"
+             Background="{DynamicResource Brush.Background.Overlay}"
              Focusable="True"
              KeyboardNavigation.TabNavigation="Cycle">
     <Border Classes="template-dialog" Width="440" MaxHeight="520" Margin="32"
             HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Spacing.L}">
             <TextBlock Classes="panel-title" Text="{Binding DialogTitle}" TextWrapping="Wrap" />
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="16">
+                <StackPanel Spacing="{DynamicResource Spacing.L}">
                     <TextBlock Text="{Binding DialogMessage}" TextWrapping="Wrap" />
-                    <StackPanel Spacing="6" IsVisible="{Binding IsNameInputVisible}">
+                    <StackPanel Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsNameInputVisible}">
                         <TextBlock Classes="template-version-label" Text="{DynamicResource TemplateBrowser_Name}" />
                         <TextBox x:Name="TemplateNameInput" Text="{Binding NameInput, Mode=TwoWay}"
                                  IsEnabled="{Binding !IsBusy}" MaxLength="80"
+                                 AutomationProperties.Name="{DynamicResource TemplateBrowser_Name}"
                                  PlaceholderText="{DynamicResource TemplateBrowser_NamePlaceholder}"
                                  HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <TextBlock Classes="inspector-error" IsVisible="{Binding HasDialogError}"
                                Text="{Binding DialogError}" TextWrapping="Wrap" />
-                    <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+                    <StackPanel Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsBusy}">
                         <ProgressBar IsIndeterminate="True" Height="3" />
                         <TextBlock Classes="template-version-label" Text="{DynamicResource TemplateBrowser_Busy}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button x:Name="CancelButton" Content="{Binding CancelLabel}"
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
+                <Button x:Name="CancelButton" Classes="secondary" Content="{Binding CancelLabel}"
                         Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" MinWidth="88" />
                 <Button Classes="primary" Content="{Binding ConfirmLabel}" IsDefault="{Binding IsNameInputVisible}"
                         Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsBusy}" MinWidth="88" />

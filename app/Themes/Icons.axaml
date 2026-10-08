@@ -1,0 +1,21 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <!-- Filled UI geometry stays independent of the artwork used by watermarks. -->
+        <StreamGeometry x:Key="Geometry.Settings">F0 M6.5,1 L9.5,1 10,3 11.3,3.8 13.3,3.2 14.8,5.8 13.3,7.2 13.3,8.8 14.8,10.2 13.3,12.8 11.3,12.2 10,13 9.5,15 6.5,15 6,13 4.7,12.2 2.7,12.8 1.2,10.2 2.7,8.8 2.7,7.2 1.2,5.8 2.7,3.2 4.7,3.8 6,3 Z M7.5,2.5 L7.1,4 4.6,5.5 3.4,5.1 3.1,5.6 4.2,6.6 4.2,9.4 3.1,10.4 3.4,10.9 4.6,10.5 7.1,12 7.5,13.5 8.5,13.5 8.9,12 11.4,10.5 12.6,10.9 12.9,10.4 11.8,9.4 11.8,6.6 12.9,5.6 12.6,5.1 11.4,5.5 8.9,4 8.5,2.5 Z M8,5 A3,3 0 1 1 8,11 A3,3 0 1 1 8,5 Z M8,6.5 A1.5,1.5 0 1 1 8,9.5 A1.5,1.5 0 1 1 8,6.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Minimize">M2,7.25 H14 V8.75 H2 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Maximize">F0 M2,2 H14 V14 H2 Z M3.5,3.5 V12.5 H12.5 V3.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Restore">F0 M5,1 H15 V11 H12 V15 H1 V4 H5 Z M6.5,2.5 V4 H12 V9.5 H13.5 V2.5 Z M2.5,5.5 V13.5 H10.5 V5.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Close">M3.03,1.97 L8,6.94 12.97,1.97 14.03,3.03 9.06,8 14.03,12.97 12.97,14.03 8,9.06 3.03,14.03 1.97,12.97 6.94,8 1.97,3.03 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Image">F0 M3,1.5 H13 A1.5,1.5 0 0 1 14.5,3 V13 A1.5,1.5 0 0 1 13,14.5 H3 A1.5,1.5 0 0 1 1.5,13 V3 A1.5,1.5 0 0 1 3,1.5 Z M3,3 V9.6 L6.5,6.1 10,9.6 11.5,8.1 13,9.6 V3 Z M3,11.7 V13 H13 V11.7 L11.5,10.2 10,11.7 6.5,8.2 Z M10.8,4 A1.2,1.2 0 1 1 10.8,6.4 A1.2,1.2 0 1 1 10.8,4 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Plus">M7.25,2 H8.75 V7.25 H14 V8.75 H8.75 V14 H7.25 V8.75 H2 V7.25 H7.25 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Check">M1.97,8.03 L3.03,6.97 6,9.94 12.97,2.97 14.03,4.03 6,12.06 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Refresh">M8,1.5 A6.5,6.5 0 1 1 1.5,8 H3 A5,5 0 1 0 8,3 H6.6 L8.03,4.43 6.97,5.49 3.73,2.25 6.97,-0.99 8.03,0.07 6.6,1.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.More">M3,6.75 A1.25,1.25 0 1 1 3,9.25 A1.25,1.25 0 1 1 3,6.75 Z M8,6.75 A1.25,1.25 0 1 1 8,9.25 A1.25,1.25 0 1 1 8,6.75 Z M13,6.75 A1.25,1.25 0 1 1 13,9.25 A1.25,1.25 0 1 1 13,6.75 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.ChevronUp">M2.47,9.97 L8,4.44 13.53,9.97 12.47,11.03 8,6.56 3.53,11.03 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.ChevronDown">M2.47,6.03 L3.53,4.97 8,9.44 12.47,4.97 13.53,6.03 8,11.56 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Warning">F0 M8,1 L15.5,14 H0.5 Z M8,4 L3.1,12.5 H12.9 Z M7.25,6 H8.75 V9.5 H7.25 Z M7.25,10.5 H8.75 V12 H7.25 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Copy">F0 M5,1 H14 A1,1 0 0 1 15,2 V11 H13.5 V2.5 H5 Z M2,4 H11 A1,1 0 0 1 12,5 V14 A1,1 0 0 1 11,15 H2 A1,1 0 0 1 1,14 V5 A1,1 0 0 1 2,4 Z M2.5,5.5 V13.5 H10.5 V5.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Italic">M6,2 H14 V4 H11 L8,12 H10 V14 H2 V12 H5 L8,4 H6 Z</StreamGeometry>
+    </Styles.Resources>
+</Styles>

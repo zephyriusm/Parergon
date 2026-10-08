@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Input;
 using Watermark.App.Models.Exporting;
 using Watermark.App.Services.Localization;
 
@@ -20,6 +21,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             new(OutputFormatMode.Jpeg, false, SelectFormat, _localizationService),
             new(OutputFormatMode.Png, false, SelectFormat, _localizationService),
         ]);
+        ResetCommand = new RelayCommand(Reset, () => CanReset);
     }
 
     public string DestinationFolder {
@@ -33,6 +35,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             }
 
             NotifyComputedProperties();
+            NotifyResetAvailability();
         }
     }
 
@@ -45,15 +48,38 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             if (!IsConfigured) {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose an output folder");
             }
-            if (_selectedCount == 0) {
-                return _localizationService.Get("Status_NoImagesSelected", "No images selected");
-            }
-
             return string.Format(
                 _localizationService.Culture,
-                _localizationService.Get("Status_ExportReady", "{0} selected · {1}"),
-                _selectedCount,
-                FormatBatchSummary);
+                _localizationService.Get("Output_ExportSummary", "{0} · {1}"),
+                DestinationName,
+                IsJpegQualityVisible ? $"{FormatBatchSummary} · {JpegQualityDisplay}" : FormatBatchSummary);
+        }
+    }
+
+    public string ExportSummaryToolTip {
+        get {
+            if (!IsConfigured) {
+                return _localizationService.Get("Status_ChooseOutputFolder", "Choose an output folder");
+            }
+
+            var details = new List<string> {
+                $"{_localizationService.Get("Output_Folder", "Output folder")}: {DestinationFolder}",
+                $"{_localizationService.Get("Output_Format", "File format")}: {FormatBatchSummary}",
+            };
+            if (IsJpegQualityVisible) {
+                details.Add($"{_localizationService.Get("Output_JpegQuality", "JPEG quality")}: {JpegQualityDisplay}");
+            }
+            details.Add(_localizationService.Get(
+                "Output_NamingDescription",
+                "Adds _watermarked and uses _01, _02… when a name already exists. Existing files are never overwritten."));
+            return string.Join(Environment.NewLine, details);
+        }
+    }
+
+    private string DestinationName {
+        get {
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(DestinationFolder));
+            return string.IsNullOrEmpty(name) ? DestinationFolder : name;
         }
     }
 
@@ -71,6 +97,12 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     }
 
     public OutputFormatMode FormatMode => _formatMode;
+
+    public bool CanReset => !string.IsNullOrEmpty(DestinationFolder)
+        || FormatMode != OutputFormatMode.Auto
+        || JpegQuality != 95;
+
+    public RelayCommand ResetCommand { get; }
 
     public ObservableCollection<OutputFormatOptionViewModel> FormatOptions { get; }
 
@@ -106,6 +138,9 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             }
 
             OnPropertyChanged(nameof(JpegQualityDisplay));
+            OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportSummaryToolTip));
+            NotifyResetAvailability();
         }
     }
 
@@ -172,6 +207,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     private void NotifyComputedProperties() {
         OnPropertyChanged(nameof(DestinationDisplay));
         OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(FileNameExample));
         OnPropertyChanged(nameof(HeaderSummary));
         OnPropertyChanged(nameof(IsConfigured));
@@ -190,5 +226,17 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         OnPropertyChanged(nameof(FormatMode));
         OnPropertyChanged(nameof(FormatDescription));
         NotifyComputedProperties();
+        NotifyResetAvailability();
+    }
+
+    private void Reset() {
+        DestinationFolder = string.Empty;
+        SelectFormat(OutputFormatMode.Auto);
+        JpegQuality = 95;
+    }
+
+    private void NotifyResetAvailability() {
+        OnPropertyChanged(nameof(CanReset));
+        ResetCommand.NotifyCanExecuteChanged();
     }
 }

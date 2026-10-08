@@ -175,6 +175,42 @@ public sealed class SpacingEditorViewModelTests {
     }
 
     [Fact]
+    public void Spacing_editor_refreshes_limits_and_cancels_pending_input_when_capabilities_change() {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var loadResult = new TemplateLoader(
+            new TemplateJsonSerializer(),
+            new WatermarkTemplateValidator()).LoadWithCapabilities(
+                Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
+            .Build(loadResult.Template);
+        var commands = new List<PropertyEditCommand>();
+        using var editor = new SpacingEditorViewModel(commands.Add);
+        editor.Configure(effective, loadResult.Capabilities);
+        var sidebarEditor = editor.Editors.Single(item => item.PropertyKey is SidebarWidthKey);
+        var defaultValue = sidebarEditor.Value;
+        sidebarEditor.Value = 6d;
+
+        var fixedCapabilities = new ResolvedCapabilitySet(loadResult.Capabilities.Select(capability =>
+            capability.PropertyKey is SidebarWidthKey
+                ? capability with { Mode = CapabilityMode.Fixed, Maximum = 5m, Step = 0.5m }
+                : capability));
+        editor.Configure(effective, fixedCapabilities);
+        sidebarEditor = editor.Editors.Single(item => item.PropertyKey is SidebarWidthKey);
+        Assert.Equal(5d, sidebarEditor.Maximum);
+        Assert.Equal(0.5d, sidebarEditor.Step);
+        Assert.Equal(defaultValue, sidebarEditor.Value);
+        Assert.False(sidebarEditor.IsEditable);
+        sidebarEditor.CommitNow();
+        Assert.Empty(commands);
+
+        var hiddenCapabilities = new ResolvedCapabilitySet(fixedCapabilities.Select(capability =>
+            capability with { Mode = CapabilityMode.Hidden }));
+        editor.Configure(effective, hiddenCapabilities);
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Editors);
+    }
+
+    [Fact]
     public void Percentage_editor_configuration_cancels_a_pending_value_for_the_previous_template() {
         AvaloniaTestRuntime.EnsureInitialized();
         var commands = new List<PropertyEditCommand>();

@@ -54,6 +54,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         new(StringComparer.Ordinal);
     private TemplateEditSession? _activeEditSession;
     private bool _isRestoringTemplateSession;
+    private bool _isLiveContentEditingEnabled;
     private LoadedImage? _loadedImage;
     private WriteableBitmap? _previewBitmap;
     private PixelSize _fullCanvasPixelSize;
@@ -76,6 +77,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private int _exportProgressValue;
     private int _exportProgressMaximum = 1;
     private string _exportProgressText = string.Empty;
+    private ExportResultPresentation? _exportResult;
     private string? _activeTemplateId;
     private string _statusResourceKey = "Status_Ready";
     private string _statusFallback = "Choose a source in a later phase; this canvas is ready for your composition.";
@@ -139,7 +141,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _userTemplateService = userTemplateService;
         PositionEditor = new InfoBarPositionEditorViewModel(SubmitPosition, _localizationService);
         OverlayPositionEditor = new OverlayPositionEditorViewModel(SubmitOverlayPosition, _localizationService);
-        LogoEditor = new LogoEditorViewModel(_logoRegistry, SubmitLogoSource, _localizationService);
+        LogoEditor = new LogoEditorViewModel(
+            _logoRegistry,
+            SubmitLogoSource,
+            _localizationService,
+            SubmitLogoConnectorText);
         PhotoCornersEditor = new PhotoCornersEditorViewModel(command => {
             ApplyPropertyEdit(command);
         }, _localizationService);
@@ -220,6 +226,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public bool HasSelectedImages => SelectedImageCount > 0;
 
+    public bool CanImportFromPreview => !IsExporting && Images.Count == 0;
+
     public string SelectAllButtonLabel => AreAllImagesSelected
         ? _localizationService.Get("Images_DeselectAll", "Deselect All")
         : _localizationService.Get("Images_SelectAll", "Select All");
@@ -291,6 +299,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public ContentSectionEditorViewModel ContentEditor { get; }
 
+    public void EnableLiveContentEditing() {
+        _isLiveContentEditingEnabled = true;
+        ContentEditor.EnableAutoApply();
+    }
+
     public RelayCommand ResetWatermarkCommand { get; }
 
     public IRelayCommand<string?> ChangeLanguageCommand { get; }
@@ -303,14 +316,20 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             }
 
             OnPropertyChanged(nameof(IsNotExporting));
+            OnPropertyChanged(nameof(CanResetOutput));
+            OnPropertyChanged(nameof(CanImportFromPreview));
             OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportSummaryToolTip));
             OnPropertyChanged(nameof(ExportDisabledReason));
             ExportSelectedCommand.NotifyCanExecuteChanged();
             CancelExportCommand.NotifyCanExecuteChanged();
+            NotifyCollectionCommands();
         }
     }
 
     public bool IsNotExporting => !IsExporting;
+
+    public bool CanResetOutput => IsNotExporting && OutputEditor.CanReset;
 
     public bool IsCancellingExport {
         get => _isCancellingExport;
@@ -320,6 +339,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             }
 
             CancelExportCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportSummaryToolTip));
         }
     }
 
@@ -338,13 +359,20 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         private set {
             if (SetProperty(ref _exportProgressText, value)) {
                 OnPropertyChanged(nameof(ExportSummary));
+                OnPropertyChanged(nameof(ExportSummaryToolTip));
             }
         }
     }
 
     public string ExportSummary => IsExporting
-        ? ExportProgressText
-        : OutputEditor.ExportSummary;
+        ? IsCancellingExport
+            ? _localizationService.Get("Status_ExportCancelling", "Cancelling export…")
+            : ExportProgressText
+        : _exportResult is not null ? FormatExportResult(detail: false) : OutputEditor.ExportSummary;
+
+    public string ExportSummaryToolTip => IsExporting || _exportResult is not null
+        ? $"{(IsExporting ? ExportSummary : FormatExportResult(detail: true))}{Environment.NewLine}{OutputEditor.ExportSummaryToolTip}"
+        : OutputEditor.ExportSummaryToolTip;
 
     public string ExportDisabledReason {
         get {
@@ -374,9 +402,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     [ObservableProperty]
     public partial bool IsOutputExpanded { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsImageDataExpanded { get; set; } = true;
 
     [ObservableProperty]
     public partial bool HasSourceImage { get; set; }
@@ -634,6 +659,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 && result.Error is not null) {
                 RefreshPositionEditor();
                 LogoEditor.SetError(logoKey.LogoSlot, result.Error);
+            } else if (command.PropertyKey is LogoConnectorTextKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                LogoEditor.Connector.SetError(result.Error);
             } else if ((command.PropertyKey is InfoBarSizeKey or SidebarWidthKey)
                 && result.Status == PropertyEditStatus.ValidationFailed
                 && result.Error is not null) {
@@ -727,7 +756,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             QueuePreview(templateChanged: false);
         }
 
-        RefreshPositionEditor(forceContent: true);
+        RefreshPositionEditor(forceContent: !_isLiveContentEditingEnabled);
         return result;
     }
 
@@ -849,6 +878,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             new LogoSourceValue(source)));
     }
 
+    private void SubmitLogoConnectorText(string text) {
+        ApplyPropertyEdit(new PropertyEditCommand(
+            new LogoConnectorTextKey(),
+            new LogoConnectorTextValue(text)));
+    }
+
     private void SubmitOverlayPosition(OverlayAnchor anchor) {
         var result = ApplyPropertyEdit(new PropertyEditCommand(
             new OverlayPositionKey(),
@@ -861,6 +896,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public async Task AddImagesAsync(IEnumerable<string> imagePaths) {
         ArgumentNullException.ThrowIfNull(imagePaths);
+        if (IsExporting) {
+            return;
+        }
 
         var paths = imagePaths
             .Where(static path => !string.IsNullOrWhiteSpace(path))
@@ -890,6 +928,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
                 return ValueTask.CompletedTask;
             });
+
+        if (IsExporting) {
+            return;
+        }
 
         ImageItemViewModel? firstAddedOrChanged = null;
         foreach (var path in paths) {
@@ -926,10 +968,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         if (firstAddedOrChanged is not null) {
-            SelectedImage = firstAddedOrChanged;
             if (SelectedImageCount == 0) {
                 firstAddedOrChanged.IsSelected = true;
             }
+            SelectedImage = firstAddedOrChanged;
         }
 
         UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
@@ -962,6 +1004,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         PhotoCornersEditor.Commit();
+        if (ContentEditor.IsDirty) {
+            ContentEditor.ApplyCommand.Execute(null);
+            if (ContentEditor.IsDirty) {
+                return;
+            }
+        }
+
         var sourcePaths = Images
             .Where(static image => image.IsSelected)
             .Select(static image => image.SourcePath)
@@ -974,6 +1023,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             OutputEditor.JpegQuality);
         var cancellation = new CancellationTokenSource();
         _exportCancellation = cancellation;
+        ClearExportResult();
         IsCancellingExport = false;
         ExportProgressValue = 0;
         ExportProgressMaximum = sourcePaths.Length;
@@ -1000,19 +1050,25 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         try {
             var result = await _imageExportService.ExportAsync(job, progress, cancellation.Token);
             if (result.Cancelled) {
-                SetStatus(
+                SetExportResult(
+                    "Status_ExportCancelledSummary",
+                    "Cancelled · {0} of {1} processed",
                     "Status_ExportCancelled",
                     "Export cancelled after {0} of {1} image(s).",
                     result.Succeeded + result.Failed,
                     result.Total);
             } else if (result.Failed == 0) {
-                SetStatus(
+                SetExportResult(
+                    "Status_ExportCompletedSummary",
+                    "Exported {0} image(s)",
                     "Status_ExportCompleted",
                     "Exported {0} image(s) to {1}.",
                     result.Succeeded,
                     job.DestinationFolder);
             } else {
-                SetStatus(
+                SetExportResult(
+                    "Status_ExportFailuresSummary",
+                    "Exported {0} · {1} failed",
                     "Status_ExportCompletedWithFailures",
                     "Exported {0} image(s); {1} failed. First error: {2}",
                     result.Succeeded,
@@ -1020,8 +1076,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                     result.Failures[0].Message);
             }
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
+            SetExportResult(
+                "Status_ExportCancelledSummary",
+                "Cancelled · {0} of {1} processed",
+                "Status_ExportCancelled",
+                "Export cancelled after {0} of {1} image(s).",
+                ExportProgressValue,
+                ExportProgressMaximum);
+        }
         catch (Exception exception) {
-            SetStatus(
+            SetExportResult(
+                "Status_ExportFailedSummary",
+                "Export failed",
                 "Status_ExportFailed",
                 "Unable to export images: {0}",
                 exception.GetBaseException().Message);
@@ -1058,9 +1125,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         return IsExporting && !IsCancellingExport;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRemoveSelectedImage))]
     private void RemoveSelectedImage() {
-        if (SelectedImage is null) {
+        if (!CanRemoveSelectedImage() || SelectedImage is null) {
             return;
         }
 
@@ -1082,9 +1149,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         RefreshImageSelectionState();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ToggleSelectAllImages() {
-        if (Images.Count == 0) {
+        if (!CanChangeImageCollection()) {
             return;
         }
 
@@ -1096,8 +1163,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         RefreshImageSelectionState();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRemoveSelectedImages))]
     private void RemoveSelectedImages() {
+        if (!CanRemoveSelectedImages()) {
+            return;
+        }
+
         var selectedImages = Images.Where(static image => image.IsSelected).ToArray();
         if (selectedImages.Length == 0) {
             return;
@@ -1140,8 +1211,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             selectedImages.Length);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ClearImages() {
+        if (!CanChangeImageCollection()) {
+            return;
+        }
+
         _visibleFilmstripStart = 0;
         _visibleFilmstripCount = 0;
         _thumbnailInterest = [];
@@ -1158,6 +1233,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ImageData.Clear();
         RefreshImageSelectionState();
         SetStatus("Status_ImagesCleared", "Image collection cleared.");
+    }
+
+    private bool CanChangeImageCollection() => !IsExporting && Images.Count > 0;
+
+    private bool CanRemoveSelectedImages() => !IsExporting && HasSelectedImages;
+
+    private bool CanRemoveSelectedImage() => !IsExporting && SelectedImage is not null;
+
+    private void NotifyCollectionCommands() {
+        ToggleSelectAllImagesCommand.NotifyCanExecuteChanged();
+        RemoveSelectedImagesCommand.NotifyCanExecuteChanged();
+        RemoveSelectedImageCommand.NotifyCanExecuteChanged();
+        ClearImagesCommand.NotifyCanExecuteChanged();
     }
 
     public void UpdateFilmstripViewport(int visibleStart, int visibleCount) {
@@ -1214,6 +1302,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     partial void OnSelectedImageChanged(ImageItemViewModel? value) {
+        RemoveSelectedImageCommand.NotifyCanExecuteChanged();
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
         _selectedImageLoadCancellation = null;
@@ -1358,12 +1447,23 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private void OnOutputEditorPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(OutputEditorViewModel.CanReset)) {
+            OnPropertyChanged(nameof(CanResetOutput));
+        }
+        if (e.PropertyName is nameof(OutputEditorViewModel.DestinationFolder)
+            or nameof(OutputEditorViewModel.FormatMode)
+            or nameof(OutputEditorViewModel.JpegQuality)) {
+            ClearExportResult();
+        }
         OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
     }
 
     private void RefreshImageSelectionState() {
+        ClearExportResult();
+        OnPropertyChanged(nameof(CanImportFromPreview));
         var selectedCount = Images.Count(static image => image.IsSelected);
         SelectedImageCount = selectedCount;
         AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
@@ -1372,8 +1472,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Jpeg),
             Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Png));
         OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
+        NotifyCollectionCommands();
     }
 
     private void SetLoadedImage(LoadedImage? loadedImage) {
@@ -1640,6 +1742,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         OutputEditor.RefreshLocalization();
         TemplateBrowser.RefreshLocalization();
         OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(ExportDisabledReason));
         if (IsExporting) {
             ExportProgressText = string.Format(
@@ -1676,6 +1779,40 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             && !string.Equals(session.EntryId, session.PresetId, StringComparison.Ordinal)
                 ? session.Name
                 : _activeTemplate is { } template ? GetTemplateDisplayName(template) : string.Empty;
+    }
+
+    private void SetExportResult(
+        string summaryResourceKey,
+        string summaryFallback,
+        string detailResourceKey,
+        string detailFallback,
+        params object?[] arguments) {
+        _exportResult = new ExportResultPresentation(
+            summaryResourceKey, summaryFallback, detailResourceKey, detailFallback, arguments);
+        SetStatus(detailResourceKey, detailFallback, arguments);
+        OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
+    }
+
+    private string FormatExportResult(bool detail) {
+        if (_exportResult is not { } result) {
+            return string.Empty;
+        }
+
+        var format = detail
+            ? _localizationService.Get(result.DetailResourceKey, result.DetailFallback)
+            : _localizationService.Get(result.SummaryResourceKey, result.SummaryFallback);
+        return string.Format(_localizationService.Culture, format, result.Arguments);
+    }
+
+    private void ClearExportResult() {
+        if (_exportResult is null) {
+            return;
+        }
+
+        _exportResult = null;
+        OnPropertyChanged(nameof(ExportSummary));
+        OnPropertyChanged(nameof(ExportSummaryToolTip));
     }
 
     private void SetStatus(
@@ -1719,4 +1856,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         double OffsetY,
         Size LogicalSize,
         double RenderScaling);
+
+    private sealed record ExportResultPresentation(
+        string SummaryResourceKey,
+        string SummaryFallback,
+        string DetailResourceKey,
+        string DetailFallback,
+        object?[] Arguments);
 }

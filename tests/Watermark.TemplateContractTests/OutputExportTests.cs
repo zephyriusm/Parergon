@@ -92,6 +92,24 @@ public sealed class OutputExportTests {
         Assert.False(editor.IsJpegQualityVisible);
     }
 
+    [Fact]
+    public void Output_reset_restores_folder_format_and_quality_defaults() {
+        var editor = new OutputEditorViewModel(
+            new Watermark.App.Services.Localization.LocalizationService("en-US", preferencePath: null));
+        editor.DestinationFolder = AppContext.BaseDirectory;
+        editor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg)
+            .SelectCommand.Execute(null);
+        editor.JpegQuality = 70;
+
+        Assert.True(editor.CanReset);
+        editor.ResetCommand.Execute(null);
+
+        Assert.Empty(editor.DestinationFolder);
+        Assert.Equal(OutputFormatMode.Auto, editor.FormatMode);
+        Assert.Equal(95, editor.JpegQuality);
+        Assert.False(editor.CanReset);
+    }
+
     private static uint OffsetOf(string fieldName) {
         return checked((uint)Marshal.OffsetOf<NativeExportFileRequestRaw>(fieldName).ToInt64());
     }
