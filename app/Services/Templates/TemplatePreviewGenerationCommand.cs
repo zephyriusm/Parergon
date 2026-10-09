@@ -3,10 +3,11 @@ namespace Parergon.App.Services.Templates;
 public sealed record TemplatePreviewGenerationCommand(
     string SourcePath,
     string TemplatesDirectory,
-    string OutputDirectory);
+    string OutputDirectory,
+    string? SourceManifestPath = null);
 
 internal static class TemplatePreviewGenerationCommandOptions {
-    public const string Usage = "Usage: Parergon generate-template-previews --source <photo.png|photo.jpg> --templates <templates-directory> --output <preview-directory>";
+    public const string Usage = "Usage: Parergon generate-template-previews --source <photo.png|photo.jpg> --templates <templates-directory> --output <preview-directory> [--source-manifest <previews.json>]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -22,7 +23,7 @@ internal static class TemplatePreviewGenerationCommandOptions {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var index = 1; index < arguments.Count; index++) {
             var option = arguments[index];
-            if (option is not ("--source" or "--templates" or "--output")) {
+            if (option is not ("--source" or "--templates" or "--output" or "--source-manifest")) {
                 throw new ArgumentException($"Unknown template preview option '{option}'.", nameof(arguments));
             }
             if (++index >= arguments.Count || string.IsNullOrWhiteSpace(arguments[index])
@@ -34,9 +35,10 @@ internal static class TemplatePreviewGenerationCommandOptions {
             }
         }
 
-        if (values.Count != 3) {
+        if (!values.ContainsKey("--source") || !values.ContainsKey("--templates") || !values.ContainsKey("--output")) {
             throw new ArgumentException("The command requires --source, --templates, and --output.", nameof(arguments));
         }
-        return new TemplatePreviewGenerationCommand(values["--source"], values["--templates"], values["--output"]);
+        return new TemplatePreviewGenerationCommand(values["--source"], values["--templates"], values["--output"],
+            values.GetValueOrDefault("--source-manifest"));
     }
 }

@@ -1,0 +1,93 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 25,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "debug",
+            "displayName": "Parergon Debug",
+            "binaryDir": "${sourceDir}/build/cmake/debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "BUILD_TESTING": "OFF"
+            }
+        },
+        {
+            "name": "release",
+            "displayName": "Parergon Release",
+            "binaryDir": "${sourceDir}/build/cmake/release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "BUILD_TESTING": "OFF"
+            }
+        },
+        {
+            "name": "debug-tests",
+            "displayName": "Parergon Debug with tests",
+            "inherits": "debug",
+            "binaryDir": "${sourceDir}/build/cmake/debug-tests",
+            "cacheVariables": {
+                "BUILD_TESTING": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug",
+            "configurePreset": "debug",
+            "configuration": "Debug",
+            "targets": ["parergon"]
+        },
+        {
+            "name": "release",
+            "configurePreset": "release",
+            "configuration": "Release",
+            "targets": ["parergon"]
+        },
+        {
+            "name": "debug-tests",
+            "configurePreset": "debug-tests",
+            "configuration": "Debug",
+            "targets": ["parergon_test"]
+        },
+        {
+            "name": "publish-release",
+            "configurePreset": "release",
+            "configuration": "Release",
+            "targets": ["parergon_publish"]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "debug",
+            "steps": [
+                {"type": "configure", "name": "debug"},
+                {"type": "build", "name": "debug"}
+            ]
+        },
+        {
+            "name": "release",
+            "steps": [
+                {"type": "configure", "name": "release"},
+                {"type": "build", "name": "release"}
+            ]
+        },
+        {
+            "name": "debug-tests",
+            "steps": [
+                {"type": "configure", "name": "debug-tests"},
+                {"type": "build", "name": "debug-tests"}
+            ]
+        },
+        {
+            "name": "publish-release",
+            "steps": [
+                {"type": "configure", "name": "release"},
+                {"type": "build", "name": "publish-release"}
+            ]
+        }
+    ]
+}

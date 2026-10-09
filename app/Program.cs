@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Headless;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
 using Parergon.App.Services.Native;
@@ -36,7 +37,15 @@ internal static class Program {
     private static int RunTemplatePreviewGenerationCommand(string[] args) {
         try {
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
-            BuildAvaloniaApp().SetupWithoutStarting();
+            // Use real Skia bitmap codecs with an in-memory windowing platform.
+            AppBuilder.Configure<Application>()
+                .WithInterFont()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions {
+                    UseHeadlessDrawing = false,
+                })
+                .UseSkia()
+                .LogToTrace()
+                .SetupWithoutStarting();
             using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
             var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
             Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");

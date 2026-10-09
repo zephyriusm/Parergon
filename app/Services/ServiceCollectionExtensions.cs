@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<UserTemplateStoreOptions>();
         services.AddSingleton<IUserTemplateRepository, UserTemplateRepository>();
         services.AddSingleton<UserTemplateService>();
+        services.AddSingleton<TemplateExitPreferences>();
         services.AddSingleton<EffectiveTemplateBuilder>();
         services.AddSingleton<TemplateThumbnailSettings>();
         services.AddSingleton<TemplateThumbnailRequestFactory>();

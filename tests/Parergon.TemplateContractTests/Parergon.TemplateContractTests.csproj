@@ -42,16 +42,4 @@
               CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <PropertyGroup>
-        <WatermarkTextMeasurementLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_text_measurement.dll</WatermarkTextMeasurementLibraryFileName>
-        <WatermarkTextMeasurementLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_text_measurement.so</WatermarkTextMeasurementLibraryFileName>
-        <WatermarkRendererLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_renderer.dll</WatermarkRendererLibraryFileName>
-        <WatermarkRendererLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_renderer.so</WatermarkRendererLibraryFileName>
-    </PropertyGroup>
-
-    <Target Name="CopyWatermarkNativeLibrariesForTests" AfterTargets="Build">
-        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkTextMeasurementLibraryFileName);$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
-              DestinationFolder="$(OutDir)"
-              SkipUnchangedFiles="true" />
-    </Target>
 </Project>

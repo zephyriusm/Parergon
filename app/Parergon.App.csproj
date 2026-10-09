@@ -10,10 +10,6 @@
         <ApplicationIcon>..\branding\zephyrius_yuanjiao_logo.ico</ApplicationIcon>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <WatermarkNativeLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_text_measurement.dll</WatermarkNativeLibraryFileName>
-        <WatermarkNativeLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_text_measurement.so</WatermarkNativeLibraryFileName>
-        <WatermarkRendererLibraryFileName Condition="'$(OS)' == 'Windows_NT'">watermark_renderer.dll</WatermarkRendererLibraryFileName>
-        <WatermarkRendererLibraryFileName Condition="'$(OS)' != 'Windows_NT'">libwatermark_renderer.so</WatermarkRendererLibraryFileName>
     </PropertyGroup>
 
     <ItemGroup>
@@ -55,31 +51,10 @@
               CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <Target Name="BuildWatermarkNativeTextMeasurement"
-            BeforeTargets="CopyFilesToOutputDirectory"
-            Condition="'$(DesignTimeBuild)' != 'true' and '$(BuildNativeTextMeasurement)' != 'false'">
-        <Exec Command="cmake -S &quot;$(MSBuildProjectDirectory)\..\native\watermark_core&quot; -B &quot;$(WatermarkNativeBuildDirectory)&quot;" />
-        <Exec Command="cmake --build &quot;$(WatermarkNativeBuildDirectory)&quot; --config $(Configuration) --target watermark_text_measurement" />
-        <Exec Command="cmake --build &quot;$(WatermarkNativeBuildDirectory)&quot; --config $(Configuration) --target watermark_renderer" />
-        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkNativeLibraryFileName)"
-              DestinationFolder="$(OutDir)"
-              SkipUnchangedFiles="true" />
-        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
-              DestinationFolder="$(OutDir)"
-              SkipUnchangedFiles="true" />
-    </Target>
-
-    <Target Name="CopyWatermarkNativeLibrariesToPublish"
-            AfterTargets="Publish"
-            Condition="'$(DesignTimeBuild)' != 'true' and '$(BuildNativeTextMeasurement)' != 'false'">
-        <Copy SourceFiles="$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkNativeLibraryFileName);$(WatermarkNativeBuildDirectory)\$(Configuration)\$(WatermarkRendererLibraryFileName)"
-              DestinationFolder="$(PublishDir)"
-              SkipUnchangedFiles="true" />
-    </Target>
-
     <ItemGroup>
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Headless" />
         <PackageReference Include="Avalonia.Fonts.Inter" />
         <PackageReference Include="Semi.Avalonia" />
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport">

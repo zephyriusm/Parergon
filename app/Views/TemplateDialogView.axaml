@@ -21,6 +21,12 @@
                                  PlaceholderText="{DynamicResource TemplateBrowser_NamePlaceholder}"
                                  HorizontalAlignment="Stretch" />
                     </StackPanel>
+                    <CheckBox x:Name="DoNotRemindOnExitCheckBox"
+                              IsVisible="{Binding IsExitReminderOptionVisible}"
+                              IsChecked="{Binding DoNotRemindOnExit, Mode=TwoWay}"
+                              IsEnabled="{Binding !IsBusy}"
+                              Content="{DynamicResource Template_DoNotRemindOnExit}"
+                              AutomationProperties.Name="{DynamicResource Template_DoNotRemindOnExit}" />
                     <TextBlock Classes="inspector-error" IsVisible="{Binding HasDialogError}"
                                Text="{Binding DialogError}" TextWrapping="Wrap" />
                     <StackPanel Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsBusy}">

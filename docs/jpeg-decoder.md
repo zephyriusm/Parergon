@@ -60,7 +60,7 @@ decoder rather than silently accepted.
 The upstream build system explicitly requires `ExternalProject_Add()` rather
 than `add_subdirectory()`. CMake uses the locally supplied
 `third_party/libjpeg-turbo-3.2.0` source directory without a download step,
-builds only the static `jpeg-static` target below `build/native/third_party`, and
+builds only the static `jpeg-static` target below `build/cmake/<configuration>/third_party`, and
 links it into `watermark_core`.
 
 For reproducibility in the current environment, `WITH_SIMD=OFF`. NASM is not

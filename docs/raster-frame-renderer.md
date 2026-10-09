@@ -106,7 +106,10 @@ Display-P3、Adobe-RGB、ProPhoto RGB profile 和 RGB/RGBA 8/16-bit 的合成。
 它只写入新建或空的输出目录，拒绝覆盖已有文件。示例：
 
 ```powershell
-.\build\native\Release\watermark_core_raster_frame_renderer_visual_review.exe `
+cmake --preset release -DBUILD_TESTING=ON
+cmake --build --preset release --target watermark_core_raster_frame_renderer_visual_review
+
+.\build\cmake\release\native\watermark_core\Release\watermark_core_raster_frame_renderer_visual_review.exe `
     .\artifacts\phase864-review `
     .\tests\TestsPhotos\DSC_0411-3.jpg `
     .\tests\TestsPhotos\_DSC9219.png `
@@ -123,13 +126,17 @@ Overlay 本阶段透明，因而不会出现额外的覆盖色块。
 Phase 8.6.6 的真实 Exif/Text 验收改用两步无窗口入口：
 
 ```powershell
-dotnet run --project .\app\Parergon.App.csproj -- native-review-request `
+cmake --workflow --preset debug
+cmake --preset debug-tests
+cmake --build --preset debug-tests --target watermark_core_native_text_rasterization_visual_review
+
+dotnet .\build\debug\Parergon.dll native-review-request `
     --input .\tests\TestsPhotos\DSC_0411-3.jpg `
     --template .\templates\classic_camera\template.json `
     --output .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.jpg `
     --request .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.request.json
 
-.\build\native\Debug\watermark_core_native_text_rasterization_visual_review.exe `
+.\build\cmake\debug-tests\native\watermark_core\Debug\watermark_core_native_text_rasterization_visual_review.exe `
     .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.request.json `
     --timing .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.timing.json
 ```
@@ -151,7 +158,7 @@ PNG，且渐变无明显色带。
 如需取得可复现的优化基线，可在新的 request/output/timing 路径上追加：
 
 ```powershell
-.\build\native\Debug\watermark_core_native_text_rasterization_visual_review.exe `
+.\build\cmake\debug-tests\native\watermark_core\Debug\watermark_core_native_text_rasterization_visual_review.exe `
     .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.request.json `
     --timing .\tests\TestsOutput\phase866\DSC_0411-3.classic-camera.benchmark.json `
     --benchmark

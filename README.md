@@ -1,11 +1,11 @@
 # Parergon
 
-Parergon 是一个面向桌面的图片水印工具工程。当前处于 Phase 0，重点是建立稳定的工程边界和可验证的构建入口。
+Parergon 是一个面向桌面的图片水印工具工程。项目由根 CMake 统一管理，C# 应用和 C++ 原生库作为同级模块构建。
 
 ## 目录职责
 
-- `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入。
-- `native/watermark_core/`：独立的 C++20 水印核心库，不依赖 UI。
+- `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入；由模块内的 CMake 调用 .NET SDK。
+- `native/`：C++ 模块入口；`watermark_core/` 定义不依赖 UI 的 C++20 水印核心库。
 - `templates/`：水印模板定义；当前仅预留分类目录，格式将在后续阶段确定。
 - `assets/`：共享字体、图标与厂商品牌素材的源文件，不默认全量打包进应用。
 - `branding/`：应用自身的品牌标识。
@@ -15,34 +15,43 @@ Parergon 是一个面向桌面的图片水印工具工程。当前处于 Phase 0
 ## 环境要求
 
 - .NET SDK 10
-- CMake 3.20 或更高版本
+- CMake 3.25 或更高版本
 - 支持 C++20 的 MSVC、Clang 或 GCC
+- 对应 CMake 生成器的构建工具，例如 Visual Studio/MSBuild 或 Make；Ninja 可选
 
 ## 验证构建
 
-```powershell
-dotnet restore Parergon.slnx
-dotnet build Parergon.slnx --configuration Debug
-
-cmake -S native/watermark_core -B build/native
-cmake --build build/native --config Debug
+```sh
+cmake --workflow --preset debug
+cmake --workflow --preset release
 ```
 
-.NET 的输出、中间文件、默认发布目录和原生 CMake 构建统一写入 `build/`。
+完整应用分别写入 `build/debug/` 和 `build/release/`；CMake 缓存、原生依赖和 .NET 中间产物写入 `build/cmake/`。
 `artifacts/` 仅用于可清理的临时测试与人工评审资源。
 
-启动桌面应用：
+运行测试或生成发布目录：
+
+```sh
+cmake --workflow --preset debug-tests
+cmake --workflow --preset publish-release
+```
+
+各平台工具要求、模块目标、可配置输出路径以及测试素材要求见 [构建指南](docs/building.md)。构建预设使用本机工具链，三平台的完整运行支持仍需各平台验证。
+
+Windows 启动桌面应用：
 
 ```powershell
-dotnet run --project app/Parergon.App.csproj
+& .\build\debug\Parergon.exe
 ```
+
+Linux/macOS 使用 `./build/debug/Parergon`。直接执行 `dotnet build` 仅构建 C# 模块，完整应用统一从 CMake 构建。
 
 ## Minimal JPEG 渲染
 
 桌面程序也提供无窗口的首个渲染命令。它读取 JPEG 或 PNG 源图，使用 Minimal 模板计算四边框，并生成 JPEG：
 
 ```powershell
-dotnet run --project app/Parergon.App.csproj -- render `
+& .\build\debug\Parergon.exe render `
     --input "<Your test picture input file path>" `
     --template "templates\minimal\template.json" `
     --output "<output picture file path>"

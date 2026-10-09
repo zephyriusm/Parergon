@@ -85,7 +85,10 @@ canvas，RGBA PNG 使用透明 canvas 保留 Alpha。有关 JPEG 最终白底扁
   仅创建尚不存在的输出文件，不能覆盖已有文件：
 
   ```powershell
-  .\build\native\Debug\watermark_core_color_compositor_visual_review.exe `
+  cmake --preset debug-tests
+  cmake --build --preset debug-tests --target watermark_core_color_compositor_visual_review
+
+  .\build\cmake\debug-tests\native\watermark_core\Debug\watermark_core_color_compositor_visual_review.exe `
       .\assets\logos\olympus_blue_gold.png `
       .\artifacts\phase862-review-new `
       "srgb=C:\Windows\System32\spool\drivers\color\sRGB Color Space Profile.icm" `

@@ -62,7 +62,7 @@ destructor is crossed by a libpng error. `PngDecoder` maps the result to
 
 CMake builds local `third_party/zlib-1.3.2` and
 `third_party/libpng-1.6.58` as static in-tree targets. Generated dependency
-outputs are written beneath `build/native/third_party`; source directories are
+outputs are written beneath `build/cmake/<configuration>/third_party`; source directories are
 not downloaded or modified.
 
 The normal regression test uses the two normal-sized project PNG fixtures,

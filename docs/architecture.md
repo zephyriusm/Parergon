@@ -54,6 +54,29 @@ alpha，并将 sRGB 文本色通过已有 `ColorManagedCompositor` 合成到 RGB
 SVG。两者只消费最终 bounds/clip，不改变 Side 或 LayoutResolver。无 GUI/PInvoke 的
 `native-review-request` 命令和 Native review executable 用于真实输入的开发验收。
 
+## 构建边界
+
+根目录 `CMakeLists.txt` 是整套应用的统一构建入口。`app/CMakeLists.txt` 与
+`native/CMakeLists.txt` 是同级模块：前者由 CMake 调用 .NET SDK 构建 C# 与 Avalonia，
+后者使用 CMake 选择的 C/C++ 编译器构建 C++20 核心及原生共享库。CMake 负责依赖
+关系、配置和最终组装，不替代 .NET SDK 的 C# 编译器。
+
+`native/watermark_core` 保持独立的原生代码边界，模块内的依赖不反向调用托管构建。
+`.csproj` 只定义托管项目、NuGet 依赖和托管资源，不再调用 CMake，也不再复制原生
+输出；没有保留旧的递归构建回退路径。根 `parergon` 目标等待两个模块完成，将托管
+输出、资源和原生共享库组装到同一最终目录。原生文件通过 CMake 的目标文件路径
+定位，保留各主机实际生成的 `.dll`、`.so` 或 `.dylib` 名称。
+
+`debug`、`release` 和 `debug-tests` presets 使用独立的 CMake cache，位于
+`build/cmake/<preset>/`。该 cache 下的 `dotnet/` 承载托管中间文件和模块输出；可运行
+目录为 `build/debug/` 或 `build/release/`，发布目录为
+`build/publish/<configuration>/<rid>/`。配置目录和最终组装目录具有不同职责，
+具体目标、工具要求与命令见 [building.md](building.md)。
+
+统一构建面向当前主机的原生编译，不承诺通过改变 .NET RID 完成原生交叉编译。
+Windows ExifTool 运行包和本地照片 fixture 仍是现有运行、完整测试的条件；统一
+CMake 入口不等于已验证三个操作系统的全部运行能力。
+
 ## 资源边界
 
 - 根目录 `assets/` 保存共享素材源文件。`assets/fonts/` 和 `assets/logos/` 会随应用

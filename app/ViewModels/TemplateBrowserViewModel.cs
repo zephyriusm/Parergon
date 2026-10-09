@@ -19,6 +19,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     private readonly string _templatesDirectory;
     private readonly TemplateThumbnailService? _thumbnailService;
     private readonly TemplateThumbnailRequestFactory? _thumbnailFactory;
+    private readonly TemplateExitPreferences _exitPreferences;
     private bool _initialized;
     private bool _disposed;
     private DialogAction _dialogAction;
@@ -32,13 +33,15 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         ILocalizationService localization,
         string? templatesDirectory = null,
         TemplateThumbnailService? thumbnailService = null,
-        TemplateThumbnailRequestFactory? thumbnailFactory = null) {
+        TemplateThumbnailRequestFactory? thumbnailFactory = null,
+        TemplateExitPreferences? exitPreferences = null) {
         _host = host;
         _loader = loader;
         _service = service;
         _localization = localization;
         _thumbnailService = thumbnailService;
         _thumbnailFactory = thumbnailFactory;
+        _exitPreferences = exitPreferences ?? new TemplateExitPreferences(preferencePath: null);
         _templatesDirectory = templatesDirectory ?? Path.Combine(AppContext.BaseDirectory, "templates");
         SaveAsCommand = new RelayCommand(BeginSaveAs, () => CanInteract && HasActiveTemplate && _service is not null);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanInteract && IsActiveUserTemplate && HasUnsavedChanges && _service is not null);
@@ -77,6 +80,10 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     public partial string DialogError { get; private set; } = string.Empty;
     [ObservableProperty]
     public partial bool IsNameInputVisible { get; private set; }
+    [ObservableProperty]
+    public partial bool IsExitReminderOptionVisible { get; private set; }
+    [ObservableProperty]
+    public partial bool DoNotRemindOnExit { get; set; }
     [ObservableProperty]
     public partial string NameInput { get; set; } = string.Empty;
     [ObservableProperty]
@@ -225,6 +232,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         _dialogAction = action;
         _dialogEntry = entry;
         NameInput = name;
+        DoNotRemindOnExit = false;
         DialogError = string.Empty;
         RefreshDialogText();
         IsDialogOpen = true;
@@ -235,11 +243,23 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         _dialogAction = DialogAction.None;
         _dialogEntry = null;
         _saveAsSourceId = null;
+        IsExitReminderOptionVisible = false;
+        DoNotRemindOnExit = false;
         DialogError = string.Empty;
     }
 
     private async Task ConfirmAsync(CancellationToken cancellationToken) {
         if (_dialogAction == DialogAction.Close) {
+            if (DoNotRemindOnExit) {
+                try {
+                    _exitPreferences.SetSuppressUnsavedChangesConfirmation(true);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                    DialogError = Format("Template_ExitPreferenceSaveFailed",
+                        "Unable to save the exit reminder preference: {0}", exception.Message);
+                    return;
+                }
+            }
             CloseDialog();
             CloseConfirmed?.Invoke();
             return;
@@ -343,7 +363,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         if (IsDialogOpen) {
             return false;
         }
-        if (!_host.HasAnyUnsavedTemplateChanges) {
+        if (!_host.HasAnyUnsavedTemplateChanges || _exitPreferences.SuppressUnsavedChangesConfirmation) {
             return true;
         }
         OpenDialog(DialogAction.Close, null, string.Empty);
@@ -397,6 +417,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
 
     private void RefreshDialogText() {
         IsNameInputVisible = _dialogAction is DialogAction.SaveAs or DialogAction.Rename;
+        IsExitReminderOptionVisible = _dialogAction == DialogAction.Close;
         CancelLabel = _dialogAction == DialogAction.Close
             ? Text("Template_ContinueEditing", "Continue editing") : Text("Template_Cancel", "Cancel");
         (DialogTitle, DialogMessage, ConfirmLabel) = _dialogAction switch {

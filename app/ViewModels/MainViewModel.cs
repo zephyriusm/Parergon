@@ -107,7 +107,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         TemplateLoader? templateLoader = null,
         TemplateThumbnailService? templateThumbnailService = null,
         TemplateThumbnailRequestFactory? templateThumbnailFactory = null,
-        NativeRenderRequestBuilder? nativeRenderRequestBuilder = null) {
+        NativeRenderRequestBuilder? nativeRenderRequestBuilder = null,
+        TemplateExitPreferences? templateExitPreferences = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
@@ -183,7 +184,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _userTemplateService,
             _localizationService,
             thumbnailService: templateThumbnailService,
-            thumbnailFactory: templateThumbnailFactory);
+            thumbnailFactory: templateThumbnailFactory,
+            exitPreferences: templateExitPreferences);
         PhotoCornersEditor.PropertyChanged += OnPhotoCornersEditorPropertyChanged;
         _localizationService.CultureChanged += OnCultureChanged;
         RefreshLocalizedState();

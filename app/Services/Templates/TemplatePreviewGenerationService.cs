@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -65,9 +64,7 @@ public sealed class TemplatePreviewGenerationService {
         }
         EnsureDifferentPath(sourcePath, manifestPath);
 
-        var source = _images.Open(sourcePath);
-        using var sourceStream = File.OpenRead(sourcePath);
-        var sourceHash = Convert.ToHexString(SHA256.HashData(sourceStream));
+        var (source, sourceHash) = TemplatePreviewSourceLoader.Open(sourcePath, command.SourceManifestPath, _images);
         using var proxy = _renderer.CreateProxy(source, PreviewProxyLevel.LongEdge1536);
         var proxyImage = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
         Directory.CreateDirectory(outputDirectory);
@@ -99,12 +96,31 @@ public sealed class TemplatePreviewGenerationService {
                 Metadata = new {
                     source.Metadata.CameraMake,
                     source.Metadata.CameraModel,
+                    source.Metadata.LensMake,
                     source.Metadata.LensModel,
                     source.Metadata.FocalLengthMillimeters,
+                    source.Metadata.FocalLength35Millimeters,
                     source.Metadata.Aperture,
                     source.Metadata.ShutterSpeedSeconds,
                     source.Metadata.Iso,
+                    source.Metadata.ExposureCompensation,
+                    source.Metadata.ExposureMode,
+                    source.Metadata.ExposureProgram,
+                    source.Metadata.MeteringMode,
+                    source.Metadata.Flash,
+                    source.Metadata.WhiteBalance,
+                    source.Metadata.ColorSpace,
                     source.Metadata.DateTimeOriginal,
+                    source.Metadata.OffsetTimeOriginal,
+                    source.Metadata.SubSecTimeOriginal,
+                    source.Metadata.GpsLatitude,
+                    source.Metadata.GpsLongitude,
+                    source.Metadata.GpsAltitudeMeters,
+                    source.Metadata.GpsDirectionDegrees,
+                    source.Metadata.Orientation,
+                    source.Metadata.SoftwareName,
+                    source.Metadata.Artist,
+                    source.Metadata.Copyright,
                 },
             },
             Previews = entries,

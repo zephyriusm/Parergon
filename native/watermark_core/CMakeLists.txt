@@ -5,6 +5,10 @@ project(watermark_core VERSION 0.1.0 LANGUAGES C CXX)
 include(CTest)
 include(ExternalProject)
 
+# Every static dependency is linked into the two public ABI shared libraries.
+# Set PIC before creating dependency targets, including their subdirectories.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 # Derive every repository-level location from this CMake file rather than the
 # caller's working directory. This remains stable when the repository moves or
 # CMake is invoked from a different shell location.
@@ -242,20 +246,94 @@ set(WATERMARK_LIBJPEG_TURBO_PREFIX
 set(WATERMARK_LIBJPEG_TURBO_BINARY_DIR
     "${WATERMARK_LIBJPEG_TURBO_BUILD_ROOT}/build")
 
-if(MSVC)
+# Match upstream's filename convention for MSVC and clang-cl. The archive
+# directory below is explicitly configured rather than inferred from a generator.
+if(MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
     set(WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE "jpeg-static.lib")
 else()
     set(WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE
         "${CMAKE_STATIC_LIBRARY_PREFIX}jpeg${CMAKE_STATIC_LIBRARY_SUFFIX}")
 endif()
+set(WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR
+    "${WATERMARK_LIBJPEG_TURBO_BUILD_ROOT}/lib")
+
+set(_watermark_libjpeg_cmake_args
+    -DENABLE_SHARED:BOOL=OFF
+    -DENABLE_STATIC:BOOL=ON
+    -DWITH_TURBOJPEG:BOOL=OFF
+    -DWITH_TOOLS:BOOL=OFF
+    -DWITH_TESTS:BOOL=OFF
+    -DWITH_SIMD:BOOL=OFF
+    -DWITH_CRT_DLL:BOOL=ON
+    -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON
+    "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY:PATH=${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}"
+)
+set(_watermark_libjpeg_forwarded_variables
+    CMAKE_C_COMPILER
+    CMAKE_C_COMPILER_ARG1
+    CMAKE_C_COMPILER_TARGET
+    CMAKE_C_COMPILER_EXTERNAL_TOOLCHAIN
+    CMAKE_C_COMPILER_LAUNCHER
+    CMAKE_C_FLAGS
+    CMAKE_MAKE_PROGRAM
+    CMAKE_TOOLCHAIN_FILE
+    CMAKE_SYSROOT
+    CMAKE_SYSROOT_COMPILE
+    CMAKE_SYSROOT_LINK
+    CMAKE_OSX_ARCHITECTURES
+    CMAKE_OSX_SYSROOT
+    CMAKE_OSX_DEPLOYMENT_TARGET
+)
+if(CMAKE_CROSSCOMPILING)
+    list(APPEND _watermark_libjpeg_forwarded_variables
+        CMAKE_SYSTEM_NAME CMAKE_SYSTEM_PROCESSOR)
+endif()
 
 if(CMAKE_CONFIGURATION_TYPES)
+    string(REPLACE ";" "|" _watermark_libjpeg_configurations
+        "${CMAKE_CONFIGURATION_TYPES}")
+    list(APPEND _watermark_libjpeg_cmake_args
+        "-DCMAKE_CONFIGURATION_TYPES:STRING=${_watermark_libjpeg_configurations}")
+    foreach(_watermark_configuration IN LISTS CMAKE_CONFIGURATION_TYPES)
+        string(TOUPPER "${_watermark_configuration}" _watermark_configuration_upper)
+        list(APPEND _watermark_libjpeg_cmake_args
+            "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY_${_watermark_configuration_upper}:PATH=${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}/${_watermark_configuration}")
+        list(APPEND _watermark_libjpeg_forwarded_variables
+            "CMAKE_C_FLAGS_${_watermark_configuration_upper}")
+    endforeach()
     set(WATERMARK_LIBJPEG_TURBO_LIBRARY_PATH
-        "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/$<CONFIG>/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}")
+        "${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}/$<CONFIG>/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}")
 else()
+    list(APPEND _watermark_libjpeg_cmake_args
+        "-DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}")
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" _watermark_configuration_upper)
+    list(APPEND _watermark_libjpeg_forwarded_variables
+        "CMAKE_C_FLAGS_${_watermark_configuration_upper}")
     set(WATERMARK_LIBJPEG_TURBO_LIBRARY_PATH
-        "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}")
+        "${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}")
 endif()
+
+# ExternalProject inherits the parent's generator, platform, and toolset.
+# Forward the selected compiler and platform settings as well, so its separate
+# configure step cannot silently use a different compiler or build type.
+foreach(_watermark_variable IN LISTS _watermark_libjpeg_forwarded_variables)
+    if(DEFINED ${_watermark_variable} AND NOT "${${_watermark_variable}}" STREQUAL "")
+        set(_watermark_value "${${_watermark_variable}}")
+        if(_watermark_variable STREQUAL "CMAKE_TOOLCHAIN_FILE"
+            AND NOT IS_ABSOLUTE "${_watermark_value}")
+            if(EXISTS "${CMAKE_BINARY_DIR}/${_watermark_value}")
+                get_filename_component(_watermark_value "${_watermark_value}"
+                    ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
+            else()
+                get_filename_component(_watermark_value "${_watermark_value}"
+                    ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+            endif()
+        endif()
+        string(REPLACE ";" "|" _watermark_value "${_watermark_value}")
+        list(APPEND _watermark_libjpeg_cmake_args
+            "-D${_watermark_variable}:STRING=${_watermark_value}")
+    endif()
+endforeach()
 
 ExternalProject_Add(libjpeg_turbo_external
     PREFIX "${WATERMARK_LIBJPEG_TURBO_PREFIX}"
@@ -264,38 +342,38 @@ ExternalProject_Add(libjpeg_turbo_external
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
     UPDATE_DISCONNECTED TRUE
-    CMAKE_ARGS
-        -DENABLE_SHARED:BOOL=OFF
-        -DENABLE_STATIC:BOOL=ON
-        -DWITH_TURBOJPEG:BOOL=OFF
-        -DWITH_TOOLS:BOOL=OFF
-        -DWITH_TESTS:BOOL=OFF
-        -DWITH_SIMD:BOOL=OFF
-        -DWITH_CRT_DLL:BOOL=ON
+    LIST_SEPARATOR "|"
+    CMAKE_ARGS ${_watermark_libjpeg_cmake_args}
     BUILD_COMMAND
         ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target jpeg-static
+    # Delegate source-change detection to the inner build's dependency graph.
+    BUILD_ALWAYS TRUE
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${WATERMARK_LIBJPEG_TURBO_LIBRARY_PATH}"
 )
 
 add_library(watermark_libjpeg_turbo STATIC IMPORTED GLOBAL)
 if(CMAKE_CONFIGURATION_TYPES)
-    set_target_properties(watermark_libjpeg_turbo PROPERTIES
-        IMPORTED_CONFIGURATIONS "DEBUG;RELEASE;RELWITHDEBINFO;MINSIZEREL"
-        IMPORTED_LOCATION_DEBUG
-            "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/Debug/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}"
-        IMPORTED_LOCATION_RELEASE
-            "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/Release/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}"
-        IMPORTED_LOCATION_RELWITHDEBINFO
-            "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/RelWithDebInfo/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}"
-        IMPORTED_LOCATION_MINSIZEREL
-            "${WATERMARK_LIBJPEG_TURBO_BINARY_DIR}/MinSizeRel/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}"
-    )
+    foreach(_watermark_configuration IN LISTS CMAKE_CONFIGURATION_TYPES)
+        string(TOUPPER "${_watermark_configuration}" _watermark_configuration_upper)
+        set_property(TARGET watermark_libjpeg_turbo APPEND PROPERTY
+            IMPORTED_CONFIGURATIONS "${_watermark_configuration_upper}")
+        set_target_properties(watermark_libjpeg_turbo PROPERTIES
+            "IMPORTED_LOCATION_${_watermark_configuration_upper}"
+                "${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}/${_watermark_configuration}/${WATERMARK_LIBJPEG_TURBO_LIBRARY_FILE}")
+    endforeach()
 else()
     set_target_properties(watermark_libjpeg_turbo PROPERTIES
         IMPORTED_LOCATION "${WATERMARK_LIBJPEG_TURBO_LIBRARY_PATH}"
     )
 endif()
+unset(_watermark_libjpeg_cmake_args)
+unset(_watermark_libjpeg_forwarded_variables)
+unset(_watermark_libjpeg_configurations)
+unset(_watermark_configuration)
+unset(_watermark_configuration_upper)
+unset(_watermark_variable)
+unset(_watermark_value)
 add_dependencies(watermark_libjpeg_turbo libjpeg_turbo_external)
 add_library(Watermark::LibJpegTurbo ALIAS watermark_libjpeg_turbo)
 

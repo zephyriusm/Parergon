@@ -1,0 +1,57 @@
+# The repository root owns the C++ build, runtime staging, and final app output.
+# Keep managed project references on the SDK's per-project artifact paths so a
+# test build can resolve the existing app assembly without rebuilding it.
+set(_parergon_managed_project "${CMAKE_CURRENT_SOURCE_DIR}/Parergon.App.csproj")
+set(_parergon_dotnet_arguments
+    --configuration "$<CONFIG>"
+    "-p:PlatformTarget=${PARERGON_DOTNET_PLATFORM_TARGET}"
+    "-p:DefaultAppHostRuntimeIdentifier=${PARERGON_RUNTIME_IDENTIFIER}"
+    --verbosity minimal
+)
+
+# These targets intentionally run dotnet on every request. MSBuild remains
+# responsible for incremental C# compilation and generated resource changes.
+add_custom_target(parergon_managed
+    COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
+        "${_parergon_managed_project}"
+        ${_parergon_dotnet_arguments}
+        --artifacts-path "${PARERGON_DOTNET_ARTIFACTS_DIR}"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    COMMENT "Building Parergon managed application"
+    USES_TERMINAL
+    VERBATIM
+)
+
+set(_parergon_self_contained false)
+if(PARERGON_SELF_CONTAINED)
+    set(_parergon_self_contained true)
+endif()
+
+add_custom_target(parergon_managed_publish
+    COMMAND "${PARERGON_DOTNET_EXECUTABLE}" publish
+        "${_parergon_managed_project}"
+        ${_parergon_dotnet_arguments}
+        --artifacts-path "${PARERGON_DOTNET_PUBLISH_ARTIFACTS_DIR}"
+        --runtime "${PARERGON_RUNTIME_IDENTIFIER}"
+        --self-contained "${_parergon_self_contained}"
+        --output "${PARERGON_MANAGED_PUBLISH_OUTPUT_DIR}"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    COMMENT "Publishing Parergon managed application for ${PARERGON_RUNTIME_IDENTIFIER}"
+    USES_TERMINAL
+    VERBATIM
+)
+
+if(BUILD_TESTING)
+    add_custom_target(parergon_tests_build
+        COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
+            "${CMAKE_SOURCE_DIR}/tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj"
+            ${_parergon_dotnet_arguments}
+            --artifacts-path "${PARERGON_DOTNET_ARTIFACTS_DIR}"
+            --no-dependencies
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "Building Parergon managed tests"
+        USES_TERMINAL
+        VERBATIM
+    )
+    add_dependencies(parergon_tests_build parergon_managed)
+endif()

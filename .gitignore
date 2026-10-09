@@ -29,6 +29,8 @@ Desktop.ini
 #Build artifact
 artifacts/
 *.dll
+# ExifTool ships these DLLs as source-distribution runtime dependencies.
+!/third_party/exiftool-13.59/win_x64/**/*.dll
 
 #test resources
 tests/TestsOutput

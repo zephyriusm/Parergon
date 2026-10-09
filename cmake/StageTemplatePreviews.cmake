@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.25)
+include("${PARERGON_PREVIEW_CONFIG}")
+include("${PARERGON_PREVIEW_SCRIPTS_DIR}/TemplatePreviewCache.cmake")
+
+if(NOT PARERGON_PREVIEW_DESTINATION)
+    message(FATAL_ERROR "A template preview staging destination is required.")
+endif()
+file(LOCK "${PARERGON_PREVIEW_CACHE_ROOT}/generation.lock" GUARD PROCESS TIMEOUT 120)
+parergon_preview_read_state(input_hash directory files)
+if(NOT directory)
+    message(FATAL_ERROR "Template preview cache is incomplete. Build parergon_template_previews first.")
+endif()
+parergon_preview_input_hash(current_input_hash)
+if(NOT current_input_hash STREQUAL input_hash)
+    message(FATAL_ERROR "Template preview inputs changed before staging. Build again.")
+endif()
+file(MAKE_DIRECTORY "${PARERGON_PREVIEW_DESTINATION}")
+foreach(path IN LISTS files)
+    file(COPY_FILE "${directory}/${path}" "${PARERGON_PREVIEW_DESTINATION}/${path}" ONLY_IF_DIFFERENT)
+endforeach()
+# Register the generated images only after every PNG has been copied.
+file(COPY_FILE "${directory}/previews.json"
+    "${PARERGON_PREVIEW_DESTINATION}/previews.json" ONLY_IF_DIFFERENT)

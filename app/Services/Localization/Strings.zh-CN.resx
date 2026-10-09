@@ -55,6 +55,8 @@
   <data name="Template_ConfirmRename" xml:space="preserve"><value>重命名</value></data>
   <data name="Template_ConfirmDelete" xml:space="preserve"><value>删除</value></data>
   <data name="Template_DiscardExit" xml:space="preserve"><value>放弃并退出</value></data>
+  <data name="Template_DoNotRemindOnExit" xml:space="preserve"><value>以后不再提醒</value></data>
+  <data name="Template_ExitPreferenceSaveFailed" xml:space="preserve"><value>无法保存退出提醒设置：{0}</value></data>
   <data name="Template_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Template_ContinueEditing" xml:space="preserve"><value>继续编辑</value></data>
   <data name="Template_InvalidName" xml:space="preserve"><value>请输入1–80个字符的名称，不可包含控制字符。</value></data>

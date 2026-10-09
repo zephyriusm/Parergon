@@ -23,6 +23,13 @@
       "step": 1
     },
     {
+      "key": "background.shadow",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    },
+    {
       "key": "content.source",
       "mode": "editable",
       "targetInfoBarId": "left-info",
