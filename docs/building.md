@@ -1,205 +1,159 @@
-# 构建与发布
+# 构建、调试与发布
 
-## 构建入口与环境
+整理日期：`2026-10-10`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
 
-所有整套应用构建从仓库根目录的 CMake 入口执行。根构建协调同级 `app/` 与
-`native/` 模块：C# 和 Avalonia 由 .NET SDK 编译，C/C++ 由 CMake 选择的原生编译器
-编译，最终目录由根构建组装。直接调用 `.csproj` 不会构建或部署原生模块。
+## 阅读入口
 
-| 工具 | 要求 |
+| 主题 | 文档 |
 | --- | --- |
-| .NET SDK | .NET 10；`global.json` 指定 `10.0.100`，允许同一 `10.0` SDK 系列的后续 feature band |
-| CMake | 3.25 或更高；`CMakePresets.json` 使用 schema 6 |
-| Windows 原生工具链 | Visual Studio 2022 或 Build Tools 的 C++ 桌面开发工作负载，支持 C++20 |
-| Linux 原生工具链 | 支持 C++20 的 GCC 或 Clang，以及对应构建工具；默认 Unix Makefiles 需要 Make |
-| macOS 原生工具链 | Xcode Command Line Tools 与支持 C++20 的 Apple Clang |
+| 图像数据与整体管线 | [图像核心](image.md) |
+| 最终布局、文字与图形参数 | [原生请求约束](render.md) |
+| 色彩声明、转换与合成 | [色彩管理](color.md) |
+| 实际绘制、交付与审核 | [栅格绘制](frame.md) |
+| 图像输入与输出 | [图像编解码](codecs.md) |
+| 模板、编辑、存储与缩略图 | [模板系统](template.md) |
+| 依赖项目与元数据后端 | [第三方项目](third_party.md) |
+| 字体、图标、品牌图形与预览 | [资产管理](assets.md) |
+| 界面布局、组件与交互规范 | [界面开发](UI_Dev.md) |
 
-Presets 不固定 generator，CMake 使用当前主机的默认生成器。Ninja 是可选项；可以
-通过本地命令或用户 preset 选择，例如 `cmake --preset debug -G Ninja`。Windows
-使用 Ninja/MSVC 时，应在已初始化 MSVC 工具链的开发者终端中执行。更换生成器时
-需要使用新的构建 cache，不能在已有 cache 中切换生成器。
+## 开发环境与工具版本
 
-.NET SDK 的实际 Host Architecture 必须与原生工具链目标架构一致，目标操作系统
-必须与构建主机一致。CMake 在配置时检查这些条件，使生成器进程能够加载刚编译的
-原生 ABI 库；当前不支持跨操作系统或跨架构的构建/预览生成。
+| 工具或框架 | 项目要求或固定版本 |
+| --- | --- |
+| 托管开发工具 | `.NET SDK 10`；`global.json` 指定 `10.0.100`，使用 `latestFeature` 接受同一 `10.0` 系列后续功能带，不接受预览版本 |
+| 构建系统 | `CMake 3.25` 或更高；`CMakePresets.json` 使用版本 `6` 的预设格式 |
+| 原生语言 | `C++20`；由编译器使用 `/std:c++20` 或 `-std=c++20` |
+| `Windows` 原生工具链 | `Visual Studio 2022` 或相应 `Build Tools`，安装桌面 `C++` 工作负载 |
+| `Linux` 原生工具链 | 支持 `C++20` 的 `GCC` 或 `Clang`，配套生成器需要的构建工具 |
+| `macOS` 原生工具链 | `Xcode Command Line Tools` 与支持 `C++20` 的 `Apple Clang` |
+| 桌面框架 | `Avalonia 12.1.0` 与 `Semi.Avalonia 12.1.0.1` |
+| 状态与依赖注入 | `CommunityToolkit.Mvvm 8.4.2` 与 `Microsoft.Extensions.DependencyInjection 10.0.10` |
 
-首次构建需要通过 .NET SDK 还原 NuGet 包，或已有完整的本地包缓存。原生依赖源码
-来自仓库 `third_party/`；其编译输出仍位于 CMake 构建目录。
+托管包版本由 `Directory.Packages.props` 集中管理。原生依赖来自仓库 `third_party/`，构建过程不下载其源码。首次构建需要还原 `NuGet` 包，或准备完整的本地包缓存。
 
-## 调试与发布配置
-
-以下命令均从仓库根目录执行。普通应用构建默认 `BUILD_TESTING=OFF`。
+预设不指定生成器，使用主机默认值。`Ninja` 可选；在 `Windows` 上使用 `Ninja` 与 `MSVC` 时，应先初始化开发者终端。生成器变化需要独立构建缓存，不能在已有缓存中直接切换。
 
 ```sh
-cmake --preset debug
+cmake --preset debug -G Ninja
 cmake --build --preset debug
-
-cmake --preset release
-cmake --build --preset release
 ```
 
-也可以使用 workflow，以一条命令顺序完成配置与构建：
+所选 `.NET SDK` 的主机架构必须与原生目标架构一致，目标操作系统也必须与构建主机一致。预览生成会加载刚编译的原生库；根构建在配置时检查这些条件。当前入口不支持跨操作系统或跨架构编译及预览生成。
+
+## 统一构建入口
+
+根 `CMakeLists.txt` 协调同级 `app/` 与 `native/` 模块：`.NET SDK` 编译托管应用，原生工具链编译 `C++` 模块，根目标负责依赖关系与最终组装。
+
+`app/Parergon.App.csproj` 定义托管代码、包和资源，不递归调用 `CMake`，也不承担原生文件复制。直接执行 `dotnet build` 只能得到托管模块；运行完整应用应使用根构建。
+
+| 目标 | 职责 |
+| --- | --- |
+| `parergon` | 默认完整构建，等待托管、原生与模板预览后组装应用 |
+| `parergon_native` | 构建原生模块 |
+| `parergon_managed` | 构建托管模块 |
+| `parergon_template_previews` | 生成或验证预览资产批次 |
+| `parergon_publish` | 发布托管应用并组装当前主机的原生库与资源 |
+| `parergon_tests_build` | 在启用测试时编译托管测试 |
+| `parergon_test_preparation` | 构建并部署测试需要的全部产物 |
+| `parergon_test` | 准备依赖后通过 `CTest` 运行注册测试 |
+
+## 调试与发布构建
+
+以下命令均在仓库根目录执行。普通 `debug` 与 `release` 预设默认使用 `BUILD_TESTING=OFF`。
 
 ```sh
 cmake --workflow --preset debug
 cmake --workflow --preset release
 ```
 
-默认构建目标为 `parergon`，先构建两个模块并生成或验证模板预览，再完成最终应用
-组装。输出按配置使用小写目录：
-
-| 输出 | 位置 |
-| --- | --- |
-| Debug CMake cache、原生中间文件 | `build/cmake/debug/` |
-| Release CMake cache、原生中间文件 | `build/cmake/release/` |
-| 托管模块输出与中间文件 | 对应 cache 下的 `dotnet/` |
-| 托管发布中间文件 | 对应 cache 下的 `dotnet-publish/`，与普通构建隔离 |
-| 生成的模板预览批次与成功状态 | 对应 cache 下的 `generated/template-previews/<configuration>/` |
-| 最终 Debug 应用 | `build/debug/` |
-| 最终 Release 应用 | `build/release/` |
-| RID 发布包 | `build/publish/<configuration>/<rid>/` |
-
-最终目录中包含 `Parergon` 程序、原生共享库以及托管项目声明的模板、素材和工具
-资源。Windows 可运行 `build/debug/Parergon.exe`；其他主机的 apphost 名称为
-`build/debug/Parergon`，实际运行能力仍受本文后面的平台限制约束。
-
-`PARERGON_OUTPUT_ROOT` 可以改变最终输出根目录；默认值为仓库的 `build/`。
-它控制最终应用与发布包的位置，CMake cache 和模块中间文件仍使用各 preset 的
-构建目录。
-
-## 模板预览自动生成
-
-`parergon`、`parergon_publish` 和完整测试准备都依赖
-`parergon_template_previews`。该目标先等待同级托管与原生模块编译完成，在独立的
-cache 运行目录中调用 headless 生成器，再将已验证的 PNG 和 `previews.json` 复制
-到最终应用、发布包或托管测试输出；注册 manifest 最后复制。仓库
-`assets/template-previews/` 中的源 PNG、master 和 manifest 不会被构建修改。
-
-生成批次位于各 cache 的
-`generated/template-previews/<configuration>/<input-sha>-<nonce>/`，每个批次保持
-不可变。生成器运行目录位于 `preview-runner/<configuration>/<input-sha>-<nonce>/`，
-包含当前托管运行依赖、原生共享库及源码字体/Logo/图标，避免旧托管输出的资源
-副本参与生成。master 不会复制到最终应用或发布包。
-
-每次请求都会按排序后的输入相对路径和文件内容计算 SHA-256，覆盖模板 JSON
-集合、master、source manifest 的 metadata、全部字体/Logo/图标、生成脚本，以及
-已编译的托管生成器运行依赖和原生 ABI 库；master 文件名也纳入指纹。输入指纹
-相同，且 manifest 与其全部 PNG 的聚合内容 SHA-256 和成功状态一致时，校验
-manifest 版本、条目唯一性、key 格式及 PNG 头/尺寸后，跳过渲染及运行目录复制。
-输入变化或输出损坏时会生成新的批次，当前六个父模板一起重新渲染。新的 C# 生成
-过程负责验证完整 source 快照与当前模板批次。
-
-新批次完成后会再次核对输入指纹和输出完整性，全部成功才写入 `state.json`。
-状态提交前的生成、输入或输出校验失败会使构建返回非零，保留上次成功状态和批次，
-并中止最终预览部署。状态在进程锁内写入；状态写入失败或中断可能使状态文件失效，
-下次构建会拒绝该不完整状态并重新生成。旧批次保持原样；cache 不会自动删除，可
-继续用于诊断。
-
-默认输入由两个 CMake `FILEPATH` cache 选项指定：
-
-| 选项 | 默认值 |
-| --- | --- |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE` | `assets/template-previews/_DSC6697.png` |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST` | `assets/template-previews/previews.json` |
-
-默认路径相对于源码根解析。生成器使用 source manifest 中的 metadata 快照，验证
-`version: 1`、master 文件名、SHA-256 和解码尺寸，再进行渲染；这个流程不启动
-ExifTool。CLI 以 `Avalonia.Headless` 和真实 Skia bitmap codec 工作，不需要桌面显示
-服务，但仍需要编译好的原生库和对应 Skia runtime。
-
-更换 master 时必须同时提供匹配的完整 source manifest。它保持现有 `version`、
-`source` 和 `previews` 结构，`source` 保留文件名、SHA-256、尺寸及有效的相机/镜头、
-曝光和拍摄时间 metadata。只更换照片或提供不匹配的快照会使构建失败，防止错误
-照片进入预览。代入当前主机的绝对路径，例如：
+需要分开配置与编译时：
 
 ```sh
-cmake --preset debug -DPARERGON_TEMPLATE_PREVIEW_SOURCE="<absolute-master-path>" -DPARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST="<matching-source-manifest>"
-cmake --build --preset debug --target parergon_template_previews
+cmake --preset debug
+cmake --build --preset debug
+cmake --preset release
+cmake --build --preset release
 ```
 
-单独调用该目标只更新 cache 批次；使用 `parergon` 或 `parergon_publish` 将其组装
-到产品目录。注册格式、手动 CLI 与运行时 fallback 见
-[template-thumbnails.md](template-thumbnails.md)。
-
-## 单模块与 RID 发布
-
-| CMake 目标 | 职责 |
+| 产物 | 默认位置 |
 | --- | --- |
-| `parergon` | 默认 ALL 目标，构建两模块并组装完整应用 |
-| `parergon_native` | 构建原生模块 |
-| `parergon_managed` | 由 .NET SDK 构建托管应用模块 |
-| `parergon_template_previews` | 等待托管与原生模块完成，生成或验证当前模板预览批次 |
-| `parergon_publish` | 发布托管应用并组装相同主机的原生共享库与资源 |
-| `parergon_tests_build` | 在启用测试时编译托管测试模块及其托管应用依赖 |
-| `parergon_test` | 在启用测试时先构建、组装依赖，再通过 CTest 运行注册测试 |
+| 构建缓存与原生中间文件 | `build/cmake/<preset>/` |
+| 托管构建与测试中间文件 | 对应缓存下的 `dotnet/` |
+| 托管发布中间文件 | 对应缓存下的 `dotnet-publish/` |
+| 托管发布模块输出 | 对应缓存下的 `managed-publish/<configuration>/<rid>/` |
+| 模板预览成功批次 | 对应缓存下的 `generated/template-previews/<configuration>/` |
+| 完整调试应用 | `build/debug/` |
+| 完整发布配置应用 | `build/release/` |
+| 发布包 | `build/publish/<configuration>/<rid>/` |
 
-例如，只构建某个模块或生成发布包：
+`configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。原生共享库按实际目标路径部署，保留主机生成的 `.dll`、`.so` 或 `.dylib` 名称。
+
+在 `Windows` 上启动调试应用：
+
+```powershell
+& .\build\debug\Parergon.exe
+```
+
+其他主机的程序入口为 `build/debug/Parergon`；实际可运行功能还受后文的平台条件限制。
+
+## 发布包
 
 ```sh
-cmake --build --preset debug --target parergon_native
-cmake --build --preset debug --target parergon_managed
-cmake --build --preset release --target parergon_publish
+cmake --workflow --preset publish-release
 ```
 
-发布也可以使用 `cmake --workflow --preset publish-release`，一次完成配置与发布。
+`PARERGON_RUNTIME_IDENTIFIER` 默认按主机系统与架构生成，例如 `win-x64`、`linux-x64` 或 `osx-arm64`。配置时要求其与原生目标一致；仅修改此值不能完成原生交叉编译。
 
-单模块目标用于开发验证；运行整套应用需要 `parergon` 完成最终组装。发布所需的
-`PARERGON_RUNTIME_IDENTIFIER` 默认从原生主机系统与架构推导，例如 `win-x64`、
-`linux-x64` 或 `osx-arm64`。`PARERGON_SELF_CONTAINED` 默认 `OFF`，发布包需要匹配
-的 .NET 10 runtime；启用后由 .NET SDK 生成 self-contained 托管发布输出：
+`PARERGON_SELF_CONTAINED` 默认 `OFF`，发布包需要匹配的 `.NET 10` 运行时。需要自包含托管发布时：
 
 ```sh
 cmake --preset release -DPARERGON_SELF_CONTAINED=ON
 cmake --build --preset release --target parergon_publish
 ```
 
-托管发布中间输出保存在该 cache 的
-`managed-publish/<configuration>/<rid>/`，最终发布包位于
-`build/publish/release/<rid>/`。改变 RID 只改变 .NET 发布参数，不会自动改变 C/C++
-工具链、原生依赖或 ExifTool 包；当前入口按主机原生编译设计，不承诺交叉编译。
+单独验证模块时可以指定 `parergon_native` 或 `parergon_managed`；最终运行仍需完整组装。
 
-## 测试
+## 模板预览生成
 
-`debug-tests` 使用独立 cache `build/cmake/debug-tests/`，启用 `BUILD_TESTING=ON`，
-构建目标为 `parergon_test`。推荐通过 workflow 完成配置、构建依赖和测试：
+完整应用、发布包和测试准备都依赖 `parergon_template_previews`。生成器在独立缓存运行目录中使用当前托管依赖、原生库及源码资产，成功后复制经过验证的图片，最后复制 `previews.json`。构建不会改写源码预览资产，也不会把母版照片部署到产品目录。
+
+| 配置项 | 默认输入 |
+| --- | --- |
+| `PARERGON_TEMPLATE_PREVIEW_SOURCE` | `assets/template-previews/_DSC6697.png` |
+| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST` | `assets/template-previews/previews.json` |
+
+两项均为 `FILEPATH` 缓存选项，默认路径相对源码根解析。替换母版时必须同时提供文件名、哈希、尺寸和元数据匹配的来源清单。
+
+```sh
+cmake --preset debug -DPARERGON_TEMPLATE_PREVIEW_SOURCE="<母版绝对路径>" -DPARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST="<匹配清单绝对路径>"
+cmake --build --preset debug --target parergon_template_previews
+```
+
+单独构建预览目标只更新缓存批次；使用 `parergon` 或 `parergon_publish` 才会部署到最终目录。指纹、失败提交和注册格式统一见[预览资产](assets.md#模板预览资产)。
+
+## 测试入口与数据条件
 
 ```sh
 cmake --workflow --preset debug-tests
 ```
 
-需要分步执行时：
+`debug-tests` 使用独立缓存 `build/cmake/debug-tests/` 并启用 `BUILD_TESTING=ON`。需要准备而暂不运行测试时：
 
 ```sh
 cmake --preset debug-tests
-cmake --build --preset debug-tests
+cmake --build --preset debug-tests --target parergon_test_preparation
 ```
 
-`parergon_test` 先完成原生、托管、生成的模板预览和测试输出的构建及部署，然后由
-CTest 执行注册的
-原生与托管测试。只需准备全部测试产物而暂不运行时，可以使用
-`cmake --build --preset debug-tests --target parergon_test_preparation`。只编译托管
-测试模块则使用 `parergon_tests_build`。托管测试的 TRX 报告写入该 cache 的
-`test-results/`。普通 `debug`、
-`release` cache 默认不开启测试，不注册这些测试入口。
+托管测试的 `TRX` 报告位于对应缓存的 `test-results/`。具体编解码、色彩与渲染验证分别见[图像编解码](codecs.md)、[色彩管理](color.md)和[栅格绘制](frame.md)。
 
-## 当前平台与数据条件
+照片集成测试需要本地 `tests/TestsPhotos/`，该目录被版本管理忽略，新检出不会自动获得素材。部分原生测试缺少照片时不会注册，部分托管测试会直接读取照片；缺少素材的测试结果不能表示完整照片链路已验证。
 
-构建结构使用当前主机的原生编译器和实际共享库目标文件，面向 Windows、Linux 与
-macOS 的主机原生构建。当前可在 Windows 现场验证；未完成另外两个操作系统的
-完整验证，不能据此宣称三平台全部运行功能已受支持。
+大型 `PNG` 测试需显式启用 `WATERMARK_ENABLE_LARGE_PNG_DECODER_TEST=ON`，启用后串行执行，避免并行测试消耗过多内存。
 
-现有 metadata backend 默认使用 Windows ExifTool 13.59，查找
-`tools/exiftool-13.59/win_x64/exiftool.exe`。Windows 运行与相关测试需要同版本的
-完整 `exiftool.exe`、`exiftool_files/` 及其中的 runtime DLL；仅有入口 EXE 不足以
-形成完整运行包。Linux/macOS 的 ExifTool 部署与默认 backend 尚需适配，CMake
-构建成功不会消除这项限制。
+## 当前平台条件
 
-源码分发必须包含该固定版本运行包中的 36 个 DLL。根 `.gitignore` 为
-`third_party/exiftool-13.59/win_x64/` 下的 DLL 提供精确例外；分发源码前应确保
-这些 runtime 库已实际纳入版本管理，不能只保留 EXE 和文本支持文件。
+构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。
 
-完整照片相关测试还需要本地 `tests/TestsPhotos/` fixture。该目录被 Git 忽略，
-新的 checkout 不会自动得到照片；应准备项目使用的原始 fixture，再运行完整测试。
-部分原生 JPEG/PNG 测试在配置时因缺少照片而跳过，部分托管集成测试直接读取这些
-照片，因此缺少 fixture 时不能将测试入口的执行结果视为完整验证。大型 PNG 压力
-测试还受原生模块自己的显式开关控制。
+默认元数据后端使用 `Windows x64` 的 `ExifTool 13.59`。运行及相关测试需要完整 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
+
+`Linux` 与 `macOS` 的默认元数据后端部署仍需适配。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，但这不等于两个平台的完整应用已验证。

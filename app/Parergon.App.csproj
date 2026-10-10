@@ -13,7 +13,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="Assets\**" Exclude="Assets\**\.gitkeep" />
         <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.ico"
                           Link="Assets\Branding\zephyrius_yuanjiao_logo.ico" />
         <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.svg"

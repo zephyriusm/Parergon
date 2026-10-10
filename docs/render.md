@@ -1,0 +1,119 @@
+# 托管到原生的请求约束
+
+整理日期：`2026-10-10`。本稿定义最终计划的传输与字段，不重复模板网格、资源注册或绘制算法。分别参见[模板系统](template.md)、[资产管理](assets.md)、[栅格绘制](frame.md)和[色彩管理](color.md)。
+
+## 职责与版本
+
+托管端加载模板、应用覆盖、读取元数据、过滤未激活项、展开 `Combination`、测量文字、解析信息栏 `Grid`，并将字体与图形资源解析到绝对路径。原生端解析并绘制最终计划，不重新选择资源或解释 `row`、`rowSpan`、`column`、`order`、间隙与逻辑单位。
+
+| 请求版本 | 当前处理 |
+| --- | --- |
+| `8` | 当前版本，支持最终内容、照片计划、画布纯色、图形着色与自动前景色 |
+| `7` | 接受兼容请求；不得包含仅属于版本 `8` 的字段 |
+| `1` 至 `6` | 拒绝；不会自动迁移早期内容模型 |
+
+版本 `7` 不得声明 `composition.photo`、`background.solidColor`、`logo.tintColor`、自动前景色及其候选色板。版本表是现行边界；早期版本 `3` 的网格请求已停止支持。
+
+## 传输与所有权
+
+`RenderRequestEnvelope` 是调用期间有效的非拥有视图：
+
+| 字段 | 规则 |
+| --- | --- |
+| `contract_version` | 必须与负载内 `contractVersion` 相等 |
+| `encoding` | 仅允许 `JsonUtf8` |
+| `payload`、`payload_size` | 指向调用方拥有的 `UTF-8 JSON`；原生解析时复制所需字符串与集合，不修改或在调用后保留原指针 |
+
+无效版本、编码、空负载和无效结构在相应校验边界返回错误。解析与布局错误应在像素绘制和资源文件访问前报告；文字或图形打开、解码和绘制失败通过对应操作的结构化结果返回。
+
+## 顶层请求与最终几何
+
+`NativeRenderRequest` 的顶层字段为 `contractVersion`、`input`、`output` 和 `composition`。
+
+| 对象 | 内容 |
+| --- | --- |
+| `input` | 源路径、格式和已知像素尺寸 |
+| `output` | 输出路径、格式与可选 `jpegQuality` |
+| `composition.layout` | 最终 `canvasSize`、`imageBounds`、四侧 `frame` 与 `overlays` |
+| `composition.background` | 背景模式、`blurIntensity`、`shadowIntensity` 与可选 `solidColor` |
+| `composition.photo` | 可选照片计划，当前参数为 `cornerRadiusPx` |
+| `composition.infoBarPlacements` | 按实际放置位置组织的最终绘制项目 |
+| `composition.foregroundPalette` | 可选的 `dark` 与 `light` 不透明候选色 |
+
+几何由上游提供最终物理像素，不传递模板百分比。`solidColor` 必须不透明且配合纯色背景模式；有 `photo` 时，原生以保持比例的完整照片重采样放入已确定的 `imageBounds`，应用圆角，不重新计算构图或裁剪照片。省略 `photo` 保持兼容的原尺寸放置行为。
+
+## 信息栏与项目
+
+每个放置计划包含 `id`、可选背景色和 `items`。每个项目共有 `id`、最终 `bounds` 与 `clipBounds`，裁切范围不会由原生网格再次生成。
+
+| `type` | 专用参数 |
+| --- | --- |
+| `text` | 一行 `text`、绝对 `fontPath`、`fontSizePx`、`color`、可选字体成员与样式标记 |
+| `logo` | 注册表解析后的 `logo` 对象 |
+| `divider` | 最终几何与 `color` |
+| `connector` | 直线或字形 `renderKind`；字形路线附带 `symbol` 与最终字体输入 |
+
+模板 `icon` 在托管端转成已解析图形；动态标签另生成普通文字项目。原生没有独立的模板图标查找、嵌套组合、内容自适应、自动换行或字体回退。
+
+下面是单个信息栏计划片段，不是完整顶层请求：
+
+```json
+{
+  "id": "frame.bottom",
+  "backgroundColor": "#FFFFFFFF",
+  "items": [
+    {
+      "type": "logo",
+      "id": "primary-logo",
+      "bounds": { "x": 470, "y": 595, "width": 100, "height": 50 },
+      "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
+      "logo": {
+        "assetId": "brand.nikon",
+        "resourcePath": "C:/app/assets/logos/nikon.png",
+        "format": "png",
+        "intrinsicSize": { "widthPx": 2500, "heightPx": 2500 },
+        "tintColor": "#FFFFFFFF"
+      }
+    },
+    {
+      "type": "text",
+      "id": "shooting-params",
+      "bounds": { "x": 800, "y": 570, "width": 200, "height": 16 },
+      "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 80 },
+      "text": "50mm f/2.8",
+      "fontPath": "C:/app/assets/fonts/PingFangSC-Regular.ttf",
+      "color": "#FF202124",
+      "fontSizePx": 16
+    }
+  ]
+}
+```
+
+示例路径必须替换为真实部署路径；`intrinsicSize` 必须与实际注册素材一致，不能作为人为宽高比补偿。
+
+## 字体成员与样式参数
+
+`fontFaceIndex` 可选、非负，默认 `0`。其低 `16` 位选择集合成员，随后 `15` 位选择可变字体命名实例。托管与原生使用同一解析结果；字体缓存键同时包含路径和索引。
+
+`syntheticItalic` 与 `syntheticBold` 是互相独立的可选布尔值，缺省为 `false`，不改变旧负载的默认绘制。实际字形变换、墨迹范围与裁切见[文字绘制](frame.md#文字图形与裁切)。直线连接符不能声明字体成员索引。
+
+| 测量入口 | 可表达的样式 |
+| --- | --- |
+| `watermark_measure_text_utf8` | 默认字体成员与实例，无合成样式 |
+| `watermark_measure_text_face_utf8` | 指定字体成员与实例，无合成样式 |
+| `watermark_measure_text_styled_utf8` | 指定成员与实例及合成斜体 |
+| `watermark_measure_text_styled_v3_utf8` | 指定成员与实例，分别传递合成斜体与合成粗体的 `0/1` 标记 |
+
+旧测量入口保留原签名；最新入口名称中的 `v3` 是测量接口演进名称，不是渲染请求版本。
+
+## 图形与颜色参数
+
+`logo.resourcePath` 为绝对路径，`format` 为 `png`、`jpeg` 或 `svg`。`assetId` 与真实 `intrinsicSize` 用于追溯已解析资源；原生不根据逻辑标识扫描注册表。托管端已保持素材比例并确定显示范围。
+
+颜色字段使用 `#AARRGGBB`，其样本按 `sRGB` 解释。`tintColor` 用于通过图形覆盖率重着色，保留透明轮廓。自动文字与连接符声明 `autoForeground: true`，自动图形将标记放在 `logo` 对象中。
+
+自动色候选必须不透明；未提供色板时使用 `#FF000000` 与 `#FFFFFFFF`。选择算法与彩色图形的排除规则统一见[自动前景色](color.md#自动前景色)，避免在约束、模板和绘制文档中维护多份算法描述。
+
+## 验证
+
+请求解析测试覆盖版本拒绝、最终字段校验、样式布尔参数、无效字体与图形输入；测量和绘制必须使用相同成员、样式和裁切。

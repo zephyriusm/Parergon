@@ -23,24 +23,24 @@
 - metadataDefaults.onMissing：未指定时为 hide。
 - Text 的 metadata segment 只能绑定稳定的 MetadataField v2 名称（如 `camera.model`、`lens.model`、`exposure.focalLength`、`capture.dateTimeOriginal`）；不得直接写 `ExifIFD:*`、`XMP-*` 或旧 `capture.*` v1 名称。
 
-minimal/ 与 classic_camera/ 的 template.json 是实际契约样例，并由自动化测试直接反序列化和验证。
-印象边框的视觉参数和调整方法见 `docs/impression-frame-layout.md`。
+minimal/ 与 classic_camera/ 的 template.json 是实际约束样例，并由自动化测试直接反序列化和验证。
+印象边框的视觉参数和调整方法见[印象边框说明](../docs/template.md#当前预设与独有取舍)。
 卡片边框使用 `card_frame/`：三边默认 `2% × 图片长边`，底部单行信息栏默认
 `10% × 图片长边`，Logo 和厂商简名整体居中，文字使用普惠体 2 Bold。
 它通过 v6 的 `canvas.infoBarSizeReference: "longEdge"` 声明信息栏厚度基准，
 并通过 `camera.make` 的 `valueFormat: "friendlyName"` 声明简名显示。
-详细参数、内容编辑和可选第二 Logo/连接符见 `docs/card-frame-layout.md`。
+详细参数、内容编辑和可选第二 Logo/连接符见[卡片边框说明](../docs/template.md#当前预设与独有取舍)。
 
 模糊边框使用 `bury_frame/`，作为与经典相机同级的独立父模板。
 底部信息栏第一行显示居中的 Logo 与厂商简名，第二行居中显示拍摄参数；
 默认使用强度 `50%` 的模糊背景，其余尺寸和编辑范围沿用经典相机。
-参数及宽幅横图的尺寸取舍见 `docs/bury-frame-layout.md`。
+参数及宽幅横图的尺寸取舍见[模糊边框说明](../docs/template.md#当前预设与独有取舍)。
 
 层叠边框使用 `overlay_frame/`，作为与经典相机同级的独立父模板。
 四边为 `none`，侧边宽度为零；信息栏以透明底白字覆盖照片。
 提供九宫格位置选择，并随所在列左对齐、居中或右对齐；Select 中选中的参数按顺序
 逐项分行，默认右下，距照片边缘为长边的 `3%`，信息栏随可见文字自动测量。
-布局、裁切和字段编辑说明见 `docs/overlay-frame-layout.md`。
+布局、裁切和字段编辑说明见[层叠边框说明](../docs/template.md#当前预设与独有取舍)。
 
 ## Classic Camera 视觉验收待办
 

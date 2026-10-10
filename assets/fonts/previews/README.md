@@ -11,21 +11,14 @@ registered fonts and named instances; these files are not registered fonts.
 | `SourceHanSansSC-Regular.otf` | `../SourceHanSans-VF.otf.ttc` | 2 (SC) | 4 | Watermark Menu Han Sans SC |
 | `SourceHanSerifSC-Regular.otf` | `../SourceHanSerif-VF.otf.ttc` | 2 (SC) | 3 | Watermark Menu Han Serif SC |
 
-Generated offline with fonttools 4.66.1 by
-`scripts/generate-font-menu-previews.py`. The generator retains U+0020–U+007E,
-Latin shaping dependencies, original attribution and license metadata. It
-pins the named Regular instance and converts CFF2 to static CFF for Skia.
+Generated offline with fonttools 4.66.1. The generation process retained
+U+0020–U+007E, Latin shaping dependencies, original attribution and license
+metadata. It pinned the named Regular instance and converted CFF2 to static
+CFF for Skia.
 Vertical metrics are omitted because these assets only render horizontal menu
 labels. Private family names distinguish the derivatives and avoid Adobe's
 Reserved Font Name "Source"; the menu's displayed labels still identify the
 original registered families.
-
-Regenerate into a new directory for comparison; existing files are never
-overwritten by the generator:
-
-```text
-python scripts/generate-font-menu-previews.py --output-directory artifacts/font-menu-previews
-```
 
 ## Source attribution and license
 

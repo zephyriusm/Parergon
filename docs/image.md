@@ -1,0 +1,112 @@
+# 图像模型与整体渲染管线
+
+整理日期：`2026-10-10`。本稿定义应用分层、图像数据与所有权；请求字段见[原生请求约束](render.md)，像素绘制见[栅格绘制](frame.md)。
+
+## 应用分层与依赖方向
+
+| 层或目录 | 职责与依赖边界 |
+| --- | --- |
+| `app/Views` | 界面组合、声明式绑定和必要的窗口交互，不编排原生渲染 |
+| `app/ViewModels` | 可观察状态与命令，通过构造函数接收服务，不直接调用平台接口或原生入口 |
+| `app/Services` | 图像导入、元数据、模板编排、资源解析、文件访问及原生互操作 |
+| `app/Models` | 与界面框架无关的模型 |
+| `native/watermark_core` | 独立 `C++20` 核心，不依赖 `Avalonia` 或 `.NET` |
+| `templates/` 与 `assets/` | 模板和共享资源数据，不反向依赖应用代码 |
+
+原生互操作已经实现，`P/Invoke` 位于专用服务适配器，例如 `NativePreviewFrameInterop`、`NativeExportFileInterop` 和 `NativeTextMeasurementService`。构建和部署由[构建指南](building.md)负责。
+
+## 整体管线
+
+```text
+源文件
+  ├─ 托管元数据读取 → ImageMetadata → 最终文字
+  └─ 原生 JPEG/PNG 解码 → DecodedImage
+
+模板定义 + 能力声明 + 默认快照 + 运行时覆盖
+  → EffectiveTemplate
+  → 原生结构几何解析 + 托管内容测量与布局
+  → 字体、Logo、图标资源解析
+  → 最终 NativeCompositionPlan
+  → 原生背景、照片、边框、文字和 Logo 绘制
+  → 显式输出准备 → JPEG/PNG 编码 → 托管或审核入口写文件
+```
+
+`EffectiveTemplateBuilder` 应用稀疏覆盖，不修改模板定义。`LayoutResolver` 是结构像素几何的权威，接受已合并意图与照片尺寸，返回 `ResolvedLayout`，不读取 `JSON`、分配像素或变换颜色。
+
+托管内容规划解析可选项、`Combination`、字体、元数据及信息栏 `Grid`，输出最终 `bounds` 与 `clipBounds`。原生绘制使用这份计划，不再次计算内容网格或选择资源。预览、缩略图和导出复用同一构图与栅格链路。
+
+## 像素格式
+
+| `PixelFormat` | 通道数 | 每通道位数 | 每像素字节数 | 透明度 |
+| --- | --- | --- | --- | --- |
+| `Rgb8` | `3` | `8` | `3` | 无 |
+| `Rgba8` | `4` | `8` | `4` | 非预乘透明度 |
+| `Rgb16` | `3` | `16` | `6` | 无 |
+| `Rgba16` | `4` | `16` | `8` | 非预乘透明度 |
+
+四种格式均为交错排列的处理器内存。`16` 位样本在内存中使用主机字节序，文件编解码器负责与容器字节序转换。`PixelFormat` 只描述存储，不能据此推断 `sRGB` 或其他色彩空间。
+
+## 内存所有权与行跨度
+
+`PixelBuffer` 使用 `std::vector<std::byte>` 拥有像素，支持移动、不支持复制，并显式记录 `width`、`height`、`format` 和字节行跨度 `row_stride`。
+
+行跨度可以包含填充，但不能小于紧密行的大小。行大小与总存储大小的乘法在分配前检查溢出。`row(index)` 返回包括填充在内的整行；算法只处理有效像素，保留无关填充字节。
+
+```text
+紧密行字节数 = width × 每像素字节数
+row_stride ≥ 紧密行字节数
+存储字节数 = row_stride × height
+```
+
+`DecodedImage` 拥有 `PixelBuffer`、源容器格式 `source_format`、可选 `ColorProfile` 和 `MetadataBundle`。`EncodedImage` 只拥有输出 `ImageFormat` 与编码字节；原生编码器不拥有输出路径。
+
+编解码与渲染失败通过 `ImageResult` 返回结构化结果。库内部资源使用 `RAII` 管理，第三方库的错误跳转不跨越 `C++` 析构边界，详见[图像编解码](codecs.md)。
+
+## 色彩模型
+
+`ColorProfile` 拥有 `RGB ICC` 字节，描述像素样本的解释方式。它独立于像素格式；模型允许缺省，在需要转换、合成或编码时明确按规范 `sRGB` 处理。
+
+解码器保存样本值并解析色彩声明，不进行隐式颜色转换。`ColorTransform` 只转换颜色通道，保留非预乘透明度与行填充。`ColorManagedCompositor` 把双方样本转换到线性 `CIE XYZ` 后合成，再编码回目标色彩配置。
+
+`RasterFrameRenderer` 保持源图像素格式和已有 `ICC` 字节。`prepare_for_jpeg()` 与 `PNG` 交付量化是显式输出步骤，详见[色彩管理](color.md)和[栅格绘制](frame.md)。
+
+## 原生与托管元数据
+
+`MetadataBundle` 是原生的被动扩展点，拥有不透明的 `EXIF`、`IPTC`、`XMP` 字节块。当前 `JPEG` 与 `PNG` 解码不填充或解释这些块，栅格输出也不保留源不透明元数据。
+
+托管 `ImageMetadata` 是独立的类型化模型。数字、枚举、拍摄时间和字符串在格式化前保持原始类型与精度；缺少或不支持的来源返回 `null`，不能根据其他字段猜测相机、镜头、焦距、时间、定位或色彩值。
+
+| 字段组 | 类型化值 |
+| --- | --- |
+| 相机与镜头 | 厂商、型号字符串 |
+| 曝光 | 焦距、等效焦距、光圈、秒数、感光度、补偿及模式枚举 |
+| 色彩 | 白平衡与色彩空间枚举 |
+| 时间 | 原始拍摄时间、时区偏移、亚秒字符串 |
+| 定位 | 纬度、经度、海拔与方向数值 |
+| 其他 | 方向、软件、作者和版权 |
+
+`RawTags` 仅用于后端诊断，不作为模板字段；`Warnings` 承载非致命读取问题。`ExifToolMetadataMapper` 只接受已明确语义等价的直接 `EXIF/XMP` 来源，不使用派生或组合标签补全缺失值。
+
+感光度是专门处理的例外：直接 `ISO` 优先，否则由 `SensitivityType` 选取 `StandardOutputSensitivity`、`RecommendedExposureIndex` 或 `ISOSpeed` 中唯一适用值。组合或未知类型返回 `null`。
+
+读取部署与路径边界见[元数据读取](third_party.md#元数据读取的运行边界)；允许绑定的字段和显示格式见[模板元数据](template.md#元数据字段与格式化)。原生端仅接收已解析的一行 `UTF-8` 文字，不接收 `ExifTool` 标签命名空间。
+
+## 结构几何与安全边界
+
+每个结构侧面仅能是 `Border`、`InfoBar` 或 `None`。左、右区域覆盖整张画布高度，上、下区域只覆盖照片宽度，四个结构区域互不重叠。
+
+零百分比 `Border` 与 `None` 的几何尺寸相同，模板语义仍不同。覆盖层允许逻辑范围位于画布外，由后续绘制按裁切范围安全处理。内容撑开布局可以扩展画布，视觉单位仍以照片长边为基准，不随扩容反复放大。
+
+## 验证索引
+
+| 测试文件或工具 | 验证范围 |
+| --- | --- |
+| `image_core_tests.cpp` | 格式、维度、行跨度、溢出、移动语义与数据所有权 |
+| `layout_resolver_tests.cpp` | 结构侧面、覆盖层锚点、取整、越界和错误引用 |
+| `jpeg_decoder_tests.cpp`、`png_decoder_tests.cpp` | 容器输入与规范化输出 |
+| `jpeg_encoder_tests.cpp`、`png_encoder_tests.cpp` | 内存编码、参数与回读 |
+| `color_management_tests.cpp`、`color_compositor_tests.cpp` | 色彩声明、转换和线性合成 |
+| `raster_frame_renderer_tests.cpp`、`info_bar_text_renderer_tests.cpp` | 实际绘制、字形、透明度与输出链路 |
+
+测试位于 `native/watermark_core/tests/`。照片依赖、运行命令和人工审核分别见[构建指南](building.md)、[色彩管理](color.md)和[栅格绘制](frame.md)。
+
