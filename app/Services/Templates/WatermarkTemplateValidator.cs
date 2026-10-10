@@ -433,7 +433,7 @@ public sealed class WatermarkTemplateValidator {
                     break;
 
                 case TextInfoBarItem text:
-                    ValidateTextItem(text, itemPath, errors);
+                    ValidateTextItem(text, itemPath, infoBar.DefaultFontId, errors);
                     break;
 
                 case ConnectorInfoBarItem connector:
@@ -450,7 +450,7 @@ public sealed class WatermarkTemplateValidator {
                     break;
 
                 case CombinationInfoBarItem combination:
-                    ValidateCombinationItem(combination, itemPath, renderItemIds, errors);
+                    ValidateCombinationItem(combination, itemPath, infoBar.DefaultFontId, renderItemIds, errors);
                     break;
 
                 default:
@@ -611,6 +611,7 @@ public sealed class WatermarkTemplateValidator {
     private static void ValidateCombinationItem(
         CombinationInfoBarItem combination,
         string path,
+        string? defaultFontId,
         ISet<string> renderItemIds,
         List<TemplateValidationError> errors) {
         if (!Enum.IsDefined(combination.Direction) || combination.Direction != CombinationDirection.Vertical) {
@@ -656,7 +657,7 @@ public sealed class WatermarkTemplateValidator {
 
             switch (leaf) {
                 case CombinationTextInfoBarItem text:
-                    ValidateCombinationTextItem(text, leafPath, errors);
+                    ValidateCombinationTextItem(text, leafPath, defaultFontId, errors);
                     break;
                 default:
                     errors.Add(new TemplateValidationError(
@@ -670,9 +671,10 @@ public sealed class WatermarkTemplateValidator {
     private static void ValidateCombinationTextItem(
         CombinationTextInfoBarItem text,
         string path,
+        string? defaultFontId,
         List<TemplateValidationError> errors) {
         ValidateTextContent(text.Content, $"{path}.content", errors);
-        ValidateFont(text.Font, $"{path}.font", errors);
+        ValidateFont(text.Font, $"{path}.font", defaultFontId, errors);
     }
 
     private static void ValidateLogoAssetId(
@@ -705,9 +707,10 @@ public sealed class WatermarkTemplateValidator {
     private static void ValidateTextItem(
         TextInfoBarItem text,
         string path,
+        string? defaultFontId,
         List<TemplateValidationError> errors) {
         ValidateTextContent(text.Content, $"{path}.content", errors);
-        ValidateFont(text.Font, $"{path}.font", errors);
+        ValidateFont(text.Font, $"{path}.font", defaultFontId, errors);
     }
 
     private static void ValidateTextContent(
@@ -755,6 +758,7 @@ public sealed class WatermarkTemplateValidator {
     private static void ValidateFont(
         FontSpec? font,
         string path,
+        string? defaultFontId,
         List<TemplateValidationError> errors) {
         if (font is null) {
             errors.Add(new TemplateValidationError(path, "Text requires a font specification."));
@@ -762,6 +766,14 @@ public sealed class WatermarkTemplateValidator {
         }
 
         ValidateRequiredText(font.FontId, $"{path}.fontId", errors);
+        if (!string.IsNullOrWhiteSpace(font.FontId)) {
+            try {
+                TemplateFontIdResolver.Resolve(font.FontId, defaultFontId);
+            }
+            catch (ArgumentException exception) {
+                errors.Add(new TemplateValidationError($"{path}.fontId", exception.Message));
+            }
+        }
         ValidatePositiveMeasurement(font.FontSizePt, $"{path}.fontSizePt", errors);
     }
 

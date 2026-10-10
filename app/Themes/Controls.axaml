@@ -827,9 +827,41 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style Selector="StackPanel.inspector-logo-slot">
+    <Style Selector="Grid.inspector-logo-slot">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.XS}" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource Spacing.S}" />
+    </Style>
+
+    <Style Selector="Grid.inspector-logo-slot > TextBlock.inspector-label">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+
+    <Style Selector="Grid.inspector-logo-slot > ComboBox.logo-slot-picker">
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <Style Selector="Grid.inspector-logo-slot > TextBlock.logo-slot-error">
+        <Setter Property="Grid.Row" Value="2" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <Style Selector="StackPanel.inspector-logo-group.single-logo Grid.inspector-logo-slot > TextBlock.inspector-label">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+
+    <Style Selector="StackPanel.inspector-logo-group.single-logo ComboBox.logo-slot-picker">
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <Style Selector="StackPanel.inspector-logo-group.single-logo TextBlock.logo-slot-error">
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
     </Style>
 
     <Style Selector="StackPanel.inspector-spacing-group">
@@ -841,6 +873,66 @@
         <Setter Property="Width" Value="48" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section">
+        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
+        <Setter Property="Margin" Value="0,8,0,8" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section StackPanel.inspector-property-editor">
+        <Setter Property="Spacing" Value="{DynamicResource Spacing.XS}" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section StackPanel.inspector-spacing-group,
+                     StackPanel.watermark-section StackPanel.inspector-background-group,
+                     StackPanel.watermark-section StackPanel.inspector-logo-group:not(.single-logo)">
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section TextBlock.inspector-label">
+        <Setter Property="TextAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section StackPanel.inspector-logo-group:not(.single-logo) TextBlock.inspector-label">
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section TextBox.inspector-control,
+                     StackPanel.watermark-section ComboBox.inspector-control,
+                     StackPanel.watermark-section ToggleSwitch.inspector-control">
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section ComboBox.inspector-control">
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section TextBox.slider-value-input,
+                     StackPanel.watermark-section Grid.watermark-corner-row > TextBox">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section TextBlock.inspector-percentage-value">
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section ItemsControl.watermark-slider-list">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="{DynamicResource Spacing.S}" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="StackPanel.watermark-section ItemsControl.background-mode-options RadioButton.inspector-segment">
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="Margin" Value="0" />
     </Style>
 
     <Style Selector="ItemsControl.inspector-segmented">

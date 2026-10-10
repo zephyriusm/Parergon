@@ -659,6 +659,50 @@ public sealed class ContentEditingTests {
         Assert.All(readOnlyGroup.Slots, slot => Assert.True(slot.IsReadOnly));
     }
 
+    [Theory]
+    [InlineData(SeparatorOverrideMode.Inherit, null)]
+    [InlineData(SeparatorOverrideMode.None, null)]
+    [InlineData(SeparatorOverrideMode.Explicit, " / ")]
+    [InlineData(SeparatorOverrideMode.Explicit, " # ")]
+    public void Refreshing_separator_options_preserves_selection_during_combobox_binding_updates(
+        SeparatorOverrideMode mode,
+        string? value) {
+        var loaded = LoadClassicWithCapabilities();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        using var editor = new ContentSectionEditorViewModel(
+            _ => ContentSectionEditResult.NoChange(),
+            static () => { });
+        editor.Configure(loaded.Template, effective, new RuntimeTemplateOverrides(), loaded.Capabilities);
+        var slot = editor.SelectedSlot!;
+        Assert.Equal("Default(Space)", slot.SelectedSeparator!.DisplayName);
+        slot.SelectedSeparator = slot.SeparatorOptions.FirstOrDefault(option => !option.IsCustom
+                && option.Override.Mode == mode && option.Override.Value == value)
+            ?? slot.SeparatorOptions.Single(option => option.IsCustom);
+        if (slot.IsCustomSeparatorVisible) {
+            slot.CustomSeparator = value!;
+        }
+        var previousSelection = slot.SelectedSeparator;
+        var wasDirty = editor.IsDirty;
+        slot.PropertyChanged += (_, args) => {
+            if (args.PropertyName == nameof(slot.SeparatorOptions)) {
+                // Match the TwoWay ComboBox clearing and stale values observed during ItemsSource refresh.
+                slot.SelectedSeparator = null;
+                slot.SelectedSeparator = previousSelection;
+            }
+        };
+
+        slot.UpdateDefaultSeparator(" ");
+
+        var selection = Assert.IsType<SeparatorOptionViewModel>(slot.SelectedSeparator);
+        Assert.Contains(selection, slot.SeparatorOptions);
+        Assert.Equal(mode, selection.Override.Mode);
+        Assert.Equal(value, slot.BuildDraft().Separator.Value);
+        Assert.Equal(wasDirty, editor.IsDirty);
+        if (mode == SeparatorOverrideMode.Inherit) {
+            Assert.Equal("Default(Space)", selection.DisplayName);
+        }
+    }
+
     [Fact]
     public void Content_section_editor_uses_multiple_info_bar_groups_and_clear_all_stays_in_draft() {
         var template = LoadClassic();
@@ -813,7 +857,8 @@ public sealed class ContentEditingTests {
         var effective = result.CandidateEffectiveTemplate!;
         var defaultLens = GetTextItem(template, "lens-model");
         var effectiveLens = GetEffectiveText(effective, "lens-model");
-        Assert.Equal(defaultLens.Font.FontId, effectiveLens.Font.FontId);
+        Assert.Equal(TemplateFontIdResolver.Resolve(defaultLens.Font.FontId,
+            template.InfoBars.Single(infoBar => infoBar.Id == "bottom-info").DefaultFontId), effectiveLens.Font.FontId);
         Assert.Equal(defaultLens.Font.FontSizePt, effectiveLens.Font.FontSizePt);
         Assert.Null(defaultLens.Font.Color);
         Assert.True(effectiveLens.Font.AutoForeground);

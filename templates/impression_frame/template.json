@@ -50,6 +50,7 @@
     {
       "id": "left-info",
       "backgroundColor": "#00000000",
+      "defaultFontId": "font.source-han-sans-sc.regular",
       "rowGapLogical": 40,
       "items": [
         {
@@ -97,7 +98,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.regular",
+            "fontId": "regular",
             "fontSizePt": 26
           }
         },
@@ -136,7 +137,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.regular",
+            "fontId": "regular",
             "fontSizePt": 26
           }
         },
@@ -175,7 +176,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.regular",
+            "fontId": "regular",
             "fontSizePt": 26
           }
         }

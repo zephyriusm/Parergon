@@ -9,6 +9,8 @@ public sealed class ContentEditorSessionState {
 
     public WatermarkPropertyTarget? SelectedTarget { get; init; }
 
+    public List<WatermarkPropertyTarget>? SelectedTargets { get; init; }
+
     public bool IsTextStyleEditorOpen { get; init; }
 
     public string? Error { get; init; }
@@ -27,6 +29,7 @@ public sealed class ContentEditorSessionState {
         return new ContentEditorSessionState {
             Draft = includeDraft ? Draft?.Clone() : null,
             SelectedTarget = SelectedTarget is null ? null : SelectedTarget with { },
+            SelectedTargets = SelectedTargets?.Select(target => target with { }).ToList(),
             IsTextStyleEditorOpen = IsTextStyleEditorOpen,
             Error = includeDraft ? Error : null,
             InfoBars = InfoBars.Select(infoBar => infoBar.Copy(includeDraft)).ToList(),

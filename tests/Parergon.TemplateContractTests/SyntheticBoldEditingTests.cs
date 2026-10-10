@@ -121,7 +121,7 @@ public sealed class SyntheticBoldEditingTests {
     [Fact]
     public void Unset_bold_does_not_add_json_fields_to_existing_templates_or_overrides() {
         var templateSerializer = new TemplateJsonSerializer();
-        Assert.DoesNotContain("\"bold\"", templateSerializer.Serialize(LoadClassic().Template));
+        Assert.DoesNotContain("\"bold\":", templateSerializer.Serialize(LoadClassic().Template));
         var overrides = new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = "bottom-info",
@@ -131,7 +131,7 @@ public sealed class SyntheticBoldEditingTests {
                 }],
             }],
         };
-        Assert.DoesNotContain("\"bold\"", JsonSerializer.Serialize(overrides, TemplateJsonSerializer.Options));
+        Assert.DoesNotContain("\"bold\":", JsonSerializer.Serialize(overrides, TemplateJsonSerializer.Options));
     }
 
     private static bool? FindBold(RuntimeTemplateOverrides overrides, bool isLeaf) {

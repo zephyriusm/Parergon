@@ -33,6 +33,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     private bool _isTextStyleEditorOpen;
     private string? _error;
     private WatermarkPropertyTarget? _selectedContentTarget;
+    private IReadOnlyList<WatermarkPropertyTarget> _selectedContentTargets = [];
+    private IReadOnlyList<SeparatorOptionViewModel> _separatorOptions = [];
+    private SeparatorOptionViewModel? _selectedSeparator;
+    private SeparatorOptionViewModel? _mixedSeparatorOption;
+    private string _customSeparator = " · ";
+    private bool _isSeparatorMixed;
+    private bool _isApplyingSeparator;
 
     public ContentSectionEditorViewModel(
         Func<ContentSectionDraft, ContentSectionEditResult> apply,
@@ -74,6 +81,59 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         .FirstOrDefault(slot => slot.Target == SelectedContentTarget);
 
     public bool HasSelectedSlot => SelectedSlot is not null;
+
+    public IReadOnlyList<ContentSlotEditorViewModel> ApplyToOptions => InfoBars
+        .SelectMany(static infoBar => infoBar.Slots)
+        .ToArray();
+
+    public IReadOnlyList<WatermarkPropertyTarget> SelectedContentTargets => _selectedContentTargets;
+
+    public IReadOnlyList<ContentSlotEditorViewModel> SelectedSlots => ApplyToOptions
+        .Where(slot => _selectedContentTargets.Contains(slot.Target))
+        .ToArray();
+
+    public IReadOnlyList<SeparatorOptionViewModel> SeparatorOptions => _separatorOptions;
+
+    public bool IsSeparatorMixed => _isSeparatorMixed;
+
+    public bool IsSeparatorEditorVisible => SelectedSlots is { Count: > 0 } slots
+        && slots.All(static slot => slot.IsSeparatorEditorVisible);
+
+    public bool IsSeparatorEditable => IsSeparatorEditorVisible
+        && SelectedSlots.All(static slot => slot.IsEditable);
+
+    public bool IsCustomSeparatorVisible => IsSeparatorEditorVisible
+        && !IsSeparatorMixed && SelectedSeparator?.IsCustom == true;
+
+    public SeparatorOptionViewModel? SelectedSeparator {
+        get => _selectedSeparator;
+        set {
+            // Rebuilding ComboBox items emits null and stale selections. Mixed is display-only.
+            if (!IsSeparatorEditable || value is null || !SeparatorOptions.Contains(value)
+                || ReferenceEquals(value, _mixedSeparatorOption)
+                || ReferenceEquals(value, _selectedSeparator)) {
+                return;
+            }
+
+            ApplySeparator(value.IsCustom
+                ? new SeparatorOverride(SeparatorOverrideMode.Explicit, CustomSeparator)
+                : value.Override, value.IsCustom);
+        }
+    }
+
+    public string CustomSeparator {
+        get => _customSeparator;
+        set {
+            if (string.Equals(_customSeparator, value, StringComparison.Ordinal)) {
+                return;
+            }
+
+            SetProperty(ref _customSeparator, value);
+            if (IsCustomSeparatorVisible && IsSeparatorEditable) {
+                ApplySeparator(new SeparatorOverride(SeparatorOverrideMode.Explicit, value), isCustom: true);
+            }
+        }
+    }
 
     public bool IsVisible {
         get => _isVisible;
@@ -149,6 +209,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         _autoApplyTimer.Stop();
 
         var previousSelection = resetSelection ? null : SelectedContentTarget;
+        WatermarkPropertyTarget[] previousSelections = resetSelection ? [] : SelectedContentTargets.ToArray();
         var reopenTextStyleEditor = !resetSelection && _isTextStyleEditorOpen;
         DisposeInfoBars();
         Error = null;
@@ -221,7 +282,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                     _localizationService,
                     selectionControlsActive: template.Overlays.Any(overlay =>
                         overlay.ContentLayout == OverlayContentLayout.ParameterLines
-                        && string.Equals(overlay.InfoBarId, infoBar.Id, StringComparison.Ordinal)));
+                        && string.Equals(overlay.InfoBarId, infoBar.Id, StringComparison.Ordinal)),
+                    toggleApplyTo: ToggleContentTarget);
                 group.Slots.Add(slot);
             }
 
@@ -248,7 +310,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             ?? (hasVisibleTextStyleCapability
                 ? slots.FirstOrDefault(slot => HasVisibleTextStyleCapability(capabilities, slot.Target))
                 : slots.FirstOrDefault());
-        SetSelectedContentTarget(selectedSlot?.Target);
+        var validSelections = slots.Where(slot => previousSelections.Contains(slot.Target))
+            .Select(static slot => slot.Target)
+            .ToArray();
+        SetSelectedContentTargets(validSelections.Length > 0
+            ? validSelections
+            : selectedSlot is null ? [] : [selectedSlot.Target], selectedSlot?.Target);
+        OnPropertyChanged(nameof(ApplyToOptions));
         _isTextStyleEditorOpen = reopenTextStyleEditor && selectedSlot is not null;
         IsVisible = InfoBars.Count > 0;
         UpdateResetAvailability(template, runtimeOverrides);
@@ -261,6 +329,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         return new ContentEditorSessionState {
             Draft = IsDirty ? BuildDraft() : null,
             SelectedTarget = SelectedContentTarget is null ? null : SelectedContentTarget with { },
+            SelectedTargets = SelectedContentTargets.Select(target => target with { }).ToList(),
             IsTextStyleEditorOpen = _isTextStyleEditorOpen,
             Error = Error,
             InfoBars = InfoBars.Select(static infoBar => infoBar.CaptureSessionState()).ToList(),
@@ -296,7 +365,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 group.InfoBarId == infoBar.InfoBarId));
         }
 
-        if (state.SelectedTarget is not null) {
+        if (state.SelectedTargets is { Count: > 0 } selectedTargets) {
+            var validTargets = selectedTargets.Where(target => ApplyToOptions.Any(slot => slot.Target == target)).ToArray();
+            if (validTargets.Length > 0) {
+                SetSelectedContentTargets(validTargets, state.SelectedTarget);
+            }
+        }
+        else if (state.SelectedTarget is not null) {
             SetSelectedContentTarget(state.SelectedTarget);
         }
 
@@ -307,6 +382,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
         IsDirty = state.Draft is not null;
         Error = state.Error;
+        RefreshSeparatorEditor();
         ScheduleAutoApply();
     }
 
@@ -330,6 +406,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         foreach (var infoBar in InfoBars) {
             infoBar.RefreshLocalization();
         }
+
+        RefreshSeparatorEditor();
     }
 
     public void Dispose() {
@@ -342,7 +420,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void SelectContentTarget(WatermarkPropertyTarget? target) {
-        if (target != SelectedContentTarget
+        if ((target != SelectedContentTarget || SelectedContentTargets.Count > 1)
             && (target is null || InfoBars.SelectMany(static infoBar => infoBar.Slots).Any(slot => slot.Target == target))) {
             _selectionChanging?.Invoke();
         }
@@ -353,6 +431,35 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         }
 
         SetSelectedContentTarget(target);
+    }
+
+    public void ToggleContentTarget(WatermarkPropertyTarget target) {
+        ArgumentNullException.ThrowIfNull(target);
+        if (!ApplyToOptions.Any(slot => slot.Target == target)) {
+            return;
+        }
+
+        var targets = SelectedContentTargets.ToList();
+        if (targets.Contains(target)) {
+            if (targets.Count == 1) {
+                // A ToggleButton has already toggled locally; keep its OneWay highlight in sync.
+                ApplyToOptions.Single(slot => slot.Target == target).SetSelected(true, notifyUnchanged: true);
+                return;
+            }
+
+            targets.Remove(target);
+        }
+        else {
+            targets.Add(target);
+        }
+
+        _selectionChanging?.Invoke();
+        _isTextStyleEditorOpen = false;
+        foreach (var slot in ApplyToOptions) {
+            slot.CloseTextStyleEditor();
+        }
+
+        SetSelectedContentTargets(targets, SelectedContentTarget);
     }
 
     public void UpdateResetAvailability(
@@ -402,6 +509,10 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     internal void MarkDirty() {
+        if (_isApplyingSeparator) {
+            return;
+        }
+
         Error = null;
         foreach (var infoBar in InfoBars) {
             infoBar.ClearError();
@@ -411,6 +522,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         }
 
         IsDirty = true;
+        RefreshSeparatorEditor();
         ScheduleAutoApply();
     }
 
@@ -483,6 +595,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         }
 
         InfoBars.Clear();
+        OnPropertyChanged(nameof(ApplyToOptions));
     }
 
     private void SetSelectedContentTarget(
@@ -495,18 +608,107 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             return;
         }
 
-        var changed = SelectedContentTarget != target;
-        SelectedContentTarget = target;
-        foreach (var slot in InfoBars.SelectMany(static infoBar => infoBar.Slots)) {
-            slot.SetSelected(slot.Target == target);
+        SetSelectedContentTargets(target is null ? [] : [target], target, notify);
+    }
+
+    private void SetSelectedContentTargets(
+        IEnumerable<WatermarkPropertyTarget> targets,
+        WatermarkPropertyTarget? primaryTarget,
+        bool notify = true) {
+        var requested = targets.ToHashSet();
+        var selected = ApplyToOptions.Where(slot => requested.Contains(slot.Target))
+            .Select(static slot => slot.Target)
+            .ToArray();
+        var primary = primaryTarget is not null && selected.Contains(primaryTarget)
+            ? primaryTarget
+            : selected.FirstOrDefault();
+        var changed = SelectedContentTarget != primary
+            || !SelectedContentTargets.SequenceEqual(selected);
+        _selectedContentTargets = selected;
+        SelectedContentTarget = primary;
+        foreach (var slot in ApplyToOptions) {
+            slot.SetSelected(selected.Contains(slot.Target));
         }
 
+        OnPropertyChanged(nameof(SelectedContentTargets));
+        OnPropertyChanged(nameof(SelectedSlots));
         OnPropertyChanged(nameof(SelectedSlot));
         OnPropertyChanged(nameof(HasSelectedSlot));
+        RefreshSeparatorEditor();
 
         if (changed && notify) {
-            _selectionChanged?.Invoke(target);
+            _selectionChanged?.Invoke(primary);
         }
+    }
+
+    private void RefreshSeparatorEditor() {
+        var slots = SelectedSlots;
+        var first = slots.FirstOrDefault();
+        var defaultSeparator = first?.DefaultSeparator ?? " ";
+        var sameDefaults = slots.All(slot => string.Equals(
+            slot.DefaultSeparator, defaultSeparator, StringComparison.Ordinal));
+        var policy = first?.SeparatorPolicy;
+        _isSeparatorMixed = policy is not null && slots.Any(slot =>
+            slot.SeparatorPolicy != policy
+            || !string.Equals(slot.EffectiveSeparator, first!.EffectiveSeparator, StringComparison.Ordinal));
+        if (!_isSeparatorMixed && first is not null) {
+            _customSeparator = first.CustomSeparator;
+        }
+
+        var options = SeparatorOptionViewModel.CreateOptions(defaultSeparator, _customSeparator, _localizationService)
+            .ToList();
+        if (!sameDefaults) {
+            options[0].DisplayName = _localizationService.Format(
+                "Content_DefaultFormat", _localizationService.Get("Inspector_Mixed", "Mixed"));
+        }
+
+        _mixedSeparatorOption = _isSeparatorMixed
+            ? new SeparatorOptionViewModel(
+                _localizationService.Get("Inspector_Mixed", "Mixed"),
+                new SeparatorOverride(SeparatorOverrideMode.Inherit))
+            : null;
+        if (_mixedSeparatorOption is not null) {
+            options.Insert(0, _mixedSeparatorOption);
+        }
+
+        _separatorOptions = options;
+        OnPropertyChanged(nameof(SeparatorOptions));
+        _selectedSeparator = _mixedSeparatorOption ?? (policy is null
+            ? null
+            : slots.All(static slot => slot.SelectedSeparator?.IsCustom == true)
+                ? options.Single(static option => option.IsCustom)
+                : options.FirstOrDefault(option => !option.IsCustom && option.Override == policy)
+                ?? options.Single(static option => option.IsCustom));
+        OnPropertyChanged(nameof(SelectedSeparator));
+        OnPropertyChanged(nameof(CustomSeparator));
+        OnPropertyChanged(nameof(IsSeparatorMixed));
+        OnPropertyChanged(nameof(IsSeparatorEditorVisible));
+        OnPropertyChanged(nameof(IsSeparatorEditable));
+        OnPropertyChanged(nameof(IsCustomSeparatorVisible));
+    }
+
+    private void ApplySeparator(SeparatorOverride policy, bool isCustom) {
+        _isApplyingSeparator = true;
+        try {
+            foreach (var slot in SelectedSlots) {
+                var option = isCustom
+                    ? slot.SeparatorOptions.Single(static option => option.IsCustom)
+                    : slot.SeparatorOptions.FirstOrDefault(option => !option.IsCustom && option.Override == policy);
+                if (option is null) {
+                    continue;
+                }
+
+                slot.SelectedSeparator = option;
+                if (isCustom) {
+                    slot.CustomSeparator = policy.Value!;
+                }
+            }
+        }
+        finally {
+            _isApplyingSeparator = false;
+        }
+
+        MarkDirty();
     }
 
     private static IEnumerable<ContentTargetDefinition> EnumerateTargets(InfoBar infoBar) {
@@ -949,7 +1151,8 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         Action changed,
         Action<WatermarkPropertyTarget>? select = null,
         ILocalizationService? localizationService = null,
-        bool selectionControlsActive = false) {
+        bool selectionControlsActive = false,
+        Action<WatermarkPropertyTarget>? toggleApplyTo = null) {
         _sourceDisplayName = displayName ?? throw new ArgumentNullException(nameof(displayName));
         _localizationService = localizationService ?? LocalizationService.English;
         _displayName = LocalizedDisplayNames.Capability(
@@ -975,6 +1178,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         ClearAllCommand = new RelayCommand(ClearAll, () => IsEditable && HasTokens);
         ResetCommand = new RelayCommand(ResetToTemplateDefault, () => CanReset);
         SelectCommand = new RelayCommand(() => _select(Target));
+        ToggleApplyToCommand = new RelayCommand(() => (toggleApplyTo ?? _select)(Target));
         Tokens = new ObservableCollection<ContentDraftTokenViewModel>(
             content.Segments.Select(CreateToken));
         SeparatorOptions = CreateSeparatorOptions(defaultSeparator, _customSeparator);
@@ -1051,11 +1255,12 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     public SeparatorOptionViewModel? SelectedSeparator {
         get => _selectedSeparator;
         set {
-            if (!IsEditable) {
+            // ComboBox briefly clears selection when ItemsSource or the selected slot changes.
+            if (!IsEditable || value is null || !SeparatorOptions.Contains(value)) {
                 return;
             }
 
-            if (!SetProperty(ref _selectedSeparator, value) || value is null) {
+            if (!SetProperty(ref _selectedSeparator, value)) {
                 OnPropertyChanged(nameof(IsCustomSeparatorVisible));
                 return;
             }
@@ -1081,6 +1286,16 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public bool IsSeparatorEditorVisible => !_selectionControlsActive;
+
+    internal SeparatorOverride SeparatorPolicy => _separator;
+
+    internal string DefaultSeparator => _effectiveDefaultSeparator;
+
+    internal string EffectiveSeparator => _separator.Mode switch {
+        SeparatorOverrideMode.Inherit => _effectiveDefaultSeparator,
+        SeparatorOverrideMode.None => string.Empty,
+        _ => _separator.Value ?? string.Empty,
+    };
 
     public bool IsCustomSeparatorVisible => IsSeparatorEditorVisible
         && SelectedSeparator?.IsCustom == true;
@@ -1148,6 +1363,8 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
 
     public RelayCommand SelectCommand { get; }
 
+    public RelayCommand ToggleApplyToCommand { get; }
+
     public string? Error {
         get => _error;
         private set {
@@ -1184,7 +1401,12 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(SummaryText));
     }
 
-    internal void SetSelected(bool selected) {
+    internal void SetSelected(bool selected, bool notifyUnchanged = false) {
+        if (notifyUnchanged && IsSelected == selected) {
+            OnPropertyChanged(nameof(IsSelected));
+            return;
+        }
+
         IsSelected = selected;
     }
 
@@ -1261,8 +1483,8 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     public void UpdateDefaultSeparator(string defaultSeparator) {
         _effectiveDefaultSeparator = defaultSeparator;
         SeparatorOptions = CreateSeparatorOptions(defaultSeparator, _customSeparator);
-        _selectedSeparator = SelectSeparatorOption(SeparatorOptions, _separator);
         OnPropertyChanged(nameof(SeparatorOptions));
+        _selectedSeparator = SelectSeparatorOption(SeparatorOptions, _separator);
         OnPropertyChanged(nameof(SelectedSeparator));
     }
 

@@ -872,6 +872,7 @@ public sealed class EffectiveTemplateBuilder {
                 $"Text item '{definition.Id}' requires a non-blank fontId.",
                 nameof(runtimeOverride));
         }
+        fontId = TemplateFontIdResolver.Resolve(fontId, infoBarDefinition.DefaultFontId);
 
         var fontSizePt = runtimeOverride?.FontSizePt ?? definition.Font.FontSizePt;
         if (fontSizePt <= 0) {
@@ -1107,6 +1108,7 @@ public sealed class EffectiveTemplateBuilder {
                 $"Combination text leaf '{definition.Id}' requires a non-blank fontId.",
                 nameof(leafOverride));
         }
+        fontId = TemplateFontIdResolver.Resolve(fontId, infoBarDefinition.DefaultFontId);
 
         var fontSizePt = leafOverride?.FontSizePt ?? definition.Font.FontSizePt;
         if (fontSizePt <= 0) {

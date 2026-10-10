@@ -22,6 +22,8 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
     private bool _isEditable;
     private bool _isPopupOpen;
     private bool _isAutomatic;
+    private bool _isMixed;
+    private bool _isTemplateDefaultMixed;
     private bool _isTemplateDefaultAutomatic;
     private string? _error;
     private bool _hasLocalValidationError;
@@ -74,7 +76,21 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
         }
     }
 
-    public bool IsManual => !IsAutomatic;
+    public bool IsManual => !IsAutomatic && !IsMixed;
+
+    public bool IsMixed {
+        get => _isMixed;
+        private set {
+            if (SetProperty(ref _isMixed, value)) {
+                OnPropertyChanged(nameof(IsManual));
+                OnPropertyChanged(nameof(DisplayLabel));
+            }
+        }
+    }
+
+    public string DisplayLabel => IsMixed
+        ? _localizationService.Get("Inspector_Mixed", "Mixed")
+        : IsAutomatic ? _localizationService.Get("Color_Automatic", "Auto") : CurrentHex;
 
     public bool IsTemplateDefaultAutomatic {
         get => _isTemplateDefaultAutomatic;
@@ -86,9 +102,9 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
         }
     }
 
-    public bool ShowDefaultSwatch => !IsTemplateDefaultAutomatic;
+    public bool ShowDefaultSwatch => !IsTemplateDefaultAutomatic && !_isTemplateDefaultMixed;
 
-    public string TemplateDefaultLabel => IsTemplateDefaultAutomatic
+    public string TemplateDefaultLabel => IsTemplateDefaultAutomatic && !_isTemplateDefaultMixed
         ? _localizationService.Get("Color_Automatic", "Auto")
         : _localizationService.Get("Inspector_TemplateDefault", "Template Default");
 
@@ -129,7 +145,9 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
         ResolvedCapability capability,
         WatermarkPropertyTarget target,
         bool isAutomatic = false,
-        bool isTemplateDefaultAutomatic = false) {
+        bool isTemplateDefaultAutomatic = false,
+        bool isMixed = false,
+        bool isTemplateDefaultMixed = false) {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(target);
 
@@ -137,8 +155,13 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
         CurrentColor = currentColor;
         TemplateDefaultColor = templateDefaultColor ?? new ArgbColor(255, 0, 0, 0);
         IsAutomatic = isAutomatic;
+        IsMixed = isMixed;
+        _isTemplateDefaultMixed = isTemplateDefaultMixed;
         IsTemplateDefaultAutomatic = isTemplateDefaultAutomatic;
-        HexText = isAutomatic ? string.Empty : CurrentHex;
+        OnPropertyChanged(nameof(ShowDefaultSwatch));
+        OnPropertyChanged(nameof(TemplateDefaultLabel));
+        OnPropertyChanged(nameof(DisplayLabel));
+        HexText = isAutomatic || isMixed ? string.Empty : CurrentHex;
         IsEditable = capability.Mode == CapabilityMode.Editable
             && (capability.Editable ?? true);
         IsPopupOpen = false;
@@ -153,6 +176,7 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void RefreshLocalization() {
+        OnPropertyChanged(nameof(DisplayLabel));
         OnPropertyChanged(nameof(TemplateDefaultLabel));
         BuildPresets();
         if (_hasLocalValidationError) {

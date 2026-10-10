@@ -226,6 +226,75 @@ public sealed class WatermarkPropertyEditService
         }
     }
 
+    /// <summary>
+    /// Validates one text-style property across multiple targets before exposing
+    /// a single candidate snapshot for the caller to commit atomically.
+    /// </summary>
+    public PropertyEditResult ApplyBatch(
+        WatermarkTemplate template,
+        RuntimeTemplateOverrides currentOverrides,
+        ResolvedCapabilitySet resolvedCapabilities,
+        long currentRevision,
+        IReadOnlyList<PropertyEditCommand> commands,
+        BuiltInTemplateDefaults? defaultsOverride = null) {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(currentOverrides);
+        ArgumentNullException.ThrowIfNull(resolvedCapabilities);
+        ArgumentNullException.ThrowIfNull(commands);
+        if (commands.Count == 0) {
+            throw new ArgumentException("A text-style batch requires at least one command.", nameof(commands));
+        }
+
+        var firstCommand = commands[0];
+        ArgumentNullException.ThrowIfNull(firstCommand);
+        var propertyKey = firstCommand.PropertyKey;
+        if (propertyKey is not (TypographyFontKey or TypographyFontSizeKey or TextColorKey)) {
+            return PropertyEditResult.ValidationFailed(
+                propertyKey,
+                "Only text-style properties support batch editing.");
+        }
+
+        foreach (var command in commands) {
+            ArgumentNullException.ThrowIfNull(command);
+            if (command.PropertyKey != propertyKey) {
+                return PropertyEditResult.ValidationFailed(
+                    propertyKey,
+                    "A text-style batch must edit the same property for every target.");
+            }
+        }
+
+        var candidateOverrides = currentOverrides;
+        EffectiveTemplate? candidateEffectiveTemplate = null;
+        var previewImpact = PreviewImpact.None;
+        foreach (var command in commands) {
+            var result = Apply(
+                template,
+                candidateOverrides,
+                resolvedCapabilities,
+                currentRevision,
+                command,
+                defaultsOverride);
+            if (result.Status == PropertyEditStatus.ValidationFailed) {
+                return result;
+            }
+
+            if (result.Status == PropertyEditStatus.Committed) {
+                candidateOverrides = result.CandidateOverrides!;
+                candidateEffectiveTemplate = result.CandidateEffectiveTemplate!;
+                previewImpact |= result.PreviewImpact;
+            }
+        }
+
+        return candidateEffectiveTemplate is null
+            ? PropertyEditResult.NoChange(propertyKey)
+            : PropertyEditResult.Committed(
+                propertyKey,
+                candidateOverrides,
+                candidateEffectiveTemplate,
+                checked(currentRevision + 1),
+                previewImpact);
+    }
+
     private static ResolvedCapability? ResolveLogoConnectorCapability(WatermarkTemplate template) {
         var connectors = template.InfoBars
             .SelectMany(infoBar => infoBar.Items

@@ -5,6 +5,7 @@
         xmlns:models="using:Parergon.App.Models.Images"
         xmlns:vm="using:Parergon.App.ViewModels"
         xmlns:views="using:Parergon.App.Views"
+        xmlns:converters="using:Avalonia.Data.Converters"
         x:Class="Parergon.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Width="1280"
@@ -207,22 +208,29 @@
                                             </Grid>
                                         </Border>
                                     </Expander.Header>
-                                    <StackPanel Classes="inspector-section-content"
+                                    <StackPanel Classes="inspector-section-content watermark-section"
                                                 HorizontalAlignment="Stretch">
                                         <StackPanel Classes="inspector-property-editor"
                                                     IsVisible="{Binding PositionEditor.IsVisible}">
-                                            <TextBlock Classes="inspector-label"
-                                                       Text="{DynamicResource Inspector_Position}" />
-                                            <ComboBox Classes="inspector-control"
-                                                      ItemsSource="{Binding PositionEditor.Options}"
-                                                      SelectedItem="{Binding PositionEditor.SelectedOption, Mode=TwoWay}"
-                                                      IsEnabled="{Binding PositionEditor.IsEditable}">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:InfoBarPositionOptionViewModel">
-                                                        <TextBlock Text="{Binding Label}" />
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
+                                            <Grid Classes="inspector-field-row" ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Position}" />
+                                                <ComboBox Grid.Column="1"
+                                                          Classes="inspector-control"
+                                                          MinWidth="0"
+                                                          ItemsSource="{Binding PositionEditor.Options}"
+                                                          SelectedItem="{Binding PositionEditor.SelectedOption, Mode=TwoWay}"
+                                                          IsEnabled="{Binding PositionEditor.IsEditable}"
+                                                          AutomationProperties.Name="{DynamicResource Inspector_Position}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:InfoBarPositionOptionViewModel">
+                                                            <TextBlock Text="{Binding Label}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Label}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
 
                                             <TextBlock Classes="inspector-error"
                                                        IsVisible="{Binding PositionEditor.HasError}"
@@ -231,18 +239,25 @@
 
                                         <StackPanel Classes="inspector-property-editor"
                                                     IsVisible="{Binding OverlayPositionEditor.IsVisible}">
-                                            <TextBlock Classes="inspector-label"
-                                                       Text="{DynamicResource Inspector_Position}" />
-                                            <ComboBox Classes="inspector-control"
-                                                      ItemsSource="{Binding OverlayPositionEditor.Options}"
-                                                      SelectedItem="{Binding OverlayPositionEditor.SelectedOption, Mode=TwoWay}"
-                                                      IsEnabled="{Binding OverlayPositionEditor.IsEditable}">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:OverlayPositionOptionViewModel">
-                                                        <TextBlock Text="{Binding Label}" />
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
+                                            <Grid Classes="inspector-field-row" ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Position}" />
+                                                <ComboBox Grid.Column="1"
+                                                          Classes="inspector-control"
+                                                          MinWidth="0"
+                                                          ItemsSource="{Binding OverlayPositionEditor.Options}"
+                                                          SelectedItem="{Binding OverlayPositionEditor.SelectedOption, Mode=TwoWay}"
+                                                          IsEnabled="{Binding OverlayPositionEditor.IsEditable}"
+                                                          AutomationProperties.Name="{DynamicResource Inspector_Position}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:OverlayPositionOptionViewModel">
+                                                            <TextBlock Text="{Binding Label}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Label}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
 
                                             <TextBlock Classes="inspector-error"
                                                        IsVisible="{Binding OverlayPositionEditor.HasError}"
@@ -251,16 +266,28 @@
 
                                         <StackPanel Classes="inspector-logo-group"
                                                     IsVisible="{Binding LogoEditor.IsVisible}">
+                                            <Classes.single-logo>
+                                                <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+                                                    <Binding Path="!LogoEditor.HasLogo1" />
+                                                    <Binding Path="!LogoEditor.HasLogo2" />
+                                                </MultiBinding>
+                                            </Classes.single-logo>
                                             <TextBlock Classes="inspector-group-title"
-                                                       Text="{DynamicResource Inspector_Logo}" />
-                                            <Grid ColumnDefinitions="*,96,*"
-                                                  ColumnSpacing="{DynamicResource Spacing.XS}">
-                                                <StackPanel Grid.Column="0"
-                                                            Classes="inspector-logo-slot"
-                                                            IsVisible="{Binding LogoEditor.HasLogo1}">
+                                                       Text="{DynamicResource Inspector_Logo}">
+                                                <TextBlock.IsVisible>
+                                                    <MultiBinding Converter="{x:Static converters:BoolConverters.And}">
+                                                        <Binding Path="LogoEditor.HasLogo1" />
+                                                        <Binding Path="LogoEditor.HasLogo2" />
+                                                    </MultiBinding>
+                                                </TextBlock.IsVisible>
+                                            </TextBlock>
+                                            <UniformGrid Rows="1" ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.HasLogo1}">
                                                     <TextBlock Classes="inspector-label"
                                                                Text="{Binding LogoEditor.Logo1.Label}" />
-                                                    <ComboBox Classes="inspector-control"
+                                                    <ComboBox Classes="inspector-control logo-slot-picker"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
                                                               ItemsSource="{Binding LogoEditor.Logo1.Options}"
@@ -275,17 +302,17 @@
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
-                                                    <TextBlock Classes="inspector-error"
+                                                    <TextBlock Classes="inspector-error logo-slot-error"
                                                                IsVisible="{Binding LogoEditor.Logo1.HasError}"
                                                                Text="{Binding LogoEditor.Logo1.Error}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1"
-                                                            Classes="inspector-logo-slot"
-                                                            IsVisible="{Binding LogoEditor.Connector.IsVisible}">
+                                                </Grid>
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.Connector.IsVisible}">
                                                     <TextBlock Classes="inspector-label"
                                                                Text="{DynamicResource Inspector_DefaultSeparator}" />
                                                     <ComboBox x:Name="LogoDelimiterComboBox"
-                                                              Classes="inspector-control content-slot-separator"
+                                                              Classes="inspector-control content-slot-separator logo-slot-picker"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
                                                               ItemsSource="{Binding LogoEditor.Connector.SeparatorOptions}"
@@ -301,13 +328,13 @@
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="2"
-                                                            Classes="inspector-logo-slot"
-                                                            IsVisible="{Binding LogoEditor.HasLogo2}">
+                                                </Grid>
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.HasLogo2}">
                                                     <TextBlock Classes="inspector-label"
                                                                Text="{Binding LogoEditor.Logo2.Label}" />
-                                                    <ComboBox Classes="inspector-control"
+                                                    <ComboBox Classes="inspector-control logo-slot-picker"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
                                                               ItemsSource="{Binding LogoEditor.Logo2.Options}"
@@ -322,11 +349,11 @@
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
-                                                    <TextBlock Classes="inspector-error"
+                                                    <TextBlock Classes="inspector-error logo-slot-error"
                                                                IsVisible="{Binding LogoEditor.Logo2.HasError}"
                                                                Text="{Binding LogoEditor.Logo2.Error}" />
-                                                </StackPanel>
-                                            </Grid>
+                                                </Grid>
+                                            </UniformGrid>
                                             <TextBox Classes="inspector-control"
                                                      IsVisible="{Binding LogoEditor.Connector.IsCustomSeparatorVisible}"
                                                      Text="{Binding LogoEditor.Connector.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -337,8 +364,8 @@
                                                        Text="{Binding LogoEditor.Connector.Error}" />
                                         </StackPanel>
 
-                                        <Grid Classes="inspector-field-row"
-                                              ColumnDefinitions="*,Auto,80"
+                                        <Grid Classes="inspector-field-row watermark-corner-row"
+                                              ColumnDefinitions="Auto,Auto,*"
                                               IsVisible="{Binding PhotoCornersEditor.IsVisible}">
                                             <TextBlock Classes="inspector-label"
                                                        Text="{Binding PhotoCornersEditor.Label}" />
@@ -351,21 +378,27 @@
                                                      Classes="inspector-control"
                                                      Text="{Binding PhotoCornersEditor.Text, Mode=TwoWay}"
                                                      IsEnabled="{Binding PhotoCornersEditor.CanEditRadius}"
-                                                     TextAlignment="Center"
+                                                     MinWidth="48"
+                                                     TextAlignment="Right"
                                                      AutomationProperties.Name="{Binding PhotoCornersEditor.Label}"
                                                      LostFocus="OnPhotoCornerSizeLostFocus"
                                                      KeyDown="OnPhotoCornerSizeKeyDown" />
                                         </Grid>
 
                                         <StackPanel Classes="inspector-spacing-group"
+                                                    Grid.IsSharedSizeScope="True"
                                                     IsVisible="{Binding SpacingEditor.IsVisible}">
                                             <TextBlock Classes="inspector-group-title"
                                                        Text="{DynamicResource Inspector_Spacing}" />
-                                            <ItemsControl ItemsSource="{Binding SpacingEditor.Editors}">
+                                            <ItemsControl Classes="watermark-slider-list" ItemsSource="{Binding SpacingEditor.Editors}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:PercentagePropertyEditorViewModel">
-                                                        <Grid Classes="inspector-field-row"
-                                                              ColumnDefinitions="Auto,*,Auto">
+                                                        <Grid Classes="inspector-field-row">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
                                                             <TextBlock Classes="inspector-label"
                                                                        Text="{Binding Label}" />
                                                             <Slider Grid.Column="1"
@@ -394,22 +427,18 @@
                                         </StackPanel>
 
                                         <StackPanel Classes="inspector-background-group"
+                                                    Grid.IsSharedSizeScope="True"
                                                     IsVisible="{Binding BackgroundEditor.IsVisible}">
                                             <TextBlock Classes="inspector-group-title"
                                                        Text="{DynamicResource Inspector_Background}" />
 
-                                            <StackPanel Classes="inspector-property-editor"
+                                            <StackPanel Classes="inspector-property-editor watermark-background-modes"
                                                         IsVisible="{Binding BackgroundEditor.HasModeOptions}">
-                                                <Grid Classes="inspector-field-row"
-                                                      ColumnDefinitions="Auto,*">
-                                                    <TextBlock Classes="inspector-label"
-                                                               Text="{DynamicResource Inspector_Mode}" />
-                                                </Grid>
                                                 <ItemsControl Classes="inspector-segmented background-mode-options"
                                                               ItemsSource="{Binding BackgroundEditor.ModeOptions}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
-                                                            <UniformGrid Rows="1" />
+                                                            <UniformGrid Rows="1" ColumnSpacing="{DynamicResource Spacing.XS}" />
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
@@ -429,8 +458,12 @@
                                             </StackPanel>
 
                                             <Grid Classes="inspector-field-row"
-                                                  ColumnDefinitions="Auto,*,Auto"
                                                   IsVisible="{Binding BackgroundEditor.IsBlurVisible}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
                                                 <TextBlock Classes="inspector-label"
                                                            Text="{DynamicResource Inspector_Blur}" />
                                                 <Slider Grid.Column="1"
@@ -456,8 +489,12 @@
                                             </Grid>
 
                                             <Grid Classes="inspector-field-row"
-                                                  ColumnDefinitions="Auto,*,Auto"
                                                   IsVisible="{Binding BackgroundEditor.IsShadowVisible}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
                                                 <TextBlock Classes="inspector-label"
                                                            Text="{DynamicResource Inspector_Shadow}" />
                                                 <Slider Grid.Column="1"
@@ -513,8 +550,8 @@
                                             <StackPanel Spacing="{DynamicResource Spacing.XS}">
                                                 <TextBlock Classes="inspector-group-title"
                                                            Text="{Binding ContentEditor.SelectedSlot.DisplayName}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           TextWrapping="NoWrap" />
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           TextWrapping="NoWrap" />
                                                 <Grid x:Name="ContentTextFontRow"
                                                       IsVisible="{Binding TypographyEditor.IsVisible}"
                                                       ColumnDefinitions="*,Auto,Auto"
@@ -609,11 +646,11 @@
                                                                   IsChecked="{Binding TypographyEditor.CurrentTarget.IsItalic, Mode=TwoWay}"
                                                                   ToolTip.ShowOnDisabled="True"
                                                                   ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.ItalicToolTip}">
-                                                        <PathIcon Width="{DynamicResource Icon.Small}"
-                                                                  Height="{DynamicResource Icon.Small}"
-                                                                  HorizontalAlignment="Center"
-                                                                  VerticalAlignment="Center"
-                                                                  Data="{StaticResource Geometry.Italic}" />
+                                                            <PathIcon Width="{DynamicResource Icon.Small}"
+                                                                      Height="{DynamicResource Icon.Small}"
+                                                                      HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"
+                                                                      Data="{StaticResource Geometry.Italic}" />
                                                     </ToggleButton>
                                                     <TextBlock Grid.Column="2"
                                                                Classes="inspector-label"

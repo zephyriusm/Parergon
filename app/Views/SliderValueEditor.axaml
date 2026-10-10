@@ -16,7 +16,6 @@
         <TextBox x:Name="ValueInput"
                  Classes="inspector-control slider-value-input"
                  IsVisible="{Binding IsEditing, ElementName=EditorRoot}"
-                 TextAlignment="Center"
                  FontSize="{DynamicResource Typography.Value}"
                  Padding="2,0"
                  KeyDown="OnInputKeyDown"

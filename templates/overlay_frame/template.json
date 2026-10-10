@@ -45,7 +45,7 @@
             ]
           },
           "font": {
-            "fontId": "font.oxanium.bold",
+            "fontId": "bold",
             "fontSizePt":30,
             "italic": true
           }

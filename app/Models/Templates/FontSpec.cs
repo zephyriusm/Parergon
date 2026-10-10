@@ -5,9 +5,9 @@ namespace Parergon.App.Models.Templates;
 public sealed class FontSpec
 {
     /// <summary>
-    /// Stable application-owned font identity resolved by FontRegistry. It is
-    /// deliberately independent of an absolute file path and of any UI font
-    /// handle.
+    /// Stable font identity, or a variant key such as regular/bold inherited
+    /// from the enclosing InfoBar's defaultFontId. Effective templates always
+    /// expand variants to full FontRegistry IDs before rendering.
     /// </summary>
     public required string FontId { get; init; }
 

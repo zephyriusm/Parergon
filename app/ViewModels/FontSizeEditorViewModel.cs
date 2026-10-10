@@ -21,6 +21,8 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
     private decimal _maximum;
     private decimal _step;
     private decimal _committedValue;
+    private bool _isMixed;
+    private IReadOnlyList<decimal>? _allowedValues;
     private string _text = string.Empty;
     private FontSizeOptionViewModel? _selectedOption;
     private WatermarkPropertyTarget? _target;
@@ -39,6 +41,13 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
     public ObservableCollection<FontSizeOptionViewModel> Options { get; } = [];
 
     public RelayCommand CommitCommand { get; }
+
+    public bool IsMixed {
+        get => _isMixed;
+        private set => SetProperty(ref _isMixed, value);
+    }
+
+    public string MixedLabel => _localizationService.Get("Inspector_Mixed", "Mixed");
 
     public FontSizeOptionViewModel? SelectedOption {
         get => _selectedOption;
@@ -104,7 +113,9 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
     public void Configure(
         ResolvedCapability capability,
         decimal currentValue,
-        WatermarkPropertyTarget target) {
+        WatermarkPropertyTarget target,
+        bool isMixed = false,
+        IReadOnlyList<decimal>? allowedValues = null) {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(target);
 
@@ -118,16 +129,17 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
         }
 
         _target = target;
+        _allowedValues = allowedValues;
         IsEditable = capability.Mode == CapabilityMode.Editable
             && (capability.Editable ?? true);
         Options.Clear();
         _isConfiguring = true;
         try {
-            foreach (var value in EnumerateValues()) {
+            foreach (var value in allowedValues ?? EnumerateValues().ToArray()) {
                 Options.Add(new FontSizeOptionViewModel(value));
             }
 
-            if (!Options.Any(option => option.Value == currentValue)) {
+            if (!isMixed && !Options.Any(option => option.Value == currentValue)) {
                 Options.Add(new FontSizeOptionViewModel(currentValue));
                 var sorted = Options.OrderBy(option => option.Value).ToArray();
                 Options.Clear();
@@ -137,8 +149,9 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
             }
 
             _committedValue = currentValue;
-            Text = Format(currentValue);
-            _selectedOption = Options.FirstOrDefault(option => option.Value == currentValue);
+            IsMixed = isMixed;
+            Text = isMixed ? MixedLabel : Format(currentValue);
+            _selectedOption = isMixed ? null : Options.FirstOrDefault(option => option.Value == currentValue);
             OnPropertyChanged(nameof(SelectedOption));
             _localErrorKey = null;
             _localErrorArguments = [];
@@ -155,6 +168,9 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
         }
 
         var input = Text.Trim();
+        if (IsMixed && string.Equals(input, MixedLabel, StringComparison.Ordinal)) {
+            return;
+        }
         if (input.EndsWith("pt", StringComparison.OrdinalIgnoreCase)) {
             input = input[..^2].TrimEnd();
         }
@@ -178,11 +194,17 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
             return;
         }
 
-        if (value == _committedValue) {
+        if (_allowedValues is not null && !_allowedValues.Contains(value)) {
+            SetLocalError("FontSize_InvalidStep", FormatNumber(Step), FormatNumber(Minimum));
+            return;
+        }
+
+        if (!IsMixed && value == _committedValue) {
             return;
         }
 
         _committedValue = value;
+        IsMixed = false;
         _submit(new PropertyEditCommand(
             new TypographyFontSizeKey(),
             new FontSizePtValue(value),
@@ -197,6 +219,10 @@ public sealed class FontSizeEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void RefreshLocalization() {
+        if (IsMixed) {
+            Text = MixedLabel;
+        }
+        OnPropertyChanged(nameof(MixedLabel));
         if (_localErrorKey is not null) {
             Error = _localizationService.Format(_localErrorKey, _localErrorArguments);
         } else {

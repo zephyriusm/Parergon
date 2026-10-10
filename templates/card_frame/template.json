@@ -75,7 +75,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.bold",
+            "fontId": "bold",
             "fontSizePt": 30
           }
         }

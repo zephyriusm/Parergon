@@ -13,8 +13,9 @@ public sealed class InfoBar {
     public ArgbColor? BackgroundColor { get; init; }
 
     /// <summary>
-    /// Explicit font identity inherited by Glyph Connector items in this
-    /// InfoBar. It deliberately contains no text-size or color semantics.
+    /// Default font identity used by Glyph Connectors and as the family for
+    /// Text font variant keys. Full Text font IDs override this default. It
+    /// deliberately contains no text-size or color semantics.
     /// </summary>
     public string? DefaultFontId { get; init; }
 

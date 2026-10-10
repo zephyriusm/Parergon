@@ -24,7 +24,7 @@
       "id": "bottom-info",
       "backgroundColor": "#FFFFFFFF",
       "autoForeground": true,
-      "defaultFontId": "font.source-han-sans-sc.regular",
+      "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 18,
       "rowGapLogical": 0,
       "items": [
@@ -74,7 +74,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.medium",
+            "fontId": "bold",
             "fontSizePt": 20
           }
         },
@@ -95,7 +95,7 @@
             ]
           },
           "font": {
-            "fontId": "font.source-han-sans-sc.medium",
+            "fontId": "bold",
             "fontSizePt": 20
           }
         }

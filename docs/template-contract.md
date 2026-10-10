@@ -144,7 +144,19 @@ Native auto-fits or adjusts values because of overflow.
 
 ## Font resources and defaults
 
-Template Text uses `font.fontId` and `font.fontSizePt`. Optional `font.bold`
+Template Text uses `font.fontId` and `font.fontSizePt`. `fontId` remains required.
+A complete font ID (for example, `font.montserrat.bold`) overrides the InfoBar's
+`defaultFontId` and can select a different font family for each Text item or
+Combination Text leaf. A variant key such as `regular`, `medium`, `bold`, or
+`bold-italic` inherits the family from the enclosing InfoBar's complete
+`defaultFontId`: `font.source-han-sans-sc.regular` plus `bold` resolves to
+`font.source-han-sans-sc.bold`. Variant keys require a complete default ID;
+changing that default family updates inherited Text faces while leaving
+complete Text IDs unchanged. Effective templates and typography capability
+defaults expand variant keys to complete IDs; saved template definitions retain
+the declared keys, and runtime font selections still use complete IDs.
+
+Optional `font.bold`
 (default false) requests additional bold styling: regular resources receive
 synthetic bold, while already bold resources are not emboldened twice. Runtime
 item and Combination leaf overrides use nullable `bold` (null inherits, false
