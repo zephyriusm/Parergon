@@ -6,7 +6,7 @@ using Parergon.App.Services.Localization;
 namespace Parergon.App.Services.Images;
 
 /// <summary>
-/// Builds the fixed six-row Image Data presentation, sharing numeric shooting
+/// Builds the fixed seven-row Image Data presentation, sharing numeric shooting
 /// parameter rules with watermark content while keeping its own labels.
 /// </summary>
 public sealed class ImageDataFormatter {
@@ -31,15 +31,18 @@ public sealed class ImageDataFormatter {
         var metadata = image.Metadata;
         var shooting = FormatShooting(metadata);
         ImageDataField[] fields = [
+            new(_localizationService.Get("ImageData_LabelFile", "File"), fileName),
             new(_localizationService.Get("ImageData_LabelImage", "Image"), FormatImage(image)),
             new(_localizationService.Get("ImageData_LabelLens", "Lens"), FormatLens(metadata)),
-            new(_localizationService.Get("ImageData_LabelCamera", "Camera"), FormatCamera(metadata)),
+            new(_localizationService.Get("ImageData_LabelCamera", "Camera"), FormatCameraDisplay(metadata)),
             new(
                 _localizationService.Get("ImageData_LabelShooting", "Shooting"),
                 shooting.Value,
                 shooting.PrimaryValue,
                 shooting.SecondaryValue),
-            new(_localizationService.Get("ImageData_LabelCaptured", "Captured"), FormatCaptured(metadata)),
+            new(_localizationService.Get("ImageData_LabelCaptured", "Captured"), FormatCaptured(metadata)) {
+                WrapValue = true,
+            },
             new(
                 _localizationService.Get("ImageData_LabelIccProfile", "ICC Profile"),
                 _colorProfileResolver.Resolve(image.IccProfile, metadata) ?? MissingValue),
@@ -48,7 +51,7 @@ public sealed class ImageDataFormatter {
         return new ImageDataPresentation(
             fileName,
             fields,
-            FormatClipboardText(fileName, fields));
+            FormatClipboardText(fields));
     }
 
     private static string FormatImage(LoadedImage image) {
@@ -64,7 +67,9 @@ public sealed class ImageDataFormatter {
         return FirstNonBlank(metadata.LensModel, metadata.LensMake) ?? MissingValue;
     }
 
-    private static string FormatCamera(ImageMetadata metadata) {
+    public static string FormatCameraDisplay(ImageMetadata metadata) {
+        ArgumentNullException.ThrowIfNull(metadata);
+
         var model = NormalizeText(metadata.CameraModel);
         var rawMake = NormalizeText(metadata.CameraMake);
         if (rawMake is null) {
@@ -113,22 +118,24 @@ public sealed class ImageDataFormatter {
             CultureInfo.InvariantCulture) ?? MissingValue;
     }
 
-    private string FormatClipboardText(
-        string fileName,
-        IReadOnlyList<ImageDataField> fields) {
+    private static string FormatClipboardText(IReadOnlyList<ImageDataField> fields) {
         var builder = new StringBuilder();
-        builder.Append(_localizationService.Get("ImageData_ClipboardHeader", "Image Data"));
-        builder.Append("    ");
-        builder.Append(fileName);
-        builder.AppendLine();
-        builder.AppendLine();
-        foreach (var field in fields) {
-            builder.Append(field.Label.PadRight(ClipboardLabelWidth));
+        for (var index = 0; index < fields.Count; index++) {
+            var field = fields[index];
+            if (index == 0) {
+                builder.Append(field.Label);
+                builder.Append("    ");
+            } else {
+                builder.Append(field.Label.PadRight(ClipboardLabelWidth));
+            }
+
             builder.Append(field.Value);
-            builder.AppendLine();
+            if (index < fields.Count - 1) {
+                builder.AppendLine();
+            }
         }
 
-        return builder.ToString().TrimEnd('\r', '\n');
+        return builder.ToString();
     }
 
     private static bool StartsWithWord(string value, string prefix) {

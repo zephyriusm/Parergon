@@ -1,0 +1,240 @@
+using Parergon.App.Models.Images;
+using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+public sealed class ImageDataEditorTests {
+    [Fact]
+    public void Draft_commits_only_changed_fields_without_rounding_untouched_values() {
+        var source = CreateMetadata();
+        var draft = new ImageDataEditDraftViewModel(source) { IsoText = "400" };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.True(patch.HasIso);
+        Assert.False(patch.HasLens);
+        Assert.False(patch.HasCamera);
+        Assert.False(patch.HasFocalLength);
+        Assert.False(patch.HasAperture);
+        Assert.False(patch.HasShutter);
+        Assert.False(patch.HasCaptured);
+        var effective = patch.ApplyTo(source);
+        Assert.Equal(400, effective.Iso);
+        Assert.Equal(source.Aperture, effective.Aperture);
+        Assert.Equal(source.DateTimeOriginal, effective.DateTimeOriginal);
+        Assert.Equal(source.CameraMake, effective.CameraMake);
+        Assert.Equal(source.CameraModel, effective.CameraModel);
+        Assert.Equal(200, source.Iso);
+    }
+
+    [Fact]
+    public void Blank_inputs_explicitly_clear_all_editable_values() {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+            LensText = "",
+            CameraText = " ",
+            FocalLengthText = "",
+            ApertureText = "",
+            ShutterText = "",
+            IsoText = "",
+            CapturedText = "",
+        };
+        Assert.True(draft.TryCreateOverride(out var patch));
+        var effective = patch.ApplyTo(CreateMetadata());
+
+        Assert.True(patch.HasLens && patch.HasCamera && patch.HasFocalLength && patch.HasAperture
+            && patch.HasShutter && patch.HasIso && patch.HasCaptured);
+        Assert.Null(effective.LensMake);
+        Assert.Null(effective.LensModel);
+        Assert.Null(effective.CameraMake);
+        Assert.Null(effective.CameraModel);
+        Assert.Null(effective.FocalLengthMillimeters);
+        Assert.Null(effective.Aperture);
+        Assert.Null(effective.ShutterSpeedSeconds);
+        Assert.Null(effective.Iso);
+        Assert.Null(effective.DateTimeOriginal);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("1e999")]
+    [InlineData("70mm")]
+    public void Focal_length_and_aperture_reject_nonpositive_or_nonfinite_values(string text) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+            FocalLengthText = text,
+            ApertureText = text,
+        };
+
+        Assert.False(draft.TryCreateOverride(out var patch));
+        Assert.True(patch.IsEmpty);
+        Assert.True(draft.HasFocalLengthError);
+        Assert.True(draft.HasApertureError);
+        draft.FocalLengthText = "35.5";
+        draft.ApertureText = "4";
+        Assert.False(draft.HasFocalLengthError);
+        Assert.False(draft.HasApertureError);
+        Assert.True(draft.TryCreateOverride(out _));
+    }
+
+    [Theory]
+    [InlineData("1/50", "0.02")]
+    [InlineData("0.4", "0.4")]
+    [InlineData("2", "2")]
+    [InlineData("1 / 125", "0.008")]
+    public void Shutter_accepts_positive_seconds_and_fractions(string text, string expected) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
+        Assert.True(draft.TryCreateOverride(out var patch));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), patch.ShutterSpeedSeconds);
+    }
+
+    [Theory]
+    [InlineData("1/0")]
+    [InlineData("1/-50")]
+    [InlineData("-1/50")]
+    [InlineData("1/50/2")]
+    [InlineData("0")]
+    [InlineData("NaN")]
+    [InlineData("0.0000000000000000000000000001/9999999999999999999999999999")]
+    public void Shutter_rejects_invalid_or_underflowing_exposures(string text) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
+        Assert.False(draft.TryCreateOverride(out _));
+        Assert.True(draft.HasShutterError);
+    }
+
+    [Fact]
+    public void Iso_and_captured_errors_hold_the_whole_edit_until_valid() {
+        var submissions = new List<ImageMetadataOverride>();
+        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        model.SetImage(Presentation(), CreateMetadata());
+        model.BeginEditCommand.Execute(null);
+        model.Draft!.LensText = "New lens";
+        model.Draft.IsoText = "12.5";
+        model.Draft.CapturedText = "2026-02-30 19:17:17";
+
+        model.CompleteEditCommand.Execute(null);
+
+        Assert.True(model.IsEditing);
+        Assert.True(model.Draft.HasIsoError);
+        Assert.True(model.Draft.HasCapturedError);
+        Assert.Empty(submissions);
+        model.Draft.IsoText = "400";
+        model.Draft.CapturedText = "2026-10-10 19:17:17";
+        model.CompleteEditCommand.Execute(null);
+        Assert.False(model.IsEditing);
+        var patch = Assert.Single(submissions);
+        Assert.Equal("New lens", patch.LensModel);
+        Assert.Equal(400, patch.Iso);
+        Assert.Equal(new DateTime(2026, 10, 10, 19, 17, 17), patch.DateTimeOriginal);
+    }
+
+    [Fact]
+    public void Camera_edits_keep_a_matching_make_but_clear_it_for_a_different_full_name() {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { CameraText = "Sony ILCE-7RM5" };
+        Assert.True(draft.TryCreateOverride(out var sameMake));
+        Assert.Equal("SONY", sameMake.CameraMake);
+        Assert.Equal("ILCE-7RM5", sameMake.CameraModel);
+
+        draft.CameraText = "Nikon Z 8";
+        Assert.True(draft.TryCreateOverride(out var otherMake));
+        Assert.Null(otherMake.CameraMake);
+        Assert.Equal("Nikon Z 8", otherMake.CameraModel);
+        Assert.Equal("Nikon Z 8", otherMake.ApplyTo(CreateMetadata()).CameraModel);
+    }
+
+    [Fact]
+    public void Edited_camera_and_lens_values_remain_single_line() {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+            CameraText = "Nikon\nZ 8",
+            LensText = "Example\r\nLens",
+        };
+        Assert.True(draft.TryCreateOverride(out var patch));
+        Assert.Equal("Nikon Z 8", patch.CameraModel);
+        Assert.Equal("Example  Lens", patch.LensModel);
+        Assert.Null(patch.LensMake);
+    }
+
+    [Fact]
+    public void Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() {
+        var localization = new LocalizationService("en-US", preferencePath: null);
+        var submissions = new List<ImageMetadataOverride>();
+        var model = new ImageDataViewModel(localization, submissions.Add);
+        model.SetImage(Presentation(), CreateMetadata());
+        model.BeginEditCommand.Execute(null);
+        var draft = model.Draft!;
+        draft.LensText = "Unconfirmed lens";
+        draft.IsoText = "invalid";
+        model.CompleteEditCommand.Execute(null);
+        var englishError = draft.IsoError;
+
+        localization.SetCulture("zh-CN");
+        model.SetPresentation(Presentation(clipboard: "confirmed Chinese"));
+        model.RefreshLocalization();
+
+        Assert.Same(draft, model.Draft);
+        Assert.Equal("Unconfirmed lens", draft.LensText);
+        Assert.NotEqual(englishError, draft.IsoError);
+        Assert.Equal("confirmed Chinese", model.ClipboardText);
+        Assert.Empty(submissions);
+        model.CancelEditCommand.Execute(null);
+        Assert.False(model.IsEditing);
+        Assert.Null(model.Draft);
+    }
+
+    [Fact]
+    public void Loading_or_switching_images_cancels_drafts_and_missing_exif_remains_editable() {
+        var submissions = new List<ImageMetadataOverride>();
+        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        Assert.False(model.CanEdit);
+        model.SetImage(Presentation(), new ImageMetadata());
+        Assert.True(model.CanEdit);
+        Assert.Equal(["File", "Image", "ICC Profile"], model.ReadOnlyFields.Select(field => field.Label));
+        model.BeginEditCommand.Execute(null);
+        model.Draft!.CameraText = "Unsaved";
+        model.BeginLoading("other.png");
+        Assert.False(model.CanEdit);
+        Assert.False(model.IsEditing);
+        Assert.Null(model.Draft);
+        model.SetImage(Presentation("other.png"), CreateMetadata());
+        model.BeginEditCommand.Execute(null);
+        Assert.Equal("Sony ILCE-7M4", model.Draft!.CameraText);
+        model.SetUnavailable("other.png");
+        Assert.False(model.CanEdit);
+        Assert.False(model.IsEditing);
+        Assert.Empty(submissions);
+    }
+
+    [Fact]
+    public void Untouched_completion_does_not_submit_or_rewrite_original_camera_or_date() {
+        var submissions = new List<ImageMetadataOverride>();
+        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        model.SetImage(Presentation(), CreateMetadata());
+        model.BeginEditCommand.Execute(null);
+        model.CompleteEditCommand.Execute(null);
+        Assert.Empty(submissions);
+        Assert.True(model.IsViewing);
+        Assert.Null(model.Draft);
+    }
+
+    private static ImageDataPresentation Presentation(string name = "photo.png", string clipboard = "confirmed") => new(
+        name,
+        [new("File", name), new("Image", "7008 × 4672 · PNG"), new("Lens", "Original lens"),
+            new("Camera", "Sony ILCE-7M4"), new("Shooting", "70mm · f/2.8 · 1/50s · ISO 200"),
+            new("Captured", "2026-05-02 19:17:17"), new("ICC Profile", "Rec.2020")],
+        clipboard);
+
+    private static ImageMetadata CreateMetadata() => new() {
+        CameraMake = "SONY",
+        CameraModel = "ILCE-7M4",
+        LensMake = "SIGMA",
+        LensModel = "24-70mm F2.8 DG DN | Art 019",
+        FocalLengthMillimeters = 69.5,
+        Aperture = 2.79999,
+        ShutterSpeedSeconds = 0.02m,
+        Iso = 200,
+        DateTimeOriginal = new DateTime(2026, 5, 2, 19, 17, 17).AddTicks(1234),
+    };
+}

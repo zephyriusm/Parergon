@@ -55,6 +55,9 @@ public sealed class ImageExportService : IImageExportService {
             var sourcePath = sourcePaths[index];
             try {
                 var source = _imageService.Open(sourcePath);
+                if (job.MetadataOverrides?.TryGetValue(Path.GetFullPath(sourcePath), out var metadataOverride) == true) {
+                    source = source.WithMetadata(metadataOverride.ApplyTo(source.Metadata));
+                }
                 var outputFormat = ResolveOutputFormat(job.FormatMode, source.Format);
                 var orientedSource = PreviewImageGeometry.CreateOrientedVariant(source);
                 while (true) {

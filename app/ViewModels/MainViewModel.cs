@@ -55,6 +55,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private TemplateEditSession? _activeEditSession;
     private bool _isRestoringTemplateSession;
     private bool _isLiveContentEditingEnabled;
+    private readonly Dictionary<string, ImageMetadataEditSession> _imageMetadataEdits =
+        new(StringComparer.OrdinalIgnoreCase);
+    private LoadedImage? _originalLoadedImage;
     private LoadedImage? _loadedImage;
     private WriteableBitmap? _previewBitmap;
     private PixelSize _fullCanvasPixelSize;
@@ -171,7 +174,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _localizationService,
             selectionChanging: () => TypographyEditor.CurrentTarget?.SizeEditor?.Commit());
         ContentEditor.PropertyChanged += OnContentEditorPropertyChanged;
-        ImageData = new ImageDataViewModel(_localizationService);
+        ImageData = new ImageDataViewModel(_localizationService, ApplyImageMetadataOverride);
         OutputEditor = new OutputEditorViewModel(_localizationService);
         OutputEditor.PropertyChanged += OnOutputEditorPropertyChanged;
         ResetWatermarkCommand = new RelayCommand(ResetWatermark, () => CanResetWatermark);
@@ -1036,7 +1039,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _effectiveTemplate,
             OutputEditor.DestinationFolder,
             OutputEditor.FormatMode,
-            OutputEditor.JpegQuality);
+            OutputEditor.JpegQuality,
+            CaptureImageMetadataOverrides());
         var cancellation = new CancellationTokenSource();
         _exportCancellation = cancellation;
         ClearExportResult();
@@ -1314,6 +1318,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         TypographyEditor.Dispose();
         ContentEditor.Dispose();
         SetLoadedImage(null);
+        _originalLoadedImage = null;
         SetPreviewBitmap(null);
     }
 
@@ -1324,6 +1329,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _selectedImageLoadCancellation = null;
         _previewRenderScheduler.InvalidatePendingRequest();
         SetLoadedImage(null);
+        _originalLoadedImage = null;
         SetPreviewBitmap(null);
         _requestedPreviewLevel = null;
         _committedPreviewLevel = null;
@@ -1353,12 +1359,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 return;
             }
 
+            _originalLoadedImage = loadedImage;
+            if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits)
+                && edits.Version == image.Version) {
+                loadedImage = loadedImage.WithMetadata(edits.MetadataOverride.ApplyTo(loadedImage.Metadata));
+            }
             var imageDataPresentation = _imageDataFormatter.Format(image.DisplayName, loadedImage);
             image.Metadata = loadedImage.Metadata;
             SetLoadedImage(loadedImage);
             _imageVersion = checked(_imageVersion + 1);
             _metadataRevision = checked(_metadataRevision + 1);
-            ImageData.SetPresentation(imageDataPresentation);
+            ImageData.SetImage(imageDataPresentation, loadedImage.Metadata);
             HasSourceImage = true;
             RefreshFullCanvasPixelSize();
             if (_activeTemplate is null) {
@@ -1454,6 +1465,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private void UntrackImage(ImageItemViewModel image) {
         image.PropertyChanged -= OnImagePropertyChanged;
+        _imageMetadataEdits.Remove(image.Identity);
     }
 
     private void OnImagePropertyChanged(object? sender, PropertyChangedEventArgs e) {
@@ -1500,6 +1512,38 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         }
 
         _loadedImage = loadedImage;
+    }
+
+    private void ApplyImageMetadataOverride(ImageMetadataOverride metadataOverride) {
+        ArgumentNullException.ThrowIfNull(metadataOverride);
+        if (metadataOverride.IsEmpty || SelectedImage is not { } image || _originalLoadedImage is null) {
+            return;
+        }
+
+        var mergedOverride = _imageMetadataEdits.TryGetValue(image.Identity, out var edits)
+            && edits.Version == image.Version
+                ? edits.MetadataOverride.Merge(metadataOverride)
+                : metadataOverride;
+        _imageMetadataEdits[image.Identity] = new ImageMetadataEditSession(image.Version, mergedOverride);
+        var loadedImage = _originalLoadedImage.WithMetadata(mergedOverride.ApplyTo(_originalLoadedImage.Metadata));
+        image.Metadata = loadedImage.Metadata;
+        SetLoadedImage(loadedImage);
+        _metadataRevision = checked(_metadataRevision + 1);
+        ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, loadedImage), loadedImage.Metadata);
+        RefreshFullCanvasPixelSize();
+        QueuePreview(templateChanged: false);
+    }
+
+    private IReadOnlyDictionary<string, ImageMetadataOverride> CaptureImageMetadataOverrides() {
+        var snapshot = new Dictionary<string, ImageMetadataOverride>(StringComparer.OrdinalIgnoreCase);
+        foreach (var image in Images.Where(static image => image.IsSelected)) {
+            if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits)
+                && edits.Version == image.Version) {
+                snapshot[Path.GetFullPath(image.SourcePath)] = edits.MetadataOverride;
+            }
+        }
+
+        return new ReadOnlyDictionary<string, ImageMetadataOverride>(snapshot);
     }
 
     private void SetResolvedCapabilities(ResolvedCapabilitySet resolvedCapabilities) {
@@ -1879,4 +1923,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         string DetailResourceKey,
         string DetailFallback,
         object?[] Arguments);
+
+    private sealed record ImageMetadataEditSession(
+        ImageFileVersion Version,
+        ImageMetadataOverride MetadataOverride);
 }

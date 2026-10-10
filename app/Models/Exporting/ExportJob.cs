@@ -1,3 +1,4 @@
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates;
 
 namespace Parergon.App.Models.Exporting;
@@ -7,7 +8,8 @@ public sealed record ExportJob(
     EffectiveTemplate EffectiveTemplate,
     string DestinationFolder,
     OutputFormatMode FormatMode,
-    int JpegQuality);
+    int JpegQuality,
+    IReadOnlyDictionary<string, ImageMetadataOverride>? MetadataOverrides = null);
 
 public sealed record ExportProgress(
     int Completed,

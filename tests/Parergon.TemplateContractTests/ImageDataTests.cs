@@ -2,6 +2,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Images;
+using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.ViewModels;
 using Xunit;
@@ -12,7 +13,7 @@ public sealed class ImageDataTests {
     private readonly ImageColorProfileResolver _colorProfileResolver = new();
 
     [Fact]
-    public void Formatter_builds_the_fixed_six_rows_and_exact_clipboard_text() {
+    public void Formatter_builds_the_fixed_seven_rows_and_exact_clipboard_text() {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
         var metadata = new ImageMetadata {
             CameraMake = "SONY",
@@ -35,6 +36,7 @@ public sealed class ImageDataTests {
 
         Assert.Equal("_DSC9219.png", presentation.FileName);
         Assert.Equal([
+            new ImageDataField("File", "_DSC9219.png"),
             new ImageDataField("Image", "7008 × 4672 · PNG"),
             new ImageDataField("Lens", "FE 24-70mm F2.8 GM II"),
             new ImageDataField("Camera", "Sony ILCE-7RM5"),
@@ -43,13 +45,12 @@ public sealed class ImageDataTests {
                 "70mm · f/8.0 · 1/100s · ISO 50",
                 "70mm · f/8.0",
                 "1/100s · ISO 50"),
-            new ImageDataField("Captured", "2026-08-23 01:23:54"),
+            new ImageDataField("Captured", "2026-08-23 01:23:54") { WrapValue = true },
             new ImageDataField("ICC Profile", "Display P3"),
         ], presentation.Fields);
 
         var expectedClipboardText = string.Join(Environment.NewLine, [
-            "Image Data    _DSC9219.png",
-            string.Empty,
+            "File    _DSC9219.png",
             "Image        7008 × 4672 · PNG",
             "Lens         FE 24-70mm F2.8 GM II",
             "Camera       Sony ILCE-7RM5",
@@ -62,6 +63,74 @@ public sealed class ImageDataTests {
         Assert.Equal("70mm · f/8.0", shooting.PrimaryValue);
         Assert.Equal("1/100s · ISO 50", shooting.SecondaryValue);
         Assert.DoesNotContain('\n', shooting.Value);
+        Assert.True(GetField(presentation, "Captured").WrapValue);
+        Assert.All(presentation.Fields.Where(field => field.Label != "Captured"), field => Assert.False(field.WrapValue));
+    }
+
+    [Fact]
+    public void Formatter_copies_file_first_with_localized_labels_and_complete_single_line_values() {
+        var formatter = new ImageDataFormatter(
+            _colorProfileResolver,
+            new LocalizationService(LocalizationService.ChineseCultureName, preferencePath: null));
+        var metadata = new ImageMetadata {
+            CameraMake = "SONY",
+            CameraModel = "ILCE-7M4",
+            LensModel = "24-70mm F2.8 DG DN | Art 019",
+            FocalLengthMillimeters = 70d,
+            Aperture = 2.8d,
+            ShutterSpeedSeconds = 0.02m,
+            Iso = 200,
+            DateTimeOriginal = new DateTime(2026, 5, 2, 19, 17, 17),
+        };
+        var presentation = formatter.Format(
+            "_DSC8013-编辑.png",
+            CreateImage(ImageFileFormat.Png, 7008, 4672, metadata,
+                new EmbeddedIccProfile([1], "ITU-R BT.2020", "RGB ")));
+
+        Assert.Equal(7, presentation.Fields.Count);
+        Assert.Equal(new ImageDataField("文件", "_DSC8013-编辑.png"), presentation.Fields[0]);
+        Assert.Equal(string.Join(Environment.NewLine, [
+            "文件    _DSC8013-编辑.png",
+            "图像".PadRight(13) + "7008 × 4672 · PNG",
+            "镜头".PadRight(13) + "24-70mm F2.8 DG DN | Art 019",
+            "相机".PadRight(13) + "Sony ILCE-7M4",
+            "拍摄参数".PadRight(13) + "70mm · f/2.8 · 1/50s · ISO 200",
+            "拍摄时间".PadRight(13) + "2026-05-02 19:17:17",
+            "ICC 配置文件".PadRight(13) + "Rec.2020",
+        ]), presentation.ClipboardText);
+        Assert.DoesNotContain(Environment.NewLine + Environment.NewLine, presentation.ClipboardText);
+        Assert.False(presentation.ClipboardText.EndsWith(Environment.NewLine, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Presentation_marks_only_an_entirely_missing_value_as_missing() {
+        var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
+            "partial.jpg",
+            CreateImage(ImageFileFormat.Jpeg, 1200, 800, new ImageMetadata { Iso = 200 }));
+
+        Assert.False(GetField(presentation, "File").IsMissing);
+        Assert.False(GetField(presentation, "Image").IsMissing);
+        Assert.False(GetField(presentation, "Shooting").IsMissing);
+        Assert.Equal("—", GetField(presentation, "Shooting").PrimaryValue);
+        Assert.Equal("ISO 200", GetField(presentation, "Shooting").SecondaryValue);
+        Assert.All(presentation.Fields.Where(field => field.Value == "—"), field => Assert.True(field.IsMissing));
+        Assert.True(GetField(presentation, "Captured").IsMissing);
+        Assert.True(GetField(presentation, "Captured").WrapValue);
+    }
+
+    [Theory]
+    [InlineData("SONY", "Sony ILCE-7M4", "Sony ILCE-7M4")]
+    [InlineData("NIKON CORPORATION", "NIKON Z 30", "Nikon Z 30")]
+    [InlineData(null, "Custom Camera", "Custom Camera")]
+    [InlineData("SONY", null, "Sony")]
+    [InlineData(null, null, "—")]
+    public void Camera_display_can_be_reused_by_the_editor_without_losing_normalization(
+        string? make,
+        string? model,
+        string expected) {
+        var metadata = new ImageMetadata { CameraMake = make, CameraModel = model };
+
+        Assert.Equal(expected, ImageDataFormatter.FormatCameraDisplay(metadata));
     }
 
     [Fact]

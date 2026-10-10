@@ -345,4 +345,22 @@
   <data name="Validation_FontNotAllowed" xml:space="preserve"><value>当前排版功能不允许使用字体“{0}”。</value></data>
   <data name="Validation_TextColorOpaque" xml:space="preserve"><value>文本颜色必须使用不透明的 #RRGGBB 颜色。</value></data>
   <data name="Property_PhotoCorners" xml:space="preserve"><value>圆角大小</value></data>
+  <data name="ImageData_LabelFile" xml:space="preserve"><value>文件</value></data>
+  <data name="ImageData_CopyAllTooltip" xml:space="preserve"><value>复制图片数据</value></data>
+  <data name="ImageData_EditTooltip" xml:space="preserve"><value>编辑图片数据</value></data>
+  <data name="ImageData_CompleteTooltip" xml:space="preserve"><value>确认修改</value></data>
+  <data name="ImageData_Editing" xml:space="preserve"><value>编辑模式</value></data>
+  <data name="ImageData_SessionOnly" xml:space="preserve"><value>不修改原文件</value></data>
+  <data name="ImageData_Done" xml:space="preserve"><value>完成</value></data>
+  <data name="ImageData_LabelFocalLength" xml:space="preserve"><value>焦距 (mm)</value></data>
+  <data name="ImageData_LabelAperture" xml:space="preserve"><value>光圈 (f/)</value></data>
+  <data name="ImageData_LabelShutter" xml:space="preserve"><value>快门 (s)</value></data>
+  <data name="ImageData_LabelIso" xml:space="preserve"><value>ISO</value></data>
+  <data name="ImageData_LensPlaceholder" xml:space="preserve"><value>补充镜头型号</value></data>
+  <data name="ImageData_CameraPlaceholder" xml:space="preserve"><value>补充相机型号</value></data>
+  <data name="ImageData_CapturedPlaceholder" xml:space="preserve"><value>yyyy-MM-dd HH:mm:ss</value></data>
+  <data name="ImageData_PositiveNumberError" xml:space="preserve"><value>请输入大于 0 的数值。</value></data>
+  <data name="ImageData_ShutterError" xml:space="preserve"><value>请输入正数秒数或 1/50 等分数。</value></data>
+  <data name="ImageData_IsoError" xml:space="preserve"><value>请输入大于 0 的整数。</value></data>
+  <data name="ImageData_CapturedError" xml:space="preserve"><value>请使用 yyyy-MM-dd HH:mm:ss 格式。</value></data>
 </root>

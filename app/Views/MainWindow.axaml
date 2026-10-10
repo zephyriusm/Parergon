@@ -1160,70 +1160,156 @@
 
                             <Border x:Name="ImageDataSection"
                                     Classes="metadata">
+                                <Border.Resources>
+                                    <DataTemplate x:Key="ImageDataFieldTemplate" x:DataType="models:ImageDataField">
+                                        <Grid Classes="inspector-field-row" ColumnDefinitions="72,*">
+                                            <TextBlock Classes="inspector-label"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Left"
+                                                       Text="{Binding Label}" />
+                                            <Border Grid.Column="1" Classes="image-data-value-surface" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <SelectableTextBlock Classes="image-data-value"
+                                                                         Classes.missing="{Binding IsMissing}"
+                                                                         Classes.wrap="{Binding WrapValue}"
+                                                                         Text="{Binding PrimaryValue, Mode=OneWay}"
+                                                                         ToolTip.Tip="{Binding Value}"
+                                                                         DoubleTapped="OnImageDataValueDoubleTapped" />
+                                                    <SelectableTextBlock Classes="image-data-value"
+                                                                         IsVisible="{Binding HasSecondaryValue}"
+                                                                         Text="{Binding SecondaryValue, Mode=OneWay}"
+                                                                         ToolTip.Tip="{Binding Value}"
+                                                                         DoubleTapped="OnImageDataValueDoubleTapped" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </Border.Resources>
                                 <Grid RowDefinitions="Auto,Auto"
                                       HorizontalAlignment="Stretch">
                                     <Border MinHeight="40"
                                             Background="{DynamicResource Brush.Transparent}"
                                             BorderBrush="{DynamicResource Brush.Divider}"
                                             BorderThickness="0,0,0,1"
-                                            CornerRadius="{DynamicResource Radius.None}"
-                                            DoubleTapped="OnImageDataHeaderDoubleTapped">
-                                        <Grid ColumnDefinitions="Auto,Auto,*"
+                                            CornerRadius="{DynamicResource Radius.None}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto"
                                               ColumnSpacing="{DynamicResource Spacing.S}">
                                             <TextBlock Classes="inspector-section-title"
                                                        VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
                                                        Text="{DynamicResource Inspector_ImageData}" />
                                             <TextBlock x:Name="ImageDataCopyStatus"
                                                        Grid.Column="1"
                                                        Classes="image-data-copy-status"
                                                        IsVisible="False"
                                                        Text="{DynamicResource Status_Copied}" />
-                                            <TextBlock Grid.Column="2"
-                                                       Classes="inspector-value"
-                                                       Margin="0,0,2,0"
-                                                       TextAlignment="Right"
-                                                       Text="{Binding ImageData.FileName}"
-                                                       IsVisible="{Binding ImageData.HasFileName}"
-                                                       ToolTip.Tip="{Binding ImageData.FileName}" />
+                                            <Button x:Name="ImageDataCopyButton"
+                                                    Grid.Column="2"
+                                                    Classes="ghost image-data-action"
+                                                    IsEnabled="{Binding ImageData.CanCopy}"
+                                                    Click="OnImageDataCopyClick"
+                                                    ToolTip.Tip="{DynamicResource ImageData_CopyAllTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_CopyAllTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Copy}" />
+                                            </Button>
+                                            <Button x:Name="ImageDataEditButton"
+                                                    Grid.Column="3"
+                                                    Classes="ghost image-data-action"
+                                                    IsVisible="{Binding !ImageData.IsEditing}"
+                                                    IsEnabled="{Binding ImageData.CanEdit}"
+                                                    Command="{Binding ImageData.BeginEditCommand}"
+                                                    ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Edit}" />
+                                            </Button>
+                                            <Button x:Name="ImageDataCompleteButton"
+                                                    Grid.Column="3"
+                                                    Classes="ghost image-data-action"
+                                                    IsVisible="{Binding ImageData.IsEditing}"
+                                                    Command="{Binding ImageData.CompleteEditCommand}"
+                                                    ToolTip.Tip="{DynamicResource ImageData_CompleteTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_CompleteTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Check}" />
+                                            </Button>
                                         </Grid>
                                     </Border>
                                     <StackPanel Grid.Row="1"
                                                 Classes="inspector-section-content"
                                                 HorizontalAlignment="Stretch">
                                         <ItemsControl ItemsSource="{Binding ImageData.Fields}"
-                                                      IsVisible="{Binding ImageData.HasFields}">
+                                                      ItemTemplate="{StaticResource ImageDataFieldTemplate}"
+                                                      IsVisible="{Binding ImageData.IsViewing}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <StackPanel Spacing="{DynamicResource Spacing.XS}" />
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="models:ImageDataField">
-                                                    <Grid Classes="inspector-field-row"
-                                                          ColumnDefinitions="84,*">
-                                                        <TextBlock Classes="inspector-label"
-                                                                   VerticalAlignment="Center"
-                                                                   TextAlignment="Left"
-                                                                   Text="{Binding Label}" />
-                                                        <Border Grid.Column="1"
-                                                                Classes="image-data-value-surface"
-                                                                VerticalAlignment="Center">
-                                                            <StackPanel>
-                                                                <SelectableTextBlock Classes="image-data-value"
-                                                                                     Text="{Binding PrimaryValue, Mode=OneWay}"
-                                                                                     ToolTip.Tip="{Binding Value}"
-                                                                                     DoubleTapped="OnImageDataValueDoubleTapped" />
-                                                                <SelectableTextBlock Classes="image-data-value"
-                                                                                     IsVisible="{Binding HasSecondaryValue}"
-                                                                                     Text="{Binding SecondaryValue, Mode=OneWay}"
-                                                                                     ToolTip.Tip="{Binding Value}"
-                                                                                     DoubleTapped="OnImageDataValueDoubleTapped" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <StackPanel x:Name="ImageDataEditor"
+                                                    Classes="image-data-editor"
+                                                    IsVisible="{Binding ImageData.IsEditing}"
+                                                    Spacing="{DynamicResource Spacing.M}">
+                                            <ItemsControl ItemsSource="{Binding ImageData.ReadOnlyFields}"
+                                                          ItemTemplate="{StaticResource ImageDataFieldTemplate}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="{DynamicResource Spacing.XS}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_Editing}" />
+                                                <TextBlock Grid.Column="1" Classes="image-data-edit-note" Text="{DynamicResource ImageData_SessionOnly}" />
+                                            </Grid>
+                                            <StackPanel DataContext="{Binding ImageData.Draft}"
+                                                        x:DataType="vm:ImageDataEditDraftViewModel"
+                                                        Spacing="{DynamicResource Spacing.S}">
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelLens}" />
+                                                    <TextBox x:Name="ImageDataLensInput" Classes="image-data-input"
+                                                             Text="{Binding LensText}" PlaceholderText="{DynamicResource ImageData_LensPlaceholder}" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCamera}" />
+                                                    <TextBox x:Name="ImageDataCameraInput" Classes="image-data-input"
+                                                             Text="{Binding CameraText}" PlaceholderText="{DynamicResource ImageData_CameraPlaceholder}" />
+                                                </StackPanel>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelFocalLength}" />
+                                                        <TextBox x:Name="ImageDataFocalLengthInput" Classes="image-data-input" Text="{Binding FocalLengthText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasFocalLengthError}" Text="{Binding FocalLengthError}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelAperture}" />
+                                                        <TextBox x:Name="ImageDataApertureInput" Classes="image-data-input" Text="{Binding ApertureText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasApertureError}" Text="{Binding ApertureError}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelShutter}" />
+                                                        <TextBox x:Name="ImageDataShutterInput" Classes="image-data-input" Text="{Binding ShutterText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasShutterError}" Text="{Binding ShutterError}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelIso}" />
+                                                        <TextBox x:Name="ImageDataIsoInput" Classes="image-data-input" Text="{Binding IsoText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasIsoError}" Text="{Binding IsoError}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCaptured}" />
+                                                    <TextBox x:Name="ImageDataCapturedInput" Classes="image-data-input"
+                                                             Text="{Binding CapturedText}" PlaceholderText="{DynamicResource ImageData_CapturedPlaceholder}" />
+                                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasCapturedError}" Text="{Binding CapturedError}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
+                                                <Button Command="{Binding ImageData.CancelEditCommand}" Content="{DynamicResource Action_Cancel}" />
+                                                <Button Classes="image-data-done" Command="{Binding ImageData.CompleteEditCommand}" Content="{DynamicResource ImageData_Done}" />
+                                            </StackPanel>
+                                        </StackPanel>
                                         <TextBlock Classes="inspector-placeholder"
                                                    TextAlignment="Center"
                                                    VerticalAlignment="Center"

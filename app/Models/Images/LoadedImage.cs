@@ -31,4 +31,11 @@ public sealed class LoadedImage {
     public RasterImageSize? LayoutReferenceSize { get; internal init; }
 
     public string SourcePath { get; }
+
+    public LoadedImage WithMetadata(ImageMetadata metadata) {
+        ArgumentNullException.ThrowIfNull(metadata);
+        return new LoadedImage(SourcePath, Format, PixelSize, IccProfile, metadata) {
+            LayoutReferenceSize = LayoutReferenceSize,
+        };
+    }
 }

@@ -15,6 +15,10 @@ public sealed record ImageDataField(
     }
 
     public bool HasSecondaryValue => !string.IsNullOrEmpty(SecondaryValue);
+
+    public bool IsMissing => Value == "—";
+
+    public bool WrapValue { get; init; }
 }
 
 /// <summary>

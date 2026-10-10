@@ -134,14 +134,11 @@ public partial class MainWindow : Window {
         e.Handled = true;
     }
 
-    private async void OnImageDataHeaderDoubleTapped(object? sender, TappedEventArgs e) {
-        if (DataContext is not MainViewModel { ImageData.CanCopy: true } viewModel) {
-            return;
+    private async void OnImageDataCopyClick(object? sender, RoutedEventArgs e) {
+        if (DataContext is MainViewModel { ImageData.CanCopy: true } viewModel) {
+            await TryCopyImageDataAsync(viewModel.ImageData.ClipboardText);
         }
-
-        if (await TryCopyImageDataAsync(viewModel.ImageData.ClipboardText)) {
-            e.Handled = true;
-        }
+        e.Handled = true;
     }
 
     private async void OnImageDataValueDoubleTapped(object? sender, TappedEventArgs e) {
