@@ -102,6 +102,7 @@ public partial class MainWindow : Window {
         }
 
         viewModel.ContentEditor.SelectContentTarget(slot.Target);
+        e.Handled = true;
     }
 
     private void OnContentSlotGotFocus(object? sender, FocusChangedEventArgs e) {

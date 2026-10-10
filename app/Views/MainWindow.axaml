@@ -548,10 +548,57 @@
                                         <Border Classes="content-text-toolbar"
                                                 IsVisible="{Binding ContentEditor.HasSelectedSlot}">
                                             <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                                <TextBlock Classes="inspector-group-title"
-                                                           Text="{Binding ContentEditor.SelectedSlot.DisplayName}"
-                                                                           TextTrimming="CharacterEllipsis"
-                                                                           TextWrapping="NoWrap" />
+                                                <Grid x:Name="ContentApplyToRow"
+                                                      ColumnDefinitions="*,Auto"
+                                                      ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label"
+                                                               HorizontalAlignment="Left"
+                                                               VerticalAlignment="Center"
+                                                               Text="{DynamicResource Content_ApplyTo}" />
+                                                    <ToggleButton Grid.Column="1"
+                                                                  x:Name="ContentApplyToButton"
+                                                                  Classes="content-apply-selector"
+                                                                  IsChecked="{Binding ContentEditor.IsApplyToPopupOpen, Mode=TwoWay}">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="{DynamicResource Spacing.S}">
+                                                            <TextBlock VerticalAlignment="Center"
+                                                                       Text="{Binding ContentEditor.SelectionSummary}" />
+                                                            <PathIcon Width="12"
+                                                                      Height="12"
+                                                                      Data="{DynamicResource Geometry.ChevronDown}" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <Popup x:Name="ContentApplyToPopup"
+                                                           IsOpen="{Binding ContentEditor.IsApplyToPopupOpen, Mode=TwoWay}"
+                                                           PlacementTarget="{Binding #ContentApplyToButton}"
+                                                           Placement="BottomEdgeAlignedRight"
+                                                           OverlayDismissEventPassThrough="True"
+                                                           OverlayInputPassThroughElement="{Binding #ContentApplyToButton}"
+                                                           IsLightDismissEnabled="True">
+                                                        <Border Classes="text-style-inline-popup"
+                                                                MinWidth="180"
+                                                                MaxWidth="260">
+                                                            <ScrollViewer MaxHeight="240"
+                                                                          HorizontalScrollBarVisibility="Disabled">
+                                                                <ItemsControl x:Name="ContentApplyToOptions"
+                                                                              ItemsSource="{Binding ContentEditor.ApplyToOptions}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:ContentSlotEditorViewModel">
+                                                                            <CheckBox Classes="content-apply-option"
+                                                                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                                      Command="{Binding ToggleApplyToCommand}"
+                                                                                      ToolTip.Tip="{Binding DisplayName}">
+                                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                                           TextTrimming="CharacterEllipsis"
+                                                                                           TextWrapping="NoWrap" />
+                                                                            </CheckBox>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </ScrollViewer>
+                                                        </Border>
+                                                    </Popup>
+                                                </Grid>
                                                 <Grid x:Name="ContentTextFontRow"
                                                       IsVisible="{Binding TypographyEditor.IsVisible}"
                                                       ColumnDefinitions="*,Auto,Auto"
@@ -559,10 +606,12 @@
                                                     <ComboBox Grid.Column="0"
                                                               x:Name="ContentFontFamilyComboBox"
                                                               Classes="inspector-control text-style-font"
+                                                              Classes.content-property-mixed="{Binding TypographyEditor.CurrentTarget.IsFontMixed}"
                                                               ItemsSource="{Binding TypographyEditor.CurrentTarget.FontFamilyOptions}"
                                                               SelectedItem="{Binding TypographyEditor.CurrentTarget.SelectedFamily, Mode=TwoWay}"
+                                                              PlaceholderText="{Binding TypographyEditor.CurrentTarget.FontPlaceholder}"
                                                               IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible}"
-                                                              IsEnabled="{Binding TypographyEditor.CurrentTarget.IsFontEditable}"
+                                                              IsEnabled="{Binding TypographyEditor.CurrentTarget.CanSelectFontFamily}"
                                                               ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.CurrentFaceName}">
                                                         <ComboBox.SelectionBoxItemTemplate>
                                                             <DataTemplate x:DataType="vm:FontFamilyOptionViewModel">
@@ -604,6 +653,7 @@
                                                     <ToggleButton Grid.Column="2"
                                                                   x:Name="ToolbarTextStyleColorButton"
                                                                   Classes="text-style-color-button"
+                                                                  Classes.content-property-mixed="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsMixed}"
                                                                   IsVisible="{Binding TypographyEditor.CurrentTarget.IsColorVisible}"
                                                                   IsEnabled="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsEditable}"
                                                                   IsChecked="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsPopupOpen, Mode=TwoWay}">
@@ -617,6 +667,9 @@
                                                             <TextBlock VerticalAlignment="Center"
                                                                        IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsAutomatic}"
                                                                        Text="{DynamicResource Color_Automatic}" />
+                                                            <TextBlock VerticalAlignment="Center"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
                                                             <PathIcon Width="12"
                                                                       Height="12"
                                                                       Data="{DynamicResource Geometry.ChevronDown}"
@@ -625,48 +678,61 @@
                                                     </ToggleButton>
                                                 </Grid>
 
-                                                <Grid ColumnDefinitions="Auto,Auto,Auto,*"
+                                                <Grid x:Name="ContentTextStyleRow"
+                                                      ColumnDefinitions="Auto,Auto,Auto,*"
                                                       ColumnSpacing="{DynamicResource Spacing.XS}">
                                                     <ToggleButton Grid.Column="0"
                                                                   x:Name="ContentBoldButton"
                                                                   Classes="text-style-toggle"
-                                                                  Content="B"
                                                                   FontWeight="Bold"
                                                                   IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible, FallbackValue=False}"
                                                                   IsEnabled="{Binding TypographyEditor.CurrentTarget.CanToggleBold, FallbackValue=False}"
-                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.IsBold, Mode=TwoWay}"
+                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.BoldState, Mode=TwoWay}"
                                                                   ToolTip.ShowOnDisabled="True"
-                                                                  ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.BoldToolTip}" />
+                                                                  ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.BoldToolTip}">
+                                                        <StackPanel Spacing="0">
+                                                            <TextBlock Text="B" HorizontalAlignment="Center" />
+                                                            <TextBlock Classes="content-style-mixed"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.IsBoldMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
                                                     <ToggleButton Grid.Column="1"
                                                                   x:Name="ContentItalicButton"
                                                                   Classes="text-style-toggle"
                                                                   AutomationProperties.Name="{DynamicResource Typography_Italic}"
                                                                   IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible, FallbackValue=False}"
                                                                   IsEnabled="{Binding TypographyEditor.CurrentTarget.CanToggleItalic, FallbackValue=False}"
-                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.IsItalic, Mode=TwoWay}"
+                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.ItalicState, Mode=TwoWay}"
                                                                   ToolTip.ShowOnDisabled="True"
                                                                   ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.ItalicToolTip}">
+                                                        <StackPanel Spacing="0">
                                                             <PathIcon Width="{DynamicResource Icon.Small}"
                                                                       Height="{DynamicResource Icon.Small}"
                                                                       HorizontalAlignment="Center"
                                                                       VerticalAlignment="Center"
                                                                       Data="{StaticResource Geometry.Italic}" />
+                                                            <TextBlock Classes="content-style-mixed"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.IsItalicMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
+                                                        </StackPanel>
                                                     </ToggleButton>
                                                     <TextBlock Grid.Column="2"
                                                                Classes="inspector-label"
                                                                VerticalAlignment="Center"
-                                                               IsVisible="{Binding ContentEditor.SelectedSlot.IsSeparatorEditorVisible}"
+                                                               IsVisible="{Binding ContentEditor.IsSeparatorEditorVisible}"
                                                                Text="{DynamicResource Inspector_DefaultSeparator}" />
                                                     <ComboBox Grid.Column="3"
                                                               x:Name="ContentDelimiterComboBox"
-                                                              Classes="inspector-control content-slot-separator"
-                                                              IsVisible="{Binding ContentEditor.SelectedSlot.IsSeparatorEditorVisible}"
+                                                              Classes="inspector-control content-slot-separator content-toolbar-separator"
+                                                              Classes.content-property-mixed="{Binding ContentEditor.IsSeparatorMixed}"
+                                                              IsVisible="{Binding ContentEditor.IsSeparatorEditorVisible}"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
-                                                              ItemsSource="{Binding ContentEditor.SelectedSlot.SeparatorOptions}"
-                                                              SelectedItem="{Binding ContentEditor.SelectedSlot.SelectedSeparator, Mode=TwoWay}"
-                                                              IsEnabled="{Binding ContentEditor.SelectedSlot.IsEditable}"
-                                                              ToolTip.Tip="{Binding ContentEditor.SelectedSlot.SelectedSeparator.ToolTip}">
+                                                              ItemsSource="{Binding ContentEditor.SeparatorOptions}"
+                                                              SelectedItem="{Binding ContentEditor.SelectedSeparator, Mode=TwoWay}"
+                                                              IsEnabled="{Binding ContentEditor.IsSeparatorEditable}"
+                                                              ToolTip.Tip="{Binding ContentEditor.SelectedSeparator.ToolTip}">
                                                         <ComboBox.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:SeparatorOptionViewModel">
                                                                 <TextBlock Text="{Binding DisplayName}"
@@ -678,9 +744,9 @@
                                                     </ComboBox>
                                                 </Grid>
                                                 <TextBox Classes="inspector-control"
-                                                         IsVisible="{Binding ContentEditor.SelectedSlot.IsCustomSeparatorVisible}"
-                                                         IsEnabled="{Binding ContentEditor.SelectedSlot.IsEditable}"
-                                                         Text="{Binding ContentEditor.SelectedSlot.CustomSeparator, Mode=TwoWay}"
+                                                         IsVisible="{Binding ContentEditor.IsCustomSeparatorVisible}"
+                                                         IsEnabled="{Binding ContentEditor.IsSeparatorEditable}"
+                                                         Text="{Binding ContentEditor.CustomSeparator, Mode=TwoWay}"
                                                          PlaceholderText="{DynamicResource Inspector_CustomSeparatorPlaceholder}" />
 
                                                 <TextBlock Classes="inspector-placeholder"
@@ -771,6 +837,7 @@
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:ContentSlotEditorViewModel">
                                                                     <StackPanel Classes="content-slot"
+                                                                                Background="Transparent"
                                                                                 PointerPressed="OnContentSlotPointerPressed"
                                                                                 GotFocus="OnContentSlotGotFocus"
                                                                                 Spacing="{DynamicResource Spacing.XS}">

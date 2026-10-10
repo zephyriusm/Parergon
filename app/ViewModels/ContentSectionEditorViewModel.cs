@@ -31,6 +31,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     private bool _isDirty;
     private bool _canReset;
     private bool _isTextStyleEditorOpen;
+    private bool _isApplyToPopupOpen;
     private string? _error;
     private WatermarkPropertyTarget? _selectedContentTarget;
     private IReadOnlyList<WatermarkPropertyTarget> _selectedContentTargets = [];
@@ -87,6 +88,14 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         .ToArray();
 
     public IReadOnlyList<WatermarkPropertyTarget> SelectedContentTargets => _selectedContentTargets;
+
+    public string SelectionSummary => _localizationService.Format(
+        "Content_SelectedCountFormat", SelectedContentTargets.Count);
+
+    public bool IsApplyToPopupOpen {
+        get => _isApplyToPopupOpen;
+        set => SetProperty(ref _isApplyToPopupOpen, value);
+    }
 
     public IReadOnlyList<ContentSlotEditorViewModel> SelectedSlots => ApplyToOptions
         .Where(slot => _selectedContentTargets.Contains(slot.Target))
@@ -207,6 +216,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(runtimeOverrides);
         ArgumentNullException.ThrowIfNull(capabilities);
         _autoApplyTimer.Stop();
+        if (resetSelection || template is null || effectiveTemplate is null) {
+            IsApplyToPopupOpen = false;
+        }
 
         var previousSelection = resetSelection ? null : SelectedContentTarget;
         WatermarkPropertyTarget[] previousSelections = resetSelection ? [] : SelectedContentTargets.ToArray();
@@ -403,6 +415,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     public void RefreshLocalization() {
         Error = null;
+        OnPropertyChanged(nameof(SelectionSummary));
         foreach (var infoBar in InfoBars) {
             infoBar.RefreshLocalization();
         }
@@ -413,6 +426,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     public void Dispose() {
         _autoApplyTimer.Stop();
         _autoApplyTimer.Tick -= OnAutoApplyTimerTick;
+        IsApplyToPopupOpen = false;
         DisposeInfoBars();
         _isTextStyleEditorOpen = false;
         SetSelectedContentTarget(null, notify: false);
@@ -420,6 +434,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     public void SelectContentTarget(WatermarkPropertyTarget? target) {
+        IsApplyToPopupOpen = false;
         if ((target != SelectedContentTarget || SelectedContentTargets.Count > 1)
             && (target is null || InfoBars.SelectMany(static infoBar => infoBar.Slots).Any(slot => slot.Target == target))) {
             _selectionChanging?.Invoke();
@@ -626,11 +641,15 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             || !SelectedContentTargets.SequenceEqual(selected);
         _selectedContentTargets = selected;
         SelectedContentTarget = primary;
+        if (selected.Length == 0) {
+            IsApplyToPopupOpen = false;
+        }
         foreach (var slot in ApplyToOptions) {
             slot.SetSelected(selected.Contains(slot.Target));
         }
 
         OnPropertyChanged(nameof(SelectedContentTargets));
+        OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(SelectedSlots));
         OnPropertyChanged(nameof(SelectedSlot));
         OnPropertyChanged(nameof(HasSelectedSlot));

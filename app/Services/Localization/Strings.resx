@@ -187,6 +187,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Separator_None" xml:space="preserve"><value>None</value></data>
   <data name="Separator_Space" xml:space="preserve"><value>Space</value></data>
   <data name="Content_DefaultFormat" xml:space="preserve"><value>Default({0})</value></data>
+  <data name="Content_ApplyTo" xml:space="preserve"><value>Apply to</value></data>
+  <data name="Content_SelectedCountFormat" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="Inspector_Mixed" xml:space="preserve"><value>Mixed</value></data>
   <data name="Content_TemplateDefaultFormat" xml:space="preserve"><value>Default({0})</value></data>
   <data name="Content_CategoryFields" xml:space="preserve"><value>Fields</value></data>
   <data name="Content_CategoryPresets" xml:space="preserve"><value>Presets</value></data>

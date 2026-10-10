@@ -187,6 +187,9 @@
   <data name="Separator_None" xml:space="preserve"><value>无</value></data>
   <data name="Separator_Space" xml:space="preserve"><value>空格</value></data>
   <data name="Content_DefaultFormat" xml:space="preserve"><value>默认（{0}）</value></data>
+  <data name="Content_ApplyTo" xml:space="preserve"><value>应用到</value></data>
+  <data name="Content_SelectedCountFormat" xml:space="preserve"><value>已选择 {0} 项</value></data>
+  <data name="Inspector_Mixed" xml:space="preserve"><value>混合</value></data>
   <data name="Content_TemplateDefaultFormat" xml:space="preserve"><value>默认（{0}）</value></data>
   <data name="Content_CategoryFields" xml:space="preserve"><value>字段</value></data>
   <data name="Content_CategoryPresets" xml:space="preserve"><value>预设</value></data>

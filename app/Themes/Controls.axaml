@@ -721,6 +721,26 @@
         <Setter Property="MinWidth" Value="0" />
     </Style>
 
+    <Style Selector="ToggleButton.content-apply-selector">
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinWidth" Value="112" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="CheckBox.content-apply-option">
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="4,2" />
+    </Style>
+
+    <Style Selector="ToggleButton.text-style-toggle TextBlock.content-style-mixed">
+        <Setter Property="FontSize" Value="9" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
     <Style Selector="Border.text-style-inline-popup">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
@@ -752,6 +772,29 @@
         <Setter Property="Width" Value="72" />
         <Setter Property="Padding" Value="4,2" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="ComboBox.content-toolbar-separator">
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+
+    <Style Selector="ComboBox.text-style-font.content-property-mixed,
+                     ComboBox.content-toolbar-separator.content-property-mixed">
+        <Style.Resources>
+            <x:Double x:Key="ComboBoxIconWidth">20</x:Double>
+        </Style.Resources>
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style Selector="ComboBox.text-style-font.content-property-mixed /template/ TextBlock#PlaceholderTextBlock">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style Selector="ToggleButton.text-style-color-button.content-property-mixed">
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="FontSize" Value="12" />
     </Style>
 
     <Style Selector="Button.content-token-clear">

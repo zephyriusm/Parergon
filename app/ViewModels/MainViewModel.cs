@@ -161,7 +161,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             command => {
                 ApplyPropertyEdit(command);
             },
-            _localizationService);
+            _localizationService,
+            submitBatch: commands => ApplyPropertyEdits(commands));
         ContentEditor = new ContentSectionEditorViewModel(
             ApplyContentSection,
             DiscardContentDraft,
@@ -629,6 +630,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     public PropertyEditResult ApplyPropertyEdit(PropertyEditCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        return ApplyPropertyEditsCore([command], isBatch: false);
+    }
+
+    public PropertyEditResult ApplyPropertyEdits(IReadOnlyList<PropertyEditCommand> commands) {
+        ArgumentNullException.ThrowIfNull(commands);
+        if (commands.Count == 0) {
+            throw new ArgumentException("At least one text style edit is required.", nameof(commands));
+        }
+        return ApplyPropertyEditsCore(commands, isBatch: true);
+    }
+
+    private PropertyEditResult ApplyPropertyEditsCore(IReadOnlyList<PropertyEditCommand> commands, bool isBatch) {
+        var command = commands[0];
 
         if (_activeTemplate is null || _effectiveTemplate is null)
         {
@@ -639,13 +653,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                     "No active template is available for editing."));
         }
 
-        var result = _watermarkPropertyEditService.Apply(
-            _activeTemplate,
-            _runtimeTemplateOverrides,
-            ResolvedCapabilities,
-            _effectiveTemplateRevision,
-            command,
-            _activeEditSession?.DefaultsSnapshot);
+        var result = isBatch
+            ? _watermarkPropertyEditService.ApplyBatch(
+                _activeTemplate, _runtimeTemplateOverrides, ResolvedCapabilities,
+                _effectiveTemplateRevision, commands, _activeEditSession?.DefaultsSnapshot)
+            : _watermarkPropertyEditService.Apply(
+                _activeTemplate, _runtimeTemplateOverrides, ResolvedCapabilities,
+                _effectiveTemplateRevision, command, _activeEditSession?.DefaultsSnapshot);
         if (result.Status != PropertyEditStatus.Committed)
         {
             if (command.PropertyKey is InfoBarPositionKey
@@ -1516,10 +1530,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 resetContentSelection);
         }
 
-        TypographyEditor.Configure(
+        TypographyEditor.ConfigureSelection(
             _effectiveTemplate,
             ResolvedCapabilities,
-            ContentEditor.SelectedContentTarget);
+            ContentEditor.SelectedContentTargets);
         ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
         ContentEditor.UpdateResetAvailability(
             _activeTemplate,
@@ -1530,10 +1544,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private void OnContentTargetSelected(WatermarkPropertyTarget? target) {
-        TypographyEditor.Configure(
+        TypographyEditor.ConfigureSelection(
             _effectiveTemplate,
             ResolvedCapabilities,
-            target);
+            ContentEditor.SelectedContentTargets);
         ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
         ContentEditor.UpdateResetAvailability(
             _activeTemplate,
