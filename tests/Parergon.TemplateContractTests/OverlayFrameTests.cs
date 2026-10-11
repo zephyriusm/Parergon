@@ -476,7 +476,8 @@ public sealed class OverlayFrameTests {
 
     private sealed class OverhangingTextMeasurementService : ITextMeasurementService {
         public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
-            bool syntheticItalic = false, bool syntheticBold = false) {
+            bool syntheticItalic = false, bool syntheticBold = false,
+            Parergon.App.Models.Native.NativeFontFallbacks? fontFallbacks = null) {
             var advance = text.Length * 5d;
             return new TextMeasurement(advance, 8d, -2d, 10d, (uint)text.Length,
                 new TextInkBounds(true, -3d, -12d, advance + 4d, 4d));

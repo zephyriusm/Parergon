@@ -1,4 +1,5 @@
 using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Native;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Rendering;
@@ -368,8 +369,10 @@ public sealed partial class InfoBarPlanBuilder
 
         var content = _metadataTextResolver.Resolve(contentDefinition, metadata, metadataDefaults,
             allowLineBreaks: allowMultiline);
-        var resolution = _fontRegistry.Resolve(fontDefinition.FontId);
+        var resolution = _fontRegistry.ResolveForText(fontDefinition.FontId, content.Text);
         warnings.AddRange(resolution.Warnings);
+        var fontFallbacks = _fontRegistry.ResolveGlyphFallbacks(resolution.Resource,
+            fontDefinition.Bold, fontDefinition.Italic);
         var syntheticItalic = fontDefinition.Italic && !FontStyleSelector.IsItalic(resolution.Resource);
         var syntheticBold = fontDefinition.Bold && !FontStyleSelector.IsBold(resolution.Resource);
         var fontSizePx = ResolveVisualMeasurement(
@@ -380,18 +383,21 @@ public sealed partial class InfoBarPlanBuilder
         var lines = allowMultiline && !content.IsEmpty
             ? content.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
             : null;
+        var measurementPlaceholder = fontFallbacks is { Latin.Count: 0, Chinese.Count: > 0 } ? "中" : "M";
         var measurement = _textMeasurementService.Measure(
             resolution.Resource.AbsolutePath,
             content.IsEmpty || lines is { Length: > 0 } && string.IsNullOrEmpty(lines[0])
-                ? "M" : lines?[0] ?? content.Text,
+                ? measurementPlaceholder : lines?[0] ?? content.Text,
             fontSizePx,
             resolution.Resource.FreeTypeFaceIndex,
             syntheticItalic,
-            syntheticBold);
+            syntheticBold,
+            fontFallbacks);
         var measuredLines = lines?.Select((line, index) => new PendingMeasuredTextLine(line,
             index == 0 ? measurement : _textMeasurementService.Measure(resolution.Resource.AbsolutePath,
-                string.IsNullOrEmpty(line) ? "M" : line, fontSizePx, resolution.Resource.FreeTypeFaceIndex,
-                syntheticItalic, syntheticBold))).ToArray();
+                string.IsNullOrEmpty(line) ? measurementPlaceholder : line,
+                fontSizePx, resolution.Resource.FreeTypeFaceIndex,
+                syntheticItalic, syntheticBold, fontFallbacks))).ToArray();
         return new PendingTextContent(
             content.IsEmpty ? null : content.Text,
             resolution.Resource.AbsolutePath,
@@ -402,7 +408,8 @@ public sealed partial class InfoBarPlanBuilder
             resolution.Resource.FreeTypeFaceIndex,
             syntheticItalic,
             syntheticBold,
-            fontDefinition.AutoForeground);
+            fontDefinition.AutoForeground,
+            fontFallbacks);
     }
 
     private PendingInfoBarItem ResolveConnectorItem(
@@ -586,10 +593,10 @@ public sealed partial class InfoBarPlanBuilder
             }
 
             return InfoBarRowSizingContribution.Text(
-                _content.SyntheticBold && _content.Measurement.InkBounds.HasInk
+                _content.HasSyntheticBold && _content.Measurement.InkBounds.HasInk
                     ? Math.Max(_content.Measurement.AscenderPx, -_content.Measurement.InkBounds.TopPx)
                     : _content.Measurement.AscenderPx,
-                _content.SyntheticBold && _content.Measurement.InkBounds.HasInk
+                _content.HasSyntheticBold && _content.Measurement.InkBounds.HasInk
                     ? Math.Max(-_content.Measurement.DescenderPx, _content.Measurement.InkBounds.BottomPx)
                     : -_content.Measurement.DescenderPx);
         }
@@ -603,7 +610,7 @@ public sealed partial class InfoBarPlanBuilder
             for (var index = 0; index < lines.Count; index++) {
                 var line = lines[index];
                 var metrics = line.Measurement;
-                var topPadding = _content.SyntheticBold ? ResolveInkTopPadding(metrics) : 0d;
+                var topPadding = _content.HasSyntheticBold ? ResolveInkTopPadding(metrics) : 0d;
                 var bounds = new ContentPixelRect(0, y + topPadding, metrics.AdvanceWidthPx, metrics.LineHeightPx);
                 lineBoxes.Add(bounds);
                 if (!string.IsNullOrEmpty(line.Text)) {
@@ -622,9 +629,9 @@ public sealed partial class InfoBarPlanBuilder
                     items.Add(new ResolvedTextInfoBarItem(index == 0 ? GridItem.Id : $"{GridItem.Id}.line-{index + 1}",
                         bounds, bounds, line.Text, _content.FontPath, _content.Color, _content.FontSizePx,
                         _content.FontFaceIndex, _content.SyntheticItalic, _content.SyntheticBold,
-                        _content.AutoForeground));
+                        _content.AutoForeground, _content.FontFallbacks));
                 }
-                y += _content.SyntheticBold ? ResolveInkLineHeight(metrics) : metrics.LineHeightPx;
+                y += _content.HasSyntheticBold ? ResolveInkLineHeight(metrics) : metrics.LineHeightPx;
             }
             var visualBounds = LabelValueInfoBarLayout.Union(ink.Count > 0 ? ink : lineBoxes);
             var extent = LabelValueInfoBarLayout.Union(lineBoxes.Append(visualBounds));
@@ -673,7 +680,8 @@ public sealed partial class InfoBarPlanBuilder
                     _content.FontFaceIndex,
                     _content.SyntheticItalic,
                     _content.SyntheticBold,
-                    _content.AutoForeground),
+                    _content.AutoForeground,
+                    _content.FontFallbacks),
             };
         }
 
@@ -760,7 +768,7 @@ public sealed partial class InfoBarPlanBuilder
                         content.Color,
                         content.FontSizePx,
                         content.FontFaceIndex, content.SyntheticItalic, content.SyntheticBold,
-                        content.AutoForeground));
+                        content.AutoForeground, content.FontFallbacks));
                 }
 
                 currentY += content.LayoutHeightPx;
@@ -1032,8 +1040,14 @@ public sealed partial class InfoBarPlanBuilder
         int FontFaceIndex = 0,
         bool SyntheticItalic = false,
         bool SyntheticBold = false,
-        bool AutoForeground = false) {
-        public bool HasSyntheticStyle => SyntheticItalic || SyntheticBold;
+        bool AutoForeground = false,
+        NativeFontFallbacks? FontFallbacks = null) {
+        public bool HasSyntheticBold => SyntheticBold
+            || FontFallbacks is not null && FontFallbacks.Chinese.Concat(FontFallbacks.Latin)
+                .Any(font => font.SyntheticBold);
+        public bool HasSyntheticStyle => SyntheticItalic || SyntheticBold
+            || FontFallbacks is not null && FontFallbacks.Chinese.Concat(FontFallbacks.Latin)
+                .Any(font => font.SyntheticItalic || font.SyntheticBold);
         // Preserve shaped advances while reserving room for styled ink overhangs.
         public double PenOffsetPx => HasSyntheticStyle && Measurement.InkBounds.HasInk
             ? -Math.Min(0d, Measurement.InkBounds.LeftPx) : 0d;
@@ -1042,9 +1056,9 @@ public sealed partial class InfoBarPlanBuilder
             ? Math.Max(Measurement.AdvanceWidthPx, Measurement.InkBounds.RightPx) + PenOffsetPx
             : Measurement.AdvanceWidthPx;
 
-        public double PenTopOffsetPx => SyntheticBold ? ResolveInkTopPadding(Measurement) : 0d;
+        public double PenTopOffsetPx => HasSyntheticBold ? ResolveInkTopPadding(Measurement) : 0d;
 
-        public double LayoutHeightPx => SyntheticBold ? ResolveInkLineHeight(Measurement) : Measurement.LineHeightPx;
+        public double LayoutHeightPx => HasSyntheticBold ? ResolveInkLineHeight(Measurement) : Measurement.LineHeightPx;
     }
 
     private static double ResolveInkTopPadding(TextMeasurement measurement) => measurement.InkBounds.HasInk

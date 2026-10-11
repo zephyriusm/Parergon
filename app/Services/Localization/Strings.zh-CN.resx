@@ -87,7 +87,7 @@
   <data name="Inspector_Watermark" xml:space="preserve"><value>水印</value></data>
   <data name="Inspector_ResetWatermarkTooltip" xml:space="preserve"><value>将所有水印设置重置为模板默认值</value></data>
   <data name="Inspector_Position" xml:space="preserve"><value>位置</value></data>
-  <data name="Inspector_Logo" xml:space="preserve"><value>标志</value></data>
+  <data name="Inspector_Logo" xml:space="preserve"><value>logo</value></data>
   <data name="Inspector_Spacing" xml:space="preserve"><value>间距</value></data>
   <data name="Inspector_Background" xml:space="preserve"><value>背景</value></data>
   <data name="Inspector_Mode" xml:space="preserve"><value>模式</value></data>
@@ -227,7 +227,7 @@
   <data name="Property_Shadow" xml:space="preserve"><value>阴影</value></data>
   <data name="Property_Size" xml:space="preserve"><value>大小</value></data>
 
-  <data name="LogoSlot_Format" xml:space="preserve"><value>标志 {0}</value></data>
+  <data name="LogoSlot_Format" xml:space="preserve"><value>logo {0}</value></data>
   <data name="LogoSource_Auto" xml:space="preserve"><value>自动</value></data>
   <data name="LogoSource_None" xml:space="preserve"><value>无</value></data>
   <data name="LogoSource_AutoUnavailable" xml:space="preserve"><value>自动（不可用）</value></data>
@@ -324,8 +324,8 @@
   <data name="Validation_PropertyNotEditable" xml:space="preserve"><value>属性“{0}”不可编辑（模式：{1}）。</value></data>
   <data name="Validation_PropertyRange" xml:space="preserve"><value>属性“{0}”必须介于 {1} 和 {2} 之间。</value></data>
   <data name="Validation_PropertyStep" xml:space="preserve"><value>属性“{0}”必须从 {2} 开始，以 {1} 为步长。</value></data>
-  <data name="Validation_LogoAutoNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用自动来源。</value></data>
-  <data name="Validation_LogoNoneNotAllowed" xml:space="preserve"><value>标志槽位 {0} 不允许使用“无”来源。</value></data>
+  <data name="Validation_LogoAutoNotAllowed" xml:space="preserve"><value>logo槽位 {0} 不允许使用自动来源。</value></data>
+  <data name="Validation_LogoNoneNotAllowed" xml:space="preserve"><value>logo槽位 {0} 不允许使用“无”来源。</value></data>
   <data name="Validation_LogoConnectorText" xml:space="preserve"><value>Logo 分隔符须为不超过 12 个字符的单行文本。</value></data>
   <data name="Validation_BackgroundModeNotAllowed" xml:space="preserve"><value>当前功能不允许背景模式“{0}”。</value></data>
   <data name="Validation_ContentModeInvalid" xml:space="preserve"><value>内容模式无效。</value></data>
@@ -363,4 +363,8 @@
   <data name="ImageData_ShutterError" xml:space="preserve"><value>请输入正数秒数或 1/50 等分数。</value></data>
   <data name="ImageData_IsoError" xml:space="preserve"><value>请输入大于 0 的整数。</value></data>
   <data name="ImageData_CapturedError" xml:space="preserve"><value>请使用 yyyy-MM-dd HH:mm:ss 格式。</value></data>
+  <data name="Content_FontFallbackEntryFormat" xml:space="preserve"><value>{0} → {1}（“{2}”）</value></data>
+  <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>部分字符已使用回退字体：{0}</value></data>
+  <data name="Content_FontFallbackFailed" xml:space="preserve"><value>部分字符无法显示，回退队列中的字体均不可用或缺少相应字形。</value></data>
+  <data name="Content_FontFallbackUnavailable" xml:space="preserve"><value>字体回退信息暂不可用。</value></data>
 </root>

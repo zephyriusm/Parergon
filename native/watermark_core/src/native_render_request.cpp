@@ -48,6 +48,13 @@ public:
         };
     }
 
+    [[nodiscard]] NativeTextMeasurementItemParseResult text_measurement_failure() const {
+        return NativeTextMeasurementItemParseResult {
+            .item = std::nullopt,
+            .error = _error,
+        };
+    }
+
 private:
     NativeRenderRequestParseError _error;
 };
@@ -866,7 +873,8 @@ struct ParsedInfoBarItemGeometry {
     double& font_size_px,
     std::int32_t& font_face_index,
     bool& synthetic_italic,
-    bool& synthetic_bold) {
+    bool& synthetic_bold,
+    bool allow_blank_text = false) {
     const Json* text_value = required_member(value, "text", path, context);
     const Json* font_path_value = required_member(value, "fontPath", path, context);
     const Json* color_value = required_member(value, "color", path, context);
@@ -876,11 +884,18 @@ struct ParsedInfoBarItemGeometry {
         return false;
     }
 
-    if (!parse_nonblank_string(*text_value, property_path(path, "text"), context, text)
+    if (!(allow_blank_text
+            ? parse_string(*text_value, property_path(path, "text"), context, text)
+            : parse_nonblank_string(*text_value, property_path(path, "text"), context, text))
         || !parse_nonblank_string(*font_path_value, property_path(path, "fontPath"), context, font_path)
         || !parse_argb_color(*color_value, property_path(path, "color"), context, color)
         || !parse_number(*font_size_value, property_path(path, "fontSizePx"), context, font_size_px)) {
         return false;
+    }
+
+    if (text.empty()) {
+        return context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "text"), "A text measurement item requires non-empty text.");
     }
 
     if (text.find('\r') != std::string::npos || text.find('\n') != std::string::npos) {
@@ -927,11 +942,65 @@ struct ParsedInfoBarItemGeometry {
     return true;
 }
 
+[[nodiscard]] bool parse_font_fallback_queue(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::vector<NativeFontFace>& queue) {
+    if (!value.is_array()) {
+        return context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyType,
+            path, "Expected an ordered array of resolved fallback font faces.");
+    }
+    queue.reserve(value.size());
+    for (std::size_t index = 0; index < value.size(); ++index) {
+        const auto& entry = value[index];
+        const auto entry_path = index_path(path, index);
+        const auto* font_path_value = required_member(entry, "fontPath", entry_path, context);
+        NativeFontFace face;
+        if (font_path_value == nullptr
+            || !parse_nonblank_string(*font_path_value, property_path(entry_path, "fontPath"), context, face.font_path)
+            || !parse_optional_bool_member(entry, "syntheticItalic", entry_path, context, face.synthetic_italic)
+            || !parse_optional_bool_member(entry, "syntheticBold", entry_path, context, face.synthetic_bold)) {
+            return false;
+        }
+        if (entry.contains("fontFaceIndex")
+            && !parse_nonnegative_int32(entry.at("fontFaceIndex"),
+                property_path(entry_path, "fontFaceIndex"), context, face.font_face_index)) {
+            return false;
+        }
+        queue.push_back(std::move(face));
+    }
+    return true;
+}
+
+[[nodiscard]] bool parse_font_fallbacks(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context,
+    std::optional<NativeFontFallbacks>& fallbacks) {
+    if (!value.contains("fontFallbacks")) {
+        return true;
+    }
+    const auto fallback_path = property_path(path, "fontFallbacks");
+    const auto& fallback_value = value.at("fontFallbacks");
+    const auto* chinese = required_member(fallback_value, "chinese", fallback_path, context);
+    const auto* latin = required_member(fallback_value, "latin", fallback_path, context);
+    NativeFontFallbacks parsed;
+    if (chinese == nullptr || latin == nullptr
+        || !parse_font_fallback_queue(*chinese, property_path(fallback_path, "chinese"), context, parsed.chinese)
+        || !parse_font_fallback_queue(*latin, property_path(fallback_path, "latin"), context, parsed.latin)) {
+        return false;
+    }
+    fallbacks = std::move(parsed);
+    return true;
+}
+
 [[nodiscard]] std::optional<NativeInfoBarItem> parse_text_info_bar_item(
     const Json& value,
     const std::string& path,
     ParsedInfoBarItemGeometry geometry,
-    ParseContext& context) {
+    ParseContext& context,
+    bool allow_blank_text = false) {
     std::string text;
     std::string font_path;
     NativeArgbColor color {};
@@ -940,9 +1009,11 @@ struct ParsedInfoBarItemGeometry {
     bool synthetic_italic = false;
     bool synthetic_bold = false;
     bool auto_foreground = false;
+    std::optional<NativeFontFallbacks> font_fallbacks;
     if (!parse_final_text_fields(value, path, context, text, font_path, color, font_size_px,
-            font_face_index, synthetic_italic, synthetic_bold)
-        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)) {
+            font_face_index, synthetic_italic, synthetic_bold, allow_blank_text)
+        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)
+        || !parse_font_fallbacks(value, path, context, font_fallbacks)) {
         return std::nullopt;
     }
 
@@ -958,6 +1029,7 @@ struct ParsedInfoBarItemGeometry {
         .synthetic_italic = synthetic_italic,
         .synthetic_bold = synthetic_bold,
         .auto_foreground = auto_foreground,
+        .font_fallbacks = std::move(font_fallbacks),
     });
 }
 
@@ -1061,7 +1133,8 @@ struct ParsedInfoBarItemGeometry {
 [[nodiscard]] std::optional<NativeInfoBarItem> parse_info_bar_item(
     const Json& value,
     const std::string& path,
-    ParseContext& context) {
+    ParseContext& context,
+    bool allow_blank_text = false) {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
     }
@@ -1096,7 +1169,7 @@ struct ParsedInfoBarItemGeometry {
     }
 
     if (item_type == "text") {
-        return parse_text_info_bar_item(value, path, *geometry, context);
+        return parse_text_info_bar_item(value, path, *geometry, context, allow_blank_text);
     }
 
     if (item_type == "connector") {
@@ -1931,6 +2004,33 @@ NativeRenderRequestParseResult parse_native_render_request(std::string_view requ
             "$", "The render request payload is empty.");
     }
     return parse_request_payload(request_json_utf8, std::nullopt);
+}
+
+NativeTextMeasurementItemParseResult parse_native_text_measurement_item(
+    std::string_view text_item_json_utf8) {
+    ParseContext context;
+    try {
+        const auto root = Json::parse(text_item_json_utf8.begin(), text_item_json_utf8.end(), nullptr, false);
+        if (root.is_discarded()) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidJson,
+                "$", "The text measurement item is not valid UTF-8 JSON.");
+            return context.text_measurement_failure();
+        }
+        auto item = parse_info_bar_item(root, "$", context, true);
+        if (!item.has_value()) {
+            return context.text_measurement_failure();
+        }
+        auto* text = std::get_if<NativeTextInfoBarItem>(&*item);
+        if (text == nullptr) {
+            context.fail(NativeRenderRequestParseErrorCode::UnsupportedItemType,
+                "$.type", "Text measurement requires a text item.");
+            return context.text_measurement_failure();
+        }
+        return NativeTextMeasurementItemParseResult { .item = std::move(*text) };
+    } catch (const nlohmann::json::exception& exception) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue, "$", exception.what());
+        return context.text_measurement_failure();
+    }
 }
 
 NativePreviewCompositionParseResult parse_native_preview_composition(

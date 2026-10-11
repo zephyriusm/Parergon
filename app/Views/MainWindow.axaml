@@ -939,6 +939,10 @@
                                                                                  IsEnabled="{Binding IsEditable}"
                                                                                  Text="{Binding SimpleCustomText, Mode=TwoWay}"
                                                                                  PlaceholderText="{DynamicResource Inspector_CustomTextPlaceholder}" />
+                                                                        <TextBlock Classes="inspector-help"
+                                                                                   IsVisible="{Binding HasSimpleCustomTextFontFallbackHint}"
+                                                                                   Text="{Binding SimpleCustomTextFontFallbackHint}"
+                                                                                   TextWrapping="Wrap" />
 
                                                                         <Popup IsOpen="{Binding IsTokenPickerOpen, Mode=TwoWay}"
                                                                                PlacementTarget="{Binding #ContentTokenPickerButton}"
@@ -992,6 +996,7 @@
                                                                                 <ItemsControl.ItemTemplate>
                                                                                     <DataTemplate x:DataType="vm:ContentDraftTokenViewModel">
                                                                                         <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+                                                                                              RowDefinitions="Auto,Auto"
                                                                                               ColumnSpacing="{DynamicResource Spacing.XS}"
                                                                                               Margin="0,2">
                                                                                             <StackPanel Orientation="Horizontal">
@@ -1020,6 +1025,14 @@
                                                                                                      IsEnabled="{Binding IsEditable}"
                                                                                                      Text="{Binding DateFormat, Mode=TwoWay}"
                                                                                                      PlaceholderText="{DynamicResource Inspector_DateFormatPlaceholder}" />
+                                                                                            <TextBlock Grid.Row="1"
+                                                                                                       Grid.Column="2"
+                                                                                                       Grid.ColumnSpan="2"
+                                                                                                       Classes="inspector-help"
+                                                                                                       Margin="0,4,0,0"
+                                                                                                       IsVisible="{Binding HasFontFallbackHint}"
+                                                                                                       Text="{Binding FontFallbackHint}"
+                                                                                                       TextWrapping="Wrap" />
                                                                                             <Button Grid.Column="3"
                                                                                                     Classes="ghost content-token-remove"
                                                                                                     AutomationProperties.Name="{DynamicResource Inspector_RemoveTokenTooltip}"

@@ -75,7 +75,10 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<TemplateLayoutCalculator>();
         services.AddSingleton<MetadataFormatter>();
         services.AddSingleton<MetadataTextResolver>();
-        services.AddSingleton<ITextMeasurementService, NativeTextMeasurementService>();
+        services.AddSingleton<NativeTextMeasurementService>();
+        services.AddSingleton<ITextMeasurementService>(provider => provider.GetRequiredService<NativeTextMeasurementService>());
+        services.AddSingleton<IFontFallbackDiagnosticsService>(provider => provider.GetRequiredService<NativeTextMeasurementService>());
+        services.AddSingleton<IFontFallbackHintService, FontFallbackHintService>();
         services.AddSingleton<VisualScaleResolver>();
         services.AddSingleton<TemplateGeometryResolver>();
         services.AddSingleton<InfoBarGridResolver>();

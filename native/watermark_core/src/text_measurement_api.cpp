@@ -1,13 +1,29 @@
 #include "watermark_core/text_measurement_api.h"
 
 #include <exception>
+#include <algorithm>
+#include <cstring>
+#include <limits>
 #include <string>
 #include <utility>
+
+#include <nlohmann/json.hpp>
 
 #include "watermark_core/info_bar_text_renderer.h"
 #include "watermark_core/native_render_request.h"
 
 namespace {
+
+void copy_error(std::string_view message, char* output, std::uint64_t capacity) noexcept {
+    if (output == nullptr || capacity == 0) {
+        return;
+    }
+    const auto length = std::min<std::uint64_t>(message.size(), capacity - 1);
+    if (length != 0) {
+        std::memcpy(output, message.data(), static_cast<std::size_t>(length));
+    }
+    output[length] = '\0';
+}
 
 [[nodiscard]] watermark::core::NativeTextMeasurementStatus to_status(
     const watermark::core::ImageResult<watermark::core::TextMeasurement>& result,
@@ -117,5 +133,115 @@ extern "C" std::int32_t watermark_measure_text_styled_v3_utf8(
         return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
     } catch (...) {
         return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
+    }
+}
+
+extern "C" std::int32_t watermark_measure_text_fallback_v4_utf8(
+    const char* text_item_json_utf8,
+    watermark::core::NativeTextMeasurement* output,
+    char* error_message,
+    std::uint64_t error_message_capacity) noexcept {
+    using watermark::core::NativeTextMeasurementStatus;
+    copy_error({}, error_message, error_message_capacity);
+    if (text_item_json_utf8 == nullptr || output == nullptr
+        || (error_message == nullptr && error_message_capacity != 0)
+        || error_message_capacity > std::numeric_limits<std::size_t>::max()) {
+        copy_error("Invalid text measurement arguments.", error_message, error_message_capacity);
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
+    }
+    *output = {};
+    try {
+        auto parsed = watermark::core::parse_native_text_measurement_item(text_item_json_utf8);
+        if (!parsed.succeeded()) {
+            copy_error(parsed.error.path + ": " + parsed.error.message, error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
+        }
+        auto renderer = watermark::core::InfoBarTextRenderer::create();
+        if (!renderer.succeeded()) {
+            copy_error(renderer.error().message, error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+        }
+        watermark::core::InfoBarTextRenderDiagnostics diagnostics;
+        const auto result = renderer.value().measure(*parsed.item, diagnostics);
+        if (!result.succeeded()) {
+            copy_error(result.error().message, error_message, error_message_capacity);
+        }
+        return static_cast<std::int32_t>(to_status(result, output));
+    } catch (const std::exception& exception) {
+        copy_error(exception.what(), error_message, error_message_capacity);
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+    } catch (...) {
+        copy_error("Text measurement failed.", error_message, error_message_capacity);
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+    }
+}
+
+extern "C" std::int32_t watermark_measure_text_fallback_v5_utf8(
+    const char* text_item_json_utf8,
+    watermark::core::NativeTextMeasurement* output,
+    char* diagnostics_json_utf8,
+    std::uint64_t diagnostics_capacity,
+    char* error_message,
+    std::uint64_t error_message_capacity) noexcept {
+    using watermark::core::NativeTextMeasurementStatus;
+    const auto error_buffer_valid = (error_message != nullptr || error_message_capacity == 0)
+        && error_message_capacity <= std::numeric_limits<std::size_t>::max();
+    const auto diagnostics_buffer_valid = diagnostics_json_utf8 != nullptr && diagnostics_capacity != 0
+        && diagnostics_capacity <= std::numeric_limits<std::size_t>::max();
+    if (error_buffer_valid) {
+        copy_error({}, error_message, error_message_capacity);
+    }
+    if (diagnostics_buffer_valid) {
+        diagnostics_json_utf8[0] = '\0';
+    }
+    if (output != nullptr) {
+        *output = {};
+    }
+    if (text_item_json_utf8 == nullptr || output == nullptr
+        || !error_buffer_valid || !diagnostics_buffer_valid) {
+        if (error_buffer_valid) {
+            copy_error("Invalid text measurement arguments.", error_message, error_message_capacity);
+        }
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
+    }
+    try {
+        auto parsed = watermark::core::parse_native_text_measurement_item(text_item_json_utf8);
+        if (!parsed.succeeded()) {
+            copy_error(parsed.error.path + ": " + parsed.error.message, error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
+        }
+        auto renderer = watermark::core::InfoBarTextRenderer::create();
+        if (!renderer.succeeded()) {
+            copy_error(renderer.error().message, error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+        }
+        watermark::core::InfoBarTextRenderDiagnostics diagnostics;
+        const auto result = renderer.value().measure(*parsed.item, diagnostics);
+        if (!result.succeeded()) {
+            copy_error(result.error().message, error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+        }
+        auto fallback_json = nlohmann::json::array();
+        for (const auto& fallback : diagnostics.fallbacks) {
+            fallback_json.push_back({
+                { "text", fallback.text },
+                { "fontPath", fallback.font_path },
+                { "fontFaceIndex", fallback.font_face_index },
+            });
+        }
+        const auto json = nlohmann::json { { "fallbacks", std::move(fallback_json) } }.dump();
+        if (json.size() >= diagnostics_capacity) {
+            copy_error("The fallback diagnostics buffer is too small; required capacity: "
+                + std::to_string(json.size() + 1) + " bytes.", error_message, error_message_capacity);
+            return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+        }
+        std::memcpy(diagnostics_json_utf8, json.c_str(), json.size() + 1);
+        return static_cast<std::int32_t>(to_status(result, output));
+    } catch (const std::exception& exception) {
+        copy_error(exception.what(), error_message, error_message_capacity);
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
+    } catch (...) {
+        copy_error("Text measurement failed.", error_message, error_message_capacity);
+        return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
     }
 }

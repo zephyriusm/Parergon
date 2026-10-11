@@ -82,4 +82,26 @@ WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_styled_v3_
     double font_size_px,
     watermark::core::NativeTextMeasurement* output) noexcept;
 
+/// Measures a resolved text-item JSON object, including explicit fallback queues.
+/// Error text is UTF-8, null-terminated, and truncated to the supplied capacity.
+/// Pass a null error buffer with zero capacity when diagnostics are not required.
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_fallback_v4_utf8(
+    const char* text_item_json_utf8,
+    watermark::core::NativeTextMeasurement* output,
+    char* error_message,
+    std::uint64_t error_message_capacity) noexcept;
+
+/// Adds successful per-face fallback diagnostics as a complete UTF-8 JSON
+/// object: {"fallbacks":[{"text":"...","fontPath":"...","fontFaceIndex":0}]}.
+/// The diagnostics buffer must include room for a terminating null byte.
+/// An insufficient buffer returns MeasurementFailed and an empty diagnostics
+/// buffer, with the required capacity included in the error message.
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::int32_t watermark_measure_text_fallback_v5_utf8(
+    const char* text_item_json_utf8,
+    watermark::core::NativeTextMeasurement* output,
+    char* diagnostics_json_utf8,
+    std::uint64_t diagnostics_capacity,
+    char* error_message,
+    std::uint64_t error_message_capacity) noexcept;
+
 }

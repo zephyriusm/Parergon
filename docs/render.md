@@ -48,12 +48,12 @@
 
 | `type` | 专用参数 |
 | --- | --- |
-| `text` | 一行 `text`、绝对 `fontPath`、`fontSizePx`、`color`、可选字体成员与样式标记 |
+| `text` | 一行 `text`、绝对 `fontPath`、`fontSizePx`、`color`、可选字体成员、样式标记与 `fontFallbacks` |
 | `logo` | 注册表解析后的 `logo` 对象 |
 | `divider` | 最终几何与 `color` |
 | `connector` | 直线或字形 `renderKind`；字形路线附带 `symbol` 与最终字体输入 |
 
-模板 `icon` 在托管端转成已解析图形；动态标签另生成普通文字项目。原生没有独立的模板图标查找、嵌套组合、内容自适应、自动换行或字体回退。
+模板 `icon` 在托管端转成已解析图形；动态标签另生成普通文字项目。原生没有独立的模板图标查找、嵌套组合、内容自适应或自动换行。文字缺字回退仅使用托管端明确提供的候选字体，不搜索系统字体。
 
 下面是单个信息栏计划片段，不是完整顶层请求：
 
@@ -97,14 +97,20 @@
 
 `syntheticItalic` 与 `syntheticBold` 是互相独立的可选布尔值，缺省为 `false`，不改变旧负载的默认绘制。实际字形变换、墨迹范围与裁切见[文字绘制](frame.md#文字图形与裁切)。直线连接符不能声明字体成员索引。
 
+文字项目的可选 `fontFallbacks` 包含有序的 `chinese` 与 `latin` 数组。每个候选提供绝对 `fontPath`、可选 `fontFaceIndex`、`syntheticItalic` 和 `syntheticBold`，格式与主字体一致。主字体优先，只有缺失字形簇才进入对应队列；候选字体打不开或仍缺字时尝试下一项。配置的队列耗尽返回包含缺字和已尝试资源的错误。测量与绘制使用同一候选、塑形和字体度量，混排文字保持共同基线。
+
 | 测量入口 | 可表达的样式 |
 | --- | --- |
 | `watermark_measure_text_utf8` | 默认字体成员与实例，无合成样式 |
 | `watermark_measure_text_face_utf8` | 指定字体成员与实例，无合成样式 |
 | `watermark_measure_text_styled_utf8` | 指定成员与实例及合成斜体 |
 | `watermark_measure_text_styled_v3_utf8` | 指定成员与实例，分别传递合成斜体与合成粗体的 `0/1` 标记 |
+| `watermark_measure_text_fallback_v4_utf8` | 接受完整文字项目 JSON，包含有序回退队列，返回相同度量及 UTF-8 错误信息 |
+| `watermark_measure_text_fallback_v5_utf8` | 额外返回成功回退的 UTF-8 JSON：`fallbacks` 中包含对应 `text`、实际 `fontPath` 与 `fontFaceIndex`；诊断缓冲不足时失败，不截断 JSON |
 
-旧测量入口保留原签名；最新入口名称中的 `v3` 是测量接口演进名称，不是渲染请求版本。
+旧测量入口保留原签名；`v3`、`v4`、`v5` 是测量接口演进名称，不是渲染请求版本。省略 `fontFallbacks` 的旧请求保留缺字占位行为；应用内文字通过配置队列执行严格回退。
+
+自定义文本输入框下方按实际回退字体汇总轻量提示，正常显示的字符不列入提示。提示使用同一原生塑形结果，输入和字体变化后异步刷新；空输入或未发生回退时隐藏。提示不修改模板字体或文本，也不弹窗。
 
 ## 图形与颜色参数
 

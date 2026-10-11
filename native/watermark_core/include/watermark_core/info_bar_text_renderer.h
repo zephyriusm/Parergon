@@ -16,9 +16,9 @@ enum class TextRenderWarningCode : std::uint32_t {
 };
 
 /// <summary>
-/// A non-fatal, deterministic text-rendering diagnostic. Missing glyphs are
-/// rendered with the requested face's .notdef glyph and never trigger a
-/// system-font fallback.
+/// A non-fatal diagnostic for legacy items without explicit fallback queues.
+/// Such items retain the requested face's .notdef glyph. Configured queues
+/// resolve missing clusters or fail, and never discover system fonts.
 /// </summary>
 struct TextRenderWarning {
     TextRenderWarningCode code;
@@ -26,8 +26,18 @@ struct TextRenderWarning {
     std::string message;
 };
 
+/// The actual face selected for missing text clusters. Text from the same
+/// item and fallback face is combined in logical order for a compact report.
+struct TextFontFallback {
+    std::string item_id;
+    std::string text;
+    std::string font_path;
+    std::int32_t font_face_index = 0;
+};
+
 struct InfoBarTextRenderDiagnostics {
     std::vector<TextRenderWarning> warnings;
+    std::vector<TextFontFallback> fallbacks;
 };
 
 /// <summary>

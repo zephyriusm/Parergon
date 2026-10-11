@@ -1,4 +1,5 @@
 using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Native;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Logos;
 
@@ -55,7 +56,8 @@ public sealed record ResolvedTextInfoBarItem(
     int FontFaceIndex = 0,
     bool SyntheticItalic = false,
     bool SyntheticBold = false,
-    bool AutoForeground = false)
+    bool AutoForeground = false,
+    NativeFontFallbacks? FontFallbacks = null)
     : ResolvedInfoBarItem(Id, Bounds, ClipBounds);
 
 public sealed record ResolvedConnectorInfoBarItem(

@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Native;
 
 namespace Parergon.App.Services.Fonts;
 
@@ -14,6 +17,7 @@ public sealed class FontRegistry
     private readonly FontRegistryOptions _options;
     private readonly IReadOnlyDictionary<string, FontResource> _resources;
     private readonly string? _defaultFontId;
+    private readonly FontFallbackQueues? _fallbackQueues;
 
     public FontRegistry()
         : this(new FontRegistryOptions(
@@ -35,6 +39,7 @@ public sealed class FontRegistry
         var load = Load(_options);
         _resources = load.Resources;
         _defaultFontId = load.DefaultFontId;
+        _fallbackQueues = load.FallbackQueues;
         Warnings = load.Warnings;
     }
 
@@ -47,6 +52,126 @@ public sealed class FontRegistry
     public IReadOnlyList<FontRegistryWarning> Warnings { get; }
 
     public int Count => _resources.Count;
+
+    /// <summary>
+    /// Keeps a registered primary face even when its file is unavailable so
+    /// Native can walk the glyph queues instead of replacing the whole text.
+    /// Manifests without queues retain the legacy resolution behavior.
+    /// </summary>
+    public FontResolution ResolveForText(string fontId, string text) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fontId);
+        ArgumentNullException.ThrowIfNull(text);
+        if (_fallbackQueues is null) {
+            return Resolve(fontId);
+        }
+
+        if (_resources.TryGetValue(fontId, out var requested)) {
+            return new FontResolution(requested, requested.IsAvailable
+                ? Array.Empty<FontRegistryWarning>()
+                : [new FontRegistryWarning(
+                    FontRegistryWarningCode.RequestedFontUnavailable,
+                    $"Font id '{fontId}' is registered but its file is unavailable; glyph fallback queues will be tried.",
+                    requested.AbsolutePath)]);
+        }
+
+        var chinese = UsesChineseQueue(text);
+        var queue = chinese ? _fallbackQueues.Chinese : _fallbackQueues.Latin;
+        var otherQueue = chinese ? _fallbackQueues.Latin : _fallbackQueues.Chinese;
+        var replacement = queue.Concat(otherQueue).Select(key => SelectFallbackResource(key, false, false, 400))
+            .FirstOrDefault(resource => resource is not null);
+        if (replacement is null) {
+            throw new FontResolutionException(
+                FontResolutionErrorCode.NoUsableFonts,
+                $"Font id '{fontId}' is not registered and both glyph fallback queues have no registered faces.");
+        }
+
+        // An unavailable primary lets Native choose each cluster's script
+        // queue. An available queue head here would otherwise capture later
+        // scripts too (for example, Source Han Sans also covers Latin).
+        var placeholderPath = Path.Combine(
+            ".unregistered",
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fontId))) + ".ttf");
+        var primary = replacement with {
+            Id = fontId,
+            DisplayName = fontId,
+            RelativePath = placeholderPath,
+            AbsolutePath = Path.Combine(_options.FontDirectory, placeholderPath),
+            IsAvailable = false,
+        };
+        return new FontResolution(primary, [new FontRegistryWarning(
+            FontRegistryWarningCode.RequestedFontUnavailable,
+            $"Font id '{fontId}' is not registered; script-specific glyph fallback queues will be tried.")]);
+    }
+
+    /// <summary>Resolves queue families to faces without probing glyph coverage.</summary>
+    public NativeFontFallbacks? ResolveGlyphFallbacks(
+        FontResource primary,
+        bool bold = false,
+        bool italic = false) {
+        ArgumentNullException.ThrowIfNull(primary);
+        if (_fallbackQueues is null) {
+            return null;
+        }
+
+        var requestedBold = bold || FontStyleSelector.IsBold(primary);
+        var requestedItalic = italic || FontStyleSelector.IsItalic(primary);
+        var preferredWeight = bold && primary.Weight < 600 ? 700 : primary.Weight;
+        return new NativeFontFallbacks(
+            ResolveQueue(_fallbackQueues.Chinese, requestedBold, requestedItalic, preferredWeight),
+            ResolveQueue(_fallbackQueues.Latin, requestedBold, requestedItalic, preferredWeight));
+    }
+
+    private IReadOnlyList<NativeFontFace> ResolveQueue(
+        IReadOnlyList<string> queue,
+        bool bold,
+        bool italic,
+        int preferredWeight) {
+        var faces = new List<NativeFontFace>();
+        foreach (var key in queue) {
+            var resource = SelectFallbackResource(key, bold, italic, preferredWeight);
+            if (resource is not null) {
+                faces.Add(new NativeFontFace(
+                    resource.AbsolutePath,
+                    resource.FreeTypeFaceIndex,
+                    italic && !FontStyleSelector.IsItalic(resource),
+                    bold && !FontStyleSelector.IsBold(resource)));
+            }
+        }
+        return faces.AsReadOnly();
+    }
+
+    private FontResource? SelectFallbackResource(string familyKey, bool bold, bool italic, int preferredWeight) {
+        var prefix = $"font.{familyKey}.";
+        return _resources.Values
+            .Where(resource => resource.Id.StartsWith(prefix, StringComparison.Ordinal))
+            .OrderBy(resource => FontStyleSelector.IsBold(resource) != bold)
+            .ThenBy(resource => FontStyleSelector.IsItalic(resource) != italic)
+            .ThenBy(resource => Math.Abs(resource.Weight - preferredWeight))
+            .ThenBy(resource => resource.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+    }
+
+    private static bool UsesChineseQueue(string text) {
+        foreach (var rune in text.EnumerateRunes()) {
+            var codePoint = rune.Value;
+            if (codePoint is >= 0x2E80 and <= 0x303F
+                or >= 0x3100 and <= 0x312F
+                or >= 0x31A0 and <= 0x31BF
+                or >= 0x3400 and <= 0x4DBF
+                or >= 0x4E00 and <= 0x9FFF
+                or >= 0xF900 and <= 0xFAFF
+                or >= 0xFE10 and <= 0xFE1F
+                or >= 0xFE30 and <= 0xFE4F
+                or >= 0xFF01 and <= 0xFF60
+                or >= 0x20000 and <= 0x323AF) {
+                return true;
+            }
+            if (Rune.IsLetterOrDigit(rune)) {
+                return false;
+            }
+        }
+        return false;
+    }
 
     public FontResolution Resolve(string fontId)
     {
@@ -149,7 +274,7 @@ public sealed class FontRegistry
                 FontRegistryWarningCode.ManifestUnavailable,
                 $"Font registry manifest '{manifestPath}' does not exist.",
                 manifestPath));
-            return new LoadResult(resources, null, warnings.AsReadOnly());
+            return new LoadResult(resources, null, null, warnings.AsReadOnly());
         }
 
         FontRegistryManifest? manifest;
@@ -164,7 +289,7 @@ public sealed class FontRegistry
                 FontRegistryWarningCode.ManifestInvalid,
                 $"Font registry manifest is not valid JSON: {exception.Message}",
                 manifestPath));
-            return new LoadResult(resources, null, warnings.AsReadOnly());
+            return new LoadResult(resources, null, null, warnings.AsReadOnly());
         }
         catch (IOException exception)
         {
@@ -172,7 +297,7 @@ public sealed class FontRegistry
                 FontRegistryWarningCode.ManifestUnavailable,
                 $"Font registry manifest could not be read: {exception.Message}",
                 manifestPath));
-            return new LoadResult(resources, null, warnings.AsReadOnly());
+            return new LoadResult(resources, null, null, warnings.AsReadOnly());
         }
 
         if (manifest is null || manifest.Version != 2 || manifest.Families.ValueKind != JsonValueKind.Object)
@@ -181,7 +306,7 @@ public sealed class FontRegistry
                 FontRegistryWarningCode.ManifestInvalid,
                 "Font registry manifest must declare version 2 and a families object; version 1 is no longer supported.",
                 manifestPath));
-            return new LoadResult(resources, null, warnings.AsReadOnly());
+            return new LoadResult(resources, null, null, warnings.AsReadOnly());
         }
 
         foreach (var entry in ExpandFamilies(manifest.Families, manifestPath, warnings))
@@ -207,7 +332,72 @@ public sealed class FontRegistry
         }
 
         var defaultFontId = NormalizeOptionalId(manifest.DefaultFontId);
-        return new LoadResult(resources, defaultFontId, warnings.AsReadOnly());
+        var fallbackQueues = ReadFallbackQueues(manifest.FallbackQueues, resources, manifestPath, warnings);
+        return new LoadResult(resources, defaultFontId, fallbackQueues, warnings.AsReadOnly());
+    }
+
+    private static FontFallbackQueues? ReadFallbackQueues(
+        JsonElement json,
+        IReadOnlyDictionary<string, FontResource> resources,
+        string manifestPath,
+        List<FontRegistryWarning> warnings) {
+        if (json.ValueKind == JsonValueKind.Undefined) {
+            return null;
+        }
+        if (json.ValueKind != JsonValueKind.Object) {
+            warnings.Add(new FontRegistryWarning(
+                FontRegistryWarningCode.ManifestInvalid,
+                "Font fallbackQueues must be an object with chinese and latin arrays of family keys.",
+                manifestPath));
+            return new FontFallbackQueues(Array.Empty<string>(), Array.Empty<string>());
+        }
+        return new FontFallbackQueues(
+            ReadFallbackQueue(json, "chinese", resources, manifestPath, warnings),
+            ReadFallbackQueue(json, "latin", resources, manifestPath, warnings));
+    }
+
+    private static IReadOnlyList<string> ReadFallbackQueue(
+        JsonElement queues,
+        string name,
+        IReadOnlyDictionary<string, FontResource> resources,
+        string manifestPath,
+        List<FontRegistryWarning> warnings) {
+        if (!queues.TryGetProperty(name, out var queue) || queue.ValueKind != JsonValueKind.Array) {
+            warnings.Add(new FontRegistryWarning(
+                FontRegistryWarningCode.ManifestInvalid,
+                $"Font fallbackQueues.{name} must be an array of family keys.",
+                manifestPath));
+            return Array.Empty<string>();
+        }
+
+        var keys = new List<string>();
+        var seen = new HashSet<string>(IdComparer);
+        foreach (var entry in queue.EnumerateArray()) {
+            var key = entry.ValueKind == JsonValueKind.String ? entry.GetString() : null;
+            if (key is null || !IsValidKey(key)) {
+                warnings.Add(new FontRegistryWarning(
+                    FontRegistryWarningCode.ManifestInvalid,
+                    $"Font fallbackQueues.{name} entries must be valid family keys.",
+                    manifestPath));
+                continue;
+            }
+            if (!seen.Add(key)) {
+                warnings.Add(new FontRegistryWarning(
+                    FontRegistryWarningCode.ManifestInvalid,
+                    $"Font fallbackQueues.{name} contains duplicate family key '{key}'; the later entry is ignored.",
+                    manifestPath));
+                continue;
+            }
+            if (!resources.Keys.Any(id => id.StartsWith($"font.{key}.", StringComparison.Ordinal))) {
+                warnings.Add(new FontRegistryWarning(
+                    FontRegistryWarningCode.ManifestInvalid,
+                    $"Font fallbackQueues.{name} references unregistered family '{key}'; the entry is ignored.",
+                    manifestPath));
+                continue;
+            }
+            keys.Add(key);
+        }
+        return keys.AsReadOnly();
     }
 
     private static IEnumerable<FontRegistryManifestEntry> ExpandFamilies(
@@ -457,7 +647,8 @@ public sealed class FontRegistry
     private sealed record FontRegistryManifest(
         int Version,
         string? DefaultFontId,
-        JsonElement Families);
+        JsonElement Families,
+        JsonElement FallbackQueues = default);
 
     private sealed record FontRegistryFamily(
         string? Name,
@@ -491,5 +682,6 @@ public sealed class FontRegistry
     private sealed record LoadResult(
         IReadOnlyDictionary<string, FontResource> Resources,
         string? DefaultFontId,
+        FontFallbackQueues? FallbackQueues,
         IReadOnlyList<FontRegistryWarning> Warnings);
 }

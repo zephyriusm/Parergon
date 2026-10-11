@@ -141,7 +141,7 @@ public sealed partial class InfoBarPlanBuilder {
                 new ResolvedTextInfoBarItem($"{GridItem.Id}.label", textBounds, clipBounds,
                     _label.Text!, _label.FontPath, _label.Color, _label.FontSizePx,
                     _label.FontFaceIndex, _label.SyntheticItalic, _label.SyntheticBold,
-                    _label.AutoForeground),
+                    _label.AutoForeground, _label.FontFallbacks),
             ];
         }
     }

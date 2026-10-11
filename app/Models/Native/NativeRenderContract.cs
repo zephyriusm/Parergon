@@ -166,8 +166,20 @@ public sealed record NativeTextInfoBarItem(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticItalic = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticBold = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NativeFontFallbacks? FontFallbacks = null)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>One registered face in a script-specific glyph fallback queue.</summary>
+public sealed record NativeFontFace(
+    string FontPath,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticItalic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticBold = false);
+
+public sealed record NativeFontFallbacks(
+    IReadOnlyList<NativeFontFace> Chinese,
+    IReadOnlyList<NativeFontFace> Latin);
 
 /// <summary>
 /// Native receives a fully classified Connector. PrimitiveVerticalLine carries

@@ -1,6 +1,10 @@
 {
   "version": 2,
   "defaultFontId": "font.pingfang-sc.regular",
+  "fallbackQueues": {
+    "chinese": ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"],
+    "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"]
+  },
   "families": {
     "alibaba-puhuiti-3": {
       "name": "Alibaba PuHuiTi 3.0",
@@ -13,7 +17,7 @@
       "name": "PingFang SC",
       "variants": {
         "regular": {"weight": 400, "file": "PingFangSC-Regular.ttf"},
-        "medium": {"weight": 500, "file": "PingFangSC-Medium.ttf"}
+        "semibold": {"weight": 600, "file": "PingFangSC-Semibold.ttf"}
       }
     },
     "eb-garamond": {

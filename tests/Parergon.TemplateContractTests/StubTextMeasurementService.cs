@@ -1,4 +1,5 @@
 using System.Text;
+using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Rendering;
 
@@ -16,7 +17,7 @@ internal sealed class StubTextMeasurementService : ITextMeasurementService
     public IReadOnlyList<TextMeasurementCall> Calls => _calls;
 
     public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
-        bool syntheticItalic = false, bool syntheticBold = false)
+        bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fontPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -38,7 +39,8 @@ internal sealed class StubTextMeasurementService : ITextMeasurementService
                 -(fontSizePx * 0.7d),
                 glyphCount * fontSizePx * 0.5d,
                 fontSizePx * 0.2d));
-        _calls.Add(new TextMeasurementCall(fontPath, text, fontSizePx, measurement, fontFaceIndex, syntheticItalic, syntheticBold));
+        _calls.Add(new TextMeasurementCall(fontPath, text, fontSizePx, measurement, fontFaceIndex,
+            syntheticItalic, syntheticBold, fontFallbacks));
         return measurement;
     }
 }
@@ -50,4 +52,5 @@ internal sealed record TextMeasurementCall(
     TextMeasurement Measurement,
     int FontFaceIndex = 0,
     bool SyntheticItalic = false,
-    bool SyntheticBold = false);
+    bool SyntheticBold = false,
+    NativeFontFallbacks? FontFallbacks = null);

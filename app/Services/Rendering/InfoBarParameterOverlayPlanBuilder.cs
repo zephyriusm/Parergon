@@ -1,5 +1,6 @@
 using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Fonts;
@@ -63,7 +64,7 @@ public sealed partial class InfoBarPlanBuilder {
                     new ContentPixelRect(x + line.PenOffset, y + line.PenTopOffset,
                         line.Measurement.AdvanceWidthPx, line.Measurement.LineHeightPx),
                     clip, line.Text, line.FontPath, line.Color, line.FontSizePx, line.FontFaceIndex,
-                    line.SyntheticItalic, line.SyntheticBold, line.AutoForeground));
+                    line.SyntheticItalic, line.SyntheticBold, line.AutoForeground, line.FontFallbacks));
                 y += line.Height + gap;
             }
             overlays[overlay.Id] = overlays[overlay.Id] with { Bounds = bounds };
@@ -96,15 +97,16 @@ public sealed partial class InfoBarPlanBuilder {
             if (content.IsEmpty) {
                 continue;
             }
-            var font = _fontRegistry.Resolve(text.Font.FontId);
+            var font = _fontRegistry.ResolveForText(text.Font.FontId, content.Text);
             warnings.AddRange(font.Warnings);
+            var fontFallbacks = _fontRegistry.ResolveGlyphFallbacks(font.Resource, text.Font.Bold, text.Font.Italic);
             var syntheticItalic = text.Font.Italic && !FontStyleSelector.IsItalic(font.Resource);
             var syntheticBold = text.Font.Bold && !FontStyleSelector.IsBold(font.Resource);
             var fontSize = ResolveVisualMeasurement(text.Font.FontSizePt * 96m / 72m, scale, 1d,
                 "Parameter font size");
             foreach (var segment in content.Segments.Where(segment => !string.IsNullOrWhiteSpace(segment.Text))) {
                 var measured = _textMeasurementService.Measure(font.Resource.AbsolutePath, segment.Text,
-                    fontSize, font.Resource.FreeTypeFaceIndex, syntheticItalic, syntheticBold);
+                    fontSize, font.Resource.FreeTypeFaceIndex, syntheticItalic, syntheticBold, fontFallbacks);
                 var penOffset = measured.InkBounds.HasInk ? -Math.Min(0d, measured.InkBounds.LeftPx) : 0d;
                 var width = Math.Max(measured.AdvanceWidthPx,
                     measured.InkBounds.HasInk ? measured.InkBounds.RightPx : 0d) + penOffset;
@@ -120,7 +122,7 @@ public sealed partial class InfoBarPlanBuilder {
                 lines.Add(new ParameterOverlayLine($"{text.Id}-line-{lines.Count}", segment.Text,
                     font.Resource.AbsolutePath, text.Font.Color ?? DefaultTextColor, fontSize, measured,
                     width, height, penOffset, penTopOffset, font.Resource.FreeTypeFaceIndex, syntheticItalic, syntheticBold,
-                    text.Font.AutoForeground));
+                    text.Font.AutoForeground, fontFallbacks));
             }
         }
         return lines;
@@ -138,5 +140,6 @@ public sealed partial class InfoBarPlanBuilder {
     private sealed record ParameterOverlayLine(
         string Id, string Text, string FontPath, ArgbColor Color, double FontSizePx,
         TextMeasurement Measurement, double Width, double Height, double PenOffset, double PenTopOffset,
-        int FontFaceIndex, bool SyntheticItalic, bool SyntheticBold, bool AutoForeground);
+        int FontFaceIndex, bool SyntheticItalic, bool SyntheticBold, bool AutoForeground,
+        NativeFontFallbacks? FontFallbacks);
 }

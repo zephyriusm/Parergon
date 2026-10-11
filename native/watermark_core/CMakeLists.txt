@@ -445,7 +445,7 @@ target_include_directories(watermark_text_measurement
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
-target_link_libraries(watermark_text_measurement PRIVATE watermark_core)
+target_link_libraries(watermark_text_measurement PRIVATE watermark_core nlohmann_json::nlohmann_json)
 set_target_properties(watermark_text_measurement PROPERTIES
     OUTPUT_NAME "watermark_text_measurement"
     CXX_EXTENSIONS OFF
@@ -594,6 +594,14 @@ if(BUILD_TESTING)
     if(EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}"
         AND EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT}"
         AND EXISTS "${INFO_BAR_TEXT_RENDERER_TEST_SCRIPT_FONT}")
+        add_executable(watermark_core_font_fallback_tests tests/font_fallback_tests.cpp)
+        target_link_libraries(watermark_core_font_fallback_tests PRIVATE
+            watermark_core watermark_text_measurement nlohmann_json::nlohmann_json)
+        target_compile_features(watermark_core_font_fallback_tests PRIVATE cxx_std_20)
+        add_test(NAME watermark_core_font_fallback_tests COMMAND watermark_core_font_fallback_tests
+            "${INFO_BAR_TEXT_RENDERER_TEST_ROBOTO_FONT}"
+            "${INFO_BAR_TEXT_RENDERER_TEST_SOURCE_HAN_FONT}"
+            "${INFO_BAR_TEXT_RENDERER_TEST_SCRIPT_FONT}")
         add_executable(watermark_core_info_bar_text_renderer_tests
             tests/info_bar_text_renderer_tests.cpp
         )

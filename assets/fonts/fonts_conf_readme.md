@@ -3,6 +3,19 @@
 ## 在fonts下新增字体时必看
 
 ## 配置字体详细指南
+### fallbackQueues 缺字回退队列
+
+在根对象与 `families` 并列声明两个按优先级排序的字体族键数组。主字体能绘制的字形保持原字体；缺字时按对应队列逐项尝试，文件缺失、加载失败或仍缺字都会继续，耗尽后报错。
+
+```json
+"fallbackQueues": {
+  "chinese": ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"],
+  "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"]
+}
+```
+
+数组中的值是 `families` 的键，不是完整 `fontId`、展示名称或文件路径。保持声明顺序；重复、无效或未注册族键会产生诊断并忽略。托管选择同样式下最接近目标字重的成员/实例，缺少真实粗体或斜体时沿用合成样式。省略整个配置时保留旧清单行为；声明空队列表示该类文字缺字后没有可用回退。
+
 ### variants 字重配置指南：只注册已有字体文件或可变字体中的真实字形。
 配置格式示例
 ```json

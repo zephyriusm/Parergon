@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Native;
 using Parergon.App.Services.Fonts;
 using Xunit;
 
@@ -501,6 +502,245 @@ public sealed class FontRegistryTests {
         Assert.Throws<FontResolutionException>(() => registry.ResolveDefault());
     }
 
+    [Fact]
+    public void Glyph_fallback_queues_preserve_script_order_and_unavailable_registered_files() {
+        using var directory = new TemporaryFontDirectory();
+        var sourceHanPath = directory.Add("SourceHan.otf");
+        var montserratPath = directory.Add("Montserrat.ttf");
+        directory.WriteManifest("font.montserrat.regular", FallbackFamilies, """
+            {
+              "chinese": ["source-han-sans-sc", "absent-family", "pingfang-sc", "source-han-serif-sc"],
+              "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
+            }
+            """);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
+            registry.ResolveRequired("font.montserrat.regular")));
+
+        Assert.Equal(
+            [sourceHanPath, System.IO.Path.Combine(directory.Path, "PingFang.ttf"),
+                System.IO.Path.Combine(directory.Path, "Serif.otf")],
+            queues.Chinese.Select(face => face.FontPath).ToArray());
+        Assert.Equal(montserratPath, queues.Latin[0].FontPath);
+        Assert.Equal(queues.Chinese, queues.Latin.Skip(1).ToArray());
+        Assert.Contains(registry.Warnings, warning => warning.Message.Contains("absent-family", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Glyph_fallback_uses_nearest_native_style_and_synthesizes_missing_styles() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("Primary.ttf");
+        var nativeItalic = directory.Add("NativeItalic.ttf");
+        var chineseBold = directory.Add("ChineseBold.ttc");
+        directory.WriteManifest("font.primary.semibold", """
+            {
+              "primary": {
+                "name": "Primary", "file": "Primary.ttf",
+                "variants": { "semibold": { "weight": 600 } }
+              },
+              "native": {
+                "name": "Native", "file": "Primary.ttf", "italicFile": "NativeItalic.ttf",
+                "variants": {
+                  "regular": { "weight": 400 },
+                  "semibold": { "weight": 600, "namedInstanceIndex": 6 },
+                  "bold": { "weight": 700, "namedInstanceIndex": 7 }
+                }
+              },
+              "chinese": {
+                "name": "Chinese",
+                "variants": { "bold": { "weight": 700, "file": "ChineseBold.ttc", "faceIndex": 2, "namedInstanceIndex": 6 } }
+              },
+              "regular-only": {
+                "name": "Regular Only", "file": "Primary.ttf",
+                "variants": { "regular": { "weight": 400 } }
+              }
+            }
+            """, """
+            { "chinese": ["chinese", "regular-only"], "latin": ["native"] }
+            """);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
+            registry.ResolveRequired("font.primary.semibold"), italic: true));
+
+        Assert.Equal(new NativeFontFace(nativeItalic, 6 << 16), Assert.Single(queues.Latin));
+        Assert.Equal(new NativeFontFace(chineseBold, (6 << 16) | 2, SyntheticItalic: true), queues.Chinese[0]);
+        Assert.True(queues.Chinese[1].SyntheticBold);
+        Assert.True(queues.Chinese[1].SyntheticItalic);
+    }
+
+    [Fact]
+    public void Text_resolution_keeps_missing_primary_for_per_glyph_native_fallback() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("SourceHan.otf");
+        directory.WriteManifest("font.source-han-sans-sc.regular", FallbackFamilies, FallbackQueueJson);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var resolution = registry.ResolveForText("font.montserrat.regular", "Hello 世界");
+
+        Assert.Equal("font.montserrat.regular", resolution.Resource.Id);
+        Assert.False(resolution.Resource.IsAvailable);
+        Assert.Equal(FontRegistryWarningCode.RequestedFontUnavailable, Assert.Single(resolution.Warnings).Code);
+    }
+
+    [Fact]
+    public void Glyph_fallback_prefers_real_bold_with_synthetic_italic_over_regular_native_italic() {
+        using var directory = new TemporaryFontDirectory();
+        var boldPath = directory.Add("Bold.ttf");
+        directory.Add("Italic.ttf");
+        directory.WriteManifest("font.family.bold", """
+            {
+              "family": {
+                "name": "Family",
+                "variants": {
+                  "bold": { "weight": 700, "file": "Bold.ttf" },
+                  "italic": { "weight": 400, "file": "Italic.ttf" }
+                }
+              }
+            }
+            """, "{\"chinese\":[\"family\"],\"latin\":[\"family\"]}");
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
+            registry.ResolveRequired("font.family.bold"), italic: true));
+
+        Assert.Equal(new NativeFontFace(boldPath, SyntheticItalic: true), Assert.Single(queues.Latin));
+        Assert.Equal(queues.Latin, queues.Chinese);
+    }
+
+    [Theory]
+    [InlineData(" \u0301世界", "Source Han Sans SC")]
+    [InlineData("（测试）", "Source Han Sans SC")]
+    [InlineData("𠀀", "Source Han Sans SC")]
+    [InlineData("Hello 世界", "Montserrat")]
+    [InlineData("123", "Montserrat")]
+    [InlineData("!", "Montserrat")]
+    public void Unknown_text_font_preserves_script_queues_with_an_unavailable_primary(string text, string expectedFamily) {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("PingFang.ttf");
+        directory.WriteManifest("font.pingfang-sc.regular", FallbackFamilies, FallbackQueueJson);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var resolution = registry.ResolveForText("font.unknown.regular", text);
+
+        Assert.Equal("font.unknown.regular", resolution.Resource.Id);
+        Assert.Equal(expectedFamily, resolution.Resource.Family);
+        Assert.False(resolution.Resource.IsAvailable);
+        Assert.StartsWith(System.IO.Path.Combine(directory.Path, ".unregistered"), resolution.Resource.AbsolutePath, StringComparison.Ordinal);
+        Assert.Single(resolution.Warnings);
+    }
+
+    [Fact]
+    public void Unknown_mixed_text_never_uses_available_queue_head_as_its_primary() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("SourceHan.otf");
+        directory.Add("Montserrat.ttf");
+        directory.WriteManifest("font.source-han-sans-sc.regular", FallbackFamilies, FallbackQueueJson);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var primary = registry.ResolveForText("font.unknown.regular", "世界 Hello").Resource;
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+
+        Assert.False(primary.IsAvailable);
+        Assert.False(File.Exists(primary.AbsolutePath));
+        Assert.Equal(System.IO.Path.Combine(directory.Path, "SourceHan.otf"), queues.Chinese[0].FontPath);
+        Assert.Equal(System.IO.Path.Combine(directory.Path, "Montserrat.ttf"), queues.Latin[0].FontPath);
+        Assert.DoesNotContain(queues.Chinese.Concat(queues.Latin), face => face.FontPath == primary.AbsolutePath);
+    }
+
+    [Fact]
+    public void Unknown_text_font_leaves_an_empty_script_queue_for_native_to_report() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("Montserrat.ttf");
+        directory.WriteManifest("font.montserrat.regular", FallbackFamilies,
+            "{\"chinese\":[],\"latin\":[\"montserrat\"]}");
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var primary = registry.ResolveForText("font.unknown.regular", "世界").Resource;
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+
+        Assert.False(primary.IsAvailable);
+        Assert.Empty(queues.Chinese);
+        Assert.Equal(System.IO.Path.Combine(directory.Path, "Montserrat.ttf"), Assert.Single(queues.Latin).FontPath);
+    }
+
+    [Fact]
+    public void Absent_glyph_fallback_configuration_retains_legacy_resolution() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("PingFangSC-Regular.ttf");
+        directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var resolution = registry.ResolveForText("font.unknown", "Hello 世界");
+
+        Assert.Equal("font.pingfang-sc.regular", resolution.Resource.Id);
+        Assert.Null(registry.ResolveGlyphFallbacks(resolution.Resource));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{\"chinese\":\"pingfang-sc\",\"latin\":[]}")]
+    [InlineData("{\"chinese\":[],\"latin\":[42,\"font.pingfang-sc.regular\",\"missing-family\"]}")]
+    public void Malformed_glyph_fallback_configuration_warns_without_discarding_fonts(string queuesJson) {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("PingFangSC-Regular.ttf");
+        directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily, queuesJson);
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var primary = Assert.Single(registry.Resources);
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+
+        Assert.Empty(queues.Chinese);
+        Assert.Empty(queues.Latin);
+        Assert.Contains(registry.Warnings, warning => warning.Code == FontRegistryWarningCode.ManifestInvalid);
+        Assert.Throws<FontResolutionException>(() => registry.ResolveForText("font.unknown", "Hello"));
+    }
+
+    [Fact]
+    public void Duplicate_glyph_fallback_families_keep_the_first_queue_entry() {
+        using var directory = new TemporaryFontDirectory();
+        directory.Add("PingFangSC-Regular.ttf");
+        directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily,
+            "{\"chinese\":[\"pingfang-sc\",\"pingfang-sc\"],\"latin\":[\"pingfang-sc\"]}");
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+
+        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(Assert.Single(registry.Resources)));
+
+        Assert.Single(queues.Chinese);
+        Assert.Single(queues.Latin);
+        Assert.Contains(registry.Warnings, warning => warning.Message.Contains("duplicate family key", StringComparison.Ordinal));
+    }
+
+    private const string FallbackQueueJson = """
+        {
+          "chinese": ["source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"],
+          "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
+        }
+        """;
+
+    private const string FallbackFamilies = """
+        {
+          "pingfang-sc": {
+            "name": "PingFang SC", "file": "PingFang.ttf",
+            "variants": { "regular": { "weight": 400 } }
+          },
+          "source-han-serif-sc": {
+            "name": "Source Han Serif SC", "file": "Serif.otf",
+            "variants": { "regular": { "weight": 400 } }
+          },
+          "source-han-sans-sc": {
+            "name": "Source Han Sans SC", "file": "SourceHan.otf",
+            "variants": { "regular": { "weight": 400 } }
+          },
+          "montserrat": {
+            "name": "Montserrat", "file": "Montserrat.ttf",
+            "variants": { "regular": { "weight": 400 } }
+          }
+        }
+        """;
+
     private const string PingFangRegularFamily = """
         {
           "pingfang-sc": {
@@ -526,12 +766,13 @@ public sealed class FontRegistryTests {
             return path;
         }
 
-        public void WriteManifest(string defaultFontId, string familiesJson) {
+        public void WriteManifest(string defaultFontId, string familiesJson, string? fallbackQueuesJson = null) {
             WriteRawManifest(
                 "{\n"
                 + "  \"version\": 2,\n"
                 + "  \"defaultFontId\": \"" + defaultFontId + "\",\n"
-                + "  \"families\": " + familiesJson + "\n"
+                + "  \"families\": " + familiesJson
+                + (fallbackQueuesJson is null ? "\n" : ",\n  \"fallbackQueues\": " + fallbackQueuesJson + "\n")
                 + "}");
         }
 

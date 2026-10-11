@@ -7,10 +7,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>
 #include <new>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -129,8 +132,9 @@ template <typename TValue>
     return std::filesystem::path(utf8_path);
 }
 
-[[nodiscard]] VoidImageResult apply_synthetic_style(FT_GlyphSlot glyph, const NativeTextInfoBarItem& item) {
-    if (item.synthetic_bold) {
+[[nodiscard]] VoidImageResult apply_synthetic_style(
+    FT_GlyphSlot glyph, double font_size_px, bool synthetic_italic, bool synthetic_bold) {
+    if (synthetic_bold) {
         if (glyph->format != FT_GLYPH_FORMAT_OUTLINE) {
             return make_failure(ImageErrorCode::UnsupportedFont,
                 "Synthetic bold requires a scalable glyph outline.");
@@ -139,14 +143,14 @@ template <typename TValue>
             // Keep HarfBuzz advances and positioned marks intact, especially
             // for connected scripts. Managed reserves the resulting ink bounds.
             const auto strength = std::max<FT_Pos>(1,
-                static_cast<FT_Pos>(std::llround(item.font_size_px * 64.0 / 48.0)));
+                static_cast<FT_Pos>(std::llround(font_size_px * 64.0 / 48.0)));
             if (FT_Outline_EmboldenXY(&glyph->outline, strength, strength) != 0) {
                 return make_failure(ImageErrorCode::RasterizationFailed,
                     "FreeType could not embolden the glyph outline.");
             }
         }
     }
-    if (item.synthetic_italic) {
+    if (synthetic_italic) {
         FT_GlyphSlot_Oblique(glyph);
     }
     return VoidImageResult::success();
@@ -179,6 +183,10 @@ public:
     };
 
     struct GlyphPosition {
+        FaceEntry* face = nullptr;
+        bool synthetic_italic = false;
+        bool synthetic_bold = false;
+        std::uint32_t cluster = 0;
         std::uint32_t glyph_id = 0;
         hb_position_t x_advance = 0;
         hb_position_t y_advance = 0;
@@ -187,13 +195,28 @@ public:
     };
 
     struct PreparedTextRun {
-        FaceEntry* face = nullptr;
         const NativeTextInfoBarItem* item = nullptr;
         std::vector<GlyphPosition> glyphs;
         double advance_width_px = 0.0;
         double ascender_px = 0.0;
         double descender_px = 0.0;
         double line_height_px = 0.0;
+    };
+
+    struct FontSelection {
+        FaceEntry* face = nullptr;
+        bool synthetic_italic = false;
+        bool synthetic_bold = false;
+
+        bool operator==(const FontSelection&) const = default;
+    };
+
+    struct TextCluster {
+        std::uint32_t begin = 0;
+        std::uint32_t end = 0;
+        bool missing = false;
+        int script_queue = 0;
+        FontSelection selection;
     };
 
     struct RasterGlyph {
@@ -227,106 +250,196 @@ public:
     [[nodiscard]] ImageResult<PreparedTextRun> prepare(
         const NativeTextInfoBarItem& item,
         InfoBarTextRenderDiagnostics& diagnostics) {
-        if (item.text.empty()) {
-            return make_failure<PreparedTextRun>(
-                ImageErrorCode::InvalidInput,
-                "A text item cannot be empty after managed content resolution.");
+        if (item.text.empty() || item.text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+            return make_failure<PreparedTextRun>(ImageErrorCode::InvalidInput,
+                "A text item must be non-empty and fit in a HarfBuzz text buffer.");
         }
-
         if (has_line_break(item.text)) {
-            return make_failure<PreparedTextRun>(
-                ImageErrorCode::InvalidInput,
+            return make_failure<PreparedTextRun>(ImageErrorCode::InvalidInput,
                 "A text item must contain one logical line and cannot contain CR or LF characters.");
         }
-
-        auto face = get_face(item.font_path, item.font_face_index);
-        if (!face.succeeded()) {
-            return make_failure<PreparedTextRun>(face.error().code, face.error().message);
+        auto primary_face = get_face(item.font_path, item.font_face_index);
+        if (!primary_face.succeeded() && !item.font_fallbacks.has_value()) {
+            return make_failure<PreparedTextRun>(primary_face.error().code, primary_face.error().message);
         }
-
-        const auto configure_result = configure_face(*face.value(), item.font_size_px);
-        if (!configure_result.succeeded()) {
-            return make_failure<PreparedTextRun>(
-                configure_result.error().code,
-                configure_result.error().message);
-        }
-
-        hb_buffer_t* buffer = hb_buffer_create();
-        if (buffer == nullptr) {
-            return make_failure<PreparedTextRun>(
-                ImageErrorCode::ShapingFailed,
-                "HarfBuzz could not allocate a shaping buffer.");
-        }
-
-        hb_buffer_add_utf8(
-            buffer,
-            item.text.data(),
-            static_cast<int>(item.text.size()),
-            0,
-            static_cast<int>(item.text.size()));
-        hb_buffer_guess_segment_properties(buffer);
-        hb_shape(face.value()->harfbuzz_font, buffer, nullptr, 0);
-
-        unsigned int glyph_count = 0;
-        const auto* glyph_infos = hb_buffer_get_glyph_infos(buffer, &glyph_count);
-        const auto* glyph_positions = hb_buffer_get_glyph_positions(buffer, &glyph_count);
-        if (glyph_infos == nullptr || glyph_positions == nullptr || glyph_count == 0) {
-            hb_buffer_destroy(buffer);
-            return make_failure<PreparedTextRun>(
-                ImageErrorCode::ShapingFailed,
-                "HarfBuzz did not produce glyph positions for a non-empty Text Item.");
-        }
-
+        const FontSelection primary {
+            .face = primary_face.succeeded() ? primary_face.value() : nullptr,
+            .synthetic_italic = item.synthetic_italic,
+            .synthetic_bold = item.synthetic_bold,
+        };
         try {
-            PreparedTextRun run {
-                .face = face.value(),
-                .item = &item,
-                .glyphs = {},
-            };
-            run.glyphs.reserve(glyph_count);
-
-            auto total_advance = 0.0;
-            auto missing_glyph = false;
-            for (unsigned int index = 0; index < glyph_count; ++index) {
-                run.glyphs.push_back(GlyphPosition {
-                    .glyph_id = glyph_infos[index].codepoint,
-                    .x_advance = glyph_positions[index].x_advance,
-                    .y_advance = glyph_positions[index].y_advance,
-                    .x_offset = glyph_positions[index].x_offset,
-                    .y_offset = glyph_positions[index].y_offset,
-                });
-                total_advance += static_cast<double>(glyph_positions[index].x_advance) / 64.0;
-                missing_glyph = missing_glyph || glyph_infos[index].codepoint == 0;
+            std::vector<TextFontFallback> fallbacks;
+            hb_direction_t direction = HB_DIRECTION_INVALID;
+            auto shaped = shape(item, primary, 0, static_cast<std::uint32_t>(item.text.size()), direction);
+            if (!shaped.succeeded()) {
+                return make_failure<PreparedTextRun>(shaped.error().code, shaped.error().message);
             }
-            hb_buffer_destroy(buffer);
-
-            const auto metrics = face.value()->face->size->metrics;
-            run.ascender_px = static_cast<double>(metrics.ascender) / 64.0;
-            run.descender_px = static_cast<double>(metrics.descender) / 64.0;
-            run.line_height_px = run.ascender_px - run.descender_px;
-            run.advance_width_px = std::abs(total_advance);
-            if (!is_finite_positive(run.advance_width_px)
-                || !std::isfinite(run.ascender_px)
-                || !std::isfinite(run.descender_px)
-                || !is_finite_positive(run.line_height_px)) {
-                return make_failure<PreparedTextRun>(
-                    ImageErrorCode::UnsupportedFont,
-                    "The selected font does not expose usable horizontal metrics.");
-            }
-
-            if (missing_glyph) {
+            const auto missing = primary.face == nullptr || std::any_of(shaped.value().begin(), shaped.value().end(),
+                [](const GlyphPosition& glyph) { return glyph.glyph_id == 0; });
+            if (missing && item.font_fallbacks.has_value()) {
+                // HarfBuzz clusters keep base characters, marks and ligatures together.
+                // Resolve faces first, then reshape contiguous selections to keep kerning.
+                std::map<std::uint32_t, TextCluster> clusters_by_offset;
+                for (const auto& glyph : shaped.value()) {
+                    auto& cluster = clusters_by_offset[glyph.cluster];
+                    cluster.begin = glyph.cluster;
+                    cluster.missing = cluster.missing || glyph.glyph_id == 0 || primary.face == nullptr;
+                    cluster.selection = primary;
+                }
+                std::vector<TextCluster> clusters;
+                clusters.reserve(clusters_by_offset.size());
+                for (auto iterator = clusters_by_offset.begin(); iterator != clusters_by_offset.end(); ++iterator) {
+                    auto cluster = iterator->second;
+                    const auto next = std::next(iterator);
+                    cluster.end = next == clusters_by_offset.end()
+                        ? static_cast<std::uint32_t>(item.text.size()) : next->first;
+                    cluster.script_queue = classify_cluster(item.text, cluster.begin, cluster.end);
+                    clusters.push_back(cluster);
+                }
+                // Common punctuation, spaces and digits follow the preceding strong
+                // script, or the following script when no preceding script exists.
+                auto preceding_queue = 0;
+                for (auto& cluster : clusters) {
+                    if (cluster.script_queue != 0) {
+                        preceding_queue = cluster.script_queue;
+                    } else if (preceding_queue != 0) {
+                        cluster.script_queue = preceding_queue;
+                    }
+                }
+                auto following_queue = 2;
+                for (auto iterator = clusters.rbegin(); iterator != clusters.rend(); ++iterator) {
+                    if (iterator->script_queue == 0) {
+                        iterator->script_queue = following_queue;
+                    } else {
+                        following_queue = iterator->script_queue;
+                    }
+                }
+                for (auto& cluster : clusters) {
+                    if (!cluster.missing) {
+                        continue;
+                    }
+                    const auto& queue = cluster.script_queue == 1
+                        ? item.font_fallbacks->chinese : item.font_fallbacks->latin;
+                    auto tried = item.font_path + " [face " + std::to_string(item.font_face_index) + ": "
+                        + (primary_face.succeeded() ? "missing glyph" : primary_face.error().message) + "]";
+                    auto resolved = false;
+                    for (const auto& candidate : queue) {
+                        tried += "; " + candidate.font_path + " [face "
+                            + std::to_string(candidate.font_face_index) + ": ";
+                        auto face = get_face(candidate.font_path, candidate.font_face_index);
+                        if (!face.succeeded()) {
+                            tried += face.error().message + "]";
+                            continue;
+                        }
+                        const FontSelection selection {
+                            .face = face.value(),
+                            .synthetic_italic = candidate.synthetic_italic,
+                            .synthetic_bold = candidate.synthetic_bold,
+                        };
+                        auto cluster_direction = direction;
+                        auto candidate_glyphs = shape(item, selection, cluster.begin,
+                            cluster.end - cluster.begin, cluster_direction);
+                        if (!candidate_glyphs.succeeded()) {
+                            tried += candidate_glyphs.error().message + "]";
+                            continue;
+                        }
+                        if (std::any_of(candidate_glyphs.value().begin(), candidate_glyphs.value().end(),
+                                [](const GlyphPosition& glyph) { return glyph.glyph_id == 0; })) {
+                            tried += "missing glyph]";
+                            continue;
+                        }
+                        cluster.selection = selection;
+                        if (selection.face != primary.face) {
+                            auto existing = std::find_if(fallbacks.begin(), fallbacks.end(),
+                                [&](const TextFontFallback& fallback) {
+                                    return fallback.font_path == candidate.font_path
+                                        && fallback.font_face_index == candidate.font_face_index;
+                                });
+                            const auto text = item.text.substr(cluster.begin, cluster.end - cluster.begin);
+                            if (existing == fallbacks.end()) {
+                                fallbacks.push_back(TextFontFallback {
+                                    .item_id = item.id,
+                                    .text = text,
+                                    .font_path = candidate.font_path,
+                                    .font_face_index = candidate.font_face_index,
+                                });
+                            } else {
+                                existing->text += text;
+                            }
+                        }
+                        resolved = true;
+                        break;
+                    }
+                    if (!resolved) {
+                        return make_failure<PreparedTextRun>(ImageErrorCode::ShapingFailed,
+                            missing_cluster_message(item, cluster, tried));
+                    }
+                }
+                std::vector<std::vector<GlyphPosition>> segments;
+                for (std::size_t start = 0; start < clusters.size();) {
+                    auto end = start + 1;
+                    while (end < clusters.size() && clusters[end].selection == clusters[start].selection) {
+                        ++end;
+                    }
+                    auto segment_direction = direction;
+                    auto segment = shape(item, clusters[start].selection, clusters[start].begin,
+                        clusters[end - 1].end - clusters[start].begin, segment_direction);
+                    if (!segment.succeeded()) {
+                        return make_failure<PreparedTextRun>(segment.error().code, segment.error().message);
+                    }
+                    if (std::any_of(segment.value().begin(), segment.value().end(),
+                            [](const GlyphPosition& glyph) { return glyph.glyph_id == 0; })) {
+                        return make_failure<PreparedTextRun>(ImageErrorCode::ShapingFailed,
+                            "Text item '" + item.id + "' produced a missing glyph after fallback shaping.");
+                    }
+                    segments.push_back(std::move(segment.value()));
+                    start = end;
+                }
+                if (HB_DIRECTION_IS_BACKWARD(direction)) {
+                    std::reverse(segments.begin(), segments.end());
+                }
+                shaped.value().clear();
+                for (auto& segment : segments) {
+                    shaped.value().insert(shaped.value().end(), segment.begin(), segment.end());
+                }
+            } else if (missing) {
                 diagnostics.warnings.push_back(TextRenderWarning {
                     .code = TextRenderWarningCode::MissingGlyph,
                     .item_id = item.id,
                     .message = "One or more glyphs are missing from the selected font; rendering its .notdef glyph.",
                 });
             }
-
+            PreparedTextRun run { .item = &item, .glyphs = std::move(shaped.value()) };
+            auto total_advance = 0.0;
+            for (const auto& glyph : run.glyphs) {
+                const auto metrics = glyph.face->face->size->metrics;
+                run.ascender_px = std::max(run.ascender_px, static_cast<double>(metrics.ascender) / 64.0);
+                run.descender_px = std::min(run.descender_px, static_cast<double>(metrics.descender) / 64.0);
+                total_advance += static_cast<double>(glyph.x_advance) / 64.0;
+            }
+            run.line_height_px = run.ascender_px - run.descender_px;
+            run.advance_width_px = std::abs(total_advance);
+            if (!is_finite_positive(run.advance_width_px)
+                || !std::isfinite(run.ascender_px) || !std::isfinite(run.descender_px)
+                || !is_finite_positive(run.line_height_px)) {
+                return make_failure<PreparedTextRun>(ImageErrorCode::UnsupportedFont,
+                    "The selected fonts do not expose usable horizontal metrics.");
+            }
+            for (auto& fallback : fallbacks) {
+                auto existing = std::find_if(diagnostics.fallbacks.begin(), diagnostics.fallbacks.end(),
+                    [&](const TextFontFallback& recorded) {
+                        return recorded.item_id == fallback.item_id && recorded.font_path == fallback.font_path
+                            && recorded.font_face_index == fallback.font_face_index;
+                    });
+                if (existing == diagnostics.fallbacks.end()) {
+                    diagnostics.fallbacks.push_back(std::move(fallback));
+                } else {
+                    existing->text += fallback.text;
+                }
+            }
             return ImageResult<PreparedTextRun>::success(std::move(run));
         } catch (const std::bad_alloc&) {
-            hb_buffer_destroy(buffer);
-            return make_failure<PreparedTextRun>(
-                ImageErrorCode::ShapingFailed,
+            return make_failure<PreparedTextRun>(ImageErrorCode::ShapingFailed,
                 "HarfBuzz glyph output could not be allocated.");
         }
     }
@@ -349,11 +462,6 @@ public:
             return make_failure(
                 ImageErrorCode::InvalidInput,
                 "Resolved text bounds and clip bounds must be finite with positive dimensions.");
-        }
-
-        const auto configure_result = configure_face(*run.face, run.item->font_size_px);
-        if (!configure_result.succeeded()) {
-            return configure_result;
         }
 
         const auto baseline = bounds.y
@@ -422,6 +530,121 @@ public:
     }
 
 private:
+    [[nodiscard]] static std::vector<std::uint32_t> cluster_codepoints(
+        const std::string& text, std::uint32_t begin, std::uint32_t end) {
+        std::vector<std::uint32_t> codepoints;
+        for (auto index = begin; index < end;) {
+            const auto first = static_cast<unsigned char>(text[index++]);
+            auto codepoint = static_cast<std::uint32_t>(first);
+            auto continuation_count = 0;
+            if ((first & 0xE0) == 0xC0) {
+                codepoint = first & 0x1F;
+                continuation_count = 1;
+            } else if ((first & 0xF0) == 0xE0) {
+                codepoint = first & 0x0F;
+                continuation_count = 2;
+            } else if ((first & 0xF8) == 0xF0) {
+                codepoint = first & 0x07;
+                continuation_count = 3;
+            }
+            while (continuation_count-- > 0 && index < end) {
+                codepoint = (codepoint << 6) | (static_cast<unsigned char>(text[index++]) & 0x3F);
+            }
+            codepoints.push_back(codepoint);
+        }
+        return codepoints;
+    }
+
+    [[nodiscard]] static int classify_cluster(
+        const std::string& text, std::uint32_t begin, std::uint32_t end) {
+        for (const auto codepoint : cluster_codepoints(text, begin, end)) {
+            const auto script = hb_unicode_script(hb_unicode_funcs_get_default(), codepoint);
+            if (script == HB_SCRIPT_HAN || script == HB_SCRIPT_HIRAGANA
+                || script == HB_SCRIPT_KATAKANA || script == HB_SCRIPT_HANGUL
+                || (codepoint >= 0x3000 && codepoint <= 0x303F)
+                || (codepoint >= 0xFE10 && codepoint <= 0xFE1F)
+                || (codepoint >= 0xFE30 && codepoint <= 0xFE4F)
+                || (codepoint >= 0xFF01 && codepoint <= 0xFF0F)
+                || (codepoint >= 0xFF1A && codepoint <= 0xFF20)
+                || (codepoint >= 0xFF3B && codepoint <= 0xFF40)
+                || (codepoint >= 0xFF5B && codepoint <= 0xFF65)) {
+                return 1;
+            }
+            if (script != HB_SCRIPT_COMMON && script != HB_SCRIPT_INHERITED
+                && script != HB_SCRIPT_UNKNOWN) {
+                return 2;
+            }
+        }
+        return 0;
+    }
+
+    [[nodiscard]] static std::string missing_cluster_message(
+        const NativeTextInfoBarItem& item, const TextCluster& cluster, const std::string& tried) {
+        std::ostringstream message;
+        message << "Text item '" << item.id << "': fallback queue exhausted for '"
+            << item.text.substr(cluster.begin, cluster.end - cluster.begin) << "' (";
+        auto first = true;
+        for (const auto codepoint : cluster_codepoints(item.text, cluster.begin, cluster.end)) {
+            if (!first) {
+                message << ", ";
+            }
+            first = false;
+            message << "U+" << std::uppercase << std::hex << std::setfill('0') << std::setw(4) << codepoint;
+        }
+        message << "). Tried fonts: " << tried;
+        return message.str();
+    }
+
+    [[nodiscard]] ImageResult<std::vector<GlyphPosition>> shape(
+        const NativeTextInfoBarItem& item, const FontSelection& selection,
+        std::uint32_t begin, std::uint32_t length, hb_direction_t& direction) {
+        if (selection.face != nullptr) {
+            const auto configured = configure_face(*selection.face, item.font_size_px);
+            if (!configured.succeeded()) {
+                return make_failure<std::vector<GlyphPosition>>(configured.error().code, configured.error().message);
+            }
+        }
+        std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
+        if (buffer == nullptr || !hb_buffer_allocation_successful(buffer.get())) {
+            return make_failure<std::vector<GlyphPosition>>(ImageErrorCode::ShapingFailed,
+                "HarfBuzz could not allocate a shaping buffer.");
+        }
+        hb_buffer_set_cluster_level(buffer.get(), HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+        hb_buffer_add_utf8(buffer.get(), item.text.data(), static_cast<int>(item.text.size()),
+            begin, static_cast<int>(length));
+        if (direction != HB_DIRECTION_INVALID) {
+            hb_buffer_set_direction(buffer.get(), direction);
+        }
+        hb_buffer_guess_segment_properties(buffer.get());
+        direction = hb_buffer_get_direction(buffer.get());
+        hb_shape(selection.face != nullptr ? selection.face->harfbuzz_font : hb_font_get_empty(),
+            buffer.get(), nullptr, 0);
+        unsigned int glyph_count = 0;
+        const auto* infos = hb_buffer_get_glyph_infos(buffer.get(), &glyph_count);
+        const auto* positions = hb_buffer_get_glyph_positions(buffer.get(), &glyph_count);
+        if (infos == nullptr || positions == nullptr || glyph_count == 0
+            || !hb_buffer_allocation_successful(buffer.get())) {
+            return make_failure<std::vector<GlyphPosition>>(ImageErrorCode::ShapingFailed,
+                "HarfBuzz did not produce glyph positions for a non-empty text segment.");
+        }
+        std::vector<GlyphPosition> glyphs;
+        glyphs.reserve(glyph_count);
+        for (unsigned int index = 0; index < glyph_count; ++index) {
+            glyphs.push_back(GlyphPosition {
+                .face = selection.face,
+                .synthetic_italic = selection.synthetic_italic,
+                .synthetic_bold = selection.synthetic_bold,
+                .cluster = infos[index].cluster,
+                .glyph_id = infos[index].codepoint,
+                .x_advance = positions[index].x_advance,
+                .y_advance = positions[index].y_advance,
+                .x_offset = positions[index].x_offset,
+                .y_offset = positions[index].y_offset,
+            });
+        }
+        return ImageResult<std::vector<GlyphPosition>>::success(std::move(glyphs));
+    }
+
     [[nodiscard]] ImageResult<FaceEntry*> get_face(const std::string& font_path, std::int32_t font_face_index) {
         if (font_path.empty()) {
             return make_failure<FaceEntry*>(
@@ -555,9 +778,17 @@ private:
 
             auto pen_x = initial_pen_x;
             auto pen_y = baseline_y;
+            FaceEntry* configured_face = nullptr;
             for (const auto& position : run.glyphs) {
+                if (configured_face != position.face) {
+                    const auto configured = configure_face(*position.face, run.item->font_size_px);
+                    if (!configured.succeeded()) {
+                        return make_failure<std::vector<RasterGlyph>>(configured.error().code, configured.error().message);
+                    }
+                    configured_face = position.face;
+                }
                 const auto load_error = FT_Load_Glyph(
-                    run.face->face,
+                    position.face->face,
                     position.glyph_id,
                     FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
                 if (load_error != 0) {
@@ -568,19 +799,20 @@ private:
 
                 // Reload before each transform: cached faces and HarfBuzz
                 // fonts never retain synthesized outline state.
-                const auto style_result = apply_synthetic_style(run.face->face->glyph, *run.item);
+                const auto style_result = apply_synthetic_style(position.face->face->glyph,
+                    run.item->font_size_px, position.synthetic_italic, position.synthetic_bold);
                 if (!style_result.succeeded()) {
                     return make_failure<std::vector<RasterGlyph>>(
                         style_result.error().code, style_result.error().message);
                 }
-                const auto render_error = FT_Render_Glyph(run.face->face->glyph, FT_RENDER_MODE_NORMAL);
+                const auto render_error = FT_Render_Glyph(position.face->face->glyph, FT_RENDER_MODE_NORMAL);
                 if (render_error != 0) {
                     return make_failure<std::vector<RasterGlyph>>(
                         ImageErrorCode::RasterizationFailed,
                         "FreeType could not rasterize a shaped glyph.");
                 }
 
-                const auto& bitmap = run.face->face->glyph->bitmap;
+                const auto& bitmap = position.face->face->glyph->bitmap;
                 if (bitmap.width != 0 && bitmap.rows != 0) {
                     if (bitmap.pixel_mode != FT_PIXEL_MODE_GRAY
                         || bitmap.buffer == nullptr
@@ -593,12 +825,12 @@ private:
                     const auto glyph_left = pen_x
                         + (static_cast<double>(position.x_offset) / 64.0)
                         // Keep positioned marks aligned with FreeType's oblique outline.
-                        + (run.item->synthetic_italic
+                        + (position.synthetic_italic
                             ? static_cast<double>(position.y_offset) / 64.0 * (0x0366A / 65536.0) : 0.0)
-                        + static_cast<double>(run.face->face->glyph->bitmap_left);
+                        + static_cast<double>(position.face->face->glyph->bitmap_left);
                     const auto glyph_top = pen_y
                         - (static_cast<double>(position.y_offset) / 64.0)
-                        - static_cast<double>(run.face->face->glyph->bitmap_top);
+                        - static_cast<double>(position.face->face->glyph->bitmap_top);
                     RasterGlyph glyph {
                         .width = static_cast<std::size_t>(bitmap.width),
                         .height = static_cast<std::size_t>(bitmap.rows),

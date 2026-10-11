@@ -5,6 +5,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.WatermarkEditing;
@@ -24,6 +25,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     private readonly Action<WatermarkPropertyTarget?>? _selectionChanged;
     private readonly Action? _selectionChanging;
     private readonly ILocalizationService _localizationService;
+    private readonly IFontFallbackHintService? _fontFallbackHintService;
     private readonly DispatcherTimer _autoApplyTimer;
     private bool _isAutoApplyEnabled;
     private bool _isVisible;
@@ -48,13 +50,15 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         Action<WatermarkPropertyTarget?>? selectionChanged = null,
         Action? resetSection = null,
         ILocalizationService? localizationService = null,
-        Action? selectionChanging = null) {
+        Action? selectionChanging = null,
+        IFontFallbackHintService? fontFallbackHintService = null) {
         _apply = apply ?? throw new ArgumentNullException(nameof(apply));
         _discardDraft = discardDraft ?? throw new ArgumentNullException(nameof(discardDraft));
         _resetSection = resetSection;
         _selectionChanged = selectionChanged;
         _selectionChanging = selectionChanging;
         _localizationService = localizationService ?? LocalizationService.English;
+        _fontFallbackHintService = fontFallbackHintService;
         _autoApplyTimer = new DispatcherTimer { Interval = CommitDebounce };
         _autoApplyTimer.Tick += OnAutoApplyTimerTick;
         ApplyCommand = new RelayCommand(ApplyDraft, () => CanApply);
@@ -295,7 +299,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                     selectionControlsActive: template.Overlays.Any(overlay =>
                         overlay.ContentLayout == OverlayContentLayout.ParameterLines
                         && string.Equals(overlay.InfoBarId, infoBar.Id, StringComparison.Ordinal)),
-                    toggleApplyTo: ToggleContentTarget);
+                    toggleApplyTo: ToggleContentTarget,
+                    font: effective.Font,
+                    fontFallbackHintService: _fontFallbackHintService);
                 group.Slots.Add(slot);
             }
 
@@ -842,7 +848,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             var item = infoBar.Items
                 .OfType<EffectiveTextInfoBarItem>()
                 .FirstOrDefault(candidate => string.Equals(candidate.Id, target.ItemId, StringComparison.Ordinal));
-            return item is null ? null : new EffectiveContentTarget(item.Content, item.IsActive);
+            return item is null ? null : new EffectiveContentTarget(item.Content, item.IsActive, item.Font);
         }
 
         var combination = infoBar.Items
@@ -850,7 +856,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             .FirstOrDefault(candidate => string.Equals(candidate.Id, target.CombinationItemId, StringComparison.Ordinal));
         var leaf = combination?.Items.FirstOrDefault(candidate =>
             string.Equals(candidate.Id, target.LeafId, StringComparison.Ordinal));
-        return leaf is null ? null : new EffectiveContentTarget(leaf.Content, true);
+        return leaf is null ? null : new EffectiveContentTarget(leaf.Content, true, leaf.Font);
     }
 
     private static InfoBarRuntimeOverride? FindInfoBarOverride(
@@ -885,7 +891,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     private sealed record ContentTargetDefinition(WatermarkCapabilityTarget Target);
 
-    private sealed record EffectiveContentTarget(TextContent Content, bool IsActive);
+    private sealed record EffectiveContentTarget(TextContent Content, bool IsActive, FontSpec Font);
 
     private sealed record ContentRuntimeOverride(
         TextContent? ContentOverride,
@@ -1134,6 +1140,8 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     private readonly Action _changed;
     private readonly Action<WatermarkPropertyTarget> _select;
     private readonly ILocalizationService _localizationService;
+    private readonly FontSpec? _font;
+    private readonly IFontFallbackHintService? _fontFallbackHintService;
     private readonly string _sourceDisplayName;
     private readonly ResolvedCapability? _sourceCapability;
     private readonly ResolvedCapability? _enabledCapability;
@@ -1171,9 +1179,13 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         Action<WatermarkPropertyTarget>? select = null,
         ILocalizationService? localizationService = null,
         bool selectionControlsActive = false,
-        Action<WatermarkPropertyTarget>? toggleApplyTo = null) {
+        Action<WatermarkPropertyTarget>? toggleApplyTo = null,
+        FontSpec? font = null,
+        IFontFallbackHintService? fontFallbackHintService = null) {
         _sourceDisplayName = displayName ?? throw new ArgumentNullException(nameof(displayName));
         _localizationService = localizationService ?? LocalizationService.English;
+        _font = font;
+        _fontFallbackHintService = fontFallbackHintService;
         _displayName = LocalizedDisplayNames.Capability(
             _localizationService,
             _sourceDisplayName);
@@ -1326,7 +1338,13 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
 
     public bool IsAdvancedEditorVisible {
         get => _isAdvancedEditorVisible;
-        set => SetProperty(ref _isAdvancedEditorVisible, value);
+        set {
+            if (SetProperty(ref _isAdvancedEditorVisible, value)) {
+                OnPropertyChanged(nameof(IsSimpleCustomTextVisible));
+                OnPropertyChanged(nameof(SimpleCustomText));
+                RefreshFontFallbackHintProperties();
+            }
+        }
     }
 
     public bool HasTokens => Tokens.Count > 0;
@@ -1365,6 +1383,13 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             Tokens[0].LiteralValue = value;
         }
     }
+
+    public string? SimpleCustomTextFontFallbackHint => IsSimpleCustomTextVisible
+        ? Tokens[0].FontFallbackHint
+        : null;
+
+    public bool HasSimpleCustomTextFontFallbackHint => !string.IsNullOrWhiteSpace(
+        SimpleCustomTextFontFallbackHint);
 
     public bool IsReadOnly => !IsEditable;
 
@@ -1696,7 +1721,15 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             RemoveToken,
             MoveToken,
             OnTokenChanged,
-            _localizationService);
+            _localizationService,
+            _font,
+            _fontFallbackHintService,
+            RefreshFontFallbackHintProperties);
+    }
+
+    private void RefreshFontFallbackHintProperties() {
+        OnPropertyChanged(nameof(SimpleCustomTextFontFallbackHint));
+        OnPropertyChanged(nameof(HasSimpleCustomTextFontFallbackHint));
     }
 
     private void OnTokenChanged() {
@@ -1723,6 +1756,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsSimpleCustomTextVisible));
         OnPropertyChanged(nameof(SimpleCustomText));
+        RefreshFontFallbackHintProperties();
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(CanReset));
         OnPropertyChanged(nameof(ActiveDisplayName));
@@ -1854,11 +1888,19 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
 }
 
 public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
+    private static readonly TimeSpan FontFallbackHintDebounce = TimeSpan.FromMilliseconds(120);
+
     private readonly string? _valueFormat;
     private readonly Action<ContentDraftTokenViewModel> _remove;
     private readonly Action<ContentDraftTokenViewModel, int> _move;
     private readonly Action _changed;
     private readonly ILocalizationService _localizationService;
+    private readonly FontSpec? _font;
+    private readonly IFontFallbackHintService? _fontFallbackHintService;
+    private readonly Action? _fontFallbackHintChanged;
+    private CancellationTokenSource? _fontFallbackHintCancellation;
+    private string? _fontFallbackHint;
+    private bool _isDisposed;
     private string _literalValue = string.Empty;
     private string _dateFormat = string.Empty;
     private bool _isEditable;
@@ -1871,11 +1913,17 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
         Action<ContentDraftTokenViewModel> remove,
         Action<ContentDraftTokenViewModel, int> move,
         Action changed,
-        ILocalizationService? localizationService = null) {
+        ILocalizationService? localizationService = null,
+        FontSpec? font = null,
+        IFontFallbackHintService? fontFallbackHintService = null,
+        Action? fontFallbackHintChanged = null) {
         _remove = remove ?? throw new ArgumentNullException(nameof(remove));
         _move = move ?? throw new ArgumentNullException(nameof(move));
         _changed = changed ?? throw new ArgumentNullException(nameof(changed));
         _localizationService = localizationService ?? LocalizationService.English;
+        _font = font;
+        _fontFallbackHintService = fontFallbackHintService;
+        _fontFallbackHintChanged = fontFallbackHintChanged;
         RemoveCommand = new RelayCommand(() => _remove(this));
         MoveUpCommand = new RelayCommand(() => _move(this, -1));
         MoveDownCommand = new RelayCommand(() => _move(this, 1));
@@ -1893,6 +1941,8 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
                 throw new NotSupportedException(
                     $"Text token type '{segment.GetType().Name}' is not supported by the Content Inspector.");
         }
+
+        ScheduleFontFallbackHint();
     }
 
     public RelayCommand RemoveCommand { get; }
@@ -1938,10 +1988,23 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
         set {
             if (SetProperty(ref _literalValue, value)) {
                 OnPropertyChanged(nameof(SummaryName));
+                ScheduleFontFallbackHint();
                 _changed();
             }
         }
     }
+
+    public string? FontFallbackHint {
+        get => _fontFallbackHint;
+        private set {
+            if (SetProperty(ref _fontFallbackHint, value)) {
+                OnPropertyChanged(nameof(HasFontFallbackHint));
+                _fontFallbackHintChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool HasFontFallbackHint => !string.IsNullOrWhiteSpace(FontFallbackHint);
 
     public string DateFormat {
         get => _dateFormat;
@@ -1993,9 +2056,54 @@ public sealed class ContentDraftTokenViewModel : ViewModelBase, IDisposable {
     public void RefreshLocalization() {
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(SummaryName));
+        ScheduleFontFallbackHint();
     }
 
     public void Dispose() {
+        _isDisposed = true;
+        _fontFallbackHintCancellation?.Cancel();
+        _fontFallbackHintCancellation = null;
+    }
+
+    private void ScheduleFontFallbackHint() {
+        _fontFallbackHintCancellation?.Cancel();
+        _fontFallbackHintCancellation = null;
+        FontFallbackHint = null;
+        if (_isDisposed || !IsLiteral || string.IsNullOrWhiteSpace(LiteralValue)
+            || _font is null || _fontFallbackHintService is null) {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _fontFallbackHintCancellation = cancellation;
+        _ = RefreshFontFallbackHintAsync(LiteralValue, cancellation);
+    }
+
+    private async Task RefreshFontFallbackHintAsync(string text, CancellationTokenSource cancellation) {
+        try {
+            await Task.Delay(FontFallbackHintDebounce, cancellation.Token);
+            var hint = await _fontFallbackHintService!.GetHintAsync(_font!, text, cancellation.Token);
+            if (!_isDisposed && !cancellation.IsCancellationRequested
+                && ReferenceEquals(_fontFallbackHintCancellation, cancellation)) {
+                FontFallbackHint = hint;
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
+        }
+        catch (Exception) {
+            if (!_isDisposed && !cancellation.IsCancellationRequested
+                && ReferenceEquals(_fontFallbackHintCancellation, cancellation)) {
+                FontFallbackHint = _localizationService.Get(
+                    "Content_FontFallbackUnavailable", "Font fallback information is temporarily unavailable.");
+            }
+        }
+        finally {
+            if (ReferenceEquals(_fontFallbackHintCancellation, cancellation)) {
+                _fontFallbackHintCancellation = null;
+            }
+
+            cancellation.Dispose();
+        }
     }
 }
 

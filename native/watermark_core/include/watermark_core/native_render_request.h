@@ -95,6 +95,18 @@ struct NativeLogoInfoBarItem {
     NativeResolvedLogo logo;
 };
 
+struct NativeFontFace {
+    std::string font_path;
+    std::int32_t font_face_index = 0;
+    bool synthetic_italic = false;
+    bool synthetic_bold = false;
+};
+
+struct NativeFontFallbacks {
+    std::vector<NativeFontFace> chinese;
+    std::vector<NativeFontFace> latin;
+};
+
 struct NativeTextInfoBarItem {
     std::string id;
     NativeContentPixelRect bounds;
@@ -107,6 +119,7 @@ struct NativeTextInfoBarItem {
     bool synthetic_italic = false;
     bool synthetic_bold = false;
     bool auto_foreground = false;
+    std::optional<NativeFontFallbacks> font_fallbacks;
 };
 
 struct NativeConnectorInfoBarItem {
@@ -217,6 +230,19 @@ struct NativePreviewCompositionParseResult {
             && error.code == NativeRenderRequestParseErrorCode::None;
     }
 };
+
+struct NativeTextMeasurementItemParseResult {
+    std::optional<NativeTextInfoBarItem> item;
+    NativeRenderRequestParseError error;
+
+    [[nodiscard]] bool succeeded() const noexcept {
+        return item.has_value() && error.code == NativeRenderRequestParseErrorCode::None;
+    }
+};
+
+/// Parses the same resolved text item used by preview and export rendering.
+[[nodiscard]] NativeTextMeasurementItemParseResult parse_native_text_measurement_item(
+    std::string_view text_item_json_utf8);
 
 /// <summary>
 /// Validates the envelope, parses its UTF-8 JSON payload, and returns an owned

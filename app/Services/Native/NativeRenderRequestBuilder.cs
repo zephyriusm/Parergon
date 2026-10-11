@@ -221,7 +221,8 @@ public sealed class NativeRenderRequestBuilder
                 text.FontFaceIndex,
                 text.SyntheticItalic,
                 text.SyntheticBold,
-                text.AutoForeground),
+                text.AutoForeground,
+                text.FontFallbacks),
             ResolvedConnectorInfoBarItem connector => new NativeConnectorInfoBarItem(
                 connector.Id,
                 connector.Bounds,

@@ -363,4 +363,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="ImageData_ShutterError" xml:space="preserve"><value>Enter positive seconds or a fraction such as 1/50.</value></data>
   <data name="ImageData_IsoError" xml:space="preserve"><value>Enter a positive whole number.</value></data>
   <data name="ImageData_CapturedError" xml:space="preserve"><value>Use yyyy-MM-dd HH:mm:ss.</value></data>
+  <data name="Content_FontFallbackEntryFormat" xml:space="preserve"><value>{0} → {1} ("{2}")</value></data>
+  <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>Font fallback used: {0}</value></data>
+  <data name="Content_FontFallbackFailed" xml:space="preserve"><value>Some characters cannot be displayed with the available fallback fonts.</value></data>
+  <data name="Content_FontFallbackUnavailable" xml:space="preserve"><value>Font fallback information is temporarily unavailable.</value></data>
 </root>

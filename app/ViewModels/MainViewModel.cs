@@ -111,7 +111,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         TemplateThumbnailService? templateThumbnailService = null,
         TemplateThumbnailRequestFactory? templateThumbnailFactory = null,
         NativeRenderRequestBuilder? nativeRenderRequestBuilder = null,
-        TemplateExitPreferences? templateExitPreferences = null) {
+        TemplateExitPreferences? templateExitPreferences = null,
+        IFontFallbackHintService? fontFallbackHintService = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
@@ -172,7 +173,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             OnContentTargetSelected,
             ResetContentSection,
             _localizationService,
-            selectionChanging: () => TypographyEditor.CurrentTarget?.SizeEditor?.Commit());
+            selectionChanging: () => TypographyEditor.CurrentTarget?.SizeEditor?.Commit(),
+            fontFallbackHintService: fontFallbackHintService);
         ContentEditor.PropertyChanged += OnContentEditorPropertyChanged;
         ImageData = new ImageDataViewModel(_localizationService, ApplyImageMetadataOverride);
         OutputEditor = new OutputEditorViewModel(_localizationService);
