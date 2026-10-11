@@ -42,6 +42,7 @@
                 <Grid HorizontalAlignment="Right"
                       ColumnDefinitions="46,46,46,46">
                     <Button Grid.Column="0"
+                            x:Name="SettingsButton"
                             Classes="window-control settings"
                             ToolTip.Tip="{DynamicResource Window_Settings}">
                         <PathIcon Classes="ui-icon" Data="{StaticResource Geometry.Settings}" />
@@ -66,6 +67,13 @@
                                                      IsChecked="{Binding IsEnglishLanguage, Mode=OneWay}"
                                                      Command="{Binding ChangeLanguageCommand}"
                                                      CommandParameter="en-US" />
+                                        <Border Height="1" Margin="0,8"
+                                                Background="{DynamicResource Brush.Divider}" />
+                                        <Button Classes="ghost"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                Content="{DynamicResource Settings_About}"
+                                                Click="OnAboutClick" />
                                     </StackPanel>
                                 </Border>
                             </Flyout>

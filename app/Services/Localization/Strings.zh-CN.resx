@@ -20,8 +20,18 @@
   <data name="Window_Close" xml:space="preserve"><value>关闭</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>设置</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>关于 Parergon</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
   <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
+
+  <data name="About_Description" xml:space="preserve"><value>一款用于为照片添加自定义边框和水印的桌面应用</value></data>
+  <data name="About_Author" xml:space="preserve"><value>作者</value></data>
+  <data name="About_License" xml:space="preserve"><value>项目许可证</value></data>
+  <data name="About_LicenseSummary" xml:space="preserve"><value>本软件可按 GPL v3.0 条款修改和再分发，不提供任何担保。</value></data>
+  <data name="About_Feedback" xml:space="preserve"><value>联系与反馈</value></data>
+  <data name="About_ProjectRepository" xml:space="preserve"><value>项目仓库</value></data>
+  <data name="About_ThirdPartyNotices" xml:space="preserve"><value>第三方声明</value></data>
+  <data name="About_Close" xml:space="preserve"><value>关闭</value></data>
 
   <data name="TemplateBrowser_Title" xml:space="preserve"><value>模板</value></data>
   <data name="TemplateBrowser_MyVersions" xml:space="preserve"><value>我的版本</value></data>

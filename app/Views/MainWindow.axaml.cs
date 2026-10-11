@@ -30,6 +30,7 @@ public partial class MainWindow : Window {
     private readonly DispatcherTimer _imageDataCopyStatusTimer;
     private readonly ILocalizationService _localizationService;
     private MainViewModel? _previewViewModel;
+    private AboutWindow? _aboutWindow;
     private bool _closeConfirmed;
     private bool _isPanning;
     private Point _panStartPosition;
@@ -215,6 +216,22 @@ public partial class MainWindow : Window {
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) {
         Close();
+    }
+
+    private async void OnAboutClick(object? sender, RoutedEventArgs e) {
+        SettingsButton.Flyout?.Hide();
+        if (_aboutWindow is not null) {
+            return;
+        }
+
+        _aboutWindow = new AboutWindow();
+        try {
+            await _aboutWindow.ShowDialog(this);
+        }
+        finally {
+            _aboutWindow = null;
+            SettingsButton.Focus();
+        }
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) {

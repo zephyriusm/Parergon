@@ -20,8 +20,18 @@
   <data name="Window_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>About Parergon</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
   <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
+
+  <data name="About_Description" xml:space="preserve"><value>A desktop app for adding custom borders and watermarks to photos.</value></data>
+  <data name="About_Author" xml:space="preserve"><value>Author</value></data>
+  <data name="About_License" xml:space="preserve"><value>Project license</value></data>
+  <data name="About_LicenseSummary" xml:space="preserve"><value>You may modify and redistribute this software under GPL v3.0. This software comes with no warranty.</value></data>
+  <data name="About_Feedback" xml:space="preserve"><value>Contact and feedback</value></data>
+  <data name="About_ProjectRepository" xml:space="preserve"><value>Project repository</value></data>
+  <data name="About_ThirdPartyNotices" xml:space="preserve"><value>Third-party notices</value></data>
+  <data name="About_Close" xml:space="preserve"><value>Close</value></data>
 
   <data name="TemplateBrowser_Title" xml:space="preserve"><value>Templates</value></data>
   <data name="TemplateBrowser_MyVersions" xml:space="preserve"><value>My versions</value></data>

@@ -2,6 +2,10 @@
 
 Parergon 是一个面向桌面的图片水印工具工程。项目由根 CMake 统一管理，C# 应用和 C++ 原生库作为同级模块构建。
 
+## 许可证
+
+Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only`）发布；第三方组件的许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+
 ## 目录职责
 
 - `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入；由模块内的 CMake 调用 .NET SDK。

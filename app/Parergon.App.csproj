@@ -6,6 +6,11 @@
         <AssemblyName>Parergon</AssemblyName>
         <Product>Parergon</Product>
         <AssemblyTitle>Parergon</AssemblyTitle>
+        <Version>0.1.0</Version>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+        <Authors>zephyriusm</Authors>
+        <Copyright>© 2026 zephyriusm</Copyright>
+        <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <ApplicationIcon>..\branding\zephyrius_yuanjiao_logo.ico</ApplicationIcon>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -13,6 +18,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="..\LICENSE"
+              Link="LICENSE"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.ico"
                           Link="Assets\Branding\zephyrius_yuanjiao_logo.ico" />
         <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.svg"

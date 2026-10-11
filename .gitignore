@@ -8,6 +8,7 @@
 *.userosscache
 *.sln.docstates
 *.DotSettings.user
+.vscode/
 
 # Native / CMake
 /artifacts/
