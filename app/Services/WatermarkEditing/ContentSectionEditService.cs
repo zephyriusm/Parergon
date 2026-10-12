@@ -65,9 +65,7 @@ public sealed class ContentSectionEditService {
             var currentDefault = infoBarOverride?.DefaultSeparatorOverride
                 ?? new SeparatorOverride(SeparatorOverrideMode.Inherit);
             if (!canEditDefault
-                && !AreSeparatorOverridesEqual(
-                    currentDefault,
-                    infoBarDraft.DefaultSeparator)) {
+                && currentDefault != infoBarDraft.DefaultSeparator) {
                 return ContentSectionEditResult.ValidationFailed(
                     $"InfoBar '{infoBarDefinition.Id}' default separator is not editable.");
             }
@@ -589,7 +587,7 @@ public sealed class ContentSectionEditService {
         ContentSlotDraft draft) {
         return TextContentUtilities.AreTokensEqual(current.Content, draft.Content)
             && current.Mode == draft.Mode
-            && AreSeparatorOverridesEqual(current.Separator, draft.Separator);
+            && current.Separator == draft.Separator;
     }
 
     private static bool MatchesTarget(
@@ -655,13 +653,6 @@ public sealed class ContentSectionEditService {
         return leaf is null
             ? null
             : new ContentRuntimeOverride(leaf.ContentOverride, leaf.ContentMode, leaf.SeparatorOverride);
-    }
-
-    private static bool AreSeparatorOverridesEqual(
-        SeparatorOverride? left,
-        SeparatorOverride? right) {
-        return left?.Mode == right?.Mode
-            && string.Equals(left?.Value, right?.Value, StringComparison.Ordinal);
     }
 
     private static bool IsCandidateValidationFailure(Exception exception) {

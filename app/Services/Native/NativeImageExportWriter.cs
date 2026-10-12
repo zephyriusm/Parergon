@@ -17,7 +17,7 @@ public sealed class NativeImageExportWriter {
         var requestPin = GCHandle.Alloc(requestUtf8, GCHandleType.Pinned);
         try {
             var rawRequest = new NativeExportFileRequestRaw {
-                Orientation = MapOrientation(orientation),
+                Orientation = NativeImageOrientationMapper.Map(orientation),
                 RenderRequestJsonUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(requestUtf8, 0),
                 RenderRequestJsonSize = checked((ulong)requestUtf8.Length),
             };
@@ -29,13 +29,6 @@ public sealed class NativeImageExportWriter {
         finally {
             requestPin.Free();
         }
-    }
-
-    private static NativePreviewImageOrientation MapOrientation(int? orientation) {
-        return orientation is >= (int)NativePreviewImageOrientation.Normal
-            and <= (int)NativePreviewImageOrientation.Rotate90CounterClockwise
-            ? (NativePreviewImageOrientation)orientation.Value
-            : NativePreviewImageOrientation.Normal;
     }
 }
 

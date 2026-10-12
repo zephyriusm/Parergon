@@ -344,23 +344,6 @@ public sealed class TemplateGeometryResolver {
         };
     }
 
-    private static int ResolveThickness(
-        FrameSideSpec side,
-        CanvasSide canvasSide,
-        RasterImageSize sourceImageSize,
-        int longEdge) {
-        ArgumentNullException.ThrowIfNull(side);
-        return side.Type switch {
-            FrameSideType.None => 0,
-            FrameSideType.Border => ResolveAxisPixels(side.Percent ?? 0m, longEdge, "border thickness"),
-            FrameSideType.InfoBar => ResolveAxisPixels(
-                side.Percent ?? throw new InvalidOperationException("Information-bar thickness is required."),
-                IsHorizontalSide(canvasSide) ? sourceImageSize.Height : sourceImageSize.Width,
-                "information-bar thickness"),
-            _ => throw new NotSupportedException($"Frame side type '{side.Type}' is not supported."),
-        };
-    }
-
     private static int GetThickness(PixelRect bounds, CanvasSide side) {
         return IsHorizontalSide(side) ? bounds.Height : bounds.Width;
     }

@@ -484,7 +484,7 @@ public sealed class WatermarkOverrideReducer
             : TextContentUtilities.Clone(normalized);
         if (AreContentOverridesEqual(existing?.ContentOverride, desiredContentOverride)
             && currentMode == normalizedMode
-            && AreSeparatorOverridesEqual(currentSeparator, normalizedSeparator)) {
+            && currentSeparator == normalizedSeparator) {
             return ReduceResult.NoChange(propertyKey);
         }
 
@@ -976,7 +976,7 @@ public sealed class WatermarkOverrideReducer
             : TextContentUtilities.Clone(normalized);
         if (AreContentOverridesEqual(existing?.ContentOverride, desiredContentOverride)
             && currentMode == normalizedMode
-            && AreSeparatorOverridesEqual(currentSeparator, normalizedSeparator)) {
+            && currentSeparator == normalizedSeparator) {
             return ReduceResult.NoChange(propertyKey);
         }
 
@@ -1096,7 +1096,7 @@ public sealed class WatermarkOverrideReducer
                     StringComparison.Ordinal) => null,
             _ => ContentSeparatorPolicyResolver.Clone(value.Override),
         };
-        if (AreSeparatorOverridesEqual(currentOverride, requestedOverride)) {
+        if (currentOverride == requestedOverride) {
             return ReduceResult.NoChange(propertyKey);
         }
 
@@ -1392,13 +1392,6 @@ public sealed class WatermarkOverrideReducer
             ContentMode = existing.ContentMode,
             SeparatorOverride = separatorOverride,
         };
-    }
-
-    private static bool AreSeparatorOverridesEqual(
-        SeparatorOverride? left,
-        SeparatorOverride? right) {
-        return left?.Mode == right?.Mode
-            && string.Equals(left?.Value, right?.Value, StringComparison.Ordinal);
     }
 
     private static bool AreContentOverridesEqual(

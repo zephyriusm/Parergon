@@ -61,13 +61,18 @@ public sealed class UserTemplateSerializer {
     }
 
     public string Serialize(UserTemplateDocument document) {
+        return Prepare(document).Json;
+    }
+
+    internal (UserTemplateDocument Document, string Json, ResolvedCapabilitySet Capabilities) Prepare(
+        UserTemplateDocument document) {
         ArgumentNullException.ThrowIfNull(document);
         return Guard(() => {
             // Clone first so non-null annotations, enum converters and JSON
             // collection validation apply equally to in-memory callers.
             var copy = Clone(document);
-            Validate(copy);
-            return JsonSerializer.Serialize(copy, Options);
+            var capabilities = Validate(copy);
+            return (copy, JsonSerializer.Serialize(copy, Options), capabilities);
         });
     }
 
@@ -99,12 +104,11 @@ public sealed class UserTemplateSerializer {
         ArgumentNullException.ThrowIfNull(document);
         return Guard(() => {
             var copy = Clone(document);
-            Validate(copy);
-            return ResolveCapabilitiesCore(copy);
+            return Validate(copy);
         });
     }
 
-    private void Validate(UserTemplateDocument document) {
+    private ResolvedCapabilitySet Validate(UserTemplateDocument document) {
         if (document.SchemaVersion != CurrentSchemaVersion) {
             throw new JsonException($"Unsupported user template schemaVersion '{document.SchemaVersion}'; expected {CurrentSchemaVersion}.");
         }
@@ -156,6 +160,7 @@ public sealed class UserTemplateSerializer {
             || !string.Equals(document.PresetRevision, expectedRevision, StringComparison.OrdinalIgnoreCase)) {
             throw new JsonException("presetRevision does not match the saved baseline snapshots.");
         }
+        return capabilities;
     }
 
     private ResolvedCapabilitySet ResolveCapabilitiesCore(UserTemplateDocument document) {

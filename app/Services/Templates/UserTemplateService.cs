@@ -56,13 +56,14 @@ public sealed class UserTemplateService {
     public TemplateEditSession OpenSession(UserTemplateDocument document) {
         ArgumentNullException.ThrowIfNull(document);
         // Cross the protocol boundary to validate and detach all nested snapshots.
-        var snapshot = _serializer.Deserialize(_serializer.Serialize(document));
+        var prepared = _serializer.Prepare(document);
+        var snapshot = prepared.Document;
         return new TemplateEditSession(
             snapshot.Id,
             snapshot.PresetId,
             snapshot.Name,
             snapshot.BaseTemplateSnapshot,
-            _serializer.ResolveCapabilities(snapshot),
+            prepared.Capabilities,
             snapshot.SavedOverrides,
             snapshot.DefaultsSnapshot,
             snapshot.UpdatedAt);

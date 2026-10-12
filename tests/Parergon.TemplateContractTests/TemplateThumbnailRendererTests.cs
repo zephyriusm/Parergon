@@ -104,7 +104,7 @@ public sealed class TemplateThumbnailRendererTests {
         Assert.True(text.SyntheticItalic);
         var export = fixture.RequestBuilder.Create(italic, TemplateThumbnailSample.Image,
             new NativeOutputImage(Path.Combine(AppContext.BaseDirectory, "italic-test.png"), NativeImageFormat.Png));
-        Assert.Equal(text, Assert.Single(export.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
+        AssertTextPlanEqual(text, Assert.Single(export.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
             .OfType<NativeTextInfoBarItem>()));
         var metrics = fixture.Services.GetRequiredService<ITextMeasurementService>().Measure(
             text.FontPath, text.Text, text.FontSizePx, text.FontFaceIndex, text.SyntheticItalic);
@@ -167,7 +167,7 @@ public sealed class TemplateThumbnailRendererTests {
         Assert.True(baseline + metrics.InkBounds.BottomPx <= text.ClipBounds.Y + text.ClipBounds.Height + 0.01d);
         var export = fixture.RequestBuilder.Create(bold, TemplateThumbnailSample.Image,
             new NativeOutputImage(Path.Combine(AppContext.BaseDirectory, "bold-test.png"), NativeImageFormat.Png));
-        Assert.Equal(text, Assert.Single(export.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
+        AssertTextPlanEqual(text, Assert.Single(export.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
             .OfType<NativeTextInfoBarItem>(), item => item.Text == "Watermark"));
         var serialized = fixture.Services.GetRequiredService<NativeRenderContractSerializer>().Serialize(export);
         Assert.Contains("\"syntheticBold\": true", serialized);
@@ -375,6 +375,18 @@ public sealed class TemplateThumbnailRendererTests {
         var request = new TemplateThumbnailRequest("invalid", fixture.Build("minimal"), targetLongEdge);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => fixture.Renderer.Render(request));
+    }
+
+    private static void AssertTextPlanEqual(NativeTextInfoBarItem expected, NativeTextInfoBarItem actual) {
+        Assert.Equal(expected with { FontFallbacks = null }, actual with { FontFallbacks = null });
+        if (expected.FontFallbacks is null) {
+            Assert.Null(actual.FontFallbacks);
+            return;
+        }
+
+        Assert.NotNull(actual.FontFallbacks);
+        Assert.Equal<NativeFontFace>(expected.FontFallbacks.Chinese, actual.FontFallbacks.Chinese);
+        Assert.Equal<NativeFontFace>(expected.FontFallbacks.Latin, actual.FontFallbacks.Latin);
     }
 
     private static byte[] ReadPixels(Bitmap bitmap) {

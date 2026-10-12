@@ -261,7 +261,6 @@ public sealed class PreviewRenderScheduler : IDisposable
         var proxyKey = new ProxyKey(
             request.ImageIdentity,
             request.ImageVersion,
-            request.MetadataRevision,
             request.ProxyLevel,
             request.ColorConfiguration,
             request.SourceImage.Metadata.Orientation ?? 1);
@@ -312,7 +311,6 @@ public sealed class PreviewRenderScheduler : IDisposable
     private readonly record struct ProxyKey(
         string ImageIdentity,
         long ImageVersion,
-        long MetadataRevision,
         PreviewProxyLevel ProxyLevel,
         NativePreviewColorConfiguration ColorConfiguration,
         int Orientation);

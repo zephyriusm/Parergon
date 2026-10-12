@@ -14,7 +14,6 @@ public sealed class ThumbnailCache : IDisposable
     private readonly long _maxBytes;
     private readonly int _maxEntries;
     private readonly Dictionary<ThumbnailKey, Entry> _entries = [];
-    private readonly LinkedList<ThumbnailKey> _lru = [];
     private long _accessSequence;
     private long _cachedBytes;
     private bool _isDisposed;
@@ -80,8 +79,7 @@ public sealed class ThumbnailCache : IDisposable
                 key,
                 bitmap,
                 GetBitmapBytes(bitmap),
-                retention,
-                _lru.AddFirst(key));
+                retention);
             _entries.Add(key, entry);
             _cachedBytes = checked(_cachedBytes + entry.ByteCount);
             Trim();
@@ -120,8 +118,7 @@ public sealed class ThumbnailCache : IDisposable
                     key,
                     bitmap,
                     GetBitmapBytes(bitmap),
-                    retention,
-                    _lru.AddFirst(key));
+                    retention);
                 _entries.Add(key, entry);
                 _cachedBytes = checked(_cachedBytes + entry.ByteCount);
             }
@@ -246,7 +243,6 @@ public sealed class ThumbnailCache : IDisposable
         }
 
         _entries.Remove(entry.Key);
-        _lru.Remove(entry.LruNode);
         entry.IsCached = false;
         _cachedBytes -= entry.ByteCount;
         if (entry.LeaseCount == 0)
@@ -257,8 +253,6 @@ public sealed class ThumbnailCache : IDisposable
 
     private void Touch(Entry entry)
     {
-        _lru.Remove(entry.LruNode);
-        _lru.AddFirst(entry.LruNode);
         entry.LastAccessSequence = checked(++_accessSequence);
     }
 
@@ -284,14 +278,12 @@ public sealed class ThumbnailCache : IDisposable
             ThumbnailKey key,
             WriteableBitmap bitmap,
             long byteCount,
-            ThumbnailPriority retention,
-            LinkedListNode<ThumbnailKey> lruNode)
+            ThumbnailPriority retention)
         {
             Key = key;
             Bitmap = bitmap;
             ByteCount = byteCount;
             Retention = retention;
-            LruNode = lruNode;
         }
 
         public long ByteCount { get; }
@@ -305,8 +297,6 @@ public sealed class ThumbnailCache : IDisposable
         public int LeaseCount { get; set; }
 
         public long LastAccessSequence { get; set; }
-
-        public LinkedListNode<ThumbnailKey> LruNode { get; }
 
         public ThumbnailPriority Retention { get; set; }
     }

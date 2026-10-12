@@ -446,7 +446,7 @@ public sealed class ImpressionFrameTests {
         var request = fixture.Services.GetRequiredService<TemplateThumbnailRequestFactory>().CreateForPreset(fixture.Loaded);
         var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
             request.Template, TemplateThumbnailSample.Image).Composition;
-        using var thumbnail = fixture.Services.GetRequiredService<ITemplateThumbnailRenderer>().Render(request);
+        using var thumbnail = fixture.Services.GetRequiredService<TemplateThumbnailRenderer>().Render(request);
 
         Assert.Equal(384, thumbnail.PixelSize.Width);
         Assert.InRange(Math.Abs(thumbnail.PixelSize.Height - 384d * composition.Layout.CanvasSize.Height

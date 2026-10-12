@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Templates;
 using Xunit;
@@ -135,6 +138,83 @@ public sealed class TemplateThumbnailRequestFactoryTests {
             .OfType<EffectiveTextInfoBarItem>(), item => item.Id == "camera-model");
         Assert.Equal("Saved signature", Assert.IsType<LiteralText>(Assert.Single(camera.Content.Segments)).Value);
         Assert.Equal(key, request.Key);
+    }
+
+    [Fact]
+    public void Thumbnail_key_and_render_input_match_the_protocol_round_trip() {
+        var fixture = new Fixture();
+        var document = fixture.CreateDocument(new RuntimeTemplateOverrides {
+            PhotoCorners = new PhotoCornersRuntimeOverride(true, 7m),
+            BackgroundModeOverride = BackgroundMode.Black,
+            InfoBarPosition = new InfoBarPositionRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Side = CanvasSide.Top,
+            },
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Items = [new InfoBarItemRuntimeOverride {
+                    ItemId = "camera-model",
+                    ContentMode = ContentMode.Custom,
+                    ContentOverride = new TextContent {
+                        Segments = [new LiteralText { Value = "Signature / 旅行", Priority = 1 }],
+                    },
+                }],
+            }],
+        });
+        var json = fixture.Serializer.Serialize(document);
+        var snapshot = fixture.Serializer.Deserialize(json);
+        var expectedTemplate = fixture.Builder.Build(
+            snapshot.BaseTemplateSnapshot, snapshot.SavedOverrides, snapshot.DefaultsSnapshot);
+        var request = fixture.Factory.CreateForUser(document);
+        using var parsed = JsonDocument.Parse(json);
+        var fingerprint = string.Join("|", "template-thumbnail-v3", TemplateThumbnailSample.Version,
+            request.TargetLongEdge.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            snapshot.PresetRevision.ToUpperInvariant(),
+            parsed.RootElement.GetProperty("savedOverrides").GetRawText());
+
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))), request.Key);
+        Assert.Equal(JsonSerializer.Serialize(expectedTemplate), JsonSerializer.Serialize(request.Template));
+    }
+
+    [Fact]
+    public void Default_thumbnail_key_matches_the_preparation_baseline() {
+        var fixture = new Fixture();
+
+        var request = fixture.Factory.CreateForUser(fixture.CreateDocument());
+
+        Assert.Equal("13FBFD693DEC55273B0C596C03AFE195880669043C729BAC2C0AF332E4503C76", request.Key);
+    }
+
+    [Theory]
+    [InlineData("schema-before-name")]
+    [InlineData("name-before-corners")]
+    [InlineData("corners-before-revision")]
+    public void Thumbnail_creation_preserves_protocol_validation_failures(string error) {
+        var fixture = new Fixture();
+        var document = fixture.CreateDocument();
+        var fractionalCorners = new RuntimeTemplateOverrides {
+            PhotoCorners = new PhotoCornersRuntimeOverride(true, 7.1m),
+        };
+        var invalid = error switch {
+            "schema-before-name" => document with { SchemaVersion = 2, Name = " untrimmed " },
+            "name-before-corners" => document with { Name = " untrimmed ", SavedOverrides = fractionalCorners },
+            _ => document with { SavedOverrides = fractionalCorners, PresetRevision = "invalid" },
+        };
+        var expected = Assert.Throws<JsonException>(() => fixture.Serializer.Deserialize(fixture.Serializer.Serialize(invalid)));
+
+        var actual = Assert.Throws<JsonException>(() => fixture.Factory.CreateForUser(invalid));
+
+        Assert.Equal(expected.Message, actual.Message);
+        Assert.Equal(expected.InnerException?.GetType(), actual.InnerException?.GetType());
+    }
+
+    [Fact]
+    public void Thumbnail_creation_still_requires_its_injected_builder() {
+        var fixture = new Fixture();
+        var factory = new TemplateThumbnailRequestFactory(
+            fixture.Serializer, null!, new TemplateThumbnailSettings());
+
+        Assert.Throws<NullReferenceException>(() => factory.CreateForUser(fixture.CreateDocument()));
     }
 
     private sealed class Fixture {

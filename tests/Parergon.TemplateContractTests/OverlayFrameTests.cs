@@ -246,7 +246,12 @@ public sealed class OverlayFrameTests {
     [Fact]
     public void FontSizeChangesResizeTheAutomaticContentBoundsAndKeepTheEdgeAnchor() {
         var size = new RasterImageSize(2000, 1500);
-        var original = BuildComposition(BuildEffective(), size, ShootingMetadata());
+        var original = BuildComposition(BuildEffective(new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = InfoBarId,
+                Items = [new InfoBarItemRuntimeOverride { ItemId = ItemId, FontSizePt = 12m }],
+            }],
+        }), size, ShootingMetadata());
         var enlarged = BuildComposition(BuildEffective(new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = InfoBarId,

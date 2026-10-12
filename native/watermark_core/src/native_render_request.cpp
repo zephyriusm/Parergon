@@ -827,7 +827,7 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
-    const auto logo = parse_resolved_logo(*logo_value, property_path(path, "logo"), context);
+    auto logo = parse_resolved_logo(*logo_value, property_path(path, "logo"), context);
     if (!logo.has_value()) {
         return std::nullopt;
     }
@@ -836,7 +836,7 @@ struct ParsedInfoBarItemGeometry {
         .id = std::move(geometry.id),
         .bounds = geometry.bounds,
         .clip_bounds = geometry.clip_bounds,
-        .logo = *logo,
+        .logo = std::move(*logo),
     });
 }
 
@@ -1239,7 +1239,7 @@ struct ParsedInfoBarItemGeometry {
     const auto items_path = property_path(path, "items");
     for (std::size_t index = 0; index < items_value->size(); ++index) {
         const auto item_path = index_path(items_path, index);
-        const auto item = parse_info_bar_item((*items_value)[index], item_path, context);
+        auto item = parse_info_bar_item((*items_value)[index], item_path, context);
         if (!item.has_value()) {
             return std::nullopt;
         }
@@ -1514,10 +1514,10 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
-    const auto top = parse_resolved_frame_side(*top_value, property_path(frame_path, "top"), canvas_size, context);
-    const auto right = parse_resolved_frame_side(*right_value, property_path(frame_path, "right"), canvas_size, context);
-    const auto bottom = parse_resolved_frame_side(*bottom_value, property_path(frame_path, "bottom"), canvas_size, context);
-    const auto left = parse_resolved_frame_side(*left_value, property_path(frame_path, "left"), canvas_size, context);
+    auto top = parse_resolved_frame_side(*top_value, property_path(frame_path, "top"), canvas_size, context);
+    auto right = parse_resolved_frame_side(*right_value, property_path(frame_path, "right"), canvas_size, context);
+    auto bottom = parse_resolved_frame_side(*bottom_value, property_path(frame_path, "bottom"), canvas_size, context);
+    auto left = parse_resolved_frame_side(*left_value, property_path(frame_path, "left"), canvas_size, context);
     if (!top.has_value() || !right.has_value() || !bottom.has_value() || !left.has_value()) {
         return std::nullopt;
     }
@@ -1536,7 +1536,7 @@ struct ParsedInfoBarItemGeometry {
     const auto overlays_path = property_path(path, "overlays");
     for (std::size_t index = 0; index < overlays_value->size(); ++index) {
         const auto overlay_path = index_path(overlays_path, index);
-        const auto overlay = parse_resolved_overlay((*overlays_value)[index], overlay_path, context);
+        auto overlay = parse_resolved_overlay((*overlays_value)[index], overlay_path, context);
         if (!overlay.has_value()) {
             return std::nullopt;
         }
@@ -1549,16 +1549,16 @@ struct ParsedInfoBarItemGeometry {
             return std::nullopt;
         }
 
-        overlays.push_back(*overlay);
+        overlays.push_back(std::move(*overlay));
     }
 
     return ResolvedLayout {
         .canvas_size = canvas_size,
         .image_bounds = *image_bounds,
-        .top = *top,
-        .right = *right,
-        .bottom = *bottom,
-        .left = *left,
+        .top = std::move(*top),
+        .right = std::move(*right),
+        .bottom = std::move(*bottom),
+        .left = std::move(*left),
         .overlays = std::move(overlays),
     };
 }
@@ -1656,7 +1656,7 @@ struct ParsedInfoBarItemGeometry {
         photo = NativePhotoPlan { .corner_radius_px = radius };
     }
 
-    const auto layout = parse_resolved_layout(
+    auto layout = parse_resolved_layout(
         *layout_value,
         property_path(path, "layout"),
         source_image_size,
@@ -1686,7 +1686,7 @@ struct ParsedInfoBarItemGeometry {
     const auto info_bars_path = property_path(path, "infoBarPlacements");
     for (std::size_t index = 0; index < info_bar_placements_value->size(); ++index) {
         const auto info_bar_path = index_path(info_bars_path, index);
-        const auto info_bar = parse_info_bar_plan(
+        auto info_bar = parse_info_bar_plan(
             (*info_bar_placements_value)[index],
             info_bar_path,
             context);
@@ -1724,7 +1724,7 @@ struct ParsedInfoBarItemGeometry {
             return std::nullopt;
         }
 
-        info_bars.push_back(*info_bar);
+        info_bars.push_back(std::move(*info_bar));
     }
 
     std::unordered_set<std::string> layout_placement_ids;
@@ -1781,7 +1781,7 @@ struct ParsedInfoBarItemGeometry {
     }
 
     return NativeCompositionPlan {
-        .layout = *layout,
+        .layout = std::move(*layout),
         .info_bars = std::move(info_bars),
         .background = background,
         .photo = photo,
@@ -1933,13 +1933,13 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
-    const auto input = parse_input_image(*input_value, "$.input", context);
-    const auto output = parse_output_image(*output_value, "$.output", context);
+    auto input = parse_input_image(*input_value, "$.input", context);
+    auto output = parse_output_image(*output_value, "$.output", context);
     if (!input.has_value() || !output.has_value()) {
         return std::nullopt;
     }
 
-    const auto composition = parse_composition_plan(
+    auto composition = parse_composition_plan(
         *composition_value,
         "$.composition",
         input->pixel_size,
@@ -1951,9 +1951,9 @@ struct ParsedInfoBarItemGeometry {
 
     return NativeRenderRequest {
         .contract_version = static_cast<std::uint32_t>(contract_version),
-        .input = *input,
-        .output = *output,
-        .composition = *composition,
+        .input = std::move(*input),
+        .output = std::move(*output),
+        .composition = std::move(*composition),
     };
 }
 
@@ -1970,13 +1970,13 @@ struct ParsedInfoBarItemGeometry {
         }
 
         ParseContext context;
-        const auto request = parse_request(root, envelope_version, context);
+        auto request = parse_request(root, envelope_version, context);
         if (!request.has_value()) {
             return context.failure();
         }
 
         NativeRenderRequestParseResult result;
-        result.request = *request;
+        result.request = std::move(*request);
         return result;
     } catch (const nlohmann::json::exception& exception) {
         return make_failure(
@@ -2064,7 +2064,7 @@ NativePreviewCompositionParseResult parse_native_preview_composition(
         }
 
         ParseContext context;
-        const auto composition = parse_composition_plan(
+        auto composition = parse_composition_plan(
             root,
             "$.composition",
             source_image_size,
@@ -2074,7 +2074,7 @@ NativePreviewCompositionParseResult parse_native_preview_composition(
         }
 
         return NativePreviewCompositionParseResult {
-            .composition = *composition,
+            .composition = std::move(*composition),
         };
     } catch (const nlohmann::json::exception& exception) {
         return make_preview_failure(

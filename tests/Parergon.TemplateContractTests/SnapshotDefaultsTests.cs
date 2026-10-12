@@ -231,8 +231,14 @@ public sealed class SnapshotDefaultsTests {
         var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
         var loaded = new CapabilityLoader().Load(directory);
         Assert.Equal(CapabilityLoadStatus.Success, loaded.Status);
+        // This synthetic template omits its background and exercises a saved
+        // Blurry default, so its test capabilities must allow that mode.
+        var definitions = loaded.Definitions.Select(definition =>
+            definition.PropertyKey is BackgroundModeKey
+                ? definition with { AllowedBackgroundModes = [BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black] }
+                : definition).ToArray();
         return new CapabilityResolver(new WatermarkPropertySupportRegistry(), defaults)
-            .Resolve(template, loaded.Definitions);
+            .Resolve(template, definitions);
     }
 
     private static void AssertDefaults(EffectiveTemplate effective, BuiltInTemplateDefaults defaults) {

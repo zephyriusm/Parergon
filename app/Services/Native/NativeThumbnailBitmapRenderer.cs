@@ -36,7 +36,7 @@ public sealed class NativeThumbnailBitmapRenderer
             var request = new NativeThumbnailRequestRaw
             {
                 SourceImageFormat = MapImageFormat(format),
-                Orientation = MapOrientation(orientation),
+                Orientation = NativeImageOrientationMapper.Map(orientation),
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
                 TargetLongEdge = checked((uint)targetLongEdge),
                 SourcePathUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(sourcePathUtf8, 0),
@@ -60,13 +60,5 @@ public sealed class NativeThumbnailBitmapRenderer
             ImageFileFormat.Png => NativePreviewSourceImageFormat.Png,
             _ => throw new NotSupportedException($"Thumbnail source format '{format}' is not supported."),
         };
-    }
-
-    private static NativePreviewImageOrientation MapOrientation(int orientation)
-    {
-        return orientation is >= (int)NativePreviewImageOrientation.Normal
-            and <= (int)NativePreviewImageOrientation.Rotate90CounterClockwise
-            ? (NativePreviewImageOrientation)orientation
-            : NativePreviewImageOrientation.Normal;
     }
 }

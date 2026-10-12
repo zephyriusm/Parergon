@@ -529,6 +529,19 @@ if(BUILD_TESTING)
         COMMAND watermark_renderer_thumbnail_api_tests
     )
 
+    add_executable(watermark_renderer_preview_image_operations_tests
+        tests/preview_image_operations_tests.cpp
+    )
+    target_link_libraries(watermark_renderer_preview_image_operations_tests PRIVATE watermark_core)
+    target_include_directories(watermark_renderer_preview_image_operations_tests
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+    target_compile_features(watermark_renderer_preview_image_operations_tests PRIVATE cxx_std_20)
+    add_test(
+        NAME watermark_renderer_preview_image_operations_tests
+        COMMAND watermark_renderer_preview_image_operations_tests
+    )
+
     add_executable(watermark_core_contract_tests
         tests/render_contract_tests.cpp
     )

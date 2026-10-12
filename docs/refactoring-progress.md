@@ -1,0 +1,261 @@
+# 渐进式精简与重构计划
+
+日期：2026-10-12。基线提交：`358906c`。
+
+## 范围和约束
+
+各轮只处理能够保持现有功能、UI 行为、文件格式及公共 API 的内部冗余。
+每个模块独立修改、执行相关测试，并核对是否增加基线以外的失败。
+不删除文件，不删除有效测试，不调整已有测试预期，不更新依赖或顺带重写。
+
+继续保留 C ABI、SafeHandle、RAII、跨平台分支、codec 错误跳转隔离、深快照隔离、
+模板语义模型与 Native DTO 的边界、两种缩略图缓存各自的策略。
+
+## 第一轮实施顺序
+
+| 模块 | 计划与原因 | 相关验证 |
+| --- | --- | --- |
+| 原生帧所有权 | 两个生产入口共用内部 FrameOwner，避免释放时类型不匹配；不改变像素算法 | preview_frame_api、thumbnail_api、托管 ABI 与帧桥接测试 |
+| 图片租约 | 复用模板租约的单引用原子释放方式，避免并发 Dispose 拆分 owner/entry | ThumbnailCacheTests、TemplateThumbnailServiceTests；增加并发借用与最终释放回归 |
+| 私有几何遗留 | 移除没有调用者的 FrameSideSpec 厚度计算重载 | TemplateGeometryResolverTests；原有失败与基线比较 |
+| 原生请求解析 | 在校验完成后移动临时拥有型 DTO，减少字符串和集合深拷贝 | native_render_request、font_fallback、preview_frame_api、raster_frame_renderer |
+| 预览代理复用 | 私有代理键只包含影响像素解码的状态，文字修订号仍保留在最终渲染键 | 新增真实 Native 代理复用、替换、失败保留测试 |
+| 图片缓存索引 | 删除没有参与淘汰决策的链表；保留优先级与访问序号 | ThumbnailCacheTests；增加优先级和同优先级访问顺序回归 |
+| 分隔符比较 | 两个 nullable 私有比较函数复用已有 sealed record 值相等 | 内容编辑、批量编辑、重置及运行时覆盖比较测试 |
+| 收尾 | 核查修改范围、代码规模、公共入口、文件格式；完成全量回归与 Release 构建 | 全部原生 CTest、全部托管测试、Release 构建、diff 检查 |
+
+## 验收方式
+
+记录生产代码和测试代码的物理行数，分别统计，排除生成文件及第三方代码。
+同时记录实现份数、索引份数、原子释放状态数、解析交接处的深拷贝及代理重建条件。
+行数变化作为规模证据，不作为成功的唯一标准。
+
+所有原有测试均保留。已有失败单独记录；新失败不得通过修改预期或排除测试掩盖。
+本机验证 Windows。Linux/macOS 没有运行环境时明确标记未验证，不把 Windows
+构建成功当作跨平台验收。第一轮不修改任何平台分支或图像缩放/颜色算法。
+
+## 基线结果
+
+- Debug 测试配置与构建成功。
+- 原生 19 组 CTest 全部通过。
+- 托管正常本机环境：1206 项，1120 通过，86 失败，0 跳过。
+- 失败发生在修改前，涉及几何默认值、字体、模板校验和对象比较等；需要另行定位，
+  本轮保留现状及测试预期。
+- 沙箱运行曾出现 VSTest/testhost 连接超时、临时文件重命名拒绝及 Avalonia 初始化失败。
+  采用正常本机环境重复运行原测试得到上述基线，没有更改项目测试配置。
+- 原始基线结果保存于 `build/cmake/debug-tests/test-results/refactor-baseline.trx`。
+
+## 后续阶段，暂不纳入第一轮
+
+| 优化项 | 进入条件 |
+| --- | --- |
+| 旧 Content 编辑器、MetadataExtractor 后端、Repository Rename、LayoutResult | 当前涉及公开类型或方法；先明确兼容策略，不能直接移除入口或生产依赖 |
+| 方向和 BGRA 像素工具共用 | 第二轮已共用方向、通道读写和 ICC 字节复制；BGRA 转换及颜色入口策略继续保留 |
+| 统一 alpha 缩放、替换旧 Minimal CLI | 当前算法/边框角部/色彩输出可能不同；属于行为变更，本轮暂缓 |
+| 重置省去完整 Clone | 原 Clone 还验证非法内容和归一化空集合；避免为了优化再增加复杂校验层 |
+| 流式读取文件信息 | 保持 Stream、ICC、坏文件错误及公共元数据后端行为，避免重复解析和额外拷贝 |
+| 批次只构建一次、模板快照一次验证 | 第二轮已精简快照消费路径；批次构建仍需保留中间校验、原子回滚和异常边界后再处理 |
+| Inspector 增量刷新、多选轻量目标 | 先建立草稿、焦点、弹窗、指针捕获、选中状态与取消待提交输入的回归基线 |
+
+## 第一轮实际完成情况
+
+7 个独立模块已经完成，修改留在工作区，未删除任何文件。
+
+| 修改文件 | 原因 |
+| --- | --- |
+| `native/watermark_core/src/preview_frame_owner.h`（新增）、`preview_frame_api.cpp`、`thumbnail_api.cpp` | 两个帧生产入口与释放函数使用同一个真实拥有者类型；类体来自原 PreviewFrameOwner，不增加像素缓冲或改变像素处理 |
+| `native/watermark_core/src/native_render_request.cpp` | 14 处拥有型 DTO 的最后交接改为移动；所有校验、错误信息和版本分支保留 |
+| `app/Services/Images/ThumbnailLease.cs` | owner 只读，Dispose 只原子交换 entry，避免并发释放拆分状态 |
+| `app/Services/Images/ThumbnailCache.cs` | 去掉冗余链表及节点；真正的 Retention/LastAccessSequence 淘汰规则与新条目序号语义保留 |
+| `app/Services/Rendering/TemplateGeometryResolver.cs` | 删除没有调用者的私有 FrameSideSpec 重载 |
+| `app/Services/Rendering/PreviewRenderScheduler.cs` | 去掉私有代理键中的文字元数据修订号；公开渲染请求键与过期提交检查保持 |
+| `app/Services/WatermarkEditing/ContentSectionEditService.cs`、`WatermarkOverrideReducer.cs` | 5 个调用复用现有 sealed record 的值相等，删除两个重复 nullable 私有比较函数 |
+| `tests/Parergon.TemplateContractTests/ThumbnailCacheTests.cs` | 增加 3 个测试：并发借用释放、优先级淘汰、同优先级访问顺序；原有测试及预期保持 |
+| `tests/Parergon.TemplateContractTests/PreviewRenderSchedulerTests.cs`（新增） | 增加 6 个用例，使用真实 Native 解码，验证代理复用、身份/版本/方向/级别变化及替换失败后的资源保留 |
+| `docs/refactoring-progress.md`（新增） | 保存开发计划、实际实施范围、度量、测试结果和后续事项 |
+
+新的代理测试在修改缓存键前重现了文字元数据编辑导致重新解码的问题；修改后通过。
+测试通过反射观察现有私有缓存入口，没有为测试新增生产公共 API。
+
+## 规模与复杂度对比
+
+下表只统计本轮涉及的生产文件（包含新增内部头文件）与测试文件，使用物理行数，
+不包括文档、第三方源码、生成代码或构建产物。
+
+| 指标 | 重构前 | 重构后 |
+| --- | ---: | ---: |
+| 涉及生产代码行数 | 8044 | 8000 |
+| 涉及测试代码行数 | 60 | 285 |
+| 帧拥有者实现 | 2 | 1 |
+| 每个图片租约的释放原子交换 | 2 | 1 |
+| 图片缓存维护的顺序索引 | 2（链表、访问序号） | 1（访问序号） |
+| 未使用的私有厚度重载 | 1 | 0 |
+| 重复 nullable 分隔符比较函数 | 2 | 0（复用 record） |
+| 本轮识别的解析 DTO 可避免复制交接点 | 14 | 0（改为移动） |
+| 仅修改文字元数据时创建新像素代理 | 是 | 否 |
+
+生产代码净减少 44 行，测试净增加 225 行。复杂度改善依据实现和状态份数、
+无用分支及资源操作统计，不宣称已经测量整仓库的圈复杂度。
+图像算法、序列化格式、公共声明及平台分支没有修改；没有新增像素内存拷贝。
+未进行受控耗时/峰值内存基准，因此不以测试运行时间变化宣称速度提升。
+
+## 模块和全量验证结果
+
+| 验证 | 结果 |
+| --- | --- |
+| FrameOwner：preview_frame_api、thumbnail_api | 2/2 组通过 |
+| Parser：native_render_request、preview_frame_api、font_fallback、raster_frame_renderer | 4/4 组通过 |
+| Lease / Proxy / Geometry 模块 | 20 项：11 通过，9 失败；9 个几何失败与基线相同。Lease 3 项、Proxy 6 项全部通过 |
+| Cache / Separator 相关内容编辑、草稿、批量编辑、重置及覆盖比较 | 81/81 项通过 |
+| 最终原生全量 CTest | 19/19 组通过 |
+| 最终托管全量 | 1215 项：1129 通过、86 失败、0 跳过；失败名称集合与基线完全一致，无新增失败 |
+| 新增测试用例 | 9/9 通过 |
+| Release 完整构建 | `cmake --workflow --preset release` 成功，并生成、组装 6 张模板预览 |
+| Debug 模板预览等价性 | bury、card、classic_camera、impression、minimal、overlay 共 6 张 PNG 的 SHA-256 逐张与重构前一致 |
+| 差异检查 | `git diff --check` 通过；未删除或调整原有测试预期 |
+
+测试记录位于 `build/cmake/debug-tests/test-results/`：
+
+- `refactor-baseline.trx`：修改前完整托管基线。
+- `refactor-final.trx`：修改后完整托管结果。
+- `refactor-modules-1-verified.trx`、`refactor-modules-2.trx`：模块验证。
+- `refactor-final-native-tests.log`：19 组原生测试。
+- `refactor-preview-comparison.json`：6 张 PNG 的前后哈希。
+
+首次模块运行中新增并发测试捕获 Avalonia UI 上下文而等待；该测试改为同步
+`Parallel.For` 并发加 join，保留所有断言，避免依赖 UI pump。最终新增测试没有分析器警告。
+构建仍有 NuGet 漏洞源无法访问的既有 NU1900 警告，未更改包或屏蔽警告。
+
+## 尚未处理事项
+
+用户随后要求先推进实际精简、最后统一检查测试失败，因此原有 86 个失败的根因
+分析暂后移。模块测试和失败名称比对继续执行；本轮引入的新失败即时处理。
+尚未实施的后续阶段继续保留，第二轮完成范围见下文。
+Linux/macOS 构建与运行、内存诊断工具和受控性能基准尚未执行；本轮没有改动相关平台代码。
+
+## 第二轮实际完成情况
+
+按新的实施顺序，完成 3 个独立模块；没有删除文件、修改原测试预期或增加产品功能。
+
+| 修改文件 | 原因、收益和边界 |
+| --- | --- |
+| `native/watermark_core/src/preview_image_operations.h`（新增）、`preview_frame_api.cpp`、`thumbnail_api.cpp` | 通道读写、ICC 字节复制及八方向变换各由两份合并为一份内部实现；入口保留薄函数及原错误文案、错误顺序。normal 仍移动原缓冲，其他方向仍按原算法分配目标；缩放、alpha、BGRA 和颜色转换策略未合并 |
+| `app/Services/Templates/UserTemplateSerializer.cs` | 内部 Prepare 返回命名值元组，复用原 Clone → 完整 Validate → 最终 JSON 顺序及验证时已计算的能力集合；没有增加快照包装类或跨调用缓存 |
+| `app/Services/Templates/TemplateThumbnailRequestFactory.cs` | 消费已隔离的快照，省去 Serialize 后再 Deserialize 的重复验证；仍从整文 JSON 提取 overrides 原文生成 key，仍调用注入 Builder |
+| `app/Services/Templates/UserTemplateService.cs` | OpenSession 消费同一快照及能力集合；Session 自有深克隆保留，RenameAsync、SaveAsAsync、SaveAsync 等路径没有扩大修改范围 |
+| `app/Services/Native/NativeImageOrientationMapper.cs`（新增）、`NativePreviewBitmapRenderer.cs`、`NativeThumbnailBitmapRenderer.cs`、`NativeImageExportWriter.cs` | 三份完全相同的方向范围/默认值映射合并为内部静态函数；无实例、无像素缓冲、无公共 API 变化，格式检查及异常仍由原入口负责 |
+| `native/watermark_core/tests/preview_image_operations_tests.cpp`（新增）、`native/watermark_core/CMakeLists.txt` | 注册一组新原生测试，包含 8 方向 × 4 像素格式 × 2 stride 的 64 个独立参考矩阵，以及透明度字节、padding、ICC 所有权、通道位深和错误顺序检查 |
+| `tests/Parergon.TemplateContractTests/UserTemplateSerializerTests.cs`、`TemplateThumbnailRequestFactoryTests.cs` | 新增 18 个托管用例，验证协议输出、稳定 key、深隔离、legacy 加载、整数编辑限制、异常顺序及注入 Builder 边界；原有测试及辅助样本保持 |
+
+公开 Deserialize 仍独立承担旧文件小数圆角升级。Prepare 对内存输入仍完整验证，
+没有把旧文件迁移逻辑当成接受非法新编辑的捷径。保存格式、JSON 配置、revision
+算法、thumbnail fingerprint 版本和公共类型声明均未修改。
+
+## 第二轮规模及复杂度
+
+| 指标 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 第二轮涉及生产文件物理行数，含新增内部文件 | 2921 | 2865 |
+| 两轮全部涉及生产文件物理行数，共 18 个文件 | 8872 | 8772 |
+| 两轮涉及测试文件物理行数，共 5 个文件 | 570 | 1295 |
+| Native ICC 复制 / 通道读取 / 通道写入 / 方向算法实现份数 | 各 2 | 各 1 |
+| C# 原生方向映射实现份数 | 3 | 1 |
+| ResolveCapabilities 每次能力解析 | 2 | 1 |
+| CreateForUser 完整文档验证次数 | 2 | 1 |
+| CreateForUser 内部有效模板构建次数，含最终注入 Builder | 3 | 2 |
+| OpenSession 完整文档验证次数 | 3 | 1 |
+| OpenSession 能力解析次数 | 4 | 1 |
+
+第二轮生产代码净减少 56 行；两轮累计净减少 100 行。测试累计增加 725 行；
+CMake 测试注册增加 13 行，单独统计，不计入生产或测试源码行数。
+上表的调用次数来自成功路径代码检查，Session 自有克隆不包含在可删除的重复中。
+统计文件集合随实施范围扩大，因此不要将第一轮 8044 行与累计 8872 行直接比较。
+
+## 第二轮风险与验证
+
+| 修改 | 需要关注的影响 | 验证和保留设计 |
+| --- | --- | --- |
+| Native 像素工具共用 | 性能、内存安全、像素/ICC 输出 | 原算法逐段复用；PixelBuffer/DecodedImage 仍按 RAII 移动，没有新增像素复制。矩阵验证 normal 缓冲和 ICC 指针保持、其他方向全部通道输出、padding 及异常顺序 |
+| 模板快照复用 | 文件格式、缓存 key、异常顺序、可变集合隔离；减少重复 CPU/分配 | 原 JSON 深克隆、完整验证及 final Serialize 保留；旧/新程序集分进程执行固定空/复杂覆盖样本，JSON/effective 数据逐字节、revision/key 完全一致；保留 legacy、隔离及持久化测试 |
+| C# 方向映射共用 | null/非法方向回退和原生请求行为 | 保留 1..8 原范围与 Normal 回退；现有 Preview/Thumbnail/Scheduler 相关模块测试及全量测试 |
+| 第一轮 FrameOwner / Lease | 内存安全和并发最终释放 | 同一个真实拥有者类型、单一原子释放状态；原入口与新增并发回归通过 |
+| 第一轮 Proxy / Cache / DTO 移动 | 重解码性能、淘汰行为及所有权交接 | 私有键收敛、原淘汰语义、14 个最后交接移动；新增代理和缓存测试、原解析测试及模板 PNG 等价检查 |
+
+未运行受控性能、峰值内存或 sanitizer 基准，不用构建/测试耗时变化宣称速度提升。
+Windows 已构建执行；Linux/macOS 和完整交互式 UI 回归尚未执行，平台分支及 UI
+视图文件没有修改。
+
+| 验证 | 结果 |
+| --- | --- |
+| 第二轮相关托管模块 | 166 项：135 通过、31 失败，失败全部属于原基线；新增 18 项全部通过 |
+| 原生全量 CTest | 20/20 组通过，包含新增矩阵组 |
+| 原/新程序集字节比较 | 空及复杂覆盖 2 个样本的 JSON、有效模板数据、revision、thumbnail key 全部相同 |
+| Release 完整构建 | 成功，重新生成并组装 6 张模板预览 |
+| 最终托管全量 | 1233 项：1147 通过、86 失败、0 跳过；失败名称集合与第一轮完全相同；新增 18 项全部通过 |
+| Debug 模板预览等价性 | bury、card、classic_camera、impression、minimal、overlay 共 6 张 PNG 的 SHA-256 逐张一致 |
+| 差异检查 | 暂存差异 `git diff --cached --check` 通过；预览字体资源完整保留 |
+
+新增原生错误测试首次直接构造空 DecodedImage，被既有构造守卫提前拒绝；改为合法
+moved-from 样本后通过。同一错误文案及顺序断言保留。新增托管隔离样本最初借用了
+模板不支持的背景值，改用独立合法复杂覆盖样本；既有测试、原样本及生产校验未改。
+
+第二轮证据：`build/cmake/debug-tests/test-results/refactor-wave2-modules-verified.trx`、
+`refactor-wave2-final.trx`、`refactor-wave2-failure-comparison.json`、
+`refactor-wave2-native-tests.log`、`refactor-wave2-preview-comparison.json`、
+`refactor-source-metrics.json`；旧程序集及比较脚本/结果保存在
+`build/cmake/debug-tests/refactor-wave2-baseline/`。
+
+## 后续收尾顺序
+
+1. 统一分析原有 86 个托管失败，按环境、夹具、已有实现缺陷分类；先记录根因，再单独修复，不改预期掩盖行为问题。
+2. 继续审查批量编辑中的多次构建，但保留每步验证、原子回滚和异常顺序；本轮没有实施。
+3. Inspector 增量刷新、流式元数据、BGRA 工具进一步合并，以及跨平台/性能验证仍待后续安排。
+4. 涉及公共入口、生产依赖、文件删除或算法差异的旧实现，不在本轮直接移除。
+
+## 第三轮：原有测试失败归因与最小修正
+
+以第二轮全量运行的 1233 项、86 项失败为固定基线，按失败原因核查现行
+`templates/` 和 `assets/fonts/fonts.json`，只修复可确认的运行环境及测试样例错误。
+未改模板资源、公共 API、文件格式、UI 逻辑或原有预期值；其余历史预期先保留失败。
+
+| 修改文件 | 原因、处理及边界 |
+| --- | --- |
+| `app/Services/Images/ExifToolProcess.cs` | 给已打包的 Windows Perl 子进程设置 `LC_ALL=C`，消除继承到不受支持 locale 时写入 stderr 的警告；保留 UTF-8 标准流及 `-charset filename=UTF8`，不改变图片路径传递方式 |
+| `tests/Parergon.TemplateContractTests/TemplateThumbnailRendererTests.cs` | 原 record 整体比较将相同内容、不同实例的两个 fallback 列表当成不等；保留外层字段比较，另外逐元素比较中英文 fallback 队列，不关闭字体回退或削弱预览/导出一致性断言 |
+| `tests/Parergon.TemplateContractTests/SnapshotDefaultsTests.cs` | 仅给合成模板样例扩展 `Blurry` 能力；真实 `classic_camera` 仍只允许 White/Black，原快照/编辑断言不变 |
+| `tests/Parergon.TemplateContractTests/UserTemplateSerializerTests.cs` | 共用复杂覆盖样例改用 `classic_camera` 当前允许的 Black，并复用该样例，移除此前为 Black 再复制所有字段的辅助构造；序列化、强度、深隔离及非法数据拒绝断言不变 |
+| `tests/Parergon.TemplateContractTests/OverlayFrameTests.cs` | 尺寸翻倍样例的起点显式设为 12pt，终点仍为 24pt；当前内置模板默认 30pt，原样例实际在缩小；所有尺寸、锚点和可见性断言保留 |
+| `tests/Parergon.TemplateContractTests/ImpressionFrameTests.cs` | 正式内存合成测试直接调用已注册的 `TemplateThumbnailRenderer`；此前接口注入优先读取预渲染资产，图片比例与测试构造的样图不一致；生产 DI 不变 |
+
+第三轮的生产改动仅 2 行；前两轮涉及的 18 个生产文件合计 8872→8772 行，
+加入本轮 `ExifToolProcess.cs` 后，19 个涉及的生产文件按相同集合计为
+9009→8911 行，净减少 98 行。本轮测试源码差异净增加 9 行；复杂覆盖样例的
+重复辅助构造由 1 份减为 0。行数仅作范围记录，核心收益仍是前两轮的重复算法、
+方向映射及重复验证收敛。第三轮没有修改原生像素路径，不增加像素缓冲或拷贝。
+
+| 验证 | 结果 |
+| --- | --- |
+| ExifTool 元数据模块 | 7/7 通过，包含特殊字符和 Unicode 路径 |
+| 缩略图渲染模块 | 39/39 通过，包含原先失败的 10 项字体队列一致性用例 |
+| 序列化与默认快照模块 | 58/58 通过 |
+| Overlay 与 Impression 模块 | 65/65 通过 |
+| 托管全量 | 1233 项：1182 通过、51 失败、0 跳过；相对 86 项失败基线解决 35 项、新增失败 0 项 |
+| 差异检查 | 已暂存和未暂存差异的 `git diff --check` 均通过 |
+
+剩余 51 项全部在第二轮基线失败集合内：
+
+| 失败原因 | 项数 | 处理状态及风险 |
+| --- | ---: | --- |
+| 内置模板边框、信息栏、字号关联布局或侧栏百分比的历史断言 | 24 | 当前资源与 `docs/template.md` 记录的值一致；直接改生产预设会改变 UI 和导出像素，暂不动 |
+| 测试使用 classic 预设不允许的 Blurry，或断言它必须可用 | 9 | 放宽真实能力会改变编辑/保存行为；需为需要 Blurry 的集成场景另选合法预设或明确测试契约 |
+| 字体家族、变体、默认字体或资产数量的历史断言 | 16 | 资源清单已调整；把产品字体改回旧值会改变渲染结果，需核定当前预设契约后再维护测试 |
+| 旧模板格式版本断言 | 1 | 测试预期 v5，当前模板为 v6；不降级文件格式 |
+| Avalonia 测试绑定在不同线程释放 | 1 | 断言之后的测试清理触发线程所有权异常；需单独修复测试调度/释放流程，不改变产品线程语义 |
+
+完整结果见 `build/cmake/debug-tests/test-results/triage-final.trx`、
+`triage-final-comparison.json`，以及各模块同目录的 TRX。原生 20/20、Release 构建、
+6 张模板预览逐字节等价及 JSON/key 对比的记录保留在第二轮；第三轮仅改 C#
+ExifTool 子进程环境及测试夹具，没有重新运行原生、跨平台或受控性能基准。
+下一步应先确认当前模板和字体资源的产品契约，再逐组更新对应的历史测试；
+Avalonia 线程清理由独立测试基础设施改动处理。批量编辑的逐步构建仍需保留每步
+校验和报错顺序，暂不把它作为安全的精简对象。

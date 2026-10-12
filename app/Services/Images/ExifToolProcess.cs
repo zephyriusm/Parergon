@@ -81,6 +81,8 @@ public sealed class ExifToolProcess {
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             StandardErrorEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
+        // The bundled Perl runtime can warn about an unsupported inherited locale.
+        startInfo.Environment["LC_ALL"] = "C";
         startInfo.ArgumentList.Add("-a");
         startInfo.ArgumentList.Add("-G1");
         startInfo.ArgumentList.Add("-json");

@@ -31,9 +31,9 @@ public sealed class TemplateThumbnailRequestFactory {
     public TemplateThumbnailRequest CreateForUser(UserTemplateDocument document) {
         // This boundary validates and detaches all nested collections before a
         // worker can read them. Working drafts never enter the thumbnail path.
-        var json = _serializer.Serialize(document);
-        var snapshot = _serializer.Deserialize(json);
-        using var parsed = JsonDocument.Parse(json);
+        var prepared = _serializer.Prepare(document);
+        var snapshot = prepared.Document;
+        using var parsed = JsonDocument.Parse(prepared.Json);
         var overrides = parsed.RootElement.GetProperty("savedOverrides").GetRawText();
         var fingerprint = string.Join("|", "template-thumbnail-v3", TemplateThumbnailSample.Version,
             _settings.TargetLongEdge.ToString(System.Globalization.CultureInfo.InvariantCulture),

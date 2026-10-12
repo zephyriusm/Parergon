@@ -57,7 +57,7 @@ public sealed class NativePreviewBitmapRenderer
             var request = new NativePreviewProxyRequestRaw
             {
                 SourceImageFormat = MapImageFormat(sourceImage.Format),
-                Orientation = MapOrientation(sourceImage.Metadata.Orientation),
+                Orientation = NativeImageOrientationMapper.Map(sourceImage.Metadata.Orientation),
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
                 TargetLongEdge = checked((uint)level),
                 SourcePathUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(sourcePathUtf8, 0),
@@ -133,13 +133,5 @@ public sealed class NativePreviewBitmapRenderer
             ImageFileFormat.Png => NativePreviewSourceImageFormat.Png,
             _ => throw new NotSupportedException($"Preview source format '{format}' is not supported."),
         };
-    }
-
-    private static NativePreviewImageOrientation MapOrientation(int? orientation)
-    {
-        return orientation is >= (int)NativePreviewImageOrientation.Normal
-            and <= (int)NativePreviewImageOrientation.Rotate90CounterClockwise
-            ? (NativePreviewImageOrientation)orientation.Value
-            : NativePreviewImageOrientation.Normal;
     }
 }
