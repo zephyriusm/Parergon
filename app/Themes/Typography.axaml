@@ -3,7 +3,7 @@
         xmlns:themes="using:Parergon.App.Themes">
     <Styles.Resources>
         <!-- YaHei UI retains clear hinted Chinese strokes at desktop label sizes. -->
-        <FontFamily x:Key="Font.UI">fonts:Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
+        <FontFamily x:Key="Font.UI">avares://Parergon/Assets/Fonts/Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
         <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas</FontFamily>
 
         <x:Double x:Key="Typography.Brand">16</x:Double>

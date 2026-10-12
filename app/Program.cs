@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
 using Parergon.App.Services.Native;
@@ -9,6 +10,8 @@ using Parergon.App.Services.Templates;
 namespace Parergon.App;
 
 internal static class Program {
+    private const string UiFontFamilyName = "avares://Parergon/Assets/Fonts/Inter#Inter";
+
     [STAThread]
     public static int Main(string[] args) {
         if (TemplatePreviewGenerationCommandOptions.IsCommand(args)) {
@@ -30,7 +33,9 @@ internal static class Program {
     public static AppBuilder BuildAvaloniaApp() {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .WithInterFont()
+            .With(new FontManagerOptions {
+                DefaultFamilyName = UiFontFamilyName,
+            })
             .LogToTrace();
     }
 
@@ -39,7 +44,9 @@ internal static class Program {
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
             // Use real Skia bitmap codecs with an in-memory windowing platform.
             AppBuilder.Configure<Application>()
-                .WithInterFont()
+                .With(new FontManagerOptions {
+                    DefaultFamilyName = UiFontFamilyName,
+                })
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions {
                     UseHeadlessDrawing = false,
                 })

@@ -18,6 +18,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <AvaloniaResource Include="Assets\Fonts\Inter\*.ttf" />
+        <None Update="Assets\Fonts\Inter\LICENSE.txt"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\LICENSE"
               Link="LICENSE"
               CopyToOutputDirectory="PreserveNewest"
@@ -63,7 +67,6 @@
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Avalonia.Desktop" />
         <PackageReference Include="Avalonia.Headless" />
-        <PackageReference Include="Avalonia.Fonts.Inter" />
         <PackageReference Include="Semi.Avalonia" />
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
