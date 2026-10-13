@@ -237,16 +237,6 @@ template <typename TValue>
         && pixels.size_bytes() == pixels.height() * pixels.row_stride();
 }
 
-[[nodiscard]] std::optional<ColorProfile> copy_color_profile(const DecodedImage& image) {
-    if (!image.color_profile().has_value()) {
-        return std::nullopt;
-    }
-
-    return ColorProfile {
-        .icc_data = image.color_profile()->icc_data,
-    };
-}
-
 [[nodiscard]] LogoCacheKey make_logo_cache_key(
     const NativeResolvedLogo& logo,
     std::size_t target_width,
@@ -604,7 +594,7 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
         return ImageResult<DecodedImage>::success(DecodedImage(
             std::move(resized),
             image.source_format(),
-            copy_color_profile(image)));
+            image.color_profile()));
     } catch (const std::bad_alloc&) {
         return make_value_failure<DecodedImage>(
             ImageErrorCode::RasterizationFailed,
@@ -951,7 +941,7 @@ template <typename TReadValue>
         return ImageResult<DecodedImage>::success(DecodedImage(
             std::move(final_pixels.value()),
             source.source_format(),
-            copy_color_profile(source)));
+            source.color_profile()));
     } catch (const std::bad_alloc&) {
         return make_value_failure<DecodedImage>(
             ImageErrorCode::RasterizationFailed,
@@ -1084,7 +1074,7 @@ struct ClipResult {
         return ImageResult<DecodedImage>::success(DecodedImage(
             std::move(cropped),
             source.source_format(),
-            copy_color_profile(source)));
+            source.color_profile()));
     } catch (const std::bad_alloc&) {
         return make_value_failure<DecodedImage>(
             ImageErrorCode::RasterizationFailed,

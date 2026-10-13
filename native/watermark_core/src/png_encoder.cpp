@@ -134,16 +134,6 @@ using PngEncodedBufferPointer = std::unique_ptr<unsigned char, PngEncodedBufferD
     });
 }
 
-[[nodiscard]] std::optional<ColorProfile> copy_color_profile(const DecodedImage& image) {
-    if (!image.color_profile().has_value()) {
-        return std::nullopt;
-    }
-
-    return ColorProfile {
-        .icc_data = image.color_profile()->icc_data,
-    };
-}
-
 [[nodiscard]] std::uint8_t quantize_16bit_channel(
     std::uint16_t sample,
     std::size_t x,
@@ -218,7 +208,7 @@ using PngEncodedBufferPointer = std::unique_ptr<unsigned char, PngEncodedBufferD
         return ImageResult<DecodedImage>::success(DecodedImage(
             std::move(target_pixels),
             image.source_format(),
-            copy_color_profile(image)));
+            image.color_profile()));
     } catch (const std::bad_alloc&) {
         return make_quantization_failure(
             ImageErrorCode::EncodeFailed,

@@ -258,36 +258,36 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 _localizationService);
 
             foreach (var target in targets) {
-                var effective = FindEffectiveContent(effectiveTemplate, target.Target);
-                if (effective is null || target.Target.DefaultContent is null) {
+                var effective = FindEffectiveContent(effectiveTemplate, target);
+                if (effective is null || target.DefaultContent is null) {
                     continue;
                 }
 
-                var sourceCapability = FindSourceCapability(capabilities, target.Target);
-                var enabledCapability = FindEnabledCapability(capabilities, target.Target);
-                var slotOverride = FindSlotOverride(infoBarOverride, target.Target);
+                var sourceCapability = FindSourceCapability(capabilities, target);
+                var enabledCapability = FindEnabledCapability(capabilities, target);
+                var slotOverride = FindSlotOverride(infoBarOverride, target);
                 var separator = ContentSeparatorPolicyResolver.ResolveSlotPolicyForInspector(
                     infoBar,
-                    target.Target.DefaultContent,
+                    target.DefaultContent,
                     infoBarOverride,
                     slotOverride?.SeparatorOverride);
                 var mode = ContentSeparatorPolicyResolver.ResolveContentMode(
                     slotOverride?.ContentMode,
                     slotOverride?.ContentOverride,
-                    target.Target.DefaultContent);
+                    target.DefaultContent);
                 var slot = new ContentSlotEditorViewModel(
                     ResolveDisplayName(target, sourceCapability),
                     new WatermarkPropertyTarget(
-                        target.Target.InfoBarId,
-                        target.Target.ItemId,
-                        target.Target.CombinationItemId,
-                        target.Target.LeafId),
+                        target.InfoBarId,
+                        target.ItemId,
+                        target.CombinationItemId,
+                        target.LeafId),
                     sourceCapability,
                     enabledCapability,
-                    target.Target.DefaultContent,
+                    target.DefaultContent,
                     effective.Content,
                     effective.IsActive,
-                    target.Target.IsOptional == true,
+                    target.IsOptional == true,
                     mode,
                     separator,
                     ContentSeparatorPolicyResolver.ResolveDefaultSeparator(
@@ -578,16 +578,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         var result = _apply(BuildDraft());
         switch (result.Status) {
             case ContentSectionEditStatus.NoChange:
+            case ContentSectionEditStatus.Committed:
+                // Keep the current editors and their focus after the live commit.
                 IsDirty = false;
                 Error = null;
                 break;
             case ContentSectionEditStatus.ValidationFailed:
                 SetError(result.Error!, result.ErrorTarget);
-                break;
-            case ContentSectionEditStatus.Committed:
-                // Keep the current editors and their focus after the live commit.
-                IsDirty = false;
-                Error = null;
                 break;
         }
     }
@@ -736,11 +733,11 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         MarkDirty();
     }
 
-    private static IEnumerable<ContentTargetDefinition> EnumerateTargets(InfoBar infoBar) {
+    private static IEnumerable<WatermarkCapabilityTarget> EnumerateTargets(InfoBar infoBar) {
         foreach (var item in infoBar.Items) {
             switch (item) {
                 case TextInfoBarItem text:
-                    yield return new ContentTargetDefinition(new WatermarkCapabilityTarget {
+                    yield return new WatermarkCapabilityTarget {
                         Kind = CapabilityTargetKind.InfoBarItem,
                         InfoBarId = infoBar.Id,
                         ItemId = text.Id,
@@ -748,11 +745,11 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                         DefaultContent = TextContentUtilities.Clone(text.Content),
                         DefaultActive = text.Active,
                         IsOptional = text.Optional,
-                    });
+                    };
                     break;
                 case CombinationInfoBarItem combination:
                     foreach (var leaf in combination.Items.OfType<CombinationTextInfoBarItem>()) {
-                        yield return new ContentTargetDefinition(new WatermarkCapabilityTarget {
+                        yield return new WatermarkCapabilityTarget {
                             Kind = CapabilityTargetKind.InfoBarItem,
                             InfoBarId = infoBar.Id,
                             CombinationItemId = combination.Id,
@@ -761,7 +758,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                             DefaultContent = TextContentUtilities.Clone(leaf.Content),
                             DefaultActive = true,
                             IsOptional = false,
-                        });
+                        };
                     }
 
                     break;
@@ -770,11 +767,11 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     }
 
     private static string ResolveDisplayName(
-        ContentTargetDefinition target,
+        WatermarkCapabilityTarget target,
         ResolvedCapability? sourceCapability) {
         return !string.IsNullOrWhiteSpace(sourceCapability?.DisplayName)
             ? sourceCapability.DisplayName!
-            : Humanize(target.Target.ItemId ?? target.Target.LeafId ?? "content");
+            : Humanize(target.ItemId ?? target.LeafId ?? "content");
     }
 
     private static string Humanize(string value) {
@@ -859,13 +856,6 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         return leaf is null ? null : new EffectiveContentTarget(leaf.Content, true, leaf.Font);
     }
 
-    private static InfoBarRuntimeOverride? FindInfoBarOverride(
-        RuntimeTemplateOverrides runtimeOverrides,
-        string infoBarId) {
-        return runtimeOverrides.InfoBars.SingleOrDefault(infoBar =>
-            string.Equals(infoBar.InfoBarId, infoBarId, StringComparison.Ordinal));
-    }
-
     private static ContentRuntimeOverride? FindSlotOverride(
         InfoBarRuntimeOverride? infoBarOverride,
         WatermarkCapabilityTarget target) {
@@ -888,8 +878,6 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             ? null
             : new ContentRuntimeOverride(leaf.ContentOverride, leaf.ContentMode, leaf.SeparatorOverride);
     }
-
-    private sealed record ContentTargetDefinition(WatermarkCapabilityTarget Target);
 
     private sealed record EffectiveContentTarget(TextContent Content, bool IsActive, FontSpec Font);
 
@@ -1641,11 +1629,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             return;
         }
 
-        foreach (var token in Tokens) {
-            token.Dispose();
-        }
-
-        Tokens.Clear();
+        DisposeTokensOnly();
         SynchronizeSelectionActiveState();
         RefreshTokenState();
         RebuildPickerOptions();
@@ -1657,11 +1641,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             return;
         }
 
-        foreach (var token in Tokens) {
-            token.Dispose();
-        }
-
-        Tokens.Clear();
+        DisposeTokensOnly();
         foreach (var segment in _defaultContent.Segments) {
             Tokens.Add(CreateToken(segment));
         }

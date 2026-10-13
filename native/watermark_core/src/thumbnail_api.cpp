@@ -26,7 +26,6 @@
 namespace {
 
 using watermark::renderer::detail::PreviewFrameOwner;
-using watermark::renderer::detail::copy_color_profile;
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::read_channel;
 using watermark::renderer::detail::write_channel;
@@ -133,7 +132,7 @@ using watermark::renderer::detail::write_channel;
         }
     }
 
-    return watermark::core::DecodedImage(std::move(target), source.source_format(), copy_color_profile(source));
+    return watermark::core::DecodedImage(std::move(target), source.source_format(), source.color_profile());
 }
 
 [[nodiscard]] std::uint16_t read_u16(std::span<const std::uint8_t> bytes, std::size_t offset, bool little_endian) {

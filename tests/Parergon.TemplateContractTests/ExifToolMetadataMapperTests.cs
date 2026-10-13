@@ -129,6 +129,213 @@ public sealed class ExifToolMetadataMapperTests {
         Assert.Equal("Copyright Alice", metadata.Copyright);
     }
 
+    [Fact]
+    public void Map_uses_source_priority_and_first_valid_duplicate_but_keeps_the_last_raw_value() {
+        var metadata = Map("""
+            {
+              "XMP-tiff:Make": "Fallback",
+              "IFD0:Make": " ",
+              "IFD0:Make": true,
+              "IFD0:Make": "First primary",
+              "IFD0:Make": "Last primary",
+              "XMP-exif:SubSecTimeOriginal": "fallback",
+              "ExifIFD:SubSecTimeOriginal": " ",
+              "ExifIFD:SubSecTimeOriginal": 7.42e2,
+              "ExifIFD:SubSecTimeOriginal": false
+            }
+            """);
+
+        Assert.Equal("First primary", metadata.CameraMake);
+        Assert.Equal("Last primary", metadata.RawTags["IFD0:Make"]);
+        Assert.Equal("7.42e2", metadata.SubSecTimeOriginal);
+        Assert.Equal("False", metadata.RawTags["ExifIFD:SubSecTimeOriginal"]);
+    }
+
+    [Fact]
+    public void Map_preserves_numeric_source_priority_and_first_valid_duplicate() {
+        var metadata = Map("""
+            {
+              "XMP-exif:FocalLength": 85,
+              "ExifIFD:FocalLength": "invalid",
+              "ExifIFD:FocalLength": 35,
+              "ExifIFD:FocalLength": 50,
+              "XMP-exif:ExposureMode": 2,
+              "ExifIFD:ExposureMode": {},
+              "ExifIFD:ExposureMode": 1,
+              "ExifIFD:ExposureMode": 3,
+              "XMP-exif:ExposureTime": 0.5,
+              "ExifIFD:ExposureTime": -1,
+              "ExifIFD:ExposureTime": 0.01,
+              "ExifIFD:ExposureTime": 0.02
+            }
+            """);
+
+        Assert.Equal(35d, metadata.FocalLengthMillimeters);
+        Assert.Equal(1, metadata.ExposureMode);
+        Assert.Equal(0.01m, metadata.ShutterSpeedSeconds);
+        Assert.Equal("50", metadata.RawTags["ExifIFD:FocalLength"]);
+        Assert.Equal("3", metadata.RawTags["ExifIFD:ExposureMode"]);
+        Assert.Equal("0.02", metadata.RawTags["ExifIFD:ExposureTime"]);
+    }
+
+    [Theory]
+    [InlineData("742", "742")]
+    [InlineData("7.42e2", "7.42e2")]
+    [InlineData("true", "True")]
+    [InlineData("false", "False")]
+    public void Map_accepts_raw_subseconds_without_coercing_regular_text_fields(
+        string jsonValue,
+        string expectedRawText) {
+        var metadata = Map($$"""
+            {
+              "IFD0:Make": {{jsonValue}},
+              "XMP-tiff:Make": "Fallback",
+              "IFD0:Software": {{jsonValue}},
+              "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
+              "XMP-exif:SubSecTimeOriginal": "fallback"
+            }
+            """);
+
+        Assert.Equal("Fallback", metadata.CameraMake);
+        Assert.Null(metadata.SoftwareName);
+        Assert.Equal(expectedRawText, metadata.SubSecTimeOriginal);
+        Assert.Equal(expectedRawText, metadata.RawTags["IFD0:Make"]);
+        Assert.Equal(expectedRawText, metadata.RawTags["IFD0:Software"]);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("\"   \"")]
+    public void Map_skips_unusable_primary_text_and_raw_values(string jsonValue) {
+        var metadata = Map($$"""
+            {
+              "IFD0:Make": {{jsonValue}},
+              "XMP-tiff:Make": "Fallback",
+              "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
+              "XMP-exif:SubSecTimeOriginal": "008"
+            }
+            """);
+
+        Assert.Equal("Fallback", metadata.CameraMake);
+        Assert.Equal("008", metadata.SubSecTimeOriginal);
+    }
+
+    [Fact]
+    public void Map_preserves_whitespace_in_nonblank_text_and_raw_values() {
+        var metadata = Map("""
+            {
+              "IFD0:Make": "  NIKON  ",
+              "ExifIFD:SubSecTimeOriginal": " 00742 "
+            }
+            """);
+
+        Assert.Equal("  NIKON  ", metadata.CameraMake);
+        Assert.Equal(" 00742 ", metadata.SubSecTimeOriginal);
+        Assert.Equal("  NIKON  ", metadata.RawTags["IFD0:Make"]);
+        Assert.Equal(" 00742 ", metadata.RawTags["ExifIFD:SubSecTimeOriginal"]);
+    }
+
+    [Fact]
+    public void Map_enumerates_tags_and_warnings_once_and_preserves_filtered_snapshots() {
+        using var document = JsonDocument.Parse("""
+            {
+              "IFD0:Make": "NIKON",
+              "": "ignored",
+              "   ": "ignored",
+              "IFD0:Software": null
+            }
+            """);
+        var tags = new SingleUseEnumerable<KeyValuePair<string, JsonElement>>(document.RootElement
+            .EnumerateObject()
+            .Select(static property => new KeyValuePair<string, JsonElement>(property.Name, property.Value)));
+        var warningValues = new List<string> { "", " ", "first", "first", "second" };
+        var warnings = new SingleUseEnumerable<string>(warningValues);
+
+        var metadata = ExifToolMetadataMapper.Map(tags, warnings);
+        warningValues[2] = "changed";
+
+        Assert.Equal(1, tags.EnumerationCount);
+        Assert.Equal(1, warnings.EnumerationCount);
+        Assert.Equal("NIKON", metadata.CameraMake);
+        Assert.Equal(new[] { "IFD0:Make" }, metadata.RawTags.Keys);
+        Assert.Equal(new[] { "first", "first", "second" }, metadata.Warnings);
+    }
+
+    [Theory]
+    [InlineData("SourceFile")]
+    [InlineData("System:FileName")]
+    public void Map_validates_json_paths_before_enumerating_warnings(string mismatchedKey) {
+        var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
+        var record = new Dictionary<string, string> {
+            ["SourceFile"] = expectedPath.Replace('\\', '/'),
+            ["System:FileName"] = Path.GetFileName(expectedPath),
+        };
+        record[mismatchedKey] = "wrong path or name";
+        var warnings = new SingleUseEnumerable<string>(["warning"]);
+
+        var exception = Assert.Throws<InvalidDataException>(() => ExifToolMetadataMapper.Map(
+            JsonSerializer.Serialize(new[] { record }),
+            expectedPath,
+            warnings));
+
+        Assert.Contains(mismatchedKey == "SourceFile" ? "SourceFile" : "FileName", exception.Message);
+        Assert.Equal(0, warnings.EnumerationCount);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("[1]")]
+    [InlineData("[{}, {}]")]
+    public void Map_rejects_invalid_json_record_shapes_before_enumerating_warnings(string json) {
+        var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo.png"));
+        var warnings = new SingleUseEnumerable<string>(["warning"]);
+
+        Assert.Throws<InvalidDataException>(() => ExifToolMetadataMapper.Map(json, expectedPath, warnings));
+        Assert.Equal(0, warnings.EnumerationCount);
+    }
+
+    [Fact]
+    public void Map_json_preserves_duplicate_values_and_enumerates_warnings_once() {
+        var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
+        var json = $$"""
+            [{
+              "SourceFile": {{JsonSerializer.Serialize(expectedPath.Replace('\\', '/'))}},
+              "System:FileName": {{JsonSerializer.Serialize(Path.GetFileName(expectedPath))}},
+              "IFD0:Make": " First ",
+              "IFD0:Make": "Last",
+              "ExifIFD:SubSecTimeOriginal": 742,
+              "": "ignored"
+            }]
+            """;
+        var warnings = new SingleUseEnumerable<string>(["", " ", "warning"]);
+
+        var metadata = ExifToolMetadataMapper.Map(json, expectedPath, warnings);
+
+        Assert.Equal(" First ", metadata.CameraMake);
+        Assert.Equal("Last", metadata.RawTags["IFD0:Make"]);
+        Assert.Equal("742", metadata.SubSecTimeOriginal);
+        Assert.False(metadata.RawTags.ContainsKey(""));
+        Assert.Equal(new[] { "warning" }, metadata.Warnings);
+        Assert.Equal(1, warnings.EnumerationCount);
+    }
+
+    private sealed class SingleUseEnumerable<T>(IEnumerable<T> values) : IEnumerable<T> {
+        public int EnumerationCount { get; private set; }
+
+        public IEnumerator<T> GetEnumerator() {
+            if (++EnumerationCount != 1) {
+                throw new InvalidOperationException("The input was enumerated more than once.");
+            }
+
+            return values.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     private static ImageMetadata Map(string json) {
         using var document = JsonDocument.Parse(json);
         return ExifToolMetadataMapper.Map(document.RootElement

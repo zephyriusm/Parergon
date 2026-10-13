@@ -626,3 +626,96 @@ Linux/macOS、sanitizer 和完整性能/内存基准仍待专项处理。本轮�
 旧公共入口与依赖兼容策略。原有 51 项失败、Avalonia 测试线程基础设施、
 第六轮颜色管理首次失败及 ICC 时间戳比较风险、Linux/macOS、sanitizer 和
 完整性能/内存基准仍待专项处理。本轮修改未暂存、未提交，留在工作区供审查。
+
+## 第九轮：元数据快照、编辑器状态与 ICC 包装精简
+
+日期：2026-10-13。先将第八轮 6 个文件提交为 `51d7e86`
+（复用原生像素样本与 PNG 舍入工具），确认工作区干净后开始本轮。
+本轮修改 9 个生产文件、4 个既有测试文件及本报告；没有删除或移动文件，
+没有新增依赖或功能，没有修改公共 API、C ABI、文件格式或平台分支。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Services/Images/ExifToolMetadataMapper.cs` | 两个入口各物化一次 tag 数组，再进入私有 MapCore，JSON 入口免除第二份快照。普通文本和 raw 文本共用有明确转换选项的扫描，不增加委托或索引；来源优先级、重复键、空白、日期、ISO、数值解析及路径校验规则保持 |
+| `app/ViewModels/ContentSectionEditorViewModel.cs` | EnumerateTargets 直接返回既有 WatermarkCapabilityTarget，移除单字段 ContentTargetDefinition 和未调用的本类 FindInfoBarOverride。NoChange/Committed 共用状态清理；ClearAll/Reset 复用已有 DisposeTokensOnly。必要的默认内容深克隆、枚举顺序、选择状态和公开 Dispose 的不同清理顺序保留 |
+| `app/ViewModels/PercentagePropertyEditorViewModel.cs` | 移除只在提交时重新赋值再读取的 pending 字段，使用 currentPercent 局部量。Value 的即时转换/显示、计时器操作、Configure 取消旧提交，以及先更新 committed 再提交的重入和异常去重行为保持 |
+| `native/watermark_core/src/png_encoder.cpp` | 移除私有 copy_color_profile，量化输出通过既有按值 DecodedImage 构造复制 color_profile()；编码、抖动及像素规则保持 |
+| `native/watermark_core/src/info_bar_logo_renderer.cpp` | 移除相同私有 ICC 包装；三处缩放、合成及裁剪输出直接使用已有构造器所有权边界 |
+| `native/watermark_core/src/raster_frame_renderer.cpp` | 移除相同私有 ICC 包装；三处背景/画布/JPEG 准备输出仍各执行一次必要的 ICC 深复制，像素循环及异常捕获保持 |
+| `native/watermark_core/src/preview_image_operations.h` | 移除第四份 ICC 包装及无用 optional include；方向变换输出使用构造器复制，普通方向仍整体移动原图并保留 stride、ICC 地址及原元数据 |
+| `native/watermark_core/src/preview_frame_api.cpp` | 缩放输出直接传入 color_profile()，移除无用 using；代理尺寸、格式及采样保持 |
+| `native/watermark_core/src/thumbnail_api.cpp` | 缩略图输出同样使用既有构造器，移除无用 using；平台和像素路径保持 |
+| `tests/Parergon.TemplateContractTests/ExifToolMetadataMapperTests.cs` | 新增 19 项回归，覆盖来源/重复键优先序、原始值类型、有效空白、单次枚举和独立 warning 快照、Unicode 路径及异常顺序；原 5 项及预期保持 |
+| `tests/Parergon.TemplateContractTests/SpacingEditorViewModelTests.cs` | 新增 3 项滑块提交回归：同步重入、提交抛异常后的同值去重、Value 即时溢出和显示时点；原断言保持 |
+| `tests/Parergon.TemplateContractTests/ContentDraftSessionTests.cs` | 新增 5 项回归：普通文本/组合叶目标与 draft 顺序、两种成功状态保留编辑器/选择并同序清状态、ClearAll/Reset 取消待处理字体提示先于集合清空；使用请求启动信号验证生命周期，原断言保持 |
+| `native/watermark_core/tests/preview_image_operations_tests.cpp` | 新增 2 组真实构造边界检查：缺失/存在但为空的 ICC 状态，以及两个输出独立拥有字节、源销毁后仍有效。原 helper 调用适配为 optional 按值复制；值相等、不同地址、修改副本不改变源等原断言及数值预期完整保留 |
+| `docs/refactoring-progress.md` | 记录本轮范围、取舍、规模和验证证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 9 个生产文件物理行数，包含空行 | 8435 | 8363 |
+| EXIF mapper / Content VM / Percentage VM 物理行数 | 325 / 2176 / 225 | 321 / 2156 / 221 |
+| 本轮 6 个原生生产文件物理行数 | 5709 | 5665 |
+| 本轮 4 个测试文件物理行数 | 1085 | 1580 |
+| JSON 入口 tag 数组快照数 | 2 | 1 |
+| 普通文本/raw 文本的扫描实现份数 | 2 | 1 |
+| 单字段 ContentTargetDefinition / 未用 FindInfoBarOverride | 1 / 1 | 0 / 0 |
+| Percentage 编辑器的持久百分比字段数 | 2 | 1 |
+| 相邻 token Dispose→Clear 块的实现份数，包含既有 helper | 3 | 1 |
+| 原生私有 ICC 复制包装 / 生产包装调用点 | 4 / 10 | 0 / 0 |
+| 相关转换输出的必要 ICC 深复制次数 | 每输出 1 次 | 每输出 1 次 |
+| 累计涉及的 33 个生产文件，固定文件集合对比原始 `358906c` | 20400 | 20108 |
+
+本轮生产净减少 72 行，测试增加 495 行；累计生产净减少 292 行。
+收益还包括 JSON 入口少一次 tag 遍历/数组分配、每个内容目标少分配一个包装
+对象、重复实现的维护点减少。物理行数包含空行，不能代替运行复杂度、二进制
+规模或吞吐量测量。ICC 复制改动没有消除必要的字节复制，也没有增加像素副本。
+
+| 优先级与影响 | 风险、必要边界及证据 |
+| --- | --- |
+| 元数据重复快照/扫描：优先处理，中等行为风险 | JSON 提前过滤的空名称不可能匹配任何路径或字段来源；路径校验仍先于 raw 值映射和 warnings 枚举。字段仍取最高优先来源的首个有效值，RawTags 仍保留最后可转换值；日期/数值/后端差异未合并。JsonDocument 生存期覆盖完整映射，输出只保存字符串及值 |
+| 编辑器包装/状态：优先处理，低至中等 UI 和生命周期风险 | 默认内容隔离、目标顺序、计时器、成功后的焦点/编辑器保留契约保持。IsDirty→Error、token Dispose→Clear 及公开 Dispose 的 picker 顺序逐项核对；局部状态替换仍在 _submit 前更新 committed。新增测试验证通知、重入、错误和异步取消时点 |
+| ICC 私有包装：优先处理，中等内存安全/性能风险 | ColorProfile 当前只拥有 icc_data vector，既有构造按值接收 optional 再移动到成员；传入 const accessor 会深复制一次，缺失/存在空状态均保持。四份 helper、十处调用之外的原生文本全部一致；普通方向整体移动、像素算法、格式、元数据省略规则及异常捕获均未动 |
+| 性能与跨平台 | 没有增加图像遍历、像素分配/复制、虚调用或平台依赖。算法操作次数及所有权边界保持；私有调用/代码布局可能变化，未运行受控吞吐量、峰值内存、OOM 注入或 sanitizer，不能用测试耗时推断性能变化。本机验证为 Windows，Linux/macOS 和真实窗口焦点/计时器验证仍需对应环境 |
+
+先保存旧应用程序集和预览校验值；保存程序集与旧测试输出中的 app DLL
+SHA-256 相同。新增 27 项托管回归及 2 组原生构造回归先在旧实现上通过，
+随后才实施对应模块生产修改。独立交叉只读复核通过；自动机械检查对 9 个
+生产文件逐一确认：除了列明的替换，其余文本与改前一致（统一换行）。
+三份 C# 测试只有追加；原生测试仅适配已删除的私有调用并追加检查，没有修改
+旧断言或通过调整预期掩盖问题。
+
+| 验证 | 结果 |
+| --- | --- |
+| 改前相关原生模块 | image core、PNG、Logo、frame、preview frame、thumbnail、像素工具共 7/7 组通过 |
+| 新增原生回归在旧实现上 | 既有像素工具目标 1/1 通过，包含新增 2 组构造检查 |
+| 改前托管筛选 | 47 项：45 通过、2 失败；新增 27 项全部通过，两项原有 spacing/preset 失败已核对在第八轮失败集合中 |
+| 改后 EXIF 相关模块 | 55/55 通过 |
+| 改后内容/Spacing/Reset/defaults 模块 | 80 项：78 通过、2 原有失败；新增 8 项编辑器回归全部通过 |
+| 改后相关原生模块 | 7/7 组通过 |
+| 原生最终全量 | 20/20 组通过 |
+| 托管最终全量 | 1351 项：1300 通过、51 失败、0 跳过；失败名称集合与第八轮完全相同，新增 27 项全部通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览；既有 NU1900 和本机 LIB 搜索路径警告保留 |
+| Debug 模板预览等价性 | 测试输出目录的 6 张 PNG SHA-256 与改前逐张相同 |
+| 差异检查 | git diff --check 通过；本轮修改未暂存、未提交 |
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave9-native-baseline.log`、`refactor-wave9-native-added-baseline.log`、
+`refactor-wave9-baseline-assembly.json`、`refactor-wave9-managed-added-baseline.trx`、
+`refactor-wave9-added-baseline-summary.json`、`refactor-wave9-baseline-failures.json`、
+`refactor-wave9-source-equivalence.json`、`refactor-wave9-source-metrics.json`、
+`refactor-wave9-cumulative-metrics.json`、`refactor-wave9-metadata-modules.trx`、
+`refactor-wave9-vm-modules.trx`、`refactor-wave9-native-modules.log`、
+`refactor-wave9-native-final.log`、`refactor-wave9-final.trx`、
+`refactor-wave9-failure-comparison.json`、`refactor-wave9-added-final-summary.json`、
+`refactor-wave9-release-build.log`、`refactor-wave9-preview-comparison.json`。
+旧托管程序集位于 `build/cmake/debug-tests/refactor-wave9-baseline/`；完整托管
+失败基线为第八轮 `refactor-wave8-final.trx`（1324 项、1273 通过、51 失败）。
+
+尚未处理：完整 ImageService 流式化及元数据保留契约、Inspector 增量刷新、
+批量编辑的逐项验证/构建优化、旧公共入口与依赖兼容策略。下一轮可先评估
+InfoBar 默认分隔选项的三处重复构造和两个 UI 数值解析器的临时字符串；必须
+保留选项赋值/本地化/通知先后、不同选择规则、解析短路与错误行为，尚未实施。
+原有 51 项失败、Avalonia 测试线程基础设施、第六轮颜色管理首次失败及 ICC
+时间戳比较风险、Linux/macOS、sanitizer 和完整性能/内存基准继续作为独立
+待办。本轮不修改相关配置、预期或测试线程设置来隐藏这些问题。

@@ -29,7 +29,6 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
     private bool _isEditable;
     private bool _isConfiguring;
     private decimal _committedPercent;
-    private decimal _pendingPercent;
     private WatermarkPropertyTarget? _target;
 
     public PercentagePropertyEditorViewModel(
@@ -63,7 +62,6 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
             var percent = ToDecimal(value);
             DisplayValue = FormatValue(percent);
             if (!_isConfiguring && IsEditable) {
-                _pendingPercent = percent;
                 _debounceTimer.Stop();
                 _debounceTimer.Start();
             }
@@ -130,7 +128,6 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
             Step = (double)step;
             IsEditable = capability.Mode == CapabilityMode.Editable;
             _committedPercent = currentPercent;
-            _pendingPercent = currentPercent;
             Value = (double)currentPercent;
             DisplayValue = FormatValue(currentPercent);
             Error = null;
@@ -151,15 +148,14 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
         }
 
         var currentPercent = ToDecimal(Value);
-        _pendingPercent = currentPercent;
-        if (_pendingPercent == _committedPercent) {
+        if (currentPercent == _committedPercent) {
             return;
         }
 
-        _committedPercent = _pendingPercent;
+        _committedPercent = currentPercent;
         _submit(new PropertyEditCommand(
             PropertyKey,
-            CreatePropertyValue(_pendingPercent),
+            CreatePropertyValue(currentPercent),
             _target));
     }
 

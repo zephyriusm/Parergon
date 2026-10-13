@@ -43,7 +43,6 @@
 namespace {
 
 using watermark::renderer::detail::PreviewFrameOwner;
-using watermark::renderer::detail::copy_color_profile;
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::read_channel;
 using watermark::renderer::detail::write_channel;
@@ -485,7 +484,7 @@ struct PreviewProxyRenderInput {
     return watermark::core::DecodedImage(
         std::move(target),
         source.source_format(),
-        copy_color_profile(source));
+        source.color_profile());
 }
 
 [[nodiscard]] watermark::core::DecodedImage prepare_proxy_source(

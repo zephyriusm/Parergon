@@ -476,16 +476,6 @@ void add_logo_timing(
     return true;
 }
 
-[[nodiscard]] std::optional<ColorProfile> copy_color_profile(const DecodedImage& image) {
-    if (!image.color_profile().has_value()) {
-        return std::nullopt;
-    }
-
-    return ColorProfile {
-        .icc_data = image.color_profile()->icc_data,
-    };
-}
-
 [[nodiscard]] ImageResult<void> clear_transparent_canvas(DecodedImage& destination) {
     auto& pixels = destination.pixels();
     for (std::size_t y = 0; y < pixels.height(); ++y) {
@@ -803,7 +793,7 @@ struct PhotoAxisSamples {
             });
         }
     }
-    return DecodedImage(std::move(target), source.source_format(), copy_color_profile(source));
+    return DecodedImage(std::move(target), source.source_format(), source.color_profile());
 }
 
 struct BackgroundCoverTransform {
@@ -1762,7 +1752,7 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
         DecodedImage destination(
             std::move(destination_pixels),
             source.source_format(),
-            copy_color_profile(source));
+            source.color_profile());
         if (timing != nullptr) {
             timing->canvas_allocate_microseconds = elapsed_microseconds(canvas_allocate_started);
         }
@@ -1964,7 +1954,7 @@ ImageResult<DecodedImage> prepare_for_jpeg(const DecodedImage& image) {
         DecodedImage prepared(
             std::move(prepared_pixels),
             ImageFormat::Jpeg,
-            copy_color_profile(image));
+            image.color_profile());
 
         if (image.pixels().format() == PixelFormat::Rgb8) {
             const auto copy_result = copy_opaque_source(prepared, image, 0, 0);

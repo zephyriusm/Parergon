@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -22,7 +23,6 @@ using watermark::core::MetadataBlockKind;
 using watermark::core::MetadataBundle;
 using watermark::core::PixelBuffer;
 using watermark::core::PixelFormat;
-using watermark::renderer::detail::copy_color_profile;
 using watermark::renderer::detail::load_u16;
 using watermark::renderer::detail::orient_source;
 using watermark::renderer::detail::pack_bgra8_premultiplied;
@@ -264,18 +264,65 @@ constexpr std::array<ErrorMessages, 2> k_error_messages {{
 
 [[nodiscard]] bool copies_owned_color_profile_bytes() {
     DecodedImage no_profile(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Jpeg);
-    if (copy_color_profile(no_profile).has_value()) {
+    const auto copied_no_profile = no_profile.color_profile();
+    if (copied_no_profile.has_value()) {
         return false;
     }
     DecodedImage source(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Jpeg,
         ColorProfile { .icc_data = { std::byte { 0x17 }, std::byte { 0xE8 } } });
-    auto copied = copy_color_profile(source);
+    auto copied = source.color_profile();
     if (!copied.has_value() || copied->icc_data != source.color_profile()->icc_data
         || copied->icc_data.data() == source.color_profile()->icc_data.data()) {
         return false;
     }
     copied->icc_data[0] = std::byte { 0xFF };
     return source.color_profile()->icc_data[0] == std::byte { 0x17 };
+}
+
+[[nodiscard]] bool preserves_constructor_color_profile_optional_states() {
+    const DecodedImage no_profile(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Jpeg);
+    const DecodedImage copied_no_profile(make_source_pixels(PixelFormat::Rgb8, 0),
+        no_profile.source_format(), no_profile.color_profile());
+    if (copied_no_profile.color_profile().has_value()) {
+        return false;
+    }
+
+    const DecodedImage empty_profile(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Png,
+        ColorProfile {});
+    const DecodedImage copied_empty_profile(make_source_pixels(PixelFormat::Rgb8, 0),
+        empty_profile.source_format(), empty_profile.color_profile());
+    return copied_empty_profile.color_profile().has_value()
+        && copied_empty_profile.color_profile()->icc_data.empty()
+        && empty_profile.color_profile().has_value()
+        && empty_profile.color_profile()->icc_data.empty();
+}
+
+[[nodiscard]] bool constructor_profile_copies_outlive_the_source() {
+    const std::vector<std::byte> expected {
+        std::byte { 0x17 }, std::byte { 0xE8 }, std::byte { 0x00 }, std::byte { 0xFF },
+    };
+    std::optional<DecodedImage> first;
+    std::optional<DecodedImage> second;
+    {
+        const DecodedImage source(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Jpeg,
+            ColorProfile { .icc_data = expected });
+        first.emplace(make_source_pixels(PixelFormat::Rgb8, 0),
+            source.source_format(), source.color_profile());
+        second.emplace(make_source_pixels(PixelFormat::Rgb8, 0),
+            source.source_format(), source.color_profile());
+        if (!first->color_profile().has_value() || !second->color_profile().has_value()
+            || first->color_profile()->icc_data != expected
+            || second->color_profile()->icc_data != expected
+            || first->color_profile()->icc_data.data() == source.color_profile()->icc_data.data()
+            || second->color_profile()->icc_data.data() == source.color_profile()->icc_data.data()
+            || first->color_profile()->icc_data.data() == second->color_profile()->icc_data.data()) {
+            return false;
+        }
+    }
+    return first->source_format() == ImageFormat::Jpeg
+        && second->source_format() == ImageFormat::Jpeg
+        && first->color_profile()->icc_data == expected
+        && second->color_profile()->icc_data == expected;
 }
 
 [[nodiscard]] bool verifies_bgra_reference_bytes() {
@@ -421,6 +468,14 @@ int main() {
         if (!copies_owned_color_profile_bytes()) {
             std::cerr << "Color profile ownership failed.\n";
             return 3;
+        }
+        if (!preserves_constructor_color_profile_optional_states()) {
+            std::cerr << "Constructor color profile optional states failed.\n";
+            return 10;
+        }
+        if (!constructor_profile_copies_outlive_the_source()) {
+            std::cerr << "Constructor color profile copy lifetime or independence failed.\n";
+            return 11;
         }
         if (!rejects_with_original_error_order()) {
             std::cerr << "Orientation error ordering failed.\n";

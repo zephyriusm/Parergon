@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services.Fonts;
@@ -230,6 +231,168 @@ public sealed class ContentDraftSessionTests {
         Assert.NotNull(defaultTarget);
         Assert.Equal(defaultTarget, editor.SelectedContentTarget);
         Assert.False(editor.IsDirty);
+    }
+
+    [Fact]
+    public void Configuring_and_applying_preserve_text_and_combination_leaf_target_order() {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var loaded = LoadClassic();
+        var infoBar = Assert.Single(loaded.Template.InfoBars);
+        var combination = Assert.Single(infoBar.Items.OfType<CombinationInfoBarItem>());
+        combination.Items.Reverse();
+        infoBar.Items.Remove(combination);
+        infoBar.Items.Insert(1, combination);
+        var current = new RuntimeTemplateOverrides();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
+            .Build(loaded.Template, current);
+        ContentSectionDraft? appliedDraft = null;
+        using var editor = new ContentSectionEditorViewModel(draft => {
+            appliedDraft = draft;
+            return ContentSectionEditResult.NoChange();
+        }, static () => { });
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+        WatermarkPropertyTarget[] expectedTargets = [
+            new("bottom-info", "lens-model"),
+            new("bottom-info", CombinationItemId: "shooting-metadata", LeafId: "shoot-time"),
+            new("bottom-info", CombinationItemId: "shooting-metadata", LeafId: "shooting-params"),
+            new("bottom-info", "camera-model"),
+        ];
+
+        Assert.Equal(expectedTargets, editor.InfoBars.Single().Slots.Select(slot => slot.Target).ToArray());
+        Assert.Equal(expectedTargets, editor.ApplyToOptions.Select(slot => slot.Target).ToArray());
+        editor.InfoBars.Single().Slots[0].ClearAllCommand.Execute(null);
+        editor.ApplyCommand.Execute(null);
+
+        Assert.NotNull(appliedDraft);
+        Assert.Equal(expectedTargets, Assert.Single(appliedDraft.InfoBars).Slots.Select(slot => slot.Target).ToArray());
+        Assert.Empty(current.InfoBars);
+    }
+
+    [Theory]
+    [InlineData(ContentSectionEditStatus.NoChange)]
+    [InlineData(ContentSectionEditStatus.Committed)]
+    public void Applying_a_valid_draft_clears_state_without_rebuilding_editors(
+        ContentSectionEditStatus status) {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var loaded = LoadClassic();
+        var current = new RuntimeTemplateOverrides();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
+            .Build(loaded.Template, current);
+        var applyCount = 0;
+        using var editor = new ContentSectionEditorViewModel(_ => {
+            applyCount++;
+            return status == ContentSectionEditStatus.NoChange
+                ? ContentSectionEditResult.NoChange()
+                : ContentSectionEditResult.Committed(current, effective, 1);
+        }, static () => { });
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+        var group = Assert.Single(editor.InfoBars);
+        var slot = group.Slots.Single(candidate => candidate.Target.ItemId == "lens-model");
+        slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
+        slot.SimpleCustomText = "Edited text";
+        var token = Assert.Single(slot.Tokens);
+        editor.SelectContentTarget(slot.Target);
+        editor.IsApplyToPopupOpen = true;
+        editor.SetError("Previous validation error");
+        var changes = new List<string>();
+        editor.PropertyChanged += (_, args) => {
+            if (args.PropertyName is nameof(editor.IsDirty) or nameof(editor.Error)) {
+                changes.Add(args.PropertyName);
+            }
+        };
+
+        editor.ApplyCommand.Execute(null);
+        editor.ApplyCommand.Execute(null);
+
+        Assert.Equal(1, applyCount);
+        Assert.False(editor.IsDirty);
+        Assert.False(editor.CanApply);
+        Assert.False(editor.CanDiscard);
+        Assert.Null(editor.Error);
+        Assert.Equal([nameof(editor.IsDirty), nameof(editor.Error)], changes);
+        Assert.Same(group, Assert.Single(editor.InfoBars));
+        Assert.Same(slot, group.Slots.Single(candidate => candidate.Target == slot.Target));
+        Assert.Same(token, Assert.Single(slot.Tokens));
+        Assert.Equal("Edited text", slot.SimpleCustomText);
+        Assert.Equal(slot.Target, editor.SelectedContentTarget);
+        Assert.Equal([slot.Target], editor.SelectedContentTargets);
+        Assert.True(editor.IsApplyToPopupOpen);
+        Assert.Empty(current.InfoBars);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Clearing_or_resetting_tokens_cancels_pending_hints_before_collection_clear(
+        bool resetToDefault) {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var loaded = LoadClassic();
+        var current = new RuntimeTemplateOverrides();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
+            .Build(loaded.Template, current);
+        var hints = new PendingHintService();
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { },
+            fontFallbackHintService: hints);
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+        var slot = editor.InfoBars.Single().Slots.Single(candidate => candidate.Target.ItemId == "lens-model");
+        slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
+        slot.SimpleCustomText = "Pending literal hint";
+        var oldToken = Assert.Single(slot.Tokens);
+        var cancellation = await hints.Started.Task.WaitAsync(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        try {
+            Assert.False(cancellation.IsCancellationRequested);
+            bool? canceledAtClear = null;
+            slot.Tokens.CollectionChanged += (_, args) => {
+                if (args.Action == NotifyCollectionChangedAction.Reset) {
+                    canceledAtClear = cancellation.IsCancellationRequested;
+                }
+            };
+
+            if (resetToDefault) {
+                slot.ResetCommand.Execute(null);
+            }
+            else {
+                slot.ClearAllCommand.Execute(null);
+            }
+
+            Assert.True(cancellation.IsCancellationRequested);
+            Assert.Equal(true, canceledAtClear);
+            Assert.DoesNotContain(oldToken, slot.Tokens);
+            Assert.True(editor.IsDirty);
+            if (resetToDefault) {
+                var defaultContent = loaded.Template.InfoBars.Single().Items
+                    .OfType<TextInfoBarItem>().Single(item => item.Id == "lens-model").Content;
+                Assert.True(TextContentUtilities.AreTokensEqual(defaultContent, slot.BuildDraft().Content));
+                Assert.Equal(ContentMode.Standard, slot.BuildDraft().Mode);
+                Assert.False(slot.IsAdvancedEditorVisible);
+            }
+            else {
+                Assert.Empty(slot.Tokens);
+                Assert.Empty(slot.BuildDraft().Content.Segments);
+            }
+            Assert.Empty(current.InfoBars);
+        }
+        finally {
+            hints.Completion.TrySetResult(null);
+        }
+    }
+
+    private sealed class PendingHintService : IFontFallbackHintService {
+        public TaskCompletionSource<CancellationToken> Started { get; } = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<string?> Completion { get; } = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<string?> GetHintAsync(
+            FontSpec font,
+            string text,
+            CancellationToken cancellationToken = default) {
+            Started.TrySetResult(cancellationToken);
+            return Completion.Task;
+        }
     }
 
     private static TemplateLoadResult LoadClassic() {

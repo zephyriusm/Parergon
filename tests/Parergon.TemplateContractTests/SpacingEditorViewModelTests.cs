@@ -240,6 +240,76 @@ public sealed class SpacingEditorViewModelTests {
         Assert.Equal("15.5%", editor.DisplayValue);
     }
 
+    [Fact]
+    public void Percentage_editor_marks_a_value_committed_before_a_reentrant_submit() {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var commands = new List<PropertyEditCommand>();
+        PercentagePropertyEditorViewModel? editor = null;
+        using var ownedEditor = new PercentagePropertyEditorViewModel(command => {
+            commands.Add(command);
+            Assert.InRange(commands.Count, 1, 2);
+            editor!.CommitNow();
+            if (commands.Count == 1) {
+                editor.Value = 12d;
+                editor.CommitNow();
+            }
+        });
+        editor = ownedEditor;
+        editor.Configure(CreateCapability(), 10m);
+        editor.Value = 11d;
+
+        editor.CommitNow();
+        editor.CommitNow();
+
+        Assert.Equal([11m, 12m], commands.Select(command =>
+            Assert.IsType<PercentageValue>(command.Value).Percent).ToArray());
+        Assert.Equal(12d, editor.Value);
+        Assert.Equal("12%", editor.DisplayValue);
+    }
+
+    [Fact]
+    public void Percentage_editor_does_not_resubmit_the_same_value_after_submission_throws() {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var commands = new List<PropertyEditCommand>();
+        var failure = new InvalidOperationException("Submission failed.");
+        using var editor = new PercentagePropertyEditorViewModel(command => {
+            commands.Add(command);
+            if (commands.Count == 1) {
+                throw failure;
+            }
+        });
+        editor.Configure(CreateCapability(), 10m);
+        editor.Value = 11d;
+
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(editor.CommitNow));
+        editor.CommitNow();
+        Assert.Single(commands);
+        editor.Value = 12d;
+        editor.CommitNow();
+
+        Assert.Equal([11m, 12m], commands.Select(command =>
+            Assert.IsType<PercentageValue>(command.Value).Percent).ToArray());
+    }
+
+    [Fact]
+    public void Percentage_editor_converts_and_formats_a_value_before_submission() {
+        AvaloniaTestRuntime.EnsureInitialized();
+        var commands = new List<PropertyEditCommand>();
+        using var editor = new PercentagePropertyEditorViewModel(commands.Add);
+        editor.Configure(CreateCapability(), 10m);
+
+        Assert.Throws<OverflowException>(() => editor.Value = double.MaxValue);
+        Assert.Equal(double.MaxValue, editor.Value);
+        Assert.Equal("10%", editor.DisplayValue);
+        Assert.Empty(commands);
+        editor.Value = 12.5d;
+        Assert.Equal("12.5%", editor.DisplayValue);
+        Assert.Empty(commands);
+        editor.CommitNow();
+
+        Assert.Equal(12.5m, Assert.IsType<PercentageValue>(Assert.Single(commands).Value).Percent);
+    }
+
     private static ResolvedCapability CreateCapability(decimal step = 1m) {
         return new ResolvedCapability {
             PropertyKey = new InfoBarSizeKey(),

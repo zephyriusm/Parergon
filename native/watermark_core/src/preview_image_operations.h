@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -18,17 +17,6 @@ using watermark::core::detail::load_u16;
 using watermark::core::detail::read_channel;
 using watermark::core::detail::reduce_to_u8;
 using watermark::core::detail::write_channel;
-
-[[nodiscard]] inline std::optional<watermark::core::ColorProfile> copy_color_profile(
-    const watermark::core::DecodedImage& source) {
-    if (!source.color_profile().has_value()) {
-        return std::nullopt;
-    }
-
-    return watermark::core::ColorProfile {
-        .icc_data = source.color_profile()->icc_data,
-    };
-}
 
 [[nodiscard]] inline std::uint8_t premultiply(
     std::uint8_t component,
@@ -169,7 +157,7 @@ using watermark::core::detail::write_channel;
     return watermark::core::DecodedImage(
         std::move(target),
         source.source_format(),
-        copy_color_profile(source));
+        source.color_profile());
 }
 
 }  // namespace watermark::renderer::detail

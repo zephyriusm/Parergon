@@ -34,10 +34,11 @@ public static class ExifToolMetadataMapper {
 
         var tags = record
             .EnumerateObject()
+            .Where(static property => !string.IsNullOrWhiteSpace(property.Name))
             .Select(static property => new KeyValuePair<string, JsonElement>(property.Name, property.Value))
             .ToArray();
         ValidateReturnedPath(tags, expectedSourcePath);
-        return Map(tags, warnings);
+        return MapCore(tags, warnings);
     }
 
     public static ImageMetadata Map(
@@ -48,6 +49,12 @@ public static class ExifToolMetadataMapper {
         var copiedTags = tags
             .Where(static tag => !string.IsNullOrWhiteSpace(tag.Key))
             .ToArray();
+        return MapCore(copiedTags, warnings);
+    }
+
+    private static ImageMetadata MapCore(
+        IReadOnlyList<KeyValuePair<string, JsonElement>> copiedTags,
+        IEnumerable<string>? warnings) {
         var rawTags = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (key, value) in copiedTags) {
             var text = ToRawText(value);
@@ -91,8 +98,9 @@ public static class ExifToolMetadataMapper {
                 copiedTags,
                 "ExifIFD:OffsetTimeOriginal",
                 "XMP-exif:OffsetTimeOriginal"),
-            SubSecTimeOriginal = FindRawText(
+            SubSecTimeOriginal = FindText(
                 copiedTags,
+                raw: true,
                 "ExifIFD:SubSecTimeOriginal",
                 "XMP-exif:SubSecTimeOriginal"),
             GpsLatitude = FindInRange(copiedTags, -90d, 90d, "GPS:GPSLatitude", "XMP-exif:GPSLatitude"),
@@ -141,28 +149,16 @@ public static class ExifToolMetadataMapper {
 
     private static string? FindText(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
-        foreach (var source in sources) {
-            foreach (var (key, value) in tags) {
-                if (string.Equals(key, source, StringComparison.Ordinal)) {
-                    var text = ToText(value);
-                    if (!string.IsNullOrWhiteSpace(text)) {
-                        return text;
-                    }
-                }
-            }
-        }
+        params string[] sources) => FindText(tags, raw: false, sources);
 
-        return null;
-    }
-
-    private static string? FindRawText(
+    private static string? FindText(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
+        bool raw,
         params string[] sources) {
         foreach (var source in sources) {
             foreach (var (key, value) in tags) {
                 if (string.Equals(key, source, StringComparison.Ordinal)) {
-                    var text = ToRawText(value);
+                    var text = raw ? ToRawText(value) : ToText(value);
                     if (!string.IsNullOrWhiteSpace(text)) {
                         return text;
                     }
