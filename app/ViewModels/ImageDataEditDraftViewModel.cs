@@ -179,12 +179,14 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase {
     private static bool TryShutter(string text, out decimal? result) {
         result = null;
         if (string.IsNullOrWhiteSpace(text)) { return true; }
-        var parts = text.Trim().Split('/');
-        if (parts.Length is < 1 or > 2
-            || !decimal.TryParse(parts[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var numerator)
+        var value = text.AsSpan().Trim();
+        var slash = value.IndexOf('/');
+        if (slash >= 0 && value[(slash + 1)..].IndexOf('/') >= 0) { return false; }
+        var numeratorText = slash < 0 ? value : value[..slash].Trim();
+        if (!decimal.TryParse(numeratorText, NumberStyles.Float, CultureInfo.InvariantCulture, out var numerator)
             || numerator <= 0) { return false; }
-        if (parts.Length == 1) { result = numerator; return true; }
-        if (!decimal.TryParse(parts[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var denominator)
+        if (slash < 0) { result = numerator; return true; }
+        if (!decimal.TryParse(value[(slash + 1)..].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var denominator)
             || denominator <= 0) { return false; }
         try {
             var seconds = numerator / denominator;

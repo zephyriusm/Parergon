@@ -719,3 +719,105 @@ InfoBar 默认分隔选项的三处重复构造和两个 UI 数值解析器的�
 原有 51 项失败、Avalonia 测试线程基础设施、第六轮颜色管理首次失败及 ICC
 时间戳比较风险、Linux/macOS、sanitizer 和完整性能/内存基准继续作为独立
 待办。本轮不修改相关配置、预期或测试线程设置来隐藏这些问题。
+
+## 第十轮：默认分隔选项复用与 UI 输入临时分配精简
+
+日期：2026-10-13。先将第九轮 14 个文件提交为 `e94de82`
+（精简元数据快照、编辑器状态与 ICC 包装），确认工作区干净后开始本轮。
+本轮只修改 3 个 C# 编辑器实现、3 个既有测试文件及本报告；没有删除、移动
+或新建产品文件，没有修改公共 API、UI 格式/选择规则、文件格式、原生图像
+算法、平台分支或依赖，没有增加功能。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/ViewModels/ContentSectionEditorViewModel.cs` | ContentInfoBarEditorViewModel 的构造、RefreshLocalization、RestoreSessionState 三份“创建默认分隔选项→格式化模板标签”复用既有私有边界 RebuildDefaultSeparatorOptions。先赋值列表，再格式化标签；选择、通知、Slot 更新留在原位置。MemberNotNull 描述正常返回后的非 null 保证，不用额外空列表或 null! 初始化 |
+| `app/ViewModels/TextColorEditorViewModel.cs` | TryParseRgb 三处两字符字符串切片改为等长 AsSpan，保持 byte.TryParse、HexNumber、InvariantCulture、null/长度/#/RGB 的短路顺序；不复用格式和空白规则不同的公共 ArgbColor.Parse |
+| `app/ViewModels/ImageDataEditDraftViewModel.cs` | 只将 TryShutter 的 Trim/Split/片段 Trim 改为 Span.Trim、IndexOf 和切片，拒绝第二个 slash 仍先于数值解析。Float、InvariantCulture、正值、除法溢出/下溢检查，以及 HasShutter 原始文本比较保持；其他解析器不动 |
+| `tests/Parergon.TemplateContractTests/ContentDraftSessionTests.cs` | 新增 8 项同步回归：5 种策略的中英标签/选择/draft，Session 强制 custom 及通知顺序，Refresh/Restore 标签格式化抛错时新列表已发布而旧选择保留。原断言保持，没有修改测试初始化或配置 |
+| `tests/Parergon.TemplateContractTests/ColorTests.cs` | 新增 12 项公共命令回归：大小写/数值边界、原 HexNumber 空白规则、非法各通道/长度/前缀/null/ARGB、错误恢复、alpha=255、目标、弹窗和当前颜色状态。原断言保持 |
+| `tests/Parergon.TemplateContractTests/ImageDataEditorTests.cs` | 新增 22 项公共入口回归：Unicode 空白、Float 正号/指数、decimal 极值/溢出/下溢、空片段/多 slash/千位分隔、清空原值，以及同值不同原文仍标记修改。原断言保持 |
+| `docs/refactoring-progress.md` | 记录范围、规模、风险、正常验证及基线停滞证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 3 个生产文件物理行数，包含空行 | 2675 | 2667 |
+| Content VM / TextColor VM / ImageData draft 物理行数 | 2156 / 304 / 215 | 2146 / 304 / 217 |
+| 本轮 3 个测试文件物理行数 | 838 | 1135 |
+| 默认分隔选项创建及模板标签逻辑的源实现份数 | 3 | 1 |
+| 每次构造/刷新/恢复的选项列表创建次数 | 1 | 1 |
+| 成功 RGB 解析的两字符临时字符串数 | 3 | 0 |
+| 非空快门校验的 Split 数组数 | 1 | 0 |
+| TryShutter 源码 if 语句数 | 5 | 6 |
+| 累计涉及的 35 个生产文件，固定文件集合对比原始 `358906c` | 20919 | 20619 |
+
+本轮生产净减少 8 行，测试增加 297 行；累计生产净减少 300 行。
+快门方法由 19 行增加到 21 行，增加显式重复 slash 检查和切片选择表达式，
+收益是移除拆分数组、分式子字符串及需要裁剪时的 Trim 拷贝；不以减少行数
+或源码分支作为该项目标。解析仍为 O(n)，不宣称总执行分支或整体图像处理
+速度下降/提升；这三个文件属于 UI 编辑状态和输入路径。
+
+| 优先级与影响 | 风险、保留边界及证据 |
+| --- | --- |
+| 默认选项构造复用：优先处理，低至中等 UI/异常顺序风险 | helper 正常返回时列表非 null；列表创建次数、顺序及调用时点不变。Format 失败时新列表已发布、旧选择仍在，后续通知未发送。构造参数与已赋值 readonly 字段是同一字符串；不使用改变发布顺序的返回列表工厂。InfoBar/Slot 的不同 fallback 和 Session 强制 custom 规则保持 |
+| RGB 切片：优先处理，低行为风险 | 保留现有通道内前后 ASCII 空白，例如 # F0 00 仍为 RGB(15,0,0)。成功仍先关闭 popup 再提交，CurrentColor 不提前回写；非法输入仍显示原错误且不提交。没有收紧格式、使用 ARGB 解析器或改变默认色状态 |
+| 快门 Span：局部分配优化，低至中等输入行为风险 | 首次/剩余 IndexOf 对应原 Split 的 1/2/>2 段；原 parts.Length<1 不可达。切片范围来自同一 span 中的 slash 位置，空片段安全拒绝。空白成功 null、正数、指数、范围、溢出捕获及舍入为零失败规则保持；不规范化 ShutterText，不改变原文决定的 HasShutter |
+| 性能、内存安全及跨平台 | 没有 unsafe、指针、持久 span 或新增依赖，span 只在同步局部使用。没有修改像素缓冲、图像复制、native 所有权或图像处理循环。保留现有模块边界；本机为 Windows，Linux/macOS、受控吞吐量/峰值内存及 sanitizer 未执行，不能从测试耗时推断性能结论 |
+
+旧应用程序集保存后，其 SHA-256 与旧测试输出中的 app DLL 相同。生产修改
+之前，解析器两个测试类 62/62 通过，新增分隔选项筛选 8/8 通过；其中新增
+42 项全部通过。独立交叉只读复核通过，三个生产文件的机械替换核对通过，
+三个测试文件的原有行按原顺序完整保留，没有修改任何旧预期。
+
+改前还出现两次停滞：首次三个类组合筛选约 4 分 49 秒未结束，单独完整
+ContentDraftSessionTests 约 3 分 59 秒未结束。检查并确认本任务的测试进程
+后将其停止，退出码为 1，记录分别只有 64 项和 2 项已完成的通过结果；两次
+运行均为不完整/中止，不能视为通过基线。第二次 host 诊断明确记录 active
+test 为既有 Clearing_or_resetting_tokens_cancels_pending_hints_before_collection_clear
+(resetToDefault: True)，新增同步 Session 测试和既有 Text_style 测试已完成。
+停滞发生时使用的仍是旧 app DLL；新增分隔测试没有 Dispatcher、异步等待或
+全局 culture 变更。既有类部分测试先构造 DispatcherTimer，随后才首次
+EnsureInitialized/SetupWithoutStarting，与已有初始化顺序风险一致；没有线程
+栈，根因仍未确认，没有改初始化、测试配置或预期来掩盖问题。
+
+| 验证 | 结果 |
+| --- | --- |
+| 旧实现解析器基线 | ColorTests、ImageDataEditorTests 共 62/62，通过全部新增 34 项解析回归 |
+| 旧实现分隔选项基线 | 新增 8/8；以上共覆盖新增 42 项 |
+| 旧实现两次完整/组合草稿筛选 | 停滞后中止，非通过结果；诊断和部分 TRX 保留 |
+| 改后颜色模块 | 15/15 通过 |
+| 改后图像数据编辑/展示/覆盖模块 | 72/72 通过 |
+| 改后分隔选项筛选 | 8/8 通过 |
+| 托管最终全量 | 1393 项：1342 通过、51 失败、0 跳过；失败名称集合与第九轮完全相同，新增 42 项全部通过 |
+| 全量中的内容相关结果 | 83/83 通过，包含 ContentDraftSessionTests 的 20/20 及此前 active 的两种 token 清理用例；这是全量结果的子集，不另称单独筛选通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览；既有 NU1900 和本机 LIB 搜索路径警告保留 |
+| Debug 模板预览等价性 | 测试输出目录的 6 张 PNG SHA-256 与改前逐张相同 |
+| 原生测试 | 本轮未改原生实现/测试，沿用第九轮全量 20/20 记录；未将该旧记录称为本轮重跑 |
+| 差异检查 | git diff --check 通过；本轮修改未暂存、未提交 |
+
+最终全量启用了本地 VSTest 挂起诊断（每用例 90 秒、dump type none），用于
+记录并中止停滞，不跳过用例或修改预期；本次运行正常完成全部 1393 项，
+Blame 明确报告所有测试已完成且无需序列文件，超时未触发。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave10-baseline-assembly.json`、`refactor-wave10-added-baseline.trx`、
+`refactor-wave10-initial-baseline-hang.json`、`refactor-wave10-content-baseline.trx`、
+`refactor-wave10-content-baseline-hang.json`、
+`refactor-wave10-content-baseline-diagnostic.host.*.log`、
+`refactor-wave10-parsers-baseline.trx`、`refactor-wave10-separators-baseline.trx`、
+`refactor-wave10-added-baseline-summary.json`、`refactor-wave10-source-equivalence.json`、
+`refactor-wave10-test-preservation.json`、`refactor-wave10-source-metrics.json`、
+`refactor-wave10-cumulative-metrics.json`、`refactor-wave10-color-modules.trx`、
+`refactor-wave10-image-data-modules.trx`、`refactor-wave10-separators-modules.trx`、
+`refactor-wave10-final.trx`、`refactor-wave10-failure-comparison.json`、
+`refactor-wave10-added-final-summary.json`、`refactor-wave10-content-final-summary.json`、
+`refactor-wave10-final-diagnostic.log`、`refactor-wave10-release-build.log`、
+`refactor-wave10-preview-comparison.json`。
+旧 app DLL 位于 `build/cmake/debug-tests/refactor-wave10-baseline/`；完整失败
+基线使用第九轮 `refactor-wave9-final.trx`（1351 项、1300 通过、51 失败）。
+
+尚未处理：完整 ImageService 流式化及元数据保留契约、Inspector 增量刷新、
+批量编辑的中间验证/构建优化、旧公共入口与依赖兼容策略。低频 UI 解析优化
+收益有限，后续应重新评估收益后选范围，不继续扩大为通用解析服务或整套
+编辑器重写。原有 51 项失败、Avalonia 初始化/线程及本轮旧代码停滞根因、
+第六轮颜色管理首次失败和 ICC 时间戳风险、Linux/macOS、sanitizer、完整
+性能/内存基准仍待专项处理。本轮修改留在工作区供审查，未暂存、未提交。

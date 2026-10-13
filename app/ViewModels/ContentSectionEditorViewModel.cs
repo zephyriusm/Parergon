@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
@@ -920,13 +921,7 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
         }
         _defaultSeparator = ContentSeparatorPolicyResolver.Clone(defaultSeparator);
         _changed = changed ?? throw new ArgumentNullException(nameof(changed));
-        DefaultSeparatorOptions = CreateSeparatorOptions(_customDefaultSeparator);
-        DefaultSeparatorOptions[0].DisplayName =
-            _localizationService.Format(
-                "Content_TemplateDefaultFormat",
-                ContentSectionEditorViewModel.FormatSeparator(
-                    effectiveDefaultSeparator,
-                    _localizationService));
+        RebuildDefaultSeparatorOptions();
         _selectedDefaultSeparator = SelectSeparatorOption(DefaultSeparatorOptions, _defaultSeparator);
     }
 
@@ -1014,12 +1009,7 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
             InfoBarId,
             _sourceDisplayName);
         Error = null;
-        DefaultSeparatorOptions = CreateSeparatorOptions(_customDefaultSeparator);
-        DefaultSeparatorOptions[0].DisplayName = _localizationService.Format(
-            "Content_TemplateDefaultFormat",
-            ContentSectionEditorViewModel.FormatSeparator(
-                _templateDefaultSeparator,
-                _localizationService));
+        RebuildDefaultSeparatorOptions();
         _selectedDefaultSeparator = SelectSeparatorOption(
             DefaultSeparatorOptions,
             _defaultSeparator);
@@ -1065,10 +1055,7 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
     internal void RestoreSessionState(ContentInfoBarSessionState? state) {
         Error = state?.Error;
         _customDefaultSeparator = state?.CustomDefaultSeparator ?? _customDefaultSeparator;
-        DefaultSeparatorOptions = CreateSeparatorOptions(_customDefaultSeparator);
-        DefaultSeparatorOptions[0].DisplayName = _localizationService.Format(
-            "Content_TemplateDefaultFormat",
-            ContentSectionEditorViewModel.FormatSeparator(_templateDefaultSeparator, _localizationService));
+        RebuildDefaultSeparatorOptions();
         _selectedDefaultSeparator = state?.IsCustomDefaultSeparatorSelected == true
             ? DefaultSeparatorOptions.Single(static option => option.IsCustom)
             : SelectSeparatorOption(DefaultSeparatorOptions, _defaultSeparator);
@@ -1103,12 +1090,15 @@ public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
         };
     }
 
-    private IReadOnlyList<SeparatorOptionViewModel> CreateSeparatorOptions(
-        string customValue) {
-        return SeparatorOptionViewModel.CreateOptions(
+    [MemberNotNull(nameof(DefaultSeparatorOptions))]
+    private void RebuildDefaultSeparatorOptions() {
+        DefaultSeparatorOptions = SeparatorOptionViewModel.CreateOptions(
             _templateDefaultSeparator,
-            customValue,
+            _customDefaultSeparator,
             _localizationService);
+        DefaultSeparatorOptions[0].DisplayName = _localizationService.Format(
+            "Content_TemplateDefaultFormat",
+            ContentSectionEditorViewModel.FormatSeparator(_templateDefaultSeparator, _localizationService));
     }
 
     private static SeparatorOptionViewModel SelectSeparatorOption(

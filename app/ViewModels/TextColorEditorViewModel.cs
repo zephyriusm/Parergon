@@ -239,11 +239,11 @@ public sealed class TextColorEditorViewModel : ViewModelBase, IDisposable {
     private static bool TryParseRgb(string value, out ArgbColor color) {
         color = default;
         if (value is null || value.Length != 7 || value[0] != '#'
-            || !byte.TryParse(value[1..3], System.Globalization.NumberStyles.HexNumber,
+            || !byte.TryParse(value.AsSpan(1, 2), System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out var red)
-            || !byte.TryParse(value[3..5], System.Globalization.NumberStyles.HexNumber,
+            || !byte.TryParse(value.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out var green)
-            || !byte.TryParse(value[5..7], System.Globalization.NumberStyles.HexNumber,
+            || !byte.TryParse(value.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out var blue)) {
             return false;
         }

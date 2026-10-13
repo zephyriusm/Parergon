@@ -1,7 +1,10 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Globalization;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.ViewModels;
 using Xunit;
@@ -377,6 +380,161 @@ public sealed class ContentDraftSessionTests {
         finally {
             hints.Completion.TrySetResult(null);
         }
+    }
+
+    [Theory]
+    [InlineData(SeparatorOverrideMode.Inherit, null, false)]
+    [InlineData(SeparatorOverrideMode.None, null, false)]
+    [InlineData(SeparatorOverrideMode.Explicit, " · ", false)]
+    [InlineData(SeparatorOverrideMode.Explicit, " # ", true)]
+    [InlineData(SeparatorOverrideMode.Explicit, "", false)]
+    public void Info_bar_separator_choices_and_draft_survive_localization_refresh(
+        SeparatorOverrideMode mode, string? value, bool selectsCustom) {
+        foreach (var culture in new[] { "en-US", "zh-CN" }) {
+            var localization = new LocalizationService(culture, preferencePath: null);
+            var policy = new SeparatorOverride(mode, value);
+            var expectedSelection = value == string.Empty
+                ? new SeparatorOverride(SeparatorOverrideMode.Inherit)
+                : policy;
+            var changes = 0;
+            using var group = new ContentInfoBarEditorViewModel(
+                "Group", "test-bar", policy, " ", () => changes++, localization);
+            var originalOptions = group.DefaultSeparatorOptions;
+            var originalSelection = group.SelectedDefaultSeparator;
+            var expectedLabel = localization.Format(
+                "Content_TemplateDefaultFormat", localization.Get("Separator_Space", "Space"));
+
+            Assert.Equal(expectedSelection, group.SelectedDefaultSeparator!.Override);
+            Assert.Equal(selectsCustom, group.IsCustomDefaultSeparatorVisible);
+            Assert.Equal(expectedLabel, originalOptions[0].DisplayName);
+            Assert.Equal(policy, group.BuildDraft().DefaultSeparator);
+
+            group.RefreshLocalization();
+
+            Assert.NotSame(originalOptions, group.DefaultSeparatorOptions);
+            Assert.NotSame(originalSelection, group.SelectedDefaultSeparator);
+            Assert.Contains(group.SelectedDefaultSeparator!, group.DefaultSeparatorOptions);
+            Assert.Equal(expectedSelection, group.SelectedDefaultSeparator!.Override);
+            Assert.Equal(selectsCustom, group.IsCustomDefaultSeparatorVisible);
+            Assert.Equal(expectedLabel, group.DefaultSeparatorOptions[0].DisplayName);
+            Assert.Equal(policy, group.BuildDraft().DefaultSeparator);
+            Assert.Equal(0, changes);
+        }
+    }
+
+    [Fact]
+    public void Info_bar_session_forces_custom_choice_without_applying_a_separator_change() {
+        var policy = new SeparatorOverride(SeparatorOverrideMode.Explicit, " · ");
+        var changes = 0;
+        using var group = new ContentInfoBarEditorViewModel(
+            "Group", "test-bar", policy, " ", () => changes++);
+        Assert.False(group.IsCustomDefaultSeparatorVisible);
+        var notifications = new List<string?>();
+        group.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+
+        group.RestoreSessionState(new ContentInfoBarSessionState {
+            InfoBarId = group.InfoBarId,
+            Error = "Restored error",
+            CustomDefaultSeparator = " · ",
+            IsCustomDefaultSeparatorSelected = true,
+        });
+
+        Assert.True(group.IsCustomDefaultSeparatorVisible);
+        Assert.Same(group.DefaultSeparatorOptions.Single(option => option.IsCustom),
+            group.SelectedDefaultSeparator);
+        Assert.Equal(" · ", group.CustomDefaultSeparator);
+        Assert.Equal(policy, group.BuildDraft().DefaultSeparator);
+        Assert.True(group.CaptureSessionState().IsCustomDefaultSeparatorSelected);
+        Assert.Equal([
+            nameof(group.Error), nameof(group.HasError), nameof(group.DefaultSeparatorOptions),
+            nameof(group.SelectedDefaultSeparator), nameof(group.CustomDefaultSeparator),
+            nameof(group.IsCustomDefaultSeparatorVisible),
+        ], notifications);
+        Assert.Equal(0, changes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Info_bar_publishes_options_before_template_label_formatting_can_fail(bool restoresSession) {
+        var localization = new ObservedLocalizationService();
+        var policy = new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ");
+        var changes = 0;
+        using var group = new ContentInfoBarEditorViewModel(
+            "Group", "test-bar", policy, " ", () => changes++, localization);
+        group.SetError("Previous error");
+        var originalOptions = group.DefaultSeparatorOptions;
+        var originalSelection = group.SelectedDefaultSeparator;
+        var notifications = new List<string?>();
+        group.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+        var failure = new InvalidOperationException("Template label formatting failed");
+        var observations = 0;
+        localization.BeforeFormat = key => {
+            if (key != "Content_TemplateDefaultFormat") {
+                return;
+            }
+
+            observations++;
+            Assert.NotSame(originalOptions, group.DefaultSeparatorOptions);
+            Assert.Same(originalSelection, group.SelectedDefaultSeparator);
+            Assert.DoesNotContain(originalSelection!, group.DefaultSeparatorOptions);
+            Assert.Equal("Default(Space)", group.DefaultSeparatorOptions[0].DisplayName);
+            Assert.Equal(restoresSession ? "Restored error" : null, group.Error);
+            Assert.Equal(restoresSession ? " # " : " / ", group.CustomDefaultSeparator);
+            throw failure;
+        };
+
+        var actualFailure = Assert.Throws<InvalidOperationException>(() => {
+            if (restoresSession) {
+                group.RestoreSessionState(new ContentInfoBarSessionState {
+                    InfoBarId = group.InfoBarId,
+                    Error = "Restored error",
+                    CustomDefaultSeparator = " # ",
+                    IsCustomDefaultSeparatorSelected = true,
+                });
+            }
+            else {
+                group.RefreshLocalization();
+            }
+        });
+
+        Assert.Same(failure, actualFailure);
+        Assert.Equal(1, observations);
+        Assert.NotSame(originalOptions, group.DefaultSeparatorOptions);
+        Assert.Same(originalSelection, group.SelectedDefaultSeparator);
+        Assert.Equal(policy, group.BuildDraft().DefaultSeparator);
+        Assert.Equal([nameof(group.Error), nameof(group.HasError)], notifications);
+        Assert.Equal(0, changes);
+    }
+
+    private sealed class ObservedLocalizationService : ILocalizationService {
+        private readonly LocalizationService _inner = new("en-US", preferencePath: null);
+
+        public Action<string>? BeforeFormat { get; set; }
+
+        public event PropertyChangedEventHandler? PropertyChanged {
+            add => _inner.PropertyChanged += value;
+            remove => _inner.PropertyChanged -= value;
+        }
+
+        public event EventHandler? CultureChanged {
+            add => _inner.CultureChanged += value;
+            remove => _inner.CultureChanged -= value;
+        }
+
+        public CultureInfo Culture => _inner.Culture;
+        public bool IsChinese => _inner.IsChinese;
+        public bool IsEnglish => _inner.IsEnglish;
+        public string Get(string key) => _inner.Get(key);
+        public string Get(string key, string fallback) => _inner.Get(key, fallback);
+
+        public string Format(string key, params object?[] arguments) {
+            BeforeFormat?.Invoke(key);
+            return _inner.Format(key, arguments);
+        }
+
+        public void Initialize() => _inner.Initialize();
+        public void SetCulture(string cultureName) => _inner.SetCulture(cultureName);
     }
 
     private sealed class PendingHintService : IFontFallbackHintService {

@@ -105,6 +105,73 @@ public sealed class ImageDataEditorTests {
         Assert.True(draft.HasShutterError);
     }
 
+    [Theory]
+    [InlineData("\u00A0\u2003+1e0 \t/ \u2003+5e1\r\n", "0.02")]
+    [InlineData("+2e-2", "0.02")]
+    [InlineData("1e-28", "0.0000000000000000000000000001")]
+    [InlineData("79228162514264337593543950335", "79228162514264337593543950335")]
+    public void Shutter_preserves_whitespace_float_syntax_and_decimal_limits(string text, string expected) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), patch.ShutterSpeedSeconds);
+        Assert.False(draft.HasShutterError);
+    }
+
+    [Theory]
+    [InlineData("/50")]
+    [InlineData("1/")]
+    [InlineData("1//50")]
+    [InlineData("1/50/")]
+    [InlineData("1,000")]
+    [InlineData("1/1,000")]
+    [InlineData("79228162514264337593543950336")]
+    [InlineData("1e29")]
+    [InlineData("1/1e29")]
+    [InlineData("79228162514264337593543950335/0.1")]
+    [InlineData("1e-29")]
+    [InlineData("1/1e-29")]
+    public void Shutter_rejects_empty_fraction_parts_separators_and_decimal_overflow(string text) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
+
+        Assert.False(draft.TryCreateOverride(out var patch));
+
+        Assert.True(patch.IsEmpty);
+        Assert.True(draft.HasShutterError);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \t\r\n")]
+    [InlineData("\u00A0\u2003")]
+    public void Blank_shutter_inputs_explicitly_clear_the_original_exposure(string text) {
+        var source = CreateMetadata();
+        var draft = new ImageDataEditDraftViewModel(source) { ShutterText = text };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.True(patch.HasShutter);
+        Assert.Null(patch.ShutterSpeedSeconds);
+        Assert.Null(patch.ApplyTo(source).ShutterSpeedSeconds);
+        Assert.Equal(0.02m, source.ShutterSpeedSeconds);
+        Assert.False(draft.HasShutterError);
+    }
+
+    [Theory]
+    [InlineData("1/50", false)]
+    [InlineData("1 / 50", true)]
+    [InlineData("0.02", true)]
+    public void Shutter_change_detection_compares_the_original_text_even_when_values_match(string text, bool hasShutter) {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.Equal(hasShutter, patch.HasShutter);
+        Assert.Equal(0.02m, patch.ShutterSpeedSeconds);
+        Assert.Equal(text, draft.ShutterText);
+    }
+
     [Fact]
     public void Iso_and_captured_errors_hold_the_whole_edit_until_valid() {
         var submissions = new List<ImageMetadataOverride>();
