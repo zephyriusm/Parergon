@@ -229,7 +229,7 @@ moved-from 样本后通过。同一错误文案及顺序断言保留。新增托
 
 第三轮的生产改动仅 2 行；前两轮涉及的 18 个生产文件合计 8872→8772 行，
 加入本轮 `ExifToolProcess.cs` 后，19 个涉及的生产文件按相同集合计为
-9009→8911 行，净减少 98 行。本轮测试源码差异净增加 9 行；复杂覆盖样例的
+9029→8931 行，净减少 98 行。本轮测试源码差异净增加 9 行；复杂覆盖样例的
 重复辅助构造由 1 份减为 0。行数仅作范围记录，核心收益仍是前两轮的重复算法、
 方向映射及重复验证收敛。第三轮没有修改原生像素路径，不增加像素缓冲或拷贝。
 
@@ -259,3 +259,66 @@ ExifTool 子进程环境及测试夹具，没有重新运行原生、跨平台�
 下一步应先确认当前模板和字体资源的产品契约，再逐组更新对应的历史测试；
 Avalonia 线程清理由独立测试基础设施改动处理。批量编辑的逐步构建仍需保留每步
 校验和报错顺序，暂不把它作为安全的精简对象。
+
+## 第四轮：BGRA 打包、编辑器重复步骤与文件探测
+
+日期：2026-10-13；本轮基线提交 `09c0208`，开始时工作区干净。
+完成三个独立模块，只改内部实现及相关测试。原有测试及预期、产品资源、
+XAML、公共 API、C ABI、文件格式和跨平台分支均保留，没有删除源文件。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `native/watermark_core/src/preview_image_operations.h`、`preview_frame_api.cpp`、`thumbnail_api.cpp` | 复用已有内部像素工具边界，将两份 16 位读取、16→8 位量化、alpha 预乘和 BGRA 打包合为一份；两个入口仍负责原先的源验证、ICC 处理、大小溢出检查。预览遇到 profile 就转换，缩略图遇到相同 ICC 字节可跳过的策略均保留 |
+| `app/ViewModels/MainViewModel.cs` | 两处相同的选中目标刷新、样式编辑器连接和重置可用性更新，共用一个私有方法；所有 Configure 参数、后续通知和会话刷新位置保持 |
+| `app/ViewModels/TypographyEditorViewModel.cs` | Configure 和 Dispose 共用字号/颜色编辑器释放与字体选项清理；聚合目标释放、mixed 标志清理、错误清理及事件顺序保持，不引入新状态或编辑器基类 |
+| `app/Services/Images/ImageProbeService.cs` | 尺寸及 JPEG EXIF 方向读取共用 Probe 已持有的 FileStream，方向扫描前回到文件头；省去第二次打开文件，保留原容器解析、FileInfo 版本及错误处理 |
+| `native/watermark_core/tests/preview_image_operations_tests.cpp` | 在原测试组追加四格式 × tight/奇数 padding 的 8 组显式 BGRA 字节参考、源数据不变检查，以及全部 65536 个 16 位样本和 65536 个 component/alpha 组合的独立数学舍入参考；原有方向矩阵等测试保留，CMake 注册不变 |
+| `tests/Parergon.TemplateContractTests/ImageProbeServiceTests.cs`（新增） | 31 个公共 Probe 用例，覆盖方向 1..8 × TIFF 大小端、缺失/无效 EXIF、截断 APP1、PNG、错误文案、路径与文件版本；合成 JPEG 将 EXIF 放在尺寸段之后，验证第二遍扫描必须重置流位置 |
+| `docs/refactoring-progress.md` | 记录本轮范围、数据和风险；同时纠正第三轮 ExifTool 文件未计空行的统计口径，累计净减少 98 行不变 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 6 个生产文件物理行数，包含空行 | 5141 | 5106 |
+| 本轮 2 个测试文件物理行数，新增文件此前为 0 | 273 | 581 |
+| BGRA 打包、16 位读取、量化、预乘各自实现份数 | 各 2 | 各 1 |
+| 选中目标刷新 / 属性编辑器清理步骤实现份数 | 各 2 | 各 1 |
+| 每次 JPEG Probe 的 FileStream 打开次数 | 2 | 1 |
+| 累计涉及的 22 个生产文件，固定文件集合对比原始 `358906c` | 12128 | 11995 |
+
+本轮生产净减少 35 行，测试增加 308 行；累计生产净减少 133 行。没有增加像素
+缓冲或像素复制；共享打包函数仍只分配原有最终 vector，成功后 move 给输出。
+每行及格式信息查询没有移入逐通道热循环。没有用测试耗时变化宣称性能提升。
+
+| 需要关注的影响 | 保留设计及验证边界 |
+| --- | --- |
+| BGRA 输出、性能、内存安全 | 原通道顺序、先降位再预乘的顺序及整数舍入公式保留；16 位读取仍用 memcpy 支持未对齐行。入口的 converted_pixels 所有者持续活到共享函数返回，失败及异常不提前替换输出 |
+| UI 草稿、选择、弹窗和释放顺序 | 没有跳过、缓存或延迟刷新；将两个私有 helper 展开后，与基线两文件的原语句、参数和顺序一致；相关选择、同步重配、批量编辑和弹窗测试通过 |
+| 文件探测的生命周期及错误 | Probe 自己拥有可 seek 的 FileStream，尺寸读取不关闭它；新增测试在改动前后都通过。POSIX 路径在两次读取之间被替换时，现在尺寸与方向来自同一个已打开文件对象；该竞态及 Linux/macOS 运行尚未实测 |
+
+| 验证 | 结果 |
+| --- | --- |
+| 编辑器相关模块 | 45 项：42 通过、3 失败；3 项全部属于已记录的 TemplateSession 失败 |
+| 新增 Probe 回归，生产改动前 / 后 | 各 31/31 通过 |
+| Probe、导入、元数据模块 | 35/35 通过 |
+| 原生全量 CTest，过滤原生组 | 20/20 组通过，包含共享 BGRA、preview 和 thumbnail 三组 |
+| 托管最终全量 | 1264 项：1213 通过、51 失败、0 跳过；失败名称集合与本轮稳定基线完全相同，新增 31 项全部通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览 |
+| Debug 模板预览等价性 | 6 张 PNG 的 SHA-256 与重构前逐张一致 |
+
+首次修改前托管基线遇到 Avalonia 初始化线程冲突，共 348 项失败；原样复跑
+修改前程序集得到 1182 通过、51 失败。首次日志保留，没有调整测试配置或预期。
+受限环境中的首次 MSBuild 节点通信停滞被取消，正常本机环境关闭节点复用后
+构建成功；没有改项目构建设置。NU1900 漏洞源无法访问警告继续保留。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave4-baseline-repeat.trx`、`refactor-wave4-ui-probe-baseline.trx`、
+`refactor-wave4-probe-final.trx`、`refactor-wave4-final.trx`、
+`refactor-wave4-failure-comparison.json`、`refactor-wave4-native-final.log`、
+`refactor-wave4-release-build.log`、`refactor-wave4-preview-comparison.json`、
+`refactor-wave4-source-metrics.json`、`refactor-wave4-cumulative-metrics.json`。
+
+尚未处理：完整 ImageService 的流式化及 MetadataExtractor 数据边界、Inspector
+增量刷新、批量编辑构建次数、旧公开入口和依赖的兼容策略。继续保留逐步验证、
+快照隔离、草稿与 UI 输入生命周期。原有 51 项测试失败及 Avalonia 测试线程
+基础设施问题仍待专项处理；Linux/macOS、sanitizer、峰值内存和受控性能基准
+尚未执行。本轮修改保留在工作区，供独立审查。

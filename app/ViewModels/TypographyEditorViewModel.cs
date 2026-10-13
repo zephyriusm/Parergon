@@ -598,12 +598,7 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
         _isFontMixed = false;
         _isBoldMixed = false;
         _isItalicMixed = false;
-        SizeEditor?.Dispose();
-        SizeEditor = null;
-        ColorEditor?.Dispose();
-        ColorEditor = null;
-        FontOptions.Clear();
-        FontFamilyOptions.Clear();
+        DisposePropertyEditors();
         Error = null;
         _isConfiguring = true;
         try {
@@ -826,6 +821,10 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
 
     public void Dispose() {
         DisposeAggregateTargets();
+        DisposePropertyEditors();
+    }
+
+    private void DisposePropertyEditors() {
         SizeEditor?.Dispose();
         SizeEditor = null;
         ColorEditor?.Dispose();

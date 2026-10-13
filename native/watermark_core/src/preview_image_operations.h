@@ -6,6 +6,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "watermark_core/decoded_image.h"
 #include "watermark_renderer/preview_frame_api.h"
@@ -59,6 +60,82 @@ inline void write_channel(
     }
 
     std::memcpy(row.data() + offset, &sample, sizeof(sample));
+}
+
+[[nodiscard]] inline std::uint16_t load_u16(const std::byte* source) noexcept {
+    std::uint16_t value = 0;
+    std::memcpy(&value, source, sizeof(value));
+    return value;
+}
+
+[[nodiscard]] inline std::uint8_t reduce_to_u8(std::uint16_t value) noexcept {
+    return static_cast<std::uint8_t>((static_cast<std::uint32_t>(value) + 128U) / 257U);
+}
+
+[[nodiscard]] inline std::uint8_t premultiply(
+    std::uint8_t component,
+    std::uint8_t alpha) noexcept {
+    return static_cast<std::uint8_t>(
+        (static_cast<std::uint32_t>(component) * alpha + 127U) / 255U);
+}
+
+// Callers retain source validation, color conversion, and checked output sizing.
+[[nodiscard]] inline bool pack_bgra8_premultiplied(
+    const watermark::core::PixelBuffer& pixels,
+    std::uint64_t row_stride,
+    std::size_t data_size,
+    std::vector<std::uint8_t>& output_pixels) {
+    const auto format = pixels.format();
+    const auto format_info = pixels.format_info();
+    std::vector<std::uint8_t> packed_pixels(data_size);
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        const auto source_row = pixels.row(y);
+        auto* destination = packed_pixels.data() + (y * static_cast<std::size_t>(row_stride));
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            const auto source_offset = x * static_cast<std::size_t>(format_info.bytes_per_pixel);
+            const auto* source = source_row.data() + source_offset;
+
+            std::uint8_t red = 0;
+            std::uint8_t green = 0;
+            std::uint8_t blue = 0;
+            std::uint8_t alpha = 255U;
+            switch (format) {
+            case watermark::core::PixelFormat::Rgb8:
+                red = static_cast<std::uint8_t>(source[0]);
+                green = static_cast<std::uint8_t>(source[1]);
+                blue = static_cast<std::uint8_t>(source[2]);
+                break;
+            case watermark::core::PixelFormat::Rgba8:
+                red = static_cast<std::uint8_t>(source[0]);
+                green = static_cast<std::uint8_t>(source[1]);
+                blue = static_cast<std::uint8_t>(source[2]);
+                alpha = static_cast<std::uint8_t>(source[3]);
+                break;
+            case watermark::core::PixelFormat::Rgb16:
+                red = reduce_to_u8(load_u16(source));
+                green = reduce_to_u8(load_u16(source + 2U));
+                blue = reduce_to_u8(load_u16(source + 4U));
+                break;
+            case watermark::core::PixelFormat::Rgba16:
+                red = reduce_to_u8(load_u16(source));
+                green = reduce_to_u8(load_u16(source + 2U));
+                blue = reduce_to_u8(load_u16(source + 4U));
+                alpha = reduce_to_u8(load_u16(source + 6U));
+                break;
+            default:
+                return false;
+            }
+
+            const auto destination_offset = x * 4U;
+            destination[destination_offset] = premultiply(blue, alpha);
+            destination[destination_offset + 1U] = premultiply(green, alpha);
+            destination[destination_offset + 2U] = premultiply(red, alpha);
+            destination[destination_offset + 3U] = alpha;
+        }
+    }
+
+    output_pixels = std::move(packed_pixels);
+    return true;
 }
 
 [[nodiscard]] inline watermark::core::DecodedImage orient_source(

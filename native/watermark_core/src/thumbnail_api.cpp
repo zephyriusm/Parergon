@@ -27,6 +27,7 @@ namespace {
 
 using watermark::renderer::detail::PreviewFrameOwner;
 using watermark::renderer::detail::copy_color_profile;
+using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::read_channel;
 using watermark::renderer::detail::write_channel;
 
@@ -436,20 +437,6 @@ using watermark::renderer::detail::write_channel;
     return decoder.decode(source_path, decode_options);
 }
 
-[[nodiscard]] std::uint16_t load_u16(const std::byte* source) noexcept {
-    std::uint16_t value = 0;
-    std::memcpy(&value, source, sizeof(value));
-    return value;
-}
-
-[[nodiscard]] std::uint8_t reduce_to_u8(std::uint16_t value) noexcept {
-    return static_cast<std::uint8_t>((static_cast<std::uint32_t>(value) + 128U) / 257U);
-}
-
-[[nodiscard]] std::uint8_t premultiply(std::uint8_t component, std::uint8_t alpha) noexcept {
-    return static_cast<std::uint8_t>((static_cast<std::uint32_t>(component) * alpha + 127U) / 255U);
-}
-
 [[nodiscard]] bool convert_to_srgb_bgra_premultiplied(
     const watermark::core::DecodedImage& image,
     std::vector<std::uint8_t>* output) {
@@ -459,7 +446,6 @@ using watermark::renderer::detail::write_channel;
 
     const auto& source_pixels = image.pixels();
     const auto format = source_pixels.format();
-    const auto format_info = source_pixels.format_info();
     if (source_pixels.is_empty() || source_pixels.width() == 0U || source_pixels.height() == 0U) {
         return false;
     }
@@ -495,39 +481,8 @@ using watermark::renderer::detail::write_channel;
         return false;
     }
 
-    std::vector<std::uint8_t> packed(static_cast<std::size_t>(data_size));
-    for (std::size_t y = 0; y < srgb_pixels->height(); ++y) {
-        const auto row = srgb_pixels->row(y);
-        auto* destination = packed.data() + y * static_cast<std::size_t>(row_stride);
-        for (std::size_t x = 0; x < srgb_pixels->width(); ++x) {
-            const auto* source = row.data() + x * static_cast<std::size_t>(format_info.bytes_per_pixel);
-            std::uint8_t red = 0U;
-            std::uint8_t green = 0U;
-            std::uint8_t blue = 0U;
-            std::uint8_t alpha = 255U;
-            switch (format) {
-            case watermark::core::PixelFormat::Rgb8:
-                red = std::to_integer<std::uint8_t>(source[0]); green = std::to_integer<std::uint8_t>(source[1]); blue = std::to_integer<std::uint8_t>(source[2]); break;
-            case watermark::core::PixelFormat::Rgba8:
-                red = std::to_integer<std::uint8_t>(source[0]); green = std::to_integer<std::uint8_t>(source[1]); blue = std::to_integer<std::uint8_t>(source[2]); alpha = std::to_integer<std::uint8_t>(source[3]); break;
-            case watermark::core::PixelFormat::Rgb16:
-                red = reduce_to_u8(load_u16(source)); green = reduce_to_u8(load_u16(source + 2U)); blue = reduce_to_u8(load_u16(source + 4U)); break;
-            case watermark::core::PixelFormat::Rgba16:
-                red = reduce_to_u8(load_u16(source)); green = reduce_to_u8(load_u16(source + 2U)); blue = reduce_to_u8(load_u16(source + 4U)); alpha = reduce_to_u8(load_u16(source + 6U)); break;
-            default:
-                return false;
-            }
-
-            const auto offset = x * 4U;
-            destination[offset] = premultiply(blue, alpha);
-            destination[offset + 1U] = premultiply(green, alpha);
-            destination[offset + 2U] = premultiply(red, alpha);
-            destination[offset + 3U] = alpha;
-        }
-    }
-
-    *output = std::move(packed);
-    return true;
+    return pack_bgra8_premultiplied(
+        *srgb_pixels, row_stride, static_cast<std::size_t>(data_size), *output);
 }
 
 }  // namespace

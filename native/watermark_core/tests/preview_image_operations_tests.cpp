@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -7,6 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "preview_image_operations.h"
 
@@ -22,7 +24,10 @@ using watermark::core::PixelBuffer;
 using watermark::core::PixelFormat;
 using watermark::renderer::detail::copy_color_profile;
 using watermark::renderer::detail::orient_source;
+using watermark::renderer::detail::pack_bgra8_premultiplied;
+using watermark::renderer::detail::premultiply;
 using watermark::renderer::detail::read_channel;
+using watermark::renderer::detail::reduce_to_u8;
 using watermark::renderer::detail::write_channel;
 
 constexpr std::array<PixelFormat, 4> k_formats {
@@ -209,6 +214,98 @@ constexpr std::array<ErrorMessages, 2> k_error_messages {{
     return source.color_profile()->icc_data[0] == std::byte { 0x17 };
 }
 
+[[nodiscard]] bool verifies_bgra_reference_bytes() {
+    constexpr std::array<std::array<std::uint16_t, 4>, 4> samples8 {{
+        { 200, 100, 50, 0 },
+        { 10, 20, 30, 128 },
+        { 255, 127, 1, 255 },
+        { 1, 0, 128, 1 },
+    }};
+    constexpr std::array<std::array<std::uint16_t, 4>, 4> samples16 {{
+        { 65535, 32768, 128, 0 },
+        { 129, 257, 65535, 32768 },
+        { 65407, 65406, 32767, 65535 },
+        { 257, 0, 32768, 129 },
+    }};
+    constexpr std::array<std::uint8_t, 16> rgb8_expected {
+        50, 100, 200, 255, 30, 20, 10, 255,
+        1, 127, 255, 255, 128, 0, 1, 255,
+    };
+    constexpr std::array<std::uint8_t, 16> rgba8_expected {
+        0, 0, 0, 0, 15, 10, 5, 128,
+        1, 127, 255, 255, 1, 0, 0, 1,
+    };
+    constexpr std::array<std::uint8_t, 16> rgb16_expected {
+        0, 128, 255, 255, 255, 1, 1, 255,
+        127, 254, 255, 255, 128, 0, 1, 255,
+    };
+    constexpr std::array<std::uint8_t, 16> rgba16_expected {
+        0, 0, 0, 0, 128, 1, 1, 128,
+        127, 254, 255, 255, 1, 0, 0, 1,
+    };
+    for (const auto format : k_formats) {
+        const auto info = watermark::core::get_pixel_format_info(format);
+        const auto& samples = info.bits_per_channel == 8 ? samples8 : samples16;
+        const auto& expected = format == PixelFormat::Rgb8 ? rgb8_expected
+            : format == PixelFormat::Rgba8 ? rgba8_expected
+            : format == PixelFormat::Rgb16 ? rgb16_expected
+            : rgba16_expected;
+        for (const auto padding : { 0U, 5U }) {
+            PixelBuffer pixels(2, 2, format, 2U * info.bytes_per_pixel + padding);
+            std::vector<std::byte> original_bytes;
+            for (std::size_t y = 0; y < pixels.height(); ++y) {
+                auto row = pixels.row(y);
+                std::fill(row.begin(), row.end(), std::byte { 0xCD });
+                for (std::size_t x = 0; x < pixels.width(); ++x) {
+                    for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                        const auto sample = samples[y * 2U + x][channel];
+                        const auto offset = x * info.bytes_per_pixel + channel * (info.bits_per_channel / 8U);
+                        if (info.bits_per_channel == 8) {
+                            row[offset] = std::byte { static_cast<std::uint8_t>(sample) };
+                        } else {
+                            std::memcpy(row.data() + offset, &sample, sizeof(sample));
+                        }
+                    }
+                }
+                original_bytes.insert(original_bytes.end(), row.begin(), row.end());
+            }
+            std::vector<std::uint8_t> packed { 0xA5 };
+            if (!pack_bgra8_premultiplied(pixels, 8, expected.size(), packed)
+                || packed.size() != expected.size()
+                || !std::equal(packed.begin(), packed.end(), expected.begin())) {
+                return false;
+            }
+            for (std::size_t y = 0; y < pixels.height(); ++y) {
+                const auto row = pixels.row(y);
+                if (std::memcmp(row.data(), original_bytes.data() + y * pixels.row_stride(), row.size()) != 0) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool verifies_rounding_against_mathematical_reference() {
+    for (std::uint32_t sample = 0; sample <= 65535U; ++sample) {
+        const auto reference = static_cast<std::uint8_t>(std::lround(
+            (static_cast<double>(sample) / 65535.0) * 255.0));
+        if (reduce_to_u8(static_cast<std::uint16_t>(sample)) != reference) {
+            return false;
+        }
+    }
+    for (std::uint32_t component = 0; component <= 255U; ++component) {
+        for (std::uint32_t alpha = 0; alpha <= 255U; ++alpha) {
+            const auto reference = static_cast<std::uint8_t>(std::lround(
+                static_cast<double>(component) * (static_cast<double>(alpha) / 255.0)));
+            if (premultiply(static_cast<std::uint8_t>(component), static_cast<std::uint8_t>(alpha)) != reference) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] DecodedImage make_moved_from_source() {
     DecodedImage source(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Png);
     // Empty storage is reachable after a move, while direct construction with
@@ -264,6 +361,14 @@ int main() {
         if (!rejects_with_original_error_order()) {
             std::cerr << "Orientation error ordering failed.\n";
             return 4;
+        }
+        if (!verifies_bgra_reference_bytes()) {
+            std::cerr << "BGRA reference bytes or source preservation failed.\n";
+            return 6;
+        }
+        if (!verifies_rounding_against_mathematical_reference()) {
+            std::cerr << "BGRA quantization or premultiplication rounding failed.\n";
+            return 7;
         }
     } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';

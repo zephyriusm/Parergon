@@ -31,7 +31,7 @@ public sealed class ImageProbeService
         var format = DetectFormat(stream);
         var encodedSize = ImageDimensionReader.Read(stream, format);
         var orientation = format == ImageFileFormat.Jpeg
-            ? ReadJpegOrientation(sourcePath)
+            ? ReadJpegOrientation(stream)
             : 1;
         var normalizedSize = orientation is >= 5 and <= 8
             ? new RasterImageSize(encodedSize.Height, encodedSize.Width)
@@ -67,9 +67,9 @@ public sealed class ImageProbeService
         throw new InvalidDataException("Only JPEG and PNG source images are supported.");
     }
 
-    private static int ReadJpegOrientation(string sourcePath)
+    private static int ReadJpegOrientation(Stream stream)
     {
-        using var stream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
+        stream.Position = 0;
         if (ReadByte(stream) != 0xFF || ReadByte(stream) != 0xD8)
         {
             return 1;

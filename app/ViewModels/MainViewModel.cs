@@ -1576,20 +1576,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 resetContentSelection);
         }
 
-        TypographyEditor.ConfigureSelection(
-            _effectiveTemplate,
-            ResolvedCapabilities,
-            ContentEditor.SelectedContentTargets);
-        ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
-        ContentEditor.UpdateResetAvailability(
-            _activeTemplate,
-            _runtimeTemplateOverrides);
+        RefreshSelectedContentEditors();
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
         RefreshTemplateSessionState();
     }
 
     private void OnContentTargetSelected(WatermarkPropertyTarget? target) {
+        RefreshSelectedContentEditors();
+    }
+
+    private void RefreshSelectedContentEditors() {
         TypographyEditor.ConfigureSelection(
             _effectiveTemplate,
             ResolvedCapabilities,
