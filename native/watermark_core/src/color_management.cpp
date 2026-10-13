@@ -236,10 +236,10 @@ ImageResult<RgbColorProfile> RgbColorProfile::from_icc_bytes(
                 "The embedded ICC profile is not an RGB image/device color profile.");
         }
 
-        const auto description = read_profile_description(handle->value);
+        auto description = read_profile_description(handle->value);
         return ImageResult<RgbColorProfile>::success(RgbColorProfile(
             icc_data,
-            description,
+            std::move(description),
             std::move(handle)));
     } catch (const std::bad_alloc&) {
         return make_profile_failure("Not enough memory to validate the embedded ICC profile.");
@@ -256,15 +256,15 @@ ImageResult<RgbColorProfile> RgbColorProfile::create_srgb() {
             return make_profile_failure("Little CMS could not create the canonical sRGB profile.");
         }
 
-        const auto serialized = serialize_profile(handle->value);
+        auto serialized = serialize_profile(handle->value);
         if (!serialized.has_value()) {
             return make_profile_failure("The canonical sRGB profile could not be serialized.");
         }
 
-        const auto description = read_profile_description(handle->value);
+        auto description = read_profile_description(handle->value);
         RgbColorProfile profile(
             std::move(*serialized),
-            description,
+            std::move(description),
             std::move(handle));
         return ImageResult<RgbColorProfile>::success(std::move(profile));
     } catch (const std::bad_alloc&) {
@@ -324,7 +324,7 @@ ImageResult<RgbColorProfile> RgbColorProfile::from_rgb_color_space(
                 "Little CMS could not create an RGB profile from PNG chromaticities.");
         }
 
-        const auto serialized = serialize_profile(handle->value);
+        auto serialized = serialize_profile(handle->value);
         if (!serialized.has_value()) {
             return make_profile_failure(
                 "The RGB profile created from PNG chromaticities could not be serialized.");

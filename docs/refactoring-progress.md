@@ -322,3 +322,81 @@ XAML、公共 API、C ABI、文件格式和跨平台分支均保留，没有删�
 快照隔离、草稿与 UI 输入生命周期。原有 51 项测试失败及 Avalonia 测试线程
 基础设施问题仍待专项处理；Linux/macOS、sanitizer、峰值内存和受控性能基准
 尚未执行。本轮修改保留在工作区，供独立审查。
+
+## 第五轮：图像读取及编辑候选对象的重复复制
+
+日期：2026-10-13；基线为 `09c0208` 加第四轮已暂存修改。完成三个独立模块，
+保留此前暂存内容，本轮修改未暂存、未提交。没有删除或移动源文件，没有改动
+旧测试预期、公共 API、C ABI、文件格式、产品资源或 UI 调用流程。
+
+| 修改文件 | 原因、复用方案及边界 |
+| --- | --- |
+| `app/Services/Images/ImageService.cs` | 私有读取结果改用已有 `ReadOnlyMemory<byte>` 边界；精确类型为 FileStream 或 MemoryStream 时，复用本次 CopyTo 创建的私有缓冲及有效长度，省去末尾 ToArray 整文件复制。自定义流及派生类型保留 ToArray 隔离；元数据请求、当前流位置、调用者所有权及 MetadataExtractor 内部复制保持 |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | Typography 和 TextColor 的 item/leaf 四处更新中，复用初始深克隆候选已拥有的 ContentOverride、SeparatorOverride；去掉 8 处重复判空及再次克隆。初始深克隆、外部传入值的复制、验证、错误顺序和结果构造保持 |
+| `native/watermark_core/src/color_management.cpp` | 两处序列化 ICC 局部量移除 const，使原 std::move 实际转移 vector；两处描述字符串在最后使用时移动。保留从调用者 ICC 字节取得独立所有权所需的复制、LCMS 校验及 RAII |
+| `tests/Parergon.TemplateContractTests/ImageServiceTests.cs` | 新增 14 个用例，覆盖请求保留后的生命周期、源数据隔离、独立读取、部分/不可 seek 流、当前位置、读取错误及格式拒绝；包含自定义 CopyTo 保留目标缓冲后再次修改的隔离回归。原 10 个用例保持 |
+| `tests/Parergon.TemplateContractTests/WatermarkOverrideReducerOwnershipTests.cs`（新增） | 18 个用例覆盖 item/leaf 字体、字号、颜色更新及重置，输入与独立/连续结果的深隔离，以及非法内容与重复信息栏的异常顺序 |
+| `docs/refactoring-progress.md` | 记录复制消除的范围、缓冲容量取舍、规模与验证证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 3 个生产文件物理行数，包含空行 | 2710 | 2699 |
+| ImageService / WatermarkOverrideReducer / color_management 物理行数 | 142 / 2036 / 532 | 147 / 2020 / 532 |
+| 本轮 2 个测试文件物理行数，新增文件此前为 0 | 270 | 735 |
+| 标准 FileStream/MemoryStream 读取末尾的整文件 ToArray 复制 | 1 | 0 |
+| 四处更新中，每个已有 content/separator 的深克隆次数 | 2 | 1 |
+| 上述四处更新的重复判空/克隆表达式 | 8 | 0 |
+| ICC vector / 描述字符串最后交接的复制位置 | 2 / 2 | 0 / 0 |
+| 累计涉及的 24 个生产文件，固定文件集合对比原始 `358906c` | 12802 | 12658 |
+
+本轮生产净减少 11 行，测试增加 465 行；累计生产净减少 144 行。以上复杂度
+指标是实际复制位置和重复分支数量，没有以行数代替收益，也没有宣称全项目
+圈复杂度下降。图像路径不新增像素缓冲或像素复制，必要的跨层模块边界保持。
+
+| 需要关注的影响 | 风险、保留设计及验证边界 |
+| --- | --- |
+| 图像读取：性能、内存及快照隔离，中等风险 | 私有缓冲不来自池，MemoryStream.Dispose 后内存仍由返回值持有；不会暴露输入流原始数组。初版无条件复用被新增自定义 CopyTo 用例检出隔离问题，最终使用精确类型守卫，派生/自定义流维持旧快照行为。守卫不能替换为 is 类型判断 |
+| 图像读取：缓冲容量，中等风险 | FileStream 的 MemoryStream 扩容容量可能超过有效长度；返回视图只公开有效数据，但存活期间仍持有整块容量。自定义元数据后端如果保留请求，也会延长容量存活期；本轮只能确认读取阶段少一次分配/复制，不能据此宣称峰值或长期驻留内存下降 |
+| 编辑候选：可变对象隔离及现有行为，中等风险 | 只复用候选内部对象，不共享调用者输入；候选在每次调用入口完整深克隆。保留所有初始克隆和校验顺序，新增测试实际修改输入及结果，检查相互不污染；未处理 ContentEnabled、DefaultSeparator 或批量构建 |
+| 原生 ICC：所有权及内存安全，低风险 | 只在局部最后使用处移动 vector/string，LCMS handle 仍由原 RAII 管理；from_icc_bytes 对外部数据的拥有性复制保持。无逐像素算法、跨平台分支或公共入口改动 |
+
+对读取阶段另做新旧程序集分进程分配观察：输入为 1,048,593 字节，预热后
+每种来源各取三次样本，返回数据 SHA-256 全部一致。精确 MemoryStream 的
+托管分配由 2,097,312 降至 1,048,720 字节；FileStream 由 5,112,040 降至
+4,063,448 字节，均省去约 1 MiB。FileStream 返回缓冲容量从 1,048,593 变为
+2,097,152 字节，明确体现上述存活容量取舍。自定义不可 seek 流保留原复制及
+相同容量；反射观察多出的 32 字节来自 ReadOnlyMemory 返回值装箱，生产
+强类型调用不做该装箱。这是读取阶段分配观察，不是完整导入速度、峰值内存
+或驻留内存基准。
+
+| 验证 | 结果 |
+| --- | --- |
+| 新增托管用例在原实现上 | 32/32 通过；自定义流隔离用例单独以保存的改前程序集确认通过 |
+| ImageService 与新增候选所有权模块，最终实现 | 42/42 通过，包含全部原 ImageService 用例 |
+| 最终全量中的相关托管模块子集 | 119 项：116 通过、3 失败；3 项均为原有 Typography 失败 |
+| 原生相关模块 | 4/4 组通过 |
+| 原生全量 CTest | 20/20 组通过 |
+| 托管最终全量 | 1296 项：1245 通过、51 失败、0 跳过；与第四轮失败名称集合完全相同，新增 32 项全部通过 |
+| Release 完整产品构建 | 成功；NU1900 漏洞源无法访问及本机 LIB 搜索路径警告保留，未调整依赖或构建配置 |
+| Debug 模板预览等价性 | 6 张 PNG 的 SHA-256 与第五轮修改前逐张一致 |
+| 差异检查 | 已暂存和未暂存差异的 git diff --check 均通过；新增所有权测试无行末空白 |
+
+中间未加类型守卫的实现曾在新增自定义流隔离用例中失败；失败日志保留。
+随后先确认原程序集通过该用例，再修正生产实现并完成以上最终回归，没有
+删除测试或修改其预期以掩盖问题。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave5-copy-baseline.trx`、`refactor-wave5-stream-alias-found.trx`、
+`refactor-wave5-stream-alias-baseline.trx`、`refactor-wave5-copy-final-verified.trx`、
+`refactor-wave5-final-verified.trx`、`refactor-wave5-failure-comparison-verified.json`、
+`refactor-wave5-native-modules.log`、`refactor-wave5-native-final.log`、
+`refactor-wave5-release-build-verified.log`、`refactor-wave5-preview-comparison-verified.json`、
+`refactor-wave5-allocation-comparison-verified.json`、`refactor-wave5-source-metrics.json`、
+`refactor-wave5-cumulative-metrics.json`。旧程序集和独立分配观察程序分别保存在
+`build/cmake/debug-tests/refactor-wave5-baseline/`、`refactor-wave5-allocation/`。
+
+尚未处理：完整 ImageService 流式化、元数据后端的数据保留契约、其他候选字段
+的重复克隆与批量构建、原生 LCMS 映射及 storage 校验的合并、Inspector 增量
+刷新。后续仍需逐项证明错误顺序、数据隔离、草稿/焦点/弹窗及输入生命周期。
+原有 51 项测试失败、Avalonia 测试线程基础设施问题、Linux/macOS 验证、
+sanitizer 和完整受控性能/峰值/驻留内存基准继续保留为待处理项。

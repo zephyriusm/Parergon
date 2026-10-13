@@ -671,13 +671,9 @@ public sealed class WatermarkOverrideReducer
                     Italic = nextItalic,
                     Bold = nextBold,
                     Color = existing.Color,
-                    ContentOverride = existing.ContentOverride is null
-                        ? null
-                        : TextContentUtilities.Clone(existing.ContentOverride),
+                    ContentOverride = existing.ContentOverride,
                     ContentMode = existing.ContentMode,
-                    SeparatorOverride = existing.SeparatorOverride is null
-                        ? null
-                        : ContentSeparatorPolicyResolver.Clone(existing.SeparatorOverride),
+                    SeparatorOverride = existing.SeparatorOverride,
                 };
             if (HasLeafOverridePayload(nextLeaf)) {
                 nextLeaves.Add(nextLeaf);
@@ -758,13 +754,9 @@ public sealed class WatermarkOverrideReducer
                 Color = existingItem.Color,
                 LogoHeightLogical = existingItem.LogoHeightLogical,
                 AssetId = existingItem.AssetId,
-                ContentOverride = existingItem.ContentOverride is null
-                    ? null
-                    : TextContentUtilities.Clone(existingItem.ContentOverride),
+                ContentOverride = existingItem.ContentOverride,
                 ContentMode = existingItem.ContentMode,
-                SeparatorOverride = existingItem.SeparatorOverride is null
-                    ? null
-                    : ContentSeparatorPolicyResolver.Clone(existingItem.SeparatorOverride),
+                SeparatorOverride = existingItem.SeparatorOverride,
             };
         if (HasItemOverridePayload(nextItem)) {
             nextItems.Add(nextItem);
@@ -852,13 +844,9 @@ public sealed class WatermarkOverrideReducer
                     Bold = existing.Bold,
                     FontSizePt = existing.FontSizePt,
                     Color = reset ? null : requestedColor,
-                    ContentOverride = existing.ContentOverride is null
-                        ? null
-                        : TextContentUtilities.Clone(existing.ContentOverride),
+                    ContentOverride = existing.ContentOverride,
                     ContentMode = existing.ContentMode,
-                    SeparatorOverride = existing.SeparatorOverride is null
-                        ? null
-                        : ContentSeparatorPolicyResolver.Clone(existing.SeparatorOverride),
+                    SeparatorOverride = existing.SeparatorOverride,
                 };
             if (HasLeafOverridePayload(nextLeaf)) {
                 nextLeaves.Add(nextLeaf);
@@ -911,13 +899,9 @@ public sealed class WatermarkOverrideReducer
                 Color = reset ? null : requestedColor,
                 LogoHeightLogical = existingItem.LogoHeightLogical,
                 AssetId = existingItem.AssetId,
-                ContentOverride = existingItem.ContentOverride is null
-                    ? null
-                    : TextContentUtilities.Clone(existingItem.ContentOverride),
+                ContentOverride = existingItem.ContentOverride,
                 ContentMode = existingItem.ContentMode,
-                SeparatorOverride = existingItem.SeparatorOverride is null
-                    ? null
-                    : ContentSeparatorPolicyResolver.Clone(existingItem.SeparatorOverride),
+                SeparatorOverride = existingItem.SeparatorOverride,
             };
         if (HasItemOverridePayload(nextItem)) {
             nextItems.Add(nextItem);

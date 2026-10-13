@@ -146,6 +146,188 @@ public sealed class ImageServiceTests {
         Assert.Equal(profileData, profile);
     }
 
+    [Fact]
+    public void Open_keeps_a_retained_metadata_request_independent_after_source_disposal_and_collection() {
+        var expected = CreatePngWithIccProfile("profile-data"u8);
+        var sourceBytes = expected.ToArray();
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+        LoadedImage image;
+        using (var stream = new MemoryStream(sourceBytes, writable: false)) {
+            image = service.Open(stream, "retained.png");
+            Assert.True(stream.CanRead);
+        }
+        Array.Fill(sourceBytes, (byte)0xEE);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        var request = Assert.Single(metadataSource.Requests);
+        Assert.Equal(expected.Length, request.ImageData.Length);
+        Assert.Equal(expected, request.ImageData.ToArray());
+        Assert.Equal(ImageFileFormat.Png, request.Format);
+        Assert.Equal("retained.png", request.SourceName);
+        Assert.Null(request.SourcePath);
+        Assert.Same(metadataSource.Metadata, image.Metadata);
+        Assert.NotNull(image.IccProfile);
+        Assert.Equal("profile-data"u8.ToArray(), image.IccProfile.Data.ToArray());
+    }
+
+    [Fact]
+    public void Open_keeps_retained_requests_from_separate_images_independent() {
+        var jpegBytes = CreateJpegWithExifMetadata();
+        var pngBytes = CreatePngWithIccProfile("second-profile"u8);
+        var expectedJpeg = jpegBytes.ToArray();
+        var expectedPng = pngBytes.ToArray();
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+        using (var jpegStream = new MemoryStream(jpegBytes, writable: false)) {
+            service.Open(jpegStream, "first.jpg");
+        }
+        using (var pngStream = new MemoryStream(pngBytes, writable: false)) {
+            service.Open(pngStream, "second.png");
+        }
+        Array.Fill(jpegBytes, (byte)0);
+        Array.Fill(pngBytes, (byte)0);
+
+        Assert.Equal(2, metadataSource.Requests.Count);
+        Assert.Equal(expectedJpeg, metadataSource.Requests[0].ImageData.ToArray());
+        Assert.Equal(expectedPng, metadataSource.Requests[1].ImageData.ToArray());
+        Assert.Equal("first.jpg", metadataSource.Requests[0].SourceName);
+        Assert.Equal("second.png", metadataSource.Requests[1].SourceName);
+        Assert.Equal(ImageFileFormat.Jpeg, metadataSource.Requests[0].Format);
+        Assert.Equal(ImageFileFormat.Png, metadataSource.Requests[1].Format);
+    }
+
+    [Fact]
+    public void Open_isolates_image_data_from_a_buffer_retained_by_a_custom_copy_operation() {
+        var profileData = "profile-data"u8.ToArray();
+        var expected = CreatePngWithIccProfile(profileData);
+        using var stream = new BufferCapturingMemoryStream(expected);
+        var metadataSource = new CapturedBufferMutatingMetadataSource(stream);
+
+        var image = new ImageService(metadataSource).Open(stream, "captured.png");
+
+        Assert.Equal(0, stream.CapturedBuffer![0]);
+        var request = Assert.Single(metadataSource.Requests);
+        Assert.Equal(expected, request.ImageData.ToArray());
+        Assert.NotNull(image.IccProfile);
+        Assert.Equal(profileData, image.IccProfile.Data.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ImageFileFormat.Jpeg)]
+    [InlineData(ImageFileFormat.Png)]
+    public void Open_reads_non_seekable_streams_with_partial_reads(ImageFileFormat format) {
+        var bytes = format == ImageFileFormat.Jpeg
+            ? CreateJpegWithExifMetadata()
+            : CreatePngWithIccProfile("profile-data"u8);
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+        using var stream = new NonSeekableReadStream(bytes, maximumReadSize: 3);
+
+        var image = service.Open(stream, "partial-image");
+
+        Assert.Equal(format, image.Format);
+        Assert.Equal(format == ImageFileFormat.Jpeg ? 64 : 2, image.PixelSize.Width);
+        Assert.Equal(format == ImageFileFormat.Jpeg ? 32 : 1, image.PixelSize.Height);
+        Assert.Equal(bytes.Length, stream.BytesRead);
+        Assert.True(stream.CanRead);
+        Assert.Equal(bytes, Assert.Single(metadataSource.Requests).ImageData.ToArray());
+    }
+
+    [Fact]
+    public void Open_reads_from_the_callers_current_stream_position() {
+        var imageBytes = CreatePngWithIccProfile("profile-data"u8);
+        var prefix = "ignored-prefix"u8.ToArray();
+        using var stream = new MemoryStream(prefix.Concat(imageBytes).ToArray(), writable: false);
+        stream.Position = prefix.Length;
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+
+        var image = service.Open(stream, "positioned.png");
+
+        Assert.Equal(ImageFileFormat.Png, image.Format);
+        Assert.Equal(stream.Length, stream.Position);
+        Assert.True(stream.CanRead);
+        Assert.Equal(imageBytes, Assert.Single(metadataSource.Requests).ImageData.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_preserves_read_failure_wrapping_before_metadata_is_called(bool notSupported) {
+        Exception failure = notSupported
+            ? new NotSupportedException("Synthetic stream read failure.")
+            : new IOException("Synthetic stream read failure.");
+        var bytes = CreatePngWithIccProfile("profile-data"u8);
+        using var stream = new NonSeekableReadStream(bytes, maximumReadSize: 7, failureAtEnd: failure);
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+
+        var exception = Assert.Throws<ImageLoadException>(() => service.Open(stream, "failed.png"));
+
+        Assert.Equal("failed.png", exception.SourcePath);
+        Assert.Equal("Unable to read image stream 'failed.png'.", exception.Message);
+        Assert.Same(failure, exception.InnerException);
+        Assert.Equal(bytes.Length, stream.BytesRead);
+        Assert.True(stream.CanRead);
+        Assert.Empty(metadataSource.Requests);
+    }
+
+    [Fact]
+    public void Open_rejects_an_unreadable_stream_before_calling_metadata() {
+        var stream = new MemoryStream();
+        stream.Dispose();
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+
+        var exception = Assert.Throws<ArgumentException>(() => service.Open(stream, "closed.png"));
+
+        Assert.Equal("stream", exception.ParamName);
+        Assert.StartsWith("The image stream must be readable.", exception.Message, StringComparison.Ordinal);
+        Assert.Empty(metadataSource.Requests);
+    }
+
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("unsupported")]
+    [InlineData("truncated-png")]
+    [InlineData("missing-ihdr")]
+    [InlineData("missing-jpeg-frame")]
+    public void Open_preserves_format_and_header_errors_before_calling_metadata(string error) {
+        var bytes = error switch {
+            "empty" => Array.Empty<byte>(),
+            "unsupported" => "GIF89a"u8.ToArray(),
+            "missing-jpeg-frame" => new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 },
+            "truncated-png" => CreatePngWithIccProfile("profile-data"u8)[..23],
+            _ => CreatePngWithIccProfile("profile-data"u8),
+        };
+        if (error == "missing-ihdr") {
+            bytes[12] = (byte)'X';
+        }
+        using var stream = new MemoryStream(bytes, writable: false);
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+
+        var exception = Assert.Throws<ImageLoadException>(() => service.Open(stream, "bad-image"));
+
+        Assert.Equal("bad-image", exception.SourcePath);
+        if (error is "empty" or "unsupported") {
+            Assert.Equal("Only JPEG and PNG source images are supported in this phase.", exception.Message);
+            Assert.Null(exception.InnerException);
+        } else {
+            Assert.Equal("Image file 'bad-image' could not be decoded.", exception.Message);
+            var inner = Assert.IsType<InvalidDataException>(exception.InnerException);
+            Assert.Equal(error switch {
+                "truncated-png" => "The PNG signature is missing.",
+                "missing-ihdr" => "The PNG IHDR chunk is missing.",
+                _ => "The JPEG does not contain a start-of-frame segment.",
+            }, inner.Message);
+        }
+        Assert.Empty(metadataSource.Requests);
+    }
+
     private static string GetFixturePath(string fileName) {
         return Path.Combine(AppContext.BaseDirectory, "fixtures", fileName);
     }
@@ -266,5 +448,69 @@ public sealed class ImageServiceTests {
         public ImageMetadata Read(ImageMetadataReadRequest request) {
             return _metadata;
         }
+    }
+
+    private sealed class RecordingMetadataSource : IImageMetadataSource {
+        public List<ImageMetadataReadRequest> Requests { get; } = [];
+        public ImageMetadata Metadata { get; } = new();
+
+        public ImageMetadata Read(ImageMetadataReadRequest request) {
+            Requests.Add(request);
+            return Metadata;
+        }
+    }
+
+    private sealed class BufferCapturingMemoryStream(byte[] bytes) : MemoryStream(bytes, writable: false) {
+        public byte[]? CapturedBuffer { get; private set; }
+
+        public override void CopyTo(Stream destination, int bufferSize) {
+            base.CopyTo(destination, bufferSize);
+            CapturedBuffer = Assert.IsType<MemoryStream>(destination).GetBuffer();
+        }
+    }
+
+    private sealed class CapturedBufferMutatingMetadataSource(BufferCapturingMemoryStream stream) : IImageMetadataSource {
+        public List<ImageMetadataReadRequest> Requests { get; } = [];
+
+        public ImageMetadata Read(ImageMetadataReadRequest request) {
+            Requests.Add(request);
+            stream.CapturedBuffer![0] = 0;
+            return new ImageMetadata();
+        }
+    }
+
+    private sealed class NonSeekableReadStream(
+        byte[] bytes, int maximumReadSize, Exception? failureAtEnd = null) : Stream {
+        private int _position;
+
+        public int BytesRead => _position;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer) {
+            if (buffer.IsEmpty) {
+                return 0;
+            }
+            if (_position == bytes.Length && failureAtEnd is not null) {
+                throw failureAtEnd;
+            }
+            var count = Math.Min(Math.Min(buffer.Length, maximumReadSize), bytes.Length - _position);
+            bytes.AsSpan(_position, count).CopyTo(buffer);
+            _position += count;
+            return count;
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

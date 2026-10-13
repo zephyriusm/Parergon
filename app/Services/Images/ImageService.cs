@@ -48,15 +48,15 @@ public sealed class ImageService {
         }
 
         var imageData = ReadImageData(stream, sourceName);
-        var format = DetectFormat(imageData, sourceName);
+        var format = DetectFormat(imageData.Span, sourceName);
         try {
-            var pixelSize = ImageDimensionReader.Read(imageData, format);
+            var pixelSize = ImageDimensionReader.Read(imageData.Span, format);
             var metadata = _metadataSource.Read(new ImageMetadataReadRequest(
                 imageData,
                 format,
                 sourceName,
                 sourcePath));
-            var iccProfile = CreateIccProfile(imageData, format, metadata);
+            var iccProfile = CreateIccProfile(imageData.Span, format, metadata);
 
             return new LoadedImage(
                 sourceName,
@@ -76,10 +76,15 @@ public sealed class ImageService {
         }
     }
 
-    private static byte[] ReadImageData(Stream stream, string sourceName) {
+    private static ReadOnlyMemory<byte> ReadImageData(Stream stream, string sourceName) {
         try {
             using var output = new MemoryStream();
             stream.CopyTo(output);
+            var sourceType = stream.GetType();
+            if (sourceType == typeof(FileStream) || sourceType == typeof(MemoryStream)) {
+                return output.GetBuffer().AsMemory(0, checked((int)output.Length));
+            }
+            // Custom CopyTo overrides can retain the destination buffer, so isolate their snapshot.
             return output.ToArray();
         }
         catch (Exception exception) when (exception is IOException or NotSupportedException) {
