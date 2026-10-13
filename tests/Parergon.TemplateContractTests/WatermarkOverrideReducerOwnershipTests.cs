@@ -108,6 +108,126 @@ public sealed class WatermarkOverrideReducerOwnershipTests {
             : current.InfoBars[0].Items[0].ContentOverride);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Content_enabled_edits_and_resets_keep_independent_content_snapshots(
+        bool defaultActive, bool includeSeparator) {
+        var reducer = new WatermarkOverrideReducer();
+        var target = CreateTarget(false) with { IsOptional = true, DefaultActive = defaultActive };
+        var current = CreateOverrides(false, includeSeparator: includeSeparator);
+        var command = new PropertyEditCommand(new ContentEnabledKey(), new BoolValue(!defaultActive));
+        var first = ReduceChanged(reducer, current, command, target);
+        var second = ReduceChanged(reducer, current, command, target);
+        var reset = ReduceChanged(reducer, first,
+            new PropertyEditCommand(new ContentEnabledKey(), new BoolValue(defaultActive)), target);
+
+        Assert.Null(current.InfoBars[0].Items[0].Active);
+        Assert.Equal(!defaultActive, first.InfoBars[0].Items[0].Active);
+        Assert.Equal(!defaultActive, second.InfoBars[0].Items[0].Active);
+        Assert.Null(reset.InfoBars[0].Items[0].Active);
+        var separator = includeSeparator
+            ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " | ")
+            : null;
+        foreach (var snapshot in new[] { current, first, second, reset }) {
+            AssertContentPayload(snapshot, false, separator);
+            AssertContentPayload(snapshot, true, separator);
+        }
+
+        AssertSnapshotIsolation(current, first, second, reset);
+        AssertMutationsAreIsolated(current, first, second, reset, false);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Default_separator_materialization_and_reset_keep_independent_content_snapshots(
+        bool isLeaf, bool reset) {
+        var reducer = new WatermarkOverrideReducer();
+        var template = CreateSeparatorTemplate();
+        var target = CreateTarget(isLeaf);
+        var current = CreateOverrides(isLeaf, includeSeparator: reset, separatorValue: " / ");
+        current.InfoBars[0].DefaultSeparatorOverride = reset
+            ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ")
+            : null;
+        var command = CreateDefaultSeparatorCommand(reset);
+        var first = ReduceSeparatorChanged(reducer, template, current, command, target);
+        var second = ReduceSeparatorChanged(reducer, template, current, command, target);
+        var consecutive = ReduceSeparatorChanged(reducer, template, first,
+            CreateDefaultSeparatorCommand(!reset), target);
+
+        AssertDefaultSeparatorPayload(current, materialized: reset);
+        AssertDefaultSeparatorPayload(first, materialized: !reset);
+        AssertDefaultSeparatorPayload(second, materialized: !reset);
+        AssertDefaultSeparatorPayload(consecutive, materialized: reset);
+        AssertSnapshotIsolation(current, first, second, consecutive);
+        AssertMutationsAreIsolated(current, first, second, consecutive, isLeaf);
+
+        var infoBar = Assert.Single(template.InfoBars);
+        Assert.Equal(" ", Assert.IsType<TextInfoBarItem>(infoBar.Items[0]).Content.Separator);
+        var templateContent = isLeaf
+            ? Assert.IsType<CombinationTextInfoBarItem>(
+                Assert.Single(Assert.IsType<CombinationInfoBarItem>(infoBar.Items[2]).Items)).Content
+            : Assert.IsType<TextInfoBarItem>(infoBar.Items[1]).Content;
+        AssertSavedContent(templateContent);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Content_state_edits_preserve_initial_clone_errors_before_duplicate_info_bars(
+        bool defaultSeparator, bool unsupportedSegment) {
+        var malformed = new TextContent {
+            Segments = unsupportedSegment ? [new UnsupportedTextSegment()] : null!,
+        };
+        var current = CreateOverrides(false, malformed);
+        current.InfoBars.Add(current.InfoBars[0]);
+        var target = CreateTarget(false) with { IsOptional = true, DefaultActive = true };
+        var command = defaultSeparator
+            ? CreateDefaultSeparatorCommand(reset: false)
+            : new PropertyEditCommand(new ContentEnabledKey(), new BoolValue(false));
+        var reducer = new WatermarkOverrideReducer();
+
+        if (unsupportedSegment) {
+            var exception = Assert.Throws<NotSupportedException>(() =>
+                reducer.Reduce(CreateSeparatorTemplate(), current, command, target));
+            Assert.Equal("Text segment type 'UnsupportedTextSegment' is not supported.", exception.Message);
+        } else {
+            var exception = Assert.Throws<ArgumentException>(() =>
+                reducer.Reduce(CreateSeparatorTemplate(), current, command, target));
+            Assert.Equal("content", exception.ParamName);
+            Assert.StartsWith("TextContent segments cannot be null.", exception.Message);
+        }
+
+        Assert.Equal(2, current.InfoBars.Count);
+        Assert.Same(malformed, current.InfoBars[0].Items[0].ContentOverride);
+    }
+
+    [Fact]
+    public void Invalid_default_separator_is_rejected_before_cloning_malformed_content() {
+        var malformed = new TextContent { Segments = null! };
+        var current = CreateOverrides(false, malformed);
+        current.InfoBars.Add(current.InfoBars[0]);
+        var result = new WatermarkOverrideReducer().Reduce(
+            CreateSeparatorTemplate(), current,
+            new PropertyEditCommand(new ContentDefaultSeparatorKey(),
+                new ContentDefaultSeparatorValue(new SeparatorOverride(
+                    SeparatorOverrideMode.Explicit, "invalid\nseparator"))),
+            CreateTarget(false));
+
+        Assert.Equal(ReduceStatus.Rejected, result.Status);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Contains("CR or LF", result.Error!, StringComparison.Ordinal);
+        Assert.Equal(2, current.InfoBars.Count);
+        Assert.Same(malformed, current.InfoBars[0].Items[0].ContentOverride);
+    }
+
     private static RuntimeTemplateOverrides ReduceChanged(
         WatermarkOverrideReducer reducer,
         RuntimeTemplateOverrides current,
@@ -142,20 +262,25 @@ public sealed class WatermarkOverrideReducerOwnershipTests {
         DefaultFontSizePt = 12m,
     };
 
-    private static RuntimeTemplateOverrides CreateOverrides(bool isLeaf, TextContent? targetContent = null) => new() {
+    private static RuntimeTemplateOverrides CreateOverrides(bool isLeaf, TextContent? targetContent = null,
+        bool includeSeparator = true, string separatorValue = " | ") => new() {
         InfoBars = [new InfoBarRuntimeOverride {
             InfoBarId = "info",
             Items = [new InfoBarItemRuntimeOverride {
                 ItemId = "text", FontId = "font.original", FontSizePt = 18m,
                 Italic = true, Bold = true, Color = OriginalColor, ContentMode = ContentMode.Custom,
                 ContentOverride = isLeaf ? CreateContent() : targetContent ?? CreateContent(),
-                SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "),
+                SeparatorOverride = includeSeparator
+                    ? new SeparatorOverride(SeparatorOverrideMode.Explicit, separatorValue)
+                    : null,
             }],
             Leaves = [new InfoBarLeafRuntimeOverride {
                 CombinationItemId = "combination", LeafId = "leaf", FontId = "font.original", FontSizePt = 18m,
                 Italic = true, Bold = true, Color = OriginalColor, ContentMode = ContentMode.Custom,
                 ContentOverride = isLeaf ? targetContent ?? CreateContent() : CreateContent(),
-                SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "),
+                SeparatorOverride = includeSeparator
+                    ? new SeparatorOverride(SeparatorOverrideMode.Explicit, separatorValue)
+                    : null,
             }],
         }],
     };
@@ -213,6 +338,131 @@ public sealed class WatermarkOverrideReducerOwnershipTests {
         var metadata = Assert.IsType<MetadataField>(content.Segments[1]);
         Assert.Equal("camera.model", metadata.Source);
         Assert.Equal("valueOnly", metadata.ValueFormat);
+    }
+
+    private static PropertyEditCommand CreateDefaultSeparatorCommand(bool reset) => new(
+        new ContentDefaultSeparatorKey(),
+        new ContentDefaultSeparatorValue(reset
+            ? new SeparatorOverride(SeparatorOverrideMode.Inherit)
+            : new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ")));
+
+    private static RuntimeTemplateOverrides ReduceSeparatorChanged(
+        WatermarkOverrideReducer reducer, WatermarkTemplate template, RuntimeTemplateOverrides current,
+        PropertyEditCommand command, WatermarkCapabilityTarget target) {
+        var result = reducer.Reduce(template, current, command, target);
+        Assert.Equal(ReduceStatus.Changed, result.Status);
+        return Assert.IsType<RuntimeTemplateOverrides>(result.CandidateOverrides);
+    }
+
+    private static WatermarkTemplate CreateSeparatorTemplate() => new() {
+        FormatVersion = 6,
+        Id = "separator-ownership",
+        Name = "Separator ownership",
+        Canvas = new CanvasDefinition {
+            CoordinateSystem = CoordinateSystem.Percent,
+            VisualReference = VisualReference.LongEdge,
+        },
+        Frame = new FrameDefinition {
+            Top = new FrameSideSpec { Type = FrameSideType.None },
+            Right = new FrameSideSpec { Type = FrameSideType.None },
+            Bottom = new FrameSideSpec { Type = FrameSideType.InfoBar, InfoBarId = "info", Percent = 10m },
+            Left = new FrameSideSpec { Type = FrameSideType.None },
+        },
+        InfoBars = [new InfoBar {
+            Id = "info",
+            Items = [
+                new TextInfoBarItem {
+                    Id = "default", Order = 0, Row = 0, Column = InfoBarColumn.Left,
+                    Content = new TextContent {
+                        Separator = " ", Segments = [new LiteralText { Value = "Default", Priority = 100 }],
+                    },
+                    Font = new FontSpec { FontId = "font.default", FontSizePt = 12m },
+                },
+                new TextInfoBarItem {
+                    Id = "text", Order = 1, Row = 0, Column = InfoBarColumn.Left,
+                    Content = CreateContent(),
+                    Font = new FontSpec { FontId = "font.default", FontSizePt = 12m },
+                },
+                new CombinationInfoBarItem {
+                    Id = "combination", Order = 2, Row = 0, Column = InfoBarColumn.Left,
+                    Direction = CombinationDirection.Vertical,
+                    HorizontalAlignment = CombinationHorizontalAlignment.Start,
+                    Items = [new CombinationTextInfoBarItem {
+                        Id = "leaf", Content = CreateContent(),
+                        Font = new FontSpec { FontId = "font.default", FontSizePt = 12m },
+                    }],
+                },
+            ],
+        }],
+    };
+
+    private static void AssertContentPayload(RuntimeTemplateOverrides snapshot, bool isLeaf,
+        SeparatorOverride? separator) {
+        var infoBar = Assert.Single(snapshot.InfoBars);
+        var item = Assert.Single(infoBar.Items);
+        var leaf = Assert.Single(infoBar.Leaves);
+        var payload = isLeaf
+            ? (leaf.FontId, leaf.FontSizePt, leaf.Color, leaf.Italic, leaf.Bold, leaf.ContentMode, leaf.SeparatorOverride)
+            : (item.FontId, item.FontSizePt, item.Color, item.Italic, item.Bold, item.ContentMode, item.SeparatorOverride);
+        Assert.Equal("font.original", payload.FontId);
+        Assert.Equal(18m, payload.FontSizePt);
+        Assert.Equal(OriginalColor, payload.Color);
+        Assert.True(payload.Italic);
+        Assert.True(payload.Bold);
+        Assert.Equal(ContentMode.Custom, payload.ContentMode);
+        Assert.Equal(separator, payload.SeparatorOverride);
+        AssertSavedContent(GetContent(snapshot, isLeaf));
+    }
+
+    private static void AssertDefaultSeparatorPayload(RuntimeTemplateOverrides snapshot, bool materialized) {
+        Assert.Equal(materialized ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ") : null,
+            snapshot.InfoBars[0].DefaultSeparatorOverride);
+        var separator = materialized ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ") : null;
+        AssertContentPayload(snapshot, false, separator);
+        AssertContentPayload(snapshot, true, separator);
+    }
+
+    private static void AssertSnapshotIsolation(RuntimeTemplateOverrides source, RuntimeTemplateOverrides first,
+        RuntimeTemplateOverrides second, RuntimeTemplateOverrides consecutive) {
+        foreach (var pair in new[] { (source, first), (source, second), (first, second), (first, consecutive) }) {
+            Assert.NotSame(pair.Item1, pair.Item2);
+            Assert.NotSame(pair.Item1.InfoBars[0], pair.Item2.InfoBars[0]);
+            Assert.NotSame(pair.Item1.InfoBars[0].Items[0], pair.Item2.InfoBars[0].Items[0]);
+            Assert.NotSame(pair.Item1.InfoBars[0].Leaves[0], pair.Item2.InfoBars[0].Leaves[0]);
+            AssertDetached(pair.Item1, pair.Item2, false);
+            AssertDetached(pair.Item1, pair.Item2, true);
+            var firstSeparator = pair.Item1.InfoBars[0].Items[0].SeparatorOverride;
+            var secondSeparator = pair.Item2.InfoBars[0].Items[0].SeparatorOverride;
+            if (firstSeparator is not null && secondSeparator is not null) {
+                Assert.NotSame(firstSeparator, secondSeparator);
+            }
+        }
+    }
+
+    private static void AssertMutationsAreIsolated(RuntimeTemplateOverrides source, RuntimeTemplateOverrides first,
+        RuntimeTemplateOverrides second, RuntimeTemplateOverrides consecutive, bool isLeaf) {
+        var sourceContent = GetContent(source, isLeaf);
+        var firstContent = GetContent(first, isLeaf);
+        var secondContent = GetContent(second, isLeaf);
+        var consecutiveContent = GetContent(consecutive, isLeaf);
+        sourceContent.Segments[0] = new LiteralText { Value = "Source changed", Priority = 100 };
+        sourceContent.Segments.Add(new LiteralText { Value = "Source-only token", Priority = 1 });
+        source.InfoBars.Clear();
+        AssertSavedContent(firstContent);
+        AssertSavedContent(secondContent);
+        AssertSavedContent(consecutiveContent);
+
+        firstContent.Segments.Clear();
+        first.InfoBars.Clear();
+        Assert.Equal(3, sourceContent.Segments.Count);
+        AssertSavedContent(secondContent);
+        AssertSavedContent(consecutiveContent);
+        secondContent.Segments[0] = new LiteralText { Value = "Second result changed", Priority = 100 };
+        consecutiveContent.Segments.RemoveAt(1);
+        Assert.Empty(firstContent.Segments);
+        Assert.Equal(3, sourceContent.Segments.Count);
+        Assert.Equal(2, secondContent.Segments.Count);
+        Assert.Equal("Saved signature", Assert.IsType<LiteralText>(Assert.Single(consecutiveContent.Segments)).Value);
     }
 
     private sealed class UnsupportedTextSegment : TextSegment { }

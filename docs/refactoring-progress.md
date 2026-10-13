@@ -400,3 +400,89 @@ XAML、公共 API、C ABI、文件格式和跨平台分支均保留，没有删�
 刷新。后续仍需逐项证明错误顺序、数据隔离、草稿/焦点/弹窗及输入生命周期。
 原有 51 项测试失败、Avalonia 测试线程基础设施问题、Linux/macOS 验证、
 sanitizer 和完整受控性能/峰值/驻留内存基准继续保留为待处理项。
+
+## 第六轮：颜色基础工具复用与内容状态候选的重复克隆
+
+日期：2026-10-13；基线提交 `547b59c`，开始时工作区干净。完成原生颜色工具
+和托管内容状态两个独立模块。没有删除或移动文件，没有改变公共 API、C ABI、
+XAML、产品资源、文件格式、跨平台分支或测试配置。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `native/watermark_core/src/color_lcms_operations.h`（新增）、`color_management.cpp`、`color_compositor.cpp` | 将两份逐字相同的 PixelFormat→LCMS 格式、rendering intent→LCMS intent 和像素存储校验合为私有 detail 工具；原调用位置、错误返回及 LCMS 处理保留。使用 inline/noexcept，未增加包装类、运行时分配或跨层接口；仅移除 compositor 已无用途的 optional include，CMake 注册不变 |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | ContentEnabled 两个既有分支复用候选的内容与分隔策略；默认分隔符恢复及差异物化的四处更新复用候选内容。移除 8 个二次克隆表达式，保留各入口完整深克隆、外部值复制、字段、条件、NoChange、验证和错误顺序 |
+| `native/watermark_core/tests/color_management_tests.cpp` | 在既有目标追加 3 组公共入口回归：四种 intent 的 sRGB 转换、format→intent→profile 错误优先级、apply 的不可用/格式/尺寸/存储/自引用错误及像素不变。空或移出后的 PixelBuffer 由公共操作构造，没有伪造内部存储 |
+| `native/watermark_core/tests/color_compositor_tests.cpp` | 在既有目标追加 2 组公共入口回归：四种 intent 下 composite/fill 一致性及 padding；非法 intent、空或移出后的存储必须在裁剪/透明返回前拒绝，同时保留完全裁剪时原有 ICC 处理边界 |
+| `tests/Parergon.TemplateContractTests/WatermarkOverrideReducerOwnershipTests.cs` | 新增 13 项：4 项启用/恢复状态隔离、4 项顶层/组合叶分隔符物化及恢复隔离、4 项畸形内容初始克隆错误顺序、1 项非法分隔符前置拒绝。保留旧 18 项断言，样例 helper 新参数的默认值保持原数据 |
+| `docs/refactoring-progress.md` | 记录本轮范围、收益、风险、规模与验证证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 4 个生产文件物理行数，包含空行、新文件此前为 0 | 3650 | 3602 |
+| Reducer / color_management / color_compositor / 私有新头文件 | 2020 / 532 / 1098 / 0 | 2004 / 483 / 1048 / 67 |
+| 本轮 3 个测试文件物理行数 | 1252 | 1724 |
+| 三种原生工具各自的实现份数 | 各 2 | 各 1 |
+| 本轮候选内容 / 分隔策略的二次克隆表达式 | 6 / 2 | 0 / 0 |
+| 对被更新且已有内容的槽位，内容深克隆次数 | 2 | 1 |
+| 累计涉及的 26 个生产文件，固定文件集合对比原始 `358906c` | 13900 | 13708 |
+
+本轮生产净减少 48 行，测试增加 472 行；累计生产净减少 192 行。复杂度指标
+使用实际实现份数和重复分支数量，没有以行数代替收益或声称全项目圈复杂度
+下降。默认分隔符可能更新多个槽位，收益按实际经过的非空槽位计算。
+
+| 优先级与影响 | 风险、保留设计及验证边界 |
+| --- | --- |
+| 颜色工具合并：优先处理，低风险；涉及性能及内存安全 | 三个函数体去除 inline 后与原文逐字一致；两个 cpp 除 include/using、helper 抽出及闲置 include 移除外全文一致。保留除零/乘法溢出防护顺序、LCMS flags、异常、RAII、像素循环、scratch 分配及调用策略。没有新增像素复制、缓存、全局状态或平台依赖 |
+| 候选二次克隆：优先处理，中等风险；涉及可变对象隔离及现有行为 | 被复用的 existing 均来自该入口已深克隆的 candidate；默认分隔符私有 helper 也只沿 candidate.InfoBars 调用。候选返回前不对外暴露。跨调用深隔离、模板内容不变、NoChange 和错误先后均由原断言及新增回归检查 |
+| 模块边界与跨层职责 | 颜色基础工具保持在原生 core 内部，候选隔离继续由 C# Reducer/Cloner 负责；Avalonia 草稿、焦点、弹窗、输入生命周期及刷新流程保留。没有合并不同入口必要的业务校验或跨平台兼容设计 |
+
+先追加测试，再在原生产实现上确认所有权类 31/31 及两原生目标 2/2 通过，
+随后实施重构。独立只读审查未发现需要修复的问题。没有调整原测试预期。
+本轮未运行受控性能或内存基准，不以测试耗时变化宣称整体速度或峰值内存改善。
+
+| 验证 | 结果 |
+| --- | --- |
+| 改前托管稳定全量基线 | 1296 项：1245 通过、51 失败；失败名称集合与第五轮相同 |
+| 新增所有权回归在原实现上 | 31/31 通过，包含旧 18 项和新增 13 项 |
+| 新增原生回归在原实现上 | 两个既有 CTest 目标 2/2 通过，覆盖新增 5 组回归函数 |
+| 托管相关模块 | 所有权、内容编辑、草稿、批量选择及工具栏集成共 66/66 通过 |
+| 原生相关模块 | 颜色管理、合成、图像核心和帧渲染 4/4 组通过 |
+| 原生最终全量 | 首次 19/20，颜色管理组失败；未改代码或断言，其他验证完成后复跑 20/20 通过。首次具体根因待确认，日志保留 |
+| 托管最终全量 | 1309 项：1258 通过、51 失败、0 跳过；失败名称集合与稳定基线完全相同，新增 13 项全部通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览 |
+| Debug 模板预览等价性 | 6 张 PNG 的 SHA-256 与本轮修改前逐张一致，比较使用 CMake 准备后的测试输出目录 |
+| 差异检查 | git diff --check 通过；私有新头文件无行末空白 |
+
+首次改前全量遇到既有 Avalonia 初始化线程问题，348 项失败；未改代码或测试
+配置，原实现复跑恢复到 51 项稳定失败。两次日志均保留。
+
+首次改后原生全量为 19/20，颜色管理组无错误文案、未捕获具体退出码；同一
+二进制随后单独运行 20 次及诊断运行 200 次均通过，原断言和实现未调整；
+原生全量复跑 20/20 通过。
+源代码检查发现旧 sRGB 字节比较用例比较独立创建的完整 ICC，LCMS 会将当前
+UTC 秒写入 ICC 头的 24–35 字节，因此跨秒有失败风险。但首次运行缺少退出码，
+不能将该次失败归因直接认定为时间戳问题；其根因继续保留为待确认项，首次
+日志及重复运行结果完整保留。没有通过调整字节预期或归一化 ICC 隐藏问题。
+
+Release 构建的
+NU1900 漏洞源无法访问及本机 LIB 搜索路径警告继续保留，未调整依赖或配置。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave6-baseline.trx`、`refactor-wave6-baseline-repeat.trx`、
+`refactor-wave6-baseline-comparison.json`、`refactor-wave6-ownership-baseline.trx`、
+`refactor-wave6-native-added-baseline.log`、`refactor-wave6-native-source-equivalence.json`、
+`refactor-wave6-managed-modules.trx`、`refactor-wave6-native-modules.log`、
+`refactor-wave6-final.trx`、`refactor-wave6-failure-comparison.json`、
+`refactor-wave6-native-final.log`、`refactor-wave6-native-final-repeat.log`、
+`refactor-wave6-native-first-lasttest.log`、`refactor-wave6-color-management-exit-samples.json`、
+`refactor-wave6-color-management-diagnostic-runs.json`、
+`refactor-wave6-release-build.log`、`refactor-wave6-preview-comparison.json`、
+`refactor-wave6-source-metrics.json`、`refactor-wave6-cumulative-metrics.json`。
+原托管程序集保存在 `build/cmake/debug-tests/refactor-wave6-baseline/`。
+
+尚未处理：批量编辑的重复构建、Legacy helper 的字段过滤及跨叶重建、完整
+ImageService 流式化与元数据保留契约、Inspector 增量刷新、旧公共入口和依赖
+兼容策略。Legacy 当前也由深克隆候选进入，本轮保留它的行为，不将其列为已
+删除或断言它必然共享外部数据。原有 51 项失败、Avalonia 测试线程基础设施、
+颜色管理首次偶发失败与 ICC 时间戳比较风险、Linux/macOS、sanitizer 及完整
+性能/内存基准仍待专项处理。本轮修改未暂存、未提交，留在工作区供审查。

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -222,6 +223,121 @@ void store_u16(std::span<std::byte> row, std::size_t offset, std::uint16_t value
         && RgbColorProfile::from_icc_bytes(profile.value().icc_data()).succeeded()
         && !invalid_profile.succeeded()
         && invalid_profile.error().code == ImageErrorCode::InvalidColorProfile;
+}
+
+[[nodiscard]] bool accepts_all_rendering_intents() {
+    const auto srgb = RgbColorProfile::create_srgb();
+    if (!srgb.succeeded()) {
+        return false;
+    }
+
+    constexpr std::array intents {
+        ColorRenderingIntent::Perceptual,
+        ColorRenderingIntent::RelativeColorimetric,
+        ColorRenderingIntent::Saturation,
+        ColorRenderingIntent::AbsoluteColorimetric,
+    };
+    const auto source = make_pixels(PixelFormat::Rgba8, 3, 2, 5);
+    for (const auto intent : intents) {
+        const auto transform = ColorTransform::create(
+            srgb.value(), srgb.value(), PixelFormat::Rgba8, intent);
+        auto destination = make_pixels(PixelFormat::Rgba8, 3, 2, 9);
+        if (!transform.succeeded()
+            || !transform.value().apply(source, destination).succeeded()
+            || !has_expected_padding(destination)) {
+            return false;
+        }
+
+        for (std::size_t y = 0; y < source.height(); ++y) {
+            const auto source_row = source.row(y);
+            const auto destination_row = destination.row(y);
+            for (std::size_t offset = 0; offset < source.tight_row_stride(); ++offset) {
+                const auto difference = std::abs(
+                    std::to_integer<int>(source_row[offset])
+                    - std::to_integer<int>(destination_row[offset]));
+                if (difference > (offset % 4 == 3 ? 0 : 1)) {
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool rejects_transform_inputs_in_existing_order() {
+    auto profile = RgbColorProfile::create_srgb();
+    if (!profile.succeeded()) {
+        return false;
+    }
+
+    auto retained_profile = std::move(profile.value());
+    const auto invalid_intent = static_cast<ColorRenderingIntent>(99);
+    const auto invalid_format = ColorTransform::create(
+        profile.value(), retained_profile, static_cast<PixelFormat>(99), invalid_intent);
+    const auto invalid_intent_result = ColorTransform::create(
+        profile.value(), retained_profile, PixelFormat::Rgb8, invalid_intent);
+    const auto invalid_profile = ColorTransform::create(
+        profile.value(), retained_profile, PixelFormat::Rgb8);
+    return !invalid_format.succeeded()
+        && invalid_format.error().code == ImageErrorCode::UnsupportedPixelFormat
+        && invalid_format.error().message == "Color conversion supports RGB/RGBA 8/16-bit pixel formats only."
+        && !invalid_intent_result.succeeded()
+        && invalid_intent_result.error().code == ImageErrorCode::InvalidInput
+        && invalid_intent_result.error().message == "The requested color rendering intent is not supported."
+        && !invalid_profile.succeeded()
+        && invalid_profile.error().code == ImageErrorCode::InvalidColorProfile
+        && invalid_profile.error().message == "A color transform requires valid source and target RGB profiles.";
+}
+
+[[nodiscard]] bool rejects_apply_inputs_without_changing_pixels() {
+    const auto srgb = RgbColorProfile::create_srgb();
+    if (!srgb.succeeded()) {
+        return false;
+    }
+
+    auto transform = ColorTransform::create(srgb.value(), srgb.value(), PixelFormat::Rgb8);
+    if (!transform.succeeded()) {
+        return false;
+    }
+
+    auto destination = make_pixels(PixelFormat::Rgb8, 2, 1, 5);
+    const auto destination_row = destination.row(0);
+    const std::vector<std::byte> before(destination_row.begin(), destination_row.end());
+    const auto wrong_format = make_pixels(PixelFormat::Rgba8, 3, 1);
+    const auto wrong_dimensions = make_pixels(PixelFormat::Rgb8, 3, 1);
+    const auto format_result = transform.value().apply(wrong_format, destination);
+    const auto dimensions_result = transform.value().apply(wrong_dimensions, destination);
+    const auto self_result = transform.value().apply(destination, destination);
+    PixelBuffer empty_source;
+    PixelBuffer empty_destination;
+    const auto empty_result = transform.value().apply(empty_source, empty_destination);
+    auto moved_source = make_pixels(PixelFormat::Rgb8, 2, 1, 5);
+    auto retained_source = std::move(moved_source);
+    const auto moved_result = transform.value().apply(moved_source, empty_destination);
+    auto retained_transform = std::move(transform.value());
+    const auto unavailable_result = transform.value().apply(wrong_format, destination);
+    return !format_result.succeeded()
+        && format_result.error().code == ImageErrorCode::UnsupportedPixelFormat
+        && format_result.error().message == "The source and destination formats must match the color transform format."
+        && !dimensions_result.succeeded()
+        && dimensions_result.error().code == ImageErrorCode::InvalidInput
+        && dimensions_result.error().message == "The source and destination dimensions must match for color conversion."
+        && !self_result.succeeded()
+        && self_result.error().code == ImageErrorCode::InvalidInput
+        && self_result.error().message == "Color conversion requires distinct source and destination pixel buffers."
+        && !empty_result.succeeded()
+        && empty_result.error().code == ImageErrorCode::InvalidInput
+        && empty_result.error().message == "The source or destination pixel storage is not valid for color conversion."
+        && !moved_result.succeeded()
+        && moved_result.error().code == ImageErrorCode::InvalidInput
+        && moved_result.error().message == empty_result.error().message
+        && !unavailable_result.succeeded()
+        && unavailable_result.error().code == ImageErrorCode::InvalidInput
+        && unavailable_result.error().message == "The color transform is no longer available."
+        && empty_destination.is_empty()
+        && std::equal(before.begin(), before.end(), destination.row(0).begin())
+        && std::equal(before.begin(), before.end(), retained_source.row(0).begin());
 }
 
 [[nodiscard]] bool transforms_rgba8_with_padding_and_preserves_alpha() {
@@ -521,6 +637,18 @@ int main(int argument_count, char* arguments[]) {
 
     if (!validates_a_real_prophoto_rgb_profile(prophoto_profile_path)) {
         return 8;
+    }
+
+    if (!accepts_all_rendering_intents()) {
+        return 9;
+    }
+
+    if (!rejects_transform_inputs_in_existing_order()) {
+        return 10;
+    }
+
+    if (!rejects_apply_inputs_without_changing_pixels()) {
+        return 11;
     }
 
     return 0;

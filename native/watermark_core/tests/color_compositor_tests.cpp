@@ -22,6 +22,7 @@ namespace {
 
 using watermark::core::ColorManagedCompositor;
 using watermark::core::ColorProfile;
+using watermark::core::ColorRenderingIntent;
 using watermark::core::ColorTransform;
 using watermark::core::DecodeOptions;
 using watermark::core::DecodedImage;
@@ -194,6 +195,91 @@ void set_rgba16(
         output.begin(),
         output.end(),
         [](unsigned char value) { return value >= 186 && value <= 190; });
+}
+
+[[nodiscard]] bool accepts_all_compositor_rendering_intents() {
+    constexpr std::array intents {
+        ColorRenderingIntent::Perceptual,
+        ColorRenderingIntent::RelativeColorimetric,
+        ColorRenderingIntent::Saturation,
+        ColorRenderingIntent::AbsoluteColorimetric,
+    };
+    auto source_pixels = make_pixels(PixelFormat::Rgba8, 1, 1, 3);
+    set_rgba8(source_pixels, 0, 0, { 255, 255, 255, 128 });
+    DecodedImage source(std::move(source_pixels), ImageFormat::Png);
+    for (const auto intent : intents) {
+        auto composite_pixels = make_pixels(PixelFormat::Rgb8, 1, 1, 5);
+        auto fill_pixels = make_pixels(PixelFormat::Rgb8, 1, 1, 5);
+        set_rgb8(composite_pixels, 0, 0, { 0, 0, 0 });
+        set_rgb8(fill_pixels, 0, 0, { 0, 0, 0 });
+        DecodedImage composite_destination(std::move(composite_pixels), ImageFormat::Png);
+        DecodedImage fill_destination(std::move(fill_pixels), ImageFormat::Png);
+        const auto composite_result = ColorManagedCompositor::composite(
+            composite_destination, source, 0, 0, intent);
+        const auto fill_result = ColorManagedCompositor::fill_srgb_rectangle(
+            fill_destination, 0, 0, 1, 1,
+            SrgbRgbaColor { .red = 255, .green = 255, .blue = 255, .alpha = 128 }, intent);
+        if (!composite_result.succeeded()
+            || !fill_result.succeeded()
+            || get_rgb8(composite_destination.pixels(), 0, 0) != get_rgb8(fill_destination.pixels(), 0, 0)
+            || get_rgb8(fill_destination.pixels(), 0, 0) == std::array<unsigned char, 3> { 0, 0, 0 }
+            || !has_expected_padding(composite_destination.pixels())
+            || !has_expected_padding(fill_destination.pixels())) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool rejects_invalid_compositor_inputs_before_noop() {
+    DecodedImage destination(make_pixels(PixelFormat::Rgb8, 2, 1, 5), ImageFormat::Png);
+    const auto destination_row = destination.pixels().row(0);
+    const std::vector<std::byte> before(destination_row.begin(), destination_row.end());
+    DecodedImage source(
+        make_pixels(PixelFormat::Rgb8, 2, 1, 5), ImageFormat::Png,
+        ColorProfile { .icc_data = { std::byte { 0 } } });
+    auto retained_source = std::move(source.pixels());
+    const auto invalid_intent = static_cast<ColorRenderingIntent>(99);
+    const auto composite_intent = ColorManagedCompositor::composite(
+        destination, source, 99, 99, invalid_intent);
+    const auto composite_storage = ColorManagedCompositor::composite(destination, source, 99, 99);
+    const auto transparent_intent = ColorManagedCompositor::fill_srgb_rectangle(
+        destination, 99, 99, 0, 0, SrgbRgbaColor { .alpha = 0 }, invalid_intent);
+    DecodedImage empty_destination(make_pixels(PixelFormat::Rgb8, 2, 1), ImageFormat::Png);
+    empty_destination.pixels() = PixelBuffer {};
+    const auto fill_intent = ColorManagedCompositor::fill_srgb_rectangle(
+        empty_destination, 99, 99, 0, 0, SrgbRgbaColor { .alpha = 0 }, invalid_intent);
+    const auto fill_storage = ColorManagedCompositor::fill_srgb_rectangle(
+        empty_destination, 99, 99, 0, 0, SrgbRgbaColor { .alpha = 0 });
+    const auto destination_storage = ColorManagedCompositor::composite(
+        empty_destination, destination, 99, 99);
+    DecodedImage clipped_source(
+        make_pixels(PixelFormat::Rgb8, 1, 1), ImageFormat::Png,
+        ColorProfile { .icc_data = { std::byte { 0 } } });
+    const auto clipped_profile = ColorManagedCompositor::composite(destination, clipped_source, 99, 99);
+    return !composite_intent.succeeded()
+        && composite_intent.error().code == ImageErrorCode::InvalidInput
+        && composite_intent.error().message == "The requested color rendering intent is not supported."
+        && !composite_storage.succeeded()
+        && composite_storage.error().code == ImageErrorCode::InvalidInput
+        && composite_storage.error().message == "The compositor requires valid source and destination pixel storage."
+        && !transparent_intent.succeeded()
+        && transparent_intent.error().code == ImageErrorCode::InvalidInput
+        && transparent_intent.error().message == composite_intent.error().message
+        && !fill_intent.succeeded()
+        && fill_intent.error().code == ImageErrorCode::InvalidInput
+        && fill_intent.error().message == composite_intent.error().message
+        && !fill_storage.succeeded()
+        && fill_storage.error().code == ImageErrorCode::InvalidInput
+        && fill_storage.error().message == "The compositor requires valid destination pixel storage."
+        && !destination_storage.succeeded()
+        && destination_storage.error().code == ImageErrorCode::InvalidInput
+        && destination_storage.error().message == composite_storage.error().message
+        && clipped_profile.succeeded()
+        && empty_destination.pixels().is_empty()
+        && std::equal(before.begin(), before.end(), destination.pixels().row(0).begin())
+        && std::equal(before.begin(), before.end(), retained_source.row(0).begin());
 }
 
 [[nodiscard]] bool opaque_full_canvas_fill_matches_generic_path(
@@ -500,6 +586,14 @@ int main(int argument_count, char* arguments[]) {
             std::filesystem::u8path(arguments[2]),
             prophoto_profile_data)) {
         return 9;
+    }
+
+    if (!accepts_all_compositor_rendering_intents()) {
+        return 10;
+    }
+
+    if (!rejects_invalid_compositor_inputs_before_noop()) {
+        return 11;
     }
 
     return 0;

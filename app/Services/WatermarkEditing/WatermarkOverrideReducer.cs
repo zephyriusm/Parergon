@@ -1134,9 +1134,7 @@ public sealed class WatermarkOverrideReducer
                         Color = existing.Color,
                         LogoHeightLogical = existing.LogoHeightLogical,
                     AssetId = existing.AssetId,
-                    ContentOverride = existing.ContentOverride is null
-                        ? null
-                        : TextContentUtilities.Clone(existing.ContentOverride),
+                    ContentOverride = existing.ContentOverride,
                     ContentMode = existing.ContentMode,
                 };
             }
@@ -1174,9 +1172,7 @@ public sealed class WatermarkOverrideReducer
                         Bold = existing.Bold,
                         FontSizePt = existing.FontSizePt,
                         Color = existing.Color,
-                        ContentOverride = existing.ContentOverride is null
-                            ? null
-                            : TextContentUtilities.Clone(existing.ContentOverride),
+                        ContentOverride = existing.ContentOverride,
                         ContentMode = existing.ContentMode,
                     };
                 }
@@ -1332,9 +1328,7 @@ public sealed class WatermarkOverrideReducer
             Color = existing.Color,
             LogoHeightLogical = existing.LogoHeightLogical,
             AssetId = existing.AssetId,
-            ContentOverride = existing.ContentOverride is null
-                ? null
-                : TextContentUtilities.Clone(existing.ContentOverride),
+            ContentOverride = existing.ContentOverride,
             ContentMode = existing.ContentMode,
             SeparatorOverride = separatorOverride,
         };
@@ -1370,9 +1364,7 @@ public sealed class WatermarkOverrideReducer
             Bold = existing.Bold,
             FontSizePt = existing.FontSizePt,
             Color = existing.Color,
-            ContentOverride = existing.ContentOverride is null
-                ? null
-                : TextContentUtilities.Clone(existing.ContentOverride),
+            ContentOverride = existing.ContentOverride,
             ContentMode = existing.ContentMode,
             SeparatorOverride = separatorOverride,
         };
@@ -1505,13 +1497,9 @@ public sealed class WatermarkOverrideReducer
                 Color = existing?.Color,
                 LogoHeightLogical = existing?.LogoHeightLogical,
                 AssetId = existing?.AssetId,
-                ContentOverride = existing?.ContentOverride is null
-                    ? null
-                    : TextContentUtilities.Clone(existing.ContentOverride),
+                ContentOverride = existing?.ContentOverride,
                 ContentMode = existing?.ContentMode,
-                SeparatorOverride = existing?.SeparatorOverride is null
-                    ? null
-                    : ContentSeparatorPolicyResolver.Clone(existing.SeparatorOverride),
+                SeparatorOverride = existing?.SeparatorOverride,
             });
         }
         else if (existing is not null
@@ -1534,13 +1522,9 @@ public sealed class WatermarkOverrideReducer
                 Color = existing.Color,
                 LogoHeightLogical = existing.LogoHeightLogical,
                 AssetId = existing.AssetId,
-                ContentOverride = existing.ContentOverride is null
-                    ? null
-                    : TextContentUtilities.Clone(existing.ContentOverride),
+                ContentOverride = existing.ContentOverride,
                 ContentMode = existing.ContentMode,
-                SeparatorOverride = existing.SeparatorOverride is null
-                    ? null
-                    : ContentSeparatorPolicyResolver.Clone(existing.SeparatorOverride),
+                SeparatorOverride = existing.SeparatorOverride,
             });
         }
 
