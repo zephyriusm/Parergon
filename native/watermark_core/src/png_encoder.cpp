@@ -17,10 +17,14 @@
 
 #include "watermark_core/color_management.h"
 #include "png_encode_bridge.h"
+#include "pixel_sample_operations.h"
 
 namespace watermark::core {
 
 namespace {
+
+using detail::load_u16;
+using detail::reduce_to_u8;
 
 class PngEncodedBufferDeleter {
 public:
@@ -140,12 +144,6 @@ using PngEncodedBufferPointer = std::unique_ptr<unsigned char, PngEncodedBufferD
     };
 }
 
-[[nodiscard]] std::uint16_t load_u16(const std::byte* source) noexcept {
-    std::uint16_t value = 0;
-    std::memcpy(&value, source, sizeof(value));
-    return value;
-}
-
 [[nodiscard]] std::uint8_t quantize_16bit_channel(
     std::uint16_t sample,
     std::size_t x,
@@ -153,7 +151,7 @@ using PngEncodedBufferPointer = std::unique_ptr<unsigned char, PngEncodedBufferD
     std::size_t channel,
     bool dither) noexcept {
     if (!dither) {
-        return static_cast<std::uint8_t>((static_cast<std::uint32_t>(sample) + 128U) / 257U);
+        return reduce_to_u8(sample);
     }
 
     constexpr std::array<std::array<std::uint8_t, 8>, 8> bayer_matrix {

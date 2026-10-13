@@ -32,9 +32,13 @@
 #include "watermark_core/jpeg_decoder.h"
 #include "watermark_core/pixel_buffer.h"
 #include "watermark_core/png_decoder.h"
+#include "pixel_sample_operations.h"
 
 namespace watermark::core {
 namespace {
+
+using detail::read_channel;
+using detail::write_channel;
 
 using SteadyClock = std::chrono::steady_clock;
 
@@ -500,42 +504,6 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
     const NativeLogoIntrinsicSize& intrinsic_size) noexcept {
     return approximately_equal(static_cast<double>(image.pixels().width()), intrinsic_size.width_px)
         && approximately_equal(static_cast<double>(image.pixels().height()), intrinsic_size.height_px);
-}
-
-[[nodiscard]] std::uint16_t read_channel(
-    const PixelBuffer& pixels,
-    std::size_t x,
-    std::size_t y,
-    std::size_t channel) {
-    const auto format = pixels.format_info();
-    const auto offset = x * static_cast<std::size_t>(format.bytes_per_pixel)
-        + channel * static_cast<std::size_t>(format.bits_per_channel / 8U);
-    const auto row = pixels.row(y);
-    if (format.bits_per_channel == 8) {
-        return std::to_integer<std::uint8_t>(row[offset]);
-    }
-
-    std::uint16_t sample = 0;
-    std::memcpy(&sample, row.data() + offset, sizeof(sample));
-    return sample;
-}
-
-void write_channel(
-    PixelBuffer& pixels,
-    std::size_t x,
-    std::size_t y,
-    std::size_t channel,
-    std::uint16_t sample) {
-    const auto format = pixels.format_info();
-    const auto offset = x * static_cast<std::size_t>(format.bytes_per_pixel)
-        + channel * static_cast<std::size_t>(format.bits_per_channel / 8U);
-    auto row = pixels.row(y);
-    if (format.bits_per_channel == 8) {
-        row[offset] = std::byte { static_cast<unsigned char>(sample) };
-        return;
-    }
-
-    std::memcpy(row.data() + offset, &sample, sizeof(sample));
 }
 
 [[nodiscard]] ImageResult<DecodedImage> resize_bilinear(

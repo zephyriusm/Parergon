@@ -553,3 +553,76 @@ Inspector 增量刷新、旧公共入口与依赖兼容策略。Legacy 字段过
 Avalonia 测试线程基础设施、第六轮颜色管理首次失败及 ICC 时间戳比较风险、
 Linux/macOS、sanitizer 和完整性能/内存基准仍待专项处理。本轮修改未暂存、
 未提交，留在工作区供审查。
+
+## 第八轮：原生像素样本工具与 PNG 舍入规则复用
+
+日期：2026-10-13。先将第七轮 5 个文件提交为 `0aa619a`
+（清理 Legacy 候选复制并合并内容提交流程），确认工作区干净后开始本轮。
+本轮仅修改原生内部实现、一个既有测试文件及本报告；没有删除或移动文件，
+没有修改 C#、Avalonia、公共 API、C ABI、产品资源、文件格式或平台分支。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `native/watermark_core/src/pixel_sample_operations.h`（新增） | 在 core::detail 私有边界承接已有 read_channel、write_channel、load_u16、reduce_to_u8 四个 inline 工具，函数体直接从原预览工具复制；仅依赖 PixelBuffer 和标准库，不引入 renderer 或 LCMS 依赖、包装类或全局状态 |
+| `native/watermark_core/src/preview_image_operations.h` | 移出四份定义，以 using 保留原 renderer::detail 私有名字及全部调用点；颜色档案复制、方向处理、BGRA 打包及 alpha 预乘仍在原边界 |
+| `native/watermark_core/src/info_bar_logo_renderer.cpp` | 两份同义 read/write 工具复用 core 私有实现；原偏移表达式与共享函数的 bytes_per_channel 局部量等价，格式查询次数、row(y) 调用、所有缩放/采样/缓存流程保持 |
+| `native/watermark_core/src/png_encoder.cpp` | 移除重复 load_u16；非抖动分支复用相同的整数舍入公式。Bayer 矩阵、抖动分支、量化顺序、ICC、prepared 输出及编码校验保持 |
+| `native/watermark_core/tests/preview_image_operations_tests.cpp` | 在既有目标追加 2 组回归：已知 16 位常量在奇地址读取且原字节不变；四种格式及默认空缓冲区的越界行 read/write 抛原 out_of_range，有效数据及 padding 不变。旧断言与退出码保持，没有构造非法 x/channel 引发未定义行为 |
+| `docs/refactoring-progress.md` | 记录选择范围、验证、规模及风险，也记录本轮未实施的编辑服务合并建议 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 4 个生产文件物理行数，包含空行、新文件此前为 0 | 1993 | 1976 |
+| 预览工具 / Logo renderer / PNG encoder / 新私有头文件 | 217 / 1355 / 421 / 0 | 175 / 1323 / 419 / 59 |
+| 涉及测试文件物理行数 | 378 | 450 |
+| read_channel / write_channel / load_u16 的源实现份数 | 各 2 | 各 1 |
+| 无抖动 16→8 位整数舍入公式的源实现份数 | 2 | 1 |
+| 像素访问新增分配 / 像素副本 | 0 / 0 | 0 / 0 |
+| 累计涉及的 29 个生产文件，固定文件集合对比原始 `358906c` | 15676 | 15456 |
+
+本轮生产净减少 17 行，测试增加 72 行；累计生产净减少 220 行。实现份数
+描述源代码维护点，不用于宣称编译器内联后的二进制规模变化或整体速度提升。
+
+| 优先级与影响 | 风险、保留设计及证据 |
+| --- | --- |
+| 样本访问复用：优先处理，中等风险；涉及内存安全、像素结果和性能 | 16 位仍用 memcpy 支持未对齐宿主字节序访问；8 位写入仍保留低字节截断。共享函数与原预览全文一致；Logo 的临时变量展开后与原偏移表达式一致，其他代码全文一致。没有增加边界检查、格式查询、虚调用、行缓存或像素复制 |
+| PNG 舍入复用：优先处理，中等风险；涉及输出像素、编码行为及性能 | 仅替换 !dither 分支中相同的 (uint32(sample)+128)/257 表达式；原循环、Bayer 矩阵、抖动控制流及分配全部保持。原有全部 65536 个样本的独立数学参考及 PNG prepared/roundtrip 测试继续验证 |
+| 模块边界和跨平台 | core 未依赖 renderer 的预览头；共享头只在 src 内部，不变更公共导出。EXIF 明确字节序读取、auto foreground 的归一化访问、compositor 的 span+offset 工具和背景预计算格式路径保持各自职责 |
+
+新增两组回归先在原实现上通过；五个相关原生组的改前基线也全部通过。
+随后实施生产修改，独立只读审查及自动文本核对均通过。PNG 将共享表达式
+展开回原式后，其余文件逐字符一致；旧测试预期未改。算法与操作次数保持，
+编译器内联及代码布局可能随私有函数位置变化；本轮未执行受控吞吐量、峰值
+内存或 sanitizer 基准，不以构建/测试耗时变化作性能结论。
+
+| 验证 | 结果 |
+| --- | --- |
+| 改前相关原生基线 | preview frame、thumbnail、像素工具、PNG、Logo 共 5/5 组通过 |
+| 新增边界回归在原实现上 | 既有像素工具组 1/1 通过，包含新增 2 组函数回归 |
+| 改后相关原生模块 | 同一 5/5 组通过；四格式、奇数 padding、alpha、16 位量化及 PNG/Logo 路径保留 |
+| 原生最终全量 | 20/20 组通过，包含新增两组边界回归的既有目标 |
+| 托管最终全量 | 1324 项：1273 通过、51 失败、0 跳过；失败名称集合与第七轮完全相同。本轮没有新增托管测试 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览；既有 NU1900 和本机 LIB 搜索路径警告保留 |
+| Debug 模板预览等价性 | CMake 准备的测试输出目录中，6 张 PNG 的 SHA-256 与改前逐张一致 |
+| 差异检查 | git diff --check 通过；新增私有头文件及本轮修改未暂存 |
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave8-native-baseline.log`、`refactor-wave8-added-baseline.log`、
+`refactor-wave8-source-equivalence.json`、`refactor-wave8-native-modules.log`、
+`refactor-wave8-native-final.log`、`refactor-wave8-final.trx`、
+`refactor-wave8-failure-comparison.json`、
+`refactor-wave8-release-build.log`、`refactor-wave8-preview-comparison.json`、
+`refactor-wave8-source-metrics.json`、`refactor-wave8-cumulative-metrics.json`。
+原托管程序集保存在 `build/cmake/debug-tests/refactor-wave8-baseline/`；完整改前
+托管失败基线使用第七轮 `refactor-wave7-final.trx`（1324 项、1273 通过、51 失败）。
+
+本轮另审查了编辑服务：ApplyBatch 已逐项复用 Apply，每步验证及 Build 表达
+当前原子性和错误先后契约；不同结果类型的最终提交工厂及五行异常谓词没有
+足够收益来引入委托、泛型或服务耦合，保留现有边界。Reset 的预克隆和完整
+清理清单也继续保留。后续批量优化需先补重复目标、溢出及早期失败的完整
+行为基线，不能直接跳过中间构建。
+
+尚未处理：完整 ImageService 流式化及元数据保留契约、Inspector 增量刷新、
+旧公共入口与依赖兼容策略。原有 51 项失败、Avalonia 测试线程基础设施、
+第六轮颜色管理首次失败及 ICC 时间戳比较风险、Linux/macOS、sanitizer 和
+完整性能/内存基准仍待专项处理。本轮修改未暂存、未提交，留在工作区供审查。

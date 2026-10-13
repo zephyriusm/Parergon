@@ -23,6 +23,7 @@ using watermark::core::MetadataBundle;
 using watermark::core::PixelBuffer;
 using watermark::core::PixelFormat;
 using watermark::renderer::detail::copy_color_profile;
+using watermark::renderer::detail::load_u16;
 using watermark::renderer::detail::orient_source;
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::premultiply;
@@ -198,6 +199,69 @@ constexpr std::array<ErrorMessages, 2> k_error_messages {{
     return true;
 }
 
+[[nodiscard]] bool verifies_unaligned_u16_reads() {
+    alignas(std::uint16_t) std::array<std::byte, 6> bytes {
+        std::byte { 0xCD }, std::byte { 0xCD }, std::byte { 0xCD },
+        std::byte { 0xCD }, std::byte { 0xCD }, std::byte { 0xCD },
+    };
+    const std::uint16_t first = 0xAB34;
+    const std::uint16_t second = 0xFEDC;
+    std::memcpy(bytes.data() + 1, &first, sizeof(first));
+    std::memcpy(bytes.data() + 3, &second, sizeof(second));
+    const auto original = bytes;
+    return load_u16(bytes.data() + 1) == 0xAB34
+        && load_u16(bytes.data() + 3) == 0xFEDC
+        && bytes == original;
+}
+
+[[nodiscard]] bool rejects_channel_rows_without_mutation() {
+    const auto rejects_rows = [](PixelBuffer& pixels) {
+        std::vector<std::byte> original;
+        for (std::size_t y = 0; y < pixels.height(); ++y) {
+            const auto row = pixels.row(y);
+            original.insert(original.end(), row.begin(), row.end());
+        }
+        for (const auto y : { pixels.height(), pixels.height() + 1U }) {
+            try {
+                static_cast<void>(read_channel(pixels, 0, y, 0));
+                return false;
+            } catch (const std::out_of_range& exception) {
+                if (std::string_view(exception.what()) != "Pixel buffer row index is outside the image.") {
+                    return false;
+                }
+            }
+            try {
+                write_channel(pixels, 0, y, 0, 0xAB34);
+                return false;
+            } catch (const std::out_of_range& exception) {
+                if (std::string_view(exception.what()) != "Pixel buffer row index is outside the image.") {
+                    return false;
+                }
+            }
+            for (std::size_t valid_y = 0; valid_y < pixels.height(); ++valid_y) {
+                const auto row = pixels.row(valid_y);
+                if (!std::equal(row.begin(), row.end(),
+                        original.begin() + valid_y * pixels.row_stride())) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    for (const auto format : k_formats) {
+        auto pixels = make_source_pixels(format, 5);
+        if (!rejects_rows(pixels)) {
+            return false;
+        }
+    }
+    PixelBuffer empty;
+    return rejects_rows(empty)
+        && empty.is_empty()
+        && empty.width() == 0
+        && empty.height() == 0
+        && empty.size_bytes() == 0;
+}
+
 [[nodiscard]] bool copies_owned_color_profile_bytes() {
     DecodedImage no_profile(make_source_pixels(PixelFormat::Rgb8, 0), ImageFormat::Jpeg);
     if (copy_color_profile(no_profile).has_value()) {
@@ -369,6 +433,14 @@ int main() {
         if (!verifies_rounding_against_mathematical_reference()) {
             std::cerr << "BGRA quantization or premultiplication rounding failed.\n";
             return 7;
+        }
+        if (!verifies_unaligned_u16_reads()) {
+            std::cerr << "Unaligned host-order 16-bit sample reads failed.\n";
+            return 8;
+        }
+        if (!rejects_channel_rows_without_mutation()) {
+            std::cerr << "Channel access row errors or source preservation failed.\n";
+            return 9;
         }
     } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
