@@ -1846,13 +1846,9 @@ public sealed class WatermarkOverrideReducer
                         FontSizePt = item.FontSizePt,
                         Color = item.Color,
                         LogoHeightLogical = item.LogoHeightLogical,
-                        ContentOverride = item.ContentOverride is null
-                            ? null
-                            : TextContentUtilities.Clone(item.ContentOverride),
+                        ContentOverride = item.ContentOverride,
                         ContentMode = item.ContentMode,
-                        SeparatorOverride = item.SeparatorOverride is null
-                            ? null
-                            : ContentSeparatorPolicyResolver.Clone(item.SeparatorOverride),
+                        SeparatorOverride = item.SeparatorOverride,
                     });
                 }
             }
@@ -1860,9 +1856,7 @@ public sealed class WatermarkOverrideReducer
             if (items.Count > 0 || infoBar.Leaves.Count > 0 || infoBar.DefaultSeparatorOverride is not null) {
                 result.Add(new InfoBarRuntimeOverride {
                     InfoBarId = infoBar.InfoBarId,
-                    DefaultSeparatorOverride = infoBar.DefaultSeparatorOverride is null
-                        ? null
-                        : ContentSeparatorPolicyResolver.Clone(infoBar.DefaultSeparatorOverride),
+                    DefaultSeparatorOverride = infoBar.DefaultSeparatorOverride,
                     Items = items,
                     Leaves = infoBar.Leaves
                         .Select(leaf => new InfoBarLeafRuntimeOverride {
@@ -1873,13 +1867,9 @@ public sealed class WatermarkOverrideReducer
                             Bold = leaf.Bold,
                             FontSizePt = leaf.FontSizePt,
                             Color = leaf.Color,
-                            ContentOverride = leaf.ContentOverride is null
-                                ? null
-                                : TextContentUtilities.Clone(leaf.ContentOverride),
+                            ContentOverride = leaf.ContentOverride,
                             ContentMode = leaf.ContentMode,
-                            SeparatorOverride = leaf.SeparatorOverride is null
-                                ? null
-                                : ContentSeparatorPolicyResolver.Clone(leaf.SeparatorOverride),
+                            SeparatorOverride = leaf.SeparatorOverride,
                         })
                         .ToList(),
                 });

@@ -1,3 +1,4 @@
+using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Models.WatermarkEditing;
@@ -226,6 +227,239 @@ public sealed class WatermarkOverrideReducerOwnershipTests {
         Assert.Contains("CR or LF", result.Error!, StringComparison.Ordinal);
         Assert.Equal(2, current.InfoBars.Count);
         Assert.Same(malformed, current.InfoBars[0].Items[0].ContentOverride);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Legacy_logo_migration_owns_content_across_independent_and_consecutive_calls(bool selectAuto) {
+        var current = CreateOverrides(false);
+        var infoBar = current.InfoBars[0];
+        var sharedContent = infoBar.Items[0].ContentOverride!;
+        infoBar.Items[0] = new InfoBarItemRuntimeOverride {
+            ItemId = "text", Active = true, AssetId = "brand.original", ConnectorText = "Legacy connector",
+            FontId = "font.original", FontSizePt = 18m, Italic = true, Bold = true,
+            Color = OriginalColor, LogoHeightLogical = 48m, ContentMode = ContentMode.Custom,
+            ContentOverride = sharedContent,
+            SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "),
+        };
+        infoBar.Items.Insert(0, new InfoBarItemRuntimeOverride {
+            ItemId = "before", ContentOverride = sharedContent,
+        });
+        infoBar.Items.Add(new InfoBarItemRuntimeOverride {
+            ItemId = "after", ContentOverride = sharedContent,
+        });
+        infoBar.DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ");
+        current.InfoBars.Insert(0, new InfoBarRuntimeOverride {
+            InfoBarId = "before-info", Items = [infoBar.Items[0]], Leaves = [infoBar.Leaves[0]],
+        });
+        current.InfoBars.Add(new InfoBarRuntimeOverride {
+            InfoBarId = "after-info", Items = [infoBar.Items[2]], Leaves = [infoBar.Leaves[0]],
+        });
+        var reducer = new WatermarkOverrideReducer();
+        var source = selectAuto ? LogoSource.Auto : LogoSource.Registered("brand.edited");
+        var first = ReduceChanged(reducer, current, CreateLogoCommand(source), CreateLogoTarget());
+        var second = ReduceChanged(reducer, current, CreateLogoCommand(source), CreateLogoTarget());
+        var consecutiveSource = selectAuto ? LogoSource.Registered("brand.consecutive") : LogoSource.Auto;
+        var consecutive = ReduceChanged(reducer, first,
+            CreateLogoCommand(consecutiveSource), CreateLogoTarget());
+
+        foreach (var snapshot in new[] { first, second, consecutive }) {
+            Assert.Equal(new[] { "before-info", "info", "after-info" }, snapshot.InfoBars.Select(bar => bar.InfoBarId));
+            var migratedBar = snapshot.InfoBars[1];
+            Assert.Equal(new[] { "before", "text", "after" }, migratedBar.Items.Select(item => item.ItemId));
+            var migrated = migratedBar.Items[1];
+            Assert.Null(migrated.Active);
+            Assert.Null(migrated.AssetId);
+            Assert.Null(migrated.ConnectorText);
+            Assert.Equal("font.original", migrated.FontId);
+            Assert.Equal(18m, migrated.FontSizePt);
+            Assert.True(migrated.Italic);
+            Assert.True(migrated.Bold);
+            Assert.Equal(OriginalColor, migrated.Color);
+            Assert.Equal(48m, migrated.LogoHeightLogical);
+            Assert.Equal(ContentMode.Custom, migrated.ContentMode);
+            Assert.Equal(new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "), migrated.SeparatorOverride);
+            Assert.Equal(infoBar.DefaultSeparatorOverride, migratedBar.DefaultSeparatorOverride);
+            Assert.Equal("combination", Assert.Single(migratedBar.Leaves).CombinationItemId);
+            Assert.Equal("leaf", migratedBar.Leaves[0].LeafId);
+            foreach (var content in GetAllContent(snapshot)) {
+                AssertSavedContent(content);
+            }
+            var contentObjects = GetAllContent(snapshot);
+            Assert.Equal(contentObjects.Length, contentObjects.Distinct(ReferenceEqualityComparer.Instance).Count());
+        }
+        Assert.Equal(source == LogoSource.Auto ? 0 : 1, first.Logos.Count);
+        if (first.Logos.Count > 0) {
+            Assert.Equal(source, first.Logos[0].Source);
+        }
+        Assert.Equal(consecutiveSource == LogoSource.Auto ? 0 : 1, consecutive.Logos.Count);
+        Assert.True(infoBar.Items[1].Active);
+        Assert.Equal("brand.original", infoBar.Items[1].AssetId);
+        Assert.Equal("Legacy connector", infoBar.Items[1].ConnectorText);
+        foreach (var pair in new[] { (current, first), (current, second), (first, second), (first, consecutive) }) {
+            AssertLegacySnapshotsDetached(pair.Item1, pair.Item2);
+        }
+
+        sharedContent.Segments.Clear();
+        current.InfoBars.Clear();
+        foreach (var snapshot in new[] { first, second, consecutive }) {
+            foreach (var content in GetAllContent(snapshot)) {
+                AssertSavedContent(content);
+            }
+        }
+        foreach (var content in GetAllContent(first)) {
+            content.Segments.Clear();
+        }
+        first.InfoBars.Clear();
+        foreach (var snapshot in new[] { second, consecutive }) {
+            foreach (var content in GetAllContent(snapshot)) {
+                AssertSavedContent(content);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Legacy_logo_only_fields_remove_the_target_bar_and_preserve_other_bar_order(bool includeConnector) {
+        var current = new RuntimeTemplateOverrides {
+            InfoBars = [
+                new InfoBarRuntimeOverride { InfoBarId = "before-info" },
+                new InfoBarRuntimeOverride {
+                    InfoBarId = "info",
+                    Items = [new InfoBarItemRuntimeOverride {
+                        ItemId = "text", Active = true, AssetId = "brand.original",
+                        ConnectorText = includeConnector ? "Legacy connector" : null,
+                    }],
+                },
+                new InfoBarRuntimeOverride { InfoBarId = "after-info" },
+            ],
+        };
+
+        var candidate = ReduceChanged(new WatermarkOverrideReducer(), current,
+            CreateLogoCommand(LogoSource.Auto), CreateLogoTarget());
+
+        Assert.Equal(new[] { "before-info", "after-info" }, candidate.InfoBars.Select(bar => bar.InfoBarId));
+        Assert.Equal(3, current.InfoBars.Count);
+        Assert.Equal(includeConnector ? "Legacy connector" : null, current.InfoBars[1].Items[0].ConnectorText);
+        Assert.NotSame(current.InfoBars[0], candidate.InfoBars[0]);
+        Assert.NotSame(current.InfoBars[2], candidate.InfoBars[1]);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Legacy_logo_migration_preserves_initial_item_and_leaf_clone_errors(bool isLeaf, bool unsupportedSegment) {
+        var malformed = new TextContent {
+            Segments = unsupportedSegment ? [new UnsupportedTextSegment()] : null!,
+        };
+        var current = CreateOverrides(isLeaf, malformed);
+
+        if (unsupportedSegment) {
+            var exception = Assert.Throws<NotSupportedException>(() => new WatermarkOverrideReducer().Reduce(
+                current, CreateLogoCommand(LogoSource.Registered("brand.edited")), CreateLogoTarget()));
+            Assert.Equal("Text segment type 'UnsupportedTextSegment' is not supported.", exception.Message);
+        } else {
+            var exception = Assert.Throws<ArgumentException>(() => new WatermarkOverrideReducer().Reduce(
+                current, CreateLogoCommand(LogoSource.Registered("brand.edited")), CreateLogoTarget()));
+            Assert.Equal("content", exception.ParamName);
+            Assert.StartsWith("TextContent segments cannot be null.", exception.Message);
+        }
+
+        Assert.Same(malformed, GetContent(current, isLeaf));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Logo_no_change_and_duplicate_source_rejection_precede_malformed_content_clone(bool duplicateLogo) {
+        var malformed = new TextContent { Segments = null! };
+        var current = CreateOverrides(false, malformed);
+        if (duplicateLogo) {
+            current.Logos.Add(new LogoSourceRuntimeOverride {
+                Slot = LogoSlot.Logo1, InfoBarId = "info", ItemId = "text", Source = LogoSource.Auto,
+            });
+            current.Logos.Add(current.Logos[0]);
+        }
+
+        var result = new WatermarkOverrideReducer().Reduce(current,
+            CreateLogoCommand(LogoSource.Auto), CreateLogoTarget());
+
+        Assert.Equal(duplicateLogo ? ReduceStatus.Rejected : ReduceStatus.NoChange, result.Status);
+        Assert.Null(result.CandidateOverrides);
+        if (duplicateLogo) {
+            Assert.Contains("duplicate Logo source entries", result.Error!, StringComparison.Ordinal);
+        }
+        Assert.Same(malformed, GetContent(current, false));
+    }
+
+    [Fact]
+    public void Legacy_logo_migration_retains_the_existing_null_leaf_exception() {
+        var current = CreateOverrides(false);
+        current.InfoBars[0].Leaves[0] = null!;
+
+        Assert.Throws<NullReferenceException>(() => new WatermarkOverrideReducer().Reduce(current,
+            CreateLogoCommand(LogoSource.Registered("brand.edited")), CreateLogoTarget()));
+
+        Assert.Null(Assert.Single(current.InfoBars[0].Leaves));
+        AssertSavedContent(GetContent(current, false));
+    }
+
+    private static WatermarkCapabilityTarget CreateLogoTarget() => new() {
+        Kind = CapabilityTargetKind.InfoBarItem, ItemKind = CapabilityItemKind.Logo,
+        InfoBarId = "info", ItemId = "text", LogoSlot = LogoSlot.Logo1,
+        DefaultLogoSource = LogoSource.Auto,
+    };
+
+    private static PropertyEditCommand CreateLogoCommand(LogoSource source) => new(
+        new LogoSourceKey(LogoSlot.Logo1), new LogoSourceValue(source));
+
+    private static TextContent[] GetAllContent(RuntimeTemplateOverrides snapshot) => snapshot.InfoBars
+        .SelectMany(bar => bar.Items.Select(item => item.ContentOverride)
+            .Concat(bar.Leaves.Select(leaf => leaf.ContentOverride)))
+        .Where(content => content is not null)
+        .Select(content => content!)
+        .ToArray();
+
+    private static void AssertLegacySnapshotsDetached(RuntimeTemplateOverrides source, RuntimeTemplateOverrides result) {
+        Assert.NotSame(source, result);
+        Assert.NotSame(source.InfoBars, result.InfoBars);
+        Assert.Equal(source.InfoBars.Count, result.InfoBars.Count);
+        for (var index = 0; index < source.InfoBars.Count; index++) {
+            var sourceBar = source.InfoBars[index];
+            var resultBar = result.InfoBars[index];
+            Assert.NotSame(sourceBar, resultBar);
+            Assert.NotSame(sourceBar.Items, resultBar.Items);
+            Assert.NotSame(sourceBar.Leaves, resultBar.Leaves);
+            Assert.Equal(sourceBar.Items.Count, resultBar.Items.Count);
+            Assert.Equal(sourceBar.Leaves.Count, resultBar.Leaves.Count);
+            if (sourceBar.DefaultSeparatorOverride is not null) {
+                Assert.NotSame(sourceBar.DefaultSeparatorOverride, resultBar.DefaultSeparatorOverride);
+            }
+            foreach (var pair in sourceBar.Items.Zip(resultBar.Items)) {
+                Assert.NotSame(pair.First, pair.Second);
+                if (pair.First.SeparatorOverride is not null) {
+                    Assert.NotSame(pair.First.SeparatorOverride, pair.Second.SeparatorOverride);
+                }
+            }
+            foreach (var pair in sourceBar.Leaves.Zip(resultBar.Leaves)) {
+                Assert.NotSame(pair.First, pair.Second);
+                if (pair.First.SeparatorOverride is not null) {
+                    Assert.NotSame(pair.First.SeparatorOverride, pair.Second.SeparatorOverride);
+                }
+            }
+        }
+        foreach (var pair in GetAllContent(source).Zip(GetAllContent(result))) {
+            Assert.NotSame(pair.First, pair.Second);
+            Assert.NotSame(pair.First.Segments, pair.Second.Segments);
+            Assert.Equal(pair.First.Segments.Count, pair.Second.Segments.Count);
+            foreach (var segments in pair.First.Segments.Zip(pair.Second.Segments)) {
+                Assert.NotSame(segments.First, segments.Second);
+            }
+        }
     }
 
     private static RuntimeTemplateOverrides ReduceChanged(

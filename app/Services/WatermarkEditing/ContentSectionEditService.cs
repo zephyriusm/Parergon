@@ -199,16 +199,7 @@ public sealed class ContentSectionEditService {
             return ContentSectionEditResult.NoChange();
         }
 
-        try {
-            var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate, defaultsOverride);
-            return ContentSectionEditResult.Committed(
-                candidate,
-                effectiveTemplate,
-                checked(currentRevision + 1));
-        }
-        catch (Exception exception) when (IsCandidateValidationFailure(exception)) {
-            return ContentSectionEditResult.ValidationFailed(exception.Message);
-        }
+        return CommitCandidate(template, candidate, currentRevision, defaultsOverride);
     }
 
     public static bool HasContentSectionOverrides(
@@ -330,6 +321,14 @@ public sealed class ContentSectionEditService {
             return ContentSectionEditResult.NoChange();
         }
 
+        return CommitCandidate(template, candidate, currentRevision, defaultsOverride);
+    }
+
+    private ContentSectionEditResult CommitCandidate(
+        WatermarkTemplate template,
+        RuntimeTemplateOverrides candidate,
+        long currentRevision,
+        BuiltInTemplateDefaults? defaultsOverride) {
         try {
             var effectiveTemplate = _effectiveTemplateBuilder.Build(template, candidate, defaultsOverride);
             return ContentSectionEditResult.Committed(

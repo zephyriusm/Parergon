@@ -486,3 +486,70 @@ ImageService 流式化与元数据保留契约、Inspector 增量刷新、旧公
 删除或断言它必然共享外部数据。原有 51 项失败、Avalonia 测试线程基础设施、
 颜色管理首次偶发失败与 ICC 时间戳比较风险、Linux/macOS、sanitizer 及完整
 性能/内存基准仍待专项处理。本轮修改未暂存、未提交，留在工作区供审查。
+
+## 第七轮：Legacy Logo 候选隔离与内容提交重复流程
+
+日期：2026-10-13。先按授权将第六轮 8 个文件提交为 `19e560c`
+（复用颜色工具并清理内容状态重复克隆），确认工作区干净后开始本轮。
+本轮只修改两个 C# 实现、两个既有测试文件及本报告；没有删除或移动文件。
+公共 API、文件格式、UI、原生像素路径及跨平台分支保持。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | RemoveLegacyLogoFields 唯一调用传入入口深克隆后的 candidate.InfoBars；目标 item 的内容/分隔策略、目标 bar 的默认分隔策略、重建 leaf 的内容/分隔策略共 5 处改为复用候选字段。保留初始深克隆、列表/对象重建、顺序、筛选条件、Active/AssetId 清除及 ConnectorText 的既有省略规则 |
+| `app/Services/WatermarkEditing/ContentSectionEditService.cs` | ApplyContentSection 与 ResetContentSection 两份相同的最终 Build→Committed→checked revision→catch 流程共用私有 CommitCandidate。NoChange 提前返回位置、每步验证、最终构建次数、defaultsOverride 传递及异常过滤保留；没有增加包装类或中间数据结构 |
+| `tests/Parergon.TemplateContractTests/WatermarkOverrideReducerOwnershipTests.cs` | 新增 11 项 Legacy 公共入口回归：独立/连续调用的完整图隔离、共享输入在候选内拆分、过滤及顺序、畸形 item/leaf 初始克隆异常、NoChange/重复 Logo 的前置检查，以及 null leaf 的既有异常行为。旧测试及预期保持 |
+| `tests/Parergon.TemplateContractTests/ContentEditingTests.cs` | 新增应用/重置 × 有/无变化的 4 项修订号溢出回归：long.MaxValue 时变化返回原 ValidationFailed，候选、有效模板及 revision 均不发布；无变化仍返回 NoChange，输入保留 |
+| `docs/refactoring-progress.md` | 记录本轮范围、规模、风险及验证证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 2 个生产文件物理行数，包含空行 | 2716 | 2705 |
+| Reducer / ContentSectionEditService 物理行数 | 2004 / 712 | 1994 / 711 |
+| 本轮 2 个测试文件物理行数 | 1561 | 1839 |
+| Legacy helper 的二次内容 / 分隔策略克隆表达式 | 2 / 3 | 0 / 0 |
+| 最终构建、修订号增加及失败转换流程实现份数 | 2 | 1 |
+| 每次有变化的应用或重置的最终 Build 次数 | 1 | 1 |
+| 累计涉及的 26 个生产文件，固定文件集合对比原始 `358906c` | 13900 | 13697 |
+
+本轮生产净减少 11 行，测试增加 278 行；累计生产净减少 203 行。共享提交
+方法本身增加签名和调用位置，主要收益是统一维护一次原子提交行为；不以净
+行数作为唯一目标。Legacy 内容的二次遍历/分配按经过的非空目标及叶节点
+减少，必要的初始深隔离和兼容转换仍保留。
+
+| 优先级与影响 | 风险及保留设计 |
+| --- | --- |
+| Legacy 二次克隆：优先处理，中等风险；涉及内存隔离、历史字段转换和现有行为 | 初始 Cloner 为每条记录分别克隆内容/分隔策略，即使输入故意共享对象，候选内部及跨调用也保持独立。只替换 5 个赋值，其他生产代码逐字符核对一致；有保留字段的目标仍重建，legacy-only 目标及空 bar 仍按原规则移除 |
+| 共享最终提交：优先处理，低风险；涉及验证、异常顺序及 UI 草稿原子性 | 将 helper 展开到两个调用处后，整个文件与原版本逐字符一致（统一换行）；Build 仍先于 checked revision，异常仍在同一过滤范围转换，NoChange 不进入 helper。没有跳过构建、缓存验证或改变输入/结果边界 |
+| 性能、内存安全和跨平台边界 | 本轮没有像素缓冲或图像复制变化；只减少已拥有候选中的冗余复制，没有共享调用者的可变内容。新增私有调用会改变异常调用栈，不改变错误结果或顺序；没有修改原生或平台专用代码 |
+
+新增测试先在保存的原实现上通过：所有权类 42 项及新增溢出 4 项，共 46/46。
+保存程序集与当时测试输出中的 app 程序集 SHA-256 相同。随后才修改生产实现。
+独立只读复核和自动文本展开检查均通过，没有修改旧测试预期。
+
+| 验证 | 结果 |
+| --- | --- |
+| 内容提交相关模块 | 内容编辑、草稿、批量选择及工具栏集成 39/39 通过 |
+| Legacy 及编辑流水线模块 | 所有权与 WatermarkPropertyEditPipelineTests 共 74/74 通过，包含原有 4 项 Legacy 迁移用例 |
+| 托管最终全量 | 1324 项：1273 通过、51 失败、0 跳过；失败名称集合与第六轮完全相同，新增 15 项全部通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张预览；既有 NU1900 和本机 LIB 搜索路径警告保留 |
+| Debug 预览等价性 | CMake 准备的测试输出目录中，6 张 PNG 的 SHA-256 与改前逐张一致 |
+| 原生测试 | 本轮未修改原生实现/测试，沿用第六轮全量复跑 20/20 记录；没有用该旧记录声称本轮重跑 |
+| 差异检查 | git diff --check 通过；没有暂存本轮内容 |
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave7-content-baseline.trx`、`refactor-wave7-added-baseline.trx`、
+`refactor-wave7-content-modules.trx`、`refactor-wave7-legacy-modules.trx`、
+`refactor-wave7-source-equivalence.json`、`refactor-wave7-final.trx`、
+`refactor-wave7-failure-comparison.json`、
+`refactor-wave7-release-build.log`、`refactor-wave7-preview-comparison.json`、
+`refactor-wave7-source-metrics.json`、`refactor-wave7-cumulative-metrics.json`。
+原托管程序集保存在 `build/cmake/debug-tests/refactor-wave7-baseline/`；完整改前
+失败集合使用第六轮 `refactor-wave6-final.trx`（1309 项、1258 通过、51 失败）。
+
+尚未处理：批量编辑的重复构建、完整 ImageService 流式化及元数据保留契约、
+Inspector 增量刷新、旧公共入口与依赖兼容策略。Legacy 字段过滤规则继续保留，
+本轮没有用取消对象重建或保留历史被省略字段改变其语义。原有 51 项失败、
+Avalonia 测试线程基础设施、第六轮颜色管理首次失败及 ICC 时间戳比较风险、
+Linux/macOS、sanitizer 和完整性能/内存基准仍待专项处理。本轮修改未暂存、
+未提交，留在工作区供审查。

@@ -918,6 +918,50 @@ public sealed class ContentEditingTests {
         Assert.True(discarded);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Content_section_revision_overflow_preserves_atomic_failure_and_no_change(
+        bool reset, bool hasChanges) {
+        var loaded = LoadClassicWithCapabilities();
+        var current = reset && hasChanges
+            ? new RuntimeTemplateOverrides {
+                InfoBars = [new InfoBarRuntimeOverride {
+                    InfoBarId = "bottom-info",
+                    Items = [new InfoBarItemRuntimeOverride {
+                        ItemId = "lens-model", FontSizePt = 18m,
+                    }],
+                }],
+            }
+            : new RuntimeTemplateOverrides();
+        var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
+        var effective = builder.Build(loaded.Template, current);
+        var service = new ContentSectionEditService(new WatermarkOverrideReducer(), builder);
+        var draft = BuildClassicDraft(loaded.Template, effective, hasChanges
+            ? " · "
+            : ContentSeparatorPolicyResolver.GetTemplateDefaultSeparator(loaded.Template.InfoBars.Single()));
+        var result = reset
+            ? service.ResetContentSection(loaded.Template, current, long.MaxValue)
+            : service.ApplyContentSection(loaded.Template, current, effective,
+                loaded.Capabilities, long.MaxValue, draft);
+
+        Assert.Equal(hasChanges ? ContentSectionEditStatus.ValidationFailed : ContentSectionEditStatus.NoChange,
+            result.Status);
+        Assert.Equal(hasChanges ? new OverflowException().Message : null, result.Error);
+        Assert.Null(result.ErrorTarget);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.CandidateEffectiveTemplate);
+        Assert.Null(result.Revision);
+        Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        if (reset && hasChanges) {
+            Assert.Equal(18m, Assert.Single(Assert.Single(current.InfoBars).Items).FontSizePt);
+        } else {
+            Assert.Empty(current.InfoBars);
+        }
+    }
+
     private static ResolvedCapability SourceCapability(
         WatermarkCapabilityTarget target,
         params string[] metadataFields) {
