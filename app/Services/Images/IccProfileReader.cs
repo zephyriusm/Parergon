@@ -28,7 +28,7 @@ internal static class IccProfileReader {
             return null;
         }
 
-        var chunks = new SortedDictionary<byte, byte[]>();
+        var chunks = new SortedDictionary<byte, (int Offset, int Length)>();
         byte chunkCount = 0;
         var offset = 2;
 
@@ -65,7 +65,8 @@ internal static class IccProfileReader {
                 return null;
             }
 
-            var payload = source.Slice(offset, segmentLength - 2);
+            var payloadOffset = offset;
+            var payload = source.Slice(payloadOffset, segmentLength - 2);
             offset += segmentLength - 2;
 
             if (marker != 0xE2 || payload.Length < 14 || !payload[..12].SequenceEqual("ICC_PROFILE\0"u8)) {
@@ -83,7 +84,7 @@ internal static class IccProfileReader {
             }
 
             chunkCount = declaredChunkCount;
-            chunks[sequenceNumber] = payload[14..].ToArray();
+            chunks[sequenceNumber] = (payloadOffset + 14, payload.Length - 14);
         }
 
         if (chunkCount == 0 || chunks.Count != chunkCount) {
@@ -106,7 +107,7 @@ internal static class IccProfileReader {
         var destinationOffset = 0;
         for (var sequenceNumber = 1; sequenceNumber <= chunkCount; sequenceNumber++) {
             var chunk = chunks[(byte)sequenceNumber];
-            chunk.CopyTo(profile, destinationOffset);
+            source.Slice(chunk.Offset, chunk.Length).CopyTo(profile.AsSpan(destinationOffset));
             destinationOffset += chunk.Length;
         }
 

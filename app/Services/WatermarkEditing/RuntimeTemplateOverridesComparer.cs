@@ -147,7 +147,16 @@ public static class RuntimeTemplateOverridesComparer {
         }
 
         foreach (var group in leftGroups) {
-            var unmatched = rightGroups[group.Key].ToList();
+            var rightGroup = rightGroups[group.Key];
+            if (group.Count() == 1 && rightGroup.Count() == 1) {
+                if (!equals(group.First(), rightGroup.First())) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            var unmatched = rightGroup.ToList();
             foreach (var entry in group) {
                 var matchIndex = unmatched.FindIndex(candidate => equals(entry, candidate));
                 if (matchIndex < 0) {

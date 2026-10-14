@@ -130,6 +130,168 @@ public sealed class ImageServiceTests {
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, profile);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Icc_reader_uses_the_last_duplicate_jpeg_chunk_including_empty_replacements(int replacementLength) {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        AddJpegIccChunk(source, 2, 2, [4, 5]);
+        AddJpegIccChunk(source, 1, 2, [90, 91, 92, 93]);
+        var replacement = new byte[] { 1, 2, 3 }[..replacementLength];
+        AddJpegIccChunk(source, 1, 2, replacement);
+        source.AddRange([0xFF, 0xD9]);
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        Assert.Equal(replacement.Concat(new byte[] { 4, 5 }).ToArray(), profile);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Icc_reader_accepts_complete_jpeg_profiles_with_empty_chunks(bool allEmpty) {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        AddJpegIccChunk(source, 2, 2, []);
+        var expected = allEmpty ? Array.Empty<byte>() : new byte[] { 7 };
+        AddJpegIccChunk(source, 1, 2, expected);
+        source.AddRange([0xFF, 0xD9]);
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        Assert.NotNull(profile);
+        Assert.Equal(expected, profile);
+    }
+
+    [Theory]
+    [InlineData("sequence-zero")]
+    [InlineData("count-zero")]
+    [InlineData("sequence-greater-than-count")]
+    [InlineData("count-mismatch")]
+    [InlineData("missing-chunk")]
+    [InlineData("length-one")]
+    [InlineData("truncated-length")]
+    [InlineData("truncated-payload")]
+    [InlineData("no-profile")]
+    [InlineData("wrong-signature")]
+    public void Icc_reader_rejects_invalid_or_incomplete_jpeg_profiles(string error) {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        switch (error) {
+            case "sequence-zero":
+                AddJpegIccChunk(source, 0, 1, [1]);
+                break;
+            case "count-zero":
+                AddJpegIccChunk(source, 1, 0, [1]);
+                break;
+            case "sequence-greater-than-count":
+                AddJpegIccChunk(source, 2, 1, [1]);
+                break;
+            case "count-mismatch":
+                AddJpegIccChunk(source, 1, 2, [1]);
+                AddJpegIccChunk(source, 2, 3, [2]);
+                break;
+            case "missing-chunk":
+                AddJpegIccChunk(source, 1, 2, [1]);
+                break;
+            case "length-one":
+                source.AddRange([0xFF, 0xE2, 0, 1]);
+                break;
+            case "truncated-length":
+                source.AddRange([0xFF, 0xE2, 0]);
+                break;
+            case "truncated-payload":
+                AddJpegIccChunk(source, 1, 1, [1, 2]);
+                source.RemoveAt(source.Count - 1);
+                break;
+            case "no-profile":
+                source.AddRange([0xFF, 0xD9]);
+                break;
+            case "wrong-signature":
+                AddJpegIccChunk(source, 1, 1, [1]);
+                source[0] = 0;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(error));
+        }
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        Assert.Null(profile);
+    }
+
+    [Theory]
+    [InlineData(0xDA, false)]
+    [InlineData(0xDA, true)]
+    [InlineData(0xD9, false)]
+    [InlineData(0xD9, true)]
+    public void Icc_reader_stops_jpeg_profile_scanning_at_sos_or_eoi(int marker, bool complete) {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        var count = (byte)(complete ? 1 : 2);
+        AddJpegIccChunk(source, 1, count, [1, 2]);
+        source.AddRange([0xFF, (byte)marker]);
+        AddJpegIccChunk(source, (byte)(complete ? 1 : 2), count, [99]);
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        if (complete) {
+            Assert.Equal(new byte[] { 1, 2 }, profile);
+        } else {
+            Assert.Null(profile);
+        }
+    }
+
+    [Fact]
+    public void Icc_reader_ignores_unrelated_jpeg_segments_fill_bytes_and_standalone_markers() {
+        var source = new List<byte> { 0xFF, 0xD8, 3, 4, 0xFF, 0xFF, 0x01, 0xFF, 0xD0, 0xFF, 0xD7 };
+        AddJpegSegment(source, 0xE2, "unrelated-data"u8);
+        AddJpegSegment(source, 0xE2, "ICC_PROFILE\0"u8);
+        AddJpegSegment(source, 0xE1, "ICC_PROFILE\0\0\0"u8);
+        AddJpegIccChunk(source, 1, 1, [1, 2]);
+        source.AddRange([0xFF, 0xFF, 0xD9]);
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        Assert.Equal(new byte[] { 1, 2 }, profile);
+    }
+
+    [Fact]
+    public void Icc_reader_returns_owned_jpeg_profile_bytes_from_a_nonzero_source_slice() {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        AddJpegIccChunk(source, 2, 2, [3, 4]);
+        AddJpegIccChunk(source, 1, 2, [1, 2]);
+        source.AddRange([0xFF, 0xD9]);
+        var storage = new byte[source.Count + 18];
+        source.CopyTo(storage, 11);
+
+        var profile = IccProfileReader.Extract(storage.AsSpan(11, source.Count), ImageFileFormat.Jpeg);
+
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, profile);
+        profile![0] = 99;
+        var secondProfile = IccProfileReader.Extract(storage.AsSpan(11, source.Count), ImageFileFormat.Jpeg);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, secondProfile);
+        Array.Fill(storage, (byte)0);
+        Assert.Equal(new byte[] { 99, 2, 3, 4 }, profile);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, secondProfile);
+    }
+
+    [Theory]
+    [InlineData(65519, 1)]
+    [InlineData(1, 255)]
+    public void Icc_reader_accepts_maximum_jpeg_segment_size_and_chunk_count(int chunkLength, int chunkCount) {
+        var source = new List<byte> { 0xFF, 0xD8 };
+        var expected = new byte[chunkLength * chunkCount];
+        for (var sequence = chunkCount; sequence >= 1; sequence--) {
+            var chunk = expected.AsSpan((sequence - 1) * chunkLength, chunkLength);
+            chunk.Fill((byte)sequence);
+            AddJpegIccChunk(source, (byte)sequence, (byte)chunkCount, chunk);
+        }
+        source.AddRange([0xFF, 0xD9]);
+
+        var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
+
+        Assert.Equal(expected, profile);
+    }
+
     [Fact]
     public void Icc_reader_decompresses_png_profiles() {
         var profileData = "profile-data"u8.ToArray();

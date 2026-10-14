@@ -190,6 +190,232 @@ public sealed class RuntimeTemplateOverridesComparerTests {
         Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, second));
     }
 
+    [Theory]
+    [InlineData("info-bars")]
+    [InlineData("items")]
+    [InlineData("leaves")]
+    [InlineData("logos")]
+    public void Duplicate_identities_match_payload_occurrences_without_relying_on_order(string layer) {
+        var first = WithEntries(layer, ("duplicate", 1), ("duplicate", 2), ("duplicate", 1), ("unique", 3));
+        var reordered = WithEntries(layer, ("unique", 3), ("duplicate", 1), ("duplicate", 1), ("duplicate", 2));
+        var changedOccurrence = WithEntries(layer, ("duplicate", 1), ("duplicate", 2), ("duplicate", 2), ("unique", 3));
+        var fewerOccurrences = WithEntries(layer, ("duplicate", 1), ("duplicate", 2), ("unique", 3));
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first, reordered));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(reordered, first));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, changedOccurrence));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(changedOccurrence, first));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, fewerOccurrences));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(fewerOccurrences, first));
+    }
+
+    [Theory]
+    [InlineData("info-bars")]
+    [InlineData("items")]
+    [InlineData("leaves")]
+    [InlineData("logos")]
+    public void Null_identities_are_grouped_and_non_null_identities_remain_case_sensitive(string layer) {
+        var first = WithEntries(layer, (null, 1), ("case", 2));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first, WithEntries(layer, ("case", 2), (null, 1))));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, WithEntries(layer, (null, 1), ("CASE", 2))));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, WithEntries(layer, ("", 1), ("case", 2))));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(
+            WithEntries(layer, (null, 1), (null, 2)),
+            WithEntries(layer, (null, 2), (null, 1))));
+    }
+
+    [Theory]
+    [InlineData("info-bars")]
+    [InlineData("items")]
+    [InlineData("leaves")]
+    [InlineData("logos")]
+    public void A_single_identity_still_compares_its_payload_and_duplicate_count(string layer) {
+        var first = WithEntries(layer, ("target", 1));
+        var duplicates = WithEntries(layer, ("target", 1), ("target", 1));
+
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, WithEntries(layer, ("target", 2))));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, WithEntries(layer, ("other", 1))));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, duplicates));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(duplicates, first));
+    }
+
+    [Fact]
+    public void Null_entries_empty_payloads_and_null_root_collections_are_filtered() {
+        var first = WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", FontSizePt = 12m });
+        var filtered = new RuntimeTemplateOverrides {
+            InfoBars = [
+                null!,
+                new InfoBarRuntimeOverride { InfoBarId = "empty" },
+                new InfoBarRuntimeOverride {
+                    InfoBarId = "bar",
+                    Items = [
+                        null!,
+                        new InfoBarItemRuntimeOverride { ItemId = "empty" },
+                        new InfoBarItemRuntimeOverride { ItemId = "text", FontSizePt = 12m },
+                    ],
+                    Leaves = [null!, new InfoBarLeafRuntimeOverride { CombinationItemId = "group", LeafId = "empty" }],
+                },
+            ],
+            Logos = [null!],
+        };
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first, filtered));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(
+            new RuntimeTemplateOverrides { InfoBars = null!, Logos = null! },
+            new RuntimeTemplateOverrides()));
+    }
+
+    [Theory]
+    [InlineData("items")]
+    [InlineData("leaves")]
+    public void Malformed_child_collections_keep_payload_filter_exception_and_scalar_short_circuits(string collection) {
+        var malformed = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bar",
+                Items = collection == "items" ? null! : [],
+                Leaves = collection == "leaves" ? null! : [],
+            }],
+        };
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(malformed, malformed));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(
+            malformed, new RuntimeTemplateOverrides { BackgroundModeOverride = BackgroundMode.White }));
+        Assert.Equal("source", Assert.Throws<ArgumentNullException>(() =>
+            RuntimeTemplateOverridesComparer.AreEqual(malformed, new RuntimeTemplateOverrides())).ParamName);
+        Assert.Equal("source", Assert.Throws<ArgumentNullException>(() =>
+            RuntimeTemplateOverridesComparer.AreEqual(new RuntimeTemplateOverrides(), malformed)).ParamName);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Explicit_separator_payload_allows_null_child_collections_to_compare_as_empty(bool nullItems, bool nullLeaves) {
+        var first = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bar",
+                DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+                Items = nullItems ? null! : [],
+                Leaves = nullLeaves ? null! : [],
+            }],
+        };
+        var emptyChildren = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bar",
+                DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+            }],
+        };
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first, emptyChildren));
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(emptyChildren, first));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bar",
+                DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Inherit),
+            }],
+        }));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 2)]
+    [InlineData(2, 1)]
+    public void Matching_identity_compares_sources_before_rejecting_a_different_duplicate_count(int leftCount, int rightCount) {
+        var first = new RuntimeTemplateOverrides {
+            Logos = Enumerable.Range(0, leftCount).Select(_ => CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo1)).ToList(),
+        };
+        var second = new RuntimeTemplateOverrides {
+            Logos = Enumerable.Range(0, rightCount).Select(_ => CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo1)).ToList(),
+        };
+
+        Assert.Equal("Logo source equality was evaluated.", Assert.Throws<InvalidOperationException>(() =>
+            RuntimeTemplateOverridesComparer.AreEqual(first, second)).Message);
+    }
+
+    [Fact]
+    public void Scalar_group_count_and_missing_identity_short_circuits_do_not_compare_logo_sources() {
+        var first = new RuntimeTemplateOverrides { Logos = [CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo1)] };
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, new RuntimeTemplateOverrides {
+            BackgroundModeOverride = BackgroundMode.White,
+            Logos = [CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo1)],
+        }));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, new RuntimeTemplateOverrides {
+            Logos = [CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo1), CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo2)],
+        }));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first, new RuntimeTemplateOverrides {
+            Logos = [CreateLogo(new ThrowingLogoSource(), LogoSlot.Logo2)],
+        }));
+    }
+
+    [Fact]
+    public void Malformed_text_segments_keep_reference_identity_and_return_false_for_distinct_contents() {
+        var content = new TextContent { Segments = null! };
+        var first = WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = content });
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first,
+            WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = content })));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first,
+            WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = new TextContent { Segments = null! } })));
+    }
+
+    [Fact]
+    public void Unsupported_text_segments_remain_unequal_unless_the_content_reference_is_shared() {
+        var content = new TextContent { Segments = [new UnsupportedTextSegment()] };
+        var first = WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = content });
+
+        Assert.True(RuntimeTemplateOverridesComparer.AreEqual(first,
+            WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = content })));
+        Assert.False(RuntimeTemplateOverridesComparer.AreEqual(first,
+            WithItem(new InfoBarItemRuntimeOverride { ItemId = "text", ContentOverride = new TextContent { Segments = [new UnsupportedTextSegment()] } })));
+    }
+
+    private static RuntimeTemplateOverrides WithEntries(string layer, params (string? Identity, int Payload)[] entries) {
+        return layer switch {
+            "info-bars" => new RuntimeTemplateOverrides {
+                InfoBars = entries.Select(entry => new InfoBarRuntimeOverride {
+                    InfoBarId = entry.Identity!,
+                    DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, entry.Payload.ToString()),
+                }).ToList(),
+            },
+            "items" => new RuntimeTemplateOverrides {
+                InfoBars = [new InfoBarRuntimeOverride {
+                    InfoBarId = "bar",
+                    Items = entries.Select(entry => new InfoBarItemRuntimeOverride {
+                        ItemId = entry.Identity!, FontSizePt = entry.Payload,
+                    }).ToList(),
+                }],
+            },
+            "leaves" => new RuntimeTemplateOverrides {
+                InfoBars = [new InfoBarRuntimeOverride {
+                    InfoBarId = "bar",
+                    Leaves = entries.Select(entry => new InfoBarLeafRuntimeOverride {
+                        CombinationItemId = "group", LeafId = entry.Identity!, FontSizePt = entry.Payload,
+                    }).ToList(),
+                }],
+            },
+            "logos" => new RuntimeTemplateOverrides {
+                Logos = entries.Select(entry => new LogoSourceRuntimeOverride {
+                    Slot = LogoSlot.Logo1,
+                    InfoBarId = "bar",
+                    ItemId = entry.Identity!,
+                    Source = LogoSource.Registered($"asset-{entry.Payload}"),
+                }).ToList(),
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
+        };
+    }
+
+    private sealed record ThrowingLogoSource : LogoSource {
+        public bool Equals(ThrowingLogoSource? other) {
+            throw new InvalidOperationException("Logo source equality was evaluated.");
+        }
+
+        public override int GetHashCode() => 0;
+    }
+
+    private sealed class UnsupportedTextSegment : TextSegment {
+    }
+
     private static RuntimeTemplateOverrides WithItem(InfoBarItemRuntimeOverride item) {
         return new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride { InfoBarId = "bar", Items = [item] }],

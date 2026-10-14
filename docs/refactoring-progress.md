@@ -915,3 +915,97 @@ JPEG ICC 分块目前还先复制各块再组装，后续需先验证重复块�
 失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色管理首次失败和 ICC
 时间戳风险、跨平台实测、sanitizer 和性能/内存基准继续保留。本轮未暂存、
 未提交，留在工作区供审查。
+
+## 第十二轮：比较器唯一分组与 JPEG ICC 临时副本精简
+
+日期：2026-10-14。先将第十一轮 6 个文件提交为 `e787065`
+（复用 Frame 候选并清理原生无入口实现），确认工作区干净后开始本轮。
+修改限于 2 个生产文件、2 个既有测试文件及本报告；没有删除或移动文件，
+没有引入依赖、公共 API、原生接口、文件格式或 UI 变化。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Services/WatermarkEditing/RuntimeTemplateOverridesComparer.cs` | 复用已生成的 Lookup 分组；仅左右对应组都只有一条时直接调用原 equals，省去匹配 List、其数组及逐项匹配闭包。完整 payload 过滤与两侧 Lookup 保留；缺失和重复键继续使用原多重集算法 |
+| `app/Services/Images/IccProfileReader.cs` | JPEG 字典保存同步输入中片段的 Offset/Length，替代每段 byte[]，最后按原序号顺序直接复制到独立 profile 数组。保留 SortedDictionary、全部扫描及校验；PNG 解压与 EmbeddedIccProfile 防御性复制不变 |
+| `tests/Parergon.TemplateContractTests/RuntimeTemplateOverridesComparerTests.cs` | 新增 24 项：四层身份的单项负载、重复重排/次数、null/大小写、空 payload、畸形子集合/文本、标量和组数短路，以及可扩展 LogoSource.Equals 的异常先后 |
+| `tests/Parergon.TemplateContractTests/ImageServiceTests.cs` | 新增 23 项 JPEG ICC 回归：不同长度/空重复块最后覆盖、空 profile、无效序号/count/长度、缺段、SOS/EOI、无关 marker、非零源 Slice、返回数组双向隔离及最大段/255 块 |
+| `docs/refactoring-progress.md` | 记录本轮规模、局部分配证据、测试结果和未处理项 |
+
+| 规模与匹配/复制开销 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 两个生产文件物理行数，包含空行 | 341 | 351 |
+| Comparer / ICC reader 物理行数 | 167 / 174 | 176 / 175 |
+| 两个测试文件物理行数 | 723 | 1111 |
+| Comparer / ImageService 测试文件物理行数 | 207 / 516 | 433 / 678 |
+| 每个匹配的唯一身份组建立的临时匹配 List | 1 | 0 |
+| 唯一身份匹配开销 / 重复组最坏匹配开销 | O(n) / O(k²) | O(n) / O(k²) |
+| 每个 JPEG ICC 片段的临时 byte[] | 1 | 0 |
+| 保留片段从源到 profile 的整块复制次数，不含模型必要防御性复制 | 2 | 1 |
+| ICC 最终独立 profile 数组 / 模型隔离副本 | 1 / 1 | 1 / 1 |
+| 累计 38 个生产文件，固定文件集合对比原始 `358906c` | 22397 | 22040 |
+
+本轮生产增加 10 行、测试增加 388 行；累计生产净减少 357 行。
+Comparer 增加两个局部 if 判断，以省去常见路径的通用匹配中间对象；没有
+宣称算法阶数降低，也不为减少行数删除重复身份兼容路径。JPEG 仍使用同一
+容器及组装流程，仅移除片段副本，没有增加通用流、包装类或跨层职责。
+
+| 优先级与影响 | 风险、必要边界及证据 |
+| --- | --- |
+| 比较器：优先处理，低至中等行为风险 | 两侧 Lookup 完整生成、默认键比较、null 身份及过滤顺序保持。1×1 时原 FindIndex 也只调用 equals 一次；重复组不能因数量不等提前返回，否则可能掩盖自定义 Source.Equals 的异常。畸形 Items/Leaves 在无默认 separator 的 payload 筛选中仍抛 source 参数异常；存在默认 separator 时 null 子集合仍按空处理 |
+| 比较器性能 | 本机 .NET 10 的 Lookup Grouping 实现 ICollection/IList，Count/First 走计数和索引路径，不重新枚举源或创建分组枚举器。重复匹配算法保持；局部实测包含重复组，新增判断没有显示退化，但不能据此保证所有输入的耗时 |
+| JPEG ICC：优先处理，中等所有权/行为风险 | 片段位置相对传入 Span；原 segment 边界校验和 payload 至少 14 字节检查先执行，位置与长度不逃逸。保留重复序号最后覆盖、count 冲突立即拒绝、完整扫描至 EOI/SOS、空片段、checked 累加和 64 MiB 守卫，不在收齐后提前结束 |
+| JPEG 输入与最终所有权 | 唯一生产调用来自 ImageService 的同步输入快照，提取内没有 await 或回调。输出仍为自有 byte[]，返回后源/输出相互修改不影响对方，模型必要复制保留。输入在调用中必须稳定；并发修改 backing array 原本没有一致快照保证，延后读取片段可能改变此类未支持用法的观察时机。减少分配也可能改变极端 OOM 的触发位置，未执行故障注入 |
+| 图像性能、内存安全与跨平台 | 没有像素处理、unsafe、平台分支或新图像缓冲；减少 ICC 临时复制。Windows 局部数据与预览相同不能替代整图吞吐、峰值内存、Linux/macOS 和 sanitizer 验证 |
+
+局部无依赖 harness 分别加载保存旧 DLL 与新 DLL，记录程序集 SHA-256，
+用一次生成的调用桥排除逐次反射和输入构造开销；结果先验证一致，再预热、
+交替运行 9 批并取中位数。下表分配单位为近似字节/次，时间为纳秒/次；
+harness 为 Release，所载应用程序集为 Debug，不包含解码、UI、渲染、文件
+I/O 或 EmbeddedIccProfile 构造。时间受 JIT、GC 和调度影响，不是整图或
+跨平台性能承诺，也不等同峰值内存数据。
+
+| 局部场景 | 分配前 → 后 | 时间中位数前 → 后 |
+| --- | ---: | ---: |
+| 一个 InfoBar 下唯一 ItemId 1 / 32 / 256 个 | 2624→2240 / 15920→9584 / 112784→63440 | 1781→1668 / 8623→7309 / 63055→53108 |
+| 32 个重复 ItemId、不同负载逆序 | 7080→6888 | 15305→14810 |
+| JPEG ICC 1 / 4 / 16 块，每块 65519 字节 | 131256→65712 / 524860→262672 / 2098040→1049568 | 5909→2885 / 56976→32902 / 255768→140084 |
+
+重复项场景中的少量分配下降来自外层唯一 InfoBar，重复 ItemId 的匹配流程
+没有被替换。JPEG 三种场景的方法级分配约减半；全部七种场景结果相同。
+
+| 验证 | 结果 |
+| --- | --- |
+| 新增回归在旧 `e787065` 实现上 | 两模块 77/77，包含新增 47 项；旧 DLL 保存后及测试编译后 SHA-256 一致 |
+| 改后两模块 | 77/77 通过 |
+| 相关编辑、重置、图像探测/元数据/模型模块 | 119/119 通过 |
+| 托管完整测试 | 1474 项：1423 通过、51 失败、0 跳过；失败名称与第十一轮相同，新增 47 项全通过 |
+| Debug 测试准备及 Release 完整产品构建 | 成功；各生成 6 张模板预览，既有本机 LIB 路径警告保留，直接 dotnet 构建的既有 NU1900 警告保留 |
+| Debug 预览等价性 | 6 张 PNG SHA-256 与改前逐张相同 |
+| 独立审查与机械核对 | 两生产文件仅包含计划替换；两个测试文件原行按原序完整保留，旧预期未改；独立只读审查通过 |
+| 差异检查 | git diff --check 通过；本轮留在工作区，未暂存、未提交 |
+
+完整测试开启原有本地挂起诊断（90 秒/用例、无 dump），全部用例完成，
+未触发超时或初始化额外失败，因此没有为改变结果重复运行。本轮没有修改
+原生源码或测试，未额外复跑原生 20 组；第十一轮的 20/20 结果属于上一轮。
+没有删除测试、改期望、隐藏失败或修改测试并行配置。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave12-baseline-assembly.json`、`refactor-wave12-added-baseline.trx`、
+`refactor-wave12-added-baseline-summary.json`、`refactor-wave12-modules.trx`、
+`refactor-wave12-related-modules.trx`、`refactor-wave12-final.trx`、
+`refactor-wave12-final-failure-comparison.json`、
+`refactor-wave12-added-final-summary.json`、
+`refactor-wave12-source-equivalence.json`、`refactor-wave12-source-metrics.json`、
+`refactor-wave12-test-preservation.json`、`refactor-wave12-cumulative-metrics.json`、
+`refactor-wave12-debug-preparation.log`、`refactor-wave12-release-build.log`、
+`refactor-wave12-preview-comparison.json`、`refactor-wave12-final-diagnostic.log`。
+分配证据明确使用 `refactor-wave12-benchmark/wave12-comparison.json`；首次
+误用旧 build/debug 路径的比较也保留，由同目录 README 标为非本轮依据。
+旧 DLL 位于 `build/cmake/debug-tests/refactor-wave12-baseline/`。
+
+尚未处理：七份四字段 target identity 判等可在后续独立一轮统一，保留 null
+守卫、Ordinal 语义和不同目标枚举规则，不使用 record 全字段相等替代。
+完整 ImageService 流式化及元数据保留契约、Inspector 增量刷新、批量编辑
+中间校验/构建、公共入口/依赖兼容策略、原生浮点→int64 上界精度仍需独立
+评估。原有 51 项失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色
+管理首次失败与 ICC 时间戳风险、跨平台和完整性能/内存验证继续保留。
