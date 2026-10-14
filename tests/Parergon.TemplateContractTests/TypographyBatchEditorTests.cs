@@ -402,6 +402,255 @@ public sealed class TypographyBatchEditorTests {
         Assert.Null(editor.SelectedTarget);
     }
 
+    public static IEnumerable<object[]> EffectiveFontIdentityMismatches() {
+        foreach (var isLeaf in new[] { false, true }) {
+            foreach (var field in isLeaf ? new[] { "info-bar", "combination", "leaf" } : ["info-bar", "item"]) {
+                foreach (var missing in new[] { false, true }) {
+                    foreach (var explicitSelection in new[] { false, true }) {
+                        yield return [isLeaf, field, missing, explicitSelection];
+                    }
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(EffectiveFontIdentityMismatches))]
+    public void Effective_font_lookup_requires_the_exact_info_bar_and_item_or_leaf(
+        bool isLeaf, string field, bool missing, bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var target = FontTarget(isLeaf);
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        IReadOnlyList<EffectiveInfoBar> infoBars;
+        if (field == "info-bar") {
+            infoBars = missing ? [] : [infoBar with { Id = infoBar.Id.ToUpperInvariant() }];
+        }
+        else {
+            var items = infoBar.Items.SelectMany<EffectiveInfoBarItem, EffectiveInfoBarItem>(item => {
+                if (field == "item" && item is EffectiveTextInfoBarItem text && text.Id == target.ItemId) {
+                    return missing ? Array.Empty<EffectiveInfoBarItem>()
+                        : [text with { Id = text.Id.ToUpperInvariant() }];
+                }
+                if (item is EffectiveCombinationInfoBarItem combination && combination.Id == target.CombinationItemId) {
+                    if (field == "combination") {
+                        return missing ? Array.Empty<EffectiveInfoBarItem>()
+                            : [combination with { Id = combination.Id.ToUpperInvariant() }];
+                    }
+                    return [combination with {
+                        Items = combination.Items.Where(leaf => !missing || leaf.Id != target.LeafId)
+                            .Select(leaf => leaf.Id == target.LeafId
+                                ? leaf with { Id = leaf.Id.ToUpperInvariant() } : leaf).ToArray(),
+                    }];
+                }
+                return new[] { item };
+            }).ToArray();
+            infoBars = [infoBar with { Items = items }];
+        }
+        fixture = WithEffectiveInfoBars(fixture, infoBars);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, target, explicitSelection);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+        Assert.Null(editor.CurrentTarget);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Effective_font_lookup_does_not_require_effective_content(bool isLeaf, bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var target = FontTarget(isLeaf);
+        var font = new FontSpec { FontId = "font.montserrat.regular", FontSizePt = 18m, Italic = true };
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        var items = infoBar.Items.Select<EffectiveInfoBarItem, EffectiveInfoBarItem>(item => item switch {
+            EffectiveTextInfoBarItem text when text.Id == target.ItemId => text with { Content = null!, Font = font },
+            EffectiveCombinationInfoBarItem combination when combination.Id == target.CombinationItemId => combination with {
+                Items = combination.Items.Select(leaf => leaf.Id == target.LeafId
+                    ? leaf with { Content = null!, Font = font } : leaf).ToArray(),
+            },
+            _ => item,
+        }).ToArray();
+        fixture = WithEffectiveInfoBars(fixture, [infoBar with { Items = items }]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, target, explicitSelection);
+
+        var toolbar = Assert.Single(editor.Targets);
+        Assert.True(editor.IsVisible);
+        Assert.Equal(target, toolbar.Target);
+        Assert.Equal(font.FontId, toolbar.SelectedFont!.FontId);
+        Assert.Equal(font.FontSizePt, toolbar.SizeEditor!.SelectedOption!.Value);
+        Assert.True(toolbar.ItalicState);
+        Assert.Same(items, Assert.Single(fixture.Effective.InfoBars).Items);
+        if (isLeaf) {
+            var leaf = items.OfType<EffectiveCombinationInfoBarItem>().Single(item => item.Id == target.CombinationItemId)
+                .Items.Single(item => item.Id == target.LeafId);
+            Assert.Null(leaf.Content);
+            Assert.Same(font, leaf.Font);
+        }
+        else {
+            var text = items.OfType<EffectiveTextInfoBarItem>().Single(item => item.Id == target.ItemId);
+            Assert.Null(text.Content);
+            Assert.Same(font, text.Font);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void Effective_font_lookup_filters_types_and_uses_the_first_match(
+        bool isLeaf, bool missingFirstFont, bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var target = FontTarget(isLeaf);
+        var firstFont = new FontSpec { FontId = "font.montserrat.regular", FontSizePt = 18m };
+        var laterFont = new FontSpec { FontId = "font.eb-garamond.regular", FontSizePt = 12m };
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        EffectiveInfoBarItem[] items;
+        if (isLeaf) {
+            var combination = infoBar.Items.OfType<EffectiveCombinationInfoBarItem>()
+                .Single(item => item.Id == target.CombinationItemId);
+            var leaf = combination.Items.Single(item => item.Id == target.LeafId);
+            var firstLeaf = leaf with { Font = missingFirstFont ? null! : firstFont };
+            var laterLeaf = leaf with { Font = laterFont };
+            var wrongType = infoBar.Items.OfType<EffectiveTextInfoBarItem>().First()
+                with { Id = combination.Id };
+            items = [wrongType, combination with { Items = [firstLeaf, laterLeaf], IsActive = false },
+                combination with { Items = [laterLeaf] }];
+        }
+        else {
+            var text = infoBar.Items.OfType<EffectiveTextInfoBarItem>().Single(item => item.Id == target.ItemId);
+            var wrongType = infoBar.Items.OfType<EffectiveLogoInfoBarItem>().First() with { Id = text.Id };
+            items = [wrongType, text with { Font = missingFirstFont ? null! : firstFont, IsActive = false },
+                text with { Font = laterFont }];
+        }
+        fixture = WithEffectiveInfoBars(fixture, [infoBar with { Items = items }]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, target, explicitSelection);
+
+        Assert.Equal(!missingFirstFont, editor.IsVisible);
+        if (missingFirstFont) {
+            Assert.Empty(editor.Targets);
+        }
+        else {
+            var toolbar = Assert.Single(editor.Targets);
+            Assert.Equal(firstFont.FontId, toolbar.SelectedFont!.FontId);
+            Assert.Equal(firstFont.FontSizePt, toolbar.SizeEditor!.SelectedOption!.Value);
+        }
+        Assert.Same(items, Assert.Single(fixture.Effective.InfoBars).Items);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Effective_font_lookup_does_not_skip_the_first_info_bar_with_a_matching_id(
+        bool isLeaf, bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        fixture = WithEffectiveInfoBars(fixture, [infoBar with { Items = [] }, infoBar]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, FontTarget(isLeaf), explicitSelection);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Effective_font_lookup_does_not_skip_the_first_combination_when_its_leaf_is_missing(bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var target = FontTarget(true);
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        var combination = infoBar.Items.OfType<EffectiveCombinationInfoBarItem>()
+            .Single(item => item.Id == target.CombinationItemId);
+        fixture = WithEffectiveInfoBars(fixture, [infoBar with { Items = [combination with { Items = [] }, combination] }]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, target, explicitSelection);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("", true)]
+    [InlineData(" ", false)]
+    [InlineData(" ", true)]
+    public void Blank_text_item_ids_do_not_resolve_an_effective_text_font(string itemId, bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var infoBar = Assert.Single(fixture.Effective.InfoBars);
+        var text = infoBar.Items.OfType<EffectiveTextInfoBarItem>().Single(item => item.Id == Primary.ItemId);
+        var definitionItems = fixture.Effective.Definition.InfoBars.Single().Items;
+        var definition = definitionItems.OfType<TextInfoBarItem>().Single(item => item.Id == Primary.ItemId);
+        definitionItems.Clear();
+        definitionItems.Add(new TextInfoBarItem {
+            Id = itemId,
+            Order = definition.Order,
+            Row = definition.Row,
+            RowSpan = definition.RowSpan,
+            Column = definition.Column,
+            Content = definition.Content,
+            Font = definition.Font,
+        });
+        var capabilities = new ResolvedCapabilitySet(fixture.Capabilities.Where(capability =>
+            capability.Target?.ItemId == Primary.ItemId).Select(capability => capability with {
+                Target = capability.Target! with { ItemId = itemId },
+            }));
+        fixture = WithEffectiveInfoBars(fixture with { Capabilities = capabilities },
+            [infoBar with { Items = [text with { Id = itemId }] }]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        ConfigureFontTarget(editor, fixture, Primary with { ItemId = itemId }, explicitSelection);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+    }
+
+    private static WatermarkPropertyTarget FontTarget(bool isLeaf) => isLeaf
+        ? new WatermarkPropertyTarget("bottom-info", CombinationItemId: "shooting-metadata", LeafId: "shoot-time")
+        : Primary;
+
+    private static void ConfigureFontTarget(TypographyEditorViewModel editor, Fixture fixture,
+        WatermarkPropertyTarget target, bool explicitSelection) {
+        var capabilities = new ResolvedCapabilitySet(fixture.Capabilities.Where(capability =>
+            capability.Target?.InfoBarId == target.InfoBarId
+            && capability.Target?.ItemId == target.ItemId
+            && capability.Target?.CombinationItemId == target.CombinationItemId
+            && capability.Target?.LeafId == target.LeafId));
+        if (explicitSelection) {
+            editor.ConfigureSelection(fixture.Effective, capabilities, [target]);
+        }
+        else {
+            editor.Configure(fixture.Effective, capabilities);
+        }
+    }
+
+    private static Fixture WithEffectiveInfoBars(Fixture fixture, IReadOnlyList<EffectiveInfoBar> infoBars) => fixture with {
+        Effective = new EffectiveTemplate {
+            Definition = fixture.Effective.Definition,
+            Frame = fixture.Effective.Frame,
+            Background = fixture.Effective.Background,
+            ResolvedPhotoCorners = fixture.Effective.ResolvedPhotoCorners,
+            ResolvedOverlays = fixture.Effective.ResolvedOverlays,
+            InfoBars = infoBars,
+        },
+    };
+
     private static TypographyEditorViewModel CreateEditor(Fixture fixture,
         out List<IReadOnlyList<PropertyEditCommand>> batches) {
         var submitted = new List<IReadOnlyList<PropertyEditCommand>>();

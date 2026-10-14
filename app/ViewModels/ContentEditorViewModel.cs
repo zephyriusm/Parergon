@@ -120,11 +120,11 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             .ToArray();
         foreach (var sourceCapability in sourceCapabilities) {
             var target = sourceCapability.Target!;
-            var effectiveContent = FindContent(effectiveTemplate, target);
+            var effectiveContent = EffectiveTextTargetLookup.Find(effectiveTemplate, target);
             var defaultContent = target.DefaultContent;
             var infoBar = template.InfoBars.FirstOrDefault(candidate =>
                 string.Equals(candidate.Id, target.InfoBarId, StringComparison.Ordinal));
-            if (effectiveContent is null
+            if (effectiveContent is not { } effectiveTarget
                 || defaultContent is null
                 || infoBar is null) {
                 continue;
@@ -159,8 +159,8 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
                 sourceCapability,
                 enabledCapability,
                 defaultContent,
-                effectiveContent.Content,
-                effectiveContent.IsActive,
+                effectiveTarget.Content,
+                effectiveTarget.IsActive,
                 contentMode,
                 separatorPolicy,
                 slotOverride?.SeparatorOverride is not null,
@@ -260,43 +260,6 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             "shoot-time" => "Caption",
             _ => "Content",
         };
-    }
-
-    private static EffectiveContentTarget? FindContent(
-        EffectiveTemplate effectiveTemplate,
-        WatermarkCapabilityTarget target) {
-        var infoBar = effectiveTemplate.InfoBars.FirstOrDefault(infoBar =>
-            string.Equals(infoBar.Id, target.InfoBarId, StringComparison.Ordinal));
-        if (infoBar is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBar.Items
-                .OfType<EffectiveTextInfoBarItem>()
-                .FirstOrDefault(item => string.Equals(
-                    item.Id,
-                    target.ItemId,
-                    StringComparison.Ordinal));
-            return item is null
-                ? null
-                : new EffectiveContentTarget(item.Content, item.IsActive);
-        }
-
-        var combination = infoBar.Items
-            .OfType<EffectiveCombinationInfoBarItem>()
-            .FirstOrDefault(item => string.Equals(
-                item.Id,
-                target.CombinationItemId,
-                StringComparison.Ordinal));
-        var leaf = combination?.Items
-            .FirstOrDefault(item => string.Equals(
-                item.Id,
-                target.LeafId,
-                StringComparison.Ordinal));
-        return leaf is null
-            ? null
-            : new EffectiveContentTarget(leaf.Content, true);
     }
 
     private static InfoBarRuntimeOverride? FindInfoBarOverride(
@@ -406,8 +369,6 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             _ => value.Trim(),
         };
     }
-
-    private sealed record EffectiveContentTarget(TextContent Content, bool IsActive);
 
     private sealed record ContentRuntimeOverride(
         TextContent? ContentOverride,

@@ -95,7 +95,7 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
         var selections = new List<TypographyTargetConfiguration>();
         foreach (var identity in selectedTargets.Distinct()) {
             var selected = targets.FirstOrDefault(target => WatermarkTargetIdentity.Matches(target, identity));
-            var current = selected is null ? null : FindEffectiveFont(effectiveTemplate, selected);
+            var current = selected is null ? null : EffectiveTextTargetLookup.Find(effectiveTemplate, selected)?.Font;
             if (selected is null || current is null) {
                 continue;
             }
@@ -193,39 +193,6 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
                 && capability.Target is not null
                 && WatermarkTargetIdentity.Matches(capability.Target, target))
             ?.DisplayName;
-    }
-
-    private static FontSpec? FindEffectiveFont(
-        EffectiveTemplate effectiveTemplate,
-        WatermarkCapabilityTarget target) {
-        var infoBar = effectiveTemplate.InfoBars.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, target.InfoBarId, StringComparison.Ordinal));
-        if (infoBar is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            return infoBar.Items
-                .OfType<EffectiveTextInfoBarItem>()
-                .FirstOrDefault(item => string.Equals(
-                    item.Id,
-                    target.ItemId,
-                    StringComparison.Ordinal))
-                ?.Font;
-        }
-
-        return infoBar.Items
-            .OfType<EffectiveCombinationInfoBarItem>()
-            .FirstOrDefault(item => string.Equals(
-                item.Id,
-                target.CombinationItemId,
-                StringComparison.Ordinal))
-            ?.Items
-            .FirstOrDefault(item => string.Equals(
-                item.Id,
-                target.LeafId,
-                StringComparison.Ordinal))
-            ?.Font;
     }
 
     private static IEnumerable<WatermarkCapabilityTarget> EnumerateTargets(

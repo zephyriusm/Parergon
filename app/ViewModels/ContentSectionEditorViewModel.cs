@@ -259,8 +259,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 _localizationService);
 
             foreach (var target in targets) {
-                var effective = FindEffectiveContent(effectiveTemplate, target);
-                if (effective is null || target.DefaultContent is null) {
+                var effectiveContent = EffectiveTextTargetLookup.Find(effectiveTemplate, target);
+                if (effectiveContent is not { } effective || target.DefaultContent is null) {
                     continue;
                 }
 
@@ -815,30 +815,6 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
 
-    private static EffectiveContentTarget? FindEffectiveContent(
-        EffectiveTemplate effectiveTemplate,
-        WatermarkCapabilityTarget target) {
-        var infoBar = effectiveTemplate.InfoBars.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, target.InfoBarId, StringComparison.Ordinal));
-        if (infoBar is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBar.Items
-                .OfType<EffectiveTextInfoBarItem>()
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, target.ItemId, StringComparison.Ordinal));
-            return item is null ? null : new EffectiveContentTarget(item.Content, item.IsActive, item.Font);
-        }
-
-        var combination = infoBar.Items
-            .OfType<EffectiveCombinationInfoBarItem>()
-            .FirstOrDefault(candidate => string.Equals(candidate.Id, target.CombinationItemId, StringComparison.Ordinal));
-        var leaf = combination?.Items.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, target.LeafId, StringComparison.Ordinal));
-        return leaf is null ? null : new EffectiveContentTarget(leaf.Content, true, leaf.Font);
-    }
-
     private static ContentRuntimeOverride? FindSlotOverride(
         InfoBarRuntimeOverride? infoBarOverride,
         WatermarkCapabilityTarget target) {
@@ -861,8 +837,6 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             ? null
             : new ContentRuntimeOverride(leaf.ContentOverride, leaf.ContentMode, leaf.SeparatorOverride);
     }
-
-    private sealed record EffectiveContentTarget(TextContent Content, bool IsActive, FontSpec Font);
 
     private sealed record ContentRuntimeOverride(
         TextContent? ContentOverride,

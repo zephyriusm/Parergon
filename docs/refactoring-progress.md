@@ -1104,3 +1104,121 @@ modifier。此快照不完整覆盖自定义属性、nullable 注解、外部依
 评估。原有 51 项失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色
 管理首次失败与 ICC 时间戳风险、跨平台、sanitizer 和完整性能/内存验证继续
 保留。本轮修改留在工作区供审查，未暂存、未提交。
+
+## 第十四轮：有效文本槽查找复用（计划阶段 1A）
+
+日期：2026-10-14。基线为已提交的第十三轮 `9958c25`。本轮落实路线图
+阶段 1A；阶段 1B 的覆盖查询及后续高风险优化未实施。新增 1 个内部工具，
+修改 4 个调用文件、2 个既有测试文件及报告；另更新上一轮尚未提交的路线图。
+没有删除或移动文件，没有改公开模型、序列化、C ABI、像素算法或平台分支。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Services/Templates/EffectiveTextTargetLookup.cs` | 新增 41 行 internal 工具，集中 InfoBar→普通文本项/组合叶查询；readonly struct? 返回 Content、Font、IsActive 的借用值/引用，无克隆、验证、缓存或装箱。缺项保持 null，组合叶 active=true |
+| `app/ViewModels/ContentEditorViewModel.cs` | 复用查询，nullable pattern 后消费值，移除 FindContent 遍历及 EffectiveContentTarget 私有 record；能力筛选、definition 查询时点、默认值、构造顺序与输入提交保持 |
+| `app/ViewModels/ContentSectionEditorViewModel.cs` | 复用查询，移除 FindEffectiveContent 遍历及私有 record；内容/字体引用、slot 构造、草稿/选择/提示/生命周期及所有覆盖查询保持 |
+| `app/ViewModels/TypographyEditorViewModel.cs` | 将 FindEffectiveFont 投影改为共享结果的 ?.Font，移除独立遍历；有效 Content=null 仍能取得 Font，Font=null 仍不跳到后续同身份项；无新增内容有效性校验 |
+| `app/Services/WatermarkEditing/ContentSectionEditService.cs` | 原 FindEffectiveContent 缩为共享查询到旧 record 的小型投影，移除其重复遍历。保留这个适配及 record，维持调用者缺项时的 NullReferenceException 和参数求值顺序；不改完整草稿校验/归约/候选构建 |
+| `tests/Parergon.TemplateContractTests/ContentEditingTests.cs` | 新增 40 项公开入口回归：ItemId 优先/空白分流、Ordinal/缺项/错类型、重复首项/Order 不排序、普通 inactive 与组合叶 active、只读草稿 NoChange/缺项异常及输入不修改 |
+| `tests/Parergon.TemplateContractTests/TypographyBatchEditorTests.cs` | 新增 42 项 Configure/ConfigureSelection 回归：有效身份缺失/大小写、Content=null 而 Font 有效、类型/首项/null Font、重复 InfoBar/组合首项、空白 ID 与 inactive 项，保留输入引用 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录实施状态、规模、性能取舍、两次完整测试与独立原生安全核验；路线图是上轮已生成、尚未提交的文档 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 5 个生产文件物理行数，含空行、新文件改前计 0 | 4851 | 4777 |
+| Content / ContentSection / Typography VM 物理行数 | 1080 / 2128 / 941 | 1041 / 2102 / 908 |
+| ContentSection Edit Service / 新查询工具物理行数 | 702 / 0 | 685 / 41 |
+| 两个测试文件物理行数 | 1775 | 2288 |
+| ContentEditing / TypographyBatch 测试物理行数 | 1335 / 440 | 1599 / 689 |
+| 有效文本槽遍历实现份数 | 4 | 1 |
+| 私有引用结果 record 类型数 | 3 | 1（保留服务异常兼容投影） |
+| 两 Content UI 查询命中时的结果 record 构造数 | 各 1 | 各 0 |
+| Typography 查询结果 heap 包装数 / 图像副本新增数 | 0 / 0 | 0 / 0 |
+| 累计 42 个生产文件，固定集合对比原始 `358906c` | 24411 | 23943 |
+
+本轮生产净减少 74 行、测试增加 513 行；累计生产净减少 468 行。
+查询仍为相同线性遍历，不宣称算法阶数降低。复用消除维护点和两个 UI
+包装对象；服务的投影必要保留，不用 Nullable.Value 的异常替代原行为。
+
+| 优先级与影响 | 风险、必要边界及证据 |
+| --- | --- |
+| 查询统一：优先处理，中等行为风险 | 原 FirstOrDefault、Ordinal、OfType、非空白 ItemId 优先保持；第一匹配 InfoBar/组合没有目标时不跳到后项，重复 text/leaf 不按 Order 排序。InfoBar predicate 中访问 target 的时点未提前，以保留空集合和非法输入短路 |
+| 结果与异常：中等行为/低内存风险 | Content/Font 可为畸形模型中的 null，仍无验证/深复制。Font 是 sealed 自动属性，额外读取无 getter 副作用。组合叶强类型列表使原服务类型检查等价于非 null。服务原 reference 投影保留，缺项仍在原 caller 读取 Content 时抛 NRE；内部 helper 调用位置及栈行可能变化 |
+| 性能取舍 | readonly struct 在栈上传递字段和引用，不复制图像数据；其通用投影有局部成本。Debug 测量新查询约增加 5–23 ns/次，保留这一结果。固定优化 JIT 的 Release 测量 Content 命中分配降低，Font/缺项分配不变，局部耗时有小幅差异；不宣称所有输入更快或整图吞吐不变的实测结论 |
+| 模块及跨平台 | 能力查找、目标枚举、覆盖查询、快照/候选、UI 重配置和 Native 处理职责不改；未增加 unsafe、依赖或平台 API。Windows 验证不能代替 Linux/macOS，未执行全链路图像性能或峰值内存基准 |
+
+局部 harness 分别加载前后程序集，通过一次生成的调用桥直接投影
+ContentSection 内容和 Typography 字体；构造/反射/验证/GC 在测量区间外。
+12 个场景投影覆盖普通项、叶、缺项、重复首项、null Content，九批交错测量；
+HasValue 与输入 Content/Font 引用均验证一致，无 nullable struct 装箱。
+
+| 代表场景 | 分配字节/次，前 → 后 | Release 时间中位数 ns/次，前 → 后 |
+| --- | ---: | ---: |
+| 普通项 Content | 272→232 | 71.49→68.61 |
+| 组合叶 Content | 336→296 | 91.51→88.60 |
+| 普通项 Font | 232→232 | 67.14→67.55 |
+| 组合叶 Font | 296→296 | 88.89→90.15 |
+| 缺项 Content / Font | 88→88 / 88→88 | 18.23→18.44 / 17.73→18.31 |
+
+分配下降 40 B 是代表 ContentSection 投影的实测，不拿它冒充所有调用点
+同一对象大小。旧 ContentEditor 的另一种 record 构造也已移除，但没有单独
+给该入口测量字节数。服务投影不宣称省去其结果分配。Release 数据来自
+Release 工具与 Release 应用 DLL，仅该独立工具进程临时设置
+DOTNET_TieredCompilation=0，调用结束恢复进程环境，没有修改生产/测试配置。
+默认分层 JIT 的旧 Release 样本存在优化阶段变化；Debug 额外开销和此前
+样本全部保留。时间受 JIT/GC/调度和调用桥影响，不外推 UI 或图像性能。
+
+保存改前 Debug/Release DLL 后核对旧 app、测试输出与快照哈希一致。新增
+82 项先在旧 Debug 实现上通过，再修改生产。机械核对 8 项通过：四个旧
+文件仅计划替换、新工具原文一致、两个公开模型不变、原生生产差异为空。
+两个既有测试文件原行按原序完整保留，独立只读审查通过。
+
+| 验证 | 结果 |
+| --- | --- |
+| 新增回归在旧 `9958c25` 上 | 两模块 200/200，包含新增 82 项；仅构建测试后旧 app DLL 哈希一致 |
+| 改后两模块 | 200/200 通过 |
+| Content 选择/工具栏/下拉/字体提示、SnapshotDefaults、Reset/Pipeline | 66/66 通过 |
+| 托管首次全量 | 1636 项：1280 通过、356 失败、0 跳过；新增 82 项全部通过，首次结果保留 |
+| 相同程序集托管复跑 | 1636 项：1585 通过、51 失败、0 跳过；失败名称与第十三轮完全相同，新增 82 项全通过 |
+| Debug 测试准备及 Release 产品构建 | 成功，各生成 6 张预览；既有 NU1900 与本机 LIB 路径警告保留 |
+| Debug 预览等价性 | 6 张 PNG SHA-256 与改前逐张相同 |
+| API / 审查 / diff | 466 个导出类型、7166 条公开/受保护签名前后相同，无增删；独立审查、机械核对及 git diff --check 通过 |
+
+首次全量有 295 项错误消息含 TypeInitializationException，284 项含
+“Setup was already called”；计数可能重叠，也不能证明全部额外失败有同一
+根因。复跑前后保存并核对 app/test DLL SHA-256，没有改变源码、程序集、
+断言、全局初始化或并行配置。两次均用相同挂起诊断（90 秒/用例、无 dump），
+全部用例完成，没有超时。本轮没有修改原生代码，未额外复跑原生 20 组。
+
+原生数值专项只读检查发现需独立修复的安全问题：Text 两处、Logo 三处、
+Raster 三处 floor/ceil/round→int64 的上界使用 double(INT64_MAX)，MSVC x64
+实际等于 2^63，当前 `>` 比较接受这一不可转换值。独立 C++20 Release 纯
+谓词 probe 共 45 项，有三项分别对应舍入模式的误接受；没有执行越界 cast
+或危险渲染。入站有限值检查及部分调用的源码可达性已记录，Text ceil 的
+常规小画布路径另有裁剪限制；不宣称正常 UI 输入触发或完成端到端漏洞验证。
+该项是行为/内存安全风险，下一步应独立安全修复和原生验证，再考虑共享守卫。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave14-baseline-assembly.json`、`refactor-wave14-release-baseline-assembly.json`、
+`refactor-wave14-added-baseline.trx`、`refactor-wave14-added-baseline-summary.json`、
+`refactor-wave14-modules.trx`、`refactor-wave14-related-modules.trx`、
+`refactor-wave14-final.trx`、`refactor-wave14-first-run-summary.json`、
+`refactor-wave14-final-failure-comparison.json`、`refactor-wave14-final-repeat.trx`、
+`refactor-wave14-final-repeat-failure-comparison.json`、`refactor-wave14-repeat-assemblies.json`、
+`refactor-wave14-added-final-repeat-summary.json`、`refactor-wave14-source-equivalence.json`、
+`refactor-wave14-test-preservation.json`、`refactor-wave14-source-metrics.json`、
+`refactor-wave14-cumulative-metrics.json`、`refactor-wave14-independent-review.json`、
+`refactor-wave14-api-comparison.json`、`refactor-wave14-debug-preparation.log`、
+`refactor-wave14-release-build.log`、`refactor-wave14-preview-comparison.json`、
+两次 final diagnostic 日志。基准使用
+`refactor-wave14-benchmark/comparison.json`（Debug）和
+`refactor-wave14-benchmark/release-fixed-jit-verified-comparison.json`（Release）；
+首次固定 JIT 的 JSON 漏传配置标签而标为 Debug，实际传入 Release DLL，其
+原文件及配套环境说明保留，最终明确使用带 Release 标签的 verified 文件。
+原生安全证据为 `refactor-wave14-native-boundary-probe/report.md`、summary.json、
+results.csv 及独立 probe 源码。旧 DLL 位于 `refactor-wave14-baseline/`。
+
+尚未处理：原生数值安全修复优先单列；计划阶段 1B 的内容覆盖查询继续保留，
+ICC 所有权交接、可选后端复制、批量候选、Inspector 增量刷新未实施。
+原有 51 项失败、Avalonia 初始化/线程波动及跨平台、sanitizer、整图/峰值内存
+验收仍待处理。本轮实现、报告与路线图均未暂存、未提交，留在工作区供审查。

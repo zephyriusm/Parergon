@@ -592,26 +592,9 @@ public sealed class ContentSectionEditService {
     private static EffectiveContentTarget? FindEffectiveContent(
         EffectiveTemplate effectiveTemplate,
         WatermarkCapabilityTarget target) {
-        var infoBar = effectiveTemplate.InfoBars.FirstOrDefault(infoBar =>
-            string.Equals(infoBar.Id, target.InfoBarId, StringComparison.Ordinal));
-        if (infoBar is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBar.Items
-                .OfType<EffectiveTextInfoBarItem>()
-                .FirstOrDefault(item => string.Equals(item.Id, target.ItemId, StringComparison.Ordinal));
-            return item is null ? null : new EffectiveContentTarget(item.Content, item.IsActive);
-        }
-
-        var combination = infoBar.Items
-            .OfType<EffectiveCombinationInfoBarItem>()
-            .FirstOrDefault(item => string.Equals(item.Id, target.CombinationItemId, StringComparison.Ordinal));
-        var leaf = combination?.Items.FirstOrDefault(item =>
-            string.Equals(item.Id, target.LeafId, StringComparison.Ordinal));
-        return leaf is EffectiveCombinationTextInfoBarItem text
-            ? new EffectiveContentTarget(text.Content, true)
+        var effective = EffectiveTextTargetLookup.Find(effectiveTemplate, target);
+        return effective is { } content
+            ? new EffectiveContentTarget(content.Content, content.IsActive)
             : null;
     }
 
