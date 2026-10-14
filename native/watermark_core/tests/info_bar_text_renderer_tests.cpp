@@ -647,6 +647,80 @@ struct ChangedBounds {
         && coverage[2] > coverage[3];
 }
 
+[[nodiscard]] bool checks_glyph_coordinate_limits_before_conversion(
+    InfoBarTextRenderer& renderer,
+    const std::string& font_path) {
+    struct CoordinateCase {
+        double value;
+        bool accepted;
+        ImageErrorCode error_code;
+    };
+    constexpr auto infinity = std::numeric_limits<double>::infinity();
+    const std::array cases {
+        CoordinateCase { 0x1p63, false, ImageErrorCode::RasterizationFailed },
+        CoordinateCase { std::nextafter(0x1p63, infinity), false, ImageErrorCode::RasterizationFailed },
+        CoordinateCase { std::nextafter(0x1p63, 0.0), true, ImageErrorCode::None },
+        CoordinateCase { -0x1p63, true, ImageErrorCode::None },
+        CoordinateCase { std::nextafter(-0x1p63, 0.0), true, ImageErrorCode::None },
+        CoordinateCase { std::nextafter(-0x1p63, -infinity), false, ImageErrorCode::RasterizationFailed },
+        CoordinateCase { infinity, false, ImageErrorCode::InvalidInput },
+        CoordinateCase { -infinity, false, ImageErrorCode::InvalidInput },
+        CoordinateCase { std::numeric_limits<double>::quiet_NaN(), false, ImageErrorCode::InvalidInput },
+    };
+    for (const auto horizontal : { true, false }) {
+        for (const auto& test : cases) {
+            auto item = make_text_item("coordinate-limit", "M", font_path, 24.0);
+            item.bounds = { .x = 8.0, .y = 8.0, .width = 32.0, .height = 32.0 };
+            item.clip_bounds = { .x = 0.0, .y = 0.0, .width = 64.0, .height = 64.0 };
+            (horizontal ? item.bounds.x : item.bounds.y) = test.value;
+            DecodedImage image(make_solid_pixels(PixelFormat::Rgb8, 64, 64, { 255, 255, 255, 0 }), ImageFormat::Png);
+            const auto before = snapshot(image.pixels());
+            InfoBarTextRenderDiagnostics diagnostics;
+            const auto result = renderer.render(image, item, diagnostics);
+            if (result.succeeded() != test.accepted
+                || snapshot(image.pixels()) != before
+                || !diagnostics.warnings.empty()) {
+                return false;
+            }
+            if (!test.accepted
+                && (result.error().code != test.error_code
+                    || result.error().message != (test.error_code == ImageErrorCode::InvalidInput
+                        ? "Resolved text bounds and clip bounds must be finite with positive dimensions."
+                        : "The glyph bitmap bounds cannot be represented safely."))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool clamps_large_text_clips_to_the_canvas(
+    InfoBarTextRenderer& renderer,
+    const std::string& font_path) {
+    for (const auto horizontal : { true, false }) {
+        for (const auto outside : { true, false }) {
+            auto item = make_text_item("large-clip", "M", font_path, 24.0);
+            item.bounds = { .x = 8.0, .y = 8.0, .width = 32.0, .height = 32.0 };
+            item.clip_bounds = { .x = 0.0, .y = 0.0, .width = 64.0, .height = 64.0 };
+            if (outside) {
+                (horizontal ? item.clip_bounds.x : item.clip_bounds.y) = 0x1p63;
+            } else {
+                (horizontal ? item.clip_bounds.width : item.clip_bounds.height) = 0x1p63;
+            }
+            DecodedImage image(make_solid_pixels(PixelFormat::Rgb8, 64, 64, { 255, 255, 255, 0 }), ImageFormat::Png);
+            const auto before = snapshot(image.pixels());
+            InfoBarTextRenderDiagnostics diagnostics;
+            const auto result = renderer.render(image, item, diagnostics);
+            if (!result.succeeded()
+                || !diagnostics.warnings.empty()
+                || changed_bounds(image.pixels(), before).has_pixels == outside) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -668,6 +742,11 @@ int main(int argument_count, char* arguments[]) {
         return 3;
     }
     auto renderer = std::move(renderer_result).take_value();
+
+    if (!checks_glyph_coordinate_limits_before_conversion(renderer, roboto_font_path)
+        || !clamps_large_text_clips_to_the_canvas(renderer, roboto_font_path)) {
+        return 15;
+    }
 
     if (!synthetic_oblique_uses_measured_ink_and_does_not_change_cached_upright_glyphs(renderer, source_han_font_path)) {
         return 13;

@@ -42,6 +42,11 @@ using detail::write_channel;
 
 using SteadyClock = std::chrono::steady_clock;
 
+// 0x1p63 is 1 * 2^63, exactly representable in binary64 double.
+// INT64_MAX rounds up to 2^63 in binary64; use an exclusive upper bound.
+// Reject values at or above this bound before converting to int64_t.
+constexpr double two_pow_63 = 0x1p63;
+
 constexpr std::size_t kLogoCacheMaximumBytes = 64U * 1024U * 1024U;
 constexpr std::size_t kLogoCacheMaximumEntries = 128U;
 
@@ -278,7 +283,7 @@ template <typename TValue>
 
     const auto rounded = std::round(value);
     if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        || rounded >= two_pow_63) {
         return false;
     }
 
@@ -293,7 +298,7 @@ template <typename TValue>
 
     const auto rounded = std::ceil(value);
     if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        || rounded >= two_pow_63) {
         return false;
     }
 
@@ -308,7 +313,7 @@ template <typename TValue>
 
     const auto rounded = std::floor(value);
     if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        || rounded >= two_pow_63) {
         return false;
     }
 

@@ -7,6 +7,7 @@
 各轮只处理能够保持现有功能、UI 行为、文件格式及公共 API 的内部冗余。
 每个模块独立修改、执行相关测试，并核对是否增加基线以外的失败。
 不删除文件，不删除有效测试，不调整已有测试预期，不更新依赖或顺带重写。
+核验中确认的安全缺陷独立处理并标记非法输入的行为变化，不计为等价精简。
 
 继续保留 C ABI、SafeHandle、RAII、跨平台分支、codec 错误跳转隔离、深快照隔离、
 模板语义模型与 Native DTO 的边界、两种缩略图缓存各自的策略。
@@ -1221,4 +1222,109 @@ results.csv 及独立 probe 源码。旧 DLL 位于 `refactor-wave14-baseline/`�
 尚未处理：原生数值安全修复优先单列；计划阶段 1B 的内容覆盖查询继续保留，
 ICC 所有权交接、可选后端复制、批量候选、Inspector 增量刷新未实施。
 原有 51 项失败、Avalonia 初始化/线程波动及跨平台、sanitizer、整图/峰值内存
-验收仍待处理。本轮实现、报告与路线图均未暂存、未提交，留在工作区供审查。
+验收仍待处理。本轮实现、报告与路线图已提交为 `8ebdb88`。
+
+## 第十五轮：独立修正原生浮点到整数转换边界
+
+日期：2026-10-14。改前提交：`8ebdb88`。
+第十四轮先整合为 `[refactor][描述：复用有效文本槽查询]` 提交，随后处理
+已确认的原生安全问题。本轮没有删除文件、合并守卫、移动业务职责或扩展图像算法。
+
+设计与取舍：double 表示的 INT64_MAX 在当前 MSVC x64 平台会舍入到 2^63，
+原来的 `> double(INT64_MAX)` 因而接受了不能安全转换的 2^63。
+八处守卫改用 `>= two_pow_63`，使舍入后的值满足 [-2^63, 2^63)。
+按用户于 2026-10-15 最终指定的写法，三个文件在匿名命名空间各定义
+`constexpr double two_pow_63 = 0x1p63;`；注释解释其为 1×2^63 的排他上界，以及 INT64_MAX 转为 binary64
+double 后的舍入问题。不新增公共头文件或改动模块边界。
+保留有限值检查、下界包含、各自的 floor/ceil/round、失败不写输出、noexcept、
+既有错误消息及转换后的尺寸、stride、size_t 和整数加法溢出校验。
+共享工具可行，但先把安全修复独立验证；不为减少维护点同时改动调用结构。
+
+这是**安全修复**，并非完全等价的代码精简：此前可能发生越界转换的非法输入
+现在在转换前安全拒绝。正常坐标、UI、文件格式、公开 API 与跨平台分支保持。
+
+| 修改文件 | 原因及实际范围 |
+| --- | --- |
+| `native/watermark_core/src/info_bar_text_renderer.cpp` | 修正 floor、ceil 两处上界；字形栅格化、字体资源、裁剪/混合与错误传播不变 |
+| `native/watermark_core/src/info_bar_logo_renderer.cpp` | 修正 round、ceil、floor 三处上界；Logo 尺寸上限、资源准备、裁剪与 auto foreground 流程不变 |
+| `native/watermark_core/src/raster_frame_renderer.cpp` | 修正 round、ceil、floor 三处上界；Connector/Divider 的正尺寸、整数加法校验和画布裁剪不变 |
+| `native/watermark_core/tests/info_bar_text_renderer_tests.cpp` | 新增 22 个实际渲染案例：两个字形坐标的整数边界/邻居/非有限值及四个大 clip；检查精确错误、画布像素和警告 |
+| `native/watermark_core/tests/logo_rasterization_tests.cpp` | 新增 80 个渲染矩阵案例及 24 次分类入口错误一致性检查；覆盖八个几何字段、安全边界、原尺寸 cap、半值/零，并比较目标像素 |
+| `native/watermark_core/tests/raster_frame_renderer_tests.cpp` | 新增 54 个几何案例，各经 Connector/Divider 渲染，共 108 次；检查边界、分数像素矩形、后续加法溢出和源像素含 padding 不变 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、本轮独立安全修复和下一阶段顺序 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 三个生产文件物理行数，含空行 | 4398 | 4413 |
+| Text / Logo / Raster renderer 行数 | 1133 / 1277 / 1988 | 1138 / 1282 / 1993 |
+| 三个测试文件物理行数 | 2576 | 3043 |
+| Text / Logo / Raster tests 行数 | 730 / 610 / 1236 | 809 / 819 / 1415 |
+| 本专项转换守卫函数数 / if 数 | 8 / 16 | 8 / 16 |
+| 本轮新增图像副本 / 分配操作 | 0 / 0 | 0 / 0 |
+| 累计固定 42 个生产文件，对比原始 `358906c` | 24411 | 23958 |
+
+本轮生产替换八处比较，补充三个文件私有常量及注释共 15 行；测试增加 467 行、
+六个测试函数、210 个渲染矩阵案例。未删除或合并冗余实现，累计生产净减少
+453 行，没有把安全修复
+或测试增长计成精简收益。三个测试文件原有全部行保持原顺序，无删除旧测试、
+改预期或排除失败用例。
+
+验证与风险边界：
+
+- 修改前原生全量 20/20；分别构建并测试 Text、Logo、Raster 三个模块，3/3
+  通过；Debug 测试准备完成后原生全量再次 20/20。
+- MSVC x64 C++20 Release 的补充核验，从当前三个生产文件逐字提取八个私有
+  函数体，执行 120 项明确整数结果/拒绝后输出不变断言，120/120 通过。
+  覆盖上下界及 nextafter、NaN/±inf、±0、±0.5、±1.5；这是内部转换专项
+  核验，不代替上述公开渲染回归，也不是 sanitizer 结果。
+- Release 产品构建成功，Debug 六张重新生成预览 PNG 的 SHA-256 与改前相同。
+  17 个原生导出函数的有序名称相同；ABI/所有权由原生全量中的 frame/request
+  等测试覆盖。托管 API 与已验证的第十四轮快照比较：466 个公开类型、7166
+  条公开/受保护签名，无新增或移除；托管源代码及公开头文件未修改。
+- 源码逐字核验确认生产差异只有八处上界条件及三个同值私有常量/注释，没有新增分配、图像拷贝、循环
+  或调用层。未额外执行整图性能、峰值内存或 UI 手工交互基准，不据此宣称加速。
+- Text ceil 的极限转换在合法小画布公共路径先被裁剪限制，四个大 clip 回归
+  证明原限制行为保留，不能宣称公开入口已触发该 ceil 极限拒绝。
+  Logo/Primitive 的 round、ceil、floor 及 Text glyph floor 均通过实际入口验证。
+  负尺寸的前置拒绝和部分不可独立到达的 floor 下界不冒称为目标守卫覆盖。
+- 当前实测仅为 Windows/MSVC；本机未发现可用 Clang/GCC 编译器，尚未执行
+  float-cast-overflow/UBSan 或 Linux/macOS 验证。未修改平台支持或工具链配置。
+
+托管全量 1636 项：1585 通过、51 失败、0 跳过，无超时或中止；失败名称
+与第十四轮最终复测完全相同，没有新增或消失的失败。全量中的六组相关托管
+测试共 39 项，37 通过、2 项既有 NativeRenderRequestBuilder 失败，均属于
+同一存量失败集合；帧互操作、所有权、位图桥接、预览/缩略图五组无失败。
+未更改测试并行、Avalonia 初始化、预期或排除配置，也未重复全量掩盖首次结果。
+独立只读复核确认八处生产差异、实际渲染覆盖及巨大输入的分配限制，无阻断项。
+改为具名常量后，单独核对三份文件只有常量/注释与等值引用变化，补充边界
+核验再次 120/120。原生全量、托管全量、Release、API 和预览结果均为本轮
+初版安全修复实测；具名常量变更后不重复这些全量检查，Text、Logo、Raster
+三个相关模块重新构建及测试，3/3 通过，覆盖既有测试和新增 210 个渲染矩阵案例。
+2026-10-15 最终采用 `two_pow_63` 声明后，重新执行源码等值核对、120 项边界
+核验和三个渲染模块测试，全部通过；没有残留宏或旧常量名称。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave15-native-baseline.log`、`refactor-wave15-text-build.log`、
+`refactor-wave15-text-tests.log`、`refactor-wave15-geometry-build.log`、
+`refactor-wave15-geometry-tests.log`、`refactor-wave15-native-final.log`、
+`refactor-wave15-debug-preparation.log`、`refactor-wave15-release-build.log`、
+`refactor-wave15-boundary-harness/`（函数来源 hash、源码、120 项结果）、
+`refactor-wave15-source-checks.json`、`refactor-wave15-source-metrics.json`、
+`refactor-wave15-cumulative-metrics.json`、`refactor-wave15-boundary-summary.json`、
+`refactor-wave15-preview-comparison.json`、`refactor-wave15-exports-comparison.json`、
+`refactor-wave15-api-snapshot.json`、`refactor-wave15-api-comparison.json`、
+`refactor-wave15-final.trx`、`refactor-wave15-final-failure-comparison.json`、
+`refactor-wave15-related-managed-summary.json`、`refactor-wave15-managed-final.log`、
+`refactor-wave15-final-diagnostic.log`。
+具名常量变更证据另存为 `refactor-wave15-constant-source-checks.json`、
+`refactor-wave15-constant-boundary-harness/`、`refactor-wave15-constant-build.log`、
+`refactor-wave15-constant-tests.log`，保留初次修复的原始证据。
+最终声明的验证另存为 `refactor-wave15-two-pow63-source-checks.json`、
+`refactor-wave15-two-pow63-boundary-harness/`、`refactor-wave15-two-pow63-build.log`、
+`refactor-wave15-two-pow63-tests.log`。
+
+尚未处理：阶段 1B 的内容覆盖查询复用优先回归主线，继续保留重复身份的
+SingleOrDefault 异常和三个独立 nullable 覆盖字段；守卫共享、ICC 所有权交接、
+可选元数据后端复制、批量候选与 Inspector 增量刷新未实施。
+原有 51 项失败、Avalonia 初始化/线程波动及跨平台/sanitizer/整图性能验收仍待处理。
+本轮八个文件未暂存、未提交，留在工作区供审查。

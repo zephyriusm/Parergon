@@ -6,10 +6,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <string>
 
 #include "watermark_core/decoded_image.h"
+#include "watermark_core/info_bar_logo_renderer.h"
 #include "watermark_core/native_render_request.h"
 #include "watermark_core/png_encoder.h"
 #include "watermark_core/raster_frame_renderer.h"
@@ -19,6 +21,8 @@ namespace {
 using watermark::core::DecodedImage;
 using watermark::core::FrameSideType;
 using watermark::core::ImageFormat;
+using watermark::core::ImageErrorCode;
+using watermark::core::InfoBarLogoRenderer;
 using watermark::core::NativeArgbColor;
 using watermark::core::NativeCompositionPlan;
 using watermark::core::NativeContentPixelRect;
@@ -313,6 +317,199 @@ private:
     return sample;
 }
 
+[[nodiscard]] NativeLogoInfoBarItem make_boundary_logo(const std::filesystem::path& svg_path) {
+    return NativeLogoInfoBarItem {
+        .id = "boundary-logo",
+        .bounds = NativeContentPixelRect { .x = 2, .y = 2, .width = 4, .height = 4 },
+        .clip_bounds = NativeContentPixelRect { .x = 0, .y = 0, .width = 8, .height = 8 },
+        .logo = NativeResolvedLogo {
+            .asset_id = "fixture.svg",
+            .resource_path = svg_path.string(),
+            .format = NativeLogoFormat::Svg,
+            .intrinsic_size = NativeLogoIntrinsicSize { .width_px = 120.0, .height_px = 40.0 },
+        },
+    };
+}
+
+[[nodiscard]] bool same_logo_pixels(const DecodedImage& left, const DecodedImage& right) {
+    if (left.pixels().width() != right.pixels().width()
+        || left.pixels().height() != right.pixels().height()
+        || left.pixels().format() != right.pixels().format()) {
+        return false;
+    }
+    for (std::size_t y = 0; y < left.pixels().height(); ++y) {
+        const auto left_row = left.pixels().row(y);
+        const auto right_row = right.pixels().row(y);
+        if (!std::equal(left_row.begin(), left_row.end(), right_row.begin(), right_row.end())) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool rejects_unrepresentable_logo_coordinates(const std::filesystem::path& svg_path) {
+    struct Coordinate {
+        bool is_clip;
+        double NativeContentPixelRect::*member;
+    };
+    const std::array coordinates {
+        Coordinate { false, &NativeContentPixelRect::x },
+        Coordinate { false, &NativeContentPixelRect::y },
+        Coordinate { false, &NativeContentPixelRect::width },
+        Coordinate { false, &NativeContentPixelRect::height },
+        Coordinate { true, &NativeContentPixelRect::x },
+        Coordinate { true, &NativeContentPixelRect::y },
+        Coordinate { true, &NativeContentPixelRect::width },
+        Coordinate { true, &NativeContentPixelRect::height },
+    };
+    const std::array invalid_values {
+        0x1p63,
+        std::nextafter(0x1p63, std::numeric_limits<double>::infinity()),
+        std::nextafter(-0x1p63, -std::numeric_limits<double>::infinity()),
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(),
+        -std::numeric_limits<double>::infinity(),
+    };
+    const auto untouched = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+    for (const auto coordinate : coordinates) {
+        for (const auto value : invalid_values) {
+            auto logo = make_boundary_logo(svg_path);
+            auto& rectangle = coordinate.is_clip ? logo.clip_bounds : logo.bounds;
+            rectangle.*coordinate.member = value;
+            // Clip origins begin at zero, so width/height inputs exercise
+            // conversion of the end coordinate rather than the clip origin.
+            auto destination = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+            const auto result = InfoBarLogoRenderer::render(destination, logo);
+            const auto* expected_message = coordinate.is_clip
+                ? "Logo clipping bounds cannot be converted to safe physical coordinates."
+                : "Logo bounds cannot be converted to a positive physical rectangle.";
+            if (result.succeeded() || result.error().code != ImageErrorCode::InvalidInput
+                || result.error().message != expected_message
+                || !same_logo_pixels(destination, untouched)) {
+                return false;
+            }
+            if (!coordinate.is_clip) {
+                const auto classification = InfoBarLogoRenderer::supports_auto_foreground(logo);
+                if (classification.succeeded() || classification.error().code != ImageErrorCode::InvalidInput
+                    || classification.error().message != expected_message) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool accepts_representable_logo_edges(const std::filesystem::path& svg_path) {
+    const auto predecessor = std::nextafter(0x1p63, 0.0);
+    const auto untouched = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+    for (const auto is_clip : { false, true }) {
+        for (const auto member : { &NativeContentPixelRect::x, &NativeContentPixelRect::y }) {
+            for (const auto value : { -0x1p63, predecessor }) {
+                auto logo = make_boundary_logo(svg_path);
+                auto& rectangle = is_clip ? logo.clip_bounds : logo.bounds;
+                rectangle.*member = value;
+                auto destination = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+                if (!InfoBarLogoRenderer::render(destination, logo).succeeded()
+                    || !same_logo_pixels(destination, untouched)) {
+                    return false;
+                }
+            }
+        }
+    }
+    auto reference = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+    const auto reference_logo = make_boundary_logo(svg_path);
+    if (!InfoBarLogoRenderer::render(reference, reference_logo).succeeded()
+        || same_logo_pixels(reference, untouched)) {
+        return false;
+    }
+    for (const auto member : { &NativeContentPixelRect::width, &NativeContentPixelRect::height }) {
+        auto logo = reference_logo;
+        logo.clip_bounds.*member = predecessor;
+        auto destination = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+        if (!InfoBarLogoRenderer::render(destination, logo).succeeded()
+            || !same_logo_pixels(destination, reference)) {
+            return false;
+        }
+        // The conversion succeeds, then the existing raster-size cap rejects
+        // the huge dimension before decoding or allocating a logo raster.
+        logo = reference_logo;
+        logo.bounds.*member = predecessor;
+        const auto result = InfoBarLogoRenderer::render(destination, logo);
+        if (result.succeeded() || result.error().code != ImageErrorCode::InvalidInput
+            || result.error().message != "Logo bounds exceed supported raster dimensions."
+            || !same_logo_pixels(destination, reference)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool preserves_logo_fractional_rounding(const std::filesystem::path& svg_path) {
+    const auto matches_integer_rectangle = [&svg_path](
+        NativeContentPixelRect bounds,
+        NativeContentPixelRect clip,
+        NativeContentPixelRect expected_bounds,
+        NativeContentPixelRect expected_clip) {
+        auto logo = make_boundary_logo(svg_path);
+        logo.bounds = bounds;
+        logo.clip_bounds = clip;
+        auto actual = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+        if (!InfoBarLogoRenderer::render(actual, logo).succeeded()) {
+            return false;
+        }
+        logo.bounds = expected_bounds;
+        logo.clip_bounds = expected_clip;
+        auto expected = make_white_canvas(PixelSize { .width = 8, .height = 8 });
+        return InfoBarLogoRenderer::render(expected, logo).succeeded()
+            && same_logo_pixels(actual, expected);
+    };
+    const auto base = make_boundary_logo(svg_path);
+    for (const auto member : { &NativeContentPixelRect::x, &NativeContentPixelRect::y }) {
+        for (const auto value : { 0.5, -0.5, 0.0, -0.0 }) {
+            auto bounds = base.bounds;
+            auto expected_bounds = base.bounds;
+            bounds.*member = value;
+            expected_bounds.*member = value == 0.5 ? 1 : value == -0.5 ? -1 : 0;
+            if (!matches_integer_rectangle(bounds, base.clip_bounds, expected_bounds, base.clip_bounds)) {
+                return false;
+            }
+        }
+        for (const auto value : { 0.5, -0.5 }) {
+            const auto size_member = member == &NativeContentPixelRect::x
+                ? &NativeContentPixelRect::width : &NativeContentPixelRect::height;
+            auto clip = base.clip_bounds;
+            auto expected_clip = base.clip_bounds;
+            clip.*member = value;
+            clip.*size_member = 3;
+            expected_clip.*member = value == 0.5 ? 1 : 0;
+            expected_clip.*size_member = 2;
+            if (!matches_integer_rectangle(base.bounds, clip, base.bounds, expected_clip)) {
+                return false;
+            }
+        }
+    }
+    for (const auto member : { &NativeContentPixelRect::width, &NativeContentPixelRect::height }) {
+        for (const auto value : { 3.5, 4.5 }) {
+            auto bounds = base.bounds;
+            auto expected_bounds = base.bounds;
+            bounds.*member = value;
+            expected_bounds.*member = value == 3.5 ? 4 : 5;
+            if (!matches_integer_rectangle(bounds, base.clip_bounds, expected_bounds, base.clip_bounds)) {
+                return false;
+            }
+            auto clip = base.clip_bounds;
+            auto expected_clip = base.clip_bounds;
+            clip.*member = value;
+            expected_clip.*member = value == 3.5 ? 3 : 4;
+            if (!matches_integer_rectangle(base.bounds, clip, base.bounds, expected_clip)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] bool area_average_preserves_constant_8_bit_color() {
     PixelBuffer pixels(64, 64, PixelFormat::Rgb8);
     for (std::size_t y = 0; y < pixels.height(); ++y) {
@@ -604,6 +801,18 @@ int main(int argument_count, char* arguments[]) {
 
     if (!lanczos_keeps_step_edge_transition_steep()) {
         return 11;
+    }
+
+    if (!rejects_unrepresentable_logo_coordinates(svg_path)) {
+        return 12;
+    }
+
+    if (!accepts_representable_logo_edges(svg_path)) {
+        return 13;
+    }
+
+    if (!preserves_logo_fractional_rounding(svg_path)) {
+        return 14;
     }
 
     return 0;

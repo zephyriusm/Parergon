@@ -35,6 +35,11 @@ namespace {
 using VoidImageResult = ImageResult<void>;
 using SteadyClock = std::chrono::steady_clock;
 
+// 0x1p63 is 1 * 2^63, exactly representable in binary64 double.
+// INT64_MAX rounds up to 2^63 in binary64; use an exclusive upper bound.
+// Reject values at or above this bound before converting to int64_t.
+constexpr double two_pow_63 = 0x1p63;
+
 [[nodiscard]] std::uint64_t elapsed_microseconds(
     SteadyClock::time_point started,
     SteadyClock::time_point completed = SteadyClock::now()) noexcept {
@@ -68,7 +73,7 @@ template <typename TValue>
 
     const auto floored = std::floor(value);
     if (floored < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || floored > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        || floored >= two_pow_63) {
         return false;
     }
 
@@ -83,7 +88,7 @@ template <typename TValue>
 
     const auto ceiled = std::ceil(value);
     if (ceiled < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || ceiled > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
+        || ceiled >= two_pow_63) {
         return false;
     }
 

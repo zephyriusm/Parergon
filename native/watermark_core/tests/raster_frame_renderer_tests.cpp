@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -1145,6 +1146,181 @@ void set_rgba16(
         && get_rgba8(rendered.value().pixels(), 24, 2) == std::array<unsigned char, 4> { 255, 255, 255, 255 };
 }
 
+[[nodiscard]] bool preserves_primitive_rounding_and_rejects_unsafe_integer_boundaries() {
+    using watermark::core::NativeContentPixelRect;
+    using watermark::core::NativeDividerInfoBarItem;
+    using watermark::core::NativeInfoBarItem;
+
+    struct GeometryCase {
+        NativeContentPixelRect bounds { 1, 1, 2, 2 };
+        NativeContentPixelRect clip_bounds { 0, 0, 4, 4 };
+        bool succeeds = true;
+        PixelRect painted_bounds { 1, 1, 2, 2 };
+    };
+    struct GeometryField {
+        bool is_clip;
+        double NativeContentPixelRect::* member;
+        bool is_origin;
+    };
+    constexpr std::array fields {
+        GeometryField { false, &NativeContentPixelRect::x, true },
+        GeometryField { false, &NativeContentPixelRect::y, true },
+        GeometryField { false, &NativeContentPixelRect::width, false },
+        GeometryField { false, &NativeContentPixelRect::height, false },
+        GeometryField { true, &NativeContentPixelRect::x, true },
+        GeometryField { true, &NativeContentPixelRect::y, true },
+        GeometryField { true, &NativeContentPixelRect::width, false },
+        GeometryField { true, &NativeContentPixelRect::height, false },
+    };
+    const auto upper_predecessor = std::nextafter(0x1p63, 0.0);
+    const std::array upper_values { 0x1p63, upper_predecessor,
+        std::nextafter(0x1p63, std::numeric_limits<double>::infinity()) };
+    const std::array lower_values { -0x1p63, std::nextafter(-0x1p63, 0.0),
+        std::nextafter(-0x1p63, -std::numeric_limits<double>::infinity()) };
+    std::vector<GeometryCase> cases;
+    const auto set_field = [](GeometryCase& test_case, const GeometryField& field, double value) {
+        auto& rectangle = field.is_clip ? test_case.clip_bounds : test_case.bounds;
+        rectangle.*field.member = value;
+    };
+    for (const auto& field : fields) {
+        for (const auto value : upper_values) {
+            GeometryCase test_case;
+            set_field(test_case, field, value);
+            test_case.succeeds = value == upper_predecessor;
+            if (field.is_origin) {
+                test_case.painted_bounds = {};
+            } else if (!field.is_clip) {
+                if (field.member == &NativeContentPixelRect::width) {
+                    test_case.painted_bounds.width = 3;
+                } else {
+                    test_case.painted_bounds.height = 3;
+                }
+            }
+            cases.push_back(test_case);
+        }
+        if (field.is_origin) {
+            for (const auto value : lower_values) {
+                GeometryCase test_case;
+                set_field(test_case, field, value);
+                test_case.succeeds = value >= -0x1p63;
+                test_case.painted_bounds = {};
+                cases.push_back(test_case);
+            }
+        }
+    }
+
+    struct FractionalCase {
+        std::size_t field_index;
+        double value;
+        bool succeeds;
+        PixelRect painted_bounds;
+    };
+    const std::array fractional_cases {
+        FractionalCase { 0, 0.5, true, { 1, 1, 2, 2 } },
+        FractionalCase { 0, -0.5, true, { 0, 1, 1, 2 } },
+        FractionalCase { 1, 0.5, true, { 1, 1, 2, 2 } },
+        FractionalCase { 1, -0.5, true, { 1, 0, 2, 1 } },
+        FractionalCase { 2, 0.5, true, { 1, 1, 1, 2 } },
+        FractionalCase { 2, 0.49, false, {} },
+        FractionalCase { 3, 0.5, true, { 1, 1, 2, 1 } },
+        FractionalCase { 3, 0.49, false, {} },
+        FractionalCase { 4, 1.25, true, { 2, 1, 1, 2 } },
+        FractionalCase { 4, -0.25, true, { 1, 1, 2, 2 } },
+        FractionalCase { 5, 1.25, true, { 1, 2, 2, 1 } },
+        FractionalCase { 5, -0.25, true, { 1, 1, 2, 2 } },
+        FractionalCase { 6, 2.75, true, { 1, 1, 1, 2 } },
+        FractionalCase { 6, 2.25, true, { 1, 1, 1, 2 } },
+        FractionalCase { 7, 2.75, true, { 1, 1, 2, 1 } },
+        FractionalCase { 7, 2.25, true, { 1, 1, 2, 1 } },
+    };
+    for (const auto& fractional : fractional_cases) {
+        GeometryCase test_case;
+        set_field(test_case, fields[fractional.field_index], fractional.value);
+        test_case.succeeds = fractional.succeeds;
+        test_case.painted_bounds = fractional.painted_bounds;
+        cases.push_back(test_case);
+    }
+    for (const auto member : { &NativeContentPixelRect::x, &NativeContentPixelRect::y }) {
+        GeometryCase test_case;
+        test_case.bounds.*member = upper_predecessor;
+        if (member == &NativeContentPixelRect::x) {
+            test_case.bounds.width = 2048;
+        } else {
+            test_case.bounds.height = 2048;
+        }
+        test_case.succeeds = false;
+        cases.push_back(test_case);
+    }
+
+    auto pixels = make_pixels(PixelFormat::Rgba8, 4, 4, 3);
+    for (std::size_t y = 0; y < 4; ++y) {
+        for (std::size_t x = 0; x < 4; ++x) {
+            set_rgba8(pixels, x, y, { 23, 47, 89, 255 });
+        }
+    }
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+    std::vector<std::byte> source_bytes;
+    for (std::size_t y = 0; y < 4; ++y) {
+        const auto row = source.pixels().row(y);
+        source_bytes.insert(source_bytes.end(), row.begin(), row.end());
+    }
+    RasterFrameRenderer renderer;
+    for (const auto is_divider : { false, true }) {
+        for (std::size_t case_index = 0; case_index < cases.size(); ++case_index) {
+            const auto& test_case = cases[case_index];
+            auto composition = make_no_frame_plan(4, 4);
+            composition.layout.overlays = {
+                { .id = "boundary-overlay", .bounds = { 0, 0, 4, 4 }, .info_bar_id = "boundary-info" },
+            };
+            NativeInfoBarItem item = is_divider
+                ? NativeInfoBarItem(NativeDividerInfoBarItem {
+                    .id = "boundary-divider", .bounds = test_case.bounds,
+                    .clip_bounds = test_case.clip_bounds, .color = { 255, 255, 255, 255 },
+                })
+                : NativeInfoBarItem(NativeConnectorInfoBarItem {
+                    .id = "boundary-connector", .bounds = test_case.bounds,
+                    .clip_bounds = test_case.clip_bounds, .render_kind = NativeConnectorRenderKind::PrimitiveVerticalLine,
+                    .color = { 255, 255, 255, 255 },
+                });
+            composition.info_bars = {
+                { .id = "boundary-info", .items = { std::move(item) } },
+            };
+            const auto result = renderer.render(source, composition);
+            bool matches = result.succeeded() == test_case.succeeds;
+            if (matches && !result.succeeded()) {
+                matches = result.error().code == ImageErrorCode::InvalidInput
+                    && result.error().message
+                        == "Primitive Connector bounds cannot be converted to a safe physical rectangle.";
+            }
+            for (std::size_t y = 0; y < 4; ++y) {
+                const auto source_row = source.pixels().row(y);
+                matches = matches && std::equal(source_row.begin(), source_row.end(),
+                    source_bytes.begin() + (y * source.pixels().row_stride()));
+                if (!result.succeeded()) {
+                    continue;
+                }
+                for (std::size_t x = 0; x < 4; ++x) {
+                    const auto& painted = test_case.painted_bounds;
+                    const auto is_painted = static_cast<std::int64_t>(x) >= painted.x
+                        && static_cast<std::int64_t>(y) >= painted.y
+                        && static_cast<std::int64_t>(x) < painted.x + painted.width
+                        && static_cast<std::int64_t>(y) < painted.y + painted.height;
+                    const auto expected = is_painted
+                        ? std::array<unsigned char, 4> { 255, 255, 255, 255 }
+                        : std::array<unsigned char, 4> { 23, 47, 89, 255 };
+                    matches = matches && get_rgba8(result.value().pixels(), x, y) == expected;
+                }
+            }
+            if (!matches) {
+                std::fprintf(stderr, "Primitive integer-boundary regression failed: divider=%d, case=%zu.\n",
+                    is_divider ? 1 : 0, case_index);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -1162,6 +1338,9 @@ int main(int argument_count, char* arguments[]) {
     }
     if (!resolves_one_color_before_rendering_separate_info_bars()) {
         return 21;
+    }
+    if (!preserves_primitive_rounding_and_rejects_unsafe_integer_boundaries()) {
+        return 22;
     }
 
     if (!fills_the_entire_fixed_canvas_with_the_requested_solid_color()) {
