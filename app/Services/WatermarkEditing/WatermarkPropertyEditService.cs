@@ -100,7 +100,8 @@ public sealed class WatermarkPropertyEditService
                 ? resolvedCapabilities.FirstOrDefault(item =>
                     item.PropertyKey == command.PropertyKey
                     && item.Target is not null
-                    && MatchesTarget(item.Target, command.Target))
+                    && command.Target is not null
+                    && WatermarkTargetIdentity.Matches(item.Target, command.Target))
                 : resolvedCapabilities.FirstOrDefault(
                     item => item.PropertyKey == command.PropertyKey);
         if (capability is null)
@@ -838,16 +839,6 @@ public sealed class WatermarkPropertyEditService
         }
 
         return true;
-    }
-
-    private static bool MatchesTarget(
-        WatermarkCapabilityTarget target,
-        WatermarkPropertyTarget? requestedTarget) {
-        return requestedTarget is not null
-            && string.Equals(target.InfoBarId, requestedTarget.InfoBarId, StringComparison.Ordinal)
-            && string.Equals(target.ItemId, requestedTarget.ItemId, StringComparison.Ordinal)
-            && string.Equals(target.CombinationItemId, requestedTarget.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(target.LeafId, requestedTarget.LeafId, StringComparison.Ordinal);
     }
 
     private static bool TryNormalizeCommand(

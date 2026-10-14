@@ -94,7 +94,7 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
         var targets = EnumerateTargets(effectiveTemplate.Definition).ToArray();
         var selections = new List<TypographyTargetConfiguration>();
         foreach (var identity in selectedTargets.Distinct()) {
-            var selected = targets.FirstOrDefault(target => MatchesTarget(target, identity));
+            var selected = targets.FirstOrDefault(target => WatermarkTargetIdentity.Matches(target, identity));
             var current = selected is null ? null : FindEffectiveFont(effectiveTemplate, selected);
             if (selected is null || current is null) {
                 continue;
@@ -173,7 +173,7 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
         return capabilities.FirstOrDefault(capability =>
             capability.PropertyKey == propertyKey
             && capability.Target is not null
-            && MatchesTarget(capability.Target, target));
+            && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
 
     private static ResolvedCapability? VisibleCapability(
@@ -191,7 +191,7 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
             .FirstOrDefault(capability =>
                 capability.PropertyKey is ContentSourceKey
                 && capability.Target is not null
-                && MatchesTarget(capability.Target, target))
+                && WatermarkTargetIdentity.Matches(capability.Target, target))
             ?.DisplayName;
     }
 
@@ -298,25 +298,7 @@ public sealed class TypographyEditorViewModel : ViewModelBase, IDisposable {
                 or TextColorKey)
             && capability.Mode != CapabilityMode.Hidden
             && capability.Target is not null
-            && MatchesTarget(capability.Target, target));
-    }
-
-    private static bool MatchesTarget(
-        WatermarkCapabilityTarget left,
-        WatermarkCapabilityTarget right) {
-        return string.Equals(left.InfoBarId, right.InfoBarId, StringComparison.Ordinal)
-            && string.Equals(left.ItemId, right.ItemId, StringComparison.Ordinal)
-            && string.Equals(left.CombinationItemId, right.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(left.LeafId, right.LeafId, StringComparison.Ordinal);
-    }
-
-    private static bool MatchesTarget(
-        WatermarkCapabilityTarget left,
-        WatermarkPropertyTarget right) {
-        return string.Equals(left.InfoBarId, right.InfoBarId, StringComparison.Ordinal)
-            && string.Equals(left.ItemId, right.ItemId, StringComparison.Ordinal)
-            && string.Equals(left.CombinationItemId, right.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(left.LeafId, right.LeafId, StringComparison.Ordinal);
+            && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
 
     private static string Humanize(string value) {

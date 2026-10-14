@@ -272,6 +272,136 @@ public sealed class TypographyBatchEditorTests {
         Assert.Empty(batches);
     }
 
+    public static IEnumerable<object?[]> IdentityMismatches() {
+        foreach (var isLeaf in new[] { false, true }) {
+            string?[] fields = isLeaf
+                ? ["bottom-info", null, "shooting-metadata", "shoot-time"]
+                : ["bottom-info", "lens-model", null, null];
+            for (var field = 0; field < fields.Length; field++) {
+                string?[] replacements = fields[field] is { } value
+                    ? [value.ToUpperInvariant(), "", null]
+                    : ["", "unexpected"];
+                foreach (var replacement in replacements) {
+                    foreach (var changeCapability in new[] { false, true }) {
+                        yield return [isLeaf, field, replacement, changeCapability];
+                    }
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(IdentityMismatches))]
+    public void Target_identity_mismatches_hide_the_toolbar(
+        bool isLeaf, int field, string? replacement, bool changeCapability) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var identity = isLeaf
+            ? new WatermarkPropertyTarget("bottom-info", CombinationItemId: "shooting-metadata", LeafId: "shoot-time")
+            : Primary;
+        var mismatch = field switch {
+            0 => identity with { InfoBarId = replacement },
+            1 => identity with { ItemId = replacement },
+            2 => identity with { CombinationItemId = replacement },
+            _ => identity with { LeafId = replacement },
+        };
+        var capabilities = changeCapability
+            ? new ResolvedCapabilitySet(fixture.Capabilities.Where(capability =>
+                capability.PropertyKey is TypographyFontKey or TypographyFontSizeKey or TextColorKey
+                && (isLeaf ? capability.Target?.LeafId == identity.LeafId : capability.Target?.ItemId == identity.ItemId))
+                .Select(capability => capability with {
+                    Target = capability.Target! with {
+                        InfoBarId = mismatch.InfoBarId,
+                        ItemId = mismatch.ItemId,
+                        CombinationItemId = mismatch.CombinationItemId,
+                        LeafId = mismatch.LeafId,
+                    },
+                }))
+            : fixture.Capabilities;
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        editor.ConfigureSelection(fixture.Effective, capabilities, [changeCapability ? identity : mismatch]);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+        Assert.Null(editor.CurrentTarget);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Same_identity_matches_capabilities_with_different_kinds_and_defaults(bool explicitSelection) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var capabilities = new ResolvedCapabilitySet(fixture.Capabilities.Select(capability => capability.Target is null
+            ? capability
+            : capability with {
+                Target = capability.Target with {
+                    Kind = CapabilityTargetKind.Canvas,
+                    ItemKind = CapabilityItemKind.Logo,
+                    Side = CanvasSide.Left,
+                    DefaultContent = new TextContent { Segments = [] },
+                    DefaultFontId = "ignored-default-font",
+                    DefaultFontSizePt = 1m,
+                    DefaultBold = true,
+                    DefaultItalic = true,
+                    DefaultTextColor = new ArgbColor(255, 1, 2, 3),
+                },
+            }));
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        if (explicitSelection) {
+            editor.ConfigureSelection(fixture.Effective, capabilities, [Primary]);
+        }
+        else {
+            editor.Configure(fixture.Effective, capabilities);
+        }
+
+        var toolbar = Assert.Single(editor.Targets);
+        Assert.True(editor.IsVisible);
+        Assert.Equal(Primary, toolbar.Target);
+        Assert.True(toolbar.IsFontVisible);
+        Assert.True(toolbar.IsSizeVisible);
+        Assert.True(toolbar.IsColorVisible);
+        Assert.Equal("Montserrat", toolbar.SelectedFamily!.Family);
+        Assert.Equal(12m, toolbar.SizeEditor!.SelectedOption!.Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void First_capability_with_matching_identity_controls_visibility(bool hiddenFirst) {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        var editable = fixture.Capabilities.Single(capability =>
+            capability.PropertyKey is TypographyFontKey && capability.Target?.ItemId == Primary.ItemId);
+        var hidden = editable with { Mode = CapabilityMode.Hidden };
+        var capabilities = new ResolvedCapabilitySet(hiddenFirst ? [hidden, editable] : [editable, hidden]);
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        editor.ConfigureSelection(fixture.Effective, capabilities, [Primary]);
+
+        Assert.Equal(!hiddenFirst, editor.IsVisible);
+        if (hiddenFirst) {
+            Assert.Empty(editor.Targets);
+        }
+        else {
+            Assert.True(Assert.Single(editor.Targets).IsFontEditable);
+        }
+    }
+
+    [Fact]
+    public void Null_selected_element_is_evaluated_only_when_template_targets_exist() {
+        var fixture = CreateFixture("font.montserrat.regular", "font.eb-garamond.regular");
+        using var editor = new TypographyEditorViewModel(new FontRegistry(), _ => Assert.Fail("Unexpected edit."));
+
+        Assert.Throws<NullReferenceException>(() =>
+            editor.ConfigureSelection(fixture.Effective, fixture.Capabilities, [null!]));
+        fixture.Effective.Definition.InfoBars.Clear();
+        editor.ConfigureSelection(fixture.Effective, fixture.Capabilities, [null!]);
+
+        Assert.False(editor.IsVisible);
+        Assert.Empty(editor.Targets);
+        Assert.Null(editor.SelectedTarget);
+    }
+
     private static TypographyEditorViewModel CreateEditor(Fixture fixture,
         out List<IReadOnlyList<PropertyEditCommand>> batches) {
         var submitted = new List<IReadOnlyList<PropertyEditCommand>>();

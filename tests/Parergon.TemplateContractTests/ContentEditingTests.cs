@@ -962,6 +962,205 @@ public sealed class ContentEditingTests {
         }
     }
 
+    [Fact]
+    public void Content_source_rejects_a_null_requested_target_without_mutating_current_state() {
+        var template = LoadClassic();
+        var current = new RuntimeTemplateOverrides();
+        var result = CreateService().Apply(template, current,
+            new ResolvedCapabilitySet([SourceCapability(TextTarget(template, "lens-model"))]), 8,
+            new PropertyEditCommand(new ContentSourceKey(), new ContentTextValue(new TextContent {
+                Segments = [new LiteralText { Value = "Changed" }],
+            }), null));
+
+        Assert.Equal(PropertyEditStatus.ValidationFailed, result.Status);
+        Assert.Contains("requested content target", result.Error!, StringComparison.Ordinal);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.CandidateEffectiveTemplate);
+        Assert.Null(result.Revision);
+        Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        Assert.Empty(current.InfoBars);
+    }
+
+    [Theory]
+    [InlineData(false, 0, "BOTTOM-INFO")]
+    [InlineData(false, 0, "")]
+    [InlineData(false, 0, null)]
+    [InlineData(false, 1, "LENS-MODEL")]
+    [InlineData(false, 1, "")]
+    [InlineData(false, 1, null)]
+    [InlineData(false, 2, "")]
+    [InlineData(false, 3, "")]
+    [InlineData(true, 0, "BOTTOM-INFO")]
+    [InlineData(true, 1, "")]
+    [InlineData(true, 2, "SHOOTING-METADATA")]
+    [InlineData(true, 2, "")]
+    [InlineData(true, 2, null)]
+    [InlineData(true, 3, "SHOOT-TIME")]
+    [InlineData(true, 3, "")]
+    [InlineData(true, 3, null)]
+    public void Content_source_requires_exact_ordinal_identity_in_all_four_fields(
+        bool isLeaf, int field, string? replacement) {
+        var template = LoadClassic();
+        var target = isLeaf
+            ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        var identity = new WatermarkPropertyTarget(
+            target.InfoBarId, target.ItemId, target.CombinationItemId, target.LeafId);
+        var requested = ChangeTargetField(identity, field, replacement);
+        var current = new RuntimeTemplateOverrides();
+        var result = CreateService().Apply(template, current,
+            new ResolvedCapabilitySet([SourceCapability(target)]), 8,
+            new PropertyEditCommand(new ContentSourceKey(), new ContentTextValue(new TextContent {
+                Segments = [new LiteralText { Value = "Changed" }],
+            }), requested));
+
+        Assert.Equal(PropertyEditStatus.ValidationFailed, result.Status);
+        Assert.Contains("requested content target", result.Error!, StringComparison.Ordinal);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.CandidateEffectiveTemplate);
+        Assert.Null(result.Revision);
+        Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        Assert.Empty(current.InfoBars);
+    }
+
+    [Theory]
+    [InlineData(false, CapabilityMode.Editable)]
+    [InlineData(false, CapabilityMode.Fixed)]
+    [InlineData(false, CapabilityMode.Hidden)]
+    [InlineData(true, CapabilityMode.Editable)]
+    [InlineData(true, CapabilityMode.Fixed)]
+    [InlineData(true, CapabilityMode.Hidden)]
+    public void Content_source_skips_wrong_identities_and_preserves_first_matching_capability_order(
+        bool isLeaf, CapabilityMode firstMatchingMode) {
+        var template = LoadClassic();
+        var target = isLeaf
+            ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        var matching = SourceCapability(target);
+        var capabilities = new ResolvedCapabilitySet([
+            matching with { Mode = CapabilityMode.Fixed, Target = target with { InfoBarId = "BOTTOM-INFO" } },
+            matching with { Mode = firstMatchingMode },
+            matching with { Mode = firstMatchingMode == CapabilityMode.Editable ? CapabilityMode.Fixed : CapabilityMode.Editable },
+        ]);
+        var current = new RuntimeTemplateOverrides();
+        var result = CreateService().Apply(template, current, capabilities, 8,
+            new PropertyEditCommand(new ContentSourceKey(), new ContentTextValue(new TextContent {
+                Segments = [new LiteralText { Value = "Changed" }],
+            }), new WatermarkPropertyTarget(
+                target.InfoBarId, target.ItemId, target.CombinationItemId, target.LeafId)));
+
+        if (firstMatchingMode == CapabilityMode.Editable) {
+            Assert.True(result.Status == PropertyEditStatus.Committed, result.Error);
+            Assert.Equal(9, result.Revision);
+            var content = isLeaf
+                ? GetLeaf(result.CandidateEffectiveTemplate!, "shooting-metadata", "shoot-time").Content
+                : GetEffectiveText(result.CandidateEffectiveTemplate!, "lens-model").Content;
+            Assert.Equal("Changed", Assert.IsType<LiteralText>(Assert.Single(content.Segments)).Value);
+        } else {
+            Assert.Equal(PropertyEditStatus.ValidationFailed, result.Status);
+            Assert.Contains($"mode: {firstMatchingMode}", result.Error!, StringComparison.Ordinal);
+            Assert.Null(result.CandidateOverrides);
+            Assert.Null(result.CandidateEffectiveTemplate);
+            Assert.Null(result.Revision);
+            Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        }
+
+        Assert.Empty(current.InfoBars);
+    }
+
+    [Theory]
+    [InlineData(false, -1)]
+    [InlineData(true, -1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    public void Content_section_matches_only_identity_and_keeps_wrong_identity_slots_read_only(
+        bool isLeaf, int changedField) {
+        var loaded = LoadClassicWithCapabilities();
+        var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
+        var current = new RuntimeTemplateOverrides();
+        var effective = builder.Build(loaded.Template, current);
+        var draft = BuildClassicDraft(loaded.Template, effective, " ");
+        var group = draft.InfoBars.Single();
+        var slotIndex = group.Slots.FindIndex(slot =>
+            isLeaf ? slot.Target.LeafId == "shoot-time" : slot.Target.ItemId == "lens-model");
+        var original = group.Slots[slotIndex];
+        group.Slots[slotIndex] = new ContentSlotDraft {
+            Target = original.Target,
+            Content = new TextContent { Segments = [new LiteralText { Value = "Changed" }] },
+            Mode = ContentMode.Standard,
+            Separator = original.Separator,
+            IsActive = original.IsActive,
+        };
+        var identity = original.Target;
+        var replacement = changedField switch {
+            0 => identity.InfoBarId!.ToUpperInvariant(),
+            1 => identity.ItemId?.ToUpperInvariant() ?? "",
+            2 => identity.CombinationItemId?.ToUpperInvariant() ?? "",
+            3 => identity.LeafId?.ToUpperInvariant() ?? "",
+            _ => null,
+        };
+        var capabilityIdentity = changedField < 0
+            ? identity
+            : ChangeTargetField(identity, changedField, replacement);
+        var source = loaded.Capabilities.Single(capability => capability.PropertyKey is ContentSourceKey
+            && (isLeaf ? capability.Target?.LeafId == "shoot-time" : capability.Target?.ItemId == "lens-model"));
+        var capabilities = new ResolvedCapabilitySet(loaded.Capabilities.Select(capability =>
+            ReferenceEquals(capability, source)
+                ? capability with { Target = capability.Target! with {
+                    Kind = CapabilityTargetKind.Canvas,
+                    ItemKind = CapabilityItemKind.Logo,
+                    InfoBarId = capabilityIdentity.InfoBarId,
+                    ItemId = capabilityIdentity.ItemId,
+                    CombinationItemId = capabilityIdentity.CombinationItemId,
+                    LeafId = capabilityIdentity.LeafId,
+                    DefaultContent = null,
+                    DefaultFontId = "ignored-default-font",
+                    DefaultFontSizePt = 99m,
+                    DefaultActive = false,
+                    IsOptional = true,
+                    Slot = 99,
+                } }
+                : capability));
+        var result = new ContentSectionEditService(new WatermarkOverrideReducer(), builder)
+            .ApplyContentSection(loaded.Template, current, effective, capabilities, 8, draft);
+
+        if (changedField < 0) {
+            Assert.True(result.Status == ContentSectionEditStatus.Committed, result.Error);
+            Assert.Equal(9, result.Revision);
+            var content = isLeaf
+                ? GetLeaf(result.CandidateEffectiveTemplate!, "shooting-metadata", "shoot-time").Content
+                : GetEffectiveText(result.CandidateEffectiveTemplate!, "lens-model").Content;
+            Assert.Equal("Changed", Assert.IsType<LiteralText>(Assert.Single(content.Segments)).Value);
+        } else {
+            Assert.Equal(ContentSectionEditStatus.ValidationFailed, result.Status);
+            Assert.Equal($"Content Slot '{identity.ItemId ?? identity.LeafId}' is read-only.", result.Error);
+            Assert.Equal(identity, result.ErrorTarget);
+            Assert.Null(result.CandidateOverrides);
+            Assert.Null(result.CandidateEffectiveTemplate);
+            Assert.Null(result.Revision);
+            Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        }
+
+        Assert.Empty(current.InfoBars);
+    }
+
+    private static WatermarkPropertyTarget ChangeTargetField(
+        WatermarkPropertyTarget target, int field, string? replacement) {
+        return field switch {
+            0 => target with { InfoBarId = replacement },
+            1 => target with { ItemId = replacement },
+            2 => target with { CombinationItemId = replacement },
+            3 => target with { LeafId = replacement },
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
+    }
+
     private static ResolvedCapability SourceCapability(
         WatermarkCapabilityTarget target,
         params string[] metadataFields) {

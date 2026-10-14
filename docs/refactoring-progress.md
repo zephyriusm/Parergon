@@ -1009,3 +1009,98 @@ I/O 或 EmbeddedIccProfile 构造。时间受 JIT、GC 和调度影响，不是�
 中间校验/构建、公共入口/依赖兼容策略、原生浮点→int64 上界精度仍需独立
 评估。原有 51 项失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色
 管理首次失败与 ICC 时间戳风险、跨平台和完整性能/内存验证继续保留。
+
+## 第十三轮：统一内容目标身份判等
+
+日期：2026-10-14。先将第十二轮 5 个文件提交为 `93375f4`
+（减少配置比较与 JPEG ICC 临时分配），确认工作区干净后开始本轮。
+本轮新增 1 个内部工具文件，修改 5 个调用文件、2 个既有测试文件及本报告；
+没有删除或移动文件，不改公开模型、序列化、C ABI、UI 或目标枚举规则。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Models/WatermarkEditing/WatermarkTargetIdentity.cs` | 新增 26 行的 internal 静态工具；保留 Capability→Capability、Capability→Property 两种必要类型边界，各直接执行原四字段 Ordinal 短路比较。不创建转换 record、tuple、委托或八字符串参数包装 |
+| `app/ViewModels/ContentEditorViewModel.cs` | 移除 1 个私有重复判等，1 个调用复用工具；enabled 能力在匹配前排除 Hidden 的原规则保持 |
+| `app/ViewModels/ContentSectionEditorViewModel.cs` | 移除 2 个私有重复重载，迁移 3 个调用；source/enabled 首项、样式可见性、选择恢复及草稿流程保持 |
+| `app/ViewModels/TypographyEditorViewModel.cs` | 移除 2 个私有重复重载，迁移 4 个调用；目标选择、默认目标枚举、FindCapability 首项后处理 Hidden、默认样式与显示名称规则保持 |
+| `app/Services/WatermarkEditing/ContentSectionEditService.cs` | 移除 1 个重复判等，迁移 2 个 capability 查询；完整草稿形状、验证、原子候选和 revision 流程不变 |
+| `app/Services/WatermarkEditing/WatermarkPropertyEditService.cs` | 移除 1 个重复判等，迁移 1 个调用；请求 Target 的原非 null 守卫留在 capability Target 守卫之后。ContentDefaultSeparatorKey 仅匹配 InfoBarId 的特殊分支保持 |
+| `tests/Parergon.TemplateContractTests/ContentEditingTests.cs` | 新增 33 项公开服务回归：null 请求、四 ID 的大小写/空串/null 错配、跳过错误身份、首次正确能力的 Editable/Fixed/Hidden 优先级、ContentSection 忽略 payload 与错配只读/原子失败 |
+| `tests/Parergon.TemplateContractTests/TypographyBatchEditorTests.cs` | 新增 47 项公开 Configure/ConfigureSelection 回归：item/leaf×两种类型路径的四字段错配、忽略 Kind/default payload、Hidden 首项、非法 null selection 在有目标时抛异常/无目标时不求值 |
+| `docs/refactoring-progress.md` | 记录本轮范围、必要边界、规模、API 与测试证据、剩余优化项 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 6 个生产文件物理行数，包含空行，新文件改前计 0 | 5830 | 5793 |
+| Content / ContentSection / Typography VM 物理行数 | 1089 / 2146 / 959 | 1080 / 2128 / 941 |
+| ContentSection / Property Edit Service 物理行数 | 711 / 925 | 702 / 916 |
+| 内部身份工具物理行数 | 0 | 26 |
+| 两个测试文件物理行数 | 1446 | 1775 |
+| ContentEditing / TypographyBatch 测试物理行数 | 1136 / 310 | 1335 / 440 |
+| 身份判等实现数 / 分散维护文件数 | 7 / 5 | 2 / 1 |
+| 迁移涉及的实际调用点 | 11 | 11 |
+| 每次身份判等的最多字符串比较次数 | 4 | 4 |
+| 每次身份判等额外转换对象 / 图像副本 | 0 / 0 | 0 / 0 |
+| 累计涉及的 41 个生产文件，固定集合对比原始 `358906c` | 24411 | 24017 |
+
+本轮生产净减少 37 行，测试增加 329 行；累计生产净减少 394 行。
+七份旧实现都有实际调用，本轮是合并重复规则，没有把有效函数误记为无用。
+主要收益是身份规则集中维护；不宣称查找复杂度、图像吞吐或 UI 耗时改善。
+两重载保留必要类型边界，不为消除所有重复表达式增加接口、转换对象或新的
+查找服务；调用者仍拥有各自的 capability 筛选、状态和验证职责。
+
+| 优先级与影响 | 风险、必要边界及证据 |
+| --- | --- |
+| 统一身份规则：优先处理，低至中等行为风险 | 只比较 InfoBarId→ItemId→CombinationItemId→LeafId，原 StringComparison.Ordinal、短路顺序、null/空串区别保持；不规范化空白，不用 Capability record 的全字段相等。Kind、ItemKind、Slot、Side、默认字体/内容/颜色不属于此内容身份规则 |
+| 请求与非法输入：中等行为边界 | PropertyEditService 的 null 请求仍直接返回不可用，不能让共用重载吞掉其他调用的 null 对象错误。Typography 非法 null selection 元素仍在存在模板目标时抛 NullReferenceException，无模板目标时不求值。异常类型和阶段保持，内部栈可能从私有 MatchesTarget 变为 WatermarkTargetIdentity.Matches |
+| 查询顺序：中等 UI/行为风险 | ContentEditor 搜索 enabled 前过滤 Hidden；ContentSection 先取首项再处理模式；Typography 先取首项后判可见。这些差异及 FirstOrDefault、Distinct、选择恢复和默认目标顺序均保留，不顺带合并查询流程 |
+| 性能与内存安全 | 工具只读取 sealed 模型的 auto 属性并比较字符串，无新增逐次分配、深复制、图像缓冲、unsafe 或集合遍历。请求 Target 守卫及调用的再次读取无 getter 副作用。没有改变像素处理，不以测试耗时推断性能，也未执行新的受控性能/峰值内存基准 |
+| 公开 API 与兼容 | 工具类型为 internal，两个公开模型原文保持。源机械核对覆盖原调用文件仅计划替换，反射签名快照一致；没有新增平台 API 或依赖。Windows 测试不能代替 Linux/macOS 实测 |
+
+保存改前 app DLL/PDB，核对 app、测试输出及旧快照 SHA-256 一致；新增测试
+先仅构建测试项目，在旧 DLL 上通过后才迁移生产实现。机械核对确认 7 个
+私有定义移除、11 个调用替换及唯一请求守卫迁移之外的源码保持；两个公开
+模型完全相同，两个既有测试文件原行按原顺序完整保留，未修改旧预期。
+
+独立无包 API harness 分别加载前后 DLL，仅读取反射元数据，不执行应用
+业务或静态初始化。466 个导出类型与 7166 条公开/受保护签名一致，增加和
+删除均为 0；涵盖类型/基类/接口、成员、参数、泛型约束、常量及 custom
+modifier。此快照不完整覆盖自定义属性、nullable 注解、外部依赖 API 或
+方法实现，公开声明和模型未改的源核对用于补充这些边界。
+
+| 验证 | 结果 |
+| --- | --- |
+| 新增回归在旧 `93375f4` 实现上 | 两模块 118/118，包含新增 80 项；测试编译后旧 app DLL SHA-256 保持 |
+| 改后 ContentEditing 与 TypographyBatch | 118/118 通过 |
+| 相关 Pipeline/批量/Reset/Content 选择/工具栏/下拉/颜色模块 | 72/72 通过 |
+| 托管完整测试 | 1554 项：1503 通过、51 失败、0 跳过；失败名称与第十二轮完全相同，新增 80 项全通过 |
+| Debug 测试准备及 Release 完整产品构建 | 成功，各生成 6 张模板预览；保留既有本机 LIB 路径与直接 dotnet 构建 NU1900 警告 |
+| Debug 预览等价性 | 6 张 PNG SHA-256 与改前逐张相同 |
+| 公开 API 签名与独立审查 | 466 个导出类型、7166 条签名前后相同，无增删；生产/测试 diff 独立只读审查通过 |
+| 差异检查 | git diff --check 通过；新工具文件及其余本轮修改均未暂存、未提交 |
+
+完整测试使用既有本地挂起诊断（90 秒/用例、无 dump），全部用例完成，无
+超时或新增初始化失败；没有修改源码/测试配置后重跑以改变结果。本轮没有
+原生代码修改，未额外复跑原生 20 组；第十一轮 20/20 仍为历史证据。没有
+删除有效测试、降低断言或修改全局并行配置。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave13-baseline-assembly.json`、`refactor-wave13-added-baseline.trx`、
+`refactor-wave13-added-baseline-summary.json`、`refactor-wave13-modules.trx`、
+`refactor-wave13-related-modules.trx`、`refactor-wave13-final.trx`、
+`refactor-wave13-final-failure-comparison.json`、
+`refactor-wave13-added-final-summary.json`、`refactor-wave13-source-equivalence.json`、
+`refactor-wave13-test-preservation.json`、`refactor-wave13-source-metrics.json`、
+`refactor-wave13-cumulative-metrics.json`、`refactor-wave13-debug-preparation.log`、
+`refactor-wave13-release-build.log`、`refactor-wave13-preview-comparison.json`、
+`refactor-wave13-final-diagnostic.log`、`refactor-wave13-api/comparison-api.json`、
+`refactor-wave13-api/independent-review.json`。旧 DLL 位于
+`build/cmake/debug-tests/refactor-wave13-baseline/`。
+
+尚未处理：Content/样式编辑器及服务的有效内容查找仍有相似查询，后续先
+比较返回字段、默认值与无效输入边界，再决定是否共享；本轮不顺带合并。
+完整 ImageService 流式化及元数据保留契约、Inspector 增量刷新、批量编辑
+中间校验/构建、公共入口/依赖兼容策略、原生浮点→int64 上界精度仍需独立
+评估。原有 51 项失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色
+管理首次失败与 ICC 时间戳风险、跨平台、sanitizer 和完整性能/内存验证继续
+保留。本轮修改留在工作区供审查，未暂存、未提交。

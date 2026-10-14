@@ -533,7 +533,7 @@ public sealed class ContentSectionEditService {
         return capabilities.FirstOrDefault(capability =>
             capability.PropertyKey is ContentSourceKey
             && capability.Target is not null
-            && MatchesTarget(capability.Target, target));
+            && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
 
     private static ResolvedCapability? FindEnabledCapability(
@@ -542,7 +542,7 @@ public sealed class ContentSectionEditService {
         return capabilities.FirstOrDefault(capability =>
             capability.PropertyKey is ContentEnabledKey
             && capability.Target is not null
-            && MatchesTarget(capability.Target, target));
+            && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
 
     private static bool IsEditableCapability(ResolvedCapability? capability) {
@@ -587,15 +587,6 @@ public sealed class ContentSectionEditService {
         return TextContentUtilities.AreTokensEqual(current.Content, draft.Content)
             && current.Mode == draft.Mode
             && current.Separator == draft.Separator;
-    }
-
-    private static bool MatchesTarget(
-        WatermarkCapabilityTarget left,
-        WatermarkCapabilityTarget right) {
-        return string.Equals(left.InfoBarId, right.InfoBarId, StringComparison.Ordinal)
-            && string.Equals(left.ItemId, right.ItemId, StringComparison.Ordinal)
-            && string.Equals(left.CombinationItemId, right.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(left.LeafId, right.LeafId, StringComparison.Ordinal);
     }
 
     private static EffectiveContentTarget? FindEffectiveContent(
