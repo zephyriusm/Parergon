@@ -433,27 +433,6 @@ private:
     return true;
 }
 
-[[nodiscard]] bool parse_optional_number_member(
-    const Json& object,
-    std::string_view member_name,
-    const std::string& object_path,
-    ParseContext& context,
-    std::optional<double>& parsed_number) {
-    parsed_number.reset();
-    const Json* value = optional_member(object, member_name);
-    if (value == nullptr) {
-        return true;
-    }
-
-    double number = 0;
-    if (!parse_number(*value, property_path(object_path, member_name), context, number)) {
-        return false;
-    }
-
-    parsed_number = number;
-    return true;
-}
-
 [[nodiscard]] std::optional<NativeImageFormat> parse_image_format(
     const Json& value,
     const std::string& path,

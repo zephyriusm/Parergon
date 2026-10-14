@@ -821,3 +821,97 @@ Blame 明确报告所有测试已完成且无需序列文件，超时未触发�
 编辑器重写。原有 51 项失败、Avalonia 初始化/线程及本轮旧代码停滞根因、
 第六轮颜色管理首次失败和 ICC 时间戳风险、Linux/macOS、sanitizer、完整
 性能/内存基准仍待专项处理。本轮修改留在工作区供审查，未暂存、未提交。
+
+## 第十一轮：Frame 候选复用与原生无入口实现清理
+
+日期：2026-10-14（跨日延续）。先将第十轮 7 个文件提交为 `6f510ba`
+（复用默认分隔选项并减少 UI 解析临时分配），确认工作区干净后开始本轮。
+本轮修改 4 个生产文件、1 个既有测试文件及本报告；没有删除或移动文件，
+没有新增功能、依赖或公共 API 变化。文件格式、UI 配置与选择行为、C ABI、
+平台分支及必要的输入/候选隔离保持。
+
+| 修改文件 | 原因、复用方案及取舍 |
+| --- | --- |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | 两条 Frame color/percent 路径复用一次完整深克隆得到的 candidate.Frame；CreateCandidate 仅消费已隔离的 candidate，移除仅在这两条路径使用的 CloneFrame 私有包装。先读取/校验 side，NoChange 仍提前返回；SetSide、所有其他 reducer、完整 Cloner 及结果根字段保持 |
+| `native/watermark_core/src/info_bar_text_renderer.cpp` | 移除全仓只有定义、没有调用或公共声明的 is_finite_nonnegative；现行字体、几何、数值守卫及渲染逻辑原文保持 |
+| `native/watermark_core/src/native_render_request.cpp` | 移除全仓只有定义的 parse_optional_number_member；现有字段解析、数值要求、错误路径及 JSON 契约保持 |
+| `native/watermark_core/src/info_bar_logo_renderer.cpp` | 移除未调用 resize_area_average 包装、只能从该包装传入的私有 AreaAverage 枚举值和分支，修正三处历史注释。现行 resize_logo 两轴只选择 Bilinear/Lanczos3，Lanczos3 显式保持数值 2；保留活跃算法、16 位预乘中间缓冲、缓存、校验和 ICC 深复制 |
+| `tests/Parergon.TemplateContractTests/WatermarkOverrideReducerOwnershipTests.cs` | 新增 34 项公共 Reduce 回归：color/percent×四边完整图隔离、独立/连续输出、输入共享 side 拆分、null Frame、NoChange 与畸形 item/leaf 内容、合法 side 原克隆异常、非法 side 的异常先后和参数；全部原断言保留 |
+| `docs/refactoring-progress.md` | 记录本轮范围、收益、规模、行为风险、正常结果及首次全量波动证据 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮 4 个生产文件物理行数，包含空行 | 6531 | 6464 |
+| Reducer / Logo / Text renderer / Native request 物理行数 | 1994 / 1313 / 1137 / 2087 | 1988 / 1277 / 1133 / 2066 |
+| 涉及测试文件物理行数 | 703 | 955 |
+| 每次 Changed Frame 编辑的 OverridesCloner 调用次数，其中旧第一次仅包裹 Frame | 2 | 1 |
+| 输入 Frame 非 null 时每次 Changed 的 Frame/side 深克隆轮数 | 2 | 1 |
+| NoChange 路径的完整克隆次数 | 0 | 0 |
+| Reducer 的私有 CloneFrame 包装 | 1 | 0 |
+| 原生零调用函数（两个守卫/解析工具及 Area 包装） | 3 | 0 |
+| 私有缩放枚举值 / 实际使用的缩放算法数 | 3 / 2 | 2 / 2 |
+| 原生像素副本新增数 | 0 | 0 |
+| 累计涉及的 36 个生产文件，固定文件集合对比原始 `358906c` | 22056 | 21689 |
+
+本轮生产净减少 67 行，测试增加 252 行；累计生产净减少 367 行。
+Frame 减少一次额外 Frame/side 克隆及其临时根包装，不以取消完整输入隔离
+取得收益。原生清理减少源码维护点及无入口分支，不宣称此前未调用函数一定
+占有产品二进制空间，也不以本轮构建/测试耗时推断性能变化。
+
+| 优先级与影响 | 风险、必要边界及证据 |
+| --- | --- |
+| Frame 候选复用：优先处理，中等内存隔离/行为风险 | currentFrame 只用于读取及前置 side 校验；SetSide 使用完整克隆的 candidate.Frame。回退仅在输入 Frame 原本 null 时发生，此时 currentFrame 是新建空对象，不能共享调用者的 side。完整 Cloner 仍逐个克隆四边并拆分共享输入，其他根字段及可变 InfoBar/文本/Logo 图仍隔离 |
+| 异常与 NoChange 顺序：中等行为风险 | 非法 side 仍先于完整内容克隆抛 ArgumentOutOfRangeException；类型、消息、side 参数和 ActualValue 保持。NoChange 不遍历畸形内容，Changed 仍抛原内容异常。内部堆栈变化明确保留：null Frame 的非法 side 从 SetSide 改由 GetSide 抛出；完整克隆调用从 CreateCandidate 移到 ReduceFrame* |
+| 原生无入口清理：两个函数低风险，Logo 分支中等图像行为风险 | 三个函数全仓调用数为零；AreaAverage 只有死包装能传入，未出现在公共头或输入格式中。活跃 Bilinear/Lanczos 数学、两轴顺序、RGBA 预乘及 16 位精度、normal/ICC 所有权均保持。五项历史名称含 area_average 的测试仍通过公共入口验证现行算法，未删改它们 |
+| 性能、内存安全和跨平台 | 没有增加像素循环、缓冲复制、unsafe 或平台依赖；Frame 分配减少，必要深复制保留。原生函数位置/分支删除可能改变编译器布局，未执行受控吞吐量、峰值内存、OOM 注入或 sanitizer；Windows 结果不能替代 Linux/macOS 实测 |
+
+保存旧 app DLL 后核对其 SHA-256 与测试输出相同。六组相关原生改前基线
+通过；新增 34 项 Frame 回归先在旧 DLL 上通过（Ownership 与 Pipeline 共
+108/108），再修改 Frame 生产实现。独立只读复核通过，机械替换检查确认
+四个生产文件的其余文本保持，既有 Logo 测试文件完整相同；Ownership 测试
+仅追加原行按原顺序完整保留，没有修改旧预期。
+
+| 验证 | 结果 |
+| --- | --- |
+| 改前相关原生模块 | preview frame、native request、font fallback、text renderer、raster frame、Logo 共 6/6 组通过 |
+| 新增 Frame 回归在旧实现上 | Ownership 与 Pipeline 共 108/108，包含新增 34 项 |
+| 改后 Frame/编辑/比较/重置模块 | 118/118 通过 |
+| 改后相关原生模块 | 6/6 组通过，全部原有 Logo 测试及断言保留 |
+| 原生最终全量 | 20/20 组通过 |
+| 托管首次全量 | 1427 项：1071 通过、356 失败、0 跳过；新增 34 项全部通过，首次失败记录完整保留 |
+| 相同程序集托管全量复跑 | 1427 项：1376 通过、51 失败、0 跳过；失败名称集合与第十轮完全相同，新增 34 项全部通过 |
+| Release 完整产品构建 | 成功，生成并组装 6 张模板预览；既有 NU1900 和本机 LIB 搜索路径警告保留 |
+| Debug 模板预览等价性 | 测试输出目录的 6 张 PNG SHA-256 与改前逐张相同 |
+| 差异检查 | git diff --check 通过；本轮修改未暂存、未提交 |
+
+首次托管全量中 295 项为 TypeInitializationException，日志内含
+Avalonia 的 “Setup was already called on one of AppBuilder instances”。
+这与之前已有的测试初始化波动相似，但未用线程栈确认根因，也不能将每项
+首次额外失败都直接认定为同一原因。复跑之前没有修改源码、程序集、测试
+配置或预期；两次结果都保留。两次全量均开启与第十轮相同的本地挂起诊断
+（90 秒/用例、无 dump），均完成所有用例，未触发超时或跳过测试。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave11-baseline-assembly.json`、`refactor-wave11-native-baseline.log`、
+`refactor-wave11-frame-baseline.trx`、`refactor-wave11-added-baseline-summary.json`、
+`refactor-wave11-frame-modules.trx`、`refactor-wave11-native-modules.log`、
+`refactor-wave11-source-equivalence.json`、`refactor-wave11-test-preservation.json`、
+`refactor-wave11-source-metrics.json`、`refactor-wave11-cumulative-metrics.json`、
+`refactor-wave11-native-final.log`、`refactor-wave11-final.trx`、
+`refactor-wave11-first-run-comparison.json`、`refactor-wave11-final-repeat.trx`、
+`refactor-wave11-failure-comparison.json`、`refactor-wave11-added-final-summary.json`、
+`refactor-wave11-final-diagnostic.log`、`refactor-wave11-final-repeat-diagnostic.log`、
+`refactor-wave11-release-build.log`、`refactor-wave11-preview-comparison.json`。
+旧 app DLL 位于 `build/cmake/debug-tests/refactor-wave11-baseline/`；完整失败
+基线为第十轮 `refactor-wave10-final.trx`（1393 项、1342 通过、51 失败），
+最终失败对比明确使用本轮 repeat TRX，未覆盖或隐藏首次 356 项失败。
+
+尚未处理：Comparer 唯一 identity 的常见路径仍建立匹配列表；七份四字段
+target identity 判等尚未统一，需保留调用边界的 null 守卫和不同目标枚举规则。
+JPEG ICC 分块目前还先复制各块再组装，后续需先验证重复块、源生命周期及
+最终独立所有权。完整 ImageService 流式化、Inspector 增量刷新、批量编辑
+中间校验/构建和旧公共入口/依赖兼容策略仍待独立评估。原生浮点→int64
+守卫的上界精度疑点需先做数值安全回归，不直接抽成共享工具。原有 51 项
+失败、Avalonia 初始化/线程波动、第十轮停滞、第六轮颜色管理首次失败和 ICC
+时间戳风险、跨平台实测、sanitizer 和性能/内存基准继续保留。本轮未暂存、
+未提交，留在工作区供审查。

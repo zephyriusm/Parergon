@@ -608,8 +608,7 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
 
 enum class LogoResizeFilter : std::uint8_t {
     Bilinear,
-    AreaAverage,
-    Lanczos3,
+    Lanczos3 = 2,
 };
 
 [[nodiscard]] std::uint16_t quantize_sample(double value, double max_sample) noexcept {
@@ -628,13 +627,10 @@ enum class LogoResizeFilter : std::uint8_t {
 
 // Resamples one axis with the same pixel-center convention as resize_bilinear:
 //   sample = (target + 0.5) * source / target - 0.5
-// Bilinear keeps the legacy two-tap interpolation. AreaAverage integrates the
-// source coverage interval centered on the bilinear sample position and
-// normalizes by the total covered weight, which pre-filters high frequencies
-// before large downscales and avoids non-integer ratio sampling bias.
+// Bilinear keeps the legacy two-tap interpolation.
 // Lanczos3 uses a windowed-sinc reconstruction kernel whose support scales
-// with the downsample ratio, giving a sharper anti-aliased edge than
-// AreaAverage at the cost of slight ringing on high-contrast edges.
+// with the downsample ratio, giving a sharp anti-aliased edge with slight
+// ringing on high-contrast edges.
 template <typename TReadValue>
 [[nodiscard]] double resample_1d(
     TReadValue read_value,
@@ -654,25 +650,6 @@ template <typename TReadValue>
         const auto index1 = std::min(index0 + 1, source_length - 1);
         const auto weight = sample - static_cast<double>(floor_unclamped);
         return read_value(index0) * (1.0 - weight) + read_value(index1) * weight;
-    }
-
-    if (filter == LogoResizeFilter::AreaAverage) {
-        const auto radius = 0.5 * ratio;
-        const auto begin = std::max(sample - radius, 0.0);
-        const auto end = std::min(sample + radius, static_cast<double>(source_length));
-        double weighted = 0.0;
-        double total_weight = 0.0;
-        auto position = begin;
-        while (position < end) {
-            const auto index = static_cast<std::size_t>(std::floor(position));
-            const auto next = std::min(std::floor(position) + 1.0, end);
-            const auto weight = next - position;
-            weighted += read_value(index) * weight;
-            total_weight += weight;
-            position = next;
-        }
-
-        return total_weight > 0.0 ? weighted / total_weight : 0.0;
     }
 
     const auto scale = std::max(1.0, ratio);
@@ -901,7 +878,7 @@ template <typename TReadValue>
     }
 }
 
-// Per-axis filter selection: downscaling axes use AreaAverage anti-aliasing;
+// Per-axis filter selection: downscaling axes use Lanczos3 anti-aliasing;
 // upscaling axes keep the legacy Bilinear kernel. 16-bit premultiplied
 // intermediates prevent 8-bit quantization between the two passes.
 [[nodiscard]] ImageResult<DecodedImage> resize_separable(
@@ -953,26 +930,13 @@ template <typename TReadValue>
     }
 }
 
-[[nodiscard]] ImageResult<DecodedImage> resize_area_average(
-    const DecodedImage& source,
-    std::size_t target_width,
-    std::size_t target_height) {
-    return resize_separable(
-        source,
-        target_width,
-        target_height,
-        LogoResizeFilter::AreaAverage,
-        LogoResizeFilter::AreaAverage);
-}
-
 [[nodiscard]] ImageResult<DecodedImage> resize_logo(
     const DecodedImage& source,
     std::size_t target_width,
     std::size_t target_height) {
     const auto& source_pixels = source.pixels();
     // Downscaling axes use the scaled-support Lanczos3 reconstruction kernel
-    // for a sharper anti-aliased edge. resize_area_average remains available
-    // as the softer fallback option.
+    // for a sharper anti-aliased edge.
     const auto horizontal_filter = target_width < source_pixels.width()
         ? LogoResizeFilter::Lanczos3
         : LogoResizeFilter::Bilinear;

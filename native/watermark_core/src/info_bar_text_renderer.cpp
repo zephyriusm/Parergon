@@ -61,10 +61,6 @@ template <typename TValue>
     return std::isfinite(value) && value > 0.0;
 }
 
-[[nodiscard]] bool is_finite_nonnegative(double value) noexcept {
-    return std::isfinite(value) && value >= 0.0;
-}
-
 [[nodiscard]] bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
     if (!std::isfinite(value)) {
         return false;

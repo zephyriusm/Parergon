@@ -1885,15 +1885,16 @@ public sealed class WatermarkOverrideReducer
         CanvasSide side,
         ColorValue value)
     {
-        var currentSide = currentOverrides?.Frame?.GetSide(side);
+        var currentFrame = currentOverrides?.Frame ?? new FrameRuntimeOverrides();
+        var currentSide = currentFrame.GetSide(side);
         if (currentSide?.Color == value.Color)
         {
             return ReduceResult.NoChange(propertyKey);
         }
 
-        var candidateFrame = CloneFrame(currentOverrides?.Frame);
-        candidateFrame = SetSide(
-            candidateFrame,
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var candidateFrame = SetSide(
+            candidate.Frame ?? currentFrame,
             side,
             new FrameSideRuntimeOverride {
                 Percent = currentSide?.Percent,
@@ -1901,7 +1902,7 @@ public sealed class WatermarkOverrideReducer
             });
         return ReduceResult.Changed(
             propertyKey,
-            CreateCandidate(currentOverrides, candidateFrame));
+            CreateCandidate(candidate, candidateFrame));
     }
 
     private static ReduceResult ReduceFramePercent(
@@ -1910,15 +1911,16 @@ public sealed class WatermarkOverrideReducer
         CanvasSide side,
         PercentageValue value)
     {
-        var currentSide = currentOverrides?.Frame?.GetSide(side);
+        var currentFrame = currentOverrides?.Frame ?? new FrameRuntimeOverrides();
+        var currentSide = currentFrame.GetSide(side);
         if (currentSide?.Percent == value.Percent)
         {
             return ReduceResult.NoChange(propertyKey);
         }
 
-        var candidateFrame = CloneFrame(currentOverrides?.Frame);
-        candidateFrame = SetSide(
-            candidateFrame,
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var candidateFrame = SetSide(
+            candidate.Frame ?? currentFrame,
             side,
             new FrameSideRuntimeOverride {
                 Percent = value.Percent,
@@ -1926,14 +1928,13 @@ public sealed class WatermarkOverrideReducer
             });
         return ReduceResult.Changed(
             propertyKey,
-            CreateCandidate(currentOverrides, candidateFrame));
+            CreateCandidate(candidate, candidateFrame));
     }
 
     private static RuntimeTemplateOverrides CreateCandidate(
-        RuntimeTemplateOverrides? currentOverrides,
+        RuntimeTemplateOverrides candidate,
         FrameRuntimeOverrides candidateFrame)
     {
-        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         return new RuntimeTemplateOverrides {
             PhotoCorners = candidate.PhotoCorners,
             OverlayPosition = candidate.OverlayPosition,
@@ -1947,13 +1948,6 @@ public sealed class WatermarkOverrideReducer
             InfoBars = candidate.InfoBars,
             Logos = candidate.Logos,
         };
-    }
-
-    private static FrameRuntimeOverrides CloneFrame(FrameRuntimeOverrides? source)
-    {
-        return RuntimeTemplateOverridesCloner.Clone(new RuntimeTemplateOverrides {
-            Frame = source,
-        }).Frame ?? new FrameRuntimeOverrides();
     }
 
     private static FrameRuntimeOverrides SetSide(

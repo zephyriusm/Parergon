@@ -408,6 +408,258 @@ public sealed class WatermarkOverrideReducerOwnershipTests {
         AssertSavedContent(GetContent(current, false));
     }
 
+    [Theory]
+    [InlineData(false, CanvasSide.Top)]
+    [InlineData(false, CanvasSide.Right)]
+    [InlineData(false, CanvasSide.Bottom)]
+    [InlineData(false, CanvasSide.Left)]
+    [InlineData(true, CanvasSide.Top)]
+    [InlineData(true, CanvasSide.Right)]
+    [InlineData(true, CanvasSide.Bottom)]
+    [InlineData(true, CanvasSide.Left)]
+    public void Frame_edits_keep_complete_independent_snapshots_and_split_shared_source_sides(
+        bool isPercent, CanvasSide side) {
+        var reducer = new WatermarkOverrideReducer();
+        var current = CreateFrameOverrides();
+        Assert.Same(current.Frame!.Top, current.Frame.Right);
+        Assert.Same(current.Frame.Top, current.Frame.Bottom);
+        Assert.Same(current.Frame.Top, current.Frame.Left);
+
+        var first = ReduceFrameChanged(reducer, current, CreateFrameCommand(isPercent, side));
+        var second = ReduceFrameChanged(reducer, current, CreateFrameCommand(isPercent, side));
+        var consecutive = ReduceFrameChanged(reducer, first,
+            CreateFrameCommand(isPercent, side, originalValue: true));
+
+        AssertFrameValues(current, isPercent, side, edited: false);
+        AssertFrameValues(first, isPercent, side, edited: true);
+        AssertFrameValues(second, isPercent, side, edited: true);
+        AssertFrameValues(consecutive, isPercent, side, edited: false);
+        foreach (var snapshot in new[] { current, first, second, consecutive }) {
+            AssertUnrelatedFramePayload(snapshot);
+        }
+        foreach (var snapshot in new[] { first, second, consecutive }) {
+            var sides = new[] { snapshot.Frame!.Top, snapshot.Frame.Right, snapshot.Frame.Bottom, snapshot.Frame.Left };
+            for (var index = 0; index < sides.Length; index++) {
+                for (var other = index + 1; other < sides.Length; other++) {
+                    Assert.NotSame(sides[index], sides[other]);
+                }
+            }
+        }
+        foreach (var pair in new[] { (current, first), (current, second), (first, second), (first, consecutive) }) {
+            AssertFrameSnapshotsDetached(pair.Item1, pair.Item2);
+            AssertLegacySnapshotsDetached(pair.Item1, pair.Item2);
+        }
+
+        var sourceItemContent = GetContent(current, false);
+        var sourceLeafContent = GetContent(current, true);
+        sourceItemContent.Segments.Clear();
+        sourceLeafContent.Segments.Add(new LiteralText { Value = "Source-only token", Priority = 1 });
+        current.InfoBars.Clear();
+        current.Logos.Clear();
+        foreach (var snapshot in new[] { first, second, consecutive }) {
+            AssertUnrelatedFramePayload(snapshot);
+        }
+
+        var firstItemContent = GetContent(first, false);
+        firstItemContent.Segments.Clear();
+        GetContent(first, true).Segments.Clear();
+        first.InfoBars.Clear();
+        first.Logos.Clear();
+        AssertUnrelatedFramePayload(second);
+        AssertUnrelatedFramePayload(consecutive);
+        Assert.Empty(sourceItemContent.Segments);
+        Assert.Equal(3, sourceLeafContent.Segments.Count);
+        Assert.Empty(firstItemContent.Segments);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Frame_edits_create_only_the_requested_side_when_the_source_frame_is_null(bool isPercent) {
+        var current = CreateFrameOverrides(includeFrame: false);
+        var result = ReduceFrameChanged(new WatermarkOverrideReducer(), current,
+            CreateFrameCommand(isPercent, CanvasSide.Right));
+
+        Assert.Null(current.Frame);
+        var frame = Assert.IsType<FrameRuntimeOverrides>(result.Frame);
+        var side = Assert.IsType<FrameSideRuntimeOverride>(frame.Right);
+        Assert.Equal(isPercent ? 24m : (decimal?)null, side.Percent);
+        Assert.Equal(isPercent ? (ArgbColor?)null : EditedColor, side.Color);
+        Assert.Null(frame.Top);
+        Assert.Null(frame.Bottom);
+        Assert.Null(frame.Left);
+        AssertUnrelatedFramePayload(current);
+        AssertUnrelatedFramePayload(result);
+        AssertLegacySnapshotsDetached(current, result);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void Frame_no_change_precedes_cloning_malformed_item_or_leaf_content(
+        bool isPercent, bool isLeaf, bool unsupportedSegment) {
+        var malformed = new TextContent {
+            Segments = unsupportedSegment ? [new UnsupportedTextSegment()] : null!,
+        };
+        var current = CreateFrameOverrides(isLeaf: isLeaf, targetContent: malformed);
+        var result = new WatermarkOverrideReducer().Reduce(current,
+            CreateFrameCommand(isPercent, CanvasSide.Top, originalValue: true));
+
+        Assert.Equal(ReduceStatus.NoChange, result.Status);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.Error);
+        Assert.Same(malformed, GetContent(current, isLeaf));
+        AssertFrameValues(current, isPercent, CanvasSide.Top, edited: false);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void Changed_frame_edits_retain_the_original_malformed_content_clone_error(
+        bool isPercent, bool isLeaf, bool unsupportedSegment) {
+        var malformed = new TextContent {
+            Segments = unsupportedSegment ? [new UnsupportedTextSegment()] : null!,
+        };
+        var current = CreateFrameOverrides(isLeaf: isLeaf, targetContent: malformed);
+        var reducer = new WatermarkOverrideReducer();
+        var command = CreateFrameCommand(isPercent, CanvasSide.Left);
+
+        if (unsupportedSegment) {
+            var exception = Assert.Throws<NotSupportedException>(() => reducer.Reduce(current, command));
+            Assert.Equal("Text segment type 'UnsupportedTextSegment' is not supported.", exception.Message);
+        } else {
+            var exception = Assert.Throws<ArgumentException>(() => reducer.Reduce(current, command));
+            Assert.Equal("content", exception.ParamName);
+            Assert.StartsWith("TextContent segments cannot be null.", exception.Message);
+        }
+
+        Assert.Same(malformed, GetContent(current, isLeaf));
+        AssertFrameValues(current, isPercent, CanvasSide.Left, edited: false);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void Invalid_frame_sides_precede_cloning_malformed_content_even_when_the_source_frame_is_null(
+        bool isPercent, bool includeFrame, bool isLeaf) {
+        var invalidSide = (CanvasSide)123;
+        var malformed = new TextContent { Segments = null! };
+        var current = CreateFrameOverrides(includeFrame, isLeaf, malformed);
+        var originalFrame = current.Frame;
+        var expected = new ArgumentOutOfRangeException("side", invalidSide, null);
+        var actual = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new WatermarkOverrideReducer().Reduce(current, CreateFrameCommand(isPercent, invalidSide)));
+
+        Assert.Equal(expected.Message, actual.Message);
+        Assert.Equal("side", actual.ParamName);
+        Assert.Equal(invalidSide, actual.ActualValue);
+        Assert.Same(originalFrame, current.Frame);
+        Assert.Same(malformed, GetContent(current, isLeaf));
+    }
+
+    private static PropertyEditCommand CreateFrameCommand(bool isPercent, CanvasSide side,
+        bool originalValue = false) => isPercent
+        ? new PropertyEditCommand(new FramePercentKey(side), new PercentageValue(originalValue ? 7m : 24m))
+        : new PropertyEditCommand(new FrameColorKey(side), new ColorValue(originalValue ? OriginalColor : EditedColor));
+
+    private static RuntimeTemplateOverrides CreateFrameOverrides(bool includeFrame = true,
+        bool isLeaf = false, TextContent? targetContent = null) {
+        var contentOverrides = CreateOverrides(isLeaf, targetContent);
+        contentOverrides.InfoBars[0].DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ");
+        var sharedSide = new FrameSideRuntimeOverride { Percent = 7m, Color = OriginalColor };
+        return new RuntimeTemplateOverrides {
+            PhotoCorners = new PhotoCornersRuntimeOverride(true, 14m),
+            OverlayPosition = new OverlayPositionRuntimeOverride { OverlayId = "overlay", Anchor = OverlayAnchor.TopRight },
+            InfoBarPosition = new InfoBarPositionRuntimeOverride { InfoBarId = "info", Side = CanvasSide.Bottom },
+            InfoBarSize = new InfoBarSizeRuntimeOverride { InfoBarId = "info", Percent = 13m },
+            SidebarWidth = new SidebarWidthRuntimeOverride { Percent = 11m },
+            BackgroundModeOverride = BackgroundMode.Black,
+            BackgroundBlurOverride = NormalizedIntensity.FromPercent(20m),
+            BackgroundShadowOverride = NormalizedIntensity.FromPercent(30m),
+            Frame = includeFrame
+                ? new FrameRuntimeOverrides { Top = sharedSide, Right = sharedSide, Bottom = sharedSide, Left = sharedSide }
+                : null,
+            InfoBars = contentOverrides.InfoBars,
+            Logos = [new LogoSourceRuntimeOverride {
+                Slot = LogoSlot.Logo2, InfoBarId = "info", ItemId = "logo", Source = LogoSource.Registered("saved-logo"),
+            }],
+        };
+    }
+
+    private static RuntimeTemplateOverrides ReduceFrameChanged(WatermarkOverrideReducer reducer,
+        RuntimeTemplateOverrides current, PropertyEditCommand command) {
+        var result = reducer.Reduce(current, command);
+        Assert.Equal(ReduceStatus.Changed, result.Status);
+        Assert.Null(result.Error);
+        return Assert.IsType<RuntimeTemplateOverrides>(result.CandidateOverrides);
+    }
+
+    private static void AssertFrameValues(RuntimeTemplateOverrides snapshot, bool isPercent,
+        CanvasSide editedSide, bool edited) {
+        var frame = Assert.IsType<FrameRuntimeOverrides>(snapshot.Frame);
+        foreach (var side in new[] { CanvasSide.Top, CanvasSide.Right, CanvasSide.Bottom, CanvasSide.Left }) {
+            var value = Assert.IsType<FrameSideRuntimeOverride>(frame.GetSide(side));
+            Assert.Equal(edited && isPercent && side == editedSide ? 24m : 7m, value.Percent);
+            Assert.Equal(edited && !isPercent && side == editedSide ? EditedColor : OriginalColor, value.Color);
+        }
+    }
+
+    private static void AssertUnrelatedFramePayload(RuntimeTemplateOverrides snapshot) {
+        Assert.Equal(new PhotoCornersRuntimeOverride(true, 14m), snapshot.PhotoCorners);
+        Assert.Equal("overlay", snapshot.OverlayPosition!.OverlayId);
+        Assert.Equal(OverlayAnchor.TopRight, snapshot.OverlayPosition.Anchor);
+        Assert.Equal("info", snapshot.InfoBarPosition!.InfoBarId);
+        Assert.Equal(CanvasSide.Bottom, snapshot.InfoBarPosition.Side);
+        Assert.Equal("info", snapshot.InfoBarSize!.InfoBarId);
+        Assert.Equal(13m, snapshot.InfoBarSize.Percent);
+        Assert.Equal(11m, snapshot.SidebarWidth!.Percent);
+        Assert.Equal(BackgroundMode.Black, snapshot.BackgroundModeOverride);
+        Assert.Equal(NormalizedIntensity.FromPercent(20m), snapshot.BackgroundBlurOverride);
+        Assert.Equal(NormalizedIntensity.FromPercent(30m), snapshot.BackgroundShadowOverride);
+        Assert.Equal(new SeparatorOverride(SeparatorOverrideMode.Explicit, " # "),
+            Assert.Single(snapshot.InfoBars).DefaultSeparatorOverride);
+        AssertContentPayload(snapshot, false, new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "));
+        AssertContentPayload(snapshot, true, new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "));
+        var logo = Assert.Single(snapshot.Logos);
+        Assert.Equal(LogoSlot.Logo2, logo.Slot);
+        Assert.Equal("info", logo.InfoBarId);
+        Assert.Equal("logo", logo.ItemId);
+        Assert.Equal(LogoSource.Registered("saved-logo"), logo.Source);
+    }
+
+    private static void AssertFrameSnapshotsDetached(RuntimeTemplateOverrides source, RuntimeTemplateOverrides result) {
+        Assert.NotSame(source, result);
+        Assert.NotSame(source.Frame, result.Frame);
+        foreach (var side in new[] { CanvasSide.Top, CanvasSide.Right, CanvasSide.Bottom, CanvasSide.Left }) {
+            Assert.NotSame(source.Frame!.GetSide(side), result.Frame!.GetSide(side));
+        }
+        Assert.NotSame(source.PhotoCorners, result.PhotoCorners);
+        Assert.NotSame(source.OverlayPosition, result.OverlayPosition);
+        Assert.NotSame(source.InfoBarPosition, result.InfoBarPosition);
+        Assert.NotSame(source.InfoBarSize, result.InfoBarSize);
+        Assert.NotSame(source.SidebarWidth, result.SidebarWidth);
+        Assert.NotSame(source.Logos, result.Logos);
+        Assert.NotSame(Assert.Single(source.Logos), Assert.Single(result.Logos));
+    }
+
     private static WatermarkCapabilityTarget CreateLogoTarget() => new() {
         Kind = CapabilityTargetKind.InfoBarItem, ItemKind = CapabilityItemKind.Logo,
         InfoBarId = "info", ItemId = "text", LogoSlot = LogoSlot.Logo1,
