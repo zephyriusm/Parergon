@@ -29,16 +29,16 @@
 #include "watermark_core/color_compositor.h"
 #include "watermark_core/pixel_buffer.h"
 
+#include "rounded_int64_conversion.h"
+
 namespace watermark::core {
 namespace {
 
+using detail::try_floor_to_int64;
+using detail::try_ceil_to_int64;
+
 using VoidImageResult = ImageResult<void>;
 using SteadyClock = std::chrono::steady_clock;
-
-// 0x1p63 is 1 * 2^63, exactly representable in binary64 double.
-// INT64_MAX rounds up to 2^63 in binary64; use an exclusive upper bound.
-// Reject values at or above this bound before converting to int64_t.
-constexpr double two_pow_63 = 0x1p63;
 
 [[nodiscard]] std::uint64_t elapsed_microseconds(
     SteadyClock::time_point started,
@@ -64,36 +64,6 @@ template <typename TValue>
 
 [[nodiscard]] bool is_finite_positive(double value) noexcept {
     return std::isfinite(value) && value > 0.0;
-}
-
-[[nodiscard]] bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
-    if (!std::isfinite(value)) {
-        return false;
-    }
-
-    const auto floored = std::floor(value);
-    if (floored < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || floored >= two_pow_63) {
-        return false;
-    }
-
-    result = static_cast<std::int64_t>(floored);
-    return true;
-}
-
-[[nodiscard]] bool try_ceil_to_int64(double value, std::int64_t& result) noexcept {
-    if (!std::isfinite(value)) {
-        return false;
-    }
-
-    const auto ceiled = std::ceil(value);
-    if (ceiled < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || ceiled >= two_pow_63) {
-        return false;
-    }
-
-    result = static_cast<std::int64_t>(ceiled);
-    return true;
 }
 
 [[nodiscard]] bool try_add_int64(

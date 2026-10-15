@@ -1566,4 +1566,119 @@ ReadOnlyMemory 契约，不能据此宣称底层数组绝对不可访问或防�
 复制退路，无法证明则维持现状，不宣称加速默认 ExifTool 后端。
 批量候选复用、Inspector 增量刷新、原生守卫共享、51 项存量失败、
 Avalonia 初始化/线程波动及跨平台专项仍未处理。
-本轮六个文件未暂存、未提交，留在工作区供审查。
+本轮六个文件已提交为 `0578917`：`[refactor][描述：复用内部 ICC 提取数组]`。
+
+## 第十八轮：共享原生整数转换守卫
+
+日期：2026-10-15。改前提交：`0578917`。
+先提交第十七轮，再评估路线图阶段 2B；因公开输入隔离证据不足而保留其复制，
+本轮实际实施路线图中独立的原生守卫共享，不改变已经修复的数值边界。
+
+2B 取舍：`ImageMetadataReadRequest` 是公开 positional record，可接收任意
+ReadOnlyMemory，并通过 with 替换。没有独占所有权或解析期间不修改输入的
+契约；底层数组可被调用方继续持有。MetadataExtractor 后端当前先 ToArray，
+提供复制完成后的解析快照。只读 MemoryStream 只能限制解析器写入，不能
+阻止外部别名修改，正确处理 ArraySegment 的 offset/length 也无法解决隔离。
+因此不直接借用公开请求，也不为这个可选后端增加所有权标记、具体类型分流
+或新接口。实际依赖为 MetadataExtractor 2.9.3；未继续证明第三方是否保留
+缓冲，不以“同步只读”作安全前提。该后端、依赖和默认 ExifTool 路径均未改。
+
+实际设计：三个渲染源文件中八份 floor/ceil/round→int64 转换已经在第十五轮
+完成安全修复，除文本的局部变量名称外正文相同。将三个具名函数放入私有
+`src/rounded_int64_conversion.h` 的 detail 命名空间，以 using 保留所有原调用。
+已有 pixel_sample_operations 和 color_lcms_operations 头职责不同，不混入
+整数规则；不增加策略模板、运行时舍入开关或泛化数值框架。
+
+三个函数保持“先检查 finite，再按原方式舍入，再检查 int64 下界/排他上界，
+成功才写 result”的顺序，保留 noexcept。使用 static inline 维持内部链接，
+避免在未内联的 ELF 构建中意外增加弱 C++ 符号。保留用户最终选择的
+`constexpr double two_pow_63 = 0x1p63;` 及三行 binary64 上界说明，集中为一份。
+原调用点、短路求值、错误消息和后续加法/宽高/stride 溢出守卫均不改。
+
+| 修改文件 | 原因及保留的行为 |
+| --- | --- |
+| `native/watermark_core/src/rounded_int64_conversion.h` | 新增 59 行私有头，提供三个具名 static inline 转换；集中常量与注释，不进入公共 include 或 ABI |
+| `native/watermark_core/src/info_bar_text_renderer.cpp` | 移除两份 floor/ceil 实现和本地常量，导入共享函数；glyph、clip、错误与 try_add_int64 保持 |
+| `native/watermark_core/src/info_bar_logo_renderer.cpp` | 移除三份实现和本地常量，导入共享函数；Logo 位置、尺寸、clip 和缓存/像素逻辑保持 |
+| `native/watermark_core/src/raster_frame_renderer.cpp` | 移除三份实现和本地常量，导入共享函数；Primitive 舍入、裁剪及转换后溢出校验保持 |
+| `native/watermark_core/tests/image_core_tests.cpp` | 新增 39 组显式期望，每组检查三种转换，共 117 项；拒绝时输出哨兵不变，另有三个 noexcept 静态断言 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、2B 延期理由、本轮验证及下一步顺序 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 四个生产文件物理行数，新文件改前计 0 | 4413 | 4354 |
+| Text / Logo / Raster 源文件行数 | 1138 / 1282 / 1993 | 1108 / 1238 / 1949 |
+| 私有共享头行数 | 0 | 59 |
+| Image core 测试文件行数 | 262 | 354 |
+| 转换函数实现数，floor / ceil / round | 3 / 3 / 2 | 1 / 1 / 1 |
+| 边界常量及说明维护份数 | 3 | 1 |
+| 上述转换函数内部 if 维护总数 | 16 | 6 |
+| 每次转换执行的检查、舍入和写入顺序 | 原有顺序 | 相同 |
+| 新增分配 / 像素复制 / 动态分派 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 累计固定 45 个生产文件，对比原始 `358906c` | 24440 | 23898 |
+
+本轮生产净减少 59 行，测试增加 92 行；累计生产净减少 542 行。
+if 总数下降反映重复维护点减少，不表示每次转换少做安全检查或算法阶数改变。
+没有删除文件、原测试或必要的跨层输入验证；C#、Avalonia、公共头和构建配置不变。
+
+验证：
+
+- 修改前原生全量 20/20。新增 117 项显式契约先在独立旧实现工程中通过：
+  从 `git show 0578917` 精确提取 Logo 的三个旧函数，使用保存的旧 core 库，
+  测试正文与新测试相同，仅替换 include。Text 的局部变量名称差异及其余
+  五份函数由逐字归一核验确认等价。旧 image core 测试也通过。
+- 修改后 Text、Logo、Raster、Image core 四个模块 4/4；新直接契约 117/117，
+  三个 noexcept 静态断言编译通过。原有 262 行测试保持原顺序，未改变预期。
+  第十五轮已经加入的实际渲染矩阵继续保留，不把本轮直接函数测试冒称像素渲染。
+- 改后原生全量 20/20。托管全量 1747 项：1696 通过、51 失败、0 跳过，
+  无超时/中止；失败名称与第十七轮相同，没有新增或消失。仅运行一次本轮
+  托管全量，未修改测试预期、初始化、并行或排除配置。
+- 最终 Debug 测试准备和 Release 产品构建成功；Release 在 static inline
+  确定后重新构建。Debug 日志有既有 NU1900 漏洞索引不可达警告，另观察到
+  CS1668，报告 LIB 搜索路径 `lib\um\x64` 不存在；未调整环境、依赖、审计
+  或构建配置，没有构建错误。初次 Release 与改为 static inline 后的最终
+  Release 日志分别保留。
+- 六张重新生成的 Debug 预览 PNG 的 SHA-256 相同；托管 API 仍为 466 个
+  导出类型、7166 条公开/受保护签名，无增删。Debug 原生两个库的有序导出
+  名称及 ordinal 分别保持 17 项、6 项。公共头、C# 源码和 CMake 没有变化。
+- 独立只读复核无阻断项。逐字核验生产差异只含私有头/using、新头内同体
+  函数及移除旧实现/常量；Text 仅局部变量名称归一。没有其他调用流程变化。
+
+局部代码生成：独立 MSVC x64 Release 工程，从改前提交精确提取八个旧函数，
+保持匿名命名空间；用相同 noinline 包装与新头的函数成对编译。实际参数为
+`/O2 /Ob2 /std:c++20 /fp:precise`。八对 COFF 原始机器码、重定位偏移/类型/真实
+目标符号，以及仅去地址前缀的反汇编均相同；floor/ceil 包装各 93 字节，round
+各 94 字节，均 27 条指令。没有额外 try_* 调用层，仅保留原 CRT 调用。
+首次将全部包装放在一个 OBJECT 库时有重复符号警告；保留记录，改为十六个
+独立 OBJECT 目标后最终构建零警告、零错误，逐对比较对象独立。
+该验证支持本机局部转换代码生成无新增成本，不代替完整 renderer、整图吞吐、
+峰值内存或跨平台性能验收，不宣称渲染加速。
+
+风险：这里的转换防止越界浮点→整数操作，属于内存/数值安全相关代码；
+任何将 finite 检查移到舍入之后、改为包含 2^63 的上界、混淆三种舍入或在
+拒绝路径写 result 的变更均不在本轮范围。现有调用后的溢出检查不可删除。
+共享头保持私有链接，无新图像副本、所有权转移或平台 API。当前仅实测
+Windows/MSVC；Linux/macOS、Clang/GCC 和 sanitizer 尚未执行。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave18-native-baseline.log`、`refactor-wave18-old-helper-tests.log`、
+`refactor-wave18-old-helper-tests/`（旧函数 hash、旧库 hash、相同测试正文及构建）、
+`refactor-wave18-modules-build.log`、`refactor-wave18-modules.log`、
+`refactor-wave18-source-edit-proof.json`、`refactor-wave18-source-equivalence.json`、
+`refactor-wave18-test-preservation.json`、`refactor-wave18-source-metrics.json`、
+`refactor-wave18-cumulative-metrics.json`、`refactor-wave18-codegen/comparison.json`、
+`refactor-wave18-codegen/manifest.json`、`refactor-wave18-codegen/build-isolated.log`、
+`refactor-wave18-release-build.log`、`refactor-wave18-release-final-build.log`、
+`refactor-wave18-debug-preparation.log`、`refactor-wave18-native-final.log`、
+`refactor-wave18-final.trx`、`refactor-wave18-final.log`、
+`refactor-wave18-final-diagnostic.log`、`refactor-wave18-final-failures.json`、
+`refactor-wave18-api-comparison.json`、`refactor-wave18-preview-comparison.json`、
+`refactor-wave18-watermark_renderer-exports-comparison.json`、
+`refactor-wave18-watermark_text_measurement-exports-comparison.json`。
+改前应用和 core 静态库保存于 `build/cmake/debug-tests/refactor-wave18-baseline/`。
+
+尚未处理：2B 的公开元数据输入复制保留；后续先测量阶段 3 的批量候选克隆，
+只评估内部事务已隔离候选的复用，保留逐命令验证、中间 Build、错误先后、
+revision 溢出和失败原子性。Inspector 增量刷新、51 项存量失败、Avalonia
+初始化/线程波动、跨平台、sanitizer 和整图/峰值内存验收仍待处理。
+本轮七个文件未暂存、未提交，留在工作区供审查。

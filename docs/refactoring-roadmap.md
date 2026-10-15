@@ -32,9 +32,16 @@ SingleOrDefault、Ordinal、三字段独立 nullable、引用和异常时机。�
 1391 通过、356 失败；相同程序集复测 1696 通过、51 失败，51 项名称与
 第十六轮相同。首次额外 305 项为既有 Avalonia 初始化/线程错误形态，
 日志保留，不能据此证明全部同根因。Release、API 和六张预览检查通过。
-第十七轮六个文件未暂存、未提交。下一轮先评估阶段 2B 可选元数据后端，
-默认 ExifTool 后端不属于该候选；无法证明输入隔离则保留复制。
-守卫共享继续作为独立低收益候选，
+第十七轮六个文件已提交为 `0578917`。
+2026-10-15：阶段 2B 评估后保留现有复制。公开请求允许可变数组别名，
+只读流不能保持现有解析快照；没有为可选后端增加所有权标记或调用分流。
+第十八轮转为共享已修复的原生整数守卫：八份实现变为三个私有 static inline
+函数，常量/注释三份变一份，生产净减少 59 行。模块 4/4，新边界 117/117；
+原生全量改前/改后均 20/20，托管全量 1696 通过、51 失败，失败名称与
+第十七轮相同。八对 MSVC Release 独立包装的机器码和重定位相同；最终
+Debug/Release、公共 API、两个原生库导出和六张预览检查通过。
+详见第十八轮进度报告。
+本轮七个文件未暂存、未提交；后续先测量阶段 3 的批量候选克隆成本。
 跨平台及 sanitizer 验证仍待具备工具链的环境执行。
 第十五轮初版原生全量 20/20，新增渲染矩阵 210 项；托管全量 1585 通过、51 失败，
 失败集合与第十四轮相同。Release 构建、预览及公开 API 检查通过。
@@ -125,6 +132,11 @@ ReadOnlyMemory 能否使用受限切片的只读 MemoryStream，非数组内存�
 覆盖非零 offset、长度、前后哨兵、JPEG/PNG 标签、warning、异常与输入稳定性。
 若无法证明公共 Read 语义和原防御隔离不变，维持现状。
 
+执行结果：第十八轮评估后维持现状。公开 positional request 无独占/调用期间
+稳定输入契约，ArraySegment 和 writable:false 不能防止调用方改底层数组。
+不为这个候选扩张内部所有权接口，MetadataExtractor 2.9.3 及现有复制保留；
+未继续证明第三方缓冲保留行为，不据同步只读推定安全。
+
 相关测试：ImageService、ImageMetadataPipeline、ImageMetadataOverride、
 ImageData、ExifToolImageMetadataSource；补充必要的可选后端与模型所有权回归。
 
@@ -193,6 +205,11 @@ float-cast-overflow/UBSan 等诊断，并验证 MSVC。
 确认正确后再评估内部 inline 共享；不能为合并复制原疑点，也不能删除转换后
 的加法、宽高或 stride 溢出守卫。fits_size_t/try_multiply 小工具的共享收益
 较低，仅在已有适用内部工具且保持边界/noexcept 时处理。
+
+执行结果：第十五轮已完成安全修复；第十八轮再将八份实现集中到私有
+`src/rounded_int64_conversion.h` 的三个 static inline 函数。保持用户选择的
+`constexpr double two_pow_63 = 0x1p63;`、边界说明、noexcept、内部链接、
+原调用及后续溢出守卫；本轮属于等价共享，不再次改变数值接受范围。
 
 预览与缩略图 resize 不直接合并：preview 使用预乘 alpha 插值，thumbnail
 逐通道插值；target_long_edge=0 的接受规则也不同。只有经逐像素对比和基准

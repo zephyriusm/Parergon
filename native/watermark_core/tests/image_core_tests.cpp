@@ -1,5 +1,8 @@
 #include <array>
 #include <cstddef>
+#include <cmath>
+#include <cstdint>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -11,6 +14,8 @@
 #include "watermark_core/image_error.h"
 #include "watermark_core/pixel_buffer.h"
 #include "watermark_core/pixel_format.h"
+
+#include "../src/rounded_int64_conversion.h"
 
 namespace {
 
@@ -35,6 +40,89 @@ static_assert(!std::is_copy_constructible_v<DecodedImage>);
 static_assert(!std::is_copy_assignable_v<DecodedImage>);
 static_assert(std::is_nothrow_move_constructible_v<DecodedImage>);
 static_assert(std::is_nothrow_move_assignable_v<DecodedImage>);
+
+static_assert(noexcept(watermark::core::detail::try_floor_to_int64(0.0, std::declval<std::int64_t&>())));
+static_assert(noexcept(watermark::core::detail::try_ceil_to_int64(0.0, std::declval<std::int64_t&>())));
+static_assert(noexcept(watermark::core::detail::try_round_to_int64(0.0, std::declval<std::int64_t&>())));
+
+[[nodiscard]] bool verifies_rounded_int64_conversion_boundaries() {
+    struct ConversionCase {
+        double input;
+        bool accepted;
+        std::int64_t floor_result;
+        std::int64_t ceil_result;
+        std::int64_t round_result;
+    };
+
+    constexpr double two_pow_63 = 0x1p63;
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    constexpr auto min_int64 = std::numeric_limits<std::int64_t>::min();
+    const std::array cases {
+        ConversionCase { 0.0, true, 0, 0, 0 },
+        ConversionCase { -0.0, true, 0, 0, 0 },
+        ConversionCase { 1.0, true, 1, 1, 1 },
+        ConversionCase { -1.0, true, -1, -1, -1 },
+        ConversionCase { 0.25, true, 0, 1, 0 },
+        ConversionCase { -0.25, true, -1, 0, 0 },
+        ConversionCase { 1.25, true, 1, 2, 1 },
+        ConversionCase { -1.25, true, -2, -1, -1 },
+        ConversionCase { std::nextafter(0.5, -infinity), true, 0, 1, 0 },
+        ConversionCase { 0.5, true, 0, 1, 1 },
+        ConversionCase { std::nextafter(0.5, infinity), true, 0, 1, 1 },
+        ConversionCase { std::nextafter(-0.5, -infinity), true, -1, 0, -1 },
+        ConversionCase { -0.5, true, -1, 0, -1 },
+        ConversionCase { std::nextafter(-0.5, infinity), true, -1, 0, 0 },
+        ConversionCase { std::nextafter(1.5, -infinity), true, 1, 2, 1 },
+        ConversionCase { 1.5, true, 1, 2, 2 },
+        ConversionCase { std::nextafter(1.5, infinity), true, 1, 2, 2 },
+        ConversionCase { std::nextafter(-1.5, -infinity), true, -2, -1, -2 },
+        ConversionCase { -1.5, true, -2, -1, -2 },
+        ConversionCase { std::nextafter(-1.5, infinity), true, -2, -1, -1 },
+        ConversionCase { std::nextafter(2.5, -infinity), true, 2, 3, 2 },
+        ConversionCase { 2.5, true, 2, 3, 3 },
+        ConversionCase { std::nextafter(2.5, infinity), true, 2, 3, 3 },
+        ConversionCase { std::nextafter(-2.5, -infinity), true, -3, -2, -3 },
+        ConversionCase { -2.5, true, -3, -2, -3 },
+        ConversionCase { std::nextafter(-2.5, infinity), true, -3, -2, -2 },
+        ConversionCase { std::numeric_limits<double>::denorm_min(), true, 0, 1, 0 },
+        ConversionCase { -std::numeric_limits<double>::denorm_min(), true, -1, 0, 0 },
+        ConversionCase { std::numeric_limits<double>::quiet_NaN(), false, 0, 0, 0 },
+        ConversionCase { infinity, false, 0, 0, 0 },
+        ConversionCase { -infinity, false, 0, 0, 0 },
+        ConversionCase { std::numeric_limits<double>::max(), false, 0, 0, 0 },
+        ConversionCase { -std::numeric_limits<double>::max(), false, 0, 0, 0 },
+        // Adjacent binary64 values below +2^63 and above -2^63 are 1024 apart.
+        ConversionCase { std::nextafter(two_pow_63, -infinity), true,
+            9223372036854774784LL, 9223372036854774784LL, 9223372036854774784LL },
+        ConversionCase { two_pow_63, false, 0, 0, 0 },
+        ConversionCase { std::nextafter(two_pow_63, infinity), false, 0, 0, 0 },
+        ConversionCase { std::nextafter(-two_pow_63, -infinity), false, 0, 0, 0 },
+        ConversionCase { -two_pow_63, true, min_int64, min_int64, min_int64 },
+        ConversionCase { std::nextafter(-two_pow_63, infinity), true,
+            -9223372036854774784LL, -9223372036854774784LL, -9223372036854774784LL },
+    };
+    const std::array converters {
+        watermark::core::detail::try_floor_to_int64,
+        watermark::core::detail::try_ceil_to_int64,
+        watermark::core::detail::try_round_to_int64,
+    };
+
+    for (const auto& test_case : cases) {
+        const std::array expected_results {
+            test_case.floor_result, test_case.ceil_result, test_case.round_result,
+        };
+        for (std::size_t i = 0; i < converters.size(); ++i) {
+            constexpr std::int64_t sentinel = 137;
+            std::int64_t result = sentinel;
+            if (converters[i](test_case.input, result) != test_case.accepted
+                || result != (test_case.accepted ? expected_results[i] : sentinel)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
 
 template <typename TAction>
 [[nodiscard]] bool throws_invalid_argument(TAction&& action) {
@@ -256,6 +344,10 @@ int main() {
 
     if (!image_error_result_carries_a_failure()) {
         return 9;
+    }
+
+    if (!verifies_rounded_int64_conversion_boundaries()) {
+        return 10;
     }
 
     return 0;

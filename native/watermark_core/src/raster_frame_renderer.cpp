@@ -22,16 +22,17 @@
 #include "watermark_core/info_bar_logo_renderer.h"
 #include "watermark_core/pixel_buffer.h"
 
+#include "rounded_int64_conversion.h"
+
 namespace watermark::core {
 namespace {
 
+using detail::try_floor_to_int64;
+using detail::try_ceil_to_int64;
+using detail::try_round_to_int64;
+
 using ImageRenderResult = ImageResult<DecodedImage>;
 using SteadyClock = std::chrono::steady_clock;
-
-// 0x1p63 is 1 * 2^63, exactly representable in binary64 double.
-// INT64_MAX rounds up to 2^63 in binary64; use an exclusive upper bound.
-// Reject values at or above this bound before converting to int64_t.
-constexpr double two_pow_63 = 0x1p63;
 
 [[nodiscard]] std::uint64_t elapsed_microseconds(
     SteadyClock::time_point started,
@@ -1463,51 +1464,6 @@ void apply_shadow_to_background_pixel(
     }
 
     return targets;
-}
-
-[[nodiscard]] bool try_round_to_int64(double value, std::int64_t& result) noexcept {
-    if (!std::isfinite(value)) {
-        return false;
-    }
-
-    const auto rounded = std::round(value);
-    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded >= two_pow_63) {
-        return false;
-    }
-
-    result = static_cast<std::int64_t>(rounded);
-    return true;
-}
-
-[[nodiscard]] bool try_ceil_to_int64(double value, std::int64_t& result) noexcept {
-    if (!std::isfinite(value)) {
-        return false;
-    }
-
-    const auto rounded = std::ceil(value);
-    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded >= two_pow_63) {
-        return false;
-    }
-
-    result = static_cast<std::int64_t>(rounded);
-    return true;
-}
-
-[[nodiscard]] bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
-    if (!std::isfinite(value)) {
-        return false;
-    }
-
-    const auto rounded = std::floor(value);
-    if (rounded < static_cast<double>(std::numeric_limits<std::int64_t>::min())
-        || rounded >= two_pow_63) {
-        return false;
-    }
-
-    result = static_cast<std::int64_t>(rounded);
-    return true;
 }
 
 [[nodiscard]] ImageResult<std::optional<PixelRect>> clip_primitive_bounds(
