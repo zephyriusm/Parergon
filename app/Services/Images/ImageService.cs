@@ -118,7 +118,7 @@ public sealed class ImageService {
             return null;
         }
 
-        return new EmbeddedIccProfile(
+        return EmbeddedIccProfile.FromOwnedBytes(
             profileData,
             FindMetadataValue(
                 metadata.RawTags,

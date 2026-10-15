@@ -1435,4 +1435,135 @@ Configure/UI、图像处理或峰值内存，不据此宣称整图加速。
 尚未处理：51 项存量失败和 Avalonia 初始化/线程波动继续单列；下一轮评估
 阶段 2A 的 ICC owned 数组内部交接，公开构造继续防御复制。可选元数据后端
 复制、批量候选、Inspector 增量刷新、原生守卫共享及跨平台专项未实施。
-本轮八个文件未暂存、未提交，留在工作区供审查。
+本轮八个文件已提交为 `0900425`：`[refactor][描述：复用内容覆盖查询]`。
+
+## 第十七轮：ICC 内部所有权交接
+
+日期：2026-10-15。改前提交：`0900425`。
+先提交第十六轮，再独立实施阶段 2A。收益是移除已经提取的 ICC 数组进入
+模型时的重复复制；不修改图片读取、ICC 解析、像素处理或元数据后端。
+
+设计与取舍：`IccProfileReader.Extract` 的每条非空成功路径都返回本次新建、
+非池化的数组。JPEG 分段复制到新数组，PNG 解压后通过 ToArray 返回新数组；
+两者均不借用原图片、元数据 request 或临时缓冲。其唯一生产调用方
+`ImageService.CreateIccProfile` 在 null/空过滤后立即交接，局部数组没有其他
+保留者。因此可以增加显式 internal 工厂 `FromOwnedBytes`，由 private 数组
+构造接管，不需要通用所有权框架、标志参数或调用方二次快照。
+
+公开 ReadOnlySpan 构造函数逐字保留，包括空数据异常和防御复制。数组构造
+使用 private，避免同程序集普通 `new EmbeddedIccProfile(byte[], ...)` 悄然
+选择接管路径。保留两个构造中的少量字段赋值，保证公开验证顺序不变。
+工厂注释要求调用方交接后不得保留或修改数组；null/空检查只属于内部入口，
+现有 ImageService 的空 profile 仍先返回 null。元数据键顺序、空字符串优先、
+流生命周期、异常先后及 LoadedImage.WithMetadata 的共享语义保持。
+
+| 修改文件 | 原因及保留的行为 |
+| --- | --- |
+| `app/Models/Images/EmbeddedIccProfile.cs` | 新增 private 数组构造和显式 internal 工厂，说明独占、非池化契约；公开构造与属性不变 |
+| `app/Services/Images/ImageService.cs` | 仅将 CreateIccProfile 中的一个构造调用替换为所有权交接；保留提取、过滤和两个元数据查询 |
+| `tests/Parergon.TemplateContractTests/EmbeddedIccProfileOwnershipTests.cs` | 新增 14 项公开构造契约回归：外部数组变化、切片、连续快照、底层存储隔离、描述字段及空输入异常 |
+| `tests/Parergon.TemplateContractTests/ImageServiceTests.cs` | 新增 16 项 JPEG/PNG 回归：不同长度、乱序多段、源和保留 request 的修改、连续打开、源关闭/GC、缺失/空 profile 及元数据键优先级 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、本轮边界、性能证据、首次失败与复测及后续顺序 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 两个生产文件物理行数 | 176 | 201 |
+| EmbeddedIccProfile / ImageService 行数 | 29 / 147 | 54 / 147 |
+| 两个测试文件物理行数，新文件改前计 0 | 678 | 951 |
+| ImageServiceTests / 所有权测试行数 | 678 / 0 | 845 / 106 |
+| 非空 Extract 结果进入模型时的完整数组复制次数 | 1 | 0 |
+| 上述交接额外分配的 profile 数组数 | 1 | 0 |
+| 公开构造的防御复制次数 | 1 | 1 |
+| 模型 private 数组构造 / 显式 internal 工厂数量 | 0 / 0 | 1 / 1 |
+| CreateIccProfile 中的过滤、元数据查找分支数变化 | 0 | 0 |
+| 累计固定 44 个生产文件，对比原始 `358906c` | 24440 | 23957 |
+
+本轮生产增加 25 行，测试增加 273 行、14 个测试方法、30 项展开用例；
+累计生产净减少 483 行。没有删除文件、有效测试或旧断言。这里的收益是
+消除一份长度为 N 的重复 profile 复制和数组分配，显式保留必要的边界。
+PNG 压缩输入、解压缓冲和最终提取数组等原有分配仍在，不宣称整条路径零复制。
+
+验证：
+
+- 新增回归先在保存的旧生产 DLL 上运行。ImageService 和公开模型两个模块
+  改前、改后均为 77/77；新增 30 项全部通过。JPEG/PNG 覆盖 1、257、70000
+  字节，70000 是多段/较大 profile 覆盖，不标为 LOH 样本。
+- ImageData、ImageMetadataPipeline、ImageMetadataOverride 和
+  ExifToolImageMetadataSource 四组相关测试 35/35。
+- 首次托管全量 1747 项：1391 通过、356 失败、0 跳过，无超时/中止。
+  新增 30 项全部通过；相对第十六轮多出 305 项失败，首次 TRX 与日志保留。
+  这 305 项分别为 280 项类型初始化异常包装重复 Setup、18 项直接重复 Setup、
+  7 项类型初始化异常包装 UI 线程归属错误；全部堆栈经过
+  AvaloniaTestRuntime.EnsureInitialized 和 AppBuilder.Setup。
+  首次 356 项失败名称与第十四轮首次集合完全相同，但具体消息分布不同。
+- 使用相同 DLL、相同测试参数仅复测一次：1747 项，1696 通过、51 失败、
+  0 跳过，无超时/中止。失败名称与第十六轮的 51 项完全相同；新增 30 项
+  再次全部通过。复测前后测试、应用和两份原生 DLL 的 SHA-256 均相同，
+  没有修改初始化、并行、排除规则或预期，也没有用复测覆盖首次结果。
+- 上述证据支持既有 Avalonia 初始化/线程失败形态复现，不证明全部额外失败
+  具有相同根因。初始化封装已有锁，成功后才标记完成，异常后的重复 Setup
+  符合级联形态；TRX 的并发开始/结束时间不足以重建首次全局状态变化。
+  51 项存量失败及初始化波动均仍未解决。
+- Debug 测试准备和 Release 产品构建成功。改前、改后均有 NU1900 漏洞
+  索引不可达警告，未调整依赖或审计配置。六张重新生成的 Debug 预览 PNG
+  SHA-256 相同；466 个导出类型、7166 条公开/受保护签名相同，无增删。
+- 独立只读复核无阻断项。逐字核验公开构造/属性、IccProfileReader、
+  LoadedImage 未变，ImageService 只有一个调用名称变化；全部原测试行
+  保持原顺序。原生源码未改，本轮未重新执行原生全量。
+
+局部分配与性能：使用保存的改前/改后 Release DLL 和 Release .NET 10 harness，
+通过 DynamicMethod 调用实际 CreateIccProfile，包含原有提取和元数据查找，
+排除反射/装箱及设置成本。输入是专用于 ICC 解析的合成 JPEG/PNG 容器，
+并非完整有效的像素解码样本，不包含完整 Open、色彩处理、UI 或峰值内存。
+预热后九个交替批次，取中位数；只在该基准进程设置固定 JIT，结束后恢复。
+
+| 格式 / profile 字节数 | 改前→改后分配字节/次 | 改前→改后 ns/次 |
+| --- | ---: | ---: |
+| JPEG / 0 | 192→192 | 35.10→34.95 |
+| JPEG / 128 | 616→464 | 97.10→89.90 |
+| JPEG / 4096 | 8552→4432 | 293.00→200.00 |
+| JPEG / 1048576 | 2098408→1049808 | 148687.50→52275.00 |
+| PNG / 0 | 82320→82320 | 2049.50→2117.00 |
+| PNG / 128 | 83216→83064 | 2337.00→2360.50 |
+| PNG / 4096 | 98096→93976 | 13176.50→13126.50 |
+| PNG / 1048576 | 5691336→4642736 | 2407787.50→2240687.50 |
+
+两种格式的非空样本分别少 152、4120、1048600 字节，与本机一份同长度数组
+的精确分配量一致。首次普通测量在 PNG 1 MiB 场景未满足精确差值断言；
+保留断言的诊断复测又在 JPEG 1 MiB 场景观察到旧版本分配计数波动。
+首次终端输出及后续诊断日志、JSON 保留，偏差原因尚未单独证实。
+最终仅在测量 harness 中使用预留的无 GC 窗口，设置和区域预留在计量外，
+逐批断言 GC 计数不变；保留原精确差值断言，八个场景全部通过。
+未修改产品或测试运行配置。小 PNG 时间略高，零 profile 对照也有波动，
+这些微基准不支持所有输入均加速或完整图片管线性能/峰值内存结论。
+
+行为/内存风险：未来若把借用、池化或仍有保留者的数组传入内部工厂，会破坏
+隔离；当前唯一调用点的独占来源已核对，需保持该约束。Data 仍是原有
+ReadOnlyMemory 契约，不能据此宣称底层数组绝对不可访问或防止主动篡改。
+公开输入隔离、独立调用隔离和源关闭后的生命周期由回归覆盖。没有增加
+像素拷贝或修改 C++/Avalonia；本轮仅 Windows 实测，跨平台、sanitizer、
+整图性能、峰值内存和手工 UI 验收未执行。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave17-baseline-build.log`、`refactor-wave17-modules-baseline.trx`、
+`refactor-wave17-debug-build.log`、`refactor-wave17-modules.trx`、
+`refactor-wave17-related.trx`、`refactor-wave17-final.trx`、
+`refactor-wave17-final-repeat.trx`、`refactor-wave17-final.log`、
+`refactor-wave17-repeat.log`、两份 `*-diagnostic.log`、
+`refactor-wave17-final-failures.json`、`refactor-wave17-final-repeat-failures.json`、
+`refactor-wave17-initialization-review.json`、四份 `*-added-summary.json`、
+`refactor-wave17-repeat-assembly-comparison.json`、
+`refactor-wave17-source-equivalence.json`、`refactor-wave17-test-preservation.json`、
+`refactor-wave17-source-metrics.json`、`refactor-wave17-cumulative-metrics.json`、
+`refactor-wave17-api-comparison.json`、`refactor-wave17-preview-comparison.json`、
+`refactor-wave17-debug-preparation.log`、`refactor-wave17-release-build.log`、
+`refactor-wave17-benchmark/comparison-controlled.json`、`controlled.log`、
+`diagnostic.log`、`comparison-diagnostic.json.allocation-mismatch.json`。
+改前 Debug/Release DLL 保存于 `build/cmake/debug-tests/refactor-wave17-baseline/`。
+
+尚未处理：下一轮先评估阶段 2B 可选 MetadataExtractor 后端的整份图片复制，
+必须证明同步只读、不保留输入、切片范围和公共隔离不变；非数组内存保留
+复制退路，无法证明则维持现状，不宣称加速默认 ExifTool 后端。
+批量候选复用、Inspector 增量刷新、原生守卫共享、51 项存量失败、
+Avalonia 初始化/线程波动及跨平台专项仍未处理。
+本轮六个文件未暂存、未提交，留在工作区供审查。

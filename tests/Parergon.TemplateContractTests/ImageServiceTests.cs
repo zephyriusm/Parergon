@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Text;
 using Parergon.App.Models.Images;
 using Parergon.App.Services.Images;
@@ -79,6 +80,137 @@ public sealed class ImageServiceTests {
         Assert.NotNull(image.IccProfile);
         Assert.Equal("sRGB IEC61966-2.1", image.IccProfile.Description);
         Assert.Equal("RGB ", image.IccProfile.ColorSpace);
+    }
+
+    [Theory]
+    [InlineData(ImageFileFormat.Jpeg, 1)]
+    [InlineData(ImageFileFormat.Jpeg, 257)]
+    [InlineData(ImageFileFormat.Jpeg, 70000)]
+    [InlineData(ImageFileFormat.Png, 1)]
+    [InlineData(ImageFileFormat.Png, 257)]
+    [InlineData(ImageFileFormat.Png, 70000)]
+    public void Open_isolates_embedded_profiles_from_source_and_retained_metadata_buffers(
+        ImageFileFormat format,
+        int profileLength) {
+        var expectedProfile = CreateProfileData(profileLength);
+        var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
+        var expectedImage = sourceBytes.ToArray();
+        var metadataSource = new RecordingMetadataSource();
+        using var stream = new MemoryStream(sourceBytes, writable: false);
+
+        var image = new ImageService(metadataSource).Open(stream, "owned-profile");
+
+        var request = Assert.Single(metadataSource.Requests);
+        Assert.NotNull(image.IccProfile);
+        Assert.Equal(profileLength, image.IccProfile.ByteLength);
+        Assert.Equal(expectedProfile, image.IccProfile.Data.ToArray());
+        Assert.Equal(expectedImage, request.ImageData.ToArray());
+        Assert.True(MemoryMarshal.TryGetArray(image.IccProfile.Data, out var profileStorage));
+        Assert.True(MemoryMarshal.TryGetArray(request.ImageData, out var requestStorage));
+        Assert.NotSame(sourceBytes, profileStorage.Array);
+        Assert.NotSame(sourceBytes, requestStorage.Array);
+        Assert.NotSame(requestStorage.Array, profileStorage.Array);
+
+        Array.Fill(sourceBytes, (byte)0);
+        requestStorage.AsSpan().Fill(0xEE);
+
+        Assert.Equal(expectedProfile, image.IccProfile.Data.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ImageFileFormat.Jpeg)]
+    [InlineData(ImageFileFormat.Png)]
+    public void Open_returns_independent_profiles_when_the_same_source_is_opened_twice(ImageFileFormat format) {
+        var expectedProfile = CreateProfileData(257);
+        var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
+        var metadataSource = new RecordingMetadataSource();
+        var service = new ImageService(metadataSource);
+        using var stream = new MemoryStream(sourceBytes, writable: false);
+        var first = service.Open(stream, "first-profile");
+        stream.Position = 0;
+
+        var second = service.Open(stream, "second-profile");
+
+        Assert.NotNull(first.IccProfile);
+        Assert.NotNull(second.IccProfile);
+        Assert.NotSame(first.IccProfile, second.IccProfile);
+        Assert.True(MemoryMarshal.TryGetArray(first.IccProfile.Data, out var firstStorage));
+        Assert.True(MemoryMarshal.TryGetArray(second.IccProfile.Data, out var secondStorage));
+        Assert.NotSame(firstStorage.Array, secondStorage.Array);
+        firstStorage.AsSpan().Fill(0xEE);
+
+        Assert.Equal(expectedProfile, second.IccProfile.Data.ToArray());
+        Assert.Equal(sourceBytes, metadataSource.Requests[0].ImageData.ToArray());
+        Assert.Equal(sourceBytes, metadataSource.Requests[1].ImageData.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ImageFileFormat.Jpeg)]
+    [InlineData(ImageFileFormat.Png)]
+    public void Open_keeps_embedded_profile_bytes_after_source_disposal_and_collection(ImageFileFormat format) {
+        var expectedProfile = CreateProfileData(70000);
+        var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
+        LoadedImage image;
+        using (var stream = new MemoryStream(sourceBytes, writable: false)) {
+            image = new ImageService(new StaticMetadataSource(new ImageMetadata())).Open(stream, "disposed-profile");
+        }
+        Array.Fill(sourceBytes, (byte)0);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.NotNull(image.IccProfile);
+        Assert.Equal(expectedProfile.Length, image.IccProfile.ByteLength);
+        Assert.Equal(expectedProfile, image.IccProfile.Data.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ImageFileFormat.Jpeg, false)]
+    [InlineData(ImageFileFormat.Jpeg, true)]
+    [InlineData(ImageFileFormat.Png, false)]
+    [InlineData(ImageFileFormat.Png, true)]
+    public void Open_returns_no_profile_for_missing_or_empty_embedded_data(ImageFileFormat format, bool hasEmptyProfile) {
+        var sourceBytes = hasEmptyProfile
+            ? CreateImageWithIccProfile(format, [])
+            : format == ImageFileFormat.Jpeg ? CreateJpegWithExifMetadata() : CreatePngWithoutIccProfile();
+        var metadata = new ImageMetadata {
+            RawTags = new Dictionary<string, string> {
+                ["ICC_Profile:ProfileDescription"] = "Metadata does not supply profile bytes",
+                ["ICC-header:ColorSpaceData"] = "RGB ",
+            },
+        };
+        using var stream = new MemoryStream(sourceBytes, writable: false);
+
+        var image = new ImageService(new StaticMetadataSource(metadata)).Open(stream, "no-profile");
+
+        Assert.Null(image.IccProfile);
+        Assert.Same(metadata, image.Metadata);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_preserves_icc_metadata_key_priority_including_empty_first_values(bool emptyFirstValue) {
+        var expectedDescription = emptyFirstValue ? string.Empty : "Primary description";
+        var expectedColorSpace = emptyFirstValue ? string.Empty : "RGB ";
+        var metadata = new ImageMetadata {
+            RawTags = new Dictionary<string, string> {
+                ["ICC Profile.Color Space"] = "Fourth color space",
+                ["ICC Profile.Profile Color Space"] = "Third color space",
+                ["ICC_Profile:ColorSpaceData"] = "Second color space",
+                ["ICC-header:ColorSpaceData"] = expectedColorSpace,
+                ["ICC Profile.Profile Description"] = "Third description",
+                ["ICC_Profile:ProfileDescriptionML"] = "Second description",
+                ["ICC_Profile:ProfileDescription"] = expectedDescription,
+            },
+        };
+        using var stream = new MemoryStream(CreatePngWithIccProfile("profile-data"u8));
+
+        var image = new ImageService(new StaticMetadataSource(metadata)).Open(stream, "prioritized-profile.png");
+
+        Assert.NotNull(image.IccProfile);
+        Assert.Equal(expectedDescription, image.IccProfile.Description);
+        Assert.Equal(expectedColorSpace, image.IccProfile.ColorSpace);
     }
 
     [Fact]
@@ -492,6 +624,41 @@ public sealed class ImageServiceTests {
 
     private static string GetFixturePath(string fileName) {
         return Path.Combine(AppContext.BaseDirectory, "fixtures", fileName);
+    }
+
+    private static byte[] CreateProfileData(int length) {
+        var data = new byte[length];
+        for (var index = 0; index < data.Length; index++) {
+            data[index] = (byte)(index * 37 + 11);
+        }
+        return data;
+    }
+
+    private static byte[] CreateImageWithIccProfile(ImageFileFormat format, ReadOnlySpan<byte> profileData) {
+        if (format == ImageFileFormat.Png) {
+            return CreatePngWithIccProfile(profileData);
+        }
+
+        const int chunkLength = 32768;
+        var chunkCount = Math.Max(1, (profileData.Length + chunkLength - 1) / chunkLength);
+        var source = new List<byte> { 0xFF, 0xD8 };
+        for (var sequence = chunkCount; sequence >= 1; sequence--) {
+            var offset = (sequence - 1) * chunkLength;
+            var length = Math.Min(chunkLength, profileData.Length - offset);
+            AddJpegIccChunk(source, (byte)sequence, (byte)chunkCount, profileData.Slice(offset, length));
+        }
+        source.AddRange(CreateJpegWithExifMetadata().AsSpan(2).ToArray());
+        return source.ToArray();
+    }
+
+    private static byte[] CreatePngWithoutIccProfile() {
+        var source = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
+        AddPngChunk(source, "IHDR", [
+            0, 0, 0, 2,
+            0, 0, 0, 1,
+            8, 6, 0, 0, 0,
+        ]);
+        return source.ToArray();
     }
 
     private static void AddJpegIccChunk(

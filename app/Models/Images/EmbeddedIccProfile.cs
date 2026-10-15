@@ -19,6 +19,31 @@ public sealed class EmbeddedIccProfile {
         ColorSpace = colorSpace;
     }
 
+    private EmbeddedIccProfile(
+        byte[] ownedData,
+        string? description,
+        string? colorSpace) {
+        _data = ownedData;
+        Description = description;
+        ColorSpace = colorSpace;
+    }
+
+    /// <summary>
+    /// Takes exclusive ownership of a non-pooled array without copying it.
+    /// The caller must not retain or mutate the array after this call.
+    /// </summary>
+    internal static EmbeddedIccProfile FromOwnedBytes(
+        byte[] data,
+        string? description,
+        string? colorSpace) {
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.Length == 0) {
+            throw new ArgumentException("An ICC profile cannot be empty.", nameof(data));
+        }
+
+        return new EmbeddedIccProfile(data, description, colorSpace);
+    }
+
     public int ByteLength => _data.Length;
 
     public string? Description { get; }
