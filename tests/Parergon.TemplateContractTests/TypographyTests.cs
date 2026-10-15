@@ -54,7 +54,7 @@ public sealed class TypographyTests {
                     DefaultContent = new TextContent {
                         Segments = [new LiteralText { Value = "default" }],
                     },
-                    DefaultFontId = "font.pingfang-sc.medium",
+                    DefaultFontId = "font.montserrat.bold",
                     DefaultFontSizePt = 12m,
                 },
                 Minimum = 6m,
@@ -117,7 +117,7 @@ public sealed class TypographyTests {
         var primary = Assert.Single(fontCapabilities, capability =>
             capability.Target?.ItemId == "lens-model");
         Assert.Equal("bottom-info", primary.Target!.InfoBarId);
-        Assert.Equal("font.pingfang-sc.medium", primary.Target.DefaultFontId);
+        Assert.Equal("font.montserrat.bold", primary.Target.DefaultFontId);
         Assert.Equal(12m, primary.Target.DefaultFontSizePt);
     }
 
@@ -128,7 +128,7 @@ public sealed class TypographyTests {
         var capability = ItemCapability(
             new TypographyFontKey(),
             target,
-            "font.pingfang-sc.medium",
+            "font.montserrat.bold",
             12m);
         var service = CreateService();
         var current = new RuntimeTemplateOverrides {
@@ -154,14 +154,14 @@ public sealed class TypographyTests {
             5,
             new PropertyEditCommand(
                 new TypographyFontKey(),
-                new FontIdValue("font.montserrat.bold"),
+                new FontIdValue("font.source-han-sans-sc.bold"),
                 target));
 
         Assert.Equal(PropertyEditStatus.Committed, fontResult.Status);
         Assert.Equal(PreviewImpact.Composition, fontResult.PreviewImpact);
         var fontCandidate = Assert.Single(fontResult.CandidateOverrides!.InfoBars);
         var fontItem = Assert.Single(fontCandidate.Items);
-        Assert.Equal("font.montserrat.bold", fontItem.FontId);
+        Assert.Equal("font.source-han-sans-sc.bold", fontItem.FontId);
         Assert.Null(fontItem.FontSizePt);
         Assert.Equal("NIKKOR", Assert.IsType<LiteralText>(
             Assert.Single(fontItem.ContentOverride!.Segments)).Value);
@@ -169,7 +169,7 @@ public sealed class TypographyTests {
         var sizeCapability = ItemCapability(
             new TypographyFontSizeKey(),
             target,
-            "font.pingfang-sc.medium",
+            "font.montserrat.bold",
             12m);
         var sizeResult = service.Apply(
             template,
@@ -183,7 +183,7 @@ public sealed class TypographyTests {
 
         Assert.Equal(PropertyEditStatus.Committed, sizeResult.Status);
         var sizedItem = Assert.Single(Assert.Single(sizeResult.CandidateOverrides!.InfoBars).Items);
-        Assert.Equal("font.montserrat.bold", sizedItem.FontId);
+        Assert.Equal("font.source-han-sans-sc.bold", sizedItem.FontId);
         Assert.Equal(18m, sizedItem.FontSizePt);
 
         var effectiveItem = Assert.IsType<EffectiveTextInfoBarItem>(
@@ -191,7 +191,7 @@ public sealed class TypographyTests {
                 .Single(infoBar => infoBar.Id == "bottom-info")
                 .Items
                 .Single(item => item.Id == "lens-model"));
-        Assert.Equal("font.montserrat.bold", effectiveItem.Font.FontId);
+        Assert.Equal("font.source-han-sans-sc.bold", effectiveItem.Font.FontId);
         Assert.Equal(18m, effectiveItem.Font.FontSizePt);
         Assert.Equal("NIKKOR", Assert.IsType<LiteralText>(
             Assert.Single(effectiveItem.Content.Segments)).Value);
@@ -203,7 +203,7 @@ public sealed class TypographyTests {
             sizeResult.Revision!.Value,
             new PropertyEditCommand(
                 new TypographyFontKey(),
-                new FontIdValue("font.pingfang-sc.medium"),
+                new FontIdValue("font.montserrat.bold"),
                 target));
 
         Assert.Equal(PropertyEditStatus.Committed, resetFont.Status);
@@ -248,7 +248,7 @@ public sealed class TypographyTests {
                 DefaultContent = new TextContent {
                     Segments = [new LiteralText { Value = "default" }],
                 },
-                DefaultFontId = "font.pingfang-sc.medium",
+                DefaultFontId = "font.montserrat.bold",
                 DefaultFontSizePt = 12m,
             },
             Minimum = 6m,
@@ -280,7 +280,7 @@ public sealed class TypographyTests {
             .Items
             .Single(item => item.Id == "shooting-params");
         Assert.Equal(20m, leaf.Font.FontSizePt);
-        Assert.Equal("font.pingfang-sc.medium", leaf.Font.FontId);
+        Assert.Equal("font.montserrat.bold", leaf.Font.FontId);
     }
 
     [Theory]

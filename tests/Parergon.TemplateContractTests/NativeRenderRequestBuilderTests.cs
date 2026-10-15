@@ -60,10 +60,10 @@ public sealed class NativeRenderRequestBuilderTests
         Assert.Equal(NativeBackgroundMode.Solid, request.Composition.Background.Mode);
         Assert.Equal(0.5d, request.Composition.Background.BlurIntensity);
         Assert.Equal(0.1d, request.Composition.Background.ShadowIntensity);
-        Assert.Equal(new RasterImageSize(1040, 570), request.Composition.Layout.CanvasSize);
-        Assert.Equal(new PixelRect(20, 20, 1000, 500), request.Composition.Layout.ImageBounds);
+        Assert.Equal(new RasterImageSize(1060, 580), request.Composition.Layout.CanvasSize);
+        Assert.Equal(new PixelRect(30, 30, 1000, 500), request.Composition.Layout.ImageBounds);
         Assert.Equal(FrameSideType.InfoBar, request.Composition.Layout.Frame.Bottom.Type);
-        Assert.Equal(new PixelRect(20, 520, 1000, 50), request.Composition.Layout.Frame.Bottom.Bounds);
+        Assert.Equal(new PixelRect(30, 530, 1000, 50), request.Composition.Layout.Frame.Bottom.Bounds);
         Assert.Equal("frame.bottom", infoBar.Id);
         Assert.Equal("NIKKOR Z 50mm f/1.8 S", lensModel.Text);
         Assert.Equal("Nikon Zf", cameraModel.Text);
@@ -80,7 +80,8 @@ public sealed class NativeRenderRequestBuilderTests
         Assert.Equal(parameters.Bounds.X, shootTime.Bounds.X, 10);
         Assert.Equal("50mm f/2.8 1/125s ISO400", parameters.Text);
         Assert.Equal(16d, parameters.FontSizePx);
-        Assert.Equal(new ArgbColor(255, 32, 33, 36), parameters.Color);
+        Assert.Equal(new ArgbColor(255, 0, 0, 0), parameters.Color);
+        Assert.True(parameters.AutoForeground);
         Assert.DoesNotContain(infoBar.Items, item => item.Id is "secondary-logo" or "logo-connector");
     }
 
@@ -238,11 +239,11 @@ public sealed class NativeRenderRequestBuilderTests
             new NativeOutputImage("tests\\TestsOutput\\sidebar-overlay.png", NativeImageFormat.Png));
 
         Assert.Equal(FrameSideType.InfoBar, request.Composition.Layout.Frame.Right.Type);
-        Assert.Equal(new PixelRect(1020, 0, 160, 520), request.Composition.Layout.Frame.Right.Bounds);
+        Assert.Equal(new PixelRect(1030, 0, 160, 530), request.Composition.Layout.Frame.Right.Bounds);
         Assert.Equal(FrameSideType.None, request.Composition.Layout.Frame.Bottom.Type);
         var overlay = Assert.Single(request.Composition.Layout.Overlays);
         Assert.Equal("camera-overlay", overlay.Id);
-        Assert.Equal(new PixelRect(370, 450, 200, 50), overlay.Bounds);
+        Assert.Equal(new PixelRect(380, 460, 200, 50), overlay.Bounds);
         Assert.Collection(
             request.Composition.InfoBarPlacements.OrderBy(item => item.Id),
             item => Assert.Equal("frame.right", item.Id),

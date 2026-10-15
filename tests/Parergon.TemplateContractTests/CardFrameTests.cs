@@ -55,10 +55,10 @@ public sealed class CardFrameTests {
     }
 
     [Theory]
-    [InlineData(2000, 1000, 40, 200)]
-    [InlineData(1000, 2000, 40, 200)]
-    [InlineData(2000, 2000, 40, 200)]
-    [InlineData(2005, 997, 40, 201)]
+    [InlineData(2000, 1000, 60, 160)]
+    [InlineData(1000, 2000, 60, 160)]
+    [InlineData(2000, 2000, 60, 160)]
+    [InlineData(2005, 997, 60, 160)]
     public void GeometryUsesThePhotoLongEdgeForAllFrameThicknesses(
         int width, int height, int border, int infoHeight) {
         var template = LoadCard().Template;
@@ -66,6 +66,7 @@ public sealed class CardFrameTests {
         var sourceSize = new RasterImageSize(width, height);
         var geometry = _geometryResolver.Resolve(effective, sourceSize);
 
+        // The card preset uses 3% borders and an 8% long-edge bar, rounded to physical pixels.
         Assert.Equal(new RasterImageSize(width + 2 * border, height + border + infoHeight), geometry.CanvasSize);
         Assert.Equal(new PixelRect(border, border, width, height), geometry.ImageBounds);
         Assert.Equal(border, geometry.Top.Bounds.Height);
@@ -92,10 +93,11 @@ public sealed class CardFrameTests {
 
         Assert.Equal(new RasterImageSize(2120, 1360), geometry.CanvasSize);
         Assert.Equal(geometry.CanvasSize, _geometryResolver.ResolveCanvasSize(effective, sourceSize));
-        Assert.Equal(200, placement.DefaultThicknessPx);
+        // At long edge 2000: default 8% = 160, runtime 15% = 300, local scale = 15/8.
+        Assert.Equal(160, placement.DefaultThicknessPx);
         Assert.Equal(300, placement.ActualThicknessPx);
-        Assert.Equal(1.5d, placement.LocalScale);
-        Assert.Equal(150d, logo.Bounds.Height, 10);
+        Assert.Equal(1.875d, placement.LocalScale);
+        Assert.Equal(262.5d, logo.Bounds.Height, 10); // 70 logical units * 2 source scale * 15/8.
     }
 
     [Theory]
@@ -112,9 +114,10 @@ public sealed class CardFrameTests {
         Assert.Equal(2, plan.Items.Count);
         Assert.Equal(assetId, logo.Logo.AssetId);
         Assert.Equal(name, text.Text);
-        Assert.Equal("AlibabaPuHuiTi-3-85-Bold.otf", Path.GetFileName(text.FontPath));
-        Assert.Equal(50d, logo.Bounds.Height, 10);
-        Assert.Equal(16d, text.FontSizePx, 10);
+        Assert.Equal("SourceHanSans-VF.otf.ttc", Path.GetFileName(text.FontPath));
+        Assert.Equal(2 | (6 << 16), text.FontFaceIndex); // SC collection face 2, named Bold instance 6.
+        Assert.Equal(70d, logo.Bounds.Height, 10);
+        Assert.Equal(40d, text.FontSizePx, 10); // 30 pt * 96/72 at a 1000-pixel long edge.
         Assert.Equal(12d, text.Bounds.X - logo.Bounds.X - logo.Bounds.Width, 10);
         Assert.InRange(Math.Abs(CenterY(logo.Bounds) - CenterY(text.Bounds)), 0d, 1d);
         AssertCentered(plan);
@@ -139,7 +142,7 @@ public sealed class CardFrameTests {
         var plan = BuildPlan(effective, new RasterImageSize(1000, 500), new ImageMetadata());
 
         Assert.IsType<ResolvedLogoInfoBarItem>(Assert.Single(plan.Items));
-        Assert.Equal(100, plan.Bounds.Height);
+        Assert.Equal(80, plan.Bounds.Height);
         AssertCentered(plan);
     }
 
@@ -151,8 +154,8 @@ public sealed class CardFrameTests {
             });
         var geometry = _geometryResolver.Resolve(effective, new RasterImageSize(1000, 500));
 
-        Assert.Equal(new RasterImageSize(1040, 520), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(20, 20, 1000, 500), geometry.ImageBounds);
+        Assert.Equal(new RasterImageSize(1060, 530), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(30, 30, 1000, 500), geometry.ImageBounds);
         Assert.Empty(geometry.InfoBarPlacements);
     }
 

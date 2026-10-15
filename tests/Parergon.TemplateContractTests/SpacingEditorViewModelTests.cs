@@ -40,11 +40,11 @@ public sealed class SpacingEditorViewModelTests {
         var sidebarEditor = Assert.Single(editor.Editors,
             percentageEditor => percentageEditor.PropertyKey is SidebarWidthKey);
         Assert.Equal("Sidebar Size", sidebarEditor.Label);
-        Assert.Equal(2d, sidebarEditor.Value);
+        Assert.Equal(3d, sidebarEditor.Value);
         Assert.Equal(0d, sidebarEditor.Minimum);
         Assert.Equal(10d, sidebarEditor.Maximum);
         Assert.Equal(1d, sidebarEditor.Step);
-        Assert.Equal("2%", sidebarEditor.DisplayValue);
+        Assert.Equal("3%", sidebarEditor.DisplayValue);
 
         editor.Dispose();
     }
@@ -97,7 +97,7 @@ public sealed class SpacingEditorViewModelTests {
         editor.Configure(effective, loadResult.Capabilities);
 
         Assert.Equal(
-            [BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black],
+            [BackgroundMode.White, BackgroundMode.Black],
             editor.ModeOptions.Select(option => option.Value));
         Assert.False(editor.IsBlurVisible);
         var blurEditor = Assert.IsType<PercentagePropertyEditorViewModel>(editor.BlurEditor);

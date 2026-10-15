@@ -144,7 +144,9 @@ public sealed class TypographyToolbarTests {
     [InlineData(CapabilityMode.Editable)]
     public void Synthetic_styles_are_available_only_when_typography_is_editable(CapabilityMode mode) {
         var edits = new List<PropertyEditCommand>();
-        using var editor = CreateEditor("font.pingfang-sc.medium", edits, mode);
+        // A single-face family keeps both style requests synthetic; PingFang
+        // now has a native semibold face and no longer exercises this contract.
+        using var editor = CreateEditor("font.italianno.regular", edits, mode);
 
         Assert.Equal(mode == CapabilityMode.Editable, editor.CanToggleBold);
         Assert.Equal(mode == CapabilityMode.Editable, editor.CanToggleItalic);
@@ -152,11 +154,11 @@ public sealed class TypographyToolbarTests {
         editor.IsItalic = true;
 
         Assert.Equal(mode == CapabilityMode.Editable ? 2 : 0, edits.Count);
-        Assert.Equal(mode == CapabilityMode.Editable
-            ? "font.pingfang-sc.regular"
-            : "font.pingfang-sc.medium", editor.SelectedFont!.FontId);
+        Assert.Equal("font.italianno.regular", editor.SelectedFont!.FontId);
         Assert.Equal(mode == CapabilityMode.Editable, editor.IsBold);
         Assert.Equal(mode == CapabilityMode.Editable, editor.IsItalic);
+        Assert.Equal(mode == CapabilityMode.Editable, editor.IsSyntheticBold);
+        Assert.Equal(mode == CapabilityMode.Editable, editor.IsSyntheticItalic);
     }
 
     [Fact]

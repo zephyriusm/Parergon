@@ -52,26 +52,26 @@ public sealed class TemplateFontInheritanceTests {
         var loaded = LoadClassic();
         var capability = loaded.Capabilities.Single(item => item.PropertyKey is TypographyFontKey
             && item.Target?.ItemId == "lens-model");
-        Assert.Equal("font.source-han-sans-sc.bold", capability.Target!.DefaultFontId);
+        Assert.Equal("font.montserrat.bold", capability.Target!.DefaultFontId);
         var leafCapability = loaded.Capabilities.First(item => item.PropertyKey is TypographyFontKey
             && item.Target?.LeafId is not null);
-        Assert.StartsWith("font.source-han-sans-sc.", leafCapability.Target!.DefaultFontId!);
+        Assert.StartsWith("font.montserrat.", leafCapability.Target!.DefaultFontId!);
         var service = new WatermarkPropertyEditService(
             new WatermarkOverrideReducer(),
             new EffectiveTemplateBuilder(new WatermarkTemplateValidator()),
             new WatermarkPropertyImpactResolver(new WatermarkPropertySupportRegistry()));
         var target = new WatermarkPropertyTarget("bottom-info", "lens-model");
         var changed = service.Apply(loaded.Template, new RuntimeTemplateOverrides(), loaded.Capabilities, 0,
-            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue("font.montserrat.bold"), target));
+            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue("font.source-han-sans-sc.bold"), target));
         Assert.Equal(PropertyEditStatus.Committed, changed.Status);
 
         var reset = service.Apply(loaded.Template, changed.CandidateOverrides!, loaded.Capabilities, changed.Revision!.Value,
-            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue("font.source-han-sans-sc.bold"), target));
+            new PropertyEditCommand(new TypographyFontKey(), new FontIdValue("font.montserrat.bold"), target));
 
         Assert.Equal(PropertyEditStatus.Committed, reset.Status);
         Assert.False(WatermarkResetService.HasWatermarkOverrides(reset.CandidateOverrides!));
         var resolved = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template, reset.CandidateOverrides);
-        Assert.Equal("font.source-han-sans-sc.bold", Assert.IsType<EffectiveTextInfoBarItem>(
+        Assert.Equal("font.montserrat.bold", Assert.IsType<EffectiveTextInfoBarItem>(
             resolved.InfoBars[0].Items.Single(item => item.Id == "lens-model")).Font.FontId);
     }
 
@@ -81,7 +81,7 @@ public sealed class TemplateFontInheritanceTests {
         var overrides = new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = "bottom-info",
-                Items = [new InfoBarItemRuntimeOverride { ItemId = "lens-model", FontId = "font.montserrat.bold" }],
+                Items = [new InfoBarItemRuntimeOverride { ItemId = "lens-model", FontId = "font.source-han-sans-sc.bold" }],
             }],
         };
         var serializer = new UserTemplateSerializer();
@@ -95,17 +95,17 @@ public sealed class TemplateFontInheritanceTests {
 
         Assert.Equal("bold", Assert.IsType<TextInfoBarItem>(reloaded.BaseTemplateSnapshot.InfoBars[0].Items
             .Single(item => item.Id == "lens-model")).Font.FontId);
-        Assert.Equal("font.montserrat.bold", Assert.Single(Assert.Single(reloaded.SavedOverrides.InfoBars).Items).FontId);
-        Assert.Equal("font.montserrat.bold", Assert.IsType<EffectiveTextInfoBarItem>(effective.InfoBars[0].Items
+        Assert.Equal("font.source-han-sans-sc.bold", Assert.Single(Assert.Single(reloaded.SavedOverrides.InfoBars).Items).FontId);
+        Assert.Equal("font.source-han-sans-sc.bold", Assert.IsType<EffectiveTextInfoBarItem>(effective.InfoBars[0].Items
             .Single(item => item.Id == "lens-model")).Font.FontId);
-        Assert.Equal("font.source-han-sans-sc.regular", Assert.IsType<EffectiveTextInfoBarItem>(effective.InfoBars[0].Items
+        Assert.Equal("font.montserrat.regular", Assert.IsType<EffectiveTextInfoBarItem>(effective.InfoBars[0].Items
             .Single(item => item.Id == "camera-model")).Font.FontId);
     }
 
     [Theory]
-    [InlineData("classic_camera", "font.source-han-sans-sc.")]
+    [InlineData("classic_camera", "font.montserrat.")]
     [InlineData("card_frame", "font.source-han-sans-sc.")]
-    [InlineData("bury_frame", "font.source-han-sans-sc.")]
+    [InlineData("bury_frame", "font.montserrat.")]
     [InlineData("impression_frame", "font.source-han-sans-sc.")]
     [InlineData("overlay_frame", "font.oxanium.")]
     public void Built_in_templates_expand_to_available_registered_faces_before_rendering(string directory, string expectedFamily) {

@@ -70,25 +70,35 @@ public sealed class BuryFrameTests {
     }
 
     [Theory]
-    [InlineData(2000, 1000)]
-    [InlineData(1000, 2000)]
-    [InlineData(2000, 2000)]
-    [InlineData(2005, 997)]
-    public void GeometryUsesTheSamePhotoAndAxisBasedFrameDimensionsAsClassic(int width, int height) {
+    [InlineData(2000, 1000, 60, 100, 80, 120)]
+    [InlineData(1000, 2000, 60, 200, 80, 240)]
+    [InlineData(2000, 2000, 60, 200, 80, 240)]
+    [InlineData(2005, 997, 60, 100, 80, 120)]
+    public void GeometryUsesDistinctPresetThicknessesWithTheSamePhotoAndAxisSizing(
+        int width, int height, int classicBorder, int classicInfoHeight, int buryBorder, int buryInfoHeight) {
         var sourceSize = new RasterImageSize(width, height);
         var classic = _serializer.Deserialize(File.ReadAllText(TemplatePath("classic_camera")));
         var classicGeometry = _geometryResolver.Resolve(new EffectiveTemplateBuilder(_validator).Build(classic), sourceSize);
         var effective = BuildEffective();
         var geometry = _geometryResolver.Resolve(effective, sourceSize);
 
-        Assert.Equal(classicGeometry.CanvasSize, geometry.CanvasSize);
-        Assert.Equal(classicGeometry.ImageBounds, geometry.ImageBounds);
-        Assert.Equal(classicGeometry.Top.Bounds, geometry.Top.Bounds);
-        Assert.Equal(classicGeometry.Left.Bounds, geometry.Left.Bounds);
-        Assert.Equal(classicGeometry.Right.Bounds, geometry.Right.Bounds);
-        Assert.Equal(classicGeometry.Bottom.Bounds, geometry.Bottom.Bounds);
+        // Both presets preserve the photo and axis sizing; their contracts use 3%/10% and 4%/12%, respectively.
+        AssertPresetGeometry(classicGeometry, classicBorder, classicInfoHeight);
+        AssertPresetGeometry(geometry, buryBorder, buryInfoHeight);
+        Assert.NotEqual(classicGeometry.CanvasSize, geometry.CanvasSize);
+        Assert.NotEqual(classicGeometry.ImageBounds, geometry.ImageBounds);
         Assert.Equal(geometry.CanvasSize, _geometryResolver.ResolveCanvasSize(effective, sourceSize));
         Assert.Equal(1d, Assert.Single(geometry.InfoBarPlacements).LocalScale);
+
+        void AssertPresetGeometry(ResolvedTemplateGeometry candidate, int border, int infoHeight) {
+            var canvasHeight = height + border + infoHeight;
+            Assert.Equal(new RasterImageSize(width + 2 * border, canvasHeight), candidate.CanvasSize);
+            Assert.Equal(new PixelRect(border, border, width, height), candidate.ImageBounds);
+            Assert.Equal(new PixelRect(border, 0, width, border), candidate.Top.Bounds);
+            Assert.Equal(new PixelRect(0, 0, border, canvasHeight), candidate.Left.Bounds);
+            Assert.Equal(new PixelRect(width + border, 0, border, canvasHeight), candidate.Right.Bounds);
+            Assert.Equal(new PixelRect(border, height + border, width, infoHeight), candidate.Bottom.Bounds);
+        }
     }
 
     [Fact]

@@ -15,12 +15,13 @@ public sealed class TemplateGeometryResolverTests {
     public void Resolve_uses_long_edge_for_borders_and_vertical_axis_for_bottom_info_bar() {
         var geometry = ResolveClassic(sourceSize: new RasterImageSize(2000, 1000));
 
-        Assert.Equal(new RasterImageSize(2080, 1140), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(40, 40, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(40, 0, 2000, 40), geometry.Top.Bounds);
-        Assert.Equal(new PixelRect(2040, 0, 40, 1140), geometry.Right.Bounds);
-        Assert.Equal(new PixelRect(40, 1040, 2000, 100), geometry.Bottom.Bounds);
-        Assert.Equal(new PixelRect(0, 0, 40, 1140), geometry.Left.Bounds);
+        // The classic preset uses 3% of the long edge for borders and 10% of the image height for its bottom bar.
+        Assert.Equal(new RasterImageSize(2120, 1160), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(60, 60, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(60, 0, 2000, 60), geometry.Top.Bounds);
+        Assert.Equal(new PixelRect(2060, 0, 60, 1160), geometry.Right.Bounds);
+        Assert.Equal(new PixelRect(60, 1060, 2000, 100), geometry.Bottom.Bounds);
+        Assert.Equal(new PixelRect(0, 0, 60, 1160), geometry.Left.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal("frame.bottom", placement.PlacementId);
@@ -34,8 +35,8 @@ public sealed class TemplateGeometryResolverTests {
         var landscape = ResolveClassic(sourceSize: new RasterImageSize(2000, 1000));
         var portrait = ResolveClassic(sourceSize: new RasterImageSize(1000, 2000));
 
-        Assert.Equal(40, landscape.Top.Bounds.Height);
-        Assert.Equal(40, portrait.Top.Bounds.Height);
+        Assert.Equal(60, landscape.Top.Bounds.Height);
+        Assert.Equal(60, portrait.Top.Bounds.Height);
         Assert.Equal(100, landscape.Bottom.Bounds.Height);
         Assert.Equal(200, portrait.Bottom.Bounds.Height);
     }
@@ -44,10 +45,10 @@ public sealed class TemplateGeometryResolverTests {
     public void Resolve_moves_classic_info_bar_to_left_with_projected_frame_geometry() {
         var geometry = ResolveClassic(CanvasSide.Left);
 
-        Assert.Equal(new RasterImageSize(2240, 1080), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(200, 40, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(200, 1040, 2000, 40), geometry.Bottom.Bounds);
-        Assert.Equal(new PixelRect(0, 0, 200, 1080), geometry.Left.Bounds);
+        Assert.Equal(new RasterImageSize(2260, 1120), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(200, 60, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(200, 1060, 2000, 60), geometry.Bottom.Bounds);
+        Assert.Equal(new PixelRect(0, 0, 200, 1120), geometry.Left.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal("frame.left", placement.PlacementId);
@@ -68,9 +69,9 @@ public sealed class TemplateGeometryResolverTests {
                 }),
             new RasterImageSize(2000, 1000));
 
-        Assert.Equal(new RasterImageSize(2080, 1240), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(40, 40, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(40, 1040, 2000, 200), geometry.Bottom.Bounds);
+        Assert.Equal(new RasterImageSize(2120, 1260), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(60, 60, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(60, 1060, 2000, 200), geometry.Bottom.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal(100, placement.DefaultThicknessPx);
@@ -94,9 +95,9 @@ public sealed class TemplateGeometryResolverTests {
                 }),
             new RasterImageSize(2000, 1000));
 
-        Assert.Equal(new RasterImageSize(2440, 1080), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(400, 40, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(0, 0, 400, 1080), geometry.Left.Bounds);
+        Assert.Equal(new RasterImageSize(2460, 1120), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(400, 60, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(0, 0, 400, 1120), geometry.Left.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal("frame.left", placement.PlacementId);
@@ -138,8 +139,8 @@ public sealed class TemplateGeometryResolverTests {
                 }),
             new RasterImageSize(2000, 1000));
 
-        Assert.Equal(new RasterImageSize(2080, 1040), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(40, 40, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new RasterImageSize(2120, 1060), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(60, 60, 2000, 1000), geometry.ImageBounds);
         Assert.Equal(FrameSideType.None, geometry.Bottom.Type);
         Assert.Empty(geometry.InfoBarPlacements);
     }
@@ -148,10 +149,10 @@ public sealed class TemplateGeometryResolverTests {
     public void Resolve_moves_classic_info_bar_to_right_with_projected_frame_geometry() {
         var geometry = ResolveClassic(CanvasSide.Right);
 
-        Assert.Equal(new RasterImageSize(2240, 1080), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(40, 40, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(40, 1040, 2000, 40), geometry.Bottom.Bounds);
-        Assert.Equal(new PixelRect(2040, 0, 200, 1080), geometry.Right.Bounds);
+        Assert.Equal(new RasterImageSize(2260, 1120), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(60, 60, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(60, 1060, 2000, 60), geometry.Bottom.Bounds);
+        Assert.Equal(new PixelRect(2060, 0, 200, 1120), geometry.Right.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal("frame.right", placement.PlacementId);
@@ -162,10 +163,10 @@ public sealed class TemplateGeometryResolverTests {
     public void Resolve_moves_classic_info_bar_to_top_with_projected_frame_geometry() {
         var geometry = ResolveClassic(CanvasSide.Top);
 
-        Assert.Equal(new RasterImageSize(2080, 1140), geometry.CanvasSize);
-        Assert.Equal(new PixelRect(40, 100, 2000, 1000), geometry.ImageBounds);
-        Assert.Equal(new PixelRect(40, 0, 2000, 100), geometry.Top.Bounds);
-        Assert.Equal(new PixelRect(40, 1100, 2000, 40), geometry.Bottom.Bounds);
+        Assert.Equal(new RasterImageSize(2120, 1160), geometry.CanvasSize);
+        Assert.Equal(new PixelRect(60, 100, 2000, 1000), geometry.ImageBounds);
+        Assert.Equal(new PixelRect(60, 0, 2000, 100), geometry.Top.Bounds);
+        Assert.Equal(new PixelRect(60, 1100, 2000, 60), geometry.Bottom.Bounds);
 
         var placement = Assert.Single(geometry.InfoBarPlacements);
         Assert.Equal("frame.top", placement.PlacementId);
@@ -214,7 +215,7 @@ public sealed class TemplateGeometryResolverTests {
         var overlay = Assert.Single(geometry.Overlays);
         var placement = geometry.InfoBarPlacements.Single(item => item.PlacementId == "overlay.bottom-overlay");
 
-        Assert.Equal(new PixelRect(1440, 990, 400, 100), overlay.Bounds);
+        Assert.Equal(new PixelRect(1460, 1010, 400, 100), overlay.Bounds);
         Assert.Equal(100, placement.DefaultThicknessPx);
         Assert.Equal(100, placement.ActualThicknessPx);
         Assert.Equal(1d, placement.LocalScale);

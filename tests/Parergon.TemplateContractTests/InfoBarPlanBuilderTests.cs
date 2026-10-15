@@ -284,7 +284,7 @@ public sealed class InfoBarPlanBuilderTests
 
         Assert.Equal(ConnectorRenderKind.Glyph, glyph.RenderKind);
         Assert.Equal("×", glyph.Symbol);
-        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "assets", "fonts", "PingFangSC-Regular.ttf"), glyph.FontPath);
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "assets", "fonts", "Montserrat-VariableFont_wght.ttf"), glyph.FontPath);
         Assert.NotNull(glyph.FontSizePx);
         Assert.Contains(_measurementService.Calls, call => call.Text == "×");
     }

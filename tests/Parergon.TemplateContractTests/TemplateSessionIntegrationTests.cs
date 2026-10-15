@@ -19,7 +19,7 @@ public sealed class TemplateSessionIntegrationTests {
     public void Entries_of_one_preset_keep_independent_parameters_and_unapplied_drafts() {
         using var services = CreateServices();
         var viewModel = services.GetRequiredService<MainViewModel>();
-        var template = LoadClassic(services);
+        var template = LoadClassicWithAllBackgroundModes(services);
         Open(viewModel, template, "travel", BackgroundMode.Black);
         ChangeBackground(viewModel, BackgroundMode.White);
         var slot = GetLensSlot(viewModel);
@@ -81,7 +81,7 @@ public sealed class TemplateSessionIntegrationTests {
     public void Restore_saved_discards_draft_and_restores_child_baseline_instead_of_preset_defaults() {
         using var services = CreateServices();
         var viewModel = services.GetRequiredService<MainViewModel>();
-        var template = LoadClassic(services);
+        var template = LoadClassicWithAllBackgroundModes(services);
         Open(viewModel, template, "travel", BackgroundMode.Black);
         var target = GetLensSlot(viewModel).Target;
         viewModel.ContentEditor.OpenTextStyleEditor(target);
@@ -295,7 +295,7 @@ public sealed class TemplateSessionIntegrationTests {
 
         Assert.True(viewModel.ContentEditor.IsDirty);
         Assert.Equal(secondaryTarget, secondary.Target);
-        Assert.Equal("font.pingfang-sc.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
+        Assert.Equal("font.montserrat.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
         viewModel.ContentEditor.SelectContentTarget(primaryTarget);
         Assert.Equal(primaryTarget, viewModel.ContentEditor.SelectedSlot!.Target);
         Assert.Equal("font.montserrat.bold-italic", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
@@ -306,7 +306,7 @@ public sealed class TemplateSessionIntegrationTests {
         Assert.False(viewModel.ContentEditor.IsDirty);
         viewModel.ContentEditor.SelectContentTarget(secondaryTarget);
         Assert.Equal(" | ", viewModel.ContentEditor.SelectedSlot!.SelectedSeparator!.Override.Value);
-        Assert.Equal("font.pingfang-sc.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
+        Assert.Equal("font.montserrat.regular", viewModel.TypographyEditor.CurrentTarget!.SelectedFont!.FontId);
         viewModel.ContentEditor.SelectContentTarget(primaryTarget);
         Assert.True(viewModel.TypographyEditor.CurrentTarget!.IsBold);
         Assert.True(viewModel.TypographyEditor.CurrentTarget!.IsItalic);
@@ -315,6 +315,18 @@ public sealed class TemplateSessionIntegrationTests {
     private static TemplateLoadResult LoadClassic(ServiceProvider services) {
         return services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
             Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+    }
+
+    private static TemplateLoadResult LoadClassicWithAllBackgroundModes(ServiceProvider services) {
+        var loaded = LoadClassic(services);
+        // Session isolation needs three distinct states; the shipped classic preset
+        // deliberately allows only white and black. Extend only this test fixture.
+        return loaded with {
+            Capabilities = new ResolvedCapabilitySet(loaded.Capabilities.Select(capability =>
+                capability.PropertyKey is BackgroundModeKey
+                    ? capability with { AllowedBackgroundModes = [BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black] }
+                    : capability)),
+        };
     }
 
     private static void Open(

@@ -365,7 +365,7 @@ public sealed class CapabilityTests {
         Assert.Equal(CapabilityTargetKind.FrameBorderGroup, capability.Target!.Kind);
         Assert.Null(capability.Target.Side);
         Assert.Null(capability.Target.InfoBarId);
-        Assert.Equal(2m, capability.Target.DefaultPercent);
+        Assert.Equal(3m, capability.Target.DefaultPercent);
         Assert.Equal(0m, capability.Minimum);
         Assert.Equal(10m, capability.Maximum);
     }
@@ -538,14 +538,14 @@ public sealed class CapabilityTests {
     }
 
     [Fact]
-    public void Template_loader_loads_the_classic_camera_sidecar_without_changing_template_v5() {
+    public void Template_loader_loads_the_classic_camera_sidecar_without_changing_template_v6() {
         var loader = new TemplateLoader(
             new TemplateJsonSerializer(),
             new WatermarkTemplateValidator());
 
         var result = loader.LoadWithCapabilities(GetTemplatePath("classic_camera"));
 
-        Assert.Equal(5, result.Template.FormatVersion);
+        Assert.Equal(6, result.Template.FormatVersion);
         Assert.Equal(24, result.Capabilities.Count);
         var capability = Assert.Single(result.Capabilities,
             capability => capability.PropertyKey is InfoBarPositionKey);
@@ -614,7 +614,7 @@ public sealed class CapabilityTests {
         var sidebar = Assert.Single(result.Capabilities,
             capability => capability.PropertyKey is SidebarWidthKey);
         Assert.Equal(CapabilityTargetKind.FrameBorderGroup, sidebar.Target!.Kind);
-        Assert.Equal(2m, sidebar.Target.DefaultPercent);
+        Assert.Equal(3m, sidebar.Target.DefaultPercent);
         Assert.Equal(0m, sidebar.Minimum);
         Assert.Equal(10m, sidebar.Maximum);
         Assert.Equal(1m, sidebar.Step);

@@ -30,7 +30,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
     public async Task Save_reload_update_and_save_as_keep_layout_rules_and_one_parent_level() {
         using var fixture = new Fixture();
         var viewModel = fixture.ViewModel;
-        fixture.OpenClassic();
+        fixture.OpenClassic(allowBlurry: true);
         Edit(viewModel, new InfoBarPositionKey(), new InfoBarPositionValue(CanvasSide.Top));
         Edit(viewModel, new InfoBarSizeKey(), new PercentageValue(18m));
         Edit(viewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black));
@@ -96,7 +96,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
     [Fact]
     public async Task Failed_write_preserves_disk_and_saved_session_baseline() {
         using var fixture = new Fixture();
-        fixture.OpenClassic();
+        fixture.OpenClassic(allowBlurry: true);
         Edit(fixture.ViewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black));
         var saved = await fixture.ViewModel.SaveActiveTemplateAsAsync("Travel", TestContext.Current.CancellationToken);
         Edit(fixture.ViewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Blurry));
@@ -115,7 +115,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
     [Fact]
     public async Task Edits_during_a_write_remain_unsaved_and_restore_to_the_written_snapshot() {
         using var fixture = new Fixture();
-        fixture.OpenClassic();
+        fixture.OpenClassic(allowBlurry: true);
         Edit(fixture.ViewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black));
         var saved = await fixture.ViewModel.SaveActiveTemplateAsAsync("Travel", TestContext.Current.CancellationToken);
         Edit(fixture.ViewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Blurry));
@@ -155,7 +155,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
     [InlineData("content")]
     public async Task Save_as_does_not_interrupt_a_later_selection_or_edit(string laterAction) {
         using var fixture = new Fixture();
-        fixture.OpenClassic();
+        fixture.OpenClassic(allowBlurry: true);
         Edit(fixture.ViewModel, new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black));
         fixture.Repository.DelayCreates = true;
         var saving = fixture.ViewModel.SaveActiveTemplateAsAsync("Travel", TestContext.Current.CancellationToken);
@@ -230,10 +230,18 @@ public sealed class UserTemplatePersistenceIntegrationTests {
         public MainViewModel ViewModel { get; }
         public ControlledRepository Repository { get; }
 
-        public void OpenClassic() {
+        public void OpenClassic(bool allowBlurry = false) {
             var loaded = _services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
                 Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
-            ViewModel.SetActiveTemplate(loaded.Template, loaded.Capabilities);
+            // Save/restore races need a third distinct state. Persist this explicit
+            // fixture capability with the document without changing the built-in preset.
+            var capabilities = allowBlurry
+                ? new ResolvedCapabilitySet(loaded.Capabilities.Select(capability =>
+                    capability.PropertyKey is BackgroundModeKey
+                        ? capability with { AllowedBackgroundModes = [BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black] }
+                        : capability))
+                : loaded.Capabilities;
+            ViewModel.SetActiveTemplate(loaded.Template, capabilities);
         }
 
         public void Dispose() {

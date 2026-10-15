@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json.Nodes;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Models.WatermarkEditing;
@@ -159,7 +160,7 @@ public sealed class TemplateBrowserTests {
 
     [Fact]
     public async Task Save_as_updates_the_catalog_expands_the_parent_and_selects_a_same_level_sibling() {
-        using var fixture = new Fixture();
+        using var fixture = new Fixture(allowBlurry: true);
         await fixture.InitializeAsync();
         fixture.SelectClassic();
         EditBackground(fixture, BackgroundMode.Black);
@@ -496,7 +497,7 @@ public sealed class TemplateBrowserTests {
         private readonly string _templatesDirectory;
         private readonly UserTemplateSerializer _serializer = new();
 
-        public Fixture(bool includeBury = false, bool includeOverlay = false) {
+        public Fixture(bool includeBury = false, bool includeOverlay = false, bool allowBlurry = false) {
             _directoryPath = Directory.CreateTempSubdirectory("WatermarkTemplateBrowserTests-").FullName;
             UserDirectory = Path.Combine(_directoryPath, "users");
             _templatesDirectory = Path.Combine(_directoryPath, "templates");
@@ -512,6 +513,17 @@ public sealed class TemplateBrowserTests {
                 foreach (var file in Directory.EnumerateFiles(sourceDirectory, "*.json")) {
                     File.Copy(file, Path.Combine(targetDirectory, Path.GetFileName(file)));
                 }
+            }
+
+            if (allowBlurry) {
+                // Sibling isolation uses three distinct backgrounds. Only this
+                // temporary catalog allows blurry; the shipped classic preset does not.
+                var capabilityPath = Path.Combine(_templatesDirectory, "classic_camera", "capabilities.json");
+                var root = JsonNode.Parse(File.ReadAllText(capabilityPath))!;
+                var mode = root["properties"]!.AsArray().Single(property =>
+                    property!["key"]!.GetValue<string>() == "background.mode")!;
+                mode["allowedValues"] = new JsonArray("white", "blurry", "black");
+                File.WriteAllText(capabilityPath, root.ToJsonString());
             }
 
             Repository = new ControlledRepository(new UserTemplateRepository(

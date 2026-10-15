@@ -52,7 +52,7 @@ public sealed class BackgroundPropertyTests {
 
         Assert.Equal(CapabilityTargetKind.Background, mode.Target!.Kind);
         Assert.Equal(
-            [BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black],
+            [BackgroundMode.White, BackgroundMode.Black],
             mode.AllowedBackgroundModes);
         Assert.Equal(0m, blur.Minimum);
         Assert.Equal(100m, blur.Maximum);
@@ -60,6 +60,31 @@ public sealed class BackgroundPropertyTests {
         Assert.Equal(0m, shadow.Minimum);
         Assert.Equal(100m, shadow.Maximum);
         Assert.Equal(1m, shadow.Step);
+    }
+
+    [Fact]
+    public void Shipped_classic_rejects_blurry_without_exposing_or_mutating_a_candidate() {
+        var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+        var current = new RuntimeTemplateOverrides {
+            BackgroundModeOverride = BackgroundMode.Black,
+            BackgroundBlurOverride = NormalizedIntensity.FromPercent(35m),
+        };
+        var service = new WatermarkPropertyEditService(
+            new WatermarkOverrideReducer(),
+            new EffectiveTemplateBuilder(new WatermarkTemplateValidator()),
+            new WatermarkPropertyImpactResolver(new WatermarkPropertySupportRegistry()));
+
+        var result = service.Apply(loaded.Template, current, loaded.Capabilities, 17,
+            new PropertyEditCommand(new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Blurry)));
+
+        Assert.Equal(PropertyEditStatus.ValidationFailed, result.Status);
+        Assert.NotNull(result.Error);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.CandidateEffectiveTemplate);
+        Assert.Null(result.Revision);
+        Assert.Equal(BackgroundMode.Black, current.BackgroundModeOverride);
+        Assert.Equal(NormalizedIntensity.FromPercent(35m), current.BackgroundBlurOverride);
     }
 
     [Fact]

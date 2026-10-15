@@ -66,7 +66,13 @@ Typography 多选共享能力 5→3 次计算；生产增加 5 行，新增 7 �
 相关 244 通过、4 项既有失败；全量 1745 通过、51 失败，失败名称与第二十一轮一致。
 Debug/Release 构建通过。详见 `docs/inspector-refresh-review.md`；保留的刷新候选
 不继续派生优化轮次，剩余失败及桌面/跨平台/性能验收进入统一收尾。本次独立提交，历史不合并。
-跨平台及 sanitizer 验证仍待具备工具链的环境执行。
+2026-10-15：Inspector 已独立提交为 `5c6a536`，历史不合并。统一收尾完成
+本机自动验收：原 51 项已按独立产品合同和 UI 线程契约闭环，最终 1800/1800，
+原生 20/20、Windows MSVC ASan 20/20，Debug/Release、API 和六张预览通过。
+没有修改生产配置或图像处理路径，没有删除有效测试、关闭并行或放宽断言。
+详见 [统一收尾报告](refactoring-closeout.md)。本轮收尾独立提交；第二十一轮
+载荷修改仍另行保留。Linux/macOS、桌面人工交互、其他 sanitizer 和可比
+整图性能/峰值内存仍未验证；不再追加精简候选。
 第十五轮初版原生全量 20/20，新增渲染矩阵 210 项；托管全量 1585 通过、51 失败，
 失败集合与第十四轮相同。Release 构建、预览及公开 API 检查通过。
 
@@ -211,7 +217,7 @@ Builder 均未改。分配减少已测得，但普通 GC 重复目标和单命�
 执行状态：本次固定范围开发和自动回归已完成，按用户要求独立提交；触发关系、
 实现、保留决定、相关历史提交及验收限制见 [评审资料](inspector-refresh-review.md)。
 下列交互约束继续有效；整组刷新跳过和回调合并已决定保留，不列为后续候选。
-真实桌面人工验收及直接相关存量失败尚未闭环，纳入统一收尾，不标为已验证。
+直接相关存量失败已在统一收尾完成本机回归；真实桌面人工验收仍未完成，不标为已验证。
 
 主要涉及 `app/ViewModels/MainViewModel.cs` 的 RefreshPositionEditor、
 RefreshSelectedContentEditors，各编辑器 ViewModel 和必要的 Views 绑定。
@@ -271,6 +277,9 @@ preview frame、thumbnail、color management，以及托管 Native ABI/帧桥接
 
 ## 每个模块的验收与最终收尾
 
+当前状态：本机自动验收已通过，详见 [统一收尾报告](refactoring-closeout.md)。
+以下保留验收要求；跨平台、人工交互和整图性能项目仍明确未验证。
+
 1. 修改前说明最小设计、可复用方案和主要取舍；固定旧实现结果。正常契约的
    新回归先在旧实现上运行，安全缺陷样例单独记录，不能混淆基线与预期修复。
 2. 仅修改本模块必要文件，执行相关测试；每个提交批次核对全量失败集合和
@@ -285,7 +294,7 @@ preview frame、thumbnail、color management，以及托管 Native ABI/帧桥接
 5. 每模块报告文件与原因、删除/合并实现、生产/测试规模、复杂度/分配指标、
    测试及失败对比、风险、未处理项；独立提交并保留可回退边界。
 
-收尾将 51 项失败逐项区分为实现缺陷、资源/规范差异和测试基础设施问题。
+原 51 项已完成逐项归因及本机回归闭环；以下是归因前的历史分布与核查要求。
 当前较集中的类为 CardFrameTests、TemplateGeometryResolverTests、
 UserTemplatePersistenceIntegrationTests、TemplateFontInheritanceTests、
 BuryFrameTests；这只是分布，不是已经确认的根因。单独追踪 Avalonia 重复
