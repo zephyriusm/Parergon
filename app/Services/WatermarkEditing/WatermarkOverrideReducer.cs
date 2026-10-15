@@ -65,8 +65,9 @@ public sealed record ReduceResult
 }
 
 /// <summary>
-/// Pure session-override reducer. It only creates a deep candidate copy and
-/// never validates, commits, schedules, or renders it.
+/// Session-override reducer. Public calls create isolated candidate copies;
+/// internal text-style operations may reuse a caller-owned candidate.
+/// It never builds, commits, schedules, or renders candidates.
 /// </summary>
 public sealed class WatermarkOverrideReducer
 {
@@ -91,6 +92,29 @@ public sealed class WatermarkOverrideReducer
         PropertyEditCommand command,
         WatermarkCapabilityTarget? target)
     {
+        return ReduceCore(template, currentOverrides, command, target, reuseCandidate: false);
+    }
+
+    /// <summary>
+    /// Reuses an isolated candidate that the caller has not exposed outside its transaction.
+    /// Only text-style branches may update it; other properties retain defensive copies.
+    /// The caller must discard the candidate if any later operation fails.
+    /// </summary>
+    internal ReduceResult ReduceWithOwnedCandidate(
+        WatermarkTemplate? template,
+        RuntimeTemplateOverrides candidate,
+        PropertyEditCommand command,
+        WatermarkCapabilityTarget? target) {
+        ArgumentNullException.ThrowIfNull(candidate);
+        return ReduceCore(template, candidate, command, target, reuseCandidate: true);
+    }
+
+    private static ReduceResult ReduceCore(
+        WatermarkTemplate? template,
+        RuntimeTemplateOverrides? currentOverrides,
+        PropertyEditCommand command,
+        WatermarkCapabilityTarget? target,
+        bool reuseCandidate) {
         ArgumentNullException.ThrowIfNull(command);
 
         return (command.PropertyKey, command.Value) switch
@@ -138,27 +162,31 @@ public sealed class WatermarkOverrideReducer
                     currentOverrides,
                     command.PropertyKey,
                     font,
-                    target),
+                    target,
+                    reuseCandidate),
             (TypographyFontSizeKey, FontSizePtValue fontSize) =>
                 ReduceTypographyFontSize(
                     currentOverrides,
                     command.PropertyKey,
                     fontSize,
-                    target),
+                    target,
+                    reuseCandidate),
             (TextColorKey, ColorValue color) =>
                 ReduceTextColor(
                     currentOverrides,
                     command.PropertyKey,
                     color.Color,
                     reset: false,
-                    target),
+                    target,
+                    reuseCandidate),
             (TextColorKey, ColorDefaultValue) =>
                 ReduceTextColor(
                     currentOverrides,
                     command.PropertyKey,
                     null,
                     reset: true,
-                    target),
+                    target,
+                    reuseCandidate),
             (FrameColorKey, ColorValue) => ReduceResult.Rejected(
                 command.PropertyKey,
                 "The frame color property must resolve to one frame side."),
@@ -543,7 +571,8 @@ public sealed class WatermarkOverrideReducer
         RuntimeTemplateOverrides? currentOverrides,
         WatermarkPropertyKey propertyKey,
         FontIdValue value,
-        WatermarkCapabilityTarget? target) {
+        WatermarkCapabilityTarget? target,
+        bool reuseCandidate) {
         return ReduceTypography(
             currentOverrides,
             propertyKey,
@@ -551,20 +580,23 @@ public sealed class WatermarkOverrideReducer
             value.FontId,
             null,
             value.Italic,
-            value.Bold);
+            value.Bold,
+            reuseCandidate);
     }
 
     private static ReduceResult ReduceTypographyFontSize(
         RuntimeTemplateOverrides? currentOverrides,
         WatermarkPropertyKey propertyKey,
         FontSizePtValue value,
-        WatermarkCapabilityTarget? target) {
+        WatermarkCapabilityTarget? target,
+        bool reuseCandidate) {
         return ReduceTypography(
             currentOverrides,
             propertyKey,
             target,
             null,
-            value.FontSizePt);
+            value.FontSizePt,
+            reuseCandidate: reuseCandidate);
     }
 
     private static ReduceResult ReduceTypography(
@@ -574,7 +606,8 @@ public sealed class WatermarkOverrideReducer
         string? requestedFontId,
         decimal? requestedFontSizePt,
         bool? requestedItalic = null,
-        bool? requestedBold = null) {
+        bool? requestedBold = null,
+        bool reuseCandidate = false) {
         if (!IsTextContentTarget(target)
             || string.IsNullOrWhiteSpace(target!.InfoBarId)
             || (requestedFontId is null && requestedFontSizePt is null)
@@ -585,7 +618,9 @@ public sealed class WatermarkOverrideReducer
                 $"Property '{propertyKey.CanonicalName}' requires a complete Text target and typography default.");
         }
 
-        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var candidate = reuseCandidate
+            ? currentOverrides!
+            : RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         var infoBarMatches = candidate.InfoBars
             .Where(infoBar => infoBar is not null
                 && string.Equals(infoBar.InfoBarId, target.InfoBarId, StringComparison.Ordinal))
@@ -771,7 +806,8 @@ public sealed class WatermarkOverrideReducer
         WatermarkPropertyKey propertyKey,
         ArgbColor? requestedColor,
         bool reset,
-        WatermarkCapabilityTarget? target) {
+        WatermarkCapabilityTarget? target,
+        bool reuseCandidate) {
         if (!IsTextContentTarget(target)
             || string.IsNullOrWhiteSpace(target!.InfoBarId)
             || (target.CombinationItemId is null) != (target.LeafId is null)) {
@@ -786,7 +822,9 @@ public sealed class WatermarkOverrideReducer
                 "The text color property requires an explicit color or the Template Default value.");
         }
 
-        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var candidate = reuseCandidate
+            ? currentOverrides!
+            : RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         var infoBarMatches = candidate.InfoBars
             .Where(infoBar => infoBar is not null
                 && string.Equals(infoBar.InfoBarId, target.InfoBarId, StringComparison.Ordinal))

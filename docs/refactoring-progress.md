@@ -1681,4 +1681,143 @@ Windows/MSVC；Linux/macOS、Clang/GCC 和 sanitizer 尚未执行。
 只评估内部事务已隔离候选的复用，保留逐命令验证、中间 Build、错误先后、
 revision 溢出和失败原子性。Inspector 增量刷新、51 项存量失败、Avalonia
 初始化/线程波动、跨平台、sanitizer 和整图/峰值内存验收仍待处理。
-本轮七个文件未暂存、未提交，留在工作区供审查。
+本轮七个文件已提交为 `84e6f3a`：`[refactor][描述：共享原生整数转换守卫]`。
+
+## 第十九轮：复用批量文字样式的独占候选
+
+日期：2026-10-15。改前提交：`84e6f3a`。
+先提交第十八轮，再实施阶段 3 的第一小步，仅优化 ApplyBatch 内部的重复
+深克隆。本轮不改 ContentSectionEditService、Cloner、Builder、模型、UI、
+图片处理、原生代码、依赖或构建配置，不删除文件。
+
+先测成本：旧 Release 的真实 classic_camera 四目标字号全变更批次约分配
+87582 字节；四目标各 256 段内容时约 448192 字节。所有命令仍需要逐条
+验证和构建，不能为了省复制先合并命令、推迟 Build 或忽略早期异常。
+
+设计与取舍：复用既有 Apply 和 Reduce 的完整流程，分别下沉为 private core，
+公共入口固定采用原防御路径。只有本轮循环已持有首个 Committed 的私有
+候选（既有 candidateEffectiveTemplate 非空）时，才通过显式 internal
+ReduceWithOwnedCandidate 允许文字样式分支省去再次深克隆。没有新增公共
+API、事务类、缓存或持久状态；接受增加少量转发和所有权参数来保留边界。
+
+首条命令及首次成功之前的 NoChange 仍走旧 Clone：NoChange 的临时副本
+原本不返回，不能据此把输入当成独占候选。公开 Reduce/Apply、下一次独立
+批次始终重新隔离。字号/字体与颜色两个归约正文的所有 NoChange/Rejected
+均在 ReplaceInfoBarItems/Leaves 写入之前；首次克隆已完成可空列表归一化和
+内容深拷贝，后续样式操作只修改私有候选，不再引入外部内容引用。
+
+保留原两次 foreach、Count/index 访问及回调位置。自定义 IReadOnlyList 可在
+两次遍历间改变命令；内部入口因此传入真实 template，非文字样式分支仍用
+原防御克隆，不增加“第二次遍历必须同属性”的拒绝。Builder 的字体和内容
+投影不保留候选可变覆盖列表；中间结果仅为批次局部变量，失败时整批丢弃。
+每条 Changed 后的 Build、impact、checked revision 和原 catch 范围不动。
+
+| 修改文件 | 原因及保留的行为 |
+| --- | --- |
+| `app/Services/WatermarkEditing/WatermarkPropertyEditService.cs` | 提取 private ApplyCore，公开 Apply 固定防御模式；批次按已有成功结果选择所有权模式，保留验证/Build/错误/提交顺序 |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | 提取 private ReduceCore 和显式内部所有权入口；仅四个样式 switch arm 传递模式，两处 Clone 可复用独占候选，其他分支不变 |
+| `tests/Parergon.TemplateContractTests/WatermarkPropertyBatchEditTests.cs` | 新增 42 项公开批量回归：快照隔离、NoChange/重复/恢复、后项拒绝、溢出、Build/Clone 错误顺序及动态命令枚举 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、本轮实现与性能限制、验收和后续顺序 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 两个生产文件物理行数 | 2904 | 2962 |
+| PropertyEditService / OverrideReducer 行数 | 916 / 1988 | 936 / 2026 |
+| BatchEdit 测试行数 | 255 | 676 |
+| 新增 private core / internal 所有权入口数量 | 0 / 0 | 2 / 1 |
+| Apply / Reduce 的业务判断维护份数 | 1 / 1 | 1 / 1 |
+| 批次命令遍历次数 | 2 | 2 |
+| N 条进入样式归约、首条即 Changed 时的全图 Clone 次数 | N | 1 |
+| 首次 Changed 前有 p 条 NoChange 时的全图 Clone 次数 | N | p + 1 |
+| 全 NoChange 批次的全图 Clone 次数 | N | N |
+| K 条 Changed 的完整 Build 次数 | K | K |
+| 公共 Apply/Reduce 与跨批次防御性隔离 | 保留 | 保留 |
+| 新增图像复制 / 持久状态字段 / 通用事务类型 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 累计固定 45 个生产文件，对比原始 `358906c` | 24440 | 23956 |
+
+上述 Clone 计数适用于正常、通过验证的同类文字样式批次；若早期失败或动态
+命令切换为其他属性，继续遵循原分支，不套用“整批只克隆一次”。本轮没有
+删除 Clone 实现或安全校验，省去的是内部重复执行。生产增加 58 行，测试
+增加 421 行、10 个方法、42 项展开用例；累计生产净减少 484 行。
+
+验证：
+
+- 新测试先在旧生产实现上编译并运行。BatchEdit、ReducerOwnership、
+  PropertyEditPipeline 三模块改前/改后均 158/158；新增 42 项全部通过。
+- TypographyBatchEditor、ContentToolbarBatchIntegration、EffectiveTemplateBuilder
+  三组相关测试 123/123。
+- 托管全量 1789 项：1738 通过、51 失败、0 跳过，无超时/中止。失败名称
+  与第十八轮完全相同，无新增或消失；新增 42 项在全量中也全部通过。
+  本轮全量只运行一次，未修改旧预期、测试并行、Avalonia 初始化或排除规则。
+- Debug 测试准备与 Release 产品构建成功。改前/改后均有 NU1900 漏洞索引
+  不可达警告，未修改依赖、审计或环境；构建无错误。
+- 六张重新生成的 Debug 预览 PNG 的 SHA-256 相同；466 个导出类型、7166
+  条公开/受保护签名相同，无增删。原生和公共模型无差异，本轮未重新执行
+  原生全量，第十八轮 20/20 是此前实测。
+- 两轮独立只读复核均无阻断项。逐字核验仅增加转发/所有权分支和两处按需
+  Clone，所有原测试行保持顺序。三个动态枚举回归确认：首次成功后改原输入
+  不污染候选；前置 NoChange 后仍发生原首次 Clone 异常；第二遍切到合法
+  FrameColor 保持原分派、候选隔离和结果 property/revision 行为。
+
+分配与耗时：真实模板、51/51 可用字体，独立 .NET 10 Release harness 直接
+调用公开 ApplyBatch，以字号命令测 1/4/16 条、全变更/全 NoChange/混合/重复
+目标，以及每目标 256 段内容。装配加载、注册表、输入构造、JSON/hash 验证、
+GC 设置和日志均在测量外。普通 GC 下每场景九组取中位数，四个独立进程
+按旧/新/新/旧执行；相同配置使用同一 harness 二进制，保存原始批次和哈希。
+全部 16 个场景的候选覆盖图、状态、revision 与字号投影 hash 相同，并验证
+输入和结果隔离；该 hash 不等于全有效模板的逐字段形式化证明。
+
+| 普通 GC 场景 | 两次均复现的改前→改后字节/次 | 分配变化 |
+| --- | ---: | ---: |
+| 小内容 / 1 命令 Changed | 22014→22014 | 不变 |
+| 小内容 / 4 目标 Changed | 87582→80956 | -7.6% |
+| 小内容 / 4 目标全 NoChange | 11369→11369 | 不变 |
+| 小内容 / 16 命令 Changed | 349919→316785 | -9.5% |
+| 大内容 / 4 目标 Changed | 448192→319185 | -28.8% |
+| 大内容 / 4 目标 Mixed | 311429→225391 | -27.6% |
+| 大内容 / 4 目标全 NoChange | 174573→174573 | 不变 |
+
+耗时不作全面提速结论：普通 GC 下大内容四目标 Changed 的两组中位数分别
+245.74→187.82、251.49→168.29 微秒，但小内容 16 条重复目标分别
+169.13→182.97、177.91→183.50 微秒，保留这两次变慢记录及潜在回退风险。
+初版使用自适应迭代，不能把不同 GC/时序下的小时间差直接归为噪声。
+
+另用五个控制场景、固定 128 次迭代、预留无 GC 测量窗口，再按旧/新/新/旧
+对照；各批测量窗 GC 计数均为 0，区域预留和强制 GC 在测量外。小内容
+16 条重复目标为 149.73→137.26、144.59→135.71 微秒，未复现该场景变慢；
+大内容四目标每次精确少 129024 字节。但单命令控制两组仍为
+8796→8974、8816→10032 ns，不能证明所有输入耗时无回退，首次原因未定位。
+普通和受控进程均固定 DOTNET_TieredCompilation=0，不把差异归因于 tier；
+仅基准子进程使用这些设置，未更改产品或测试配置。收益结论限定为重复
+深克隆和分配减少，真实 UI 延迟、整图吞吐、峰值内存及实际 GC 收益尚未验收。
+
+基准初次构建缺少 using 的错误日志保留，修复后构建无警告/错误。受控报告
+原有 CollectionPolicy 误写普通 GC，已仅修正说明字段；原 JSON、实际测量
+源码及二进制保留，逐字段证明测量值未变，没有重编或重跑来替换结果。
+
+行为/内存边界：内部入口必须接收未向外暴露的独占候选；若未来把 session
+当前图直接传入会破坏失败原子性。当前唯一调用点的首个成功门槛和后续
+丢弃语义已核对；跨批次、公开入口和内容 token 的隔离由回归覆盖。没有新增
+像素复制或更改渲染算法；本轮仅 Windows/.NET 实测，跨平台、sanitizer、
+手工 UI 交互和完整图像性能不在本轮验证范围。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave19-baseline-build.log`、`refactor-wave19-modules-baseline.trx`、
+`refactor-wave19-debug-build.log`、`refactor-wave19-modules.trx`、
+`refactor-wave19-related.trx`、`refactor-wave19-final.trx`、
+`refactor-wave19-final.log`、`refactor-wave19-final-diagnostic.log`、
+`refactor-wave19-final-failures.json`、三份 `*-added-summary.json`、
+`refactor-wave19-source-equivalence.json`、`refactor-wave19-test-preservation.json`、
+`refactor-wave19-source-metrics.json`、`refactor-wave19-cumulative-metrics.json`、
+`refactor-wave19-api-comparison.json`、`refactor-wave19-preview-comparison.json`、
+`refactor-wave19-debug-preparation.log`、`refactor-wave19-release-build.log`。
+基准完整 16/5 场景的两组字节/耗时表、900 组样本及哈希见
+`refactor-wave19-benchmark/summary.md`、`summary.json`、`all-batches.json`、
+`comparison-1/2.json`、`comparison-controlled-1/2.json`、`metadata-corrections.json`。
+改前 Debug/Release DLL 保存于 `build/cmake/debug-tests/refactor-wave19-baseline/`。
+
+尚未处理：先追踪基准小场景的耗时风险并做真实负载验证，再评估内容编辑
+事务的重复克隆；不直接扩大内部入口范围或减少中间 Build。2B 元数据输入
+复制继续保留；Inspector 增量刷新、51 项存量失败、Avalonia 初始化/线程波动、
+跨平台、sanitizer 和整图/峰值内存验收仍待处理。
+本轮五个文件未暂存、未提交，留在工作区供审查。

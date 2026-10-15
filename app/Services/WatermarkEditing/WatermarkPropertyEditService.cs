@@ -52,6 +52,24 @@ public sealed class WatermarkPropertyEditService
         PropertyEditCommand command,
         BuiltInTemplateDefaults? defaultsOverride = null)
     {
+        return ApplyCore(
+            template,
+            currentOverrides,
+            resolvedCapabilities,
+            currentRevision,
+            command,
+            defaultsOverride,
+            reuseCandidate: false);
+    }
+
+    private PropertyEditResult ApplyCore(
+        WatermarkTemplate template,
+        RuntimeTemplateOverrides currentOverrides,
+        ResolvedCapabilitySet resolvedCapabilities,
+        long currentRevision,
+        PropertyEditCommand command,
+        BuiltInTemplateDefaults? defaultsOverride,
+        bool reuseCandidate) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
@@ -187,11 +205,11 @@ public sealed class WatermarkPropertyEditService
             return PropertyEditResult.ValidationFailed(command.PropertyKey, normalizationError!);
         }
 
-        var reduceResult = _overrideReducer.Reduce(
-            template,
-            currentOverrides,
-            reducerCommand,
-            capability.Target);
+        var reduceResult = reuseCandidate
+            ? _overrideReducer.ReduceWithOwnedCandidate(
+                template, currentOverrides, reducerCommand, capability.Target)
+            : _overrideReducer.Reduce(
+                template, currentOverrides, reducerCommand, capability.Target);
         if (reduceResult.Status == ReduceStatus.NoChange)
         {
             return PropertyEditResult.NoChange(command.PropertyKey);
@@ -268,13 +286,15 @@ public sealed class WatermarkPropertyEditService
         EffectiveTemplate? candidateEffectiveTemplate = null;
         var previewImpact = PreviewImpact.None;
         foreach (var command in commands) {
-            var result = Apply(
+            var result = ApplyCore(
                 template,
                 candidateOverrides,
                 resolvedCapabilities,
                 currentRevision,
                 command,
-                defaultsOverride);
+                defaultsOverride,
+                // Only a successful reduction and build established an isolated candidate.
+                reuseCandidate: candidateEffectiveTemplate is not null);
             if (result.Status == PropertyEditStatus.ValidationFailed) {
                 return result;
             }
