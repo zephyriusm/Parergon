@@ -1358,6 +1358,331 @@ public sealed class ContentEditingTests {
         Assert.Empty(current.InfoBars);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void Content_editor_runtime_lookup_rejects_duplicate_matches_before_later_null_entries(
+        bool isLeaf, int duplicateLevel) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var current = CreateRuntimeLookupOverrides(isLeaf, 2);
+        var infoBar = Assert.Single(current.InfoBars);
+        if (duplicateLevel == 0) {
+            current.InfoBars.Add(infoBar);
+            current.InfoBars.Add(null!);
+        } else if (duplicateLevel == 1) {
+            infoBar.Items.Add(Assert.Single(infoBar.Items));
+            infoBar.Items.Add(null!);
+        } else {
+            infoBar.Leaves.Add(Assert.Single(infoBar.Leaves));
+            infoBar.Leaves.Add(null!);
+        }
+        var target = isLeaf ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        using var editor = new ContentEditorViewModel(_ => { });
+
+        Assert.Throws<InvalidOperationException>(() => editor.Configure(template, effective, current,
+            new ResolvedCapabilitySet([SourceCapability(target)])));
+
+        Assert.Same(infoBar, current.InfoBars[0]);
+        Assert.Empty(editor.Items);
+        Assert.False(editor.IsVisible);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void Content_section_apply_runtime_lookup_preserves_duplicate_match_exception(
+        bool isLeaf, int duplicateLevel) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var draft = CreateRuntimeLookupDraft(template, effective, isLeaf, 0);
+        var current = CreateRuntimeLookupOverrides(isLeaf, 0);
+        var infoBar = Assert.Single(current.InfoBars);
+        if (duplicateLevel == 0) {
+            current.InfoBars.Add(infoBar);
+        } else if (duplicateLevel == 1) {
+            infoBar.Items.Add(Assert.Single(infoBar.Items));
+        } else {
+            infoBar.Leaves.Add(Assert.Single(infoBar.Leaves));
+        }
+        var service = new ContentSectionEditService(new WatermarkOverrideReducer(),
+            new EffectiveTemplateBuilder(new WatermarkTemplateValidator()));
+
+        Assert.Throws<InvalidOperationException>(() => service.ApplyContentSection(
+            template, current, effective, ResolvedCapabilitySet.Empty, 7, draft));
+
+        Assert.Same(infoBar, current.InfoBars[0]);
+        Assert.Null(infoBar.DefaultSeparatorOverride);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(false, 4)]
+    [InlineData(false, 5)]
+    [InlineData(false, 6)]
+    [InlineData(false, 7)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    [InlineData(true, 4)]
+    [InlineData(true, 5)]
+    [InlineData(true, 6)]
+    [InlineData(true, 7)]
+    public void Content_editor_runtime_lookup_resolves_independent_nullable_payloads_without_mutating_inputs(
+        bool isLeaf, int payloadMask) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var current = CreateRuntimeLookupOverrides(isLeaf, payloadMask);
+        var infoBar = Assert.Single(current.InfoBars);
+        var target = isLeaf ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        var effectiveContent = isLeaf ? GetLeaf(effective, "shooting-metadata", "shoot-time").Content
+            : GetEffectiveText(effective, "lens-model").Content;
+        var segment = Assert.IsType<MetadataField>(Assert.Single(effectiveContent.Segments));
+        var originalSource = segment.Source;
+        var runtimeContent = isLeaf ? Assert.Single(infoBar.Leaves).ContentOverride
+            : Assert.Single(infoBar.Items).ContentOverride;
+        var runtimeSeparator = isLeaf ? Assert.Single(infoBar.Leaves).SeparatorOverride
+            : Assert.Single(infoBar.Items).SeparatorOverride;
+        using var editor = new ContentEditorViewModel(_ => { });
+
+        editor.Configure(template, effective, current, new ResolvedCapabilitySet([SourceCapability(target)]));
+
+        var slot = Assert.Single(editor.Items);
+        var expectedCustomMode = (payloadMask & 2) != 0 ? (payloadMask & 1) == 0
+            : (payloadMask & 1) != 0;
+        Assert.Equal(expectedCustomMode || (payloadMask & 4) != 0, slot.CanReset);
+        Assert.Equal((payloadMask & 4) != 0 ? SeparatorOverrideMode.Explicit
+            : SeparatorOverrideMode.Inherit, slot.SelectedSeparator!.Override.Mode);
+        Assert.Equal((payloadMask & 4) != 0 ? " / " : null, slot.SelectedSeparator.Override.Value);
+        Assert.Equal(originalSource, Assert.Single(slot.Tokens).Source);
+        Assert.Same(infoBar, Assert.Single(current.InfoBars));
+        Assert.Same(segment, Assert.Single(effectiveContent.Segments));
+        Assert.Equal(originalSource, segment.Source);
+        if (runtimeContent is not null) {
+            Assert.Same(runtimeContent, isLeaf ? Assert.Single(infoBar.Leaves).ContentOverride
+                : Assert.Single(infoBar.Items).ContentOverride);
+            Assert.Equal("runtime literal", Assert.IsType<LiteralText>(Assert.Single(runtimeContent.Segments)).Value);
+        }
+        Assert.Same(runtimeSeparator, isLeaf ? Assert.Single(infoBar.Leaves).SeparatorOverride
+            : Assert.Single(infoBar.Items).SeparatorOverride);
+
+        effectiveContent.Segments[0] = new MetadataField { Source = MetadataFieldNames.CameraModel };
+        Assert.Equal(originalSource, Assert.Single(slot.Tokens).Source);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    public void Content_section_apply_runtime_lookup_preserves_read_only_state_and_input_ownership(
+        bool isLeaf, int payloadMask) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var current = CreateRuntimeLookupOverrides(isLeaf, payloadMask);
+        var infoBar = Assert.Single(current.InfoBars);
+        var runtimeContent = isLeaf ? Assert.Single(infoBar.Leaves).ContentOverride
+            : Assert.Single(infoBar.Items).ContentOverride;
+        var draft = CreateRuntimeLookupDraft(template, effective, isLeaf, payloadMask);
+        var slot = draft.InfoBars.Single().Slots.Single(slot => isLeaf
+            ? slot.Target.LeafId == "shoot-time" : slot.Target.ItemId == "lens-model");
+        var draftContent = slot.Content;
+        var service = new ContentSectionEditService(new WatermarkOverrideReducer(),
+            new EffectiveTemplateBuilder(new WatermarkTemplateValidator()));
+
+        var result = service.ApplyContentSection(template, current, effective,
+            ResolvedCapabilitySet.Empty, 7, draft);
+
+        Assert.Equal(ContentSectionEditStatus.NoChange, result.Status);
+        Assert.Null(result.Error);
+        Assert.Null(result.CandidateOverrides);
+        Assert.Null(result.CandidateEffectiveTemplate);
+        Assert.Null(result.Revision);
+        Assert.Equal(PreviewImpact.None, result.PreviewImpact);
+        Assert.Same(infoBar, Assert.Single(current.InfoBars));
+        Assert.Same(draftContent, slot.Content);
+        Assert.Same(runtimeContent, isLeaf ? Assert.Single(infoBar.Leaves).ContentOverride
+            : Assert.Single(infoBar.Items).ContentOverride);
+        if (runtimeContent is not null) {
+            Assert.Equal("runtime literal", Assert.IsType<LiteralText>(Assert.Single(runtimeContent.Segments)).Value);
+        }
+        Assert.Null(infoBar.DefaultSeparatorOverride);
+    }
+
+    [Theory]
+    [InlineData(false, 0, "BOTTOM-INFO")]
+    [InlineData(false, 0, "missing")]
+    [InlineData(false, 1, "LENS-MODEL")]
+    [InlineData(false, 1, "missing")]
+    [InlineData(true, 2, "SHOOTING-METADATA")]
+    [InlineData(true, 3, "SHOOT-TIME")]
+    public void Content_editor_runtime_lookup_uses_ordinal_matches_and_inherits_missing_payloads(
+        bool isLeaf, int field, string replacement) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var matching = CreateRuntimeLookupOverrides(isLeaf, 7).InfoBars.Single();
+        var current = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = field == 0 ? replacement : matching.InfoBarId,
+                Items = [new InfoBarItemRuntimeOverride {
+                    ItemId = field == 1 ? replacement : "lens-model",
+                    ContentOverride = new TextContent { Segments = [new LiteralText { Value = "item" }] },
+                    ContentMode = ContentMode.Custom,
+                    SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+                }],
+                Leaves = [new InfoBarLeafRuntimeOverride {
+                    CombinationItemId = field == 2 ? replacement : "shooting-metadata",
+                    LeafId = field == 3 ? replacement : "shoot-time",
+                    ContentOverride = new TextContent { Segments = [new LiteralText { Value = "leaf" }] },
+                    ContentMode = ContentMode.Custom,
+                    SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+                }],
+            }],
+        };
+        var target = isLeaf ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        using var editor = new ContentEditorViewModel(_ => { });
+
+        editor.Configure(template, effective, current, new ResolvedCapabilitySet([SourceCapability(target)]));
+
+        var slot = Assert.Single(editor.Items);
+        Assert.False(slot.CanReset);
+        Assert.Equal(SeparatorOverrideMode.Inherit, slot.SelectedSeparator!.Override.Mode);
+        Assert.Equal(isLeaf ? MetadataFieldNames.CaptureDateTimeOriginal : MetadataFieldNames.LensModel,
+            Assert.Single(slot.Tokens).Source);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData(" \t", true)]
+    [InlineData("lens-model", false)]
+    [InlineData("missing", false)]
+    public void Content_editor_runtime_lookup_keeps_blank_item_leaf_selection_and_nonblank_item_precedence(
+        string? itemId, bool expectsLeaf) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var current = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Items = [new InfoBarItemRuntimeOverride {
+                    ItemId = "lens-model", ContentMode = ContentMode.Standard,
+                    SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+                }],
+                Leaves = [new InfoBarLeafRuntimeOverride {
+                    CombinationItemId = "shooting-metadata", LeafId = "shoot-time",
+                    ContentMode = ContentMode.Custom,
+                    SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " / "),
+                }],
+            }],
+        };
+        var target = LeafTarget(template, "shooting-metadata", "shoot-time") with { ItemId = itemId };
+        using var editor = new ContentEditorViewModel(_ => { });
+
+        editor.Configure(template, effective, current, new ResolvedCapabilitySet([SourceCapability(target)]));
+
+        if (itemId == "missing") {
+            Assert.Empty(editor.Items);
+            Assert.False(editor.IsVisible);
+        } else {
+            var slot = Assert.Single(editor.Items);
+            Assert.True(slot.CanReset);
+            Assert.Equal(expectsLeaf ? SeparatorOverrideMode.Explicit : SeparatorOverrideMode.None,
+                slot.SelectedSeparator!.Override.Mode);
+            Assert.Equal(expectsLeaf ? " / " : null, slot.SelectedSeparator.Override.Value);
+            Assert.Equal(expectsLeaf ? MetadataFieldNames.CaptureDateTimeOriginal : MetadataFieldNames.LensModel,
+                Assert.Single(slot.Tokens).Source);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Content_editor_runtime_lookup_does_not_read_the_unselected_null_collection(bool isLeaf) {
+        var template = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        var matching = CreateRuntimeLookupOverrides(isLeaf, 2).InfoBars.Single();
+        var current = new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Items = isLeaf ? null! : matching.Items,
+                Leaves = isLeaf ? matching.Leaves : null!,
+            }],
+        };
+        var target = isLeaf ? LeafTarget(template, "shooting-metadata", "shoot-time")
+            : TextTarget(template, "lens-model");
+        using var editor = new ContentEditorViewModel(_ => { });
+
+        editor.Configure(template, effective, current, new ResolvedCapabilitySet([SourceCapability(target)]));
+
+        Assert.True(Assert.Single(editor.Items).CanReset);
+        Assert.True(editor.IsVisible);
+        var infoBar = Assert.Single(current.InfoBars);
+        if (isLeaf) {
+            Assert.Null(infoBar.Items);
+        } else {
+            Assert.Null(infoBar.Leaves);
+        }
+    }
+
+    private static RuntimeTemplateOverrides CreateRuntimeLookupOverrides(bool isLeaf, int payloadMask) {
+        var content = (payloadMask & 1) != 0
+            ? new TextContent { Segments = [new LiteralText { Value = "runtime literal" }] }
+            : null;
+        ContentMode? mode = (payloadMask & 2) != 0
+            ? content is null ? ContentMode.Custom : ContentMode.Standard
+            : null;
+        var separator = (payloadMask & 4) != 0
+            ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ")
+            : null;
+        return new RuntimeTemplateOverrides {
+            InfoBars = [new InfoBarRuntimeOverride {
+                InfoBarId = "bottom-info",
+                Items = isLeaf ? [] : [new InfoBarItemRuntimeOverride {
+                    ItemId = "lens-model", ContentOverride = content,
+                    ContentMode = mode, SeparatorOverride = separator,
+                }],
+                Leaves = isLeaf ? [new InfoBarLeafRuntimeOverride {
+                    CombinationItemId = "shooting-metadata", LeafId = "shoot-time",
+                    ContentOverride = content, ContentMode = mode, SeparatorOverride = separator,
+                }] : [],
+            }],
+        };
+    }
+
+    private static ContentSectionDraft CreateRuntimeLookupDraft(
+        WatermarkTemplate template, EffectiveTemplate effective, bool isLeaf, int payloadMask) {
+        using var editor = new ContentSectionEditorViewModel(
+            _ => ContentSectionEditResult.NoChange(), static () => { });
+        editor.Configure(template, effective, new RuntimeTemplateOverrides(), ResolvedCapabilitySet.Empty);
+        var group = Assert.Single(editor.InfoBars).BuildDraft();
+        var index = group.Slots.FindIndex(slot => isLeaf
+            ? slot.Target.LeafId == "shoot-time" : slot.Target.ItemId == "lens-model");
+        var original = group.Slots[index];
+        group.Slots[index] = new ContentSlotDraft {
+            Target = original.Target,
+            Content = original.Content,
+            Mode = payloadMask is 1 or 2 ? ContentMode.Custom : ContentMode.Standard,
+            Separator = (payloadMask & 4) != 0
+                ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " / ")
+                : original.Separator,
+            IsActive = original.IsActive,
+        };
+        return new ContentSectionDraft { InfoBars = [group] };
+    }
+
     private static EffectiveTemplate CreateFirstMatchEffective(
         WatermarkTemplate template, bool isLeaf, int duplicateLevel) {
         var original = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);

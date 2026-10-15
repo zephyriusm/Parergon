@@ -132,8 +132,8 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
 
             _defaultSeparatorInfoBar ??= infoBar;
             _defaultSeparatorInfoBarId ??= infoBar.Id;
-            var infoBarOverride = FindInfoBarOverride(runtimeOverrides, infoBar.Id);
-            var slotOverride = FindSlotOverride(infoBarOverride, target);
+            var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(runtimeOverrides, infoBar.Id);
+            var slotOverride = ContentRuntimeOverrideLookup.FindSlot(infoBarOverride, target);
             var contentMode = ContentSeparatorPolicyResolver.ResolveContentMode(
                 slotOverride?.ContentMode,
                 slotOverride?.ContentOverride,
@@ -194,7 +194,7 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
     private void ConfigureDefaultSeparator(
         InfoBar infoBar,
         RuntimeTemplateOverrides runtimeOverrides) {
-        var infoBarOverride = FindInfoBarOverride(runtimeOverrides, infoBar.Id);
+        var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(runtimeOverrides, infoBar.Id);
         var effectiveDefault = ContentSeparatorPolicyResolver.ResolveDefaultSeparator(
             infoBar,
             infoBarOverride);
@@ -260,42 +260,6 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             "shoot-time" => "Caption",
             _ => "Content",
         };
-    }
-
-    private static InfoBarRuntimeOverride? FindInfoBarOverride(
-        RuntimeTemplateOverrides runtimeOverrides,
-        string infoBarId) {
-        return runtimeOverrides.InfoBars.SingleOrDefault(infoBar =>
-            string.Equals(infoBar.InfoBarId, infoBarId, StringComparison.Ordinal));
-    }
-
-    private static ContentRuntimeOverride? FindSlotOverride(
-        InfoBarRuntimeOverride? infoBarOverride,
-        WatermarkCapabilityTarget target) {
-        if (infoBarOverride is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBarOverride.Items.SingleOrDefault(candidate =>
-                string.Equals(candidate.ItemId, target.ItemId, StringComparison.Ordinal));
-            return item is null
-                ? null
-                : new ContentRuntimeOverride(
-                    item.ContentOverride,
-                    item.ContentMode,
-                    item.SeparatorOverride);
-        }
-
-        var leaf = infoBarOverride.Leaves.SingleOrDefault(candidate =>
-            string.Equals(candidate.CombinationItemId, target.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(candidate.LeafId, target.LeafId, StringComparison.Ordinal));
-        return leaf is null
-            ? null
-            : new ContentRuntimeOverride(
-                leaf.ContentOverride,
-                leaf.ContentMode,
-                leaf.SeparatorOverride);
     }
 
     private static WatermarkPropertyTarget ToIdentity(WatermarkCapabilityTarget target) {
@@ -369,11 +333,6 @@ public sealed class ContentEditorViewModel : ViewModelBase, IDisposable {
             _ => value.Trim(),
         };
     }
-
-    private sealed record ContentRuntimeOverride(
-        TextContent? ContentOverride,
-        ContentMode? ContentMode,
-        SeparatorOverride? SeparatorOverride);
 }
 
 public sealed class ContentItemEditorViewModel : ViewModelBase, IDisposable {

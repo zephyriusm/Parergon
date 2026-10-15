@@ -1327,4 +1327,112 @@ double 后的舍入问题。不新增公共头文件或改动模块边界。
 SingleOrDefault 异常和三个独立 nullable 覆盖字段；守卫共享、ICC 所有权交接、
 可选元数据后端复制、批量候选与 Inspector 增量刷新未实施。
 原有 51 项失败、Avalonia 初始化/线程波动及跨平台/sanitizer/整图性能验收仍待处理。
+本轮八个文件已提交为 `d8ec703`：`[fix][描述：修正原生整数转换上界]`。
+
+## 第十六轮：复用内容覆盖查询
+
+日期：2026-10-15。改前提交：`d8ec703`。
+先提交第十五轮，再独立实施路线图阶段 1B。不修改 C++、公共模型、UI 绑定、
+文件格式、依赖或图像处理流程，不删除文件。
+
+设计与取舍：两个 Content ViewModel 和 ContentSectionEditService 的 InfoBar、
+item/leaf 覆盖查询有相同遍历与投影，集中为两个内部方法，保留原调用位置。
+FindInfoBar 与 FindSlot 分开，避免改变查询顺序；保留 SingleOrDefault 的
+重复身份拒绝、Ordinal、非空白 ItemId 优先和 null InfoBar 的立即返回。
+target 字段仍在原谓词中读取，未选择的 Items/Leaves 不访问，不提前验证输入。
+三字段独立 nullable，命中但全空的结果仍与未命中区别；readonly struct?
+保存 ContentOverride、SeparatorOverride 的借用引用及 ContentMode 值，不克隆。
+
+`EffectiveTemplateBuilder.FindInfoBarOverride` 保留：它接受 null，并把重复身份
+转换为带特定消息的 ArgumentException，不能代替这里的 InvalidOperationException。
+也不把共享查询扩展到其他覆盖、能力筛选、目标枚举或全局缓存。
+
+| 修改文件 | 原因及保留的行为 |
+| --- | --- |
+| `app/Services/Templates/ContentRuntimeOverrideLookup.cs` | 新增 50 行 internal 查询及 readonly struct；共享唯一身份查询与三字段投影，无 Clone/Merge/Validate、装箱或缓存 |
+| `app/ViewModels/ContentEditorViewModel.cs` | 原位替换两处 InfoBar 查询、一处槽查询，移除私有重复方法与结果 record；有效目标过滤、默认分隔符配置、参数求值和草稿构造保持 |
+| `app/ViewModels/ContentSectionEditorViewModel.cs` | 原位替换组查询及槽查询，移除私有遍历/record；targets 非空后仍先查询组，再处理有效槽，保留选择、通知、草稿和已有克隆 |
+| `app/Services/WatermarkEditing/ContentSectionEditService.cs` | 原位替换两处组查询和一处槽查询，移除重复方法/record；shape 验证、candidate Clone、只读校验、Reducer、Build、revision 及原子提交均不变；保留上一轮有效内容的异常兼容适配 |
+| `tests/Parergon.TemplateContractTests/ContentEditingTests.cs` | 新增 43 项公开 Legacy Configure/ApplyContentSection 回归：三层重复异常、Ordinal/缺项、空白分流、稀疏字段、未选 null 集合、只读 NoChange 与输入隔离 |
+| `tests/Parergon.TemplateContractTests/ContentDraftSessionTests.cs` | 新增 38 项公开 Configure 回归：三字段八组合、组分隔符 UI/草稿、重复匹配及无关重复、未选 null 集合、查询早于有效目标缺项 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、本轮结果、首次模块初始化失败及下一阶段顺序 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮四个生产文件物理行数，新文件改前计 0 | 3828 | 3773 |
+| Content / ContentSection VM 行数 | 1041 / 2102 | 1000 / 2073 |
+| ContentSection Service / 新查询工具行数 | 685 / 0 | 650 / 50 |
+| 两个测试文件物理行数 | 2159 | 2751 |
+| ContentEditing / ContentDraftSession 测试行数 | 1599 / 560 | 1924 / 827 |
+| InfoBar 查询 / item-leaf 查询维护份数 | 3 / 3 | 1 / 1 |
+| 私有引用结果 record 数 / 只读值投影类型数 | 3 / 0 | 0 / 1 |
+| 槽查询的 null/非空白分流 if 总数 | 6 | 2 |
+| 每次命中槽查询的结果 heap 包装数 | 1 | 0 |
+| 新增图像拷贝 / Clone / Build 操作 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 累计固定 43 个生产文件，对比原始 `358906c` | 24411 | 23903 |
+
+本轮生产净减少 55 行，测试增加 592 行、13 个测试方法、81 项展开用例；
+累计生产净减少 508 行。所有旧测试行保持原顺序，不删除测试或调整旧预期。
+遍历仍为线性查询，不宣称算法阶数降低；收益是统一维护和减少短命对象。
+
+验证：
+
+- 新增回归先在已构建的旧生产 DLL 上运行。改前/改后两个模块均为 197 项，
+  192 通过、5 失败；新增 81 项在两次模块运行中全部通过，失败名称完全相同。
+  首次失败是既有 Avalonia UI dispatcher 线程归属错误，后续四项为 Setup
+  was already called。保留首次日志，未修改初始化、并行或排除配置。
+- 为避免把模块执行的初始化波动当作重构差异，另运行改前旧 DLL 全量基线：
+  1717 项、1666 通过、51 失败；其失败名称与第十五轮相同。改后全量也是
+  1717 项、1666 通过、51 失败、0 跳过，无超时/中止，失败名称完全一致。
+  新增 81 项在两次全量中也全部通过；没有重复改后全量来替换首次结果。
+- 另外九组相关测试 246/246：批量选择、工具栏、ApplyTo、字体提示、默认值、
+  reset、编辑 pipeline、TypographyBatch 和 override ownership。
+- Debug 测试准备与 Release 产品构建成功。改前/改后构建均有 NU1900
+  漏洞索引不可达警告，未调整依赖、源或审计配置；没有构建错误。
+- 六张重新生成的 Debug 预览 PNG 的 SHA-256 相同。466 个导出类型、7166
+  条公开/受保护 API 签名相同，无增删；公开模型与原生文件没有差异。
+- 独立只读复核通过；逐字核验三份调用方仅替换八个调用点、移除冗余实现，
+  新工具查询体与旧 Service 相同，仅更换名称/可见性及值投影类型。
+
+局部分配与性能：使用保存的改前/改后 Release DLL、Release .NET10 harness，
+DynamicMethod 投影 ContentOverride 原引用，避免反射及 Nullable/struct 装箱
+计入测量；预热后九个交替批次，各 50000 次，报告中位数。仅此独立基准进程
+设置 DOTNET_TieredCompilation=0，随后恢复；产品与测试配置没有改动。
+
+| 槽查询场景 | 改前→改后字节/次 | 改前→改后 ns/次 |
+| --- | ---: | ---: |
+| 普通项命中 | 128→88 | 27.00→22.97 |
+| 组合叶命中 | 128→88 | 28.66→24.76 |
+| 命中但三字段均空 | 128→88 | 26.17→22.38 |
+| 缺少条目 | 88→88 | 23.12→23.32 |
+| InfoBar 为空 | 24→24 | 6.85→6.85 |
+
+命中每次省去 40 字节结果包装，未删除原谓词闭包/委托分配。借用内容、分隔符
+引用、mode 和结果存在性另行核对；微基准只测这一字段投影，不包含完整
+Configure/UI、图像处理或峰值内存，不据此宣称整图加速。
+首次基准计量包含每批 Sample 分配造成的 0.00064 字节/次公共尾差，原 JSON
+保存在 comparison-first.json；最终先取分配计数再构造 Sample，40 字节差值不变。
+
+行为/性能/内存边界：重复身份、null 集合及 null 元素仍按原路径报错，未选
+分支保持不读取；无新增输入有效性要求。原有模型隔离、draft Clone、candidate
+所有权和返回原子性保持。不修改像素循环或引入图像副本；跨平台、sanitizer、
+整图/峰值内存及手工 UI 验收仍属于后续工作，本轮仅 Windows 实测。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave16-baseline-build.log`、`refactor-wave16-modules-baseline.trx`、
+`refactor-wave16-full-baseline.trx`、`refactor-wave16-baseline-diagnostic.log`、
+`refactor-wave16-debug-build.log`、`refactor-wave16-modules.trx`、
+`refactor-wave16-related.trx`、`refactor-wave16-final.trx`、
+`refactor-wave16-final-diagnostic.log`、`refactor-wave16-baseline-failures.json`、
+`refactor-wave16-module-failures.json`、`refactor-wave16-final-failures.json`、
+四份 `*-added-summary.json`、`refactor-wave16-source-equivalence.json`、
+`refactor-wave16-test-preservation.json`、`refactor-wave16-source-metrics.json`、
+`refactor-wave16-cumulative-metrics.json`、`refactor-wave16-api-comparison.json`、
+`refactor-wave16-preview-comparison.json`、`refactor-wave16-debug-preparation.log`、
+`refactor-wave16-release-build.log`、`refactor-wave16-benchmark/comparison.json`。
+改前 DLL 保存于 `build/cmake/debug-tests/refactor-wave16-baseline/`。
+
+尚未处理：51 项存量失败和 Avalonia 初始化/线程波动继续单列；下一轮评估
+阶段 2A 的 ICC owned 数组内部交接，公开构造继续防御复制。可选元数据后端
+复制、批量候选、Inspector 增量刷新、原生守卫共享及跨平台专项未实施。
 本轮八个文件未暂存、未提交，留在工作区供审查。

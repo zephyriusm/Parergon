@@ -52,7 +52,7 @@ public sealed class ContentSectionEditService {
         foreach (var infoBarDraft in draft.InfoBars) {
             var infoBarDefinition = template.InfoBars.Single(infoBar =>
                 string.Equals(infoBar.Id, infoBarDraft.InfoBarId, StringComparison.Ordinal));
-            var infoBarOverride = FindInfoBarOverride(currentOverrides, infoBarDefinition.Id);
+            var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(currentOverrides, infoBarDefinition.Id);
             var canEditDefault = targetDefinitions
                 .Where(definition => string.Equals(
                     definition.Target.InfoBarId,
@@ -557,8 +557,8 @@ public sealed class ContentSectionEditService {
         ContentTargetDefinition definition) {
         var infoBar = template.InfoBars.Single(infoBar =>
             string.Equals(infoBar.Id, definition.Target.InfoBarId, StringComparison.Ordinal));
-        var infoBarOverride = FindInfoBarOverride(currentOverrides, infoBar.Id);
-        var slotOverride = FindSlotOverride(infoBarOverride, definition.Target);
+        var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(currentOverrides, infoBar.Id);
+        var slotOverride = ContentRuntimeOverrideLookup.FindSlot(infoBarOverride, definition.Target);
         var effectiveTarget = FindEffectiveContent(effectiveTemplate, definition.Target)!;
         return new ContentSlotState(
             effectiveTarget.Content,
@@ -596,36 +596,6 @@ public sealed class ContentSectionEditService {
         return effective is { } content
             ? new EffectiveContentTarget(content.Content, content.IsActive)
             : null;
-    }
-
-    private static InfoBarRuntimeOverride? FindInfoBarOverride(
-        RuntimeTemplateOverrides overrides,
-        string infoBarId) {
-        return overrides.InfoBars.SingleOrDefault(infoBar =>
-            string.Equals(infoBar.InfoBarId, infoBarId, StringComparison.Ordinal));
-    }
-
-    private static ContentRuntimeOverride? FindSlotOverride(
-        InfoBarRuntimeOverride? infoBarOverride,
-        WatermarkCapabilityTarget target) {
-        if (infoBarOverride is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBarOverride.Items.SingleOrDefault(candidate =>
-                string.Equals(candidate.ItemId, target.ItemId, StringComparison.Ordinal));
-            return item is null
-                ? null
-                : new ContentRuntimeOverride(item.ContentOverride, item.ContentMode, item.SeparatorOverride);
-        }
-
-        var leaf = infoBarOverride.Leaves.SingleOrDefault(candidate =>
-            string.Equals(candidate.CombinationItemId, target.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(candidate.LeafId, target.LeafId, StringComparison.Ordinal));
-        return leaf is null
-            ? null
-            : new ContentRuntimeOverride(leaf.ContentOverride, leaf.ContentMode, leaf.SeparatorOverride);
     }
 
     private static bool IsCandidateValidationFailure(Exception exception) {
@@ -677,9 +647,4 @@ public sealed class ContentSectionEditService {
         bool IsActive);
 
     private sealed record EffectiveContentTarget(TextContent Content, bool IsActive);
-
-    private sealed record ContentRuntimeOverride(
-        TextContent? ContentOverride,
-        ContentMode? ContentMode,
-        SeparatorOverride? SeparatorOverride);
 }

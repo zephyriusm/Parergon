@@ -507,6 +507,273 @@ public sealed class ContentDraftSessionTests {
         Assert.Equal(0, changes);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(false, 4)]
+    [InlineData(false, 5)]
+    [InlineData(false, 6)]
+    [InlineData(false, 7)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    [InlineData(true, 4)]
+    [InlineData(true, 5)]
+    [InlineData(true, 6)]
+    [InlineData(true, 7)]
+    public void Configuring_reads_sparse_content_mode_and_separator_independently(bool isLeaf, int fields) {
+        var loaded = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var content = (fields & 1) != 0
+            ? new TextContent { Segments = [new LiteralText { Value = "Override used to infer mode" }] }
+            : null;
+        ContentMode? mode = (fields & 2) != 0 ? ContentMode.Standard : null;
+        var separator = (fields & 4) != 0
+            ? new SeparatorOverride(SeparatorOverrideMode.Explicit, " # ")
+            : null;
+        var item = new InfoBarItemRuntimeOverride {
+            ItemId = "lens-model", ContentOverride = content, ContentMode = mode, SeparatorOverride = separator,
+        };
+        var leaf = new InfoBarLeafRuntimeOverride {
+            CombinationItemId = "shooting-metadata", LeafId = "shoot-time",
+            ContentOverride = content, ContentMode = mode, SeparatorOverride = separator,
+        };
+        var infoBar = new InfoBarRuntimeOverride {
+            InfoBarId = "bottom-info", Items = isLeaf ? [] : [item], Leaves = isLeaf ? [leaf] : [],
+        };
+        var current = new RuntimeTemplateOverrides { InfoBars = [infoBar] };
+        var items = infoBar.Items;
+        var leaves = infoBar.Leaves;
+        var segments = content?.Segments;
+        var source = isLeaf
+            ? loaded.Template.InfoBars.Single().Items.OfType<CombinationInfoBarItem>().Single()
+                .Items.OfType<CombinationTextInfoBarItem>().Single(candidate => candidate.Id == "shoot-time").Content
+            : loaded.Template.InfoBars.Single().Items.OfType<TextInfoBarItem>()
+                .Single(candidate => candidate.Id == "lens-model").Content;
+        var sourceSegments = source.Segments;
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+
+        var slot = FindConfiguredSlot(editor, isLeaf);
+        var draft = slot.BuildDraft();
+        Assert.Equal((fields & 3) == 1 ? ContentMode.Custom : ContentMode.Standard, draft.Mode);
+        Assert.Equal(separator ?? new SeparatorOverride(SeparatorOverrideMode.Inherit), draft.Separator);
+        Assert.Equal(separator is not null, slot.IsCustomSeparatorVisible);
+        if (separator is not null) {
+            Assert.Equal(" # ", slot.CustomSeparator);
+            Assert.NotSame(separator, draft.Separator);
+        }
+        Assert.True(TextContentUtilities.AreTokensEqual(source, draft.Content));
+        Assert.NotSame(source, draft.Content);
+        Assert.False(editor.IsDirty);
+        Assert.Same(infoBar, Assert.Single(current.InfoBars));
+        Assert.Same(items, infoBar.Items);
+        Assert.Same(leaves, infoBar.Leaves);
+        Assert.Same(sourceSegments, source.Segments);
+        Assert.Same(segments, content?.Segments);
+        Assert.Same(content, isLeaf ? leaf.ContentOverride : item.ContentOverride);
+        Assert.Equal(mode, isLeaf ? leaf.ContentMode : item.ContentMode);
+        Assert.Same(separator, isLeaf ? leaf.SeparatorOverride : item.SeparatorOverride);
+    }
+
+    [Theory]
+    [InlineData(false, "info-case")]
+    [InlineData(false, "item-case")]
+    [InlineData(false, "item-missing")]
+    [InlineData(true, "info-case")]
+    [InlineData(true, "combination-case")]
+    [InlineData(true, "combination-missing")]
+    [InlineData(true, "leaf-case")]
+    [InlineData(true, "leaf-missing")]
+    public void Configuring_ignores_case_mismatches_and_missing_runtime_content_targets(bool isLeaf, string mismatch) {
+        var loaded = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var infoBar = new InfoBarRuntimeOverride {
+            InfoBarId = mismatch == "info-case" ? "BOTTOM-INFO" : "bottom-info",
+            DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " # "),
+            Items = isLeaf ? [] : [new InfoBarItemRuntimeOverride {
+                ItemId = mismatch == "item-case" ? "LENS-MODEL" : "missing-item",
+                ContentMode = ContentMode.Custom,
+                SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+            }],
+            Leaves = isLeaf ? [new InfoBarLeafRuntimeOverride {
+                CombinationItemId = mismatch switch {
+                    "combination-case" => "SHOOTING-METADATA",
+                    "combination-missing" => "missing-combination",
+                    _ => "shooting-metadata",
+                },
+                LeafId = mismatch switch {
+                    "leaf-case" => "SHOOT-TIME",
+                    "leaf-missing" => "missing-leaf",
+                    _ => "shoot-time",
+                },
+                ContentMode = ContentMode.Custom,
+                SeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.None),
+            }] : [],
+        };
+        var current = new RuntimeTemplateOverrides { InfoBars = [infoBar] };
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+
+        var group = Assert.Single(editor.InfoBars);
+        var draft = FindConfiguredSlot(editor, isLeaf).BuildDraft();
+        Assert.Equal(ContentMode.Standard, draft.Mode);
+        Assert.Equal(new SeparatorOverride(SeparatorOverrideMode.Inherit), draft.Separator);
+        Assert.Equal(mismatch == "info-case"
+            ? new SeparatorOverride(SeparatorOverrideMode.Inherit)
+            : infoBar.DefaultSeparatorOverride, group.BuildDraft().DefaultSeparator);
+        Assert.False(FindConfiguredSlot(editor, isLeaf).IsCustomSeparatorVisible);
+        Assert.False(editor.IsDirty);
+    }
+
+    [Theory]
+    [InlineData("info", false)]
+    [InlineData("info", true)]
+    [InlineData("item", false)]
+    [InlineData("item", true)]
+    [InlineData("leaf", false)]
+    [InlineData("leaf", true)]
+    public void Configuring_rejects_only_duplicate_matching_runtime_content_targets(string level, bool matches) {
+        var loaded = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var infoBar = new InfoBarRuntimeOverride { InfoBarId = "bottom-info" };
+        var current = new RuntimeTemplateOverrides { InfoBars = [infoBar] };
+        switch (level) {
+            case "info":
+                current.InfoBars.Clear();
+                current.InfoBars.Add(new InfoBarRuntimeOverride { InfoBarId = matches ? "bottom-info" : "other-info" });
+                current.InfoBars.Add(new InfoBarRuntimeOverride { InfoBarId = matches ? "bottom-info" : "other-info" });
+                if (matches) {
+                    current.InfoBars.Add(null!);
+                }
+                break;
+            case "item":
+                infoBar.Items.Add(new InfoBarItemRuntimeOverride { ItemId = matches ? "lens-model" : "other-item" });
+                infoBar.Items.Add(new InfoBarItemRuntimeOverride { ItemId = matches ? "lens-model" : "other-item" });
+                if (matches) {
+                    infoBar.Items.Add(null!);
+                }
+                break;
+            case "leaf":
+                infoBar.Leaves.Add(new InfoBarLeafRuntimeOverride {
+                    CombinationItemId = "shooting-metadata", LeafId = matches ? "shooting-params" : "other-leaf",
+                });
+                infoBar.Leaves.Add(new InfoBarLeafRuntimeOverride {
+                    CombinationItemId = "shooting-metadata", LeafId = matches ? "shooting-params" : "other-leaf",
+                });
+                if (matches) {
+                    infoBar.Leaves.Add(null!);
+                }
+                break;
+        }
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        if (matches) {
+            Assert.Throws<InvalidOperationException>(() =>
+                editor.Configure(loaded.Template, effective, current, loaded.Capabilities));
+        } else {
+            editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+            Assert.Equal(4, Assert.Single(editor.InfoBars).Slots.Count);
+            Assert.All(editor.InfoBars.Single().Slots, slot => Assert.Equal(ContentMode.Standard, slot.BuildDraft().Mode));
+            Assert.False(editor.IsDirty);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData(SeparatorOverrideMode.Inherit, null, false)]
+    [InlineData(SeparatorOverrideMode.None, null, false)]
+    [InlineData(SeparatorOverrideMode.Explicit, " · ", false)]
+    [InlineData(SeparatorOverrideMode.Explicit, " # ", true)]
+    public void Configuring_preserves_info_bar_default_separator_policy_and_display(
+        SeparatorOverrideMode? mode, string? value, bool selectsCustom) {
+        var loaded = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var separator = mode is { } selectedMode ? new SeparatorOverride(selectedMode, value) : null;
+        var infoBar = new InfoBarRuntimeOverride {
+            InfoBarId = "bottom-info", DefaultSeparatorOverride = separator,
+        };
+        var current = new RuntimeTemplateOverrides { InfoBars = [infoBar] };
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+
+        var group = Assert.Single(editor.InfoBars);
+        var expected = separator ?? new SeparatorOverride(SeparatorOverrideMode.Inherit);
+        Assert.Equal(expected, group.SelectedDefaultSeparator!.Override);
+        Assert.Equal(expected, group.BuildDraft().DefaultSeparator);
+        Assert.Equal(selectsCustom, group.IsCustomDefaultSeparatorVisible);
+        if (value is not null) {
+            Assert.Equal(value, group.CustomDefaultSeparator);
+        }
+        Assert.All(group.Slots, slot =>
+            Assert.Equal(new SeparatorOverride(SeparatorOverrideMode.Inherit), slot.BuildDraft().Separator));
+        Assert.Same(separator, infoBar.DefaultSeparatorOverride);
+        Assert.False(editor.IsDirty);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Configuring_does_not_read_the_unselected_runtime_content_list(bool isLeaf) {
+        var loaded = LoadClassic();
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        loaded.Template.InfoBars.Single().Items.RemoveAll(item =>
+            isLeaf ? item is TextInfoBarItem : item is CombinationInfoBarItem);
+        var infoBar = new InfoBarRuntimeOverride {
+            InfoBarId = "bottom-info",
+            DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Inherit),
+            Items = isLeaf ? null! : [new InfoBarItemRuntimeOverride {
+                ItemId = "lens-model", ContentMode = ContentMode.Custom,
+            }],
+            Leaves = isLeaf ? [new InfoBarLeafRuntimeOverride {
+                CombinationItemId = "shooting-metadata", LeafId = "shoot-time", ContentMode = ContentMode.Custom,
+            }] : null!,
+        };
+        var current = new RuntimeTemplateOverrides { InfoBars = [infoBar] };
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        editor.Configure(loaded.Template, effective, current, loaded.Capabilities);
+
+        Assert.Equal(2, Assert.Single(editor.InfoBars).Slots.Count);
+        Assert.Equal(ContentMode.Custom, FindConfiguredSlot(editor, isLeaf).BuildDraft().Mode);
+        Assert.Null(isLeaf ? (object?)infoBar.Items : infoBar.Leaves);
+    }
+
+    [Fact]
+    public void Configuring_checks_duplicate_info_bar_overrides_before_missing_effective_targets() {
+        var loaded = LoadClassic();
+        var original = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var effective = new EffectiveTemplate {
+            Definition = original.Definition, Frame = original.Frame, Background = original.Background, InfoBars = [],
+        };
+        var current = new RuntimeTemplateOverrides { InfoBars = [
+            new InfoBarRuntimeOverride { InfoBarId = "bottom-info" },
+            new InfoBarRuntimeOverride { InfoBarId = "bottom-info" },
+        ] };
+        using var editor = new ContentSectionEditorViewModel(
+            static _ => ContentSectionEditResult.NoChange(), static () => { });
+
+        Assert.Throws<InvalidOperationException>(() =>
+            editor.Configure(loaded.Template, effective, current, loaded.Capabilities));
+    }
+
+    private static ContentSlotEditorViewModel FindConfiguredSlot(ContentSectionEditorViewModel editor, bool isLeaf) {
+        return editor.InfoBars.Single().Slots.Single(slot => isLeaf
+            ? slot.Target.CombinationItemId == "shooting-metadata" && slot.Target.LeafId == "shoot-time"
+            : slot.Target.ItemId == "lens-model");
+    }
+
     private sealed class ObservedLocalizationService : ILocalizationService {
         private readonly LocalizationService _inner = new("en-US", preferencePath: null);
 

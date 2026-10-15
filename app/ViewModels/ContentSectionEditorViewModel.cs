@@ -245,8 +245,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 continue;
             }
 
-            var infoBarOverride = runtimeOverrides.InfoBars.SingleOrDefault(candidate =>
-                string.Equals(candidate.InfoBarId, infoBar.Id, StringComparison.Ordinal));
+            var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(runtimeOverrides, infoBar.Id);
             var group = new ContentInfoBarEditorViewModel(
                 Humanize(infoBar.Id),
                 infoBar.Id,
@@ -266,7 +265,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
                 var sourceCapability = FindSourceCapability(capabilities, target);
                 var enabledCapability = FindEnabledCapability(capabilities, target);
-                var slotOverride = FindSlotOverride(infoBarOverride, target);
+                var slotOverride = ContentRuntimeOverrideLookup.FindSlot(infoBarOverride, target);
                 var separator = ContentSeparatorPolicyResolver.ResolveSlotPolicyForInspector(
                     infoBar,
                     target.DefaultContent,
@@ -814,34 +813,6 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             && capability.Target is not null
             && WatermarkTargetIdentity.Matches(capability.Target, target));
     }
-
-    private static ContentRuntimeOverride? FindSlotOverride(
-        InfoBarRuntimeOverride? infoBarOverride,
-        WatermarkCapabilityTarget target) {
-        if (infoBarOverride is null) {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(target.ItemId)) {
-            var item = infoBarOverride.Items.SingleOrDefault(candidate =>
-                string.Equals(candidate.ItemId, target.ItemId, StringComparison.Ordinal));
-            return item is null
-                ? null
-                : new ContentRuntimeOverride(item.ContentOverride, item.ContentMode, item.SeparatorOverride);
-        }
-
-        var leaf = infoBarOverride.Leaves.SingleOrDefault(candidate =>
-            string.Equals(candidate.CombinationItemId, target.CombinationItemId, StringComparison.Ordinal)
-            && string.Equals(candidate.LeafId, target.LeafId, StringComparison.Ordinal));
-        return leaf is null
-            ? null
-            : new ContentRuntimeOverride(leaf.ContentOverride, leaf.ContentMode, leaf.SeparatorOverride);
-    }
-
-    private sealed record ContentRuntimeOverride(
-        TextContent? ContentOverride,
-        ContentMode? ContentMode,
-        SeparatorOverride? SeparatorOverride);
 }
 
 public sealed class ContentInfoBarEditorViewModel : ViewModelBase, IDisposable {
