@@ -622,10 +622,13 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
 
     internal void ConfigureMultiple(IReadOnlyList<TypographyTargetConfiguration> selections) {
         var first = selections[0];
+        var sharedFontCapability = SharedCapability(selections.Select(selection => selection.FontCapability));
+        var sharedSizeCapability = SharedCapability(selections.Select(selection => selection.SizeCapability));
+        var sharedColorCapability = SharedCapability(selections.Select(selection => selection.ColorCapability));
         Configure(first.Current,
-            SharedCapability(selections.Select(selection => selection.FontCapability)),
-            SharedCapability(selections.Select(selection => selection.SizeCapability)),
-            SharedCapability(selections.Select(selection => selection.ColorCapability)),
+            sharedFontCapability,
+            sharedSizeCapability,
+            sharedColorCapability,
             first.Target);
 
         foreach (var selection in selections) {
@@ -657,7 +660,7 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
 
         IsFontEditable = _aggregateTargets.All(editor => editor.IsFontEditable);
         if (SizeEditor is not null) {
-            var sizeCapability = SharedCapability(selections.Select(selection => selection.SizeCapability))!;
+            var sizeCapability = sharedSizeCapability!;
             var validValues = _aggregateTargets[0].SizeEditor?.Options
                 .Select(option => option.Value)
                 .Where(value => _aggregateTargets.All(editor => editor.SizeEditor is { } size
@@ -674,7 +677,7 @@ public sealed class TypographyTargetEditorViewModel : ViewModelBase, IDisposable
         }
 
         if (ColorEditor is not null) {
-            var colorCapability = SharedCapability(selections.Select(selection => selection.ColorCapability))!;
+            var colorCapability = sharedColorCapability!;
             var colors = selections.Select(selection => (
                 selection.Current.AutoForeground,
                 Color: selection.Current.AutoForeground ? null : selection.Current.Color));

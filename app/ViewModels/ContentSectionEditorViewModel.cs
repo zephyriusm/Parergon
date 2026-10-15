@@ -102,7 +102,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         set => SetProperty(ref _isApplyToPopupOpen, value);
     }
 
-    public IReadOnlyList<ContentSlotEditorViewModel> SelectedSlots => ApplyToOptions
+    public IReadOnlyList<ContentSlotEditorViewModel> SelectedSlots => InfoBars
+        .SelectMany(static infoBar => infoBar.Slots)
         .Where(slot => _selectedContentTargets.Contains(slot.Target))
         .ToArray();
 
@@ -113,8 +114,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
     public bool IsSeparatorEditorVisible => SelectedSlots is { Count: > 0 } slots
         && slots.All(static slot => slot.IsSeparatorEditorVisible);
 
-    public bool IsSeparatorEditable => IsSeparatorEditorVisible
-        && SelectedSlots.All(static slot => slot.IsEditable);
+    public bool IsSeparatorEditable => SelectedSlots is { Count: > 0 } slots
+        && slots.All(static slot => slot.IsSeparatorEditorVisible)
+        && slots.All(static slot => slot.IsEditable);
 
     public bool IsCustomSeparatorVisible => IsSeparatorEditorVisible
         && !IsSeparatorMixed && SelectedSeparator?.IsCustom == true;
