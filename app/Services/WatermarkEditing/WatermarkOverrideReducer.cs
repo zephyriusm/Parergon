@@ -75,7 +75,7 @@ public sealed class WatermarkOverrideReducer
         RuntimeTemplateOverrides? currentOverrides,
         PropertyEditCommand command)
     {
-        return Reduce(currentOverrides, command, null);
+        return ReduceCore(null, currentOverrides, command, null, reuseCandidate: false);
     }
 
     public ReduceResult Reduce(
@@ -83,7 +83,7 @@ public sealed class WatermarkOverrideReducer
         PropertyEditCommand command,
         WatermarkCapabilityTarget? target)
     {
-        return Reduce(null, currentOverrides, command, target);
+        return ReduceCore(null, currentOverrides, command, target, reuseCandidate: false);
     }
 
     public ReduceResult Reduce(

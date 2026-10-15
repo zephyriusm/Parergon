@@ -1820,4 +1820,143 @@ GC 设置和日志均在测量外。普通 GC 下每场景九组取中位数，�
 事务的重复克隆；不直接扩大内部入口范围或减少中间 Build。2B 元数据输入
 复制继续保留；Inspector 增量刷新、51 项存量失败、Avalonia 初始化/线程波动、
 跨平台、sanitizer 和整图/峰值内存验收仍待处理。
-本轮五个文件未暂存、未提交，留在工作区供审查。
+本轮五个文件已提交为 `1d53180`：`[refactor][描述：复用批量文字样式候选]`。
+
+## 第二十轮：简化公开 Reducer 路由并收敛性能风险
+
+日期：2026-10-15。改前提交：`1d53180`。
+先提交第十九轮，再追踪其耗时风险；最终代码仅改两个公开便利重载的转发。
+没有扩大内部候选复用范围，没有修改 ApplyCore、ContentSectionEditService、
+Cloner、Builder、模型、UI、原生、图片算法、依赖或构建配置。
+
+设计与取舍：三个公开 Reduce 重载都是必要兼容入口，全部保留签名和默认
+传参；改为各自直接进入同一个 ReduceCore，固定 reuseCandidate:false。
+原两参入口经三个公开重载再进入核心，三参入口经两个，改后都只经过自身。
+最终文件严格等于改前提交加两条 return 变化；从 private ReduceCore 到文件
+末尾逐字一致。没有新增策略类、标志、缓存或公共 API。
+
+初版曾尝试移除两个没有校验/状态的字体、字号 private 拆包包装，净减少
+28 行。虽然语义回归通过，普通 GC 同进程测量的五个场景均出现变慢信号，
+幅度约 1.39%–6.26%，分配没有下降。原因未确定，也没有该候选的独立进程
+或相同二进制双 ALC 控制。因此恢复这两个包装及原 switch，不把该候选纳入
+最终版本，不据此断言包装就是原因或恢复后已消除所有性能风险。
+原始代码核验证据、构建、基准和首次测试日志保留，最终 routing 验证另存。
+
+| 修改文件 | 原因及边界 |
+| --- | --- |
+| `app/Services/WatermarkEditing/WatermarkOverrideReducer.cs` | 前两个公开 Reduce 直接进入现有核心，保留三个公开签名和防御模式；其余源码不变 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 记录上轮提交、本轮规模/回归、耗时追踪及尚未解决的风险 |
+
+| 规模与复杂度 | 本轮前 | 本轮后 |
+| --- | ---: | ---: |
+| 本轮生产文件物理行数 | 2026 | 2026 |
+| 字体/字号的 private 包装方法数 | 2 | 2 |
+| 公开 Reduce 重载数量 | 3 | 3 |
+| 两参 / 三参入口经过的公开 Reduce 重载数，含入口 | 3 / 2 | 1 / 1 |
+| 公开 Reduce 重载间的转发边数 | 2 | 0 |
+| 字体 / 字号分派进入归约正文前的 private 拆包包装数 | 1 / 1 | 1 / 1 |
+| 归约业务判断维护份数 | 1 | 1 |
+| if 语句静态数量 | 97 | 97 |
+| 按需 Clone 选择位置数 | 2 | 2 |
+| 每条 Changed 的 Build / revision 检查位置 | 原位置 | 原位置 |
+| 新增分配 / 图像复制 / 持久状态 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 修改或删除的测试 | 0 | 0 |
+| 累计固定 45 个生产文件，对比原始 `358906c` | 24440 | 23956 |
+
+本轮生产行数不变，累计生产仍净减少 484 行；没有删除函数或文件，省去
+两条重载间跳转。已有回归覆盖公开归约隔离和初始 Clone 异常，本轮没有
+修改、删除或新增测试。层次统计描述源码路由；JIT 可能已内联旧入口，不能
+据此宣称运行时加速，也不以没有减少行数为由扩大修改。
+
+验证：
+
+- BatchEdit、ReducerOwnership、PropertyEditPipeline 三模块改前/改后均
+  158/158。TypographyBatchEditor、ContentToolbarBatchIntegration、
+  EffectiveTemplateBuilder 三组相关测试 123/123，这两组改后是初版候选结果。
+  收窄后的最终版本重新构建，六组相关测试合并 281/281。
+- 初版候选全量 1789 项：1433 通过、356 失败。相对第十九轮多出 305 项，
+  移除 0；失败名称与第十七轮首次 356 项完全相同。额外 305 项含 241 项
+  重复 Setup、64 项跨线程访问，其中 287 项由类型初始化异常包装；原 51 项
+  中也有部分此次呈初始化错误，不能宣称其错误细节相同。集合重现支持既有
+  波动模式，不证明本轮变更或初始化的因果。首次记录未覆盖或丢弃。
+- 最终 routing 全量 1789 项：1738 通过、51 失败、0 跳过，无超时/中止；
+  失败名称与第十九轮完全相同，无新增或消失。它使用收窄后的新程序集，
+  不冒称为初版同一程序集的复测。初版、最终版各运行一次全量，均保留，
+  没有修改测试初始化、并行、排除规则或预期。
+- 初版及最终版本的 Debug 测试准备和 Release 产品构建均成功，保留 NU1900 漏洞索引不可达
+  警告，未调整依赖、审计或环境。没有构建错误。
+- 最终公共 API 466 个导出类型、7166 条公开/受保护签名相同，无增删；
+  六张重新生成的 Debug 预览 PNG 的 SHA-256 相同。原生源码未变，本轮
+  未重新执行原生全量；第十八轮 20/20 是此前实测。
+- 独立只读复核无阻断项。逐字核验生产差异仅两处公开路由、两处分派和
+  两个 private 包装移除的结论只适用于初版候选；最终核验严格只有两条
+  return 变化，整个核心至文件末尾保持。所有测试、公共模型和原生源码未变。
+- 补充比较最终/改前 Release 的 Reducer、PropertyEditService 及其嵌套类型：
+  138 个方法/构造器中 136 个原始 IL 相同，仅两个公开便利重载改变；解码
+  确认直接调用 Core 并传 false。全部方法的局部变量、异常处理、MaxStack、
+  token 和实现标志保持，未做 token 归一化。检查器没有调用产品方法；
+  这是编译证据，不是机器码、JIT 或性能相同的证明。
+
+行为/内存风险：公开参数检查、异常类型/消息及业务触发顺序保持；调试堆栈
+可能少公开转发帧，不保证堆栈文本逐字相同。内部 owned 入口仍只在原条件使用，
+未削弱批次失败原子性或跨批次隔离。不据本轮无像素代码变化替代整图性能、
+峰值内存、手工 UI 或跨平台验收。
+
+耗时追踪使用前第十九轮和第十九轮保存的 Release DLL，在同进程分离 ALC
+加载相同强类型 runner，测量区间只循环 Action 调用真实 ApplyBatch；不把
+反射、注册表、输入构造、JSON/hash 验证和输出隔离断言计入。五个场景为
+单 Changed、四目标 Changed、16 条重复目标、16 条全 NoChange、大内容四目标。
+预注册八对交替顺序，固定工作量；按较快校准选定一次迭代数，不随版本调整。
+使用普通 GC，强制 GC 在测量外，记录各代次数与线程分配，不使用无 GC
+窗口替代真实性能。DOTNET_TieredCompilation=0 只用于基准进程。
+六份完整报告共 320 个测量窗口，候选输出/输入隔离、固定工作量、runner/
+host 及应用 hash 均已核对。以下中位数为微秒，最后一列只属于未采用的初版：
+
+| 场景 | 第十九轮前→第十九轮，同进程 | 独立进程第一对 | 独立进程第二对 | 第十九轮→第二十轮初版，同进程 |
+| --- | ---: | ---: | ---: | ---: |
+| 单 Changed | 28.515→29.696 | 14.723→14.706 | 15.803→15.356 | 28.925→30.341 |
+| 四目标 Changed | 116.663→117.038 | 116.299→111.787 | 117.217→111.379 | 111.431→116.454 |
+| 16 条重复目标 | 461.192→456.441 | 460.180→436.921 | 462.910→433.719 | 435.907→454.306 |
+| 16 条全 NoChange | 46.128→49.217 | 46.310→45.802 | 47.004→46.265 | 45.870→48.741 |
+| 大内容四目标 Changed | 438.379→398.909 | 440.682→399.788 | 441.000→389.462 | 391.467→396.889 |
+
+第十九轮的重复目标回退未在本次三个较长普通 GC 对照中稳定复现，分配收益
+仍在；这不抹去此前变慢记录，也不证明所有场景或真实 UI 延迟都改善。
+本次单命令和全 NoChange 的同进程控制较慢，而独立进程方向不同；固定的
+ALC 加载顺序、共享 GC 堆携带效应和时间阶段漂移均未充分隔离。单命令
+原始窗口范围约 8.85–31.00 微秒，没有每窗温度、频率及系统负载记录，
+不能定位约三倍漂移的原因。0.5 秒只是校准目标，实际部分窗口约 1.5 秒。
+
+初版候选五项较慢是保守收窄范围的依据，不能归因为删除包装，也不能用
+源码恢复代替最终性能证明。最终 routing 未做新的耗时基准，收益只限于
+公开路由简化；最终私有批处理路径保留源码并补充编译核验。
+原始报告的 StartedUtc 在测量结束附近赋值，实际是生成时刻误名，原数据
+保留，不用它推断测量起点或环境因果。旧 summary.json/md 是中途汇总，
+不作为完整结论；完整汇总已从六份原始报告生成 complete-summary.json/md，
+不覆盖中途记录。该汇总明确初版候选与最终 routing 的不同来源和范围。
+
+证据位于 `build/cmake/debug-tests/test-results/`：
+`refactor-wave20-modules-baseline.trx`、`refactor-wave20-debug-build.log`、
+`refactor-wave20-modules.trx`、`refactor-wave20-related.trx`、
+`refactor-wave20-debug-preparation.log`、`refactor-wave20-release-build.log`、
+`refactor-wave20-final.trx`、`refactor-wave20-final.log`、
+`refactor-wave20-routing-debug-build.log`、`refactor-wave20-routing-modules.trx`、
+`refactor-wave20-routing-debug-preparation.log`、`refactor-wave20-routing-release-build.log`、
+`refactor-wave20-routing-source-equivalence.json`、`refactor-wave20-routing-source-metrics.json`、
+`refactor-wave20-routing-cumulative-metrics.json`、`refactor-wave20-routing-api-comparison.json`、
+`refactor-wave20-routing-preview-comparison.json`、`refactor-wave20-routing-final.trx`、
+`refactor-wave20-routing-final.log`、`refactor-wave20-routing-final-diagnostic.log`、
+`refactor-wave20-routing-final-failures.json`、`refactor-wave20-routing-il/comparison.json`。
+完整基准见子目录 `refactor-wave20-benchmark/` 的 `protocol.json`、`paired.json`、
+`old-1/2.json`、`new-1/2.json`、`wave19-wave20-paired.json`、
+`complete-summary.json`、`complete-summary.md`，中途汇总和初版原始证据继续保留。
+改前 Debug/Release DLL 保存于 `build/cmake/debug-tests/refactor-wave20-baseline/`。
+
+尚未处理：内容编辑的候选复用仍未实施。只读评估显示初始 Clone 必须保留；
+DefaultSeparator 会连续物化/清理多个槽，异常可能发生在部分写入后，需独立
+验证整体丢弃语义，不能直接扩展文字样式入口。后续若进入内容事务，先测量
+并从 Enabled 最小分支评估，再考虑 Source、DefaultSeparator。
+耗时原因与真实负载验收仍未完成，删除私有拆包包装的候选未采用。
+2B 元数据输入复制、Inspector 增量刷新、51 项存量失败、Avalonia 初始化/
+线程波动、跨平台、sanitizer 和整图/峰值内存验收继续待处理。
+本轮三个文件未暂存、未提交，留在工作区供审查。
