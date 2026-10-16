@@ -18,6 +18,13 @@ struct InfoBarLogoRenderTiming {
     std::uint64_t composite_microseconds = 0;
 };
 
+/// Untinted source-content edges, normalized to the image height. An empty
+/// or ambiguous image retains the full [0, 1] canvas as its alignment reference.
+struct LogoVerticalContentBounds {
+    double top = 0.0;
+    double bottom = 1.0;
+};
+
 /// <summary>
 /// Decodes a LogoRegistry-resolved PNG, JPEG, or SVG resource, rasterizes it
 /// to its final Managed bounds, clips it, and composites it color-managed onto
@@ -26,6 +33,10 @@ struct InfoBarLogoRenderTiming {
 /// </summary>
 class InfoBarLogoRenderer final {
 public:
+    /// Measures source pixels only; Managed still owns all sizing and placement.
+    [[nodiscard]] static ImageResult<LogoVerticalContentBounds> measure_vertical_content_bounds(
+        const NativeResolvedLogo& logo);
+
     /// <summary>
     /// Drops all process-wide decoded/scaled Logo entries. Callers that
     /// replace resolved Logo resources explicitly must invalidate this cache.

@@ -754,6 +754,39 @@ private:
         && rgb_at(rendered.value(), 15, 8)[0] >= 245;
 }
 
+[[nodiscard]] bool measures_16_bit_content_with_and_without_transparency() {
+    for (const auto format : { PixelFormat::Rgb16, PixelFormat::Rgba16 }) {
+        PixelBuffer pixels(8, 10, format);
+        const auto info = pixels.format_info();
+        for (std::size_t y = 0; y < pixels.height(); ++y) {
+            for (std::size_t x = 0; x < pixels.width(); ++x) {
+                const auto foreground = y >= 2 && y < 4 && x >= 2 && x < 6;
+                for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                    const auto sample = static_cast<std::uint16_t>(channel == 3
+                        ? (foreground ? 65535 : 0) : (foreground ? 1000 : 65000));
+                    std::memcpy(pixels.row(y).data() + x * info.bytes_per_pixel + channel * 2,
+                        &sample, sizeof(sample));
+                }
+            }
+        }
+        TemporaryPngLogo fixture(format == PixelFormat::Rgb16
+            ? "watermark_logo_content_rgb16.png" : "watermark_logo_content_rgba16.png");
+        if (!fixture.write(DecodedImage(std::move(pixels), ImageFormat::Png))) {
+            return false;
+        }
+        const auto result = InfoBarLogoRenderer::measure_vertical_content_bounds(NativeResolvedLogo {
+            .resource_path = fixture.path().string(),
+            .format = NativeLogoFormat::Png,
+            .intrinsic_size = { 8.0, 10.0 },
+        });
+        if (!result.succeeded() || std::abs(result.value().top - 0.2) > 0.000001
+            || std::abs(result.value().bottom - 0.4) > 0.000001) {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -813,6 +846,10 @@ int main(int argument_count, char* arguments[]) {
 
     if (!preserves_logo_fractional_rounding(svg_path)) {
         return 14;
+    }
+
+    if (!measures_16_bit_content_with_and_without_transparency()) {
+        return 15;
     }
 
     return 0;

@@ -323,6 +323,10 @@ struct RasterBounds {
     return std::abs(left - right) <= tolerance;
 }
 
+[[nodiscard]] std::filesystem::path path_from_utf8(const std::string& value) {
+    return std::filesystem::path(std::u8string(value.begin(), value.end()));
+}
+
 [[nodiscard]] ImageResult<std::string> read_svg_file(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary | std::ios::ate);
     if (!input) {
@@ -369,7 +373,7 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
     const NativeResolvedLogo& logo,
     std::size_t target_width,
     std::size_t target_height) {
-    const auto source = read_svg_file(std::filesystem::path(logo.resource_path));
+    const auto source = read_svg_file(path_from_utf8(logo.resource_path));
     if (!source.succeeded()) {
         return ImageResult<DecodedImage>::failure(source.error());
     }
@@ -430,7 +434,7 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
 }
 
 [[nodiscard]] ImageResult<DecodedImage> decode_raster_logo(const NativeResolvedLogo& logo) {
-    const auto path = std::filesystem::path(logo.resource_path);
+    const auto path = path_from_utf8(logo.resource_path);
     DecodeOptions options;
     switch (logo.format) {
     case NativeLogoFormat::Png: {
@@ -1064,6 +1068,62 @@ struct PreparedLogo {
     MonochromeLogoAnalysis analysis;
 };
 
+[[nodiscard]] LogoVerticalContentBounds analyze_vertical_content_bounds(const DecodedImage& image) {
+    const auto& pixels = image.pixels();
+    const auto format = pixels.format_info();
+    const auto maximum = format.bits_per_channel == 16 ? 65535.0 : 255.0;
+    constexpr auto alpha_threshold = 0.03;
+    constexpr auto white_threshold = 1.0 - 12.0 / 255.0;
+
+    bool transparent = false;
+    if (format.has_alpha) {
+        for (std::size_t y = 0; y < pixels.height() && !transparent; ++y) {
+            for (std::size_t x = 0; x < pixels.width(); ++x) {
+                if (read_channel(pixels, x, y, 3) / maximum < 0.99) {
+                    transparent = true;
+                    break;
+                }
+            }
+        }
+    }
+    const auto is_white = [&](std::size_t x, std::size_t y) {
+        return read_channel(pixels, x, y, 0) / maximum >= white_threshold
+            && read_channel(pixels, x, y, 1) / maximum >= white_threshold
+            && read_channel(pixels, x, y, 2) / maximum >= white_threshold;
+    };
+    if (!transparent) {
+        // Only a consistent near-white matte is eligible for color-based
+        // trimming. Colored backgrounds remain part of the brand artwork.
+        for (const auto y : { std::size_t(0), pixels.height() - 1 }) {
+            for (const auto x : { std::size_t(0), pixels.width() - 1 }) {
+                if (!is_white(x, y)) {
+                    return {};
+                }
+            }
+        }
+    }
+
+    std::size_t top = pixels.height();
+    std::size_t bottom = 0;
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            const auto foreground = transparent
+                ? read_channel(pixels, x, y, 3) / maximum >= alpha_threshold
+                : !is_white(x, y);
+            if (foreground) {
+                top = std::min(top, y);
+                bottom = y + 1;
+                break;
+            }
+        }
+    }
+    if (top >= bottom) {
+        return {};
+    }
+    const auto height = static_cast<double>(pixels.height());
+    return { static_cast<double>(top) / height, static_cast<double>(bottom) / height };
+}
+
 [[nodiscard]] ImageResult<PreparedLogo> prepare_logo_raster(
     const NativeResolvedLogo& logo,
     std::size_t width,
@@ -1142,6 +1202,39 @@ struct PreparedLogo {
 }
 
 }  // namespace
+
+ImageResult<LogoVerticalContentBounds> InfoBarLogoRenderer::measure_vertical_content_bounds(
+    const NativeResolvedLogo& logo) {
+    const auto width = logo.intrinsic_size.width_px;
+    const auto height = logo.intrinsic_size.height_px;
+    if (!std::isfinite(width) || width <= 0.0 || !std::isfinite(height) || height <= 0.0) {
+        return make_value_failure<LogoVerticalContentBounds>(ImageErrorCode::InvalidInput,
+            "Logo content measurement requires positive finite intrinsic dimensions.");
+    }
+    try {
+        // SVG measurement uses a fixed source-space resolution, independent
+        // of preview quality, export size, and the eventual foreground tint.
+        const auto scale = 1024.0 / std::max(width, height);
+        auto source = logo.format == NativeLogoFormat::Svg
+            ? rasterize_svg(logo,
+                static_cast<std::size_t>(std::max(1.0, std::round(width * scale))),
+                static_cast<std::size_t>(std::max(1.0, std::round(height * scale))))
+            : decode_raster_logo(logo);
+        if (!source.succeeded()) {
+            return ImageResult<LogoVerticalContentBounds>::failure(source.error());
+        }
+        if (!has_valid_pixel_storage(source.value().pixels())
+            || (logo.format != NativeLogoFormat::Svg
+                && !matches_raster_intrinsic_size(source.value(), logo.intrinsic_size))) {
+            return make_value_failure<LogoVerticalContentBounds>(ImageErrorCode::InvalidImageData,
+                "Logo content measurement does not match its intrinsic dimensions.");
+        }
+        return ImageResult<LogoVerticalContentBounds>::success(analyze_vertical_content_bounds(source.value()));
+    } catch (const std::exception& exception) {
+        return make_value_failure<LogoVerticalContentBounds>(ImageErrorCode::RasterizationFailed,
+            std::string("Logo content measurement failed: ") + exception.what());
+    }
+}
 
 void InfoBarLogoRenderer::invalidate_cache() noexcept {
     logo_raster_cache().invalidate();

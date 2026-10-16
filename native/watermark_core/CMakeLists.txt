@@ -476,6 +476,7 @@ add_dependencies(watermark_text_measurement watermark_third_party_dependencies)
 add_library(watermark_renderer SHARED
     src/preview_frame_api.cpp
     src/thumbnail_api.cpp
+    src/logo_measurement_api.cpp
 )
 target_compile_features(watermark_renderer PRIVATE cxx_std_20)
 target_compile_definitions(watermark_renderer PRIVATE WATERMARK_RENDERER_BUILD)

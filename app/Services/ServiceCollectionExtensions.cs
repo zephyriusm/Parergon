@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<WatermarkResetService>();
         services.AddSingleton<FontRegistry>();
         services.AddSingleton<LogoRegistry>();
+        services.AddSingleton<LogoContentBoundsReader>();
         services.AddSingleton<IconRegistry>();
         services.AddSingleton<LogoBrandResolver>();
         services.AddSingleton<LogoSourceResolver>();

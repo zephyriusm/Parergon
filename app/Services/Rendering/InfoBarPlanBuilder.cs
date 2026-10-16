@@ -28,6 +28,7 @@ public sealed partial class InfoBarPlanBuilder
     private readonly MetadataTextResolver _metadataTextResolver;
     private readonly ITextMeasurementService _textMeasurementService;
     private readonly IconRegistry _iconRegistry;
+    private readonly LogoContentBoundsReader _logoContentBoundsReader;
 
     public InfoBarPlanBuilder(
         MetadataTextResolver metadataTextResolver,
@@ -37,7 +38,8 @@ public sealed partial class InfoBarPlanBuilder
         InfoBarGridResolver gridResolver,
         ITextMeasurementService textMeasurementService,
         LogoSourceResolver? logoSourceResolver = null,
-        IconRegistry? iconRegistry = null)
+        IconRegistry? iconRegistry = null,
+        LogoContentBoundsReader? logoContentBoundsReader = null)
     {
         _metadataTextResolver = metadataTextResolver
             ?? throw new ArgumentNullException(nameof(metadataTextResolver));
@@ -49,6 +51,7 @@ public sealed partial class InfoBarPlanBuilder
         _textMeasurementService = textMeasurementService
             ?? throw new ArgumentNullException(nameof(textMeasurementService));
         _iconRegistry = iconRegistry ?? new IconRegistry();
+        _logoContentBoundsReader = logoContentBoundsReader ?? new LogoContentBoundsReader();
     }
 
     public InfoBarPlanBuildResult CreateContentPlans(
@@ -171,7 +174,9 @@ public sealed partial class InfoBarPlanBuilder
             rowGapPx,
             gridItems,
             gridItem => pendingById[gridItem.Id].GetRowSizingContribution(),
-            (gridItem, spanBounds) => pendingById[gridItem.Id].ResolveFinalSize(spanBounds));
+            (gridItem, spanBounds) => pendingById[gridItem.Id] is PendingLogoInfoBarItem logo
+                ? logo.ResolveFinalSize(logo.GetAvailableBounds(spanBounds, placement.Bounds))
+                : pendingById[gridItem.Id].ResolveFinalSize(spanBounds));
         var items = layout.Items
             .SelectMany(item => pendingById[item.Id].Build(item, layout))
             .ToArray();
@@ -282,7 +287,7 @@ public sealed partial class InfoBarPlanBuilder
             CreateGridItem(item), logo with {
                 TintColor = item.TintColor,
                 AutoForeground = item.AutoForeground,
-            }, width, height);
+            }, width, height, _logoContentBoundsReader.Read(logo));
     }
 
     private PendingLogoInfoBarItem ResolveIconItem(
@@ -520,16 +525,19 @@ public sealed partial class InfoBarPlanBuilder
     {
         private readonly ResolvedLogo _logo;
         private readonly InfoBarIntrinsicSize _size;
+        private readonly LogoVerticalContentBounds? _contentBounds;
 
         public PendingLogoInfoBarItem(
             InfoBarGridItem gridItem,
             ResolvedLogo logo,
             double widthPx,
-            double heightPx)
+            double heightPx,
+            LogoVerticalContentBounds? contentBounds = null)
             : base(gridItem)
         {
             _logo = logo ?? throw new ArgumentNullException(nameof(logo));
             _size = new InfoBarIntrinsicSize(widthPx, heightPx);
+            _contentBounds = contentBounds;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -540,14 +548,34 @@ public sealed partial class InfoBarPlanBuilder
         }
 
         public LabelValueInfoBarContent MeasureLabelValue() {
-            var bounds = new ContentPixelRect(0, 0, _size.WidthPx, _size.HeightPx);
+            var container = new ContentPixelRect(0, 0, _size.WidthPx, _size.HeightPx);
+            var size = ResolveFinalSize(container);
+            var bounds = new ContentPixelRect(0, ResolveTop(container, size.HeightPx), size.WidthPx, size.HeightPx);
+            // Reserve the complete row envelope even when artwork is smaller,
+            // so opaque padding cannot cover the next label/value row.
+            var envelope = new ContentPixelRect(0, 0, size.WidthPx, _size.HeightPx);
             return new LabelValueInfoBarContent(GridItem.Id, GridItem.Row, GridItem.Order, GridItem.Column,
-                [new ResolvedLogoInfoBarItem(GridItem.Id, bounds, bounds, _logo)], bounds, bounds);
+                [new ResolvedLogoInfoBarItem(GridItem.Id, bounds, container, _logo)], envelope, envelope);
+        }
+
+        public ContentPixelRect GetAvailableBounds(ContentPixelRect spanBounds, PixelRect contentBounds) {
+            if (_contentBounds is null) {
+                return spanBounds;
+            }
+            var top = Math.Max(spanBounds.Y, contentBounds.Y);
+            var bottom = Math.Min(spanBounds.Y + spanBounds.Height, contentBounds.Y + contentBounds.Height);
+            // Entirely invisible rows will be omitted by the Grid resolver.
+            return bottom > top
+                ? new ContentPixelRect(spanBounds.X, top, spanBounds.Width, bottom - top)
+                : spanBounds;
         }
 
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
         {
-            var scale = Math.Min(1d, spanBounds.Height / _size.HeightPx);
+            var available = ResolvePixelBounds(spanBounds);
+            var center = _contentBounds?.Center ?? 0.5d;
+            var requiredHeight = 2d * Math.Max(center, 1d - center) * _size.HeightPx;
+            var scale = Math.Min(1d, available.Height / requiredHeight);
             if (!double.IsFinite(scale) || scale <= 0d)
             {
                 throw new InvalidOperationException("Logo containment scale could not be represented.");
@@ -556,17 +584,43 @@ public sealed partial class InfoBarPlanBuilder
             return new InfoBarIntrinsicSize(_size.WidthPx * scale, _size.HeightPx * scale);
         }
 
+        private ContentPixelRect ResolvePixelBounds(ContentPixelRect container) {
+            if (_contentBounds is null) {
+                return container;
+            }
+            // Match Native's ceil/floor clip edges before fitting the full canvas.
+            var top = Math.Ceiling(container.Y);
+            var bottom = Math.Floor(container.Y + container.Height);
+            return bottom > top
+                ? new ContentPixelRect(container.X, top, container.Width, bottom - top)
+                : container;
+        }
+
+        private double ResolveTop(ContentPixelRect container, double height) {
+            if (_contentBounds is null) {
+                return CenterTop(container, height);
+            }
+            var available = ResolvePixelBounds(container);
+            var top = available.Y + available.Height / 2d - height * _contentBounds.Value.Center;
+            var rasterHeight = Math.Round(height, MidpointRounding.AwayFromZero);
+            var lastTop = available.Y + available.Height - Math.Max(height, rasterHeight);
+            // Native rounds position and size independently. Keep both the
+            // logical rectangle and its rounded raster inside the same clip.
+            return Math.Clamp(top, available.Y, Math.Max(available.Y, lastTop));
+        }
+
         public override IReadOnlyList<ResolvedInfoBarItem> Build(
             ResolvedInfoBarGridItem layout,
             ResolvedInfoBarGridLayout gridLayout)
         {
-            var size = ResolveFinalSize(layout.SpanBounds);
+            var container = _contentBounds is null ? layout.SpanBounds : layout.ClipBounds;
+            var size = ResolveFinalSize(container);
             return new ResolvedInfoBarItem[] {
                 new ResolvedLogoInfoBarItem(
                     layout.Id,
                     new ContentPixelRect(
                         layout.X,
-                        CenterTop(layout.SpanBounds, size.HeightPx),
+                        ResolveTop(container, size.HeightPx),
                         size.WidthPx,
                         size.HeightPx),
                     layout.ClipBounds,
