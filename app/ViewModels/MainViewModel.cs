@@ -430,6 +430,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     /// </summary>
     public WriteableBitmap? PreviewBitmap => _previewBitmap;
 
+    /// <summary>
+    /// Original-resolution canvas geometry belonging to PreviewBitmap. Proxy
+    /// quality changes its pixel density, never the user's viewport coordinates.
+    /// </summary>
+    public PixelSize PreviewCanvasPixelSize { get; private set; }
+
     public bool HasPreviewBitmap => _previewBitmap is not null;
 
     public void SetActiveTemplate(WatermarkTemplate template) {
@@ -1641,6 +1647,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         Dispatcher.UIThread.VerifyAccess();
         var previousBitmap = _previewBitmap;
         _previewBitmap = previewBitmap;
+        PreviewCanvasPixelSize = previewBitmap is null ? default : _fullCanvasPixelSize;
+        OnPropertyChanged(nameof(PreviewCanvasPixelSize));
         OnPropertyChanged(nameof(PreviewBitmap));
         OnPropertyChanged(nameof(HasPreviewBitmap));
         IsPreviewEmpty = previewBitmap is null;

@@ -30,6 +30,7 @@ public partial class MainWindow : Window {
     private readonly DispatcherTimer _imageDataCopyStatusTimer;
     private readonly ILocalizationService _localizationService;
     private MainViewModel? _previewViewModel;
+    private IPointer? _previewPanPointer;
     private AboutWindow? _aboutWindow;
     private bool _closeConfirmed;
     private bool _isPanning;
@@ -58,6 +59,7 @@ public partial class MainWindow : Window {
             handledEventsToo: true);
         DataContextChanged += OnDataContextChanged;
         ScalingChanged += OnScalingChanged;
+        Deactivated += OnDeactivated;
         Opened += OnOpened;
         Closing += OnClosing;
         Closed += OnClosed;
@@ -250,6 +252,7 @@ public partial class MainWindow : Window {
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e) {
+        EndPreviewPan();
         if (_previewViewModel is not null) {
             _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
             _previewViewModel.TemplateBrowser.CloseConfirmed -= OnTemplateCloseConfirmed;
@@ -271,12 +274,21 @@ public partial class MainWindow : Window {
         }
 
         if (e.PropertyName == nameof(MainViewModel.PreviewBitmap)) {
-            UpdatePreviewViewportTransform();
+            if (_previewViewModel?.PreviewBitmap is null) {
+                EndPreviewPan();
+            }
+            // A completed quality request only replaces pixels. It must not
+            // submit another request or change the user's viewport state.
+            UpdatePreviewViewportTransform(notifyQuality: false);
         }
     }
 
     private void OnScalingChanged(object? sender, EventArgs e) {
         UpdatePreviewViewportTransform();
+    }
+
+    private void OnDeactivated(object? sender, EventArgs e) {
+        EndPreviewPan();
     }
 
     private async void OnOpened(object? sender, EventArgs e) {
@@ -303,6 +315,7 @@ public partial class MainWindow : Window {
     }
 
     private void OnClosed(object? sender, EventArgs e) {
+        EndPreviewPan();
         _imageDataCopyStatusTimer.Stop();
         if (_previewViewModel is not null) {
             _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
@@ -374,9 +387,7 @@ public partial class MainWindow : Window {
     }
 
     private void ResetPreviewViewportToFit() {
-        _isPanning = false;
-        _panCanMoveHorizontally = false;
-        _panCanMoveVertically = false;
+        EndPreviewPan();
         _previewViewportState.Mode = PreviewZoomMode.Fit;
         _previewViewportState.CustomZoom = 1d;
         _previewViewportState.OffsetX = 0d;
@@ -398,7 +409,7 @@ public partial class MainWindow : Window {
         var transform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewSurfacePixelSize(),
+            GetPreviewCanvasPixelSize(),
             RenderScaling);
 
         if (!transform.IsValid) {
@@ -419,26 +430,29 @@ public partial class MainWindow : Window {
     }
 
     private void OnPreviewViewportPointerWheelChanged(object? sender, PointerWheelEventArgs e) {
-        if (_previewViewModel?.PreviewBitmap is null || Math.Abs(e.Delta.Y) < double.Epsilon) {
+        var pointerPosition = e.GetPosition(PreviewViewport);
+        if (e.Handled || _previewViewModel?.PreviewBitmap is null
+            || !IsInsidePreviewViewport(pointerPosition)
+            || !double.IsFinite(e.Delta.Y) || e.Delta.Y == 0d) {
             return;
         }
 
         var previousTransform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewSurfacePixelSize(),
+            GetPreviewCanvasPixelSize(),
             RenderScaling);
         if (!previousTransform.IsValid) {
             return;
         }
 
-        var pointerPosition = e.GetPosition(PreviewViewport);
+        EndPreviewPan(e.Pointer);
         var canvasX = (pointerPosition.X - previousTransform.OffsetX) / previousTransform.EffectiveScale;
         var canvasY = (pointerPosition.Y - previousTransform.OffsetY) / previousTransform.EffectiveScale;
         var currentCustomZoom = previousTransform.EffectiveScale * RenderScaling;
-        var direction = e.Delta.Y > 0d ? WheelZoomFactor : 1d / WheelZoomFactor;
+        var zoomFactor = Math.Pow(WheelZoomFactor, e.Delta.Y);
         var requestedCustomZoom = Math.Clamp(
-            currentCustomZoom * direction,
+            currentCustomZoom * zoomFactor,
             PreviewViewportState.MinimumCustomZoom,
             PreviewViewportState.MaximumCustomZoom);
 
@@ -448,7 +462,7 @@ public partial class MainWindow : Window {
         var updatedTransform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewSurfacePixelSize(),
+            GetPreviewCanvasPixelSize(),
             RenderScaling);
         if (!updatedTransform.IsValid) {
             return;
@@ -461,14 +475,16 @@ public partial class MainWindow : Window {
     }
 
     private void OnPreviewViewportPointerPressed(object? sender, PointerPressedEventArgs e) {
-        if (!e.GetCurrentPoint(PreviewViewport).Properties.IsLeftButtonPressed) {
+        if (!e.GetCurrentPoint(PreviewViewport).Properties.IsLeftButtonPressed
+            || !IsInsidePreviewViewport(e.GetPosition(PreviewViewport))) {
             return;
         }
 
+        EndPreviewPan();
         var transform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewSurfacePixelSize(),
+            GetPreviewCanvasPixelSize(),
             RenderScaling);
         if (!transform.IsValid) {
             return;
@@ -484,12 +500,19 @@ public partial class MainWindow : Window {
         _panStartPosition = e.GetPosition(PreviewViewport);
         _panStartOffsetX = transform.OffsetX;
         _panStartOffsetY = transform.OffsetY;
+        _previewPanPointer = e.Pointer;
         e.Pointer.Capture(PreviewViewport);
         e.Handled = true;
     }
 
     private void OnPreviewViewportPointerMoved(object? sender, PointerEventArgs e) {
         if (!_isPanning) {
+            return;
+        }
+
+        if (!e.GetCurrentPoint(PreviewViewport).Properties.IsLeftButtonPressed
+            || !ReferenceEquals(e.Pointer.Captured, PreviewViewport)) {
+            EndPreviewPan(e.Pointer);
             return;
         }
 
@@ -515,26 +538,33 @@ public partial class MainWindow : Window {
         EndPreviewPan(e.Pointer);
     }
 
-    private void EndPreviewPan(IPointer pointer) {
-        if (!_isPanning) {
-            return;
-        }
-
+    private void EndPreviewPan(IPointer? pointer = null) {
+        var capturedPointer = _previewPanPointer;
+        _previewPanPointer = null;
         _isPanning = false;
         _panCanMoveHorizontally = false;
         _panCanMoveVertically = false;
-        if (ReferenceEquals(pointer.Captured, PreviewViewport)) {
+        if (capturedPointer is not null && ReferenceEquals(capturedPointer.Captured, PreviewViewport)) {
+            capturedPointer.Capture(null);
+        }
+        if (pointer is not null && !ReferenceEquals(pointer, capturedPointer)
+            && ReferenceEquals(pointer.Captured, PreviewViewport)) {
             pointer.Capture(null);
         }
     }
 
-    private PixelSize GetPreviewSurfacePixelSize() {
-        var previewBitmap = _previewViewModel?.PreviewBitmap;
-        if (previewBitmap is null) {
+    private bool IsInsidePreviewViewport(Point position) =>
+        position.X >= 0d && position.X < PreviewViewport.Bounds.Width
+        && position.Y >= 0d && position.Y < PreviewViewport.Bounds.Height;
+
+    private PixelSize GetPreviewCanvasPixelSize() {
+        if (_previewViewModel?.PreviewBitmap is null) {
             return default;
         }
 
-        var pixelSize = previewBitmap.PixelSize;
+        // Stretch the proxy into its original-resolution canvas before applying
+        // the viewport transform, so quality changes cannot resize the picture.
+        var pixelSize = _previewViewModel.PreviewCanvasPixelSize;
         PreviewSurface.Width = pixelSize.Width;
         PreviewSurface.Height = pixelSize.Height;
         return pixelSize;

@@ -129,6 +129,7 @@
                 <Border Grid.Column="1" Classes="preview-pane preview-workspace">
                     <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
                         <Grid x:Name="PreviewViewport"
+                              Background="{DynamicResource Brush.Transparent}"
                               ClipToBounds="True"
                               SizeChanged="OnPreviewViewportSizeChanged"
                               PointerWheelChanged="OnPreviewViewportPointerWheelChanged"
@@ -161,17 +162,19 @@
                                 </StackPanel>
                             </Button>
 
-                            <Image x:Name="PreviewSurface"
-                                   HorizontalAlignment="Left"
-                                   VerticalAlignment="Top"
-                                   IsVisible="{Binding HasPreviewBitmap}"
-                                   RenderTransformOrigin="0,0"
-                                   Source="{Binding PreviewBitmap}"
-                                   Stretch="None">
-                                <Image.RenderTransform>
-                                    <MatrixTransform />
-                                </Image.RenderTransform>
-                            </Image>
+                            <Canvas>
+                                <Image x:Name="PreviewSurface"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Top"
+                                       IsVisible="{Binding HasPreviewBitmap}"
+                                       RenderTransformOrigin="0,0"
+                                       Source="{Binding PreviewBitmap}"
+                                       Stretch="Fill">
+                                    <Image.RenderTransform>
+                                        <MatrixTransform />
+                                    </Image.RenderTransform>
+                                </Image>
+                            </Canvas>
 
                         </Grid>
                     </Border>

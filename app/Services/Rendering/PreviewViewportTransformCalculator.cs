@@ -4,33 +4,34 @@ using Parergon.App.Models.Rendering;
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>
-/// Derives preview placement from user state and the current display geometry without mutating either.
+/// Derives preview placement in original-resolution canvas coordinates,
+/// independently of the bitmap's proxy quality and without mutating user state.
 /// </summary>
 public sealed class PreviewViewportTransformCalculator
 {
     public PreviewViewportTransform Calculate(
         PreviewViewportState state,
         Size viewportLogicalSize,
-        PixelSize bitmapPixelSize,
+        PixelSize canvasPixelSize,
         double renderScaling)
     {
         ArgumentNullException.ThrowIfNull(state);
 
-        if (!IsValidGeometry(viewportLogicalSize, bitmapPixelSize, renderScaling)
+        if (!IsValidGeometry(viewportLogicalSize, canvasPixelSize, renderScaling)
             || !double.IsFinite(state.OffsetX)
             || !double.IsFinite(state.OffsetY))
         {
             return PreviewViewportTransform.Invalid;
         }
 
-        var effectiveScale = ResolveEffectiveScale(state, viewportLogicalSize, bitmapPixelSize, renderScaling);
+        var effectiveScale = ResolveEffectiveScale(state, viewportLogicalSize, canvasPixelSize, renderScaling);
         if (!IsFinitePositive(effectiveScale))
         {
             return PreviewViewportTransform.Invalid;
         }
 
-        var scaledWidth = bitmapPixelSize.Width * effectiveScale;
-        var scaledHeight = bitmapPixelSize.Height * effectiveScale;
+        var scaledWidth = canvasPixelSize.Width * effectiveScale;
+        var scaledHeight = canvasPixelSize.Height * effectiveScale;
         if (!IsFinitePositive(scaledWidth) || !IsFinitePositive(scaledHeight))
         {
             return PreviewViewportTransform.Invalid;
@@ -48,26 +49,26 @@ public sealed class PreviewViewportTransformCalculator
             offsetY);
     }
 
-    private static bool IsValidGeometry(Size viewportLogicalSize, PixelSize bitmapPixelSize, double renderScaling)
+    private static bool IsValidGeometry(Size viewportLogicalSize, PixelSize canvasPixelSize, double renderScaling)
     {
         return IsFinitePositive(viewportLogicalSize.Width)
             && IsFinitePositive(viewportLogicalSize.Height)
-            && bitmapPixelSize.Width > 0
-            && bitmapPixelSize.Height > 0
+            && canvasPixelSize.Width > 0
+            && canvasPixelSize.Height > 0
             && IsFinitePositive(renderScaling);
     }
 
     private static double ResolveEffectiveScale(
         PreviewViewportState state,
         Size viewportLogicalSize,
-        PixelSize bitmapPixelSize,
+        PixelSize canvasPixelSize,
         double renderScaling)
     {
         return state.Mode switch
         {
             PreviewZoomMode.Fit => Math.Min(
-                viewportLogicalSize.Width / bitmapPixelSize.Width,
-                viewportLogicalSize.Height / bitmapPixelSize.Height),
+                viewportLogicalSize.Width / canvasPixelSize.Width,
+                viewportLogicalSize.Height / canvasPixelSize.Height),
             PreviewZoomMode.ActualSize => 1d / renderScaling,
             PreviewZoomMode.Custom when IsFinitePositive(state.CustomZoom) => state.CustomZoom / renderScaling,
             _ => double.NaN,
