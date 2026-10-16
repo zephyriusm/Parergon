@@ -32,6 +32,61 @@
             "cacheVariables": {
                 "BUILD_TESTING": "ON"
             }
+        },
+        {
+            "name": "package-release",
+            "hidden": true,
+            "inherits": "release",
+            "binaryDir": "${sourceDir}/build/cmake/${presetName}",
+            "cacheVariables": {
+                "PARERGON_SELF_CONTAINED": "ON",
+                "PARERGON_ENABLE_PACKAGING": "ON"
+            }
+        },
+        {
+            "name": "package-win-x64",
+            "displayName": "Parergon Windows x64 installer",
+            "inherits": "package-release",
+            "generator": "Visual Studio 17 2022",
+            "architecture": "x64",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            },
+            "cacheVariables": {
+                "PARERGON_RUNTIME_IDENTIFIER": "win-x64"
+            }
+        },
+        {
+            "name": "package-osx-arm64",
+            "displayName": "Parergon Apple Silicon disk image",
+            "inherits": "package-release",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            },
+            "cacheVariables": {
+                "PARERGON_RUNTIME_IDENTIFIER": "osx-arm64",
+                "CMAKE_OSX_ARCHITECTURES": "arm64",
+                "CMAKE_OSX_DEPLOYMENT_TARGET": "15.0"
+            }
+        },
+        {
+            "name": "package-osx-x64",
+            "displayName": "Parergon Intel Mac disk image",
+            "inherits": "package-release",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            },
+            "cacheVariables": {
+                "PARERGON_RUNTIME_IDENTIFIER": "osx-x64",
+                "CMAKE_OSX_ARCHITECTURES": "x86_64",
+                "CMAKE_OSX_DEPLOYMENT_TARGET": "15.0"
+            }
         }
     ],
     "buildPresets": [
@@ -58,6 +113,24 @@
             "configurePreset": "release",
             "configuration": "Release",
             "targets": ["parergon_publish"]
+        },
+        {
+            "name": "package-win-x64",
+            "configurePreset": "package-win-x64",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
+        },
+        {
+            "name": "package-osx-arm64",
+            "configurePreset": "package-osx-arm64",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
+        },
+        {
+            "name": "package-osx-x64",
+            "configurePreset": "package-osx-x64",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
         }
     ],
     "workflowPresets": [
@@ -87,6 +160,27 @@
             "steps": [
                 {"type": "configure", "name": "release"},
                 {"type": "build", "name": "publish-release"}
+            ]
+        },
+        {
+            "name": "package-win-x64",
+            "steps": [
+                {"type": "configure", "name": "package-win-x64"},
+                {"type": "build", "name": "package-win-x64"}
+            ]
+        },
+        {
+            "name": "package-osx-arm64",
+            "steps": [
+                {"type": "configure", "name": "package-osx-arm64"},
+                {"type": "build", "name": "package-osx-arm64"}
+            ]
+        },
+        {
+            "name": "package-osx-x64",
+            "steps": [
+                {"type": "configure", "name": "package-osx-x64"},
+                {"type": "build", "name": "package-osx-x64"}
             ]
         }
     ]

@@ -6,6 +6,7 @@ set(_parergon_dotnet_arguments
     --configuration "$<CONFIG>"
     "-p:PlatformTarget=${PARERGON_DOTNET_PLATFORM_TARGET}"
     "-p:DefaultAppHostRuntimeIdentifier=${PARERGON_RUNTIME_IDENTIFIER}"
+    "-p:Version=${CMAKE_PROJECT_VERSION}"
     --verbosity minimal
 )
 
@@ -26,11 +27,18 @@ set(_parergon_self_contained false)
 if(PARERGON_SELF_CONTAINED)
     set(_parergon_self_contained true)
 endif()
+set(_parergon_publish_arguments "")
+if(PARERGON_ENABLE_PACKAGING)
+    set(PARERGON_PUBLISH_MANIFEST "${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.files" PARENT_SCOPE)
+    list(APPEND _parergon_publish_arguments
+        "-p:ParergonPublishManifest=${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.files")
+endif()
 
 add_custom_target(parergon_managed_publish
     COMMAND "${PARERGON_DOTNET_EXECUTABLE}" publish
         "${_parergon_managed_project}"
         ${_parergon_dotnet_arguments}
+        ${_parergon_publish_arguments}
         --artifacts-path "${PARERGON_DOTNET_PUBLISH_ARTIFACTS_DIR}"
         --runtime "${PARERGON_RUNTIME_IDENTIFIER}"
         --self-contained "${_parergon_self_contained}"

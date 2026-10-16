@@ -58,6 +58,7 @@
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\third_party\exiftool-13.59\win_x64\**\*"
+              Condition="$([MSBuild]::IsOSPlatform('Windows'))"
               Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
@@ -76,4 +77,12 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="MetadataExtractor" />
     </ItemGroup>
+    <Target Name="WriteParergonPublishManifest"
+            AfterTargets="Publish"
+            Condition="'$(ParergonPublishManifest)' != ''">
+        <WriteLinesToFile File="$(ParergonPublishManifest)"
+                          Lines="@(ResolvedFileToPublish->'%(RelativePath)')"
+                          Overwrite="true"
+                          Encoding="UTF-8" />
+    </Target>
 </Project>

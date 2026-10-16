@@ -1,0 +1,122 @@
+name: Release installers
+run-name: Release ${{ inputs.tag || github.ref_name }}
+
+on:
+    push:
+        tags:
+            - 'v[0-9]*'
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'Existing version tag, for example v0.1.0'
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release-${{ inputs.tag || github.ref_name }}
+    cancel-in-progress: false
+
+jobs:
+    prepare:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        outputs:
+            tag: ${{ steps.version.outputs.tag }}
+            commit: ${{ steps.version.outputs.commit }}
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Validate the version tag
+              id: version
+              env:
+                  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+              run: python3 .github/scripts/release.py prepare --tag "$RELEASE_TAG"
+            - name: Test release validation
+              run: python3 -m unittest discover -s tests/release -v
+
+    build:
+        needs: prepare
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: windows-2022
+                      rid: win-x64
+                      architecture: x64
+                      preset: package-win-x64
+                    - runner: macos-15
+                      rid: osx-arm64
+                      architecture: arm64
+                      preset: package-osx-arm64
+                    - runner: macos-15-intel
+                      rid: osx-x64
+                      architecture: x64
+                      preset: package-osx-x64
+        env:
+            CMAKE_BUILD_PARALLEL_LEVEL: '2'
+            MSBUILDDISABLENODEREUSE: '1'
+            PACKAGE_PRESET: ${{ matrix.preset }}
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
+            - name: Install matching .NET SDK
+              uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+              with:
+                  global-json-file: global.json
+                  architecture: ${{ matrix.architecture }}
+            - name: Check packaging contracts
+              run: >-
+                  cmake "-DPARERGON_TEST_SOURCE_DIR=$GITHUB_WORKSPACE"
+                  "-DPARERGON_TEST_BINARY_DIR=$GITHUB_WORKSPACE/build/packaging-tests"
+                  -P tests/packaging/PackageStagingTests.cmake
+            - name: Build the platform installer
+              run: cmake --workflow --preset "$PACKAGE_PRESET"
+            - name: Upload installer and checksum
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: parergon-${{ matrix.rid }}
+                  path: build/packages/release/${{ matrix.rid }}/*
+                  if-no-files-found: error
+                  compression-level: 0
+                  retention-days: 14
+                  overwrite: true
+
+    release:
+        needs: [prepare, build]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
+            - name: Download all platform installers
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: parergon-*
+                  path: build/release-assets
+                  merge-multiple: true
+            - name: Verify assets and create a Release draft
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+                  RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+              run: >-
+                  python3 .github/scripts/release.py draft
+                  --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
+                  --assets build/release-assets

@@ -1,6 +1,6 @@
 # 构建、调试与发布
 
-整理日期：`2026-10-10`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
+整理日期：`2026-10-16`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
 
 ## 阅读入口
 
@@ -31,7 +31,7 @@
 
 托管包版本由 `Directory.Packages.props` 集中管理。原生依赖来自仓库 `third_party/`，构建过程不下载其源码。首次构建需要还原 `NuGet` 包，或准备完整的本地包缓存。
 
-预设不指定生成器，使用主机默认值。`Ninja` 可选；在 `Windows` 上使用 `Ninja` 与 `MSVC` 时，应先初始化开发者终端。生成器变化需要独立构建缓存，不能在已有缓存中直接切换。
+常规开发预设不指定生成器，使用主机默认值；Windows 安装包预设固定使用 Visual Studio 2022 的 x64 工具链。`Ninja` 可选；在 `Windows` 上使用 `Ninja` 与 `MSVC` 时，应先初始化开发者终端。生成器变化需要独立构建缓存，不能在已有缓存中直接切换。
 
 ```sh
 cmake --preset debug -G Ninja
@@ -53,6 +53,7 @@ cmake --build --preset debug
 | `parergon_managed` | 构建托管模块 |
 | `parergon_template_previews` | 生成或验证预览资产批次 |
 | `parergon_publish` | 发布托管应用并组装当前主机的原生库与资源 |
+| `parergon_package` | 启用打包时，在发布后制作平台安装包及 SHA-256 校验文件 |
 | `parergon_tests_build` | 在启用测试时编译托管测试 |
 | `parergon_test_preparation` | 构建并部署测试需要的全部产物 |
 | `parergon_test` | 准备依赖后通过 `CTest` 运行注册测试 |
@@ -112,6 +113,104 @@ cmake --build --preset release --target parergon_publish
 ```
 
 单独验证模块时可以指定 `parergon_native` 或 `parergon_managed`；最终运行仍需完整组装。
+
+## Windows 与 macOS 安装包
+
+平台工作流继承公共 Release 配置，开启自包含发布和 `PARERGON_ENABLE_PACKAGING`，各自使用独立的 `build/cmake/<preset>/` 缓存。原有 `debug`、`release`、`debug-tests` 与 `publish-release` 入口保持可用。托管版本、安装器版本和 macOS Bundle 版本统一取根 `project(Parergon VERSION ...)`。
+
+| 工作流 | 主机与工具要求 | 产物 |
+| --- | --- | --- |
+| `package-win-x64` | Windows、Visual Studio 2022 C++、x64 .NET SDK、Inno Setup 6.3+ | 安装 `.exe` |
+| `package-osx-arm64` | macOS、Xcode Command Line Tools、ARM64 .NET SDK | Apple Silicon `.dmg` |
+| `package-osx-x64` | macOS、Xcode Command Line Tools、x64 .NET SDK | Intel Mac `.dmg` |
+
+在对应主机的仓库根目录执行：
+
+```sh
+cmake --workflow --preset package-win-x64
+cmake --workflow --preset package-osx-arm64
+cmake --workflow --preset package-osx-x64
+```
+
+只执行适合当前主机和 SDK 架构的一条命令。macOS 预设将原生部署目标与 `LSMinimumSystemVersion` 设为 `15.0`；需要调整时，在本地预设中覆盖 `CMAKE_OSX_DEPLOYMENT_TARGET`，并重新验证框架与系统兼容性。预设不提供跨操作系统编译，也不合并 Universal 应用。
+
+最终安装包位于 `build/packages/release/<rid>/`，旁边生成同名 `.sha256` 文件。可以通过 `PARERGON_PACKAGE_OUTPUT_ROOT` 更换安装包输出根目录。每次打包在当前构建缓存的 `packaging/Release/` 下创建独立暂存批次，保留用于检查；按本次 .NET 发布清单收集文件，再补入原生库和注册的生成预览，避免增量发布目录中的旧文件进入安装包。签名只修改该批次，成功后才将安装包复制到最终目录。生成的缓存可随构建目录清理。
+
+### Windows
+
+安装 [Inno Setup](https://jrsoftware.org/isinfo.php)，将 `ISCC.exe` 放入 `PATH`，或显式指定编译器后构建：
+
+```powershell
+cmake --preset package-win-x64 -DPARERGON_ISCC_EXECUTABLE="C:/Tools/Inno Setup 6/ISCC.exe"
+cmake --build --preset package-win-x64
+```
+
+安装器按当前用户安装到 `%LOCALAPPDATA%/Programs/Parergon`，创建开始菜单入口，允许选择桌面快捷方式。固定 App ID 用于识别后续升级。用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，卸载脚本不清理此目录。MSVC 可再分发运行库从构建工具链复制到应用目录，无需在用户机器上运行全局运行库安装器。
+
+默认产物为 `Parergon-<version>-win-x64-setup-unsigned.exe`。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可签名应用、安装器与卸载器：
+
+- `PARERGON_WINDOWS_CERTIFICATE_SHA1`：当前用户证书存储中代码签名证书的 SHA-1 指纹。
+- `PARERGON_WINDOWS_TIMESTAMP_URL`：证书服务商的 RFC 3161 时间戳地址。
+
+已有且验证通过的上游 Authenticode 签名保留。签名成功的产物去掉 `-unsigned` 后缀。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
+
+### macOS
+
+脚本在 `.app/Contents/MacOS` 中保留完整发布目录结构，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效；生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
+
+默认执行 ad-hoc 签名，生成带 `-unsigned` 后缀的测试包。正式分发时设置：
+
+- `PARERGON_MACOS_SIGNING_IDENTITY`：钥匙串中的完整 `Developer ID Application: ...` 身份。
+- `PARERGON_MACOS_NOTARY_PROFILE`：已通过 `xcrun notarytool store-credentials` 保存的钥匙串配置名称。
+
+脚本先逐个签名 Mach-O 文件，再签名应用 Bundle；Hardened Runtime 仅为 .NET JIT 添加必要的 `allow-jit` entitlement。配置公证后，应用和最终磁盘映像都会提交、装订并验证票据。只配置身份时生成带 `-unnotarized` 后缀的包；完成公证后去掉该后缀。凭据配置参见 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)，Bundle 结构与部署参见 [Avalonia macOS 文档](https://docs.avaloniaui.net/docs/deployment/macos)。
+
+macOS 暂不包含 Windows ExifTool 运行包；默认元数据后端仍待适配。能够生成 `.dmg` 不代表照片参数读取或完整应用功能已经通过 macOS 验收。
+
+### 正式分发与验收
+
+CI 或本地正式构建可在配置时设置 `-DPARERGON_REQUIRE_SIGNING=ON`：Windows 缺少签名配置时失败，macOS 缺少 Developer ID 或公证配置时失败。签名参数从执行打包时的环境读取，不保存在 CMake 缓存中。
+
+安装包包含主许可证、项目第三方声明，以及当前原生依赖和 Inter 的上游许可材料；发布前仍需核实共享字体与品牌素材的再分发授权，并提供与二进制版本对应的完整源码入口。新增或升级依赖时同步更新 `cmake/PackageCommon.cmake` 的许可文件清单。
+
+首发前应在没有开发环境的干净机器上验证安装、首次启动、导入、预览、导出、升级、卸载以及用户模板保留。macOS 两种架构的打包、签名和公证需要对应 Mac 环境验证。
+
+## GitHub Actions 版本发布
+
+`.github/workflows/release.yml` 支持推送版本标签触发，以及在 Actions 页面手动选择已有版本标签。默认创建 **Release 草稿**，所有平台成功后才上传安装包和校验文件，不自动公开。
+
+版本标签使用 `vMAJOR.MINOR.PATCH`，必须与该标签提交中根 `CMakeLists.txt` 的 `project(Parergon VERSION ...)` 完全一致。比如当前项目版本 `0.1.0` 对应 `v0.1.0`。发布新版本时先修改根版本号，并将应用、打包配置、工作流和辅助脚本一同提交到 GitHub，再创建对应标签。
+
+首次发布当前版本时，可以在完成提交和推送后执行：
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+只在该标签尚不存在时创建；已有版本标签不应移动。手动运行时，先将工作流推送到默认分支，然后打开仓库 **Actions → Release installers → Run workflow**，在 `tag` 中输入已经存在且包含打包配置的标签，例如 `v0.1.0`。手动运行不会创建标签，也不能直接填写任意分支名。
+
+工作流先解析标签对应的提交、检查版本，再让三类原生 runner 分别调用现有 CMake 打包预设：
+
+| 平台 | GitHub runner | CMake 工作流 |
+| --- | --- | --- |
+| Windows x64 | `windows-2022` | `package-win-x64` |
+| Apple Silicon Mac | `macos-15` | `package-osx-arm64` |
+| Intel Mac | `macos-15-intel` | `package-osx-x64` |
+
+GitHub 托管镜像中所需工具与架构参见 [runner 说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)及 [Windows 镜像工具清单](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)。.NET SDK 按 `global.json` 安装并匹配 runner 架构；Windows 镜像提供 Visual Studio 2022 和 Inno Setup。工作流固定引用 Actions 的提交 SHA。
+
+每个平台先检查打包契约，再构建安装包，将安装包和 `.sha256` 上传为保留 14 天的 Actions artifact。全部成功后，独立的 Release 作业检查三个平台的附件、重算 SHA-256，并确认远端标签仍指向构建时的同一提交，最后建立草稿。
+
+工作流使用 GitHub 提供的 `GITHUB_TOKEN`；仅 Release 作业请求 `contents: write` 权限，无需个人访问令牌。仓库或组织需要允许这些 Actions 运行及创建 Release。当前自动构建使用未签名包，不读取签名私钥，也未配置云端证书导入；macOS 元数据适配与实机验收限制仍然适用，草稿说明会明确标注。
+
+重跑同一个标签时，只允许补齐或更新本工作流为同一提交建立的草稿。已公开的 Release 或其他来源的草稿会拒绝覆盖；若构建失败，先在对应作业日志排查，成功平台的 Actions artifact 仍可用于检查。验收完成后，在 GitHub 手动公开草稿，并决定是否勾选预发布。
+
+辅助发布逻辑可在本地验证，不会调用 GitHub 写入接口：
+
+```sh
+python -m unittest discover -s tests/release -v
+```
 
 ## 模板预览生成
 

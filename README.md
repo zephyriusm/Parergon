@@ -39,6 +39,10 @@ cmake --workflow --preset debug-tests
 cmake --workflow --preset publish-release
 ```
 
+Windows/macOS 安装包分别使用 `package-win-x64`、`package-osx-arm64` 或 `package-osx-x64` 工作流，在匹配的平台和 SDK 架构上执行。它们启用自包含发布，产物位于 `build/packages/release/<rid>/`；安装器工具、签名配置和平台限制见[安装包指南](docs/building.md#windows-与-macos-安装包)。
+
+GitHub Actions 支持推送 `vMAJOR.MINOR.PATCH` 标签或手动选择已有标签，构建三平台安装包并建立 Release 草稿；标签必须与根 CMake 项目版本一致。配置和操作见[版本发布指南](docs/building.md#github-actions-版本发布)。
+
 各平台工具要求、模块目标、可配置输出路径以及测试素材要求见 [构建指南](docs/building.md)。构建预设使用本机工具链，三平台的完整运行支持仍需各平台验证。
 
 Windows 启动桌面应用：

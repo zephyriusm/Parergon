@@ -5,6 +5,7 @@ project(Parergon VERSION 0.1.0 LANGUAGES C CXX)
 option(BUILD_TESTING "Build and run Parergon tests" OFF)
 include(CTest)
 option(PARERGON_SELF_CONTAINED "Include the .NET runtime in published applications" OFF)
+option(PARERGON_ENABLE_PACKAGING "Enable platform installer targets" OFF)
 set(PARERGON_OUTPUT_ROOT "${CMAKE_SOURCE_DIR}/build" CACHE PATH
     "Directory for assembled applications and published distributions")
 set(PARERGON_TEMPLATE_PREVIEW_SOURCE "${CMAKE_SOURCE_DIR}/assets/template-previews/_DSC6697.png"
@@ -187,6 +188,10 @@ add_custom_target(parergon_publish
 )
 add_dependencies(parergon_publish parergon_managed_publish parergon_native parergon_template_previews)
 
+if(PARERGON_ENABLE_PACKAGING)
+    include(cmake/Packaging.cmake)
+endif()
+
 if(BUILD_TESTING)
     add_custom_target(parergon_test_preparation
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
@@ -211,6 +216,12 @@ if(BUILD_TESTING)
     )
     set_tests_properties(parergon_managed_contracts PROPERTIES
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    )
+    add_test(NAME parergon_package_staging
+        COMMAND "${CMAKE_COMMAND}"
+            "-DPARERGON_TEST_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
+            "-DPARERGON_TEST_BINARY_DIR=${CMAKE_BINARY_DIR}/packaging-tests"
+            -P "${CMAKE_SOURCE_DIR}/tests/packaging/PackageStagingTests.cmake"
     )
     add_custom_target(parergon_test
         COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${CMAKE_BINARY_DIR}"
