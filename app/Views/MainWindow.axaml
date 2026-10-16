@@ -292,16 +292,16 @@
                                             <UniformGrid Rows="1" ColumnSpacing="{DynamicResource Spacing.XS}">
                                                 <Grid Classes="inspector-logo-slot"
                                                       ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                                      IsVisible="{Binding LogoEditor.HasLogo1}">
+                                                      IsVisible="{Binding LogoEditor.HasLogo2}">
                                                     <TextBlock Classes="inspector-label"
-                                                               Text="{Binding LogoEditor.Logo1.Label}" />
+                                                               Text="{Binding LogoEditor.Logo2.Label}" />
                                                     <ComboBox Classes="inspector-control logo-slot-picker"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
-                                                              ItemsSource="{Binding LogoEditor.Logo1.Options}"
-                                                              SelectedItem="{Binding LogoEditor.Logo1.SelectedOption, Mode=TwoWay}"
-                                                              IsEnabled="{Binding LogoEditor.Logo1.IsEditable}"
-                                                              AutomationProperties.Name="{Binding LogoEditor.Logo1.Label}">
+                                                              ItemsSource="{Binding LogoEditor.Logo2.Options}"
+                                                              SelectedItem="{Binding LogoEditor.Logo2.SelectedOption, Mode=TwoWay}"
+                                                              IsEnabled="{Binding LogoEditor.Logo2.IsEditable}"
+                                                              AutomationProperties.Name="{Binding LogoEditor.Logo2.Label}">
                                                         <ComboBox.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:LogoPickerOptionViewModel">
                                                                 <TextBlock Text="{Binding DisplayName}"
@@ -311,8 +311,8 @@
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
                                                     <TextBlock Classes="inspector-error logo-slot-error"
-                                                               IsVisible="{Binding LogoEditor.Logo1.HasError}"
-                                                               Text="{Binding LogoEditor.Logo1.Error}" />
+                                                               IsVisible="{Binding LogoEditor.Logo2.HasError}"
+                                                               Text="{Binding LogoEditor.Logo2.Error}" />
                                                 </Grid>
                                                 <Grid Classes="inspector-logo-slot"
                                                       ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
@@ -339,16 +339,16 @@
                                                 </Grid>
                                                 <Grid Classes="inspector-logo-slot"
                                                       ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                                      IsVisible="{Binding LogoEditor.HasLogo2}">
+                                                      IsVisible="{Binding LogoEditor.HasLogo1}">
                                                     <TextBlock Classes="inspector-label"
-                                                               Text="{Binding LogoEditor.Logo2.Label}" />
+                                                               Text="{Binding LogoEditor.Logo1.Label}" />
                                                     <ComboBox Classes="inspector-control logo-slot-picker"
                                                               MinWidth="0"
                                                               HorizontalAlignment="Stretch"
-                                                              ItemsSource="{Binding LogoEditor.Logo2.Options}"
-                                                              SelectedItem="{Binding LogoEditor.Logo2.SelectedOption, Mode=TwoWay}"
-                                                              IsEnabled="{Binding LogoEditor.Logo2.IsEditable}"
-                                                              AutomationProperties.Name="{Binding LogoEditor.Logo2.Label}">
+                                                              ItemsSource="{Binding LogoEditor.Logo1.Options}"
+                                                              SelectedItem="{Binding LogoEditor.Logo1.SelectedOption, Mode=TwoWay}"
+                                                              IsEnabled="{Binding LogoEditor.Logo1.IsEditable}"
+                                                              AutomationProperties.Name="{Binding LogoEditor.Logo1.Label}">
                                                         <ComboBox.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:LogoPickerOptionViewModel">
                                                                 <TextBlock Text="{Binding DisplayName}"
@@ -358,8 +358,8 @@
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
                                                     <TextBlock Classes="inspector-error logo-slot-error"
-                                                               IsVisible="{Binding LogoEditor.Logo2.HasError}"
-                                                               Text="{Binding LogoEditor.Logo2.Error}" />
+                                                               IsVisible="{Binding LogoEditor.Logo1.HasError}"
+                                                               Text="{Binding LogoEditor.Logo1.Error}" />
                                                 </Grid>
                                             </UniformGrid>
                                             <TextBox Classes="inspector-control"
