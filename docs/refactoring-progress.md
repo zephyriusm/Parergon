@@ -1961,6 +1961,69 @@ DefaultSeparator 会连续物化/清理多个槽，异常可能发生在部分�
 线程波动、跨平台、sanitizer 和整图/峰值内存验收继续待处理。
 本轮三个文件已提交为 `f27d0f1`：`[refactor][描述：简化归约器公开重载转发]`。
 
+
+## 第二十一轮：共享配置比较与水印重置的载荷判断
+
+日期：2026-10-15。改前提交：`f27d0f1`。
+
+设计：比较器和重置服务对 InfoBar、普通项、组合叶的载荷存在性规则相同，
+用一个 internal 静态辅助类集中维护。两个服务仍分别负责配置比较和重置，
+不新增接口、策略标志、缓存或中间数据结构。内容编辑和 Reducer 的判断
+范围不同，保留各自实现；尤其 Reducer 的普通项规则不包含 ConnectorText，
+不能直接换成完整载荷判断。
+
+| 修改文件 | 原因 |
+| --- | --- |
+| `app/Services/WatermarkEditing/RuntimeTemplateOverridePayload.cs` | 新增三个内部共享判断，集中维护完整载荷规则；显式 false、0 和空字符串仍是载荷 |
+| `app/Services/WatermarkEditing/RuntimeTemplateOverridesComparer.cs` | 删除三份私有判断，直接将共享静态方法传给现有比较流程 |
+| `app/Services/WatermarkEditing/WatermarkResetService.cs` | 删除相同三份私有判断，继续使用原有重置、克隆和候选校验流程 |
+| `docs/refactoring-progress.md`、`docs/refactoring-roadmap.md` | 更新上轮提交及本轮验证、收益和剩余任务 |
+
+| 规模与复杂度 | 改前 | 改后 |
+| --- | ---: | ---: |
+| 比较器行数 | 176 | 141 |
+| 重置服务行数 | 138 | 103 |
+| 共享辅助类行数 | 0 | 41 |
+| 本轮生产文件总行数 | 314 | 285 |
+| 两服务的载荷判断方法总数 | 6 | 3 |
+| 每类存在性规则的维护位置 | 2 | 1 |
+
+生产净减少 29 行，未新增或删除测试，也未删除文件。共享类是项目源码，
+将随后续提交保存；本轮 build 下仅保留正常构建、测试日志和 TRX，未增加
+临时验证程序。上述行数包含新增辅助类，不把忽略目录中的文件计入收益。
+
+行为与风险：保留 null 对象过滤及 DefaultSeparator → Items.Any → Leaves.Any
+短路顺序，不把异常的 null 子集合归一为空集合。Reset 的少量属性求值顺序
+统一为比较器顺序；相关模型均为 sealed 自动属性，读取没有验证或用户回调。
+公开签名、格式、UI、平台分支及失败原子性保持。没有新增集合、克隆或图像
+数据复制，不宣称本轮带来运行时加速；未重新执行整图性能、峰值内存或跨平台验收。
+
+验证：
+
+- 改前比较器/重置模块 34/34；改后同两模块 34/34。
+- 加上会话、用户模板持久化、合成粗体、退出确认，相关测试 62 项：58 通过、
+  4 失败；4 项均在第二十轮全量失败清单中，错误为 Blurry 背景不被当前能力允许，
+  未调整测试预期、并行、初始化或排除规则。
+- Debug 测试构建、Release 应用构建成功；Debug 保留已有 NU1900 漏洞索引不可达警告。
+- 全量托管 1789 项：1738 通过、51 失败、0 跳过；失败名称与第二十轮完全一致，无新增或消失。
+- 独立只读审查通过：共享字段集合、null/短路语义、内部可见性和模块职责符合设计。
+  原生、模型、UI、文件格式和构建配置未改，不将历史原生测试结果算作本轮实测。
+
+可复现测试命令（在已配置的 Windows x64 debug-tests 构建目录基础上）：
+`dotnet test tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj --no-restore --configuration Debug --artifacts-path build/cmake/debug-tests/dotnet -p:PlatformTarget=x64 -p:DefaultAppHostRuntimeIdentifier=win-x64 /nr:false /maxcpucount:2`。
+局部测试追加 `--filter 'FullyQualifiedName~RuntimeTemplateOverridesComparerTests|FullyQualifiedName~WatermarkResetTests'`。
+本轮本地结果为 `build/cmake/debug-tests/test-results/refactor-wave21-baseline.trx`、
+`refactor-wave21-related.trx`、`refactor-wave21-related.log`、`refactor-wave21-release.log`、
+`refactor-wave21-full.trx` 和 `refactor-wave21-full.log`。这些本地产物不纳入 Git，
+长期回归仍由仓库现有测试承担。
+
+尚未处理：原生编码器/颜色处理的像素存储校验重复可作为下一候选，需先确认
+有效尺寸、padding、空缓冲和移动后状态的语义；不能合并处理顺序不同的两种缩放。
+内容事务候选复用、元数据输入复制、Inspector 刷新、51 项存量失败、Avalonia
+初始化/线程波动，以及跨平台、sanitizer、整图性能/峰值内存验收继续待处理。
+本轮五个文件与滑动条单项复位功能统一提交，以上验证保留为本轮历史记录。
+
+
 ## Inspector 刷新阶段：完成范围内开发，独立提交
 
 日期：2026-10-15。HEAD 为 `f27d0f1`，第二十一轮载荷规则修改仍在工作区，
@@ -1993,6 +2056,7 @@ Inspector 全部交互已验收通过。这些限制及其余 51 项失败、跨
 整图性能/峰值内存进入统一收尾清单，不再以新精简候选替代收尾。
 历史六个相关提交及真正相邻的两组已列于评审资料；未执行 squash/rebase。
 用户已要求将本次 Inspector 差异独立提交，历史不合并；随后开始统一收尾。
+
 
 ## 统一收尾：本机自动验收通过
 

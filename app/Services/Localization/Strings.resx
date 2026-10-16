@@ -377,4 +377,5 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>Font fallback used: {0}</value></data>
   <data name="Content_FontFallbackFailed" xml:space="preserve"><value>Some characters cannot be displayed with the available fallback fonts.</value></data>
   <data name="Content_FontFallbackUnavailable" xml:space="preserve"><value>Font fallback information is temporarily unavailable.</value></data>
+  <data name="Inspector_SliderResetTooltip" xml:space="preserve"><value>Double-click the slider to reset to its default value.</value></data>
 </root>

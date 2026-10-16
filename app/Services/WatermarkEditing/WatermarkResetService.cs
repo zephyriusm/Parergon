@@ -30,7 +30,7 @@ public sealed class WatermarkResetService {
             || currentOverrides.BackgroundShadowOverride is not null
             || HasFramePayload(currentOverrides.Frame)
             || currentOverrides.Logos.Count > 0
-            || currentOverrides.InfoBars.Any(HasInfoBarPayload);
+            || currentOverrides.InfoBars.Any(RuntimeTemplateOverridePayload.HasInfoBar);
     }
 
     public WatermarkResetResult ResetWatermark(
@@ -92,41 +92,6 @@ public sealed class WatermarkResetService {
     private static bool HasFrameSidePayload(FrameSideRuntimeOverride? side) {
         return side is not null
             && (side.Percent is not null || side.Color is not null);
-    }
-
-    private static bool HasInfoBarPayload(InfoBarRuntimeOverride? infoBar) {
-        return infoBar is not null
-            && (infoBar.DefaultSeparatorOverride is not null
-                || infoBar.Items.Any(HasItemPayload)
-                || infoBar.Leaves.Any(HasLeafPayload));
-    }
-
-    private static bool HasItemPayload(InfoBarItemRuntimeOverride? item) {
-        return item is not null
-            && (item.Active is not null
-                || item.FontId is not null
-                || item.Italic is not null
-                || item.Bold is not null
-                || item.FontSizePt is not null
-                || item.Color is not null
-                || item.ContentOverride is not null
-                || item.ContentMode is not null
-                || item.SeparatorOverride is not null
-                || item.LogoHeightLogical is not null
-                || item.AssetId is not null
-                || item.ConnectorText is not null);
-    }
-
-    private static bool HasLeafPayload(InfoBarLeafRuntimeOverride? leaf) {
-        return leaf is not null
-            && (leaf.FontId is not null
-                || leaf.Italic is not null
-                || leaf.Bold is not null
-                || leaf.FontSizePt is not null
-                || leaf.Color is not null
-                || leaf.ContentOverride is not null
-                || leaf.ContentMode is not null
-                || leaf.SeparatorOverride is not null);
     }
 
     private static bool IsCandidateValidationFailure(Exception exception) {

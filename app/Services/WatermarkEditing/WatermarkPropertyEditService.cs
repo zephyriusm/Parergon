@@ -493,8 +493,7 @@ public sealed class WatermarkPropertyEditService
             return true;
         }
 
-        if (command.Value is not PercentageValue percentage
-            || capability.Target is not { } target)
+        if (capability.Target is not { } target)
         {
             error = $"Property '{command.PropertyKey.CanonicalName}' does not resolve to a valid percentage target.";
             return false;
@@ -515,6 +514,17 @@ public sealed class WatermarkPropertyEditService
                 || target.DefaultPercent is null))
         {
             error = $"Property '{command.PropertyKey.CanonicalName}' does not resolve to a valid frame border percentage target.";
+            return false;
+        }
+
+        // Inheritance restores the exact template value, including defaults
+        // that are not on the slider's interactive tick grid.
+        if (command.Value is SliderDefaultValue) {
+            return true;
+        }
+
+        if (command.Value is not PercentageValue percentage) {
+            error = $"Property '{command.PropertyKey.CanonicalName}' requires a percentage value.";
             return false;
         }
 
@@ -574,9 +584,17 @@ public sealed class WatermarkPropertyEditService
             return true;
         }
 
-        if (command.Value is not NormalizedIntensityValue intensity
-            || capability.Target?.Kind != CapabilityTargetKind.Background) {
+        if (capability.Target?.Kind != CapabilityTargetKind.Background) {
             error = $"Property '{command.PropertyKey.CanonicalName}' does not resolve to a valid Background intensity target.";
+            return false;
+        }
+
+        if (command.Value is SliderDefaultValue) {
+            return true;
+        }
+
+        if (command.Value is not NormalizedIntensityValue intensity) {
+            error = $"Property '{command.PropertyKey.CanonicalName}' requires an intensity value.";
             return false;
         }
 

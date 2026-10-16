@@ -119,6 +119,8 @@ public sealed class WatermarkOverrideReducer
 
         return (command.PropertyKey, command.Value) switch
         {
+            (InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey, SliderDefaultValue) =>
+                ReduceSliderDefault(template, currentOverrides, command.PropertyKey, target),
             (PhotoCornersKey, PhotoCornersValue photoCorners) =>
                 ReducePhotoCorners(currentOverrides, command.PropertyKey, photoCorners, target),
             (OverlayPositionKey, OverlayPositionValue overlayPosition) =>
@@ -1668,6 +1670,77 @@ public sealed class WatermarkOverrideReducer
                 InfoBars = candidate.InfoBars,
                 Logos = candidate.Logos,
             });
+    }
+
+    private static ReduceResult ReduceSliderDefault(
+        WatermarkTemplate? template,
+        RuntimeTemplateOverrides? currentOverrides,
+        WatermarkPropertyKey propertyKey,
+        WatermarkCapabilityTarget? target) {
+        var isInfoBar = propertyKey is InfoBarSizeKey;
+        var isSidebar = propertyKey is SidebarWidthKey;
+        var validTarget = propertyKey switch {
+            InfoBarSizeKey => template is not null
+                && target is { Kind: CapabilityTargetKind.InfoBarPlacement, Side: not null, InfoBarId: not null }
+                && Enum.IsDefined(target.Side.Value)
+                && template.Frame.GetSide(target.Side.Value) is { Type: FrameSideType.InfoBar } side
+                && string.Equals(side.InfoBarId, target.InfoBarId, StringComparison.Ordinal),
+            SidebarWidthKey => template is not null
+                && target?.Kind == CapabilityTargetKind.FrameBorderGroup
+                && Enum.GetValues<CanvasSide>().Any(side => template.Frame.GetSide(side).Type == FrameSideType.Border),
+            BackgroundBlurKey or BackgroundShadowKey => target?.Kind == CapabilityTargetKind.Background,
+            _ => false,
+        };
+        if (!validTarget) {
+            return ReduceResult.Rejected(propertyKey,
+                $"Property '{propertyKey.CanonicalName}' has no valid slider reset target.");
+        }
+
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var frame = candidate.Frame;
+        if (frame is not null && (isInfoBar || isSidebar)) {
+            frame = new FrameRuntimeOverrides {
+                Top = ResetSide(CanvasSide.Top),
+                Right = ResetSide(CanvasSide.Right),
+                Bottom = ResetSide(CanvasSide.Bottom),
+                Left = ResetSide(CanvasSide.Left),
+            };
+            if (frame.Top is null && frame.Right is null && frame.Bottom is null && frame.Left is null) {
+                frame = null;
+            }
+        }
+
+        var reset = new RuntimeTemplateOverrides {
+            PhotoCorners = candidate.PhotoCorners,
+            OverlayPosition = candidate.OverlayPosition,
+            InfoBarPosition = candidate.InfoBarPosition,
+            InfoBarSize = isInfoBar && candidate.InfoBarSize?.InfoBarId == target!.InfoBarId
+                ? null : candidate.InfoBarSize,
+            SidebarWidth = isSidebar ? null : candidate.SidebarWidth,
+            BackgroundModeOverride = candidate.BackgroundModeOverride,
+            BackgroundBlurOverride = propertyKey is BackgroundBlurKey ? null : candidate.BackgroundBlurOverride,
+            BackgroundShadowOverride = propertyKey is BackgroundShadowKey ? null : candidate.BackgroundShadowOverride,
+            Frame = frame,
+            InfoBars = candidate.InfoBars,
+            Logos = candidate.Logos,
+        };
+        return RuntimeTemplateOverridesComparer.AreEqual(currentOverrides, reset)
+            ? ReduceResult.NoChange(propertyKey)
+            : ReduceResult.Changed(propertyKey, reset);
+
+        FrameSideRuntimeOverride? ResetSide(CanvasSide side) {
+            // Per-side patches follow the original template sides when the
+            // InfoBar moves. Clear their size while retaining their color.
+            var patch = candidate.Frame!.GetSide(side);
+            var definition = template!.Frame.GetSide(side);
+            var matches = isSidebar
+                ? definition.Type == FrameSideType.Border
+                : definition.Type == FrameSideType.InfoBar && definition.InfoBarId == target!.InfoBarId;
+            if (!matches || patch?.Percent is null) {
+                return patch;
+            }
+            return patch.Color is { } color ? new FrameSideRuntimeOverride { Color = color } : null;
+        }
     }
 
     private static ReduceResult ReduceBackgroundIntensity(

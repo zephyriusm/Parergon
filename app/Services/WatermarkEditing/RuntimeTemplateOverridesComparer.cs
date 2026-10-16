@@ -33,7 +33,7 @@ public static class RuntimeTemplateOverridesComparer {
             && EntriesEqual(
                 left?.InfoBars,
                 right?.InfoBars,
-                HasInfoBarPayload,
+                RuntimeTemplateOverridePayload.HasInfoBar,
                 static entry => entry.InfoBarId,
                 InfoBarsEqual)
             && EntriesEqual(
@@ -57,13 +57,13 @@ public static class RuntimeTemplateOverridesComparer {
             && EntriesEqual(
                 left.Items,
                 right.Items,
-                HasItemPayload,
+                RuntimeTemplateOverridePayload.HasItem,
                 static entry => entry.ItemId,
                 ItemsEqual)
             && EntriesEqual(
                 left.Leaves,
                 right.Leaves,
-                HasLeafPayload,
+                RuntimeTemplateOverridePayload.HasLeaf,
                 static entry => (entry.CombinationItemId, entry.LeafId),
                 LeavesEqual);
     }
@@ -96,41 +96,6 @@ public static class RuntimeTemplateOverridesComparer {
             && left.ContentMode == right.ContentMode
             && left.SeparatorOverride == right.SeparatorOverride
             && TextContentUtilities.AreEqual(left.ContentOverride, right.ContentOverride);
-    }
-
-    private static bool HasInfoBarPayload(InfoBarRuntimeOverride? entry) {
-        return entry is not null
-            && (entry.DefaultSeparatorOverride is not null
-                || entry.Items.Any(HasItemPayload)
-                || entry.Leaves.Any(HasLeafPayload));
-    }
-
-    private static bool HasItemPayload(InfoBarItemRuntimeOverride? entry) {
-        return entry is not null
-            && (entry.Active is not null
-                || entry.FontId is not null
-                || entry.Italic is not null
-                || entry.Bold is not null
-                || entry.FontSizePt is not null
-                || entry.Color is not null
-                || entry.LogoHeightLogical is not null
-                || entry.AssetId is not null
-                || entry.ConnectorText is not null
-                || entry.ContentMode is not null
-                || entry.SeparatorOverride is not null
-                || entry.ContentOverride is not null);
-    }
-
-    private static bool HasLeafPayload(InfoBarLeafRuntimeOverride? entry) {
-        return entry is not null
-            && (entry.FontId is not null
-                || entry.Italic is not null
-                || entry.Bold is not null
-                || entry.FontSizePt is not null
-                || entry.Color is not null
-                || entry.ContentMode is not null
-                || entry.SeparatorOverride is not null
-                || entry.ContentOverride is not null);
     }
 
     private static bool EntriesEqual<TEntry, TKey>(

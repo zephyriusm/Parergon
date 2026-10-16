@@ -377,4 +377,5 @@
   <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>部分字符已使用回退字体：{0}</value></data>
   <data name="Content_FontFallbackFailed" xml:space="preserve"><value>部分字符无法显示，回退队列中的字体均不可用或缺少相应字形。</value></data>
   <data name="Content_FontFallbackUnavailable" xml:space="preserve"><value>字体回退信息暂不可用。</value></data>
+  <data name="Inspector_SliderResetTooltip" xml:space="preserve"><value>双击滑动条恢复默认值。</value></data>
 </root>

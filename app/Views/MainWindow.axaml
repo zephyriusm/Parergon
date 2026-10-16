@@ -411,6 +411,8 @@
                                                                        Text="{Binding Label}" />
                                                             <Slider Grid.Column="1"
                                                                      Classes="inspector-control"
+                                                                     views:SliderResetBehavior.Command="{Binding ResetCommand}"
+                                                                     ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
                                                                     HorizontalAlignment="Stretch"
                                                                      Minimum="{Binding Minimum}"
                                                                     Maximum="{Binding Maximum}"
@@ -476,6 +478,8 @@
                                                            Text="{DynamicResource Inspector_Blur}" />
                                                 <Slider Grid.Column="1"
                                                         Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding BackgroundEditor.BlurEditor.ResetCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
                                                         HorizontalAlignment="Stretch"
                                                         Minimum="{Binding BackgroundEditor.BlurEditor.Minimum}"
                                                         Maximum="{Binding BackgroundEditor.BlurEditor.Maximum}"
@@ -507,6 +511,8 @@
                                                            Text="{DynamicResource Inspector_Shadow}" />
                                                 <Slider Grid.Column="1"
                                                         Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding BackgroundEditor.ShadowEditor.ResetCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
                                                         HorizontalAlignment="Stretch"
                                                         Minimum="{Binding BackgroundEditor.ShadowEditor.Minimum}"
                                                         Maximum="{Binding BackgroundEditor.ShadowEditor.Maximum}"
@@ -1145,6 +1151,8 @@
                                                            Text="{DynamicResource Output_JpegQuality}" />
                                                 <Slider Grid.Column="1"
                                                         Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding OutputEditor.ResetJpegQualityCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
                                                         Minimum="0"
                                                         Maximum="100"
                                                         TickFrequency="1"

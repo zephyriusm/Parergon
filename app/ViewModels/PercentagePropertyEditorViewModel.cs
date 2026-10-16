@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Models.WatermarkEditing;
@@ -40,7 +41,11 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
             Interval = CommitDebounce,
         };
         _debounceTimer.Tick += OnDebounceTimerTick;
+        ResetCommand = new RelayCommand(ResetToDefault, () => IsEditable
+            && PropertyKey is InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey);
     }
+
+    public RelayCommand ResetCommand { get; }
 
     public WatermarkPropertyKey PropertyKey {
         get => _propertyKey;
@@ -135,6 +140,7 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
         finally {
             _isConfiguring = false;
         }
+        ResetCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>
@@ -157,6 +163,23 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
             PropertyKey,
             CreatePropertyValue(currentPercent),
             _target));
+    }
+
+    private void ResetToDefault() {
+        if (!ResetCommand.CanExecute(null)) {
+            return;
+        }
+        _debounceTimer.Stop();
+        // Discard uncommitted pointer input before the synchronous edit result
+        // reconfigures this editor. A later release cannot submit that draft.
+        _isConfiguring = true;
+        try {
+            Value = (double)_committedPercent;
+        }
+        finally {
+            _isConfiguring = false;
+        }
+        _submit(new PropertyEditCommand(PropertyKey, new SliderDefaultValue(), _target));
     }
 
     public void SetError(string error) {

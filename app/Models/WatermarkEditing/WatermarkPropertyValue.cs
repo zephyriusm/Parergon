@@ -17,6 +17,9 @@ public sealed record NormalizedIntensityValue(NormalizedIntensity Intensity) : W
 
 public sealed record PercentageValue(decimal Percent) : WatermarkPropertyValue;
 
+/// <summary>Removes only the overrides owned by one numeric slider property.</summary>
+public sealed record SliderDefaultValue : WatermarkPropertyValue;
+
 public sealed record ColorValue(ArgbColor Color) : WatermarkPropertyValue;
 
 public sealed record LogoSourceValue : WatermarkPropertyValue {

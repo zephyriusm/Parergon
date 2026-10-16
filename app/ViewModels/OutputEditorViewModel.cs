@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Native;
 using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
@@ -9,7 +10,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     private readonly ILocalizationService _localizationService;
     private string _destinationFolder = string.Empty;
     private OutputFormatMode _formatMode = OutputFormatMode.Auto;
-    private int _jpegQuality = 95;
+    private int _jpegQuality = NativeRenderContract.DefaultJpegQuality;
     private int _selectedCount;
     private int _selectedJpegCount;
     private int _selectedPngCount;
@@ -22,6 +23,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             new(OutputFormatMode.Png, false, SelectFormat, _localizationService),
         ]);
         ResetCommand = new RelayCommand(Reset, () => CanReset);
+        ResetJpegQualityCommand = new RelayCommand(() => JpegQuality = NativeRenderContract.DefaultJpegQuality);
     }
 
     public string DestinationFolder {
@@ -100,9 +102,11 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public bool CanReset => !string.IsNullOrEmpty(DestinationFolder)
         || FormatMode != OutputFormatMode.Auto
-        || JpegQuality != 95;
+        || JpegQuality != NativeRenderContract.DefaultJpegQuality;
 
     public RelayCommand ResetCommand { get; }
+
+    public RelayCommand ResetJpegQualityCommand { get; }
 
     public ObservableCollection<OutputFormatOptionViewModel> FormatOptions { get; }
 
@@ -232,7 +236,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     private void Reset() {
         DestinationFolder = string.Empty;
         SelectFormat(OutputFormatMode.Auto);
-        JpegQuality = 95;
+        ResetJpegQualityCommand.Execute(null);
     }
 
     private void NotifyResetAvailability() {
