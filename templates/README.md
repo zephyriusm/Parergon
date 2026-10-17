@@ -2,9 +2,9 @@
 
 此目录保存跨 C#、C++ 与 Flutter 使用的模板定义 JSON。
 
-模板使用 camelCase 属性名。新模板使用 `formatVersion: 6`；现有 v5 模板仍可读取和
+模板使用 camelCase 属性名。新模板使用 `formatVersion: 7`；现有 v5/v6 模板仍可读取和
 序列化。v1–v4 不会自动迁移，其 Geometry、视觉尺寸、Logo 资源与 InfoBar 语义必须
-经人工评审后改写为 v5 或 v6。
+经人工评审后改写为支持的版本。
 
 每个模板包含：
 
@@ -18,7 +18,7 @@
 - infoBars.layout（v6，可选）：`type: "labelValue"` 使用左右两列和可选 headerItemId，支持 Logo/Icon/Text；标准 itemGapLogical、rowGapLogical 与 layout 内的 paddingLogical、headerGapLogical 控制间距。该布局仅配合左右内容扩容侧使用；省略 layout 沿用普通 Grid。
 - infoBars.autoForeground（v6，可选）：只为未指定颜色的文字按背景提供默认色，用户色与模板明确色优先。Logo 使用 tintWithForeground 单独加入，显式 tintColor 优先。
 - optional / active：optional Item 可用 runtime override 启用或禁用；`active: false` 在 sizing、gap、Grid 和 Native Plan 之前即被过滤。metadata 为空仍遵从 metadataDefaults.onMissing，不能替代 optional 语义。
-- text.font：使用 `fontId` 和 `fontSizePt`；`fontId` 可填完整字体 ID 覆盖 InfoBar 的 `defaultFontId`，也可填 `regular`、`medium`、`bold` 等变体名，继承该默认 ID 的字体族（普通 Text 和 Combination Text leaf 均支持）。`defaultFontId` 仍填写完整 ID，例如 `font.source-han-sans-sc.regular`。`assets/fonts/fonts.json` 是唯一字体注册源。Logo 使用 `assetId`、`logoHeightLogical`，v6 可附加 `tintColor`；`assets/logos/logos.json` 是 Logo 的资源注册源。Icon 使用 `assets/icons/icons.json` 中独立注册的稳定 ID。
+- text.font：使用 `fontId` 和 `fontSizePt`；`fontId` 可填完整字体 ID 覆盖 InfoBar 的 `defaultFontId`，也可填 `regular`、`medium`、`bold` 等变体名，继承该默认 ID 的字体族（普通 Text 和 Combination Text leaf 均支持）。`defaultFontId` 仍填写完整 ID，例如 `font.source-han-sans-sc.regular`。`assets/fonts/fonts.json` 是唯一字体注册源。Logo 使用 `assetId`，v6 起可附加 `tintColor`；v7 统一通过 `infoBars[].logoScalePercent`（整数 `-75..75`，默认 `0`）控制同栏 Logo 和连接符，目标高度基准由渲染处的 `LogoBaseSize = 75` 定义。旧 v5/v6 的 Logo 保留 `logoHeightLogical`。`assets/logos/logos.json` 是 Logo 的资源注册源。Icon 使用 `assets/icons/icons.json` 中独立注册的稳定 ID。
 - overlays：模板定义的覆盖式 InfoBar 位置和尺寸；第一版不提供自由 Overlay 设计器。
 - metadataDefaults.onMissing：未指定时为 hide。
 - Text 的 metadata segment 只能绑定稳定的 MetadataField v2 名称（如 `camera.model`、`lens.model`、`exposure.focalLength`、`capture.dateTimeOriginal`）；不得直接写 `ExifIFD:*`、`XMP-*` 或旧 `capture.*` v1 名称。

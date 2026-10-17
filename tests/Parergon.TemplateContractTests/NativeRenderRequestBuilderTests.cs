@@ -197,8 +197,8 @@ public sealed class NativeRenderRequestBuilderTests
         Assert.Equal("brand.sony-alpha", secondary.Logo.AssetId);
         Assert.Equal(NativeConnectorRenderKind.Glyph, connector.RenderKind);
         Assert.Equal("×", connector.Symbol);
-        Assert.True(secondary.Bounds.X < connector.Bounds.X);
-        Assert.True(connector.Bounds.X < primary.Bounds.X);
+        Assert.True(primary.Bounds.X < connector.Bounds.X);
+        Assert.True(connector.Bounds.X < secondary.Bounds.X);
     }
 
     [Theory]

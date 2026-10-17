@@ -60,6 +60,11 @@ public sealed class EffectiveTemplateBuilder {
         ValidateInfoBarRuntimeOverrides(runtimeOverrides, infoBarIds);
         ValidateInfoBarSizeOverride(runtimeOverrides?.InfoBarSize, definition);
         ValidateSidebarWidthOverride(runtimeOverrides?.SidebarWidth, definition);
+        if (runtimeOverrides?.LogoSizePercent is { } logoSizePercent
+            && (logoSizePercent is < 0m or > 100m || logoSizePercent % 1m != 0m)) {
+            throw new ArgumentOutOfRangeException(nameof(runtimeOverrides),
+                "Logo size must be an integer percentage between 0 and 100.");
+        }
         if (runtimeOverrides?.PhotoCorners is { } photoCorners
             && !PhotoCornersSettings.IsValidRadius(photoCorners.RadiusLogical)) {
             throw new ArgumentException(
@@ -127,7 +132,10 @@ public sealed class EffectiveTemplateBuilder {
                     FindInfoBarOverride(runtimeOverrides, infoBar.Id),
                     logoSourceOverrides,
                     defaultLogoSources,
-                    background.Mode))
+                    background.Mode) with {
+                        LegacyLogoSizePercent = FindInfoBarOverride(runtimeOverrides, infoBar.Id)?.LogoScalePercent is null
+                            ? runtimeOverrides?.LogoSizePercent : null,
+                    })
                 .ToArray()),
         };
 
@@ -534,6 +542,14 @@ public sealed class EffectiveTemplateBuilder {
                 "InfoBar default separator");
         }
 
+        if (runtimeOverride?.LogoScalePercent is { } logoScalePercent
+            && (!LogoSizeSettings.IsValid(logoScalePercent)
+                || !definition.Items.Any(item => item is LogoInfoBarItem))) {
+            throw new ArgumentException(
+                $"Logo scaling for information bar '{definition.Id}' requires Logo items and an integer percentage between {LogoSizeSettings.MinimumPercent} and {LogoSizeSettings.MaximumPercent}.",
+                nameof(runtimeOverride));
+        }
+
         return new EffectiveInfoBar(
             definition.Id,
             definition.BackgroundColor,
@@ -562,6 +578,8 @@ public sealed class EffectiveTemplateBuilder {
                         : AutoForegroundPalette.Default.Light))
                 .ToArray())) {
             Layout = definition.Layout,
+            LogoScalePercent = runtimeOverride?.LogoScalePercent
+                ?? definition.LogoScalePercent ?? LogoSizeSettings.DefaultPercent,
             AutoForeground = definition.AutoForeground,
         };
     }
@@ -759,7 +777,7 @@ public sealed class EffectiveTemplateBuilder {
         }
 
         var logoHeightLogical = runtimeOverride?.LogoHeightLogical ?? definition.LogoHeightLogical;
-        if (logoHeightLogical <= 0) {
+        if (logoHeightLogical is <= 0) {
             throw new ArgumentOutOfRangeException(
                 nameof(runtimeOverride),
                 $"Logo item '{definition.Id}' requires a positive logoHeightLogical.");

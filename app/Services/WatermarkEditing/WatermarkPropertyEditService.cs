@@ -8,6 +8,7 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Capabilities;
 
 namespace Parergon.App.Services.WatermarkEditing;
 
@@ -81,7 +82,7 @@ public sealed class WatermarkPropertyEditService
         var isTextStyleProperty = command.PropertyKey is TypographyFontKey
             or TypographyFontSizeKey
             or TextColorKey;
-        var acceptsTarget = isContentProperty || isTextStyleProperty;
+        var acceptsTarget = isContentProperty || isTextStyleProperty || command.PropertyKey is LogoSizeKey;
         if (!acceptsTarget && command.Target is not null) {
             return PropertyEditResult.ValidationFailed(
                 command.PropertyKey,
@@ -103,6 +104,8 @@ public sealed class WatermarkPropertyEditService
                 Maximum = PhotoCornersSettings.MaximumRadiusLogical,
                 Step = PhotoCornersSettings.RadiusStep,
             }
+            : command.PropertyKey is LogoSizeKey
+            ? LogoSizeCapability.Resolve(template, command.Target?.InfoBarId)
             : command.PropertyKey is LogoConnectorTextKey
             ? ResolveLogoConnectorCapability(template)
             : command.PropertyKey is ContentDefaultSeparatorKey
@@ -488,7 +491,7 @@ public sealed class WatermarkPropertyEditService
         out string? error)
     {
         error = null;
-        if (command.PropertyKey is not (InfoBarSizeKey or SidebarWidthKey))
+        if (command.PropertyKey is not (InfoBarSizeKey or SidebarWidthKey or LogoSizeKey))
         {
             return true;
         }
@@ -496,6 +499,19 @@ public sealed class WatermarkPropertyEditService
         if (capability.Target is not { } target)
         {
             error = $"Property '{command.PropertyKey.CanonicalName}' does not resolve to a valid percentage target.";
+            return false;
+        }
+
+        if (command.PropertyKey is LogoSizeKey
+            && (target.Kind != CapabilityTargetKind.InfoBar
+                || string.IsNullOrWhiteSpace(target.InfoBarId)
+                || target.DefaultPercent is null
+                || (command.Target is not null
+                    && (command.Target.InfoBarId != target.InfoBarId
+                        || command.Target.ItemId is not null
+                        || command.Target.CombinationItemId is not null
+                        || command.Target.LeafId is not null)))) {
+            error = "Logo size requires a resolved information-bar target.";
             return false;
         }
 

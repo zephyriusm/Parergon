@@ -13,7 +13,7 @@ public sealed class TemplateJsonContractTests
 
     [Theory]
     [InlineData("minimal", 5)]
-    [InlineData("classic_camera", 6)]
+    [InlineData("classic_camera", 7)]
     public void Template_json_deserializes_and_passes_domain_validation(string templateDirectory, int expectedVersion)
     {
         var template = DeserializeTemplate(templateDirectory);
@@ -102,7 +102,8 @@ public sealed class TemplateJsonContractTests
             item => Assert.Equal("shoot-time", item.Id));
         Assert.Equal(InfoBarColumn.Right, primary.Column);
         Assert.Equal("brand.nikon", primary.AssetId);
-        Assert.Equal(50m, primary.LogoHeightLogical);
+        Assert.Null(primary.LogoHeightLogical);
+        Assert.Equal(0m, infoBar.LogoScalePercent);
         Assert.Equal(.70m, divider.VisualScale);
         Assert.Equal(.0126m, divider.ThicknessScale);
         Assert.Equal("×", connector.Symbol);
@@ -114,7 +115,7 @@ public sealed class TemplateJsonContractTests
     }
 
     [Fact]
-    public void Serializer_round_trips_the_classic_camera_template_as_v6_without_legacy_logo_asset_shape()
+    public void Serializer_round_trips_the_classic_camera_template_as_v7_without_legacy_logo_asset_shape()
     {
         var template = DeserializeTemplate("classic_camera");
 
@@ -125,12 +126,13 @@ public sealed class TemplateJsonContractTests
         var root = JsonNode.Parse(serialized)!.AsObject();
         var primaryJson = FindItem(root, "primary-logo");
 
-        Assert.Equal(6, restored.FormatVersion);
+        Assert.Equal(7, restored.FormatVersion);
         Assert.True(Assert.Single(restored.InfoBars).AutoForeground);
         Assert.Equal("brand.nikon", primary.AssetId);
         Assert.True(primaryJson.ContainsKey("assetId"));
         Assert.False(primaryJson.ContainsKey("asset"));
         Assert.False(primaryJson.ContainsKey("intrinsicSize"));
+        Assert.False(primaryJson.ContainsKey("logoHeightLogical"));
         Assert.Empty(_validator.Validate(restored));
     }
 
@@ -168,7 +170,7 @@ public sealed class TemplateJsonContractTests
             () => _serializer.Deserialize(root.ToJsonString()));
 
         Assert.Contains("schema/version mismatch", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Only version 5 or 6", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Only version 5, 6 or 7", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

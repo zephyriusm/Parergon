@@ -9,6 +9,7 @@ namespace Parergon.App.Services.WatermarkEditing;
 public static class RuntimeTemplateOverridesCloner {
     public static RuntimeTemplateOverrides Clone(RuntimeTemplateOverrides? source) {
         return new RuntimeTemplateOverrides {
+            LogoSizePercent = source?.LogoSizePercent,
             PhotoCorners = source?.PhotoCorners is { } photoCorners ? photoCorners with { } : null,
             OverlayPosition = source?.OverlayPosition is { } overlayPosition
                 ? new OverlayPositionRuntimeOverride {
@@ -91,6 +92,7 @@ public static class RuntimeTemplateOverridesCloner {
         foreach (var infoBar in source) {
             clone.Add(infoBar is null ? null! : new InfoBarRuntimeOverride {
                 InfoBarId = infoBar.InfoBarId,
+                LogoScalePercent = infoBar.LogoScalePercent,
                 DefaultSeparatorOverride = CloneSeparatorOverride(infoBar.DefaultSeparatorOverride),
                 Items = CloneItems(infoBar.Items),
                 Leaves = CloneLeaves(infoBar.Leaves),

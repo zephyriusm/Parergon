@@ -538,14 +538,14 @@ public sealed class CapabilityTests {
     }
 
     [Fact]
-    public void Template_loader_loads_the_classic_camera_sidecar_without_changing_template_v6() {
+    public void Template_loader_loads_the_classic_camera_sidecar_without_changing_template_v7() {
         var loader = new TemplateLoader(
             new TemplateJsonSerializer(),
             new WatermarkTemplateValidator());
 
         var result = loader.LoadWithCapabilities(GetTemplatePath("classic_camera"));
 
-        Assert.Equal(6, result.Template.FormatVersion);
+        Assert.Equal(7, result.Template.FormatVersion);
         Assert.Equal(24, result.Capabilities.Count);
         var capability = Assert.Single(result.Capabilities,
             capability => capability.PropertyKey is InfoBarPositionKey);

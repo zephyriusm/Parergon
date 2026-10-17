@@ -431,7 +431,7 @@ public sealed class EffectiveTemplateBuilderTests
     private static WatermarkTemplate CreateDefinition(decimal infoBarPercent = 80m)
     {
         return new WatermarkTemplate {
-            FormatVersion = TemplateJsonSerializer.CurrentFormatVersion,
+            FormatVersion = 6,
             Id = "sidebar-test",
             Name = "Sidebar Test",
             Canvas = new CanvasDefinition {

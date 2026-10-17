@@ -299,8 +299,11 @@ public sealed class UserTemplateSerializerTests {
     }
 
     [Fact]
-    public void Serialized_bytes_and_revision_match_the_preparation_baseline() {
-        var loaded = LoadClassic();
+    public void Legacy_v6_serialized_bytes_and_revision_match_the_preparation_baseline() {
+        var loaded = LoadClassic() with {
+            Template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "classic_camera_v6.json"))),
+        };
         var defaults = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).DefaultsSnapshot;
         var document = _serializer.Create(
             "d6c75b39108b48269d1f61f137b61f1b", "Snapshot compatibility", loaded.Template.Id,

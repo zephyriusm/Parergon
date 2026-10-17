@@ -32,6 +32,10 @@ public sealed class InfoBar {
     /// </summary>
     public decimal RowGapLogical { get; init; } = 0;
 
+    /// <summary>Shared Logo adjustment in percent; zero uses the standard size.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LogoScalePercent { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public InfoBarLayout? Layout { get; init; }
 
@@ -88,11 +92,10 @@ public sealed class LogoInfoBarItem : InfoBarItem {
     public string? AssetId { get; init; }
 
     /// <summary>
-    /// Template-default displayed height in normalized logical visual units.
-    /// Managed content sizing obtains the final width from the logo asset's
-    /// intrinsic aspect ratio.
+    /// Legacy v5/v6 height. New templates use InfoBar.LogoScalePercent.
     /// </summary>
-    public required decimal LogoHeightLogical { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LogoHeightLogical { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor { get; init; }

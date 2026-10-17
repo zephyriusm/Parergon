@@ -8,7 +8,8 @@
 
 | 格式 | 当前规则 |
 | --- | --- |
-| 模板 `formatVersion: 6` | 新模板使用，支持内容撑开布局、图标、圆角和新增颜色行为 |
+| 模板 `formatVersion: 7` | 新模板使用，Logo 改用信息栏级 `logoScalePercent`，以 75 个逻辑单位为统一基准 |
+| 模板 `formatVersion: 6` | 继续接受，支持内容撑开布局、图标、圆角和新增颜色行为；保留逐项 Logo 高度 |
 | 模板 `formatVersion: 5` | 继续接受，保留原尺寸框架行为 |
 | 模板版本 `1..4` | 拒绝；需要明确的人工视觉迁移，不猜测旧结构 |
 | 能力 `formatVersion: 1` | 声明可编辑、固定或隐藏属性，以及目标、范围与允许值 |
@@ -21,6 +22,8 @@
 `canvas.coordinateSystem` 使用 `percent`，`canvas.visualReference` 使用 `longEdge`。旧 `canvas.fixedLayout` 与 `canvasLongEdge` 已停止支持，读入时明确报错。
 
 以参与布局的照片长边 `L` 为基准，普通逻辑视觉单位等于 `L / 1000` 像素；画布因内容扩展后仍使用同一 `L`。文字字号先用 `fontSizePt × 96 / 72` 转为逻辑尺度，再应用长边缩放与放置局部尺度，最终原生只接收物理 `fontSizePx`。
+
+v7 的 `infoBars[].logoScalePercent` 使用 `-75..75` 整数，缺省为 `0`。统一基准在渲染代码 `InfoBarPlanBuilder` 中定义为 `LogoBaseSize = 75`。同栏 Logo 的整图目标高度为 `75 × L / 1000 × localScale × (1 + logoScalePercent / 100)`；连接符同步调整，装饰图标独立。先测量目标尺寸，再进行中线对齐和防溢出适配。模板默认值、按 `infoBarId` 保存的运行时覆盖及双击复位共用此属性。v5/v6 继续使用旧的逐项 `logoHeightLogical`。
 
 ```text
 BuiltInTemplateDefaults < TemplateDefinition < RuntimeTemplateOverrides
@@ -227,14 +230,14 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 
 ## 当前预设与独有取舍
 
-下列数值核对当前模板，属于 `2026-10-10` 快照，实际配置以各 `template.json` 与 `capabilities.json` 为准。这里记录差异，不重复通用字体、颜色或布局算法。
+下列数值核对当前模板，属于 `2026-10-17` 快照，实际配置以各 `template.json` 与 `capabilities.json` 为准。这里记录差异，不重复通用字体、颜色或布局算法。
 
 | 预设 | 当前默认结构与内容 | 主要特征 |
 | --- | --- | --- |
 | 经典相机 `classic-camera` | 三侧边框 `3%`，底栏 `10%`；左侧镜头与相机，右侧拍摄参数与时间组合、分隔线和图形 | 默认族 `font.montserrat.regular`，可选第二图形与连接符 |
-| 模糊边框 `bury-frame` | 三侧边框 `4%`，底栏 `12%`；第一行图形与厂商简名，第二行拍摄参数 | 默认模糊 `50%`，图形高度 `35`，族 `font.montserrat.regular`，文字变体 `bold`、字号 `20 pt`，项目间距 `18` |
-| 卡片边框 `card-frame` | 三侧边框 `3%`，底栏长边厚度 `8%`，单行图形与厂商简名 | 图形高度 `70`，族 `font.source-han-sans-sc.regular`，文字变体 `bold`、字号 `30 pt`；底栏显式使用 `longEdge` |
-| 印象边框 `impression-frame` | 上下 `5.8%`、右 `7%`、左信息区最小宽度 `28%`；内容撑开与两列参数 | 最小比例 `1.05`，圆角 `12`，默认模糊 `30%`，参数字号 `26 pt` |
+| 模糊边框 `bury-frame` | 三侧边框 `4%`，底栏 `12%`；第一行图形与厂商简名，第二行拍摄参数 | 默认模糊 `50%`，Logo 缩放 `0%`（标准高度 `75`），族 `font.montserrat.regular`，文字变体 `bold`、字号 `20 pt`，项目间距 `18` |
+| 卡片边框 `card-frame` | 三侧边框 `3%`，底栏长边厚度 `8%`，单行图形与厂商简名 | Logo 缩放 `0%`（标准高度 `75`），族 `font.source-han-sans-sc.regular`，文字变体 `bold`、字号 `30 pt`；底栏显式使用 `longEdge` |
+| 印象边框 `impression-frame` | 上下 `5.8%`、右 `7%`、左信息区最小宽度 `28%`；内容撑开与两列参数 | 最小比例 `1.05`，圆角 `12`，默认模糊 `50%`，参数字号 `26 pt` |
 | 层叠边框 `overlay-frame` | 四侧 `none`，右下透明覆盖层，选中参数逐项分行 | 内缩 `30`，族 `font.oxanium.regular`，变体 `bold`、字号 `30 pt`、斜体开启，行间距 `3` |
 | 极简 `minimal` | 版本 `5`，四侧白色边框 `2%`，没有信息内容 | 用于基础边框和完整渲染链路验证 |
 
@@ -244,7 +247,7 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 
 卡片信息栏宽度等于照片宽度，左右边框延伸到画布底部；边宽编辑范围 `0..10%`，信息栏高度 `0..30%`，文字字号 `6..72 pt`。默认底部放置，背景能力为白、黑或模糊。
 
-印象边框使用 `paddingLogical: 40`、`headerGapLogical: 70`、列间距 `40`、行间距 `40`、头部图形高度 `82`、参数外框最小高度 `54`。参数标签 `F/S/ISO` 跟随对应数值字体、样式和颜色，框线实现参数见[文字与图形绘制](frame.md#文字图形与裁切)。
+印象边框使用 `paddingLogical: 40`、`headerGapLogical: 70`、列间距 `40`、行间距 `40`、`logoScalePercent: 0`（标准头部图形高度 75 个逻辑单位）、参数外框最小高度 `54`。参数标签 `F/S/ISO` 跟随对应数值字体、样式和颜色，框线实现参数见[文字与图形绘制](frame.md#文字图形与裁切)。
 
 层叠边框采用 `contentLayout: "parameterLines"`，按字段选择顺序逐项分行。九宫格所在列决定左、中、右对齐；内缩按照片长边缩放，不随锚点改变。隐藏缺失字段不留空行，全部取消时只显示照片。过长或过多内容按照片可用范围裁切，可调整字号和字段数量，不开放结构边宽、背景或分隔符编辑。
 

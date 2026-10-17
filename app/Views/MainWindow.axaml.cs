@@ -304,6 +304,7 @@ public partial class MainWindow : Window {
 
     private void OnClosing(object? sender, WindowClosingEventArgs e) {
         if (!_closeConfirmed && _previewViewModel is not null) {
+            _previewViewModel.LogoEditor.SizeEditor.CommitNow();
             _previewViewModel.PhotoCornersEditor.Commit();
             e.Cancel = !_previewViewModel.TemplateBrowser.RequestClose();
         }

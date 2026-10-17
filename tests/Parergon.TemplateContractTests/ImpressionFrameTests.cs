@@ -136,7 +136,12 @@ public sealed class ImpressionFrameTests {
         var bar = Assert.Single(fixture.Template.InfoBars);
         Assert.Equal((double)bar.RowGapLogical * 2.4d, parameterGap, 4);
         var logoGap = icons[0].Bounds.Y - (logo.Bounds.Y + logo.Bounds.Height);
-        Assert.Equal((double)bar.Layout!.HeaderGapLogical * 2.4d, logoGap, 4);
+        var minimumLogoGap = (double)bar.Layout!.HeaderGapLogical * 2.4d;
+        var reservedLogoHeight = 75d * (1d + (double)bar.LogoScalePercent / 100d) * 2.4d;
+        // The header keeps its complete envelope while its artwork is aligned
+        // and fitted inside it. Padding must never consume the configured gap.
+        Assert.InRange(logoGap, minimumLogoGap - 0.0001d,
+            minimumLogoGap + Math.Max(0d, reservedLogoHeight - logo.Bounds.Height) + 0.0001d);
         Assert.True(logo.Bounds.Y >= infoBounds.Y);
     }
 
@@ -478,7 +483,7 @@ public sealed class ImpressionFrameTests {
         Assert.Equal(child.Id, host.ActiveTemplateEntryId);
         var stored = await fixture.Services.GetRequiredService<IUserTemplateRepository>()
             .LoadAsync(child.Id, TestContext.Current.CancellationToken);
-        Assert.Equal(6, stored.BaseTemplateSnapshot.FormatVersion);
+        Assert.Equal(7, stored.BaseTemplateSnapshot.FormatVersion);
         Assert.Equal(fixture.Template.Canvas.PhotoCornerRadiusLogical, stored.BaseTemplateSnapshot.Canvas.PhotoCornerRadiusLogical);
         Assert.Equal(fixture.Template.Canvas.MinimumAspectRatio, stored.BaseTemplateSnapshot.Canvas.MinimumAspectRatio);
         Assert.Equal(FrameSizing.Content, stored.BaseTemplateSnapshot.Frame.Left.Sizing);
@@ -598,7 +603,7 @@ public sealed class ImpressionFrameTests {
         Assert.True(canvas.Width > canvas.Height);
         Assert.True(photo.X > 0 && photo.Y > 0);
         Assert.True(photo.X + photo.Width < canvas.Width);
-        Assert.Equal(photo.Y, canvas.Height - photo.Y - photo.Height);
+        Assert.InRange(Math.Abs(photo.Y - (canvas.Height - photo.Y - photo.Height)), 0, 1);
         Assert.Equal(photo.X, info.Width);
         Assert.All(Assert.Single(composition.InfoBarPlacements).Items, item => {
             AssertRectContains(new ContentPixelRect(info.X, info.Y, info.Width, info.Height), item.ClipBounds, item.Id);

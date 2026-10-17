@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "classic-camera",
   "name": "Classic Camera",
   "description": "A camera frame with a bottom structural information bar.",
@@ -27,6 +27,7 @@
       "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 12,
       "rowGapLogical": 0,
+      "logoScalePercent": 0,
       "items": [
         {
           "type": "text",
@@ -123,8 +124,7 @@
           "row": 0,
           "rowSpan": 2,
           "column": "right",
-          "assetId": "brand.nikon",
-          "logoHeightLogical": 50
+          "assetId": "brand.nikon"
         },
         {
           "type": "connector",
@@ -146,8 +146,7 @@
           "rowSpan": 2,
           "column": "right",
           "optional": true,
-          "active": false,
-          "logoHeightLogical": 50
+          "active": false
         }
       ]
     }

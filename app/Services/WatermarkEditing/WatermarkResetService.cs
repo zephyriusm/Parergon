@@ -21,6 +21,7 @@ public sealed class WatermarkResetService {
         ArgumentNullException.ThrowIfNull(currentOverrides);
 
         return currentOverrides.InfoBarPosition is not null
+            || currentOverrides.LogoSizePercent is not null
             || currentOverrides.PhotoCorners is not null
             || currentOverrides.OverlayPosition is not null
             || currentOverrides.InfoBarSize is not null
@@ -67,6 +68,7 @@ public sealed class WatermarkResetService {
         candidate.InfoBars.Clear();
         candidate.Logos.Clear();
         return new RuntimeTemplateOverrides {
+            LogoSizePercent = null,
             PhotoCorners = null,
             OverlayPosition = null,
             InfoBarPosition = null,

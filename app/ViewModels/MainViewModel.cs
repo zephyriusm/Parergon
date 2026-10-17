@@ -150,7 +150,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _logoRegistry,
             SubmitLogoSource,
             _localizationService,
-            SubmitLogoConnectorText);
+            SubmitLogoConnectorText,
+            command => { ApplyPropertyEdit(command); });
         PhotoCornersEditor = new PhotoCornersEditorViewModel(command => {
             ApplyPropertyEdit(command);
         }, _localizationService);
@@ -469,6 +470,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
+        LogoEditor.SizeEditor.CommitNow();
         PhotoCornersEditor.Commit();
         StoreActiveTemplateSession();
         if (!_templateSessionsByEntryId.TryGetValue(entryId, out var session)) {
@@ -623,6 +625,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         if (_activeEditSession is null) {
             throw new InvalidOperationException("Choose a template before saving.");
         }
+        LogoEditor.SizeEditor.CommitNow();
         PhotoCornersEditor.Commit();
         if (ContentEditor.IsDirty) {
             ContentEditor.ApplyCommand.Execute(null);
@@ -695,6 +698,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 && result.Error is not null) {
                 RefreshPositionEditor();
                 SpacingEditor.SetError(command.PropertyKey, result.Error);
+            } else if (command.PropertyKey is LogoSizeKey
+                && result.Status == PropertyEditStatus.ValidationFailed
+                && result.Error is not null) {
+                RefreshPositionEditor();
+                LogoEditor.SizeEditor.SetError(result.Error);
             } else if ((command.PropertyKey is BackgroundModeKey or BackgroundBlurKey or BackgroundShadowKey)
                 && result.Status == PropertyEditStatus.ValidationFailed
                 && result.Error is not null) {
@@ -1030,6 +1038,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             return;
         }
 
+        LogoEditor.SizeEditor.CommitNow();
         PhotoCornersEditor.Commit();
         if (ContentEditor.IsDirty) {
             ContentEditor.ApplyCommand.Execute(null);
@@ -1322,6 +1331,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _thumbnailScheduler.Dispose();
         _previewRenderScheduler.Dispose();
         SpacingEditor.Dispose();
+        LogoEditor.Dispose();
         BackgroundEditor.Dispose();
         TypographyEditor.Dispose();
         ContentEditor.Dispose();

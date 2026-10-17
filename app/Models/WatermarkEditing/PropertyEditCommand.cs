@@ -44,7 +44,7 @@ public sealed record PropertyEditCommand
             OverlayPositionKey => value is OverlayPositionValue,
             InfoBarPositionKey => value is InfoBarPositionValue,
             BackgroundModeKey => value is BackgroundModeValue,
-            InfoBarSizeKey or SidebarWidthKey => value is PercentageValue or SliderDefaultValue,
+            InfoBarSizeKey or SidebarWidthKey or LogoSizeKey => value is PercentageValue or SliderDefaultValue,
             LogoSourceKey => value is LogoSourceValue,
             LogoConnectorTextKey => value is LogoConnectorTextValue,
             FramePercentKey => value is PercentageValue,

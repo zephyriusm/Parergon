@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "bury-frame",
   "name": "Blur Frame",
   "description": "A blurred camera frame with two centered information rows.",
@@ -27,6 +27,7 @@
       "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 18,
       "rowGapLogical": 0,
+      "logoScalePercent": 0,
       "items": [
         {
           "type": "logo",
@@ -35,8 +36,7 @@
           "row": 0,
           "rowSpan": 1,
           "column": "center",
-          "assetId": "brand.nikon",
-          "logoHeightLogical": 35
+          "assetId": "brand.nikon"
         },
         {
           "type": "connector",
@@ -58,8 +58,7 @@
           "rowSpan": 1,
           "column": "center",
           "optional": true,
-          "active": false,
-          "logoHeightLogical": 40
+          "active": false
         },
         {
           "type": "text",

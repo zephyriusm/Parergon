@@ -16,12 +16,15 @@ public sealed partial class InfoBarPlanBuilder {
         List<FontRegistryWarning> warnings,
         bool allowMultiline = false) {
         var items = new List<PendingInfoBarItem>();
+        var useStandardLogoSize = infoBar.Items.OfType<EffectiveLogoInfoBarItem>()
+            .Any(logo => logo.LogoHeightLogical is null);
         foreach (var definition in infoBar.Items.Where(item => item.IsActive)) {
             var pending = definition is EffectiveIconInfoBarItem { Label: not null } icon
                 ? ResolveLabeledIcon(icon, infoBar, metadataDefaults, metadata,
                     visualScale, localScale, warnings)
                 : ResolveItem(metadataDefaults, metadata, infoBar.DefaultFontId, definition,
-                    visualScale, localScale, warnings, allowMultiline);
+                    visualScale, localScale, warnings, allowMultiline, infoBar.LogoScalePercent,
+                    infoBar.LegacyLogoSizePercent, useStandardLogoSize);
             if (pending is not null) {
                 items.Add(pending);
             }

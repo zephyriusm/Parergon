@@ -168,13 +168,13 @@ public sealed class InfoBarPlanBuilderTests
         var parameters = Assert.IsType<ResolvedTextInfoBarItem>(
             enabledPlan.Items.Single(item => item.Id == "shooting-params"));
 
-        Assert.Equal(defaultPrimary.Bounds.X, primary.Bounds.X, 10);
+        Assert.True(primary.Bounds.X < defaultPrimary.Bounds.X);
         Assert.Equal("brand.sony-alpha", secondary.Logo.AssetId);
         Assert.Equal(ConnectorRenderKind.Glyph, connector.RenderKind);
         Assert.Equal("×", connector.Symbol);
-        Assert.True(secondary.Bounds.X < connector.Bounds.X);
-        Assert.True(connector.Bounds.X < primary.Bounds.X);
-        Assert.True(primary.Bounds.X < divider.Bounds.X);
+        Assert.True(primary.Bounds.X < connector.Bounds.X);
+        Assert.True(connector.Bounds.X < secondary.Bounds.X);
+        Assert.True(secondary.Bounds.X < divider.Bounds.X);
         Assert.True(divider.Bounds.X < parameters.Bounds.X);
     }
 

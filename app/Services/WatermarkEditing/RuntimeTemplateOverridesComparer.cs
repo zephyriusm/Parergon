@@ -16,6 +16,7 @@ public static class RuntimeTemplateOverridesComparer {
         }
 
         return left?.InfoBarPosition?.InfoBarId == right?.InfoBarPosition?.InfoBarId
+            && left?.LogoSizePercent == right?.LogoSizePercent
             && left?.PhotoCorners == right?.PhotoCorners
             && left?.OverlayPosition?.OverlayId == right?.OverlayPosition?.OverlayId
             && left?.OverlayPosition?.Anchor == right?.OverlayPosition?.Anchor
@@ -54,6 +55,7 @@ public static class RuntimeTemplateOverridesComparer {
         InfoBarRuntimeOverride left,
         InfoBarRuntimeOverride right) {
         return left.DefaultSeparatorOverride == right.DefaultSeparatorOverride
+            && left.LogoScalePercent == right.LogoScalePercent
             && EntriesEqual(
                 left.Items,
                 right.Items,

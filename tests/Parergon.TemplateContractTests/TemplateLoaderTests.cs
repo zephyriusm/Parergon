@@ -32,7 +32,7 @@ public sealed class TemplateLoaderTests {
 
             Assert.Equal(Path.GetFullPath(temporaryPath), exception.TemplatePath);
             Assert.Contains("schema/version mismatch", exception.Message, StringComparison.Ordinal);
-            Assert.Contains("Only version 5 or 6", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("Only version 5, 6 or 7", exception.Message, StringComparison.Ordinal);
         }
         finally {
             if (File.Exists(temporaryPath)) {

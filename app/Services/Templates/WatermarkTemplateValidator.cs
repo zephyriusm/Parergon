@@ -1,10 +1,11 @@
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Templates;
 
 /// <summary>
-/// Validates the v5 frame and v6 content-sized template domains. Geometry,
+/// Validates legacy layouts and v7 information-bar Logo scaling. Geometry,
 /// visual scale, and InfoBar Grid content remain explicitly separate.
 /// </summary>
 public sealed class WatermarkTemplateValidator {
@@ -19,7 +20,7 @@ public sealed class WatermarkTemplateValidator {
         if (!TemplateJsonSerializer.IsSupportedFormatVersion(template.FormatVersion)) {
             errors.Add(new TemplateValidationError(
                 "$.formatVersion",
-                "Only format version 5 or 6 is supported."));
+                "Only format version 5, 6 or 7 is supported."));
         }
 
         ValidateSlug(template.Id, "$.id", errors);
@@ -339,6 +340,17 @@ public sealed class WatermarkTemplateValidator {
                 errors.Add(new TemplateValidationError($"{path}.rowGapLogical", "Row gap cannot be negative."));
             }
 
+            if (infoBar.LogoScalePercent is { } logoScalePercent) {
+                if (formatVersion < 7) {
+                    errors.Add(new TemplateValidationError($"{path}.logoScalePercent",
+                        "InfoBar Logo scaling requires format version 7."));
+                }
+                if (!LogoSizeSettings.IsValid(logoScalePercent)) {
+                    errors.Add(new TemplateValidationError($"{path}.logoScalePercent",
+                        $"Logo scale must be an integer percentage between {LogoSizeSettings.MinimumPercent} and {LogoSizeSettings.MaximumPercent}."));
+                }
+            }
+
             ValidateInfoBarLayout(infoBar, path, formatVersion, errors);
             ValidateInfoBarItems(infoBar, path, formatVersion, infoBar.Layout?.Type == InfoBarLayoutKind.LabelValue, errors);
         }
@@ -408,8 +420,16 @@ public sealed class WatermarkTemplateValidator {
             switch (item) {
                 case LogoInfoBarItem logo:
                     ValidateLogoAssetId(logo, itemPath, errors);
-                    ValidatePositiveMeasurement(logo.LogoHeightLogical, $"{itemPath}.logoHeightLogical", errors);
-                    if (logo.TintColor is not null && formatVersion != 6) {
+                    if (formatVersion >= 7) {
+                        if (logo.LogoHeightLogical is not null) {
+                            errors.Add(new TemplateValidationError($"{itemPath}.logoHeightLogical",
+                                "Use infoBars[].logoScalePercent in format version 7."));
+                        }
+                    }
+                    else {
+                        ValidatePositiveMeasurement(logo.LogoHeightLogical ?? 0m, $"{itemPath}.logoHeightLogical", errors);
+                    }
+                    if (logo.TintColor is not null && formatVersion < 6) {
                         errors.Add(new TemplateValidationError(
                             $"{itemPath}.tintColor",
                             "Logo tint requires format version 6."));
@@ -421,7 +441,7 @@ public sealed class WatermarkTemplateValidator {
                     break;
 
                 case IconInfoBarItem icon:
-                    if (formatVersion != 6) {
+                    if (formatVersion < 6) {
                         errors.Add(new TemplateValidationError(itemPath, "Icon items require format version 6."));
                     }
                     ValidateRequiredText(icon.AssetId, $"{itemPath}.assetId", errors);

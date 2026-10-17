@@ -79,6 +79,7 @@ public sealed class SliderResetBehaviorTests {
         var host = services.GetRequiredService<MainViewModel>();
         host.SetActiveTemplateEntry("slider-view", loaded.Template.Id, "Slider view", loaded.Template, loaded.Capabilities,
             new RuntimeTemplateOverrides {
+                InfoBars = [new InfoBarRuntimeOverride { InfoBarId = "bottom-info", LogoScalePercent = 42m }],
                 InfoBarSize = new InfoBarSizeRuntimeOverride { InfoBarId = "bottom-info", Percent = 18m },
                 SidebarWidth = new SidebarWidthRuntimeOverride { Percent = 6m },
                 BackgroundModeOverride = BackgroundMode.Blurry,
@@ -94,7 +95,7 @@ public sealed class SliderResetBehaviorTests {
             window.Measure(new Size(1280, 780));
             window.Arrange(new Rect(0, 0, 1280, 780));
             var sliders = window.GetVisualDescendants().OfType<Slider>().ToArray();
-            Assert.Equal(5, sliders.Length);
+            Assert.Equal(6, sliders.Length);
             var baseline = services.GetRequiredService<EffectiveTemplateBuilder>().Build(loaded.Template);
             foreach (var slider in sliders) {
                 var command = SliderResetBehavior.GetCommand(slider);
@@ -112,6 +113,7 @@ public sealed class SliderResetBehaviorTests {
             Assert.Equal((double)baseline.Background.Blur.Percent, host.BackgroundEditor.BlurEditor!.Value);
             Assert.Equal((double)baseline.Background.Shadow.Percent, host.BackgroundEditor.ShadowEditor!.Value);
             Assert.Equal(NativeRenderContract.DefaultJpegQuality, host.OutputEditor.JpegQuality);
+            Assert.Equal(0d, host.LogoEditor.SizeEditor.Value);
             Assert.Equal("C:\\Export", host.OutputEditor.DestinationFolder);
             Assert.Equal(OutputFormatMode.Jpeg, host.OutputEditor.FormatMode);
             Assert.Equal(BackgroundMode.Blurry,

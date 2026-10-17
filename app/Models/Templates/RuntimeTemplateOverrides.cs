@@ -8,6 +8,11 @@ namespace Parergon.App.Models.Templates;
 /// mutates the loaded WatermarkTemplate definition or its JSON file.
 /// </summary>
 public sealed class RuntimeTemplateOverrides {
+    // Read compatibility for the previous absolute 0..100 group percentage.
+    // New edits are stored on InfoBars[].LogoScalePercent.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LogoSizePercent { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PhotoCornersRuntimeOverride? PhotoCorners { get; init; }
 
@@ -92,6 +97,9 @@ public sealed class SidebarWidthRuntimeOverride {
 
 public sealed class InfoBarRuntimeOverride {
     public required string InfoBarId { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LogoScalePercent { get; set; }
 
     public SeparatorOverride? DefaultSeparatorOverride { get; set; }
 

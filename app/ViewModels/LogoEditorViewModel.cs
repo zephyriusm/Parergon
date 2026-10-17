@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates.Capabilities;
 
 namespace Parergon.App.ViewModels;
 
@@ -11,7 +13,7 @@ namespace Parergon.App.ViewModels;
 /// Capability-driven Logo editor. It consumes resolved template targets and
 /// the existing LogoRegistry; it does not inspect metadata or the filesystem.
 /// </summary>
-public sealed class LogoEditorViewModel : ViewModelBase {
+public sealed class LogoEditorViewModel : ViewModelBase, IDisposable {
     private readonly LogoRegistry _logoRegistry;
     private readonly Action<LogoSlot, LogoSource> _submit;
     private readonly ILocalizationService _localizationService;
@@ -23,10 +25,12 @@ public sealed class LogoEditorViewModel : ViewModelBase {
         LogoRegistry logoRegistry,
         Action<LogoSlot, LogoSource> submit,
         ILocalizationService? localizationService = null,
-        Action<string>? submitConnectorText = null) {
+        Action<string>? submitConnectorText = null,
+        Action<PropertyEditCommand>? submitSize = null) {
         _logoRegistry = logoRegistry ?? throw new ArgumentNullException(nameof(logoRegistry));
         _submit = submit ?? throw new ArgumentNullException(nameof(submit));
         _localizationService = localizationService ?? LocalizationService.English;
+        SizeEditor = new PercentagePropertyEditorViewModel(submitSize ?? (_ => { }), _localizationService);
         Connector = new LogoConnectorEditorViewModel(
             submitConnectorText ?? (_ => { }),
             _localizationService);
@@ -58,6 +62,8 @@ public sealed class LogoEditorViewModel : ViewModelBase {
 
     public LogoConnectorEditorViewModel Connector { get; }
 
+    public PercentagePropertyEditorViewModel SizeEditor { get; }
+
     public bool IsVisible {
         get => _isVisible;
         private set => SetProperty(ref _isVisible, value);
@@ -72,6 +78,7 @@ public sealed class LogoEditorViewModel : ViewModelBase {
         Logo1 = null;
         Logo2 = null;
         if (effectiveTemplate is null) {
+            SizeEditor.Configure(LogoSizeCapability.Create(mode: CapabilityMode.Hidden), LogoSizeSettings.DefaultPercent);
             Connector.Configure(string.Empty, false);
             IsVisible = false;
             return;
@@ -135,6 +142,11 @@ public sealed class LogoEditorViewModel : ViewModelBase {
             connector is not null && Logo1 is not null && Logo2 is not null,
             defaultConnector?.Active == true ? defaultConnector.Symbol : string.Empty);
         IsVisible = Slots.Count > 0;
+        var sizeCapability = IsVisible ? LogoSizeCapability.Resolve(effectiveTemplate.Definition) : null;
+        var sizeInfoBar = effectiveTemplate.InfoBars.FirstOrDefault(bar => bar.Id == sizeCapability?.Target?.InfoBarId);
+        SizeEditor.Configure(sizeCapability ?? LogoSizeCapability.Create(mode: CapabilityMode.Hidden),
+            sizeInfoBar?.LogoScalePercent ?? LogoSizeSettings.DefaultPercent,
+            sizeInfoBar is null ? null : new WatermarkPropertyTarget(InfoBarId: sizeInfoBar.Id));
     }
 
     public void SetError(LogoSlot slot, string error) {
@@ -143,11 +155,14 @@ public sealed class LogoEditorViewModel : ViewModelBase {
     }
 
     public void RefreshLocalization() {
+        SizeEditor.RefreshLocalization();
         Connector.RefreshLocalization();
         foreach (var slot in Slots) {
             slot.RefreshLocalization();
         }
     }
+
+    public void Dispose() => SizeEditor.Dispose();
 
     private static LogoSource GetConfiguredSource(EffectiveLogoInfoBarItem logo) {
         if (logo.ConfiguredSource is not null) {

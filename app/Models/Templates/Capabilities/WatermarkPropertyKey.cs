@@ -53,6 +53,10 @@ public sealed record LogoConnectorTextKey : WatermarkPropertyKey {
     public override string CanonicalName => "logo.connectorText";
 }
 
+public sealed record LogoSizeKey : WatermarkPropertyKey {
+    public override string CanonicalName => "logo.size";
+}
+
 public sealed record FramePercentKey : WatermarkPropertyKey {
     public FramePercentKey(CanvasSide? side) {
         Side = side;

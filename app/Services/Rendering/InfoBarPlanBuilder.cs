@@ -18,6 +18,7 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed partial class InfoBarPlanBuilder
 {
+    private const decimal LogoBaseSize = 75m;
     private static readonly ArgbColor DefaultTextColor = new(255, 0, 0, 0);
 
     private readonly FontRegistry _fontRegistry;
@@ -67,6 +68,7 @@ public sealed partial class InfoBarPlanBuilder
         var warnings = new List<FontRegistryWarning>(_fontRegistry.Warnings);
         var plans = placements
             .Select(placement => CreateInfoBarPlan(
+                effectiveTemplate.Definition,
                 effectiveTemplate.MetadataDefaults,
                 metadata,
                 placement,
@@ -118,6 +120,7 @@ public sealed partial class InfoBarPlanBuilder
     }
 
     private ResolvedInfoBarRenderPlan CreateInfoBarPlan(
+        WatermarkTemplate template,
         MetadataDefaults metadataDefaults,
         ImageMetadata metadata,
         ResolvedInfoBarPlacement placement,
@@ -166,7 +169,8 @@ public sealed partial class InfoBarPlanBuilder
         }
         var pendingById = pendingItems.ToDictionary(item => item.GridItem.Id, StringComparer.Ordinal);
         var rowGapPx = ResolveRoundedVisualMeasurement(infoBar.RowGapLogical, visualScale, localScale, "Row gap");
-        var gridItems = Array.AsReadOnly(pendingItems.Select(static item => item.GridItem).ToArray());
+        var gridItems = ResolveLogoOrder(template, infoBar.Id,
+            pendingItems.Select(static item => item.GridItem).ToArray());
         var layout = _gridResolver.Resolve(
             infoBar.Id,
             placement.Bounds,
@@ -194,13 +198,17 @@ public sealed partial class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         List<FontRegistryWarning> warnings,
-        bool allowMultiline = false)
+        bool allowMultiline = false,
+        decimal logoScalePercent = LogoSizeSettings.DefaultPercent,
+        decimal? legacyLogoSizePercent = null,
+        bool useStandardLogoSize = false)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         return item switch
         {
-            EffectiveLogoInfoBarItem logo => ResolveLogoItem(logo, metadata, visualScale, localScale),
+            EffectiveLogoInfoBarItem logo => ResolveLogoItem(logo, metadata, visualScale, localScale,
+                logoScalePercent, legacyLogoSizePercent),
             EffectiveIconInfoBarItem icon => ResolveIconItem(icon, visualScale, localScale),
             EffectiveTextInfoBarItem text => ResolveTextItem(
                 metadataDefaults,
@@ -210,7 +218,12 @@ public sealed partial class InfoBarPlanBuilder
                 localScale,
                 warnings,
                 allowMultiline),
-            EffectiveConnectorInfoBarItem connector => ResolveConnectorItem(connector, defaultFontId),
+            EffectiveConnectorInfoBarItem connector => ResolveConnectorItem(connector, defaultFontId,
+                connector.Id == "logo-connector" ? LogoSizeSettings.ResolveScale(logoScalePercent) : 1m,
+                connector.Id == "logo-connector" ? legacyLogoSizePercent : null,
+                connector.Id == "logo-connector" && useStandardLogoSize
+                    ? ResolveVisualMeasurement(LogoBaseSize * LogoSizeSettings.ResolveScale(logoScalePercent),
+                        visualScale, localScale, "Logo connector height") : null),
             EffectiveDividerInfoBarItem divider => ResolveDividerItem(divider),
             EffectiveCombinationInfoBarItem combination => ResolveCombinationItem(
                 metadataDefaults,
@@ -228,7 +241,9 @@ public sealed partial class InfoBarPlanBuilder
         EffectiveLogoInfoBarItem item,
         ImageMetadata metadata,
         VisualScale visualScale,
-        double localScale)
+        double localScale,
+        decimal logoScalePercent,
+        decimal? legacyLogoSizePercent)
     {
         if (item.ConfiguredSource is not null)
         {
@@ -241,7 +256,7 @@ public sealed partial class InfoBarPlanBuilder
                 return null;
             }
 
-            return CreatePendingLogo(item, configuredLogo, visualScale, localScale);
+            return CreatePendingLogo(item, configuredLogo, visualScale, localScale, logoScalePercent, legacyLogoSizePercent);
         }
 
         // Legacy template/runtime fields retain their established priority
@@ -265,16 +280,20 @@ public sealed partial class InfoBarPlanBuilder
             return null;
         }
 
-        return CreatePendingLogo(item, logo, visualScale, localScale);
+        return CreatePendingLogo(item, logo, visualScale, localScale, logoScalePercent, legacyLogoSizePercent);
     }
 
     private PendingLogoInfoBarItem CreatePendingLogo(
         EffectiveLogoInfoBarItem item,
         ResolvedLogo logo,
         VisualScale visualScale,
-        double localScale)
+        double localScale,
+        decimal logoScalePercent,
+        decimal? legacyLogoSizePercent)
     {
-        var height = ResolveVisualMeasurement(item.LogoHeightLogical, visualScale, localScale, "Logo height");
+        var height = ResolveVisualMeasurement(
+            (item.LogoHeightLogical ?? LogoBaseSize) * LogoSizeSettings.ResolveScale(logoScalePercent),
+            visualScale, localScale, "Logo height");
         var width = height * decimal.ToDouble(
             logo.IntrinsicSize.WidthPx / logo.IntrinsicSize.HeightPx);
         if (!double.IsFinite(width) || width <= 0d)
@@ -284,10 +303,10 @@ public sealed partial class InfoBarPlanBuilder
         }
 
         return new PendingLogoInfoBarItem(
-            CreateGridItem(item), logo with {
+            CreateGridItem(item, legacyLogoSizePercent is not 0m), logo with {
                 TintColor = item.TintColor,
                 AutoForeground = item.AutoForeground,
-            }, width, height, _logoContentBoundsReader.Read(logo));
+            }, width, height, _logoContentBoundsReader.Read(logo), (double)((legacyLogoSizePercent ?? 100m) / 100m));
     }
 
     private PendingLogoInfoBarItem ResolveIconItem(
@@ -417,20 +436,29 @@ public sealed partial class InfoBarPlanBuilder
             fontFallbacks);
     }
 
-    private PendingInfoBarItem ResolveConnectorItem(
+    private PendingInfoBarItem? ResolveConnectorItem(
         EffectiveConnectorInfoBarItem item,
-        string? defaultFontId)
+        string? defaultFontId,
+        decimal logoScale,
+        decimal? legacyLogoSizePercent,
+        double? referenceHeightPx)
     {
+        if (legacyLogoSizePercent == 0m) {
+            return null;
+        }
+        // Standard connectors already receive a scaled reference height.
+        var scale = (referenceHeightPx is null ? logoScale : 1m) * (legacyLogoSizePercent ?? 100m) / 100m;
         if (string.Equals(item.Symbol, "|", StringComparison.Ordinal)
             && item.ThicknessScale is not null)
         {
             return new PendingPrimitiveConnectorInfoBarItem(
                 CreateGridItem(item),
-                item.VisualScale,
-                item.ThicknessScale ?? throw new InvalidOperationException(
-                    $"Primitive Connector '{item.Id}' is missing thicknessScale."),
+                item.VisualScale * scale,
+                (item.ThicknessScale ?? throw new InvalidOperationException(
+                    $"Primitive Connector '{item.Id}' is missing thicknessScale.")) * scale,
                 item.Color,
-                item.AutoForeground);
+                item.AutoForeground,
+                referenceHeightPx);
         }
 
         if (string.IsNullOrWhiteSpace(defaultFontId))
@@ -443,12 +471,13 @@ public sealed partial class InfoBarPlanBuilder
         return new PendingGlyphConnectorInfoBarItem(
             CreateGridItem(item),
             item.Symbol,
-            item.VisualScale,
+            item.VisualScale * scale,
             item.Color,
             font.AbsolutePath,
             font.FreeTypeFaceIndex,
             _textMeasurementService,
-            item.AutoForeground);
+            item.AutoForeground,
+            referenceHeightPx);
     }
 
     private static PendingDividerInfoBarItem ResolveDividerItem(EffectiveDividerInfoBarItem item)
@@ -526,18 +555,21 @@ public sealed partial class InfoBarPlanBuilder
         private readonly ResolvedLogo _logo;
         private readonly InfoBarIntrinsicSize _size;
         private readonly LogoVerticalContentBounds? _contentBounds;
+        private readonly double _displayScale;
 
         public PendingLogoInfoBarItem(
             InfoBarGridItem gridItem,
             ResolvedLogo logo,
             double widthPx,
             double heightPx,
-            LogoVerticalContentBounds? contentBounds = null)
+            LogoVerticalContentBounds? contentBounds = null,
+            double displayScale = 1d)
             : base(gridItem)
         {
             _logo = logo ?? throw new ArgumentNullException(nameof(logo));
             _size = new InfoBarIntrinsicSize(widthPx, heightPx);
             _contentBounds = contentBounds;
+            _displayScale = displayScale;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -581,7 +613,13 @@ public sealed partial class InfoBarPlanBuilder
                 throw new InvalidOperationException("Logo containment scale could not be represented.");
             }
 
-            return new InfoBarIntrinsicSize(_size.WidthPx * scale, _size.HeightPx * scale);
+            var width = _size.WidthPx * scale * _displayScale;
+            var height = _size.HeightPx * scale * _displayScale;
+            // A nonzero percentage can become subpixel at preview scale.
+            // Native must still receive a rectangle that rounds to at least one pixel.
+            return _contentBounds is null
+                ? new InfoBarIntrinsicSize(width, height)
+                : new InfoBarIntrinsicSize(Math.Max(0.5d, width), Math.Max(0.5d, height));
         }
 
         private ContentPixelRect ResolvePixelBounds(ContentPixelRect container) {
@@ -898,6 +936,7 @@ public sealed partial class InfoBarPlanBuilder
 
     private sealed class PendingPrimitiveConnectorInfoBarItem : PendingInfoBarItem
     {
+        private readonly double? _referenceHeightPx;
         private readonly ArgbColor _color;
         private readonly bool _autoForeground;
         private readonly decimal _thicknessScale;
@@ -908,13 +947,15 @@ public sealed partial class InfoBarPlanBuilder
             decimal visualScale,
             decimal thicknessScale,
             ArgbColor color,
-            bool autoForeground)
+            bool autoForeground,
+            double? referenceHeightPx)
             : base(gridItem)
         {
             _visualScale = visualScale;
             _thicknessScale = thicknessScale;
             _color = color;
             _autoForeground = autoForeground;
+            _referenceHeightPx = referenceHeightPx;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -924,9 +965,10 @@ public sealed partial class InfoBarPlanBuilder
 
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
         {
+            var height = Math.Min(spanBounds.Height, _referenceHeightPx ?? spanBounds.Height);
             return new InfoBarIntrinsicSize(
-                ResolveRoundedPixel(spanBounds.Height * decimal.ToDouble(_thicknessScale), "Connector thickness"),
-                ResolvePositivePixel(spanBounds.Height * decimal.ToDouble(_visualScale), "Connector height"));
+                ResolveRoundedPixel(height * decimal.ToDouble(_thicknessScale), "Connector thickness"),
+                ResolvePositivePixel(height * decimal.ToDouble(_visualScale), "Connector height"));
         }
 
         public override IReadOnlyList<ResolvedInfoBarItem> Build(
@@ -1004,6 +1046,7 @@ public sealed partial class InfoBarPlanBuilder
 
     private sealed class PendingGlyphConnectorInfoBarItem : PendingInfoBarItem
     {
+        private readonly double? _referenceHeightPx;
         private readonly ArgbColor _color;
         private readonly bool _autoForeground;
         private readonly string _fontPath;
@@ -1022,7 +1065,8 @@ public sealed partial class InfoBarPlanBuilder
             string fontPath,
             int fontFaceIndex,
             ITextMeasurementService measurementService,
-            bool autoForeground)
+            bool autoForeground,
+            double? referenceHeightPx)
             : base(gridItem)
         {
             _symbol = symbol;
@@ -1032,6 +1076,7 @@ public sealed partial class InfoBarPlanBuilder
             _fontFaceIndex = fontFaceIndex;
             _measurementService = measurementService;
             _autoForeground = autoForeground;
+            _referenceHeightPx = referenceHeightPx;
         }
 
         public override InfoBarRowSizingContribution GetRowSizingContribution()
@@ -1041,7 +1086,8 @@ public sealed partial class InfoBarPlanBuilder
 
         public override InfoBarIntrinsicSize ResolveFinalSize(ContentPixelRect spanBounds)
         {
-            var fontSizePx = spanBounds.Height * decimal.ToDouble(_visualScale);
+            var height = Math.Min(spanBounds.Height, _referenceHeightPx ?? spanBounds.Height);
+            var fontSizePx = height * decimal.ToDouble(_visualScale);
             if (!double.IsFinite(fontSizePx) || fontSizePx <= 0d)
             {
                 throw new InvalidOperationException("Glyph Connector fontSizePx could not be represented.");

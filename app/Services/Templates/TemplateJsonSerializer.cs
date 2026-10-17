@@ -5,13 +5,13 @@ using Parergon.App.Models.Templates;
 namespace Parergon.App.Services.Templates;
 
 /// <summary>
-/// Reads the established v5 frame contract and the v6 content-sized layout
-/// extension. Serialization preserves each definition's declared version.
+/// Reads v5/v6 layouts and v7 information-bar Logo scaling.
+/// Serialization preserves each definition's declared version.
 /// </summary>
 public sealed class TemplateJsonSerializer {
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
 
-    public static bool IsSupportedFormatVersion(int version) => version is 5 or 6;
+    public static bool IsSupportedFormatVersion(int version) => version is 5 or 6 or 7;
 
     public static JsonSerializerOptions Options { get; } = CreateOptions();
 
@@ -33,7 +33,7 @@ public sealed class TemplateJsonSerializer {
         if (!IsSupportedFormatVersion(formatVersion)) {
             throw new TemplateSchemaVersionMismatchException(
                 $"Template schema/version mismatch: formatVersion '{formatVersion}' is unsupported. "
-                + "Only version 5 or 6 is supported.");
+                + "Only version 5, 6 or 7 is supported.");
         }
 
         return JsonSerializer.Deserialize<WatermarkTemplate>(document.RootElement.GetRawText(), Options)
@@ -45,7 +45,7 @@ public sealed class TemplateJsonSerializer {
 
         if (!IsSupportedFormatVersion(template.FormatVersion)) {
             throw new ArgumentException(
-                "Only format version 5 or 6 templates can be serialized.",
+                "Only format version 5, 6 or 7 templates can be serialized.",
                 nameof(template));
         }
 

@@ -119,7 +119,7 @@ public sealed class WatermarkOverrideReducer
 
         return (command.PropertyKey, command.Value) switch
         {
-            (InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey, SliderDefaultValue) =>
+            (InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey or LogoSizeKey, SliderDefaultValue) =>
                 ReduceSliderDefault(template, currentOverrides, command.PropertyKey, target),
             (PhotoCornersKey, PhotoCornersValue photoCorners) =>
                 ReducePhotoCorners(currentOverrides, command.PropertyKey, photoCorners, target),
@@ -135,6 +135,8 @@ public sealed class WatermarkOverrideReducer
                 ReduceInfoBarSize(currentOverrides, command.PropertyKey, percentage, target),
             (SidebarWidthKey, PercentageValue percentage) =>
                 ReduceSidebarWidth(currentOverrides, command.PropertyKey, percentage, target),
+            (LogoSizeKey, PercentageValue percentage) =>
+                ReduceLogoSize(currentOverrides, command.PropertyKey, percentage, target),
             (FrameColorKey { Side: { } side }, ColorValue color) =>
                 ReduceFrameColor(currentOverrides, command.PropertyKey, side, color),
             (FramePercentKey { Side: { } side }, PercentageValue percentage) =>
@@ -223,6 +225,7 @@ public sealed class WatermarkOverrideReducer
 
         var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         return ReduceResult.Changed(propertyKey, new RuntimeTemplateOverrides {
+            LogoSizePercent = candidate.LogoSizePercent,
             PhotoCorners = next,
             OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = candidate.InfoBarPosition,
@@ -261,6 +264,7 @@ public sealed class WatermarkOverrideReducer
 
         var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         return ReduceResult.Changed(propertyKey, new RuntimeTemplateOverrides {
+            LogoSizePercent = candidate.LogoSizePercent,
             PhotoCorners = candidate.PhotoCorners,
             OverlayPosition = value.Anchor == defaultAnchor
                 ? null
@@ -311,6 +315,7 @@ public sealed class WatermarkOverrideReducer
 
         var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
         var candidateOverrides = new RuntimeTemplateOverrides {
+            LogoSizePercent = candidate.LogoSizePercent,
             PhotoCorners = candidate.PhotoCorners,
             OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = value.Position == defaultSide
@@ -396,6 +401,7 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                LogoSizePercent = candidate.LogoSizePercent,
                 PhotoCorners = candidate.PhotoCorners,
                 OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
@@ -1623,7 +1629,8 @@ public sealed class WatermarkOverrideReducer
         InfoBarRuntimeOverride infoBar) {
         if (infoBar.Items.Count == 0
             && infoBar.Leaves.Count == 0
-            && infoBar.DefaultSeparatorOverride is null) {
+            && infoBar.DefaultSeparatorOverride is null
+            && infoBar.LogoScalePercent is null) {
             candidate.InfoBars.Remove(infoBar);
         }
     }
@@ -1656,6 +1663,7 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                LogoSizePercent = candidate.LogoSizePercent,
                 PhotoCorners = candidate.PhotoCorners,
                 OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
@@ -1672,11 +1680,43 @@ public sealed class WatermarkOverrideReducer
             });
     }
 
+    private static ReduceResult ReduceLogoSize(
+        RuntimeTemplateOverrides? currentOverrides,
+        WatermarkPropertyKey propertyKey,
+        PercentageValue value,
+        WatermarkCapabilityTarget? target) {
+        if (target is not { Kind: CapabilityTargetKind.InfoBar, InfoBarId: not null, DefaultPercent: not null }
+            || !LogoSizeSettings.IsValid(value.Percent)) {
+            return ReduceResult.Rejected(propertyKey,
+                $"Logo size requires an information-bar target and an integer percentage between {LogoSizeSettings.MinimumPercent} and {LogoSizeSettings.MaximumPercent}.");
+        }
+        var next = value.Percent == target.DefaultPercent && currentOverrides?.LogoSizePercent is null
+            ? (decimal?)null : value.Percent;
+        var existing = currentOverrides?.InfoBars.SingleOrDefault(bar => bar.InfoBarId == target.InfoBarId);
+        if (existing?.LogoScalePercent == next) {
+            return ReduceResult.NoChange(propertyKey);
+        }
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var infoBar = candidate.InfoBars.SingleOrDefault(bar => bar.InfoBarId == target.InfoBarId);
+        if (infoBar is null) {
+            infoBar = new InfoBarRuntimeOverride { InfoBarId = target.InfoBarId };
+            candidate.InfoBars.Add(infoBar);
+        }
+        infoBar.LogoScalePercent = next;
+        RemoveEmptyInfoBar(candidate, infoBar);
+        return ReduceResult.Changed(propertyKey, candidate);
+    }
+
     private static ReduceResult ReduceSliderDefault(
         WatermarkTemplate? template,
         RuntimeTemplateOverrides? currentOverrides,
         WatermarkPropertyKey propertyKey,
         WatermarkCapabilityTarget? target) {
+        if (propertyKey is LogoSizeKey) {
+            return target?.DefaultPercent is { } defaultPercent
+                ? ReduceLogoSize(currentOverrides, propertyKey, new PercentageValue(defaultPercent), target)
+                : ReduceResult.Rejected(propertyKey, "Logo size has no template default.");
+        }
         var isInfoBar = propertyKey is InfoBarSizeKey;
         var isSidebar = propertyKey is SidebarWidthKey;
         var validTarget = propertyKey switch {
@@ -1711,6 +1751,7 @@ public sealed class WatermarkOverrideReducer
         }
 
         var reset = new RuntimeTemplateOverrides {
+            LogoSizePercent = candidate.LogoSizePercent,
             PhotoCorners = candidate.PhotoCorners,
             OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = candidate.InfoBarPosition,
@@ -1775,6 +1816,7 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                LogoSizePercent = candidate.LogoSizePercent,
                 PhotoCorners = candidate.PhotoCorners,
                 OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
@@ -1833,6 +1875,7 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                LogoSizePercent = candidate.LogoSizePercent,
                 PhotoCorners = candidate.PhotoCorners,
                 OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
@@ -1880,6 +1923,7 @@ public sealed class WatermarkOverrideReducer
         return ReduceResult.Changed(
             propertyKey,
             new RuntimeTemplateOverrides {
+                LogoSizePercent = candidate.LogoSizePercent,
                 PhotoCorners = candidate.PhotoCorners,
                 OverlayPosition = candidate.OverlayPosition,
                 InfoBarPosition = candidate.InfoBarPosition,
@@ -1964,9 +2008,11 @@ public sealed class WatermarkOverrideReducer
                 }
             }
 
-            if (items.Count > 0 || infoBar.Leaves.Count > 0 || infoBar.DefaultSeparatorOverride is not null) {
+            if (items.Count > 0 || infoBar.Leaves.Count > 0 || infoBar.DefaultSeparatorOverride is not null
+                || infoBar.LogoScalePercent is not null) {
                 result.Add(new InfoBarRuntimeOverride {
                     InfoBarId = infoBar.InfoBarId,
+                    LogoScalePercent = infoBar.LogoScalePercent,
                     DefaultSeparatorOverride = infoBar.DefaultSeparatorOverride,
                     Items = items,
                     Leaves = infoBar.Leaves
@@ -2047,6 +2093,7 @@ public sealed class WatermarkOverrideReducer
         FrameRuntimeOverrides candidateFrame)
     {
         return new RuntimeTemplateOverrides {
+            LogoSizePercent = candidate.LogoSizePercent,
             PhotoCorners = candidate.PhotoCorners,
             OverlayPosition = candidate.OverlayPosition,
             InfoBarPosition = candidate.InfoBarPosition,

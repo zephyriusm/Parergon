@@ -42,7 +42,7 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
         };
         _debounceTimer.Tick += OnDebounceTimerTick;
         ResetCommand = new RelayCommand(ResetToDefault, () => IsEditable
-            && PropertyKey is InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey);
+            && PropertyKey is InfoBarSizeKey or SidebarWidthKey or BackgroundBlurKey or BackgroundShadowKey or LogoSizeKey);
     }
 
     public RelayCommand ResetCommand { get; }
@@ -205,6 +205,7 @@ public sealed class PercentagePropertyEditorViewModel : ViewModelBase, IDisposab
         return propertyKey switch {
             InfoBarSizeKey => _localizationService.Get("Property_InfoBarSize", "InfoBar Size"),
             SidebarWidthKey => _localizationService.Get("Property_SidebarSize", "Sidebar Size"),
+            LogoSizeKey => _localizationService.Get("Property_LogoSize", "Logo Size"),
             BackgroundBlurKey => _localizationService.Get("Property_Blur", "Blur"),
             BackgroundShadowKey => _localizationService.Get("Property_Shadow", "Shadow"),
             TypographyFontSizeKey => _localizationService.Get("Property_Size", "Size"),

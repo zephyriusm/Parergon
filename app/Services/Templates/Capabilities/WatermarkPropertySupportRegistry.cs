@@ -54,6 +54,12 @@ public sealed class WatermarkPropertySupportRegistry {
                 RuntimeOverrideSupported: true) {
                     PreviewImpact = PreviewImpact.Composition,
                 },
+            LogoSizeKey => new WatermarkPropertySupport(
+                CapabilityTargetKind.InfoBar,
+                EngineSupported: true,
+                RuntimeOverrideSupported: true) {
+                    PreviewImpact = PreviewImpact.Composition | PreviewImpact.CanvasGeometry,
+                },
             OverlayPositionKey => new WatermarkPropertySupport(
                 CapabilityTargetKind.InfoBarPlacement,
                 EngineSupported: true,

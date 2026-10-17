@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "impression-frame",
   "name": "Impression Frame",
   "description": "A landscape frame around the full-size photo, with readable camera details over a blurred or solid background.",
@@ -18,7 +18,7 @@
   },
   "background": {
     "mode": "blurry",
-    "blur": 30
+    "blur": 50
   },
   "frame": {
     "top": {
@@ -52,6 +52,7 @@
       "backgroundColor": "#00000000",
       "defaultFontId": "font.source-han-sans-sc.regular",
       "rowGapLogical": 40,
+      "logoScalePercent": 0,
       "items": [
         {
           "type": "logo",
@@ -60,8 +61,7 @@
           "row": 0,
           "rowSpan": 1,
           "column": "left",
-          "assetId": "brand.sony-alpha",
-          "logoHeightLogical": 82
+          "assetId": "brand.sony-alpha"
         },
         {
           "type": "icon",

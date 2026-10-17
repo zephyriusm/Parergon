@@ -311,8 +311,25 @@ public sealed class LogoContentAlignmentTests {
         return new LogoRegistry(new LogoRegistryOptions(directory));
     }
 
+    [Theory]
+    [InlineData(0, 10, -75)]
+    [InlineData(0, 10, 0)]
+    [InlineData(0, 10, 75)]
+    [InlineData(90, 100, -75)]
+    [InlineData(90, 100, 0)]
+    [InlineData(90, 100, 75)]
+    public void Standard_logo_scaling_contains_asymmetric_padding_after_enlargement(int top, int bottom, int percent) {
+        var registry = CreateRaster(top, bottom);
+        var logo = GetLogo(BuildPlan(registry, [Logo(height: null)], 25, percent));
+
+        AssertContained(logo);
+        var content = new LogoContentBoundsReader().Read(logo.Logo);
+        Assert.InRange(Math.Abs(logo.Bounds.Y + logo.Bounds.Height * content.Center
+            - Center(logo.ClipBounds)), 0d, 1d);
+    }
+
     private static LogoInfoBarItem Logo(string id = "logo", string assetId = "fixture.logo",
-        uint row = 0, uint rowSpan = 1, decimal height = 100) => new() {
+        uint row = 0, uint rowSpan = 1, decimal? height = 100) => new() {
         Id = id, AssetId = assetId, Order = id == "logo" ? 0u : 1u,
         Row = row, RowSpan = rowSpan, Column = InfoBarColumn.Left, LogoHeightLogical = height,
     };
@@ -323,9 +340,9 @@ public sealed class LogoContentAlignmentTests {
     };
 
     private static EffectiveTemplate CreateTemplate(List<InfoBarItem> items, InfoBarLayout? layout = null,
-        BackgroundMode background = BackgroundMode.White) =>
+        BackgroundMode background = BackgroundMode.White, decimal? logoScalePercent = null) =>
         new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(new WatermarkTemplate {
-            FormatVersion = 6, Id = "logo-alignment", Name = "Logo alignment",
+            FormatVersion = logoScalePercent is null ? 6 : 7, Id = "logo-alignment", Name = "Logo alignment",
             Background = new TemplateBackgroundSettings { Mode = background },
             Canvas = new CanvasDefinition { CoordinateSystem = CoordinateSystem.Percent, VisualReference = VisualReference.LongEdge },
             Frame = new FrameDefinition {
@@ -340,6 +357,7 @@ public sealed class LogoContentAlignmentTests {
             },
             InfoBars = [new InfoBar {
                 Id = "logos",
+                LogoScalePercent = logoScalePercent,
                 ItemGapLogical = 5, RowGapLogical = 5, Layout = layout, Items = items,
             }],
         }, new RuntimeTemplateOverrides {
@@ -355,8 +373,9 @@ public sealed class LogoContentAlignmentTests {
         new MetadataTextResolver(), new FontRegistry(), registry, new LogoBrandResolver(registry),
         new InfoBarGridResolver(), new StubTextMeasurementService());
 
-    private static ResolvedInfoBarRenderPlan BuildPlan(LogoRegistry registry, List<InfoBarItem> items, int height) {
-        var effective = CreateTemplate(items);
+    private static ResolvedInfoBarRenderPlan BuildPlan(LogoRegistry registry, List<InfoBarItem> items, int height,
+        decimal? logoScalePercent = null) {
+        var effective = CreateTemplate(items, logoScalePercent: logoScalePercent);
         var placement = new ResolvedInfoBarPlacement("test", "logos", Assert.Single(effective.InfoBars),
             new PixelRect(20, 100, 400, height), height, height, 1d);
         return Assert.Single(CreateBuilder(registry).CreateContentPlans(effective, [placement],

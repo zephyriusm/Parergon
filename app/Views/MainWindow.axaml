@@ -375,6 +375,47 @@
                                                        Text="{Binding LogoEditor.Connector.Error}" />
                                         </StackPanel>
 
+                                        <ContentControl Classes="inspector-logo-size-group"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Grid.IsSharedSizeScope="True"
+                                                        IsVisible="{Binding LogoEditor.IsVisible}"
+                                                        Content="{Binding LogoEditor.SizeEditor}">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate x:DataType="vm:PercentagePropertyEditorViewModel">
+                                                    <Grid Classes="inspector-field-row">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Classes="inspector-label" Text="{Binding Label}" />
+                                                        <Slider Grid.Column="1" x:Name="LogoSizeSlider"
+                                                                Classes="inspector-control"
+                                                                views:SliderResetBehavior.Command="{Binding ResetCommand}"
+                                                                ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                                HorizontalAlignment="Stretch"
+                                                                Minimum="{Binding Minimum}"
+                                                                Maximum="{Binding Maximum}"
+                                                                TickFrequency="{Binding Step}"
+                                                                IsSnapToTickEnabled="True"
+                                                                IsEnabled="{Binding IsEditable}"
+                                                                Value="{Binding Value, Mode=TwoWay}"
+                                                                AutomationProperties.Name="{Binding Label}"
+                                                                PointerReleased="OnSpacingSliderPointerReleased"
+                                                                LostFocus="OnSpacingSliderLostFocus" />
+                                                        <views:SliderValueEditor Grid.Column="2"
+                                                                                 Value="{Binding Value, Mode=TwoWay}"
+                                                                                 Minimum="{Binding Minimum}"
+                                                                                 Maximum="{Binding Maximum}"
+                                                                                 DisplayText="{Binding DisplayValue}"
+                                                                                 IsReadOnly="{Binding !IsEditable}"
+                                                                                 ValueCommitted="OnSliderValueCommitted"
+                                                                                 AutomationProperties.Name="{Binding Label}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+
                                         <Grid Classes="inspector-field-row watermark-corner-row"
                                               ColumnDefinitions="Auto,Auto,*"
                                               IsVisible="{Binding PhotoCornersEditor.IsVisible}">

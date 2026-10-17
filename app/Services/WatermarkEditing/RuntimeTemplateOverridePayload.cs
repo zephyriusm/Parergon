@@ -7,6 +7,7 @@ internal static class RuntimeTemplateOverridePayload {
     public static bool HasInfoBar(InfoBarRuntimeOverride? entry) {
         return entry is not null
             && (entry.DefaultSeparatorOverride is not null
+                || entry.LogoScalePercent is not null
                 || entry.Items.Any(HasItem)
                 || entry.Leaves.Any(HasLeaf));
     }

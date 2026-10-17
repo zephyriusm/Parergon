@@ -232,6 +232,7 @@
   <data name="BackgroundMode_Black" xml:space="preserve"><value>黑色</value></data>
 
   <data name="Property_InfoBarSize" xml:space="preserve"><value>信息栏大小</value></data>
+  <data name="Property_LogoSize" xml:space="preserve"><value>Logo 大小</value></data>
   <data name="Property_SidebarSize" xml:space="preserve"><value>边框大小</value></data>
   <data name="Property_Blur" xml:space="preserve"><value>模糊</value></data>
   <data name="Property_Shadow" xml:space="preserve"><value>阴影</value></data>

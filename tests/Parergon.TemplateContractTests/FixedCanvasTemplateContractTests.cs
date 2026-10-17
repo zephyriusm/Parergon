@@ -120,11 +120,15 @@ public sealed class LabelValueTemplateContractTests {
     public void Old_v5_user_documents_keep_their_original_baseline_hash_and_version(string directory) {
         var loaded = new TemplateLoader(_serializer, _validator).LoadWithCapabilities(
             Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
-        // Keep this a v5 fixture even when the bundled preset adopts v6 defaults.
+        // Keep this a v5 fixture even when the bundled preset adopts newer defaults.
         var legacyRoot = JsonNode.Parse(_serializer.Serialize(loaded.Template))!;
         legacyRoot["formatVersion"] = 5;
         foreach (var bar in legacyRoot["infoBars"]!.AsArray()) {
             bar!.AsObject().Remove("autoForeground");
+            bar.AsObject().Remove("logoScalePercent");
+            foreach (var logo in bar["items"]!.AsArray().Where(item => item!["type"]!.GetValue<string>() == "logo")) {
+                logo!["logoHeightLogical"] = 50;
+            }
             foreach (var item in bar["items"]!.AsArray().Where(item => item!["type"]!.GetValue<string>() == "connector")) {
                 item!["color"] = "#FF6E6E73";
             }

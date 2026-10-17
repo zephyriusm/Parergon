@@ -232,6 +232,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="BackgroundMode_Black" xml:space="preserve"><value>Black</value></data>
 
   <data name="Property_InfoBarSize" xml:space="preserve"><value>InfoBar Size</value></data>
+  <data name="Property_LogoSize" xml:space="preserve"><value>Logo Size</value></data>
   <data name="Property_SidebarSize" xml:space="preserve"><value>Sidebar Size</value></data>
   <data name="Property_Blur" xml:space="preserve"><value>Blur</value></data>
   <data name="Property_Shadow" xml:space="preserve"><value>Shadow</value></data>

@@ -177,8 +177,8 @@ public sealed class TemplateThumbnailRequestFactoryTests {
     }
 
     [Fact]
-    public void Default_thumbnail_key_matches_the_preparation_baseline() {
-        var fixture = new Fixture();
+    public void Legacy_v6_thumbnail_key_matches_the_preparation_baseline() {
+        var fixture = new Fixture(legacyLogoHeights: true);
 
         var request = fixture.Factory.CreateForUser(fixture.CreateDocument());
 
@@ -218,9 +218,15 @@ public sealed class TemplateThumbnailRequestFactoryTests {
     }
 
     private sealed class Fixture {
-        public Fixture() {
+        public Fixture(bool legacyLogoHeights = false) {
             Preset = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
                 .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            if (legacyLogoHeights) {
+                Preset = Preset with {
+                    Template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(
+                        Path.Combine(AppContext.BaseDirectory, "fixtures", "classic_camera_v6.json"))),
+                };
+            }
             Factory = new TemplateThumbnailRequestFactory(Serializer, Builder, new TemplateThumbnailSettings());
         }
 

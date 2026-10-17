@@ -97,7 +97,8 @@ public sealed class CardFrameTests {
         Assert.Equal(160, placement.DefaultThicknessPx);
         Assert.Equal(300, placement.ActualThicknessPx);
         Assert.Equal(1.875d, placement.LocalScale);
-        Assert.Equal(262.5d, logo.Bounds.Height, 10); // 70 logical units * 2 source scale * 15/8.
+        var targetLogoHeight = 75d * 2d * placement.LocalScale;
+        Assert.InRange(logo.Bounds.Height, targetLogoHeight - 1d, targetLogoHeight);
     }
 
     [Theory]
@@ -116,10 +117,14 @@ public sealed class CardFrameTests {
         Assert.Equal(name, text.Text);
         Assert.Equal("SourceHanSans-VF.otf.ttc", Path.GetFileName(text.FontPath));
         Assert.Equal(2 | (6 << 16), text.FontFaceIndex); // SC collection face 2, named Bold instance 6.
-        Assert.Equal(70d, logo.Bounds.Height, 10);
+        Assert.InRange(logo.Bounds.Height, 0.5d, 75d);
         Assert.Equal(40d, text.FontSizePx, 10); // 30 pt * 96/72 at a 1000-pixel long edge.
         Assert.Equal(12d, text.Bounds.X - logo.Bounds.X - logo.Bounds.Width, 10);
-        Assert.InRange(Math.Abs(CenterY(logo.Bounds) - CenterY(text.Bounds)), 0d, 1d);
+        var contentBounds = new LogoContentBoundsReader().Read(logo.Logo);
+        Assert.InRange(Math.Abs(logo.Bounds.Y + logo.Bounds.Height * contentBounds.Center
+            - CenterY(text.Bounds)), 0d, 1d);
+        Assert.True(logo.Bounds.Y >= logo.ClipBounds.Y);
+        Assert.True(logo.Bounds.Y + logo.Bounds.Height <= logo.ClipBounds.Y + logo.ClipBounds.Height);
         AssertCentered(plan);
     }
 

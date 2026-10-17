@@ -27,7 +27,7 @@ public sealed class ContentSizedTemplateContractTests {
         var saved = storage.Deserialize(storage.Serialize(document));
 
         Assert.Empty(_validator.Validate(restored));
-        Assert.Equal(6, restored.FormatVersion);
+        Assert.Equal(7, restored.FormatVersion);
         Assert.Equal(_serializer.Serialize(restored), _serializer.Serialize(saved.BaseTemplateSnapshot));
         Assert.Equal(document.PresetRevision, saved.PresetRevision);
         Assert.Equal(VisualReference.LongEdge, effective.Canvas.VisualReference);

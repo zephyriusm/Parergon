@@ -10,6 +10,7 @@ public enum CapabilityTargetKind {
     InfoBarItem,
     Background,
     Canvas,
+    InfoBar,
 }
 
 public enum CapabilityItemKind {

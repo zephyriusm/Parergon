@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "card-frame",
   "name": "Card Frame",
   "description": "An equal-width card frame with a centered camera brand information bar.",
@@ -28,6 +28,7 @@
       "defaultFontId": "font.source-han-sans-sc.regular",
       "itemGapLogical": 12,
       "rowGapLogical": 0,
+      "logoScalePercent": 0,
       "items": [
         {
           "type": "logo",
@@ -36,8 +37,7 @@
           "row": 0,
           "rowSpan": 1,
           "column": "center",
-          "assetId": "brand.nikon",
-          "logoHeightLogical": 70
+          "assetId": "brand.nikon"
         },
         {
           "type": "connector",
@@ -59,8 +59,7 @@
           "rowSpan": 1,
           "column": "center",
           "optional": true,
-          "active": false,
-          "logoHeightLogical": 50
+          "active": false
         },
         {
           "type": "text",

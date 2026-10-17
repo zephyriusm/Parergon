@@ -87,6 +87,10 @@ public sealed record EffectiveInfoBar(
     IReadOnlyList<EffectiveInfoBarItem> Items) {
     public InfoBarLayout? Layout { get; init; }
 
+    public decimal LogoScalePercent { get; init; } = LogoSizeSettings.DefaultPercent;
+
+    public decimal? LegacyLogoSizePercent { get; init; }
+
     public bool AutoForeground { get; init; }
 }
 
@@ -123,7 +127,7 @@ public sealed record EffectiveLogoInfoBarItem(
     uint RowSpan,
     InfoBarColumn Column,
     string? AssetId,
-    decimal LogoHeightLogical,
+    decimal? LogoHeightLogical,
     string? RuntimeAssetId = null,
     bool IsActive = true)
     : EffectiveInfoBarItem(Id, Order, Row, RowSpan, Column, IsActive) {

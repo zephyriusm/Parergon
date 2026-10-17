@@ -312,7 +312,8 @@ public sealed class ContentSectionEditService {
 
             if (infoBarOverride.Items.Count == 0
                 && infoBarOverride.Leaves.Count == 0
-                && infoBarOverride.DefaultSeparatorOverride is null) {
+                && infoBarOverride.DefaultSeparatorOverride is null
+                && infoBarOverride.LogoScalePercent is null) {
                 candidate.InfoBars.Remove(infoBarOverride);
             }
         }
