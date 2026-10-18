@@ -85,15 +85,15 @@ public sealed class EffectiveTemplateBuilderTests
                     Slot = LogoSlot.Logo1,
                     InfoBarId = "camera-sidebar",
                     ItemId = "brand",
-                    Source = LogoSource.Registered("brand.sony-alpha"),
+                    Source = LogoSource.Registered("brand.sony.alpha"),
                 }],
             });
         var registeredLogo = Assert.IsType<EffectiveLogoInfoBarItem>(
             registered.InfoBars.Single().Items.Single(item => item.Id == "brand"));
 
         Assert.True(registeredLogo.IsActive);
-        Assert.Equal("brand.sony-alpha", registeredLogo.AssetId);
-        Assert.Equal(LogoSource.Registered("brand.sony-alpha"), registeredLogo.ConfiguredSource);
+        Assert.Equal("brand.sony.alpha", registeredLogo.AssetId);
+        Assert.Equal(LogoSource.Registered("brand.sony.alpha"), registeredLogo.ConfiguredSource);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class EffectiveTemplateBuilderTests
                         new InfoBarItemRuntimeOverride {
                             ItemId = "partner",
                             Active = true,
-                            AssetId = "brand.sony-alpha",
+                            AssetId = "brand.sony.alpha",
                         },
                     ],
                 },
@@ -153,19 +153,19 @@ public sealed class EffectiveTemplateBuilderTests
 
         Assert.True(partner.IsActive);
         Assert.Null(partner.AssetId);
-        Assert.Equal("brand.sony-alpha", partner.RuntimeAssetId);
-        Assert.Equal(LogoSource.Registered("brand.sony-alpha"), partner.ConfiguredSource);
+        Assert.Equal("brand.sony.alpha", partner.RuntimeAssetId);
+        Assert.Equal(LogoSource.Registered("brand.sony.alpha"), partner.ConfiguredSource);
         Assert.Equal(20m, partner.LogoHeightLogical);
         Assert.Null(((LogoInfoBarItem)definition.InfoBars[0].Items[2]).AssetId);
         Assert.False(((LogoInfoBarItem)definition.InfoBars[0].Items[2]).Active);
     }
 
     [Fact]
-    public void Legacy_logo_identities_use_stable_auto_and_none_defaults_without_layout_order() {
+    public void Legacy_logo_identities_use_stable_auto_and_registered_defaults_without_layout_order() {
         var definition = CreateDefinition();
         definition.InfoBars[0].Items.Add(new LogoInfoBarItem {
             Id = "partner", Order = 2, Row = 0, Column = InfoBarColumn.Left,
-            Optional = true, Active = true, AssetId = "brand.sony-alpha", LogoHeightLogical = 20m,
+            Optional = true, Active = true, AssetId = "brand.sony.alpha", LogoHeightLogical = 20m,
         });
         definition.InfoBars[0].Items.Reverse();
 
@@ -173,8 +173,8 @@ public sealed class EffectiveTemplateBuilderTests
         var logos = effective.InfoBars.Single().Items.OfType<EffectiveLogoInfoBarItem>().ToArray();
         Assert.Equal(LogoSource.Auto, logos.Single(item => item.Id == "brand").ConfiguredSource);
         var secondary = logos.Single(item => item.Id == "partner");
-        Assert.Equal(LogoSource.None, secondary.ConfiguredSource);
-        Assert.False(secondary.IsActive);
+        Assert.Equal(LogoSource.Registered("brand.sony.alpha"), secondary.ConfiguredSource);
+        Assert.True(secondary.IsActive);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class EffectiveTemplateBuilderTests
         var definition = CreateDefinition();
         definition.InfoBars[0].Items.Add(new LogoInfoBarItem {
             Id = "partner", Order = 2, Row = 0, Column = InfoBarColumn.Left,
-            Optional = true, Active = false, AssetId = "brand.sony-alpha", LogoHeightLogical = 20m,
+            Optional = true, Active = false, AssetId = "brand.sony.alpha", LogoHeightLogical = 20m,
         });
         var overrides = new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride {
@@ -196,7 +196,7 @@ public sealed class EffectiveTemplateBuilderTests
             .Single(item => item.Id == "partner");
 
         Assert.True(secondary.IsActive);
-        Assert.Equal(LogoSource.Registered("brand.sony-alpha"), secondary.ConfiguredSource);
+        Assert.Equal(LogoSource.Registered("brand.sony.alpha"), secondary.ConfiguredSource);
         Assert.Null(secondary.RuntimeAssetId);
     }
 

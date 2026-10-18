@@ -337,7 +337,7 @@ public sealed class ImpressionFrameTests {
     [InlineData("brand.nikon", BackgroundMode.Blurry)]
     [InlineData("brand.nikon", BackgroundMode.White)]
     [InlineData("brand.dji", BackgroundMode.Blurry)]
-    [InlineData("brand.sony-alpha", BackgroundMode.White)]
+    [InlineData("brand.sony.alpha", BackgroundMode.White)]
     public void Switching_registered_brands_preserves_the_selected_asset_and_its_colors(
         string assetId, BackgroundMode background) {
         using var fixture = new Fixture();

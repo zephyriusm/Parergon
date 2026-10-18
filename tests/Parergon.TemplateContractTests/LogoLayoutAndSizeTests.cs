@@ -44,17 +44,17 @@ public sealed class LogoLayoutAndSizeTests {
 
         var items = Compose(services, loaded, 0).InfoBarPlacements.SelectMany(bar => bar.Items).ToArray();
 
-        Assert.True(items.Single(item => item.Id == "primary-logo").Bounds.X
+        Assert.True(items.Single(item => item.Id == "secondary-logo").Bounds.X
             < items.Single(item => item.Id == "logo-connector").Bounds.X);
         Assert.True(items.Single(item => item.Id == "logo-connector").Bounds.X
-            < items.Single(item => item.Id == "secondary-logo").Bounds.X);
+            < items.Single(item => item.Id == "primary-logo").Bounds.X);
     }
 
     [Theory]
     [InlineData("classic_camera")]
     [InlineData("bury_frame")]
     [InlineData("card_frame")]
-    public void All_logo_groups_render_slot_one_separator_slot_two(string templateName) {
+    public void All_logo_groups_render_slot_two_separator_slot_one(string templateName) {
         using var services = CreateServices();
         var loaded = Load(services, templateName);
         var original = new TemplateJsonSerializer().Serialize(loaded.Template);
@@ -65,10 +65,10 @@ public sealed class LogoLayoutAndSizeTests {
         var second = Assert.Single(items.OfType<NativeLogoInfoBarItem>(), item => item.Id == "secondary-logo");
         var connector = Assert.Single(items.OfType<NativeConnectorInfoBarItem>(), item => item.Id == "logo-connector");
 
-        Assert.True(first.Bounds.X + first.Bounds.Width <= connector.Bounds.X);
-        Assert.True(connector.Bounds.X + connector.Bounds.Width <= second.Bounds.X);
+        Assert.True(second.Bounds.X + second.Bounds.Width <= connector.Bounds.X);
+        Assert.True(connector.Bounds.X + connector.Bounds.Width <= first.Bounds.X);
         Assert.Equal("brand.nikon", first.Logo.AssetId);
-        Assert.Equal("brand.sony-alpha", second.Logo.AssetId);
+        Assert.Equal("brand.sony.alpha", second.Logo.AssetId);
         Assert.Equal(original, new TemplateJsonSerializer().Serialize(loaded.Template));
     }
 
@@ -145,7 +145,7 @@ public sealed class LogoLayoutAndSizeTests {
             new(new SidebarWidthKey(), new PercentageValue(6m)),
             new(new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black)),
             new(new BackgroundBlurKey(), new NormalizedIntensityValue(NormalizedIntensity.FromPercent(80m))),
-            new(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Registered("brand.sony-alpha"))),
+            new(new LogoSourceKey(1), new LogoSourceValue(LogoSource.Registered("brand.sony.alpha"))),
             new(new InfoBarSizeKey(), new SliderDefaultValue()),
         }) {
             var result = service.Apply(loaded.Template, current, loaded.Capabilities, revision, command);
@@ -332,7 +332,7 @@ public sealed class LogoLayoutAndSizeTests {
     private static RuntimeTemplateOverrides Overrides(decimal percent) => new() {
         Logos = [
             new LogoSourceRuntimeOverride { Slot = LogoSlot.Logo1, InfoBarId = "bottom-info", ItemId = "primary-logo", Source = LogoSource.Registered("brand.nikon") },
-            new LogoSourceRuntimeOverride { Slot = LogoSlot.Logo2, InfoBarId = "bottom-info", ItemId = "secondary-logo", Source = LogoSource.Registered("brand.sony-alpha") },
+            new LogoSourceRuntimeOverride { Slot = LogoSlot.Logo2, InfoBarId = "bottom-info", ItemId = "secondary-logo", Source = LogoSource.Registered("brand.sony.alpha") },
         ],
         InfoBars = [new InfoBarRuntimeOverride {
             InfoBarId = "bottom-info",

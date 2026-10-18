@@ -18,7 +18,6 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed partial class InfoBarPlanBuilder
 {
-    private const decimal LogoBaseSize = 75m;
     private static readonly ArgbColor DefaultTextColor = new(255, 0, 0, 0);
 
     private readonly FontRegistry _fontRegistry;
@@ -180,7 +179,8 @@ public sealed partial class InfoBarPlanBuilder
             gridItem => pendingById[gridItem.Id].GetRowSizingContribution(),
             (gridItem, spanBounds) => pendingById[gridItem.Id] is PendingLogoInfoBarItem logo
                 ? logo.ResolveFinalSize(logo.GetAvailableBounds(spanBounds, placement.Bounds))
-                : pendingById[gridItem.Id].ResolveFinalSize(spanBounds));
+                : pendingById[gridItem.Id].ResolveFinalSize(spanBounds),
+            gridItem => pendingById[gridItem.Id] is PendingLogoInfoBarItem { CanShrinkHorizontally: true });
         var items = layout.Items
             .SelectMany(item => pendingById[item.Id].Build(item, layout))
             .ToArray();
@@ -201,14 +201,15 @@ public sealed partial class InfoBarPlanBuilder
         bool allowMultiline = false,
         decimal logoScalePercent = LogoSizeSettings.DefaultPercent,
         decimal? legacyLogoSizePercent = null,
-        bool useStandardLogoSize = false)
+        double? logoReferenceHeightPx = null,
+        decimal logoBaseScale = 1m)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         return item switch
         {
             EffectiveLogoInfoBarItem logo => ResolveLogoItem(logo, metadata, visualScale, localScale,
-                logoScalePercent, legacyLogoSizePercent),
+                logoScalePercent, legacyLogoSizePercent, logoBaseScale),
             EffectiveIconInfoBarItem icon => ResolveIconItem(icon, visualScale, localScale),
             EffectiveTextInfoBarItem text => ResolveTextItem(
                 metadataDefaults,
@@ -221,9 +222,7 @@ public sealed partial class InfoBarPlanBuilder
             EffectiveConnectorInfoBarItem connector => ResolveConnectorItem(connector, defaultFontId,
                 connector.Id == "logo-connector" ? LogoSizeSettings.ResolveScale(logoScalePercent) : 1m,
                 connector.Id == "logo-connector" ? legacyLogoSizePercent : null,
-                connector.Id == "logo-connector" && useStandardLogoSize
-                    ? ResolveVisualMeasurement(LogoBaseSize * LogoSizeSettings.ResolveScale(logoScalePercent),
-                        visualScale, localScale, "Logo connector height") : null),
+                connector.Id == "logo-connector" ? logoReferenceHeightPx : null),
             EffectiveDividerInfoBarItem divider => ResolveDividerItem(divider),
             EffectiveCombinationInfoBarItem combination => ResolveCombinationItem(
                 metadataDefaults,
@@ -243,7 +242,8 @@ public sealed partial class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         decimal logoScalePercent,
-        decimal? legacyLogoSizePercent)
+        decimal? legacyLogoSizePercent,
+        decimal logoBaseScale)
     {
         if (item.ConfiguredSource is not null)
         {
@@ -256,7 +256,8 @@ public sealed partial class InfoBarPlanBuilder
                 return null;
             }
 
-            return CreatePendingLogo(item, configuredLogo, visualScale, localScale, logoScalePercent, legacyLogoSizePercent);
+            return CreatePendingLogo(item, configuredLogo, visualScale, localScale,
+                logoScalePercent, legacyLogoSizePercent, logoBaseScale);
         }
 
         // Legacy template/runtime fields retain their established priority
@@ -280,7 +281,8 @@ public sealed partial class InfoBarPlanBuilder
             return null;
         }
 
-        return CreatePendingLogo(item, logo, visualScale, localScale, logoScalePercent, legacyLogoSizePercent);
+        return CreatePendingLogo(item, logo, visualScale, localScale,
+            logoScalePercent, legacyLogoSizePercent, logoBaseScale);
     }
 
     private PendingLogoInfoBarItem CreatePendingLogo(
@@ -289,13 +291,19 @@ public sealed partial class InfoBarPlanBuilder
         VisualScale visualScale,
         double localScale,
         decimal logoScalePercent,
-        decimal? legacyLogoSizePercent)
+        decimal? legacyLogoSizePercent,
+        decimal logoBaseScale)
     {
+        var aspectRatio = logo.IntrinsicSize.WidthPx / logo.IntrinsicSize.HeightPx;
+        var logicalHeight = item.LogoHeightLogical;
+        if (logicalHeight is null) {
+            var sizing = logo.SizingRule ?? LogoSizingRule.Select(logo.IntrinsicSize);
+            logicalHeight = Math.Min(sizing.HeightLogical, sizing.WidthLogical / aspectRatio);
+        }
         var height = ResolveVisualMeasurement(
-            (item.LogoHeightLogical ?? LogoBaseSize) * LogoSizeSettings.ResolveScale(logoScalePercent),
-            visualScale, localScale, "Logo height");
-        var width = height * decimal.ToDouble(
-            logo.IntrinsicSize.WidthPx / logo.IntrinsicSize.HeightPx);
+            logicalHeight.Value * LogoSizeSettings.ResolveScale(logoScalePercent),
+            visualScale, localScale, "Logo height") * decimal.ToDouble(logoBaseScale);
+        var width = height * decimal.ToDouble(aspectRatio);
         if (!double.IsFinite(width) || width <= 0d)
         {
             throw new InvalidOperationException(
@@ -557,6 +565,9 @@ public sealed partial class InfoBarPlanBuilder
         private readonly LogoVerticalContentBounds? _contentBounds;
         private readonly double _displayScale;
 
+        public bool CanShrinkHorizontally => _contentBounds is not null;
+        public double TargetHeightPx => _size.HeightPx;
+
         public PendingLogoInfoBarItem(
             InfoBarGridItem gridItem,
             ResolvedLogo logo,
@@ -608,6 +619,9 @@ public sealed partial class InfoBarPlanBuilder
             var center = _contentBounds?.Center ?? 0.5d;
             var requiredHeight = 2d * Math.Max(center, 1d - center) * _size.HeightPx;
             var scale = Math.Min(1d, available.Height / requiredHeight);
+            if (CanShrinkHorizontally) {
+                scale = Math.Min(scale, available.Width / _size.WidthPx);
+            }
             if (!double.IsFinite(scale) || scale <= 0d)
             {
                 throw new InvalidOperationException("Logo containment scale could not be represented.");
@@ -653,11 +667,31 @@ public sealed partial class InfoBarPlanBuilder
         {
             var container = _contentBounds is null ? layout.SpanBounds : layout.ClipBounds;
             var size = ResolveFinalSize(container);
+            if (CanShrinkHorizontally && layout.WidthPx < size.WidthPx) {
+                size = new InfoBarIntrinsicSize(Math.Max(0.5d, layout.WidthPx),
+                    Math.Max(0.5d, size.HeightPx * layout.WidthPx / size.WidthPx));
+            }
+            var x = layout.X;
+            if (CanShrinkHorizontally) {
+                var left = Math.Ceiling(container.X);
+                var right = Math.Floor(container.X + container.Width);
+                // If fixed content already exceeds the bar, preserve the
+                // group's clipped positions instead of stacking logos at an edge.
+                if (right > left && x >= container.X && x < container.X + container.Width) {
+                    x = Math.Clamp(x, left, right - 1d);
+                    // Native rounds position and size separately, as on the vertical axis.
+                    var width = Math.Min(right - x, right - Math.Round(x, MidpointRounding.AwayFromZero));
+                    if (width < size.WidthPx) {
+                        size = new InfoBarIntrinsicSize(width,
+                            Math.Max(0.5d, size.HeightPx * width / size.WidthPx));
+                    }
+                }
+            }
             return new ResolvedInfoBarItem[] {
                 new ResolvedLogoInfoBarItem(
                     layout.Id,
                     new ContentPixelRect(
-                        layout.X,
+                        x,
                         ResolveTop(container, size.HeightPx),
                         size.WidthPx,
                         size.HeightPx),

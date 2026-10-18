@@ -70,9 +70,9 @@ public sealed class NativeRenderRequestBuilderTests
         Assert.Equal(lensModel.Bounds.X, cameraModel.Bounds.X, 10);
         Assert.True(lensModel.Bounds.Y < cameraModel.Bounds.Y);
         Assert.Equal("brand.nikon", primary.Logo.AssetId);
-        Assert.Equal(NativeLogoFormat.Png, primary.Logo.Format);
-        Assert.Equal(2500m, primary.Logo.IntrinsicSize.WidthPx);
-        Assert.Equal(2500m, primary.Logo.IntrinsicSize.HeightPx);
+        Assert.Equal(NativeLogoFormat.Svg, primary.Logo.Format);
+        Assert.Equal(200m, primary.Logo.IntrinsicSize.WidthPx);
+        Assert.Equal(200m, primary.Logo.IntrinsicSize.HeightPx);
         Assert.True(Path.IsPathFullyQualified(primary.Logo.ResourcePath));
         Assert.Equal(primary.Bounds.Width, primary.Bounds.Height, 10);
         Assert.True(primary.Bounds.X < divider.Bounds.X);
@@ -124,9 +124,10 @@ public sealed class NativeRenderRequestBuilderTests
         Assert.False(logo.TryGetProperty("asset", out _));
         var resolvedLogo = logo.GetProperty("logo");
         Assert.Equal("brand.nikon", resolvedLogo.GetProperty("assetId").GetString());
-        Assert.Equal("png", resolvedLogo.GetProperty("format").GetString());
+        Assert.Equal("svg", resolvedLogo.GetProperty("format").GetString());
         Assert.True(Path.IsPathFullyQualified(resolvedLogo.GetProperty("resourcePath").GetString()!));
-        Assert.Equal(2500m, resolvedLogo.GetProperty("intrinsicSize").GetProperty("widthPx").GetDecimal());
+        Assert.Equal(200m, resolvedLogo.GetProperty("intrinsicSize").GetProperty("widthPx").GetDecimal());
+        Assert.True(resolvedLogo.GetProperty("preserveColor").GetBoolean());
         Assert.Equal("divider", divider.GetProperty("type").GetString());
         Assert.Equal("text", text.GetProperty("type").GetString());
         Assert.True(text.TryGetProperty("fontSizePx", out _));
@@ -177,7 +178,7 @@ public sealed class NativeRenderRequestBuilderTests
                                 new InfoBarItemRuntimeOverride {
                                     ItemId = "secondary-logo",
                                     Active = true,
-                                    AssetId = "brand.sony-alpha",
+                                    AssetId = "brand.sony.alpha",
                                 },
                                 new InfoBarItemRuntimeOverride { ItemId = "logo-connector", Active = true },
                             ],
@@ -194,11 +195,11 @@ public sealed class NativeRenderRequestBuilderTests
         var primary = Assert.IsType<NativeLogoInfoBarItem>(
             items.Single(item => item.Id == "primary-logo"));
 
-        Assert.Equal("brand.sony-alpha", secondary.Logo.AssetId);
+        Assert.Equal("brand.sony.alpha", secondary.Logo.AssetId);
         Assert.Equal(NativeConnectorRenderKind.Glyph, connector.RenderKind);
         Assert.Equal("×", connector.Symbol);
-        Assert.True(primary.Bounds.X < connector.Bounds.X);
-        Assert.True(connector.Bounds.X < secondary.Bounds.X);
+        Assert.True(secondary.Bounds.X < connector.Bounds.X);
+        Assert.True(connector.Bounds.X < primary.Bounds.X);
     }
 
     [Theory]

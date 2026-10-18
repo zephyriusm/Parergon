@@ -50,14 +50,14 @@
       "key": "typography.font",
       "mode": "editable",
       "targetInfoBarId": "bottom-info",
-      "targetItemId": "camera-make",
+      "targetItemId": "camera-model",
       "displayName": "Primary"
     },
     {
       "key": "typography.fontSize",
       "mode": "editable",
       "targetInfoBarId": "bottom-info",
-      "targetItemId": "camera-make",
+      "targetItemId": "camera-model",
       "displayName": "Primary",
       "minimum": 6,
       "maximum": 72,
@@ -67,14 +67,14 @@
       "key": "color.text",
       "mode": "editable",
       "targetInfoBarId": "bottom-info",
-      "targetItemId": "camera-make",
+      "targetItemId": "camera-model",
       "displayName": "Primary"
     },
     {
       "key": "content.source",
       "mode": "editable",
       "targetInfoBarId": "bottom-info",
-      "targetItemId": "camera-make",
+      "targetItemId": "camera-model",
       "displayName": "Primary",
       "allowedSources": ["metadata", "text"],
       "allowedMetadataFields": [

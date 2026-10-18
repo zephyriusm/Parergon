@@ -21,14 +21,22 @@ public sealed partial class InfoBarPlanBuilder {
         }
 
         // Right-anchored groups grow leftward. Assign the existing order values
-        // in that direction so every group's visual order is Logo1, separator, Logo2.
-        var ids = new[] { first.Id, "logo-connector", second.Id };
-        var participants = items.Where(item => ids.Contains(item.Id)
-            && item.Row == first.Row && item.RowSpan == first.RowSpan && item.Column == first.Column).ToArray();
+        // in that direction so every group's visual order matches the Inspector:
+        // Logo2, separator, Logo1.
+        var ids = new[] { second.Id, "logo-connector", first.Id };
+        var group = items.Where(item => item.Row == first.Row
+            && item.RowSpan == first.RowSpan && item.Column == first.Column)
+            .OrderBy(item => item.Order).ToArray();
         var orderedIds = first.Column == InfoBarColumn.Right ? ids.Reverse() : ids.AsEnumerable();
-        var orders = orderedIds.Where(id => participants.Any(item => item.Id == id))
-            .Zip(participants.Select(item => item.Order).Order(), (id, order) => (id, order))
-            .ToDictionary(entry => entry.id, entry => entry.order, StringComparer.Ordinal);
+        var block = orderedIds.Select(id => group.FirstOrDefault(item => item.Id == id))
+            .OfType<InfoBarGridItem>();
+        var start = Array.FindIndex(group, item => ids.Contains(item.Id));
+        // Keep the logo block consecutive even when an older saved order puts
+        // unrelated text between its members. Other items retain their order.
+        var orders = group.Take(start).Concat(block)
+            .Concat(group.Skip(start).Where(item => !ids.Contains(item.Id)))
+            .Select((item, index) => (item.Id, Order: (uint)index))
+            .ToDictionary(entry => entry.Id, entry => entry.Order, StringComparer.Ordinal);
         return Array.AsReadOnly(items.Select(item => orders.TryGetValue(item.Id, out var order)
             ? item with { Order = order } : item).ToArray());
     }

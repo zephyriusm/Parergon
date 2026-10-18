@@ -29,7 +29,7 @@ constexpr double k_score_epsilon = 1e-6;
             || std::is_same_v<Item, NativeConnectorInfoBarItem>) {
             return value.auto_foreground;
         } else if constexpr (std::is_same_v<Item, NativeLogoInfoBarItem>) {
-            return value.logo.auto_foreground;
+            return value.logo.auto_foreground && !value.logo.preserve_color;
         } else {
             return false;
         }

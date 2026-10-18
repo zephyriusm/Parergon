@@ -16,15 +16,48 @@ public sealed partial class InfoBarPlanBuilder {
         List<FontRegistryWarning> warnings,
         bool allowMultiline = false) {
         var items = new List<PendingInfoBarItem>();
-        var useStandardLogoSize = infoBar.Items.OfType<EffectiveLogoInfoBarItem>()
-            .Any(logo => logo.LogoHeightLogical is null);
-        foreach (var definition in infoBar.Items.Where(item => item.IsActive)) {
-            var pending = definition is EffectiveIconInfoBarItem { Label: not null } icon
+        var definitions = infoBar.Items.Where(item => item.IsActive).ToArray();
+        var logos = definitions.OfType<EffectiveLogoInfoBarItem>().ToDictionary(
+            item => item.Id,
+            item => ResolveLogoItem(item, metadata, visualScale, localScale,
+                infoBar.LogoScalePercent, infoBar.LegacyLogoSizePercent,
+                infoBar.LogoBaseScale), StringComparer.Ordinal);
+        var visibleLogos = logos.Values.OfType<PendingLogoInfoBarItem>()
+            .Where(item => item.GridItem.IsVisible).ToArray();
+        var declaredLogoGroups = infoBar.Items.OfType<EffectiveLogoInfoBarItem>()
+            .Select(item => (item.Row, item.RowSpan, item.Column)).ToHashSet();
+        var visibleLogoCounts = visibleLogos
+            .GroupBy(item => (item.GridItem.Row, item.GridItem.RowSpan, item.GridItem.Column))
+            .ToDictionary(group => group.Key, group => group.Count());
+        var logoReferenceHeight = definitions.OfType<EffectiveLogoInfoBarItem>()
+            .Where(item => item.LogoHeightLogical is null)
+            .Select(item => logos[item.Id])
+            .OfType<PendingLogoInfoBarItem>()
+            .Where(item => item.GridItem.IsVisible)
+            .Select(item => (double?)item.TargetHeightPx)
+            .Max();
+        foreach (var definition in definitions) {
+            var group = (definition.Row, definition.RowSpan, definition.Column);
+            var visibleLogoCount = visibleLogoCounts.GetValueOrDefault(group);
+            if (definition is EffectiveConnectorInfoBarItem { Id: "logo-connector" }
+                && visibleLogoCount < 2) {
+                continue;
+            }
+            // This reserved divider separates a declared logo group from its
+            // metadata. Hide it before measurement when that group is empty;
+            // unrelated dividers and templates without logo slots stay intact.
+            if (definition is EffectiveDividerInfoBarItem { Id: "metadata-divider" }
+                && declaredLogoGroups.Contains(group) && visibleLogoCount == 0) {
+                continue;
+            }
+            var pending = definition is EffectiveLogoInfoBarItem
+                ? logos[definition.Id]
+                : definition is EffectiveIconInfoBarItem { Label: not null } icon
                 ? ResolveLabeledIcon(icon, infoBar, metadataDefaults, metadata,
                     visualScale, localScale, warnings)
                 : ResolveItem(metadataDefaults, metadata, infoBar.DefaultFontId, definition,
                     visualScale, localScale, warnings, allowMultiline, infoBar.LogoScalePercent,
-                    infoBar.LegacyLogoSizePercent, useStandardLogoSize);
+                    infoBar.LegacyLogoSizePercent, logoReferenceHeight, infoBar.LogoBaseScale);
             if (pending is not null) {
                 items.Add(pending);
             }

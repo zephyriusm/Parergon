@@ -32,7 +32,11 @@ public sealed class InfoBar {
     /// </summary>
     public decimal RowGapLogical { get; init; } = 0;
 
-    /// <summary>Shared Logo adjustment in percent; zero uses the standard size.</summary>
+    /// <summary>Template baseline multiplier applied before the shared Logo adjustment.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LogoBaseScale { get; init; }
+
+    /// <summary>Shared Logo adjustment in percent; zero uses the template baseline size.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? LogoScalePercent { get; init; }
 

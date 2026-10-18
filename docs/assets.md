@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
 | `assets/icons/` | `icons.json`，版本 `2` | 固定模板图标与参数外框 |
-| `assets/logos/` | `logos.json`，版本 `2` | 品牌图形、相机厂商匹配和回退资源 |
+| `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
 | `assets/template-previews/` | `previews.json`，版本 `1` | 注册预览图片与生成来源快照 |
 
 目录名仅组织文件，不自动注册资源。模板存储 `fontId` 或 `assetId`，不存物理路径、格式或伪造的素材尺寸。托管注册表负责解析和校验，原生接收已解析绝对路径。
@@ -96,36 +96,48 @@
 
 ## 品牌图形注册
 
-`LogoRegistry` 读取版本 `2` 的 `logos.json`，以 `logos` 数组声明资源。示例：
+`LogoRegistry` 只读取版本 `3` 的 `logos.json`。品牌使用 `brands` 数组，每个品牌的 `logos` 数组管理多个造型，每个造型通过 `variants` 关联颜色版本。示例：
 
 ```json
 {
-  "version": 2,
-  "logos": [
-    {
-      "id": "brand.nikon",
-      "file": "nikon.png",
-      "format": "png",
-      "makePatterns": ["NIKON"],
-      "fallback": true
-    }
-  ]
+  "version": 3,
+  "sizingRules": [
+    { "id": "compact", "minAspectRatio": 0, "widthLogical": 48, "heightLogical": 48 },
+    { "id": "wide", "minAspectRatio": 1.8, "widthLogical": 80, "heightLogical": 20 }
+  ],
+  "brands": [{
+    "id": "brand.sony",
+    "name": "Sony",
+    "makePatterns": ["SONY"],
+    "logos": [
+      { "id": "brand.sony.simple", "name": "Simple", "variants": { "color": "Sony_Simple_Color.svg" } },
+      { "id": "brand.sony.alpha", "name": "Alpha", "variants": { "black": "Sony_Alpha_Black.svg" } }
+    ]
+  }]
 }
 ```
 
-`id` 是逻辑标识，`file` 相对注册目录，`format` 支持 `png`、`jpeg`、`svg`。拒绝绝对路径、非资源根的路径、格式与扩展名不符、缺失文件和无效尺寸。真实 `intrinsicSize` 从素材读取，不在模板中伪造。
+品牌和造型分别使用唯一逻辑 `id`；模板保存造型标识。`variants.color/black/white` 的文件路径相对注册目录，格式由扩展名识别，支持 `png`、`jpeg`、`svg`；产品厂商资源全部使用 SVG。拒绝绝对路径和越出资源根的路径。缺失或无效版本记录警告，其他有效版本仍可用。真实 `intrinsicSize` 从素材读取，SVG 物理单位按 96 DPI 转换；DOCTYPE 忽略且不解析外部资源。
 
-自动厂商匹配先去除首尾空白并转不变大写，使用 `Ordinal` 子串匹配；最长 `makePatterns` 命中优先，同长度保留清单声明顺序。当前回退 `logo` 由 `brand.nikon` 声明，不能让多个条目同时充当唯一回退。
+自动厂商匹配先去除首尾空白并转不变大写，使用 `Ordinal` 子串匹配；最长 `makePatterns` 命中优先，同长度保留品牌声明顺序。匹配品牌内先选择可用 Color 造型，再选择单色造型；同级以 `logos` 数组顺序决定，不另设 priority。手动选择固定造型，仍优先使用该造型的 Color。当前回退品牌由 `brand.nikon` 声明，不能声明多个回退品牌。
+
+单色造型复用整组自动前景色取样：深色背景选择 White，浅色背景选择 Black；缺少对应版本时使用已有单色着色流程。Color 保持原色，不参与黑白投票或着色。黑白版本必须保持相同宽高比和图案位置，渲染按实际文件和目标尺寸复用缓存。选择器按清单品牌/造型顺序展示，多造型品牌使用品牌及造型组合名称。
 
 资源错误给出诊断，模板逻辑只引用 `assetId`。重着色、自动单色处理和显示宽高比由已解析资源与上游布局决定，不修改源素材。
 
 Logo 的垂直对齐使用可见图案上下边界的中线。透明素材按 Alpha 覆盖测量；四角均接近白色的不透明素材按非白色内容测量，并容忍抗锯齿与 JPEG 误差；空白或无法可靠区分背景的素材保留整图中线。PNG/JPEG 使用原始像素，SVG 使用固定分辨率光栅化，结果按文件路径、格式、尺寸、长度及修改时间缓存，不受预览分辨率和着色影响。
 
-模板 v7 将 Logo 大小统一放在 `infoBars[].logoScalePercent`，不再声明各 Logo 项的 `logoHeightLogical`。取值为 `-75..75` 的整数，缺省 `0`。渲染使用处 `InfoBarPlanBuilder` 定义 `LogoBaseSize = 75`；目标整图高度为 `LogoBaseSize × 照片长边 / 1000 × 信息栏局部尺度 × (1 + logoScalePercent / 100)`，宽度按素材比例计算。`-75/0/+75` 分别对应 18.75/75/131.25 个逻辑单位。
+模板 v7 通过 `infoBars[].logoBaseScale` 声明 Logo 的模板设计倍率，通过 `infoBars[].logoScalePercent` 保存用户调整，不再声明各 Logo 项的 `logoHeightLogical`。`logoBaseScale` 必须为正数，缺省按 `1` 处理，未声明时序列化省略；它不占用滑动条的调整范围。`logoScalePercent` 取值为 `-75..75` 的整数，缺省 `0`。经典相机使用设计倍率 `1`，印象边框使用 `1.5`，两者的滑动条默认均为 `0%`。
 
-目标尺寸参与自然行高和横向排布，随后按图案中线定位，并保证完整图片的上下边界位于所在行或跨行与信息栏的交集内。留白不对称或可用空间不足时等比例缩小，因此正向调整是目标倍率，最终显示受空间约束。原生像素取整和裁切继续生效。标签/值布局保留完整行包络，防止白底留白覆盖相邻行；固定装饰图标保留原有居中规则。v5/v6 模板继续按原 `logoHeightLogical` 读取和渲染，不把高度数值解释为百分比。
+渲染先按原始素材宽高比选择 `logos.json` 根级 `sizingRules`。当前清单中，小于 `1.8` 使用 `compact` 的 `48×48` 逻辑容器，其余使用 `wide` 的 `80×20` 容器。素材等比完整适配容器，不拉伸；容器只是基准尺寸，不是放大上限。目标尺寸依次为 `容器等比适配尺寸 × logoBaseScale × (1 + logoScalePercent / 100) × 照片长边 / 1000 × 信息栏局部尺度`，再进行布局边界适配。`-75/0/+75` 对应模板设计尺寸的 `0.25/1/1.75` 倍。
 
-预览和导出中的同一分组 Logo 统一按 `Logo1 → 分隔符 → Logo2` 从左向右显示，右侧锚定分组会调整内部顺序以保持这一约定，旧的用户模板也适用。水印面板的编辑控件保留 `Logo2 → 分隔符 → Logo1` 的排列。Logo 大小滑动条使用 `-75..75%`，读取所属信息栏的默认值，并通过 `savedOverrides.infoBars[].logoScalePercent` 按 `infoBarId` 保存稀疏覆盖；`0` 是有效的标准大小，只有 `null` 表示继承。双击恢复模板该信息栏的默认值，同时保留其他编辑。连接符跟随该栏 Logo 的目标尺寸，固定装饰图标保持独立。隐藏 Logo 使用资源选择器的“无”。旧顶层 `logoSizePercent` 仅保留读取兼容，新编辑不再写入；旧模板的可见大小和隐藏状态在未调整时保留。
+`sizingRules` 按 `minAspectRatio` 严格递增排列，首项必须为 `0`，使用命中的最大下界（包含等号）。每项有唯一 `id` 和正数 `widthLogical`、`heightLogical`；清单未声明规则时，代码回退为阈值 `1.9`、容器 `75×75` 与 `160×40`，显式无效配置会使品牌清单加载失败并产生诊断。以后增加超宽等容器只需追加阈值规则。造型在注册时按主资源原始比例分类一次，颜色切换、模板设计倍率和用户缩放不改变所属规则。独立装饰图标不参与分类。
+
+目标尺寸参与自然行高和横向排布，随后按图案中线定位，并保证完整图片的上下边界位于所在行或跨行与信息栏的交集内。留白不对称或可用空间不足时等比例缩小，因此正向调整是目标倍率，最终显示受空间约束。横向单个 Logo 不超过信息栏宽度；同一锚定分组超宽时，在保留文字、连接符和间距的基础上等比缩小 Logo。Logo 组还会为垂直范围重合的其他锚点固定内容预留空间，左、右与居中锚点位置保持不变。原生像素取整和裁切继续生效。标签/值布局保留完整行包络，防止白底留白覆盖相邻行；固定装饰图标保留原有居中规则。v5/v6 模板继续按原 `logoHeightLogical` 读取和渲染，不把高度数值解释为百分比。
+
+预览、导出和水印面板中的同一分组 Logo 统一按 `Logo2 → 分隔符 → Logo1` 从左向右显示，右侧锚定分组会调整内部顺序以保持这一约定，旧的用户模板也适用。Logo 大小滑动条使用 `-75..75%`，读取所属信息栏的默认值，并通过 `savedOverrides.infoBars[].logoScalePercent` 按 `infoBarId` 保存稀疏覆盖；`0` 表示使用模板设计尺寸，只有 `null` 表示继承。双击恢复模板该信息栏的默认值，同时保留其他编辑。标准连接符跟随该栏可见 Logo 的最大目标高度，固定装饰图标保持独立。隐藏 Logo 使用资源选择器的“无”；同组不足两个可见 Logo 时，连接符不参与渲染、测量和间距计算，但保留已配置的连接符偏好。旧顶层 `logoSizePercent` 仅保留读取兼容，新编辑不再写入。
+
+已保存的用户模板保留原 `baseTemplateSnapshot` 与 `savedOverrides`，不自动补写设计倍率或清除已有 `+50%` 等调整；缺少 `logoBaseScale` 的快照继续按 `1` 处理。重新启动更新后的程序并打开内置模板时，可双击 Logo 大小滑动条恢复其 `0%` 默认值，印象边框此时使用设计倍率 `1.5`。用户模板的复位仍以自身快照为准，不替换为最新内置定义。
 
 ## 图标注册
 

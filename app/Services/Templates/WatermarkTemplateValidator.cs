@@ -1,6 +1,7 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates;
+using Parergon.App.Services.Templates.Capabilities;
 
 namespace Parergon.App.Services.Templates;
 
@@ -32,6 +33,7 @@ public sealed class WatermarkTemplateValidator {
         }
 
         var infoBarIds = ValidateInfoBars(template.InfoBars, template.FormatVersion, errors);
+        ValidateLogoDefaults(template, errors);
         ValidateFrame(template.Frame, infoBarIds, errors);
         ValidateOverlays(template.Overlays, template.FormatVersion, template.InfoBars, infoBarIds, errors);
         ValidateContentLayouts(template, errors);
@@ -338,6 +340,17 @@ public sealed class WatermarkTemplateValidator {
 
             if (infoBar.RowGapLogical < 0) {
                 errors.Add(new TemplateValidationError($"{path}.rowGapLogical", "Row gap cannot be negative."));
+            }
+
+            if (infoBar.LogoBaseScale is { } logoBaseScale) {
+                if (formatVersion < 7) {
+                    errors.Add(new TemplateValidationError($"{path}.logoBaseScale",
+                        "InfoBar Logo baseline scaling requires format version 7."));
+                }
+                if (logoBaseScale <= 0) {
+                    errors.Add(new TemplateValidationError($"{path}.logoBaseScale",
+                        "Logo baseline scale must be positive."));
+                }
             }
 
             if (infoBar.LogoScalePercent is { } logoScalePercent) {
@@ -701,17 +714,32 @@ public sealed class WatermarkTemplateValidator {
         LogoInfoBarItem logo,
         string path,
         List<TemplateValidationError> errors) {
-        if (logo.Active && string.IsNullOrWhiteSpace(logo.AssetId)) {
-            errors.Add(new TemplateValidationError(
-                $"{path}.assetId",
-                "An active Logo item requires an assetId."));
-            return;
-        }
-
         if (!string.IsNullOrWhiteSpace(logo.AssetId) && (logo.AssetId.Contains('/') || logo.AssetId.Contains('\\'))) {
             errors.Add(new TemplateValidationError(
                 $"{path}.assetId",
                 "Logo assetId must not contain a file path."));
+        }
+    }
+
+    private static void ValidateLogoDefaults(WatermarkTemplate template, List<TemplateValidationError> errors) {
+        if (template.InfoBars is null
+            || template.InfoBars.Any(static infoBar => infoBar is null || infoBar.Items is null)) {
+            return;
+        }
+        LogoSlotResolver.TryResolve(template, LogoSlot.Logo1, out var primary);
+        for (var barIndex = 0; barIndex < template.InfoBars.Count; barIndex++) {
+            var infoBar = template.InfoBars[barIndex];
+            if (infoBar is null) {
+                continue;
+            }
+            for (var itemIndex = 0; itemIndex < infoBar.Items.Count; itemIndex++) {
+                if (infoBar.Items[itemIndex] is LogoInfoBarItem { Active: true } logo
+                    && !ReferenceEquals(logo, primary?.Item)
+                    && string.IsNullOrWhiteSpace(logo.AssetId)) {
+                    errors.Add(new TemplateValidationError($"$.infoBars[{barIndex}].items[{itemIndex}].assetId",
+                        "An active Logo item outside the Auto slot requires an assetId."));
+                }
+            }
         }
     }
 

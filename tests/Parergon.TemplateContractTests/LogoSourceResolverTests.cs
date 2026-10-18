@@ -10,7 +10,7 @@ public sealed class LogoSourceResolverTests {
         var resolver = new LogoSourceResolver(new LogoRegistry());
 
         Assert.True(resolver.TryResolve(LogoSource.Auto, "sony", out var logo));
-        Assert.Equal("brand.sony-alpha", logo!.AssetId);
+        Assert.Equal("brand.sony.simple", logo!.AssetId);
     }
 
     [Theory]
@@ -47,13 +47,15 @@ public sealed class LogoSourceResolverTests {
     public void Auto_falls_back_when_the_matched_resource_is_unavailable() {
         var directory = Path.Combine(Path.GetTempPath(), "watermark-unavailable-logo-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "logos", "nikon.png"), Path.Combine(directory, "nikon.png"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "logos", "Nikon-color.svg"), Path.Combine(directory, "nikon.svg"));
         File.WriteAllText(Path.Combine(directory, "logos.json"), """
             {
-              "version": 2,
-              "logos": [
-                { "id": "brand.sony-alpha", "file": "missing.png", "format": "png", "makePatterns": ["SONY"] },
-                { "id": "brand.nikon", "file": "nikon.png", "format": "png", "fallback": true }
+              "version": 3,
+              "brands": [
+                { "id": "brand.sony", "name": "Sony", "makePatterns": ["SONY"],
+                  "logos": [{ "id": "brand.sony.alpha", "name": "Alpha", "variants": { "black": "missing.svg" } }] },
+                { "id": "brand.nikon", "name": "Nikon", "fallback": true,
+                  "logos": [{ "id": "brand.nikon", "name": "Nikon", "variants": { "color": "nikon.svg" } }] }
               ]
             }
             """);
@@ -61,7 +63,7 @@ public sealed class LogoSourceResolverTests {
 
         Assert.True(resolver.TryResolve(LogoSource.Auto, "SONY", out var auto));
         Assert.Equal("brand.nikon", auto!.AssetId);
-        Assert.False(resolver.TryResolve(LogoSource.Registered("brand.sony-alpha"), "SONY", out var registered));
+        Assert.False(resolver.TryResolve(LogoSource.Registered("brand.sony.alpha"), "SONY", out var registered));
         Assert.Null(registered);
         Assert.False(resolver.TryResolve(LogoSource.None, "SONY", out var none));
         Assert.Null(none);

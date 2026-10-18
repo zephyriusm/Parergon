@@ -25,10 +25,10 @@
         <None Include="..\..\assets\logos\**\*"
               Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\..\assets\logos\DJI.jpg"
+        <None Include="Fixtures\raster-logos\DJI.jpg"
               Link="fixtures\DJI.jpg"
               CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\..\assets\logos\nikon.png"
+        <None Include="Fixtures\raster-logos\nikon.png"
               Link="fixtures\nikon.png"
               CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\**\*"

@@ -197,9 +197,30 @@ using namespace watermark::core;
     return true;
 }
 
+[[nodiscard]] bool preserved_color_logos_never_vote_or_receive_an_automatic_tint() {
+    // The resource need not be opened: explicit color preservation excludes
+    // this item before automatic monochrome classification and sampling.
+    const NativeLogoInfoBarItem logo {
+        .id = "preserved-color", .bounds = { 8, 0, 8, 8 }, .clip_bounds = { 0, 0, 16, 8 },
+        .logo = { .asset_id = "brand.test.color", .resource_path = "unused-color.svg",
+            .format = NativeLogoFormat::Svg, .intrinsic_size = { 8, 8 },
+            .auto_foreground = true, .preserve_color = true },
+    };
+    const NativeInfoBarPlan plan { .id = "test", .items = { text_item(0), logo } };
+    const auto result = resolve_auto_foreground(split_background(150, 32), plan, {});
+    const NativeForegroundPalette palette;
+    return result.succeeded()
+        && same_color(std::get<NativeTextInfoBarItem>(result.value().items[0]).color, palette.dark)
+        && !std::get<NativeLogoInfoBarItem>(result.value().items[1]).logo.tint_color.has_value();
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
+    if (!preserved_color_logos_never_vote_or_receive_an_automatic_tint()) {
+        std::cerr << "Color-preserving Logo exclusion failed\n";
+        return 10;
+    }
     if (argument_count != 3) {
         return 9;
     }

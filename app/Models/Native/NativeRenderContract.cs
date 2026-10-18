@@ -221,9 +221,23 @@ public sealed record NativeResolvedLogo(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AutoForeground { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PreserveColor { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeLogoResource? BlackVariant { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeLogoResource? WhiteVariant { get; init; }
 }
 
 public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);
+
+public sealed record NativeLogoResource(
+    string ResourcePath,
+    NativeLogoFormat Format,
+    NativeLogoIntrinsicSize IntrinsicSize);
 
 /// <summary>
 /// Managed build diagnostics intentionally stay outside the JSON payload.

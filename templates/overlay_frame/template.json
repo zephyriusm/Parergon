@@ -45,8 +45,8 @@
             ]
           },
           "font": {
-            "fontId": "bold",
-            "fontSizePt":30,
+            "fontId": "regular",
+            "fontSizePt":24,
             "italic": true
           }
         }

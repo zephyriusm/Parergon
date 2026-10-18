@@ -500,8 +500,8 @@ if(BUILD_TESTING)
     add_executable(watermark_core_auto_foreground_tests tests/auto_foreground_tests.cpp)
     target_link_libraries(watermark_core_auto_foreground_tests PRIVATE watermark_core)
     add_test(NAME watermark_core_auto_foreground_tests COMMAND watermark_core_auto_foreground_tests
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/logos/sony_alpha.png"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/logos/xiaomi.png")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/Parergon.TemplateContractTests/Fixtures/raster-logos/sony_alpha.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/Parergon.TemplateContractTests/Fixtures/raster-logos/xiaomi.png")
     add_executable(watermark_renderer_preview_frame_api_tests
         tests/preview_frame_api_tests.cpp
     )
@@ -671,7 +671,7 @@ if(BUILD_TESTING)
     )
 
     set(COLOR_COMPOSITOR_TEST_LOGO
-        "${WATERMARK_ROOT}/assets/logos/olympus_blue_gold.png")
+        "${WATERMARK_ROOT}/tests/Parergon.TemplateContractTests/Fixtures/raster-logos/olympus_blue_gold.png")
     if(EXISTS "${COLOR_COMPOSITOR_TEST_LOGO}")
         add_executable(watermark_core_color_compositor_tests
             tests/color_compositor_tests.cpp
@@ -729,7 +729,7 @@ if(BUILD_TESTING)
     )
 
     set(LOGO_RASTERIZATION_TEST_PNG
-        "${WATERMARK_ROOT}/assets/logos/nikon.png")
+        "${WATERMARK_ROOT}/tests/Parergon.TemplateContractTests/Fixtures/raster-logos/nikon.png")
     set(LOGO_RASTERIZATION_TEST_SVG
         "${WATERMARK_ROOT}/tests/Parergon.TemplateContractTests/Fixtures/logo-registry.svg")
     if(EXISTS "${LOGO_RASTERIZATION_TEST_PNG}"

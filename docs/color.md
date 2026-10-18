@@ -47,7 +47,7 @@
 
 ## 自动前景色
 
-模板或运行时显式颜色优先于自动色。启用自动色的每张输出图像构成一个颜色组，包含全部可见放置中的自动文字、连接符和单色图形；批量图像各自独立选择。
+模板或运行时显式文字色和单色图形着色优先于自动色；声明 `preserveColor` 的厂商 Color 版本始终保留原色。启用自动色的每张输出图像构成一个颜色组，包含全部可见放置中的自动文字、连接符和单色图形；批量图像各自独立选择。
 
 原生在照片、模糊、边框与阴影绘制完成后、任何信息内容绘制前取样：
 
@@ -59,7 +59,7 @@
 
 隐藏或未放置项目、彩色品牌图形不参与投票。显式文字色、显式图形着色、边框和装饰分隔线保持其配置。
 
-单色图形保留透明覆盖率；有均匀黑白底的单色图形使用相对底色的亮度差提取覆盖率，避免产生整块着色矩形。彩色图形保持原样。图形缓存保存未着色栅格及单色分类，背景变化可重新选色，不重复解码或分类。
+单色图形保留透明覆盖率；有均匀黑白底的单色图形使用相对底色的亮度差提取覆盖率，避免产生整块着色矩形。彩色图形保持原样。厂商清单明确提供黑白版本时，按取样结果选择对应文件；Color 版本通过 `preserveColor` 保持原色，不参与投票或着色。图形缓存按实际版本文件保存未着色栅格及单色分类，背景变化可复用已有版本，不重复解码或分类。
 
 此算法不增加描边或底衬，也不保证混合明暗背景的每个像素都具有高对比度。实现复用于预览、缩略图和导出，不重新解码整图或做全图亮度扫描。
 
@@ -76,7 +76,7 @@ cmake --preset debug-tests
 cmake --build --preset debug-tests --target watermark_core_color_compositor_visual_review
 
 & .\build\cmake\debug-tests\native\watermark_core\Debug\watermark_core_color_compositor_visual_review.exe `
-    .\assets\logos\olympus_blue_gold.png `
+    .\tests\Parergon.TemplateContractTests\Fixtures\raster-logos\olympus_blue_gold.png `
     .\artifacts\color-review-new `
     "srgb=<有效 sRGB 配置文件绝对路径>" `
     "adobe-rgb=<有效 Adobe RGB 配置文件绝对路径>" `

@@ -50,8 +50,9 @@
     {
       "id": "left-info",
       "backgroundColor": "#00000000",
-      "defaultFontId": "font.source-han-sans-sc.regular",
+      "defaultFontId": "font.montserrat.regular",
       "rowGapLogical": 40,
+      "logoBaseScale": 1.5,
       "logoScalePercent": 0,
       "items": [
         {
@@ -61,7 +62,7 @@
           "row": 0,
           "rowSpan": 1,
           "column": "left",
-          "assetId": "brand.sony-alpha"
+          "assetId": "brand.sony.alpha"
         },
         {
           "type": "icon",
@@ -99,7 +100,8 @@
           },
           "font": {
             "fontId": "regular",
-            "fontSizePt": 26
+            "fontSizePt": 26,
+            "italic": true
           }
         },
         {
@@ -138,7 +140,8 @@
           },
           "font": {
             "fontId": "regular",
-            "fontSizePt": 26
+            "fontSizePt": 26,
+            "italic": true
           }
         },
         {
@@ -177,7 +180,8 @@
           },
           "font": {
             "fontId": "regular",
-            "fontSizePt": 26
+            "fontSizePt": 26,
+            "italic": true
           }
         }
       ],

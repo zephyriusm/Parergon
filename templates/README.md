@@ -17,14 +17,20 @@
 - infoBars.items：支持 text、logo、divider、connector、v6 固定装饰 icon 和不可嵌套的 combination。Combination 目前仅支持纵向 Text 子项，并作为一个普通外层 Grid Item；column 是水平 anchor 而非裁剪单元，内容溢出合法。
 - infoBars.layout（v6，可选）：`type: "labelValue"` 使用左右两列和可选 headerItemId，支持 Logo/Icon/Text；标准 itemGapLogical、rowGapLogical 与 layout 内的 paddingLogical、headerGapLogical 控制间距。该布局仅配合左右内容扩容侧使用；省略 layout 沿用普通 Grid。
 - infoBars.autoForeground（v6，可选）：只为未指定颜色的文字按背景提供默认色，用户色与模板明确色优先。Logo 使用 tintWithForeground 单独加入，显式 tintColor 优先。
-- optional / active：optional Item 可用 runtime override 启用或禁用；`active: false` 在 sizing、gap、Grid 和 Native Plan 之前即被过滤。metadata 为空仍遵从 metadataDefaults.onMissing，不能替代 optional 语义。
-- text.font：使用 `fontId` 和 `fontSizePt`；`fontId` 可填完整字体 ID 覆盖 InfoBar 的 `defaultFontId`，也可填 `regular`、`medium`、`bold` 等变体名，继承该默认 ID 的字体族（普通 Text 和 Combination Text leaf 均支持）。`defaultFontId` 仍填写完整 ID，例如 `font.source-han-sans-sc.regular`。`assets/fonts/fonts.json` 是唯一字体注册源。Logo 使用 `assetId`，v6 起可附加 `tintColor`；v7 统一通过 `infoBars[].logoScalePercent`（整数 `-75..75`，默认 `0`）控制同栏 Logo 和连接符，目标高度基准由渲染处的 `LogoBaseSize = 75` 定义。旧 v5/v6 的 Logo 保留 `logoHeightLogical`。`assets/logos/logos.json` 是 Logo 的资源注册源。Icon 使用 `assets/icons/icons.json` 中独立注册的稳定 ID。
+- optional / active：`optional: true` 的 Item 可用 runtime override 启用或禁用；配合 `active: false` 默认关闭，在 sizing、gap、Grid 和 Native Plan 之前即被过滤。省略两项时分别按 false / true，非 optional 项不能默认关闭。metadata 为空仍遵从 metadataDefaults.onMissing，不能替代 optional 语义。
+- text.font：使用 `fontId` 和 `fontSizePt`；`fontId` 可填完整字体 ID 覆盖 InfoBar 的 `defaultFontId`，也可填 `regular`、`medium`、`bold` 等变体名，继承该默认 ID 的字体族（普通 Text 和 Combination Text leaf 均支持）。`defaultFontId` 仍填写完整 ID，例如 `font.source-han-sans-sc.regular`。`assets/fonts/fonts.json` 是唯一字体注册源。
+- Logo 使用 `assetId`，v6 起可附加 `tintColor`。v7 通过 `infoBars[].logoBaseScale` 声明正数设计倍率，缺省为 `1`，未声明时序列化省略；`infoBars[].logoScalePercent`（整数 `-75..75`，默认 `0`）保存相对设计尺寸的用户调整。处理顺序为 `sizingRules 容器等比适配 → logoBaseScale → (1 + logoScalePercent / 100) → 照片长边 / 1000 × localScale → 布局边界适配`，同栏连接符随 Logo 目标高度调整。当前清单宽高比小于 `1.8` 使用 `48×48`，其余使用 `80×20`。经典相机设计倍率为 `1`，印象边框为 `1.5`，两者滑动条默认均为 `0%`。旧 v5/v6 的 Logo 保留 `logoHeightLogical`。`assets/logos/logos.json` 是 Logo 的资源注册源。Icon 使用 `assets/icons/icons.json` 中独立注册的稳定 ID。
 - overlays：模板定义的覆盖式 InfoBar 位置和尺寸；第一版不提供自由 Overlay 设计器。
 - metadataDefaults.onMissing：未指定时为 hide。
 - Text 的 metadata segment 只能绑定稳定的 MetadataField v2 名称（如 `camera.model`、`lens.model`、`exposure.focalLength`、`capture.dateTimeOriginal`）；不得直接写 `ExifIFD:*`、`XMP-*` 或旧 `capture.*` v1 名称。
 
 minimal/ 与 classic_camera/ 的 template.json 是实际约束样例，并由自动化测试直接反序列化和验证。
 印象边框的视觉参数和调整方法见[印象边框说明](../docs/template.md#当前预设与独有取舍)。
+
+已保存的用户模板保留自身定义快照和 Logo 百分比覆盖，不自动补写设计倍率或将旧 `+50%` 改成 `0%`。缺少 `logoBaseScale` 的快照按 `1` 处理；复位沿用自身快照的默认值。重新启动更新后的程序并打开内置模板，可双击 Logo 大小滑动条恢复其 `0%` 默认值。
+
+Logo 默认来源复用 `optional` / `active`，不使用模板项 `source` 字段：激活的 Logo1 为 Auto，无需 `assetId`；激活的 Logo2 使用其必填的 `assetId`。若要默认两个都不显示但保留调整控件，给两个 Logo 项分别声明 `"optional":true,"active":false`，保留对应的 editable 来源能力并允许 None；Logo1 需要自动识别选项时继续允许 Auto。关闭项即使保留 `assetId` 也默认 None，用户可在界面选择 Auto 或注册资源重新启用。来源复位回到模板激活状态推导的默认值，用户手选结果以覆盖保存。完整规则见[模板来源说明](../docs/template.md#字体图形与颜色引用)。
+
 卡片边框使用 `card_frame/`：三边默认 `2% × 图片长边`，底部单行信息栏默认
 `10% × 图片长边`，Logo 和厂商简名整体居中，文字使用普惠体 2 Bold。
 它通过 v6 的 `canvas.infoBarSizeReference: "longEdge"` 声明信息栏厚度基准，
@@ -32,7 +38,7 @@ minimal/ 与 classic_camera/ 的 template.json 是实际约束样例，并由自
 详细参数、内容编辑和可选第二 Logo/连接符见[卡片边框说明](../docs/template.md#当前预设与独有取舍)。
 
 模糊边框使用 `bury_frame/`，作为与经典相机同级的独立父模板。
-底部信息栏第一行显示居中的 Logo 与厂商简名，第二行居中显示拍摄参数；
+底部信息栏第一行居中显示厂商简名，并保留默认关闭的 Logo 槽位，第二行居中显示拍摄参数；
 默认使用强度 `50%` 的模糊背景，其余尺寸和编辑范围沿用经典相机。
 参数及宽幅横图的尺寸取舍见[模糊边框说明](../docs/template.md#当前预设与独有取舍)。
 

@@ -6,7 +6,8 @@
   "tags": ["camera", "blur", "info-bar"],
   "canvas": {
     "coordinateSystem": "percent",
-    "visualReference": "longEdge"
+    "visualReference": "longEdge",
+    "photoCornerRadiusLogical": 12
   },
   "background": {
     "mode": "blurry",
@@ -36,7 +37,8 @@
           "row": 0,
           "rowSpan": 1,
           "column": "center",
-          "assetId": "brand.nikon"
+          "optional": true,
+          "active": false
         },
         {
           "type": "connector",
@@ -62,19 +64,20 @@
         },
         {
           "type": "text",
-          "id": "camera-make",
+          "id": "camera-model",
           "order": 400,
           "row": 0,
           "rowSpan": 1,
           "column": "center",
           "content": {
             "segments": [
-              { "type": "metadata", "source": "camera.make", "valueFormat": "friendlyName", "priority": 500 }
+              { "type": "metadata", "source": "camera.model", "priority": 500 }
             ]
           },
           "font": {
             "fontId": "bold",
-            "fontSizePt": 20
+            "fontSizePt": 14,
+            "italic": true
           }
         },
         {
@@ -94,8 +97,8 @@
             ]
           },
           "font": {
-            "fontId": "bold",
-            "fontSizePt": 20
+            "fontId": "regular",
+            "fontSizePt": 12
           }
         }
       ]

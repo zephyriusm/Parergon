@@ -31,7 +31,7 @@ public sealed class LogoScaleContractTests {
         var composition = Compose(services, template, new RuntimeTemplateOverrides {
             Logos = [new LogoSourceRuntimeOverride {
                 Slot = LogoSlot.Logo2, InfoBarId = "bottom-info", ItemId = "secondary-logo",
-                Source = LogoSource.Registered("brand.sony-alpha"),
+                Source = LogoSource.Registered("brand.sony.alpha"),
             }],
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = "bottom-info",

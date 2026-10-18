@@ -17,7 +17,8 @@ public sealed class InfoBarGridResolver
         double rowGapPx,
         IReadOnlyList<InfoBarGridItem> items,
         Func<InfoBarGridItem, InfoBarRowSizingContribution> resolveRowSizing,
-        Func<InfoBarGridItem, ContentPixelRect, InfoBarIntrinsicSize> resolveVisibleIntrinsicSize)
+        Func<InfoBarGridItem, ContentPixelRect, InfoBarIntrinsicSize> resolveVisibleIntrinsicSize,
+        Func<InfoBarGridItem, bool>? canShrinkHorizontally = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(infoBarId);
         ArgumentNullException.ThrowIfNull(items);
@@ -56,7 +57,7 @@ public sealed class InfoBarGridResolver
             rows,
             content,
             resolveVisibleIntrinsicSize);
-        var resolvedItems = ResolveHorizontalItems(content, itemGapPx, visibleItems);
+        var resolvedItems = ResolveHorizontalItems(content, itemGapPx, visibleItems, canShrinkHorizontally);
 
         return new ResolvedInfoBarGridLayout(
             rowCount,
@@ -209,16 +210,24 @@ public sealed class InfoBarGridResolver
     private static List<ResolvedInfoBarGridItem> ResolveHorizontalItems(
         ContentPixelRect content,
         double itemGapPx,
-        IReadOnlyList<MeasuredGridItem> measuredItems)
+        IReadOnlyList<MeasuredGridItem> measuredItems,
+        Func<InfoBarGridItem, bool>? canShrinkHorizontally)
     {
-        var resolved = new List<ResolvedInfoBarGridItem>(measuredItems.Count);
-        foreach (var group in measuredItems
+        var groups = measuredItems
                      .GroupBy(static item => new GroupKey(item.Item.Row, item.Item.RowSpan, item.Item.Column))
                      .OrderBy(static group => group.Key.Row)
                      .ThenBy(static group => group.Key.RowSpan)
-                     .ThenBy(static group => group.Key.Column))
+                     .ThenBy(static group => group.Key.Column)
+                     .Select(group => new MeasuredGridGroup(group.Key,
+                         group.OrderBy(static item => item.Item.Order).ToArray()))
+                     .ToArray();
+        var resolved = new List<ResolvedInfoBarGridItem>(measuredItems.Count);
+        foreach (var group in groups)
         {
-            var ordered = group.OrderBy(static item => item.Item.Order).ToArray();
+            var ordered = group.Items;
+            var availableWidth = ResolveLogoGroupAvailableWidth(
+                content, itemGapPx, group, groups, canShrinkHorizontally);
+            FitLogoGroup(ordered, availableWidth, itemGapPx, canShrinkHorizontally);
             var groupWidth = GetGroupWidth(ordered, itemGapPx);
             if (group.Key.Column == InfoBarColumn.Right)
             {
@@ -273,6 +282,90 @@ public sealed class InfoBarGridResolver
         }
 
         return resolved;
+    }
+
+    private static double ResolveLogoGroupAvailableWidth(
+        ContentPixelRect content,
+        double itemGapPx,
+        MeasuredGridGroup group,
+        IReadOnlyList<MeasuredGridGroup> groups,
+        Func<InfoBarGridItem, bool>? canShrink)
+    {
+        if (canShrink is null || !group.Items.Any(item => canShrink(item.Item)))
+        {
+            return content.Width;
+        }
+
+        var left = content.X;
+        var right = content.X + content.Width;
+        var span = group.Items[0].SpanBounds;
+        foreach (var obstacle in groups)
+        {
+            // Fixed groups retain their existing anchor and natural width.
+            // Only groups that share a vertical range can constrain a logo.
+            if (obstacle.Key.Column == group.Key.Column
+                || obstacle.Items.Any(item => canShrink(item.Item)))
+            {
+                continue;
+            }
+            var obstacleSpan = obstacle.Items[0].SpanBounds;
+            if (span.Y >= obstacleSpan.Y + obstacleSpan.Height
+                || obstacleSpan.Y >= span.Y + span.Height)
+            {
+                continue;
+            }
+
+            var obstacleWidth = GetGroupWidth(obstacle.Items, itemGapPx);
+            var obstacleLeft = ResolveGroupX(content, obstacleWidth, obstacle.Key.Column);
+            if (obstacle.Key.Column == InfoBarColumn.Left
+                || group.Key.Column == InfoBarColumn.Right)
+            {
+                left = Math.Max(left, obstacleLeft + obstacleWidth + itemGapPx);
+            }
+            if (obstacle.Key.Column == InfoBarColumn.Right
+                || group.Key.Column == InfoBarColumn.Left)
+            {
+                right = Math.Min(right, obstacleLeft - itemGapPx);
+            }
+        }
+
+        // Preserve the original anchor. A centered group must fit equally far
+        // on both sides of the content center even when only one side is busy.
+        var center = content.X + content.Width / 2d;
+        var availableWidth = group.Key.Column switch
+        {
+            InfoBarColumn.Left => right - content.X,
+            InfoBarColumn.Right => content.X + content.Width - left,
+            InfoBarColumn.Center => 2d * Math.Min(center - left, right - center),
+            _ => throw new ArgumentOutOfRangeException(nameof(group), "Unsupported InfoBar column."),
+        };
+        return Math.Max(0d, Math.Min(content.Width, availableWidth));
+    }
+
+    private static void FitLogoGroup(MeasuredGridItem[] items, double availableWidth,
+        double itemGapPx, Func<InfoBarGridItem, bool>? canShrink) {
+        if (canShrink is null || GetGroupWidth(items, itemGapPx) <= availableWidth) {
+            return;
+        }
+        var flexibleWidth = items.Where(item => canShrink(item.Item)).Sum(item => item.Size.WidthPx);
+        if (flexibleWidth <= 0d) {
+            return;
+        }
+        var fixedWidth = items.Where(item => !canShrink(item.Item)).Sum(item => item.Size.WidthPx)
+            + itemGapPx * Math.Max(0, items.Length - 1);
+        var remaining = availableWidth - fixedWidth;
+        if (remaining <= 0d) {
+            return;
+        }
+        var scale = Math.Min(1d, remaining / flexibleWidth);
+        for (var index = 0; index < items.Length; index++) {
+            if (canShrink(items[index].Item)) {
+                var size = items[index].Size;
+                items[index] = items[index] with {
+                    Size = new InfoBarIntrinsicSize(size.WidthPx * scale, size.HeightPx * scale),
+                };
+            }
+        }
     }
 
     private static void ValidateItems(string infoBarId, IReadOnlyList<InfoBarGridItem> items)
@@ -487,6 +580,8 @@ public sealed class InfoBarGridResolver
         ContentPixelRect SpanBounds,
         ContentPixelRect ClipBounds,
         InfoBarIntrinsicSize Size);
+
+    private sealed record MeasuredGridGroup(GroupKey Key, MeasuredGridItem[] Items);
 
     private readonly record struct GroupKey(uint Row, uint RowSpan, InfoBarColumn Column);
 }

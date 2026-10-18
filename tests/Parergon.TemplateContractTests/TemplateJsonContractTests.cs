@@ -183,14 +183,15 @@ public sealed class TemplateJsonContractTests
     }
 
     [Fact]
-    public void Validator_requires_asset_id_only_when_a_logo_is_active()
+    public void Validator_requires_asset_id_for_active_secondary_but_not_auto_primary()
     {
         var root = LoadRoot("classic_camera");
         FindItem(root, "primary-logo").Remove("assetId");
-
+        Assert.Empty(_validator.Validate(_serializer.Deserialize(root.ToJsonString())));
+        FindItem(root, "secondary-logo")["active"] = true;
         var invalid = _serializer.Deserialize(root.ToJsonString());
         var error = Assert.Single(_validator.Validate(invalid));
-        Assert.Equal("$.infoBars[0].items[4].assetId", error.Path);
+        Assert.Equal("$.infoBars[0].items[6].assetId", error.Path);
 
         var valid = DeserializeTemplate("classic_camera");
         Assert.Empty(_validator.Validate(valid));

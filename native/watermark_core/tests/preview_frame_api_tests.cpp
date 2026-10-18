@@ -312,7 +312,7 @@ constexpr std::string_view k_border_composition = R"json(
         .parent_path()
         .parent_path()
         .parent_path();
-    const auto source_path = project_root / "assets/logos/nikon.png";
+    const auto source_path = project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/nikon.png";
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     if (!try_read_png_size(source_path, &width, &height)) {
@@ -347,7 +347,7 @@ constexpr std::string_view k_border_composition = R"json(
         .parent_path()
         .parent_path()
         .parent_path();
-    const auto source_path = project_root / "assets/logos/apple.png";
+    const auto source_path = project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/apple.png";
     const auto source_path_utf8 = source_path.u8string();
 
     const NativePreviewProxyRequest normal_request {
@@ -439,7 +439,7 @@ constexpr std::string_view k_border_composition = R"json(
         .parent_path()
         .parent_path()
         .parent_path();
-    const auto source_path = project_root / "assets/logos/DJI.jpg";
+    const auto source_path = project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/DJI.jpg";
     const auto source_path_utf8 = source_path.u8string();
     const NativePreviewProxyRequest request {
         .source_image_format = PREVIEW_SOURCE_IMAGE_FORMAT_JPEG,

@@ -23,7 +23,7 @@ public sealed class ImageImportSelectionTests {
         var viewModel = services.GetRequiredService<MainViewModel>();
         var firstPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var secondPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "DJI.jpg");
-        var thirdPath = Path.Combine(AppContext.BaseDirectory, "assets", "logos", "canon.png");
+        var thirdPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "raster-logos", "apple.png");
 
         Assert.True(viewModel.CanImportFromPreview);
 

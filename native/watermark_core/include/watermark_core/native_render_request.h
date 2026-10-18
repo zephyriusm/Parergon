@@ -74,6 +74,12 @@ struct NativeLogoIntrinsicSize {
     double height_px;
 };
 
+struct NativeLogoResource {
+    std::string resource_path;
+    NativeLogoFormat format;
+    NativeLogoIntrinsicSize intrinsic_size;
+};
+
 /// <summary>
 /// A resource already resolved by Managed's LogoRegistry. Native does not
 /// discover logical IDs or alter intrinsic metadata; it only decodes/renders
@@ -86,6 +92,9 @@ struct NativeResolvedLogo {
     NativeLogoIntrinsicSize intrinsic_size;
     std::optional<NativeArgbColor> tint_color;
     bool auto_foreground = false;
+    bool preserve_color = false;
+    std::optional<NativeLogoResource> black_variant;
+    std::optional<NativeLogoResource> white_variant;
 };
 
 struct NativeLogoInfoBarItem {

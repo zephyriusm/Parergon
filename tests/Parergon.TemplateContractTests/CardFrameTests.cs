@@ -103,7 +103,7 @@ public sealed class CardFrameTests {
 
     [Theory]
     [InlineData("NIKON CORPORATION", "Nikon", "brand.nikon")]
-    [InlineData("SONY", "Sony", "brand.sony-alpha")]
+    [InlineData("SONY", "Sony", "brand.sony.simple")]
     [InlineData("CANON INC.", "Canon", "brand.canon")]
     public void DefaultLogoAndBoldFriendlyNameFormOneCenteredRow(string make, string name, string assetId) {
         var sourceSize = new RasterImageSize(1000, 500);
@@ -131,11 +131,12 @@ public sealed class CardFrameTests {
     [Fact]
     public void EnabledSecondLogoAndConnectorStayInTheCenteredGroup() {
         var effective = new EffectiveTemplateBuilder(_validator).Build(LoadCard().Template, OptionalLogoOverrides());
-        var plan = BuildPlan(effective, new RasterImageSize(1000, 500), new ImageMetadata { CameraMake = "NIKON" });
+        var plan = BuildPlan(effective, new RasterImageSize(1000, 500),
+            new ImageMetadata { CameraMake = "NIKON", CameraModel = "NIKON" });
 
-        Assert.Equal(["primary-logo", "logo-connector", "secondary-logo", "camera-make"],
+        Assert.Equal(["secondary-logo", "logo-connector", "primary-logo", "camera-model"],
             plan.Items.OrderBy(item => item.Bounds.X).Select(item => item.Id));
-        Assert.Equal("brand.sony-alpha", plan.Items.OfType<ResolvedLogoInfoBarItem>()
+        Assert.Equal("brand.sony.alpha", plan.Items.OfType<ResolvedLogoInfoBarItem>()
             .Single(item => item.Id == "secondary-logo").Logo.AssetId);
         Assert.Equal("×", Assert.Single(plan.Items.OfType<ResolvedConnectorInfoBarItem>()).Symbol);
         AssertCentered(plan);
@@ -262,7 +263,7 @@ public sealed class CardFrameTests {
     private static RuntimeTemplateOverrides OptionalLogoOverrides() => new() {
         Logos = [new LogoSourceRuntimeOverride {
             Slot = LogoSlot.Logo2, InfoBarId = "bottom-info", ItemId = "secondary-logo",
-            Source = LogoSource.Registered("brand.sony-alpha"),
+            Source = LogoSource.Registered("brand.sony.alpha"),
         }],
         InfoBars = [new InfoBarRuntimeOverride {
             InfoBarId = "bottom-info",

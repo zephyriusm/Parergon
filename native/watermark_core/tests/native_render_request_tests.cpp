@@ -639,9 +639,59 @@ constexpr std::string_view k_valid_render_request = R"json(
         && result.error.code == NativeRenderRequestParseErrorCode::InvalidEnvelope;
 }
 
+[[nodiscard]] bool parses_logo_color_versions_and_validates_their_resources() {
+    const std::string versions = R"json("assetId": "brand.nikon", "preserveColor": true,
+        "blackVariant": { "resourcePath": "C:/app/assets/logos/test_black.svg", "format": "svg",
+            "intrinsicSize": { "widthPx": 120, "heightPx": 40 } },
+        "whiteVariant": { "resourcePath": "C:/app/assets/logos/test_white.svg", "format": "svg",
+            "intrinsicSize": { "widthPx": 240, "heightPx": 80 } })json";
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"assetId\": \"brand.nikon\"", versions)) {
+        return false;
+    }
+    const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
+    if (!result.succeeded()) {
+        return false;
+    }
+    const auto& logo = std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0]).logo;
+    if (!logo.preserve_color || !logo.black_variant.has_value() || !logo.white_variant.has_value()
+        || logo.black_variant->format != NativeLogoFormat::Svg
+        || logo.black_variant->intrinsic_size.width_px != 120
+        || logo.white_variant->intrinsic_size.width_px != 240) {
+        return false;
+    }
+    for (const auto invalid_flag : { "null", "0", "\"true\"" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"preserveColor\": true", std::string("\"preserveColor\": ") + invalid_flag)) {
+            return false;
+        }
+        const auto parsed = watermark::core::parse_native_render_request(make_envelope(invalid));
+        if (parsed.succeeded() || parsed.error.path != "$.composition.infoBarPlacements[0].items[0].logo.preserveColor") {
+            return false;
+        }
+    }
+    const auto rejects = [&payload](std::string_view from, std::string_view to, std::string_view suffix) {
+        auto invalid = payload;
+        if (!replace_once(invalid, from, to)) {
+            return false;
+        }
+        const auto parsed = watermark::core::parse_native_render_request(make_envelope(invalid));
+        return !parsed.succeeded()
+            && parsed.error.path == "$.composition.infoBarPlacements[0].items[0].logo." + std::string(suffix);
+    };
+    return rejects("\"blackVariant\": {", "\"blackVariant\": 42, \"unused\": {", "blackVariant")
+        && rejects("C:/app/assets/logos/test_black.svg", "assets/logos/test_black.svg", "blackVariant.resourcePath")
+        && rejects("\"widthPx\": 120", "\"widthPx\": 0", "blackVariant.intrinsicSize")
+        && rejects("\"heightPx\": 80", "\"heightPx\": \"bad\"", "whiteVariant.intrinsicSize.heightPx")
+        && rejects("\"format\": \"svg\"", "\"format\": \"gif\"", "blackVariant.format");
+}
+
 }  // namespace
 
 int main() {
+    if (!parses_logo_color_versions_and_validates_their_resources()) {
+        return 16;
+    }
     if (!parses_automatic_foreground_and_validates_its_fields()) {
         return 14;
     }

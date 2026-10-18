@@ -259,7 +259,7 @@ public sealed class WatermarkPropertyEditPipelineTests
                 Slot = LogoSlot.Logo2,
                 InfoBarId = "bottom-info",
                 ItemId = "secondary-logo",
-                Source = LogoSource.Registered("brand.sony-alpha"),
+                Source = LogoSource.Registered("brand.sony.alpha"),
             }],
         };
         var target = LogoTarget(LogoSlot.Logo1);
@@ -275,7 +275,7 @@ public sealed class WatermarkPropertyEditPipelineTests
         Assert.Contains(result.CandidateOverrides.Logos, logo =>
             logo.Slot == LogoSlot.Logo1 && logo.Source == LogoSource.Registered("brand.nikon"));
         Assert.Contains(result.CandidateOverrides.Logos, logo =>
-            logo.Slot == LogoSlot.Logo2 && logo.Source == LogoSource.Registered("brand.sony-alpha"));
+            logo.Slot == LogoSlot.Logo2 && logo.Source == LogoSource.Registered("brand.sony.alpha"));
         Assert.DoesNotContain(current.Logos, logo => logo.Slot == LogoSlot.Logo1);
     }
 
@@ -287,7 +287,7 @@ public sealed class WatermarkPropertyEditPipelineTests
                 Slot = LogoSlot.Logo1,
                 InfoBarId = "bottom-info",
                 ItemId = "primary-logo",
-                Source = LogoSource.Registered("brand.sony-alpha"),
+                Source = LogoSource.Registered("brand.sony.alpha"),
             }],
         };
         var target = LogoTarget(LogoSlot.Logo1);
@@ -312,7 +312,7 @@ public sealed class WatermarkPropertyEditPipelineTests
                 Slot = LogoSlot.Logo1,
                 InfoBarId = "bottom-info",
                 ItemId = "primary-logo",
-                Source = LogoSource.Registered("brand.sony-alpha"),
+                Source = LogoSource.Registered("brand.sony.alpha"),
             }],
         };
 
@@ -320,7 +320,7 @@ public sealed class WatermarkPropertyEditPipelineTests
             current,
             new PropertyEditCommand(
                 new LogoSourceKey(1),
-                new LogoSourceValue(LogoSource.Registered("brand.sony-alpha"))),
+                new LogoSourceValue(LogoSource.Registered("brand.sony.alpha"))),
             LogoTarget(LogoSlot.Logo1));
 
         Assert.Equal(ReduceStatus.NoChange, result.Status);
@@ -378,7 +378,7 @@ public sealed class WatermarkPropertyEditPipelineTests
                 InfoBarId = "bottom-info",
                 DefaultSeparatorOverride = new SeparatorOverride(SeparatorOverrideMode.Explicit, " | "),
                 Items = [new InfoBarItemRuntimeOverride {
-                    ItemId = "primary-logo", Active = true, AssetId = "brand.sony-alpha",
+                    ItemId = "primary-logo", Active = true, AssetId = "brand.sony.alpha",
                     LogoHeightLogical = preserveSize ? 48m : null,
                 }],
             }],
@@ -410,7 +410,7 @@ public sealed class WatermarkPropertyEditPipelineTests
         else {
             Assert.Equal(source, Assert.Single(result.CandidateOverrides.Logos).Source);
         }
-        Assert.Equal("brand.sony-alpha", current.InfoBars[0].Items[0].AssetId);
+        Assert.Equal("brand.sony.alpha", current.InfoBars[0].Items[0].AssetId);
         Assert.True(current.InfoBars[0].Items[0].Active);
     }
 

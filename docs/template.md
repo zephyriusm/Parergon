@@ -8,7 +8,7 @@
 
 | 格式 | 当前规则 |
 | --- | --- |
-| 模板 `formatVersion: 7` | 新模板使用，Logo 改用信息栏级 `logoScalePercent`，以 75 个逻辑单位为统一基准 |
+| 模板 `formatVersion: 7` | 新模板使用，Logo 按素材比例选择基准容器，信息栏级 `logoBaseScale` 定义设计倍率、`logoScalePercent` 保存用户调整 |
 | 模板 `formatVersion: 6` | 继续接受，支持内容撑开布局、图标、圆角和新增颜色行为；保留逐项 Logo 高度 |
 | 模板 `formatVersion: 5` | 继续接受，保留原尺寸框架行为 |
 | 模板版本 `1..4` | 拒绝；需要明确的人工视觉迁移，不猜测旧结构 |
@@ -23,7 +23,9 @@
 
 以参与布局的照片长边 `L` 为基准，普通逻辑视觉单位等于 `L / 1000` 像素；画布因内容扩展后仍使用同一 `L`。文字字号先用 `fontSizePt × 96 / 72` 转为逻辑尺度，再应用长边缩放与放置局部尺度，最终原生只接收物理 `fontSizePx`。
 
-v7 的 `infoBars[].logoScalePercent` 使用 `-75..75` 整数，缺省为 `0`。统一基准在渲染代码 `InfoBarPlanBuilder` 中定义为 `LogoBaseSize = 75`。同栏 Logo 的整图目标高度为 `75 × L / 1000 × localScale × (1 + logoScalePercent / 100)`；连接符同步调整，装饰图标独立。先测量目标尺寸，再进行中线对齐和防溢出适配。模板默认值、按 `infoBarId` 保存的运行时覆盖及双击复位共用此属性。v5/v6 继续使用旧的逐项 `logoHeightLogical`。
+v7 的 `infoBars[].logoBaseScale` 是模板设计属性，必须为正数，缺省按 `1` 处理，未声明时序列化省略。`infoBars[].logoScalePercent` 是相对设计尺寸的用户调整，使用 `-75..75` 整数，缺省为 `0`。经典相机的设计倍率为 `1`，印象边框为 `1.5`，滑动条默认均为 `0%`，设计倍率不占用用户调整范围。
+
+Logo 按原始宽高比选择 `assets/logos/logos.json` 的基准容器，当前清单中小于 `1.8` 使用 `48×48`，其余使用 `80×20`。处理顺序为 `容器等比完整适配 → logoBaseScale → (1 + logoScalePercent / 100) → L / 1000 × localScale → 布局边界适配`。容器规则支持追加阈值，详见[品牌图形注册](assets.md#品牌图形注册)。连接符以可见 Logo 的最大目标高度同步调整，装饰图标独立。目标尺寸同时参与自然行高和标签/值布局的内容扩容测量，再进行中线对齐和防溢出适配。滑动条默认值、按 `infoBarId` 保存的运行时覆盖及双击复位共用 `logoScalePercent`；复位不改设计倍率。v5/v6 继续使用旧的逐项 `logoHeightLogical`。
 
 ```text
 BuiltInTemplateDefaults < TemplateDefinition < RuntimeTemplateOverrides
@@ -53,7 +55,7 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 
 `Combination` 不允许嵌套，当前只容纳纵向文字叶项，作为一个外层普通项目参与网格。叶项共享组合确定的横向基准，可设置自身文字与样式，不改变外层行定义。
 
-`optional: true` 保留稳定项目标识；默认 `active: false` 可由运行时覆盖启用。未激活项目在尺寸、间隙、网格与原生计划前过滤。元数据缺失按 `onMissing` 处理，与项目是否激活是两个不同概念。
+`optional: true` 保留稳定项目标识，允许运行时启用或禁用；配合 `active: false` 声明默认关闭。省略 `optional` 按 `false`，省略 `active` 按 `true`，非 optional 项不能声明 `active: false`。未激活项目在尺寸、间隙、网格与原生计划前过滤。元数据缺失按 `onMissing` 处理，与项目是否激活是两个不同概念。
 
 ## 字体、图形与颜色引用
 
@@ -63,7 +65,13 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 
 运行时样式覆盖可空：`null` 继承，`false` 明确关闭附加样式。定义默认 `false` 与运行时默认 `null` 在序列化时省略。选择与绘制见[字体资产](assets.md#字体成员真实字重与样式)和[文字工具栏](UI_Dev.md#文字工具栏)。
 
-图形定义仅包含 `assetId` 与逻辑显示高度，注册表提供实际路径、格式和尺寸。显示保持真实比例，运行时可独立修改高度或来源。显式着色的默认图形不会被当前照片厂商替换，除非提供运行时来源覆盖。
+图形定义引用 `assetId`，注册表提供实际路径、格式和尺寸。v7 的显示大小由容器、信息栏设计倍率及用户百分比共同决定；v5/v6 保留逐项逻辑显示高度。显示保持真实比例，运行时可独立修改大小或来源。
+
+Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `source` 字段。`optional: true` 且 `active: false` 时默认 None；激活的 Logo1 默认 Auto，按照片厂商匹配资源，无需填写 `assetId`；激活的 Logo2 默认使用其 `assetId` 指定的注册资源，必须填写有效标识。关闭的 Logo 可以保留 `assetId`，但不会因此自动启用。Auto 仅适用于 Logo1。
+
+要默认两个 Logo 都隐藏但保留界面调整，在 `primary-logo` 和 `secondary-logo` 项中分别声明 `"optional": true, "active": false`，同时保留 `logo.1.source` / `logo.2.source` 能力并设置 `mode: "editable"`、`allowNone: true`。Logo1 若需提供 Auto 选项，设置 `allowAuto: true`。首次加载和来源复位均读取各项默认值；用户选择 Auto 或注册资源后可启用默认关闭的槽位，选择 None 可关闭。用户选择以独立覆盖保存，已保存用户模板继续使用自身定义快照中的激活状态。默认 None 不隐藏选择器或大小滑条，大小复位仍只调整百分比。
+
+标准 `logo-connector` 仅在同一布局组有两个可见 Logo 时参与测量；标准 `metadata-divider` 在同组已声明 Logo、但没有可见 Logo 时也在测量前过滤，避免空白占位和孤立竖线。其它分隔线以及无 Logo 声明的布局不受影响。
 
 颜色使用 `#AARRGGBB`。启用信息栏 `autoForeground` 时，运行时显式颜色优先于模板显式颜色，二者均优先于自动色；旧保存快照中的显式色继续保留。单色图形、连接符与动态标签可共享自动意图，算法统一见[自动前景色](color.md#自动前景色)。
 
@@ -157,7 +165,7 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 | `name` | 去除首尾空白后 `1..80` 个字符，无控制字符 |
 | `presetId` | 原始预设标识，等于基线定义标识 |
 | `presetRevision` | 归一化定义、能力与默认快照的 `SHA-256` |
-| `baseTemplateSnapshot` | 原始版本 `5/6` 模板定义 |
+| `baseTemplateSnapshot` | 原始版本 `5/6/7` 模板定义 |
 | `capabilitiesSnapshot` | 与基线一致的版本 `1` 能力 |
 | `defaultsSnapshot` | 显式完整的应用默认快照 |
 | `savedOverrides` | 相对原始基线的完整保存配置 |
@@ -166,6 +174,8 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 另存用户条目仍保留原始预设与基线，生成新的标识和名称，不形成父子继承链。保存原始结构百分比，不把有效对象压平；图形来源保存 `auto/none/registered` 及稳定标识，槽号为 `1/2`，归一化强度为 `0..1`。
 
 保存文字保留绑定、字面量、模式、活动状态、分隔符继承和组合叶项，不保存当前照片解析值。快照冻结定义、能力和默认值，不嵌入资产或冻结未来渲染器。
+
+新增 `logoBaseScale` 不迁移已有用户文档：旧快照缺少该字段时按 `1` 处理，已有 `+50%` 等 Logo 覆盖保持原值，不静默改成 `0%`。重新启动更新后的程序并打开内置模板，可双击滑动条恢复内置默认 `0%`；用户模板复位到自身快照中的默认值，不采用最新内置模板的设计倍率。保存新用户模板时，设计倍率作为原定义的一部分随快照保存，用户调整仍保存在 `savedOverrides.infoBars[].logoScalePercent`。
 
 `UserTemplateSerializer` 对读写都校验，不支持的版本、未知或重复字段、非法标识、空集合项、非法目标、路径冒充资源标识、缺少默认字段和基线哈希不符均拒绝，不静默修复或迁移格式。
 
@@ -235,19 +245,19 @@ groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
 | 预设 | 当前默认结构与内容 | 主要特征 |
 | --- | --- | --- |
 | 经典相机 `classic-camera` | 三侧边框 `3%`，底栏 `10%`；左侧镜头与相机，右侧拍摄参数与时间组合、分隔线和图形 | 默认族 `font.montserrat.regular`，可选第二图形与连接符 |
-| 模糊边框 `bury-frame` | 三侧边框 `4%`，底栏 `12%`；第一行图形与厂商简名，第二行拍摄参数 | 默认模糊 `50%`，Logo 缩放 `0%`（标准高度 `75`），族 `font.montserrat.regular`，文字变体 `bold`、字号 `20 pt`，项目间距 `18` |
-| 卡片边框 `card-frame` | 三侧边框 `3%`，底栏长边厚度 `8%`，单行图形与厂商简名 | Logo 缩放 `0%`（标准高度 `75`），族 `font.source-han-sans-sc.regular`，文字变体 `bold`、字号 `30 pt`；底栏显式使用 `longEdge` |
+| 模糊边框 `bury-frame` | 三侧边框 `4%`，底栏 `12%`；第一行厂商简名与默认关闭的图形槽位，第二行拍摄参数 | 默认模糊 `50%`，Logo 缩放 `0%`（按比例适配基准容器），族 `font.montserrat.regular`，文字变体 `bold`、字号 `20 pt`，项目间距 `18` |
+| 卡片边框 `card-frame` | 三侧边框 `3%`，底栏长边厚度 `8%`，单行图形与厂商简名 | Logo 缩放 `0%`（按比例适配基准容器），族 `font.source-han-sans-sc.regular`，文字变体 `bold`、字号 `30 pt`；底栏显式使用 `longEdge` |
 | 印象边框 `impression-frame` | 上下 `5.8%`、右 `7%`、左信息区最小宽度 `28%`；内容撑开与两列参数 | 最小比例 `1.05`，圆角 `12`，默认模糊 `50%`，参数字号 `26 pt` |
 | 层叠边框 `overlay-frame` | 四侧 `none`，右下透明覆盖层，选中参数逐项分行 | 内缩 `30`，族 `font.oxanium.regular`，变体 `bold`、字号 `30 pt`、斜体开启，行间距 `3` |
 | 极简 `minimal` | 版本 `5`，四侧白色边框 `2%`，没有信息内容 | 用于基础边框和完整渲染链路验证 |
 
-模糊与卡片保留默认关闭的 `secondary-logo` 与 `logo-connector`，同时启用后按现有组顺序重组。厂商绑定 `camera.make` 并使用 `friendlyName`，缺失值遵循隐藏策略。
+经典相机、模糊与卡片的双 Logo 组统一按 `Logo2 → 连接符 → Logo1` 排列；经典相机随后连接竖线及拍摄参数、时间两行。任一 Logo 隐藏时不绘制中间连接符，也不保留其间距。模糊与卡片保留默认关闭的 `secondary-logo` 与 `logo-connector`，文本字段按各模板配置，缺失值遵循隐藏策略。
 
 模糊边框两行采用真实自然行高；宽幅照片中可能超过信息栏高度而裁切。运行时信息栏厚度还影响内容局部缩放，单纯增高不保证消除溢出，应结合字号、图形高度和模板结构厚度调整。
 
 卡片信息栏宽度等于照片宽度，左右边框延伸到画布底部；边宽编辑范围 `0..10%`，信息栏高度 `0..30%`，文字字号 `6..72 pt`。默认底部放置，背景能力为白、黑或模糊。
 
-印象边框使用 `paddingLogical: 40`、`headerGapLogical: 70`、列间距 `40`、行间距 `40`、`logoScalePercent: 0`（标准头部图形高度 75 个逻辑单位）、参数外框最小高度 `54`。参数标签 `F/S/ISO` 跟随对应数值字体、样式和颜色，框线实现参数见[文字与图形绘制](frame.md#文字图形与裁切)。
+印象边框使用 `paddingLogical: 40`、`headerGapLogical: 70`、列间距 `40`、行间距 `40`、`logoBaseScale: 1.5`、`logoScalePercent: 0`（头部图形先适配基准容器，再应用设计倍率）、参数外框最小高度 `54`。参数标签 `F/S/ISO` 跟随对应数值字体、样式和颜色，框线实现参数见[文字与图形绘制](frame.md#文字图形与裁切)。
 
 层叠边框采用 `contentLayout: "parameterLines"`，按字段选择顺序逐项分行。九宫格所在列决定左、中、右对齐；内缩按照片长边缩放，不随锚点改变。隐藏缺失字段不留空行，全部取消时只显示照片。过长或过多内容按照片可用范围裁切，可调整字号和字段数量，不开放结构边宽、背景或分隔符编辑。
 

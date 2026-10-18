@@ -73,10 +73,20 @@ public static class LogoSlotResolver {
         };
     }
 
-    public static LogoSource GetDefaultSource(LogoSlot slot) {
+    public static LogoSource GetDefaultSource(
+        LogoSlot slot,
+        LogoInfoBarItem? item = null,
+        bool? activeOverride = null) {
+        if (!slot.IsSupported) {
+            throw new ArgumentOutOfRangeException(nameof(slot), slot.Value, "Unsupported Logo slot.");
+        }
+        if (!(activeOverride ?? item?.Active ?? true)) {
+            return LogoSource.None;
+        }
+
         return slot.Value switch {
             1 => LogoSource.Auto,
-            2 => LogoSource.None,
+            2 => LogoSource.FromTemplate(true, item?.AssetId),
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot.Value, "Unsupported Logo slot."),
         };
     }

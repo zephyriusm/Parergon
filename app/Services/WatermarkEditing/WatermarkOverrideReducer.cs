@@ -370,7 +370,7 @@ public sealed class WatermarkOverrideReducer
             || legacyOverride?.AssetId is not null;
         var currentSource = currentOverride.Length == 1
             ? currentOverride[0].Source
-            : ResolveLegacySource(legacyOverride, target.DefaultLogoSource);
+            : ResolveLegacySource(legacyOverride, target);
         if (currentSource == value.Source
             && currentOverride.Length == 0
             && !hasLegacySource) {
@@ -1940,14 +1940,16 @@ public sealed class WatermarkOverrideReducer
 
     private static LogoSource ResolveLegacySource(
         InfoBarItemRuntimeOverride? legacyOverride,
-        LogoSource defaultSource) {
+        WatermarkCapabilityTarget target) {
         if (legacyOverride?.Active == false) {
             return LogoSource.None;
         }
 
         return !string.IsNullOrWhiteSpace(legacyOverride?.AssetId)
             ? LogoSource.Registered(legacyOverride.AssetId)
-            : defaultSource;
+            : legacyOverride?.Active == true
+                ? target.EnabledLogoSource ?? target.DefaultLogoSource!
+                : target.DefaultLogoSource!;
     }
 
     private static InfoBarItemRuntimeOverride? FindLegacyLogoOverride(

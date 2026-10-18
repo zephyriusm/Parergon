@@ -74,10 +74,10 @@ public sealed class EffectiveTemplateBuilder {
         var logoSourceOverrides = ValidateLogoSourceRuntimeOverrides(
             runtimeOverrides?.Logos,
             definition);
-        var defaultLogoSources = new Dictionary<(string InfoBarId, string ItemId), LogoSource>();
+        var logoSlots = new Dictionary<(string InfoBarId, string ItemId), LogoSlot>();
         foreach (var slot in new[] { LogoSlot.Logo1, LogoSlot.Logo2 }) {
             if (LogoSlotResolver.TryResolve(definition, slot, out var target) && target is not null) {
-                defaultLogoSources.Add((target.InfoBarId, target.ItemId), LogoSlotResolver.GetDefaultSource(slot));
+                logoSlots.Add((target.InfoBarId, target.ItemId), slot);
             }
         }
         var frameProjection = ResolveFrameProjection(
@@ -131,7 +131,7 @@ public sealed class EffectiveTemplateBuilder {
                     infoBar,
                     FindInfoBarOverride(runtimeOverrides, infoBar.Id),
                     logoSourceOverrides,
-                    defaultLogoSources,
+                    logoSlots,
                     background.Mode) with {
                         LegacyLogoSizePercent = FindInfoBarOverride(runtimeOverrides, infoBar.Id)?.LogoScalePercent is null
                             ? runtimeOverrides?.LogoSizePercent : null,
@@ -444,7 +444,7 @@ public sealed class EffectiveTemplateBuilder {
         InfoBar definition,
         InfoBarRuntimeOverride? runtimeOverride,
         IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSourceRuntimeOverride> logoSourceOverrides,
-        IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSource> defaultLogoSources,
+        IReadOnlyDictionary<(string InfoBarId, string ItemId), LogoSlot> logoSlots,
         BackgroundMode backgroundMode) {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -568,8 +568,8 @@ public sealed class EffectiveTemplateBuilder {
                     logoSourceOverrides.TryGetValue((definition.Id, item.Id), out var logoSourceOverride)
                         ? logoSourceOverride
                         : null,
-                    defaultLogoSources.TryGetValue((definition.Id, item.Id), out var defaultLogoSource)
-                        ? defaultLogoSource
+                    logoSlots.TryGetValue((definition.Id, item.Id), out var logoSlot)
+                        ? logoSlot
                         : null,
                     runtimeOverride))
                 .Select(item => ApplyForeground(item, definition.AutoForeground,
@@ -578,6 +578,7 @@ public sealed class EffectiveTemplateBuilder {
                         : AutoForegroundPalette.Default.Light))
                 .ToArray())) {
             Layout = definition.Layout,
+            LogoBaseScale = definition.LogoBaseScale ?? 1m,
             LogoScalePercent = runtimeOverride?.LogoScalePercent
                 ?? definition.LogoScalePercent ?? LogoSizeSettings.DefaultPercent,
             AutoForeground = definition.AutoForeground,
@@ -628,7 +629,7 @@ public sealed class EffectiveTemplateBuilder {
         InfoBarItemRuntimeOverride? runtimeOverride,
         IReadOnlyList<InfoBarLeafRuntimeOverride> leafOverrides,
         LogoSourceRuntimeOverride? logoSourceOverride,
-        LogoSource? defaultLogoSource,
+        LogoSlot? logoSlot,
         InfoBarRuntimeOverride? infoBarRuntimeOverride) {
         ArgumentNullException.ThrowIfNull(definition);
         if (runtimeOverride?.ConnectorText is not null
@@ -639,7 +640,7 @@ public sealed class EffectiveTemplateBuilder {
         }
 
         return definition switch {
-            LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride, defaultLogoSource),
+            LogoInfoBarItem logo => BuildLogoItem(logo, runtimeOverride, logoSourceOverride, logoSlot),
             IconInfoBarItem icon => BuildIconItem(icon, runtimeOverride),
             TextInfoBarItem text => BuildTextItem(
                 text,
@@ -730,7 +731,7 @@ public sealed class EffectiveTemplateBuilder {
         LogoInfoBarItem definition,
         InfoBarItemRuntimeOverride? runtimeOverride,
         LogoSourceRuntimeOverride? logoSourceOverride,
-        LogoSource? defaultLogoSource) {
+        LogoSlot? logoSlot) {
         if (logoSourceOverride is not null
             && (runtimeOverride?.Active is not null || runtimeOverride?.AssetId is not null)) {
             throw new ArgumentException(
@@ -797,23 +798,23 @@ public sealed class EffectiveTemplateBuilder {
                 $"Logo item '{definition.Id}' has an unsupported LogoSource value.",
                 nameof(logoSourceOverride)),
         };
-        if (logoSourceOverride is null
-            && isActive
-            && string.IsNullOrWhiteSpace(definition.AssetId)
-            && string.IsNullOrWhiteSpace(runtimeAssetId)) {
-            throw new ArgumentException(
-                $"Active Logo item '{definition.Id}' requires an assetId or a runtime assetId override.",
-                nameof(runtimeOverride));
-        }
-
         var configuredSource = logoSourceOverride?.Source
             ?? (runtimeOverride?.Active == false
                 ? LogoSource.None
                 : !string.IsNullOrWhiteSpace(runtimeAssetId)
                     ? LogoSource.Registered(runtimeAssetId)
-                    : runtimeOverride?.Active == true && defaultLogoSource is NoneLogoSource
-                        ? LogoSource.FromTemplate(true, assetId)
-                        : defaultLogoSource);
+                    : logoSlot is { } slot
+                        ? LogoSlotResolver.GetDefaultSource(slot, definition, runtimeOverride?.Active)
+                        : null);
+        if (logoSourceOverride is null
+            && isActive
+            && configuredSource is not AutoLogoSource
+            && string.IsNullOrWhiteSpace(assetId)
+            && string.IsNullOrWhiteSpace(runtimeAssetId)) {
+            throw new ArgumentException(
+                $"Active Logo item '{definition.Id}' requires an assetId or Auto source.",
+                nameof(runtimeOverride));
+        }
         if (configuredSource is null && (definition.TintColor is not null || definition.TintWithForeground)) {
             configuredSource = LogoSource.FromTemplate(isActive, runtimeAssetId ?? assetId);
         }

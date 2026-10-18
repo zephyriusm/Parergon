@@ -170,8 +170,8 @@ public sealed class AutoForegroundTests {
     }
 
     [Theory]
-    [InlineData("brand.sony-alpha", false)]
-    [InlineData("brand.sony-alpha", true)]
+    [InlineData("brand.sony.alpha", false)]
+    [InlineData("brand.sony.alpha", true)]
     [InlineData("brand.dji", false)]
     [InlineData("brand.dji", true)]
     public void Monochrome_logos_keep_their_shape_and_adapt_without_a_solid_rectangle(string assetId, bool brightPhoto) {

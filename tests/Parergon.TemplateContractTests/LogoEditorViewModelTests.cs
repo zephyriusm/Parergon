@@ -14,6 +14,25 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class LogoEditorViewModelTests {
     [Fact]
+    public void Picker_keeps_brand_shapes_in_manifest_order_without_exposing_color_versions() {
+        var registry = new LogoRegistry();
+        var loaded = Load("card_frame");
+        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
+        var editor = new LogoEditorViewModel(registry, (_, _) => { });
+        editor.Configure(effective, loaded.Capabilities);
+        var slot = Assert.Single(editor.Slots, item => item.Slot == LogoSlot.Logo1);
+        var registered = slot.Options.Where(option => option.Source is RegisteredLogoSource).ToArray();
+
+        Assert.Equal(registry.Resources.Select(resource => resource.Id), registered
+            .Select(option => Assert.IsType<RegisteredLogoSource>(option.Source).AssetId));
+        var sony = registered.Where(option => Assert.IsType<RegisteredLogoSource>(option.Source)
+            .AssetId.StartsWith("brand.sony.", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(new[] { "Sony · S", "Sony · G", "Sony · G Master", "Sony · Alpha" },
+            sony.Select(option => option.DisplayName));
+        Assert.All(sony, option => Assert.DoesNotContain(".svg", option.DisplayName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Logo_delimiter_dropdown_retains_selection_and_custom_input_during_live_refresh() {
         var loaded = Load("classic_camera");
         var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
@@ -192,7 +211,7 @@ public sealed class LogoEditorViewModelTests {
     [InlineData("impression_frame")]
     [InlineData("bury_frame")]
     [InlineData("card_frame")]
-    public void Preset_logo_pickers_start_with_auto_and_none(string templateDirectory) {
+    public void Preset_logo_pickers_follow_template_activation_defaults(string templateDirectory) {
         var loaded = Load(templateDirectory);
         var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template);
         var editor = new LogoEditorViewModel(new LogoRegistry(), (_, _) => { });
@@ -200,8 +219,12 @@ public sealed class LogoEditorViewModelTests {
         editor.Configure(effective, loaded.Capabilities);
 
         var primary = Assert.Single(editor.Slots, slot => slot.Slot == LogoSlot.Logo1);
-        Assert.Equal(LogoSource.Auto, primary.SelectedOption!.Source);
+        var primaryDefault = templateDirectory == "bury_frame" ? LogoSource.None : LogoSource.Auto;
+        Assert.Equal(primaryDefault, primary.SelectedOption!.Source);
         Assert.True(primary.SelectedOption.IsAvailable);
+        if (templateDirectory == "bury_frame") {
+            Assert.DoesNotContain(primary.Options, option => option.Source == LogoSource.Auto);
+        }
         Assert.Contains(primary.Options, option => option.Source == LogoSource.Registered("brand.nikon") && option.IsAvailable);
         Assert.DoesNotContain(primary.Options, option => option.Source == LogoSource.Registered("brand.empty"));
         var secondary = editor.Slots.SingleOrDefault(slot => slot.Slot == LogoSlot.Logo2);
@@ -216,7 +239,7 @@ public sealed class LogoEditorViewModelTests {
     [InlineData("impression_frame", true)]
     [InlineData("bury_frame", false)]
     [InlineData("card_frame", false)]
-    public void Choosing_nikon_stays_explicit_and_returning_to_auto_restores_the_default(string templateDirectory, bool legacySnapshot) {
+    public void Choosing_nikon_stays_explicit_and_selecting_the_template_default_removes_the_override(string templateDirectory, bool legacySnapshot) {
         var loaded = Load(templateDirectory);
         if (legacySnapshot) {
             var definitions = new CapabilityLoader().Load(Path.GetDirectoryName(loaded.TemplatePath)!).Definitions
@@ -243,7 +266,8 @@ public sealed class LogoEditorViewModelTests {
         });
         editor.Configure(effective, loaded.Capabilities);
         var primary = editor.Slots.Single(slot => slot.Slot == LogoSlot.Logo1);
-        Assert.Equal(LogoSource.Auto, primary.SelectedOption!.Source);
+        var primaryDefault = templateDirectory == "bury_frame" ? LogoSource.None : LogoSource.Auto;
+        Assert.Equal(primaryDefault, primary.SelectedOption!.Source);
         Assert.True(primary.SelectedOption.IsAvailable);
 
         primary.SelectedOption = primary.Options.Single(option => option.Source == LogoSource.Registered("brand.nikon"));
@@ -258,11 +282,11 @@ public sealed class LogoEditorViewModelTests {
         primary = editor.Slots.Single(slot => slot.Slot == LogoSlot.Logo1);
         Assert.Equal(LogoSource.Registered("brand.nikon"), primary.SelectedOption!.Source);
 
-        primary.SelectedOption = primary.Options.Single(option => option.Source == LogoSource.Auto);
+        primary.SelectedOption = primary.Options.Single(option => option.Source == primaryDefault);
 
         Assert.Empty(current.Logos);
         editor.Configure(effective, loaded.Capabilities);
-        Assert.Equal(LogoSource.Auto, editor.Slots.Single(slot => slot.Slot == LogoSlot.Logo1).SelectedOption!.Source);
+        Assert.Equal(primaryDefault, editor.Slots.Single(slot => slot.Slot == LogoSlot.Logo1).SelectedOption!.Source);
     }
 
     private static TemplateLoadResult Load(string templateDirectory) {

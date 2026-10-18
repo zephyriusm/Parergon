@@ -148,7 +148,7 @@ public sealed class LogoContentAlignmentTests {
 
         Assert.Equal(first.Bounds.Y + 0.3d * first.Bounds.Height,
             second.Bounds.Y + 0.7d * second.Bounds.Height, 8);
-        Assert.Equal(first.Bounds.X + first.Bounds.Width + 5d, second.Bounds.X, 8);
+        Assert.Equal(second.Bounds.X + second.Bounds.Width + 5d, first.Bounds.X, 8);
         AssertContained(first);
         AssertContained(second);
     }
@@ -303,12 +303,50 @@ public sealed class LogoContentAlignmentTests {
 
     private static LogoRegistry CreateRegistry(string directory, LogoFormat format, bool includeSecond = false) {
         var file = format == LogoFormat.Svg ? "图形.svg" : format == LogoFormat.Jpeg ? "图形.jpg" : "图形.png";
-        var entries = new List<object> { new { id = "fixture.logo", file, format = format.ToString().ToLowerInvariant() } };
+        var entries = new List<object> {
+            new { id = "fixture.logo", name = "Logo", variants = new { color = file } },
+        };
         if (includeSecond) {
-            entries.Add(new { id = "fixture.second", file = "second.png", format = "png" });
+            entries.Add(new { id = "fixture.second", name = "Second", variants = new { color = "second.png" } });
         }
-        File.WriteAllText(Path.Combine(directory, "logos.json"), JsonSerializer.Serialize(new { version = 2, logos = entries }));
+        File.WriteAllText(Path.Combine(directory, "logos.json"), JsonSerializer.Serialize(new {
+            version = 3,
+            brands = new[] { new { id = "brand.fixture", name = "Fixture", logos = entries } },
+        }));
         return new LogoRegistry(new LogoRegistryOptions(directory));
+    }
+
+    [Theory]
+    [InlineData(false, 100)]
+    [InlineData(true, 100)]
+    [InlineData(true, 101)]
+    [InlineData(false, 400)]
+    [InlineData(true, 400)]
+    public void Wide_svg_logos_fit_their_group_without_losing_their_aspect_ratio(bool twoLogos, int width) {
+        var directory = Directory.CreateTempSubdirectory("ParergonWideLogo-").FullName;
+        const string vector = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="100"><path d="M0 0H1000V100H0Z"/></svg>""";
+        File.WriteAllText(Path.Combine(directory, "图形.svg"), vector);
+        var registry = CreateRegistry(directory, LogoFormat.Svg);
+        var items = new List<InfoBarItem> { Logo() };
+        if (twoLogos) {
+            items.Add(Logo("second"));
+        }
+
+        var logos = BuildPlan(registry, items, 120, width: width).Items.OfType<ResolvedLogoInfoBarItem>().ToArray();
+
+        Assert.Equal(twoLogos ? 2 : 1, logos.Length);
+        foreach (var logo in logos) {
+            Assert.InRange(logo.Bounds.X, logo.ClipBounds.X, logo.ClipBounds.X + logo.ClipBounds.Width);
+            Assert.True(logo.Bounds.X + logo.Bounds.Width <= logo.ClipBounds.X + logo.ClipBounds.Width + 0.000001d);
+            Assert.Equal(10d, logo.Bounds.Width / logo.Bounds.Height, 8);
+            Assert.True(Math.Round(logo.Bounds.X, MidpointRounding.AwayFromZero)
+                + Math.Round(logo.Bounds.Width, MidpointRounding.AwayFromZero)
+                <= Math.Floor(logo.ClipBounds.X + logo.ClipBounds.Width));
+            AssertContained(logo);
+        }
+        if (twoLogos) {
+            Assert.Equal(logos[0].Bounds.X + logos[0].Bounds.Width + 5d, logos[1].Bounds.X, 8);
+        }
     }
 
     [Theory]
@@ -374,10 +412,10 @@ public sealed class LogoContentAlignmentTests {
         new InfoBarGridResolver(), new StubTextMeasurementService());
 
     private static ResolvedInfoBarRenderPlan BuildPlan(LogoRegistry registry, List<InfoBarItem> items, int height,
-        decimal? logoScalePercent = null) {
+        decimal? logoScalePercent = null, int width = 400) {
         var effective = CreateTemplate(items, logoScalePercent: logoScalePercent);
         var placement = new ResolvedInfoBarPlacement("test", "logos", Assert.Single(effective.InfoBars),
-            new PixelRect(20, 100, 400, height), height, height, 1d);
+            new PixelRect(20, 100, width, height), height, height, 1d);
         return Assert.Single(CreateBuilder(registry).CreateContentPlans(effective, [placement],
             new ImageMetadata(), new VisualScale(1000)).Plans);
     }

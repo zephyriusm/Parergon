@@ -7,17 +7,18 @@ namespace Parergon.TemplateContractTests;
 public sealed class LogoRegistryTests
 {
     [Fact]
-    public void Resolve_required_uses_the_real_nikon_png_intrinsic_dimensions()
+    public void Resolve_required_uses_the_real_nikon_svg_intrinsic_dimensions()
     {
         var registry = new LogoRegistry();
 
         var logo = registry.ResolveRequired("brand.nikon");
 
-        Assert.Equal(LogoFormat.Png, logo.Format);
-        Assert.Equal(2500m, logo.IntrinsicSize.WidthPx);
-        Assert.Equal(2500m, logo.IntrinsicSize.HeightPx);
+        Assert.Equal(LogoFormat.Svg, logo.Format);
+        Assert.Equal(200m, logo.IntrinsicSize.WidthPx);
+        Assert.Equal(200m, logo.IntrinsicSize.HeightPx);
+        Assert.True(logo.PreserveColor);
         Assert.Equal(
-            Path.Combine(AppContext.BaseDirectory, "assets", "logos", "nikon.png"),
+            Path.Combine(AppContext.BaseDirectory, "assets", "logos", "Nikon-color.svg"),
             logo.AbsolutePath);
     }
 
@@ -67,7 +68,7 @@ public sealed class LogoRegistryTests
 
         Assert.Equal("brand.nikon", registry.TryResolveAssetIdByMake("NIKON CORPORATION"));
         Assert.Equal("brand.pentax", registry.TryResolveAssetIdByMake("PENTAX RICOH IMAGING"));
-        Assert.Equal("brand.sony-alpha", registry.TryResolveAssetIdByMake("sony"));
+        Assert.Equal("brand.sony.simple", registry.TryResolveAssetIdByMake("sony"));
         Assert.Null(registry.TryResolveAssetIdByMake("UNKNOWN MAKE"));
         Assert.Null(registry.TryResolveAssetIdByMake("   "));
         Assert.Null(registry.TryResolveAssetIdByMake(null));
@@ -96,13 +97,15 @@ public sealed class LogoRegistryTests
         Assert.DoesNotContain(".png", nikon.DisplayName, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void Load_rejects_version_1_manifests()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Load_rejects_flat_logo_manifests(int version)
     {
         var directory = CreateTempManifestDirectory(
-            """
+            $$"""
             {
-              "version": 1,
+              "version": {{version}},
               "logos": [
                 { "id": "legacy", "file": "legacy.png", "format": "png" }
               ]
@@ -114,7 +117,7 @@ public sealed class LogoRegistryTests
         Assert.Contains(
             registry.Warnings,
             warning => warning.Code == LogoRegistryWarningCode.ManifestInvalid
-                && warning.Message.Contains("version 2", StringComparison.Ordinal));
+                && warning.Message.Contains("3", StringComparison.Ordinal));
         Assert.Empty(registry.Resources);
     }
 
@@ -124,10 +127,12 @@ public sealed class LogoRegistryTests
         var directory = CreateTempManifestDirectory(
             """
             {
-              "version": 2,
-              "logos": [
-                { "id": "first", "file": "one.png", "format": "png", "fallback": true },
-                { "id": "second", "file": "two.png", "format": "png", "fallback": true }
+              "version": 3,
+              "brands": [
+                { "id": "brand.first", "name": "First", "fallback": true,
+                  "logos": [{ "id": "first", "name": "First", "variants": { "color": "one.png" } }] },
+                { "id": "brand.second", "name": "Second", "fallback": true,
+                  "logos": [{ "id": "second", "name": "Second", "variants": { "color": "two.png" } }] }
               ]
             }
             """);
@@ -137,7 +142,111 @@ public sealed class LogoRegistryTests
         Assert.Contains(
             registry.Warnings,
             warning => warning.Code == LogoRegistryWarningCode.MultipleFallbackLogos);
-        Assert.Equal("first", registry.TryGetFallbackAssetId());
+        Assert.Null(registry.TryGetFallbackAssetId());
+    }
+
+    [Fact]
+    public void Product_registry_contains_only_available_svg_shapes_without_warnings() {
+        var registry = new LogoRegistry();
+
+        Assert.Empty(registry.Warnings);
+        Assert.NotEmpty(registry.Resources);
+        Assert.All(registry.Resources, resource => {
+            Assert.True(resource.IsAvailable, resource.Id);
+            Assert.Equal(LogoFormat.Svg, resource.Format);
+            Assert.NotNull(resource.IntrinsicSize);
+        });
+        Assert.Equal(3, registry.Resources.Count(resource => resource.BrandId == "brand.sony"));
+        Assert.Equal(2, registry.Resources.Count(resource => resource.BrandId == "brand.hasselblad"));
+    }
+
+    [Fact]
+    public void Auto_prefers_color_across_shapes_then_uses_manifest_order_while_manual_keeps_its_shape() {
+        var directory = CreateVariantManifest("""
+            { "version": 3, "brands": [{ "id": "brand.test", "name": "Test", "makePatterns": ["TEST"],
+              "logos": [
+                { "id": "shape.mono", "name": "Mono", "variants": { "black": "black.svg", "white": "white.svg" } },
+                { "id": "shape.first-color", "name": "First color", "variants": { "color": "color.svg" } },
+                { "id": "shape.second-color", "name": "Second color", "variants": { "color": "color.svg" } }
+              ] }] }
+            """);
+        var registry = new LogoRegistry(new LogoRegistryOptions(directory));
+        var resolver = new LogoSourceResolver(registry);
+
+        Assert.Empty(registry.Warnings);
+        Assert.True(resolver.TryResolve(LogoSource.Auto, "TEST CAMERA", out var automatic));
+        Assert.Equal("shape.first-color", automatic!.AssetId);
+        Assert.True(automatic.PreserveColor);
+        Assert.True(resolver.TryResolve(LogoSource.Registered("shape.mono"), "TEST CAMERA", out var manual));
+        Assert.Equal("shape.mono", manual!.AssetId);
+        Assert.False(manual.PreserveColor);
+        Assert.EndsWith("black.svg", manual.BlackVariant!.AbsolutePath, StringComparison.Ordinal);
+        Assert.EndsWith("white.svg", manual.WhiteVariant!.AbsolutePath, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Missing_color_falls_back_to_the_same_shapes_available_monochrome_variants() {
+        var directory = CreateVariantManifest("""
+            { "version": 3, "brands": [{ "id": "brand.test", "name": "Test", "makePatterns": ["TEST"],
+              "logos": [{ "id": "shape.test", "name": "Test", "variants": {
+                "color": "missing.svg", "black": "black.svg", "white": "white.svg"
+              } }] }] }
+            """);
+        var registry = new LogoRegistry(new LogoRegistryOptions(directory));
+
+        var logo = registry.ResolveRequired("shape.test");
+
+        Assert.False(logo.PreserveColor);
+        Assert.Equal("shape.test", registry.TryResolveAssetIdByMake("TEST"));
+        Assert.EndsWith("black.svg", logo.AbsolutePath, StringComparison.Ordinal);
+        Assert.NotNull(logo.WhiteVariant);
+        Assert.Contains(registry.Warnings, warning => warning.Code == LogoRegistryWarningCode.LogoFileUnavailable);
+    }
+
+    [Fact]
+    public void Svg_point_units_and_an_external_doctype_load_without_resolving_external_resources() {
+        var directory = CreateVariantManifest("""
+            { "version": 3, "brands": [{ "id": "brand.test", "name": "Test",
+              "logos": [{ "id": "shape.test", "name": "Test", "variants": { "black": "units.svg" } }] }] }
+            """);
+        File.WriteAllText(Path.Combine(directory, "units.svg"), """
+            <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+            <svg xmlns="http://www.w3.org/2000/svg" width="72pt" height="36pt" viewBox="0 0 120 60"><path d="M0 0H120V60H0Z"/></svg>
+            """);
+        var registry = new LogoRegistry(new LogoRegistryOptions(directory));
+
+        var logo = registry.ResolveRequired("shape.test");
+
+        Assert.Empty(registry.Warnings);
+        Assert.Equal(new LogoIntrinsicSize(96m, 48m), logo.IntrinsicSize);
+    }
+
+    [Fact]
+    public void A_mismatched_white_canvas_is_disabled_instead_of_stretching_the_shape() {
+        var directory = CreateVariantManifest("""
+            { "version": 3, "brands": [{ "id": "brand.test", "name": "Test",
+              "logos": [{ "id": "shape.test", "name": "Test", "variants": {
+                "black": "black.svg", "white": "square.svg"
+              } }] }] }
+            """);
+        File.WriteAllText(Path.Combine(directory, "square.svg"),
+            """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path fill="white" d="M0 0H100V100H0Z"/></svg>""");
+        var registry = new LogoRegistry(new LogoRegistryOptions(directory));
+
+        var logo = registry.ResolveRequired("shape.test");
+
+        Assert.NotNull(logo.BlackVariant);
+        Assert.Null(logo.WhiteVariant);
+        Assert.Contains(registry.Warnings, warning => warning.Code == LogoRegistryWarningCode.InvalidLogoEntry);
+    }
+
+    private static string CreateVariantManifest(string manifest) {
+        var directory = CreateTempManifestDirectory(manifest);
+        foreach (var (name, color) in new[] { ("black", "black"), ("white", "white"), ("color", "red") }) {
+            File.WriteAllText(Path.Combine(directory, name + ".svg"),
+                $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><path fill=\"{color}\" d=\"M0 0H100V20H0Z\"/></svg>");
+        }
+        return directory;
     }
 
     private static string CreateTempManifestDirectory(string manifestJson)

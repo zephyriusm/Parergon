@@ -70,7 +70,7 @@ int main() {
         return 1;
     }
     if (!creates_source_thumbnail(
-            project_root / "assets/logos/apple.png",
+            project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/apple.png",
             PREVIEW_SOURCE_IMAGE_FORMAT_PNG,
             PREVIEW_IMAGE_ORIENTATION_ROTATE_90_CLOCKWISE,
             128U)) {

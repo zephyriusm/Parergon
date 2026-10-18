@@ -267,7 +267,18 @@ public sealed class NativeRenderRequestBuilder
                 logo.IntrinsicSize.HeightPx)) {
             TintColor = logo.TintColor,
             AutoForeground = logo.AutoForeground,
+            PreserveColor = logo.PreserveColor,
+            BlackVariant = MapLogoVariant(logo.BlackVariant),
+            WhiteVariant = MapLogoVariant(logo.WhiteVariant),
         };
+    }
+
+    private static NativeLogoResource? MapLogoVariant(LogoVariantResource? variant) {
+        if (variant is not { IsAvailable: true, IntrinsicSize: { } size }) {
+            return null;
+        }
+        return new NativeLogoResource(variant.AbsolutePath, MapLogoFormat(variant.Format),
+            new NativeLogoIntrinsicSize(size.WidthPx, size.HeightPx));
     }
 
     private static NativeLogoFormat MapLogoFormat(LogoFormat format)

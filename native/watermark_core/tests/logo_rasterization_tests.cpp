@@ -9,8 +9,10 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "watermark_core/decoded_image.h"
+#include "watermark_core/auto_foreground.h"
 #include "watermark_core/info_bar_logo_renderer.h"
 #include "watermark_core/native_render_request.h"
 #include "watermark_core/png_encoder.h"
@@ -31,6 +33,7 @@ using watermark::core::NativeInfoBarPlan;
 using watermark::core::NativeLogoFormat;
 using watermark::core::NativeLogoInfoBarItem;
 using watermark::core::NativeLogoIntrinsicSize;
+using watermark::core::NativeLogoResource;
 using watermark::core::NativeResolvedLogo;
 using watermark::core::PixelBuffer;
 using watermark::core::PixelFormat;
@@ -787,9 +790,143 @@ private:
     return true;
 }
 
+[[nodiscard]] bool write_svg_fixture(const std::filesystem::path& path, std::string_view content) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    output << content;
+    return static_cast<bool>(output);
+}
+
+[[nodiscard]] bool uses_and_caches_explicit_black_white_versions() {
+    TemporaryPngLogo black("watermark_logo_variant_black.svg");
+    TemporaryPngLogo white("watermark_logo_variant_white.svg");
+    if (!write_svg_fixture(black.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path fill="black" d="M0 0H80V40H0Z"/><path fill="red" d="M80 0H120V40H80Z"/></svg>)svg")
+        || !write_svg_fixture(white.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><path fill="white" d="M0 0H160V80H0Z"/><path fill="red" d="M160 0H240V80H160Z"/></svg>)svg")) {
+        return false;
+    }
+    InfoBarLogoRenderer::invalidate_cache();
+    NativeLogoInfoBarItem logo {
+        .id = "paired-logo", .bounds = { 0, 0, 12, 4 }, .clip_bounds = { 0, 0, 12, 4 },
+        .logo = {
+            .asset_id = "brand.test.paired", .resource_path = black.path().string(),
+            .format = NativeLogoFormat::Svg, .intrinsic_size = { 120, 40 },
+            .tint_color = NativeArgbColor { 255, 0, 0, 0 }, .auto_foreground = true,
+            .black_variant = NativeLogoResource { black.path().string(), NativeLogoFormat::Svg, { 120, 40 } },
+            .white_variant = NativeLogoResource { white.path().string(), NativeLogoFormat::Svg, { 240, 80 } },
+        },
+    };
+    const auto supported = InfoBarLogoRenderer::supports_auto_foreground(logo);
+    if (!supported.succeeded() || !supported.value()) {
+        return false;
+    }
+    // A small brand accent is retained in both versions, rather than tinting
+    // the entire logo. Different intrinsic units still use identical bounds.
+    const auto renders_version = [&logo](bool light, bool cached) {
+        logo.logo.tint_color.reset();
+        auto canvas = make_white_canvas({ 12, 4 });
+        for (std::size_t y = 0; y < 4; ++y) {
+            std::fill(canvas.pixels().row(y).begin(), canvas.pixels().row(y).end(),
+                std::byte { static_cast<unsigned char>(light ? 0 : 255) });
+        }
+        const NativeInfoBarPlan plan { .id = "test", .items = { logo } };
+        const auto foreground = watermark::core::resolve_auto_foreground(canvas, plan, {});
+        if (!foreground.succeeded()) {
+            return false;
+        }
+        const auto& resolved_logo = std::get<NativeLogoInfoBarItem>(foreground.value().items[0]);
+        watermark::core::InfoBarLogoRenderTiming timing;
+        const auto rendered = InfoBarLogoRenderer::render(canvas, resolved_logo, &timing);
+        const auto main = rgb_at(canvas, 3, 2);
+        const auto accent = rgb_at(canvas, 10, 2);
+        return rendered.succeeded() && main[0] == (light ? 255 : 0)
+            && main[1] == main[0] && main[2] == main[0]
+            && accent[0] >= 250 && accent[1] <= 5 && accent[2] <= 5
+            && (!cached || (timing.decode_microseconds == 0 && timing.resize_microseconds == 0));
+    };
+    if (!renders_version(false, false) || !renders_version(true, false)) {
+        return false;
+    }
+    // Change only temporary fixture files: cached versions must be isolated
+    // by resource path and usable without another parse on a color switch.
+    if (!write_svg_fixture(black.path(), "invalid") || !write_svg_fixture(white.path(), "invalid")
+        || !renders_version(false, true) || !renders_version(true, true)) {
+        return false;
+    }
+    InfoBarLogoRenderer::invalidate_cache();
+    auto canvas = make_white_canvas({ 12, 4 });
+    return !InfoBarLogoRenderer::render(canvas, logo).succeeded();
+}
+
+[[nodiscard]] bool preserves_color_and_falls_back_without_a_matching_version() {
+    TemporaryPngLogo color("watermark_logo_preserve_color.svg");
+    TemporaryPngLogo mono("watermark_logo_fallback_mono.svg");
+    if (!write_svg_fixture(color.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path fill="red" d="M0 0H120V40H0Z"/></svg>)svg")
+        || !write_svg_fixture(mono.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path fill="black" d="M20 10H100V30H20Z"/></svg>)svg")) {
+        return false;
+    }
+    InfoBarLogoRenderer::invalidate_cache();
+    NativeLogoInfoBarItem logo {
+        .id = "color-logo", .bounds = { 0, 0, 12, 4 }, .clip_bounds = { 0, 0, 12, 4 },
+        .logo = {
+            .asset_id = "brand.test.color", .resource_path = color.path().string(),
+            .format = NativeLogoFormat::Svg, .intrinsic_size = { 120, 40 },
+            .tint_color = NativeArgbColor { 255, 0, 0, 0 }, .auto_foreground = true, .preserve_color = true,
+            .black_variant = NativeLogoResource { mono.path().string(), NativeLogoFormat::Svg, { 120, 40 } },
+        },
+    };
+    for (const auto automatic : { false, true }) {
+        logo.logo.auto_foreground = automatic;
+        auto canvas = make_white_canvas({ 12, 4 });
+        const auto result = InfoBarLogoRenderer::render(canvas, logo);
+        const auto pixel = rgb_at(canvas, 6, 2);
+        if (!result.succeeded() || pixel[0] < 250 || pixel[1] > 5 || pixel[2] > 5) {
+            return false;
+        }
+    }
+    const auto supports = InfoBarLogoRenderer::supports_auto_foreground(logo);
+    if (!supports.succeeded() || supports.value()) {
+        return false;
+    }
+    logo.logo.preserve_color = false;
+    logo.logo.auto_foreground = true;
+    logo.logo.resource_path = mono.path().string();
+    // White is absent: tint the same shape instead of selecting another asset.
+    logo.logo.tint_color = NativeArgbColor { 255, 255, 255, 255 };
+    auto canvas = make_white_canvas({ 12, 4 });
+    for (std::size_t y = 0; y < canvas.pixels().height(); ++y) {
+        std::fill(canvas.pixels().row(y).begin(), canvas.pixels().row(y).end(), std::byte { 0 });
+    }
+    if (!InfoBarLogoRenderer::render(canvas, logo).succeeded() || rgb_at(canvas, 6, 2)[0] < 250) {
+        return false;
+    }
+    // Custom colors and alpha retain the existing tint path, even with variants.
+    logo.logo.tint_color = NativeArgbColor { 128, 32, 144, 224 };
+    canvas = make_white_canvas({ 12, 4 });
+    if (!InfoBarLogoRenderer::render(canvas, logo).succeeded()) {
+        return false;
+    }
+    const auto custom = rgb_at(canvas, 6, 2);
+    if (custom[0] >= custom[1] || custom[1] >= custom[2] || custom[0] <= 32 || custom[2] >= 255) {
+        return false;
+    }
+    logo.logo.tint_color = NativeArgbColor { 255, 255, 255, 255 };
+    logo.logo.white_variant = NativeLogoResource { color.path().string(), NativeLogoFormat::Svg, { 120, 41 } };
+    if (InfoBarLogoRenderer::render(canvas, logo).succeeded()) {
+        return false;
+    }
+    logo.logo.white_variant->intrinsic_size = { 120, 40 };
+    logo.logo.intrinsic_size = { 120, 41 };
+    return !InfoBarLogoRenderer::render(canvas, logo).succeeded();
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
+    if (!uses_and_caches_explicit_black_white_versions()) {
+        return 16;
+    }
+    if (!preserves_color_and_falls_back_without_a_matching_version()) {
+        return 17;
+    }
     if (argument_count != 3) {
         return 1;
     }

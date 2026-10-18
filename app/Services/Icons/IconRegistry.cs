@@ -20,7 +20,9 @@ public sealed class IconRegistry {
         ArgumentException.ThrowIfNullOrWhiteSpace(options.IconDirectory);
         _resources = new LogoRegistry(new LogoRegistryOptions(
             options.IconDirectory,
-            options.ManifestPath ?? Path.Combine(options.IconDirectory, "icons.json")));
+            options.ManifestPath ?? Path.Combine(options.IconDirectory, "icons.json")) {
+            UseIconManifest = true,
+        });
     }
 
     public ResolvedLogo ResolveRequired(string assetId) {

@@ -640,6 +640,41 @@ private:
     return size;
 }
 
+[[nodiscard]] std::optional<NativeLogoResource> parse_logo_resource(
+    const Json& value,
+    const std::string& path,
+    ParseContext& context) {
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+    const auto* resource_path_value = required_member(value, "resourcePath", path, context);
+    const auto* format_value = required_member(value, "format", path, context);
+    const auto* intrinsic_size_value = required_member(value, "intrinsicSize", path, context);
+    if (resource_path_value == nullptr || format_value == nullptr || intrinsic_size_value == nullptr) {
+        return std::nullopt;
+    }
+    NativeLogoResource resource {};
+    if (!parse_nonblank_string(*resource_path_value, property_path(path, "resourcePath"), context,
+            resource.resource_path)) {
+        return std::nullopt;
+    }
+    if (!std::filesystem::path(resource.resource_path).is_absolute()) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+            property_path(path, "resourcePath"),
+            "Logo resourcePath must be an absolute path resolved by Managed.");
+        return std::nullopt;
+    }
+    const auto format = parse_logo_format(*format_value, property_path(path, "format"), context);
+    const auto size = parse_logo_intrinsic_size(*intrinsic_size_value,
+        property_path(path, "intrinsicSize"), context);
+    if (!format.has_value() || !size.has_value()) {
+        return std::nullopt;
+    }
+    resource.format = *format;
+    resource.intrinsic_size = *size;
+    return resource;
+}
+
 [[nodiscard]] std::optional<NativeResolvedLogo> parse_resolved_logo(
     const Json& value,
     const std::string& path,
@@ -695,6 +730,19 @@ private:
     }
     if (!parse_optional_bool_member(value, "autoForeground", path, context, logo.auto_foreground)) {
         return std::nullopt;
+    }
+    if (!parse_optional_bool_member(value, "preserveColor", path, context, logo.preserve_color)) {
+        return std::nullopt;
+    }
+    for (const auto name : { "blackVariant", "whiteVariant" }) {
+        if (const auto* variant = optional_member(value, name); variant != nullptr) {
+            auto resource = parse_logo_resource(*variant, property_path(path, name), context);
+            if (!resource.has_value()) {
+                return std::nullopt;
+            }
+            (std::string_view(name) == "blackVariant" ? logo.black_variant : logo.white_variant)
+                = std::move(resource);
+        }
     }
     return logo;
 }

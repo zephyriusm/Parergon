@@ -58,8 +58,8 @@ public sealed class InfoBarPlanBuilderTests
         Assert.Equal(lensModel.Bounds.X, cameraModel.Bounds.X, 10);
         Assert.True(lensModel.Bounds.Y < cameraModel.Bounds.Y);
         Assert.Equal("brand.nikon", primary.Logo.AssetId);
-        Assert.Equal(2500m, primary.Logo.IntrinsicSize.WidthPx);
-        Assert.Equal(2500m, primary.Logo.IntrinsicSize.HeightPx);
+        Assert.Equal(200m, primary.Logo.IntrinsicSize.WidthPx);
+        Assert.Equal(200m, primary.Logo.IntrinsicSize.HeightPx);
         Assert.Equal(primary.Bounds.Width, primary.Bounds.Height, 10);
         Assert.True(primary.Bounds.X < divider.Bounds.X);
         Assert.True(divider.Bounds.X < parameters.Bounds.X);
@@ -91,7 +91,7 @@ public sealed class InfoBarPlanBuilderTests
             autoOverride).Plans);
         var sonyLogo = Assert.IsType<ResolvedLogoInfoBarItem>(
             sony.Items.Single(item => item.Id == "primary-logo"));
-        Assert.Equal("brand.sony-alpha", sonyLogo.Logo.AssetId);
+        Assert.Equal("brand.sony.s", sonyLogo.Logo.AssetId);
 
         var unknown = Assert.Single(BuildPlans(
             "classic_camera",
@@ -142,7 +142,7 @@ public sealed class InfoBarPlanBuilderTests
                         new InfoBarItemRuntimeOverride {
                             ItemId = "secondary-logo",
                             Active = true,
-                            AssetId = "brand.sony-alpha",
+                            AssetId = "brand.sony.alpha",
                         },
                         new InfoBarItemRuntimeOverride { ItemId = "logo-connector", Active = true },
                     ],
@@ -168,13 +168,13 @@ public sealed class InfoBarPlanBuilderTests
         var parameters = Assert.IsType<ResolvedTextInfoBarItem>(
             enabledPlan.Items.Single(item => item.Id == "shooting-params"));
 
-        Assert.True(primary.Bounds.X < defaultPrimary.Bounds.X);
-        Assert.Equal("brand.sony-alpha", secondary.Logo.AssetId);
+        Assert.True(primary.Bounds.X >= defaultPrimary.Bounds.X);
+        Assert.Equal("brand.sony.alpha", secondary.Logo.AssetId);
         Assert.Equal(ConnectorRenderKind.Glyph, connector.RenderKind);
         Assert.Equal("×", connector.Symbol);
-        Assert.True(primary.Bounds.X < connector.Bounds.X);
-        Assert.True(connector.Bounds.X < secondary.Bounds.X);
-        Assert.True(secondary.Bounds.X < divider.Bounds.X);
+        Assert.True(secondary.Bounds.X < connector.Bounds.X);
+        Assert.True(connector.Bounds.X < primary.Bounds.X);
+        Assert.True(primary.Bounds.X < divider.Bounds.X);
         Assert.True(divider.Bounds.X < parameters.Bounds.X);
     }
 
@@ -275,7 +275,12 @@ public sealed class InfoBarPlanBuilderTests
                 InfoBars = [
                     new InfoBarRuntimeOverride {
                         InfoBarId = "bottom-info",
-                        Items = [new InfoBarItemRuntimeOverride { ItemId = "logo-connector", Active = true }],
+                        Items = [
+                            new InfoBarItemRuntimeOverride {
+                                ItemId = "secondary-logo", Active = true, AssetId = "brand.sony.alpha",
+                            },
+                            new InfoBarItemRuntimeOverride { ItemId = "logo-connector", Active = true },
+                        ],
                     },
                 ],
             });

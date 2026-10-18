@@ -104,10 +104,7 @@ public sealed class LogoSlotEditorViewModel : ViewModelBase {
             }
 
             var registeredResources = _resources
-                // Keep the legacy blank asset loadable, but do not offer it in the picker.
-                .Where(static resource => resource.IsAvailable && resource.Id != "brand.empty")
-                .OrderBy(static resource => resource.DisplayName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(static resource => resource.Id, StringComparer.Ordinal)
+                .Where(static resource => resource.IsAvailable)
                 .ToArray();
             foreach (var resource in registeredResources) {
                 Options.Add(new LogoPickerOptionViewModel(

@@ -65,14 +65,14 @@
     {
       "type": "logo",
       "id": "primary-logo",
-      "bounds": { "x": 470, "y": 595, "width": 100, "height": 50 },
+      "bounds": { "x": 470, "y": 595, "width": 100, "height": 100 },
       "clipBounds": { "x": 40, "y": 540, "width": 1000, "height": 160 },
       "logo": {
         "assetId": "brand.nikon",
-        "resourcePath": "C:/app/assets/logos/nikon.png",
-        "format": "png",
-        "intrinsicSize": { "widthPx": 2500, "heightPx": 2500 },
-        "tintColor": "#FFFFFFFF"
+        "resourcePath": "C:/app/assets/logos/Nikon-color.svg",
+        "format": "svg",
+        "intrinsicSize": { "widthPx": 200, "heightPx": 200 },
+        "preserveColor": true
       }
     },
     {
@@ -113,6 +113,8 @@
 自定义文本输入框下方按实际回退字体汇总轻量提示，正常显示的字符不列入提示。提示使用同一原生塑形结果，输入和字体变化后异步刷新；空输入或未发生回退时隐藏。提示不修改模板字体或文本，也不弹窗。
 
 ## 图形与颜色参数
+
+厂商 Logo 可附带 `preserveColor: true`，保持原色且跳过自动前景投票和着色。单色造型可附带 `blackVariant`、`whiteVariant`，各版本包含自己的 `resourcePath`、`format`、`intrinsicSize`；背景对比度选择黑白后直接绘制对应文件，缺少版本时沿用单色着色。所有路径由托管资源清单解析，不在原生扫描品牌或目录。
 
 `logo.resourcePath` 为绝对路径，`format` 为 `png`、`jpeg` 或 `svg`。`assetId` 与真实 `intrinsicSize` 用于追溯已解析资源；原生不根据逻辑标识扫描注册表。托管端已保持素材比例并确定显示范围。
 

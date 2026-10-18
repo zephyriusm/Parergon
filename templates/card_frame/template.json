@@ -25,7 +25,7 @@
       "id": "bottom-info",
       "backgroundColor": "#FFFFFFFF",
       "autoForeground": true,
-      "defaultFontId": "font.source-han-sans-sc.regular",
+      "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 12,
       "rowGapLogical": 0,
       "logoScalePercent": 0,
@@ -63,19 +63,19 @@
         },
         {
           "type": "text",
-          "id": "camera-make",
+          "id": "camera-model",
           "order": 400,
           "row": 0,
           "rowSpan": 1,
           "column": "center",
           "content": {
             "segments": [
-              { "type": "metadata", "source": "camera.make", "valueFormat": "friendlyName", "priority": 500 }
+              { "type": "metadata", "source": "camera.model", "priority": 500 }
             ]
           },
           "font": {
-            "fontId": "bold",
-            "fontSizePt": 30
+            "fontId": "regular",
+            "fontSizePt": 20
           }
         }
       ]

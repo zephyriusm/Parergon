@@ -3,9 +3,8 @@ using Parergon.App.Models.Templates;
 namespace Parergon.App.Models.Logos;
 
 /// <summary>
-/// One application-owned resource from assets/logos/logos.json. File identity,
-/// intrinsic dimensions, brand-matching patterns, and fallback role live here
-/// rather than in a template.
+/// One selectable logo design from assets/logos/logos.json. Its brand and
+/// color variants are registry-owned rather than embedded in a template.
 /// </summary>
 public sealed record LogoResource(
     string Id,
@@ -16,14 +15,36 @@ public sealed record LogoResource(
     bool IsAvailable,
     IReadOnlyList<string> MakePatterns,
     bool IsFallback) {
+    public string BrandId { get; init; } = Id;
+
+    public string BrandName { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
+
+    public string Name { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
+
+    public bool HasMultipleBrandLogos { get; init; }
+
+    public LogoSizingRule? SizingRule { get; init; }
+
+    public LogoVariantResource? ColorVariant { get; init; }
+
+    public LogoVariantResource? BlackVariant { get; init; }
+
+    public LogoVariantResource? WhiteVariant { get; init; }
+
     /// <summary>
-    /// Human-readable picker label derived from the logical registry ID.
-    /// The UI never needs to inspect the resource path.
+    /// Manifest-owned picker label, qualified by design for multi-logo brands.
     /// </summary>
-    public string DisplayName => LogoDisplayNameFormatter.FromAssetId(Id);
+    public string DisplayName => HasMultipleBrandLogos ? $"{BrandName} · {Name}" : BrandName;
 }
 
 public sealed record LogoIntrinsicSize(decimal WidthPx, decimal HeightPx);
+
+public sealed record LogoVariantResource(
+    string RelativePath,
+    string AbsolutePath,
+    LogoFormat Format,
+    LogoIntrinsicSize? IntrinsicSize,
+    bool IsAvailable);
 
 internal static class LogoDisplayNameFormatter {
     public static string FromAssetId(string assetId) {
@@ -42,7 +63,7 @@ internal static class LogoDisplayNameFormatter {
 }
 
 /// <summary>
-/// Managed's fully resolved Logo input for the Native v8 plan.
+/// Managed's fully resolved logo input, including validated color variants.
 /// </summary>
 public sealed record ResolvedLogo(
     string AssetId,
@@ -52,4 +73,12 @@ public sealed record ResolvedLogo(
     public ArgbColor? TintColor { get; init; }
 
     public bool AutoForeground { get; init; }
+
+    public bool PreserveColor { get; init; }
+
+    public LogoSizingRule? SizingRule { get; init; }
+
+    public LogoVariantResource? BlackVariant { get; init; }
+
+    public LogoVariantResource? WhiteVariant { get; init; }
 }

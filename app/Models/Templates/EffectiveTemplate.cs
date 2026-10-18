@@ -87,6 +87,8 @@ public sealed record EffectiveInfoBar(
     IReadOnlyList<EffectiveInfoBarItem> Items) {
     public InfoBarLayout? Layout { get; init; }
 
+    public decimal LogoBaseScale { get; init; } = 1m;
+
     public decimal LogoScalePercent { get; init; } = LogoSizeSettings.DefaultPercent;
 
     public decimal? LegacyLogoSizePercent { get; init; }

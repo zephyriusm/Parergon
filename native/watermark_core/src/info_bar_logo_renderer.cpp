@@ -1201,6 +1201,20 @@ struct PreparedLogo {
         std::move(tinted), source.source_format(), ColorProfile { .icc_data = srgb_profile.value().icc_data() }));
 }
 
+[[nodiscard]] const NativeLogoResource* select_logo_variant(const NativeResolvedLogo& logo) noexcept {
+    if (logo.preserve_color || !logo.tint_color.has_value() || logo.tint_color->alpha != 255) {
+        return nullptr;
+    }
+    const auto& color = *logo.tint_color;
+    if (color.red == 0 && color.green == 0 && color.blue == 0 && logo.black_variant.has_value()) {
+        return &*logo.black_variant;
+    }
+    if (color.red == 255 && color.green == 255 && color.blue == 255 && logo.white_variant.has_value()) {
+        return &*logo.white_variant;
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 ImageResult<LogoVerticalContentBounds> InfoBarLogoRenderer::measure_vertical_content_bounds(
@@ -1241,13 +1255,17 @@ void InfoBarLogoRenderer::invalidate_cache() noexcept {
 }
 
 ImageResult<bool> InfoBarLogoRenderer::supports_auto_foreground(const NativeLogoInfoBarItem& logo) {
+    if (logo.logo.preserve_color) {
+        return ImageResult<bool>::success(false);
+    }
     const auto bounds = resolve_raster_bounds(logo.bounds);
     if (!bounds.succeeded()) {
         return ImageResult<bool>::failure(bounds.error());
     }
     try {
         const auto prepared = prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height);
-        return prepared.succeeded() ? ImageResult<bool>::success(prepared.value().analysis.can_tint)
+        return prepared.succeeded() ? ImageResult<bool>::success(prepared.value().analysis.can_tint
+            || logo.logo.black_variant.has_value() || logo.logo.white_variant.has_value())
             : ImageResult<bool>::failure(prepared.error());
     } catch (const std::exception& exception) {
         return ImageResult<bool>::failure({ ImageErrorCode::RasterizationFailed,
@@ -1275,9 +1293,29 @@ ImageResult<void> InfoBarLogoRenderer::render(
     }
 
     try {
-        const auto prepared = prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height, timing);
+        auto prepared = prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height, timing);
         if (!prepared.succeeded()) {
             return ImageResult<void>::failure(prepared.error());
+        }
+        // Validate the base resource before choosing a color version. A variant
+        // carries its own intrinsic metadata and shares the file/size LRU.
+        const auto* variant = select_logo_variant(logo.logo);
+        if (variant != nullptr) {
+            const NativeResolvedLogo resource {
+                .resource_path = variant->resource_path,
+                .format = variant->format,
+                .intrinsic_size = variant->intrinsic_size,
+            };
+            InfoBarLogoRenderTiming variant_timing;
+            prepared = prepare_logo_raster(resource, bounds.value().width, bounds.value().height,
+                timing == nullptr ? nullptr : &variant_timing);
+            if (timing != nullptr) {
+                timing->decode_microseconds += variant_timing.decode_microseconds;
+                timing->resize_microseconds += variant_timing.resize_microseconds;
+            }
+            if (!prepared.succeeded()) {
+                return ImageResult<void>::failure(prepared.error());
+            }
         }
         const auto& scaled = prepared.value().image;
 
@@ -1299,7 +1337,8 @@ ImageResult<void> InfoBarLogoRenderer::render(
         std::optional<DecodedImage> tinted;
         const DecodedImage* layer = &cropped.value();
         const auto analysis = logo.logo.auto_foreground ? prepared.value().analysis : MonochromeLogoAnalysis {};
-        if (logo.logo.tint_color.has_value() && (!logo.logo.auto_foreground || analysis.can_tint)) {
+        if (!logo.logo.preserve_color && variant == nullptr && logo.logo.tint_color.has_value()
+            && (!logo.logo.auto_foreground || analysis.can_tint)) {
             auto result = tint_logo(cropped.value(), *logo.logo.tint_color, analysis.opaque_background);
             if (!result.succeeded()) {
                 return ImageResult<void>::failure(result.error());

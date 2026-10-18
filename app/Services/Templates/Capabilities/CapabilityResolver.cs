@@ -1092,7 +1092,8 @@ public sealed class CapabilityResolver {
             ItemKind = CapabilityItemKind.Logo,
             Slot = propertyKey.Slot,
             LogoSlot = logo.Slot,
-            DefaultLogoSource = LogoSlotResolver.GetDefaultSource(logo.Slot),
+            DefaultLogoSource = LogoSlotResolver.GetDefaultSource(logo.Slot, logo.Item),
+            EnabledLogoSource = LogoSlotResolver.GetDefaultSource(logo.Slot, logo.Item, activeOverride: true),
         }, null);
     }
 

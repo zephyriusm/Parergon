@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Native;
@@ -25,7 +26,7 @@ public sealed class BuryFrameTests {
         var content = loaded.Capabilities.Where(capability => capability.PropertyKey is ContentSourceKey).ToArray();
 
         Assert.Equal("bury-frame", loaded.Template.Id);
-        Assert.Equal(["camera-make", "shooting-params"], content.Select(capability => capability.Target!.ItemId));
+        Assert.Equal(["camera-model", "shooting-params"], content.Select(capability => capability.Target!.ItemId));
         Assert.Equal(["Primary", "Details"], content.Select(capability => capability.DisplayName));
         Assert.All(content, capability => {
             Assert.True(capability.Editable);
@@ -46,26 +47,43 @@ public sealed class BuryFrameTests {
     }
 
     [Theory]
-    [InlineData("NIKON CORPORATION", "Nikon", "brand.nikon")]
-    [InlineData("SONY", "Sony", "brand.sony-alpha")]
-    [InlineData("CANON INC.", "Canon", "brand.canon")]
-    public void ManufacturerAndLogoShareTheCenteredFirstRowAboveCenteredShootingParameters(
-        string make, string name, string assetId) {
-        var effective = BuildEffective();
-        var plan = BuildPlan(effective, new RasterImageSize(2000, 1500), ShootingMetadata(make));
+    [InlineData("NIKON CORPORATION", "Nikon Z 8", "brand.nikon")]
+    [InlineData("SONY", "ILCE-7M4", "brand.sony.s")]
+    [InlineData("CANON INC.", "Canon EOS R5", "brand.canon")]
+    public void CameraModelAndEnabledAutoLogoShareTheCenteredFirstRowAboveCenteredShootingParameters(
+        string make, string model, string assetId) {
+        var effective = BuildWithPrimaryEnabled();
+        var plan = BuildPlan(effective, new RasterImageSize(2000, 1500), ShootingMetadata(make, model));
         var logo = Assert.Single(plan.Items.OfType<ResolvedLogoInfoBarItem>());
-        var manufacturer = Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "camera-make"));
+        var cameraModel = Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "camera-model"));
         var parameters = Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "shooting-params"));
 
         Assert.Equal(3, plan.Items.Count);
         Assert.Equal(assetId, logo.Logo.AssetId);
-        Assert.Equal(name, manufacturer.Text);
+        Assert.Equal(model, cameraModel.Text);
         Assert.Equal("50mm f/2.8 1/125s ISO400", parameters.Text);
-        Assert.Equal(manufacturer.FontPath, parameters.FontPath);
-        Assert.Equal(manufacturer.FontSizePx, parameters.FontSizePx);
-        Assert.True(logo.Bounds.X + logo.Bounds.Width < manufacturer.Bounds.X);
-        Assert.True(manufacturer.Bounds.Y + manufacturer.Bounds.Height <= parameters.Bounds.Y);
-        AssertCentered(plan, "primary-logo", "camera-make");
+        Assert.True(cameraModel.FontSizePx > parameters.FontSizePx);
+        Assert.True(cameraModel.SyntheticItalic);
+        Assert.True(logo.Bounds.X + logo.Bounds.Width < cameraModel.Bounds.X);
+        Assert.True(cameraModel.Bounds.Y + cameraModel.Bounds.Height <= parameters.Bounds.Y);
+        AssertCentered(plan, "primary-logo", "camera-model");
+        AssertCentered(plan, "shooting-params");
+    }
+
+    [Fact]
+    public void DefaultNoneLogoSlotsLeaveBothTextRowsCenteredWithoutLogoSpace() {
+        var effective = BuildEffective();
+        var logos = effective.InfoBars.SelectMany(bar => bar.Items).OfType<EffectiveLogoInfoBarItem>().ToArray();
+        Assert.Equal(2, logos.Length);
+        Assert.All(logos, logo => {
+            Assert.Equal(LogoSource.None, logo.ConfiguredSource);
+            Assert.False(logo.IsActive);
+        });
+
+        var plan = BuildPlan(effective, new RasterImageSize(2000, 1500), ShootingMetadata("NIKON"));
+
+        Assert.Equal(["camera-model", "shooting-params"], plan.Items.Select(item => item.Id));
+        AssertCentered(plan, "camera-model");
         AssertCentered(plan, "shooting-params");
     }
 
@@ -113,15 +131,15 @@ public sealed class BuryFrameTests {
         Assert.Equal(0.5d, request.Composition.Background.BlurIntensity);
         Assert.Equal(_geometryResolver.Resolve(effective, source.PixelSize).ImageBounds,
             request.Composition.Layout.ImageBounds);
-        Assert.Equal(3, Assert.Single(request.Composition.InfoBarPlacements).Items.Count);
+        Assert.Equal(2, Assert.Single(request.Composition.InfoBarPlacements).Items.Count);
     }
 
     [Fact]
     public void OptionalSecondLogoAndConnectorRemainTogetherInTheCenteredFirstRow() {
-        var effective = BuildEffective(new RuntimeTemplateOverrides {
+        var effective = BuildWithPrimaryEnabled(new RuntimeTemplateOverrides {
             Logos = [new LogoSourceRuntimeOverride {
                 Slot = LogoSlot.Logo2, InfoBarId = "bottom-info", ItemId = "secondary-logo",
-                Source = LogoSource.Registered("brand.sony-alpha"),
+                Source = LogoSource.Registered("brand.sony.alpha"),
             }],
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = "bottom-info",
@@ -131,9 +149,9 @@ public sealed class BuryFrameTests {
         var plan = BuildPlan(effective, new RasterImageSize(2000, 1500), ShootingMetadata("NIKON"));
         var firstRow = plan.Items.Where(item => item.Id != "shooting-params").OrderBy(item => item.Bounds.X).ToArray();
 
-        Assert.Equal(["primary-logo", "logo-connector", "secondary-logo", "camera-make"],
+        Assert.Equal(["secondary-logo", "logo-connector", "primary-logo", "camera-model"],
             firstRow.Select(item => item.Id));
-        Assert.Equal("brand.sony-alpha", Assert.IsType<ResolvedLogoInfoBarItem>(firstRow[2]).Logo.AssetId);
+        Assert.Equal("brand.sony.alpha", Assert.IsType<ResolvedLogoInfoBarItem>(firstRow[0]).Logo.AssetId);
         Assert.Equal("×", Assert.Single(plan.Items.OfType<ResolvedConnectorInfoBarItem>()).Symbol);
         AssertCentered(plan, firstRow.Select(item => item.Id).ToArray());
         AssertCentered(plan, "shooting-params");
@@ -142,8 +160,15 @@ public sealed class BuryFrameTests {
     }
 
     [Fact]
-    public void MissingMetadataHidesBothTextItemsAndCentersTheFallbackLogo() {
+    public void MissingMetadataWithDefaultNoneLeavesTheInfoBarEmpty() {
         var plan = BuildPlan(BuildEffective(), new RasterImageSize(2000, 1500), new ImageMetadata());
+
+        Assert.Empty(plan.Items);
+    }
+
+    [Fact]
+    public void MissingMetadataWithEnabledAutoHidesBothTextItemsAndCentersTheFallbackLogo() {
+        var plan = BuildPlan(BuildWithPrimaryEnabled(), new RasterImageSize(2000, 1500), new ImageMetadata());
         var logo = Assert.IsType<ResolvedLogoInfoBarItem>(Assert.Single(plan.Items));
 
         Assert.Equal("brand.nikon", logo.Logo.AssetId);
@@ -153,10 +178,10 @@ public sealed class BuryFrameTests {
     [Theory]
     [InlineData(null, null)]
     [InlineData("Unlisted Maker", "Unlisted Maker")]
-    public void PartialMetadataOmitsMissingParametersAndUsesTheFallbackForUnmatchedManufacturers(
-        string? make, string? manufacturerName) {
-        var plan = BuildPlan(BuildEffective(), new RasterImageSize(2000, 1500), new ImageMetadata {
-            CameraMake = make, Aperture = 2.8, Iso = 400,
+    public void EnabledAutoWithPartialMetadataOmitsMissingParametersAndUsesTheFallbackForUnmatchedManufacturers(
+        string? make, string? model) {
+        var plan = BuildPlan(BuildWithPrimaryEnabled(), new RasterImageSize(2000, 1500), new ImageMetadata {
+            CameraMake = make, CameraModel = model, Aperture = 2.8, Iso = 400,
         });
         var logo = Assert.Single(plan.Items.OfType<ResolvedLogoInfoBarItem>());
         var parameters = Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "shooting-params"));
@@ -164,14 +189,14 @@ public sealed class BuryFrameTests {
         Assert.Equal("brand.nikon", logo.Logo.AssetId);
         Assert.Equal("f/2.8 ISO400", parameters.Text);
         AssertCentered(plan, "shooting-params");
-        if (manufacturerName is null) {
-            Assert.DoesNotContain(plan.Items, item => item.Id == "camera-make");
+        if (model is null) {
+            Assert.DoesNotContain(plan.Items, item => item.Id == "camera-model");
             AssertCentered(plan, "primary-logo");
         }
         else {
-            Assert.Equal(manufacturerName,
-                Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "camera-make")).Text);
-            AssertCentered(plan, "primary-logo", "camera-make");
+            Assert.Equal(model,
+                Assert.IsType<ResolvedTextInfoBarItem>(plan.Items.Single(item => item.Id == "camera-model")).Text);
+            AssertCentered(plan, "primary-logo", "camera-model");
         }
     }
 
@@ -180,6 +205,14 @@ public sealed class BuryFrameTests {
 
     private EffectiveTemplate BuildEffective(RuntimeTemplateOverrides? overrides = null) =>
         new EffectiveTemplateBuilder(_validator).Build(LoadBury().Template, overrides);
+
+    private EffectiveTemplate BuildWithPrimaryEnabled(RuntimeTemplateOverrides? overrides = null) {
+        var template = JsonNode.Parse(File.ReadAllText(TemplatePath("bury_frame")))!;
+        var primary = template["infoBars"]!.AsArray().SelectMany(bar => bar!["items"]!.AsArray())
+            .Single(item => item!["id"]!.GetValue<string>() == "primary-logo")!;
+        primary["active"] = true;
+        return new EffectiveTemplateBuilder(_validator).Build(_serializer.Deserialize(template.ToJsonString()), overrides);
+    }
 
     private BuryPlan BuildPlan(EffectiveTemplate effective, RasterImageSize sourceSize, ImageMetadata metadata) {
         var geometry = _geometryResolver.Resolve(effective, sourceSize);
@@ -194,8 +227,8 @@ public sealed class BuryFrameTests {
             new LogoBrandResolver(registry), new InfoBarGridResolver(), new StubTextMeasurementService());
     }
 
-    private static ImageMetadata ShootingMetadata(string make) => new() {
-        CameraMake = make, FocalLengthMillimeters = 50, Aperture = 2.8,
+    private static ImageMetadata ShootingMetadata(string make, string? model = null) => new() {
+        CameraMake = make, CameraModel = model ?? make, FocalLengthMillimeters = 50, Aperture = 2.8,
         ShutterSpeedSeconds = 1m / 125m, Iso = 400,
     };
 
