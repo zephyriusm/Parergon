@@ -816,6 +816,177 @@ void set_rgba16(
     return true;
 }
 
+[[nodiscard]] std::uint16_t roi_test_sample(
+    const PixelBuffer& pixels, std::size_t x, std::size_t y, std::size_t channel) {
+    const auto info = pixels.format_info();
+    const auto row = pixels.row(y);
+    const auto offset = x * info.bytes_per_pixel;
+    return info.bits_per_channel == 16 ? load_u16(row, offset + channel * 2)
+        : std::to_integer<unsigned char>(row[offset + channel]);
+}
+
+[[nodiscard]] DecodedImage make_roi_test_source(
+    PixelFormat format, std::uint32_t width, std::uint32_t height,
+    const std::optional<ColorProfile>& profile, bool transparent_stripe = false) {
+    auto pixels = make_pixels(format, width, height, 11);
+    const auto info = pixels.format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535U : 255U;
+    for (std::size_t y = 0; y < height; ++y) {
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < width; ++x) {
+            for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                const auto value = static_cast<std::uint16_t>(channel == 3
+                    ? (transparent_stripe && x >= 238 && x <= 240 ? 0U : maximum)
+                    // Multiples of four avoid half-integer Cover ties where
+                    // RGB and premultiplied RGBA arithmetic can round apart.
+                    : ((x * 431U + y * 977U + channel * 3191U) % (maximum / 4U + 1U)) * 4U);
+                const auto offset = x * info.bytes_per_pixel;
+                if (info.bits_per_channel == 16) store_u16(row, offset + channel * 2, value);
+                else row[offset + channel] = static_cast<std::byte>(value);
+            }
+        }
+    }
+    return DecodedImage(std::move(pixels), ImageFormat::Png, profile);
+}
+
+[[nodiscard]] std::vector<std::byte> roi_source_snapshot(const DecodedImage& source) {
+    std::vector<std::byte> bytes;
+    for (std::size_t y = 0; y < source.pixels().height(); ++y) {
+        const auto row = source.pixels().row(y);
+        bytes.insert(bytes.end(), row.begin(), row.end());
+    }
+    return bytes;
+}
+
+[[nodiscard]] bool roi_source_unchanged(const DecodedImage& source, const std::vector<std::byte>& snapshot) {
+    for (std::size_t y = 0; y < source.pixels().height(); ++y) {
+        const auto row = source.pixels().row(y);
+        if (std::memcmp(row.data(), snapshot.data() + y * source.pixels().row_stride(), row.size()) != 0) return false;
+    }
+    return true;
+}
+
+// An opaque RGBA source retains the full-canvas upsample path. Equal RGB
+// samples therefore form an independent oracle for skipped RGB background
+// pixels, including rounded edges, ICC blending and frame/shadow composition.
+[[nodiscard]] bool background_upsample_roi_matches_full_rgba_reference(
+    const std::vector<std::byte>& profile_data) {
+    struct Case {
+        const char* name;
+        PixelSize source;
+        PixelRect photo;
+        double radius;
+        double blur;
+        bool photo_enabled = true;
+    };
+    const std::array cases {
+        Case { "square corners", { 563, 95 }, { 41, 17, 563, 95 }, 0.0, 1.0 },
+        Case { "half pixel", { 563, 95 }, { 41, 17, 563, 95 }, 0.5, 1.0 },
+        Case { "fractional radius", { 563, 95 }, { 41, 17, 563, 95 }, 12.5, 1.0 },
+        Case { "near half size", { 563, 95 }, { 41, 17, 563, 95 }, 47.49, 1.0 },
+        Case { "fractional resize", { 263, 47 }, { 43, 14, 565, 101 }, 0.0, 1.0 },
+        Case { "rounded resize fallback", { 263, 47 }, { 43, 14, 565, 101 }, 12.5, 1.0 },
+        Case { "zero blur", { 563, 95 }, { 41, 17, 563, 95 }, 12.5, 0.0 },
+        Case { "low blur fallback", { 563, 95 }, { 41, 17, 563, 95 }, 12.5, 0.01 },
+        Case { "narrow no interior", { 41, 1 }, { 319, 67, 41, 1 }, 0.5, 1.0 },
+        Case { "no photo plan", { 563, 95 }, { 41, 17, 563, 95 }, 0.0, 1.0, false },
+        Case { "touch top left", { 563, 95 }, { 0, 0, 563, 95 }, 0.5, 1.0 },
+        Case { "touch bottom right", { 563, 95 }, { 120, 42, 563, 95 }, 12.5, 1.0 },
+        Case { "full canvas no upsample spans", { 683, 137 }, { 0, 0, 683, 137 }, 0.0, 1.0 },
+    };
+    for (const auto sixteen_bit : { false, true }) {
+        const auto rgb_format = sixteen_bit ? PixelFormat::Rgb16 : PixelFormat::Rgb8;
+        const auto rgba_format = sixteen_bit ? PixelFormat::Rgba16 : PixelFormat::Rgba8;
+        for (const auto declared_profile : { false, true }) {
+            const auto profile = declared_profile
+                ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt;
+            for (const auto& item : cases) {
+                const auto source = make_roi_test_source(rgb_format, item.source.width, item.source.height, profile);
+                const auto reference_source = make_roi_test_source(rgba_format, item.source.width, item.source.height, profile);
+                const auto original = roi_source_snapshot(source);
+                const auto reference_original = roi_source_snapshot(reference_source);
+                auto plan = make_no_frame_plan(683, 137);
+                plan.layout.image_bounds = item.photo;
+                plan.layout.top = make_border({ 0, 0, 683, 3 }, { 23, 117, 191, 128 });
+                plan.background = { NativeBackgroundMode::Image, item.blur, 0.6 };
+                if (item.photo_enabled) plan.photo = NativePhotoPlan { item.radius };
+                const auto candidate = RasterFrameRenderer().render(source, plan);
+                const auto reference = RasterFrameRenderer().render(reference_source, plan);
+                if (!candidate.succeeded() || !reference.succeeded()) return false;
+                // At radius zero the RGB producer copies the opaque photo,
+                // whereas RGBA performs an ICC round trip. Use a solid-background
+                // RGB render only for those fully overwritten photo pixels.
+                std::optional<DecodedImage> opaque_photo_reference;
+                if (item.radius == 0.0) {
+                    auto solid_plan = plan;
+                    solid_plan.background.mode = NativeBackgroundMode::Solid;
+                    solid_plan.background.blur_intensity = 0.0;
+                    // Image mode suppresses structural background colors.
+                    // Match that rule when the photo touches the top side.
+                    solid_plan.layout.top = make_none();
+                    auto solid = RasterFrameRenderer().render(source, solid_plan);
+                    if (!solid.succeeded()) return false;
+                    opaque_photo_reference.emplace(std::move(solid.value()));
+                }
+                const auto& actual = candidate.value().pixels();
+                for (std::size_t y = 0; y < actual.height(); ++y) {
+                    for (std::size_t x = 0; x < actual.width(); ++x) {
+                        const auto inside_photo = x >= item.photo.x && y >= item.photo.y
+                            && x < item.photo.x + item.photo.width && y < item.photo.y + item.photo.height;
+                        const auto& expected = opaque_photo_reference.has_value() && inside_photo
+                            ? opaque_photo_reference->pixels() : reference.value().pixels();
+                        for (std::size_t channel = 0; channel < 3; ++channel) {
+                            if (roi_test_sample(actual, x, y, channel) != roi_test_sample(expected, x, y, channel)) {
+                                std::fprintf(stderr, "Upsample ROI mismatch: case=%s, 16bit=%d, ICC=%d, pixel=%zux%zu, channel=%zu.\n",
+                                    item.name, sixteen_bit, declared_profile, x, y, channel);
+                                return false;
+                            }
+                        }
+                    }
+                }
+                if (candidate.value().color_profile().has_value() != declared_profile
+                    || (declared_profile && candidate.value().color_profile()->icc_data != profile_data)
+                    || !roi_source_unchanged(source, original)
+                    || !roi_source_unchanged(reference_source, reference_original)) return false;
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool rgba_transparency_retains_background_inside_photo_bounds(
+    const std::vector<std::byte>& profile_data) {
+    for (const auto format : { PixelFormat::Rgba8, PixelFormat::Rgba16 }) {
+        for (const auto declared_profile : { false, true }) {
+            const auto profile = declared_profile
+                ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt;
+            const auto source = make_roi_test_source(format, 563, 95, profile, true);
+            const auto original = roi_source_snapshot(source);
+            auto plan = make_no_frame_plan(683, 137);
+            plan.layout.image_bounds = { 41, 17, 563, 95 };
+            plan.photo = NativePhotoPlan { 12.5 };
+            plan.background = { NativeBackgroundMode::Image, 1.0, 0.0 };
+            const auto candidate = RasterFrameRenderer().render(source, plan);
+            auto background_plan = plan;
+            background_plan.layout.image_bounds = { 682, 136, 1, 1 };
+            background_plan.photo = NativePhotoPlan { 0.0 };
+            const auto background = RasterFrameRenderer().render(source, background_plan);
+            plan.background.blur_intensity = 0.0;
+            const auto unblurred = RasterFrameRenderer().render(source, plan);
+            if (!candidate.succeeded() || !background.succeeded() || !unblurred.succeeded()) return false;
+            bool different_from_cover = false;
+            for (std::size_t channel = 0; channel < 4; ++channel) {
+                const auto actual = roi_test_sample(candidate.value().pixels(), 280, 64, channel);
+                if (actual != roi_test_sample(background.value().pixels(), 280, 64, channel)) return false;
+                different_from_cover = different_from_cover
+                    || actual != roi_test_sample(unblurred.value().pixels(), 280, 64, channel);
+            }
+            if (!different_from_cover || !roi_source_unchanged(source, original)) return false;
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] bool gaussian_background_has_a_symmetric_falling_impulse_response() {
     // The larger case exercises the reduced-resolution background path. A box
     // filter would leave a flat plateau around this narrow bright stripe.
@@ -1489,6 +1660,12 @@ int main(int argument_count, char* arguments[]) {
 
     if (!background_cover_plans_preserve_scalar_pixels_and_budget_fallback(profile_data)) {
         return 23;
+    }
+    if (!background_upsample_roi_matches_full_rgba_reference(profile_data)) {
+        return 24;
+    }
+    if (!rgba_transparency_retains_background_inside_photo_bounds(profile_data)) {
+        return 25;
     }
 
     if (!gaussian_background_has_a_symmetric_falling_impulse_response()) {

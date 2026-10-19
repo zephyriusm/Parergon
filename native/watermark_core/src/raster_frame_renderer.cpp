@@ -1163,37 +1163,81 @@ struct BackgroundResamplePlan {
     }
 }
 
-void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& source) {
+[[nodiscard]] std::optional<PixelRect> opaque_photo_interior(
+    const DecodedImage& source,
+    const NativeCompositionPlan& composition) noexcept {
+    if (source.pixels().format_info().has_alpha) {
+        return std::nullopt;
+    }
+
+    // Called after composition validation. RGB photos without rounded corners
+    // are copied over the background, including when resized. Rounded photos
+    // use alpha composition; keep the resized case on the full path because
+    // its alpha is accumulated from resampling weights.
+    const auto& bounds = composition.layout.image_bounds;
+    const auto radius = composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0;
+    if (radius > 0.0 && (bounds.width != source.pixels().width()
+            || bounds.height != source.pixels().height())) {
+        return std::nullopt;
+    }
+    const auto margin = radius > 0.0 ? static_cast<std::uint32_t>(std::ceil(radius)) + 1U : 0U;
+    if (margin >= bounds.width || bounds.width - margin <= margin
+        || margin >= bounds.height || bounds.height - margin <= margin) {
+        return std::nullopt;
+    }
+    return PixelRect {
+        .x = bounds.x + static_cast<std::int64_t>(margin),
+        .y = bounds.y + static_cast<std::int64_t>(margin),
+        .width = bounds.width - 2U * margin,
+        .height = bounds.height - 2U * margin,
+    };
+}
+
+void resample_opaque_background(
+    PixelBuffer& destination,
+    const PixelBuffer& source,
+    const PixelRect* opaque_photo_region = nullptr) {
     const auto maximum = source.format_info().bits_per_channel == 16 ? 65535.0 : 255.0;
     const auto columns = try_background_resample_columns(source.width(), destination.width());
     for (std::size_t y = 0; y < destination.height(); ++y) {
         const auto ys = photo_axis_samples(y, source.height(), destination.height());
-        for (std::size_t x = 0; x < destination.width(); ++x) {
-            const auto xs = columns.has_value()
-                ? columns->columns[x].samples
-                : photo_axis_samples(x, source.width(), destination.width());
-            double red = 0.0;
-            double green = 0.0;
-            double blue = 0.0;
-            for (auto source_y = ys.first; source_y <= ys.last; ++source_y) {
-                const auto y_weight = ys.weight(source_y);
-                for (auto source_x = xs.first; source_x <= xs.last; ++source_x) {
-                    const auto sample = read_background_pixel(source, source_x, source_y);
-                    const auto x_weight = columns.has_value()
-                        ? columns->weights[columns->columns[x].weight_offset + source_x - xs.first]
-                        : xs.weight(source_x);
-                    const auto weight = y_weight * x_weight;
-                    red += sample.red * weight;
-                    green += sample.green * weight;
-                    blue += sample.blue * weight;
+        const auto write_range = [&](std::size_t first_x, std::size_t last_x) {
+            for (auto x = first_x; x < last_x; ++x) {
+                const auto xs = columns.has_value()
+                    ? columns->columns[x].samples
+                    : photo_axis_samples(x, source.width(), destination.width());
+                double red = 0.0;
+                double green = 0.0;
+                double blue = 0.0;
+                for (auto source_y = ys.first; source_y <= ys.last; ++source_y) {
+                    const auto y_weight = ys.weight(source_y);
+                    for (auto source_x = xs.first; source_x <= xs.last; ++source_x) {
+                        const auto sample = read_background_pixel(source, source_x, source_y);
+                        const auto x_weight = columns.has_value()
+                            ? columns->weights[columns->columns[x].weight_offset + source_x - xs.first]
+                            : xs.weight(source_x);
+                        const auto weight = y_weight * x_weight;
+                        red += sample.red * weight;
+                        green += sample.green * weight;
+                        blue += sample.blue * weight;
+                    }
                 }
+                write_background_pixel(destination, x, y, BackgroundPixel {
+                    .red = quantize_background_sample(red, maximum),
+                    .green = quantize_background_sample(green, maximum),
+                    .blue = quantize_background_sample(blue, maximum),
+                    .alpha = static_cast<std::uint16_t>(maximum),
+                });
             }
-            write_background_pixel(destination, x, y, BackgroundPixel {
-                .red = quantize_background_sample(red, maximum),
-                .green = quantize_background_sample(green, maximum),
-                .blue = quantize_background_sample(blue, maximum),
-                .alpha = static_cast<std::uint16_t>(maximum),
-            });
+        };
+        if (opaque_photo_region != nullptr
+            && y >= static_cast<std::size_t>(opaque_photo_region->y)
+            && y - static_cast<std::size_t>(opaque_photo_region->y) < opaque_photo_region->height) {
+            write_range(0, static_cast<std::size_t>(opaque_photo_region->x));
+            write_range(static_cast<std::size_t>(opaque_photo_region->x) + opaque_photo_region->width,
+                destination.width());
+        } else {
+            write_range(0, destination.width());
         }
     }
 }
@@ -1202,6 +1246,7 @@ void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& sou
     DecodedImage& destination,
     PixelSize canvas_size,
     double intensity,
+    const PixelRect* opaque_photo_region,
     RasterFrameRenderTiming* timing) {
     if (intensity <= std::numeric_limits<double>::epsilon()) {
         return ImageResult<void>::success();
@@ -1281,7 +1326,10 @@ void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& sou
             // Upsample directly into the existing canvas; no second full-size
             // raster allocation is needed. The foreground is drawn afterwards.
             const auto started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
-            resample_opaque_background(destination.pixels(), reduced_pixels);
+            // Keep full Cover/downsample/convolution inputs and their halos.
+            // Only omit final writes that the opaque photo will replace; the
+            // existing initialized Cover pixels remain until photo placement.
+            resample_opaque_background(destination.pixels(), reduced_pixels, opaque_photo_region);
             if (timing != nullptr) {
                 timing->background_upsample_microseconds = elapsed_microseconds(started);
             }
@@ -1896,10 +1944,12 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(
             }
 
             const auto background_blur_started = SteadyClock::now();
+            const auto opaque_region = opaque_photo_interior(source, composition);
             const auto blur_result = blur_background(
                 destination,
                 layout.canvas_size,
                 composition.background.blur_intensity,
+                opaque_region.has_value() ? &*opaque_region : nullptr,
                 timing);
             if (timing != nullptr) {
                 timing->background_blur_microseconds = elapsed_microseconds(background_blur_started);
