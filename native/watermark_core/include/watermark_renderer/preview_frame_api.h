@@ -293,6 +293,21 @@ WATERMARK_RENDERER_EXPORT int32_t create_preview_frame_from_proxy(
     const NativePreviewProxyRenderRequest* request,
     NativePreviewFrame* output) WATERMARK_RENDERER_NOEXCEPT;
 
+typedef struct NativePreviewLayerStatistics {
+    uint64_t base_render_microseconds;
+    uint64_t content_render_microseconds;
+    uint64_t cached_pixel_bytes;
+    uint32_t cached_bases;
+    uint32_t base_reused;
+} NativePreviewLayerStatistics;
+
+// Experimental producer. Output ownership and pixels match the normal proxy
+// producer. Cached bases live only as long as this proxy (128 MiB / 6 entries).
+WATERMARK_RENDERER_EXPORT int32_t create_layered_preview_frame_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    NativePreviewFrame* output,
+    NativePreviewLayerStatistics* statistics) WATERMARK_RENDERER_NOEXCEPT;
+
 /// <summary>
 /// Validates a raw frame description without taking ownership of it.
 /// </summary>

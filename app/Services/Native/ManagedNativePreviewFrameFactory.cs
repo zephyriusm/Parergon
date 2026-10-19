@@ -63,6 +63,13 @@ public static class ManagedNativePreviewFrameFactory
         return CreateFromRaw(raw, status);
     }
 
+    internal static ManagedNativePreviewFrame CreateLayeredPreviewFrameFromProxy(
+        in NativePreviewProxyRenderRequestRaw request,
+        out NativePreviewLayerStatisticsRaw statistics) {
+        var status = NativePreviewFrameInterop.CreateLayeredPreviewFrameFromProxy(in request, out var raw, out statistics);
+        return CreateFromRaw(raw, status);
+    }
+
     /// <summary>
     /// Creates an owned source thumbnail frame. The source path buffer is
     /// borrowed only until the native call returns.

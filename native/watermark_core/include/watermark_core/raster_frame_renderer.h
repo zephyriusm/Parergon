@@ -77,6 +77,22 @@ public:
         const NativeCompositionPlan& composition,
         InfoBarTextRenderDiagnostics* text_diagnostics = nullptr,
         RasterFrameRenderTiming* timing = nullptr) const;
+
+    // Experimental preview split. The base contains the background, photo,
+    // structural frame and shadow in the source color space and bit depth.
+    [[nodiscard]] ImageResult<DecodedImage> render_base(
+        const DecodedImage& source,
+        const NativeCompositionPlan& composition,
+        RasterFrameRenderTiming* timing = nullptr) const;
+
+    // Consumes an independently owned copy of a base from the same source and
+    // base-affecting plan. Content still uses the normal color-managed renderer.
+    [[nodiscard]] ImageResult<DecodedImage> render_content(
+        DecodedImage base,
+        const DecodedImage& source,
+        const NativeCompositionPlan& composition,
+        InfoBarTextRenderDiagnostics* text_diagnostics = nullptr,
+        RasterFrameRenderTiming* timing = nullptr) const;
 };
 
 /// <summary>

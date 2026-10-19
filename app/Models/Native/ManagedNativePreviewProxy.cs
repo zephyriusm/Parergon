@@ -41,8 +41,14 @@ public sealed class ManagedNativePreviewProxy : IDisposable
 
     public bool IsDisposed => Volatile.Read(ref _proxyHandle) is null;
 
-    internal ManagedNativePreviewFrame CreateFrame(IntPtr compositionJsonUtf8, ulong compositionJsonSize)
+    internal ManagedNativePreviewFrame CreateFrame(IntPtr compositionJsonUtf8, ulong compositionJsonSize) =>
+        CreateFrame(compositionJsonUtf8, compositionJsonSize, false, out _);
+
+    internal ManagedNativePreviewFrame CreateFrame(
+        IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview,
+        out NativePreviewLayerStatisticsRaw statistics)
     {
+        statistics = default;
         if (compositionJsonUtf8 == IntPtr.Zero || compositionJsonSize == 0)
         {
             throw new ArgumentException("Preview composition JSON must be non-empty.", nameof(compositionJsonUtf8));
@@ -65,7 +71,9 @@ public sealed class ManagedNativePreviewProxy : IDisposable
                 CompositionJsonUtf8 = compositionJsonUtf8,
                 CompositionJsonSize = compositionJsonSize,
             };
-            return ManagedNativePreviewFrameFactory.CreatePreviewFrameFromProxy(in request);
+            return useLayeredPreview
+                ? ManagedNativePreviewFrameFactory.CreateLayeredPreviewFrameFromProxy(in request, out statistics)
+                : ManagedNativePreviewFrameFactory.CreatePreviewFrameFromProxy(in request);
         }
         finally
         {

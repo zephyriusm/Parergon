@@ -265,6 +265,8 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 大型 `PNG` 测试需显式启用 `WATERMARK_ENABLE_LARGE_PNG_DECODER_TEST=ON`，启用后串行执行，避免并行测试消耗过多内存。
 
+分层预览样机可独立通过 `PARERGON_PREVIEW_LAYERS=1` 启用，默认关闭；不需要同时打开计时日志。它保留原生色彩合成，缓存当前图像代理的背景、照片、结构边框和阴影。测试结果、缓存失效规则及显式性能测试入口见[分层预览试验](layered-preview-performance.md)。
+
 ## 当前平台条件
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。

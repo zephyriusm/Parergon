@@ -1679,6 +1679,25 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
     const NativeCompositionPlan& composition,
     InfoBarTextRenderDiagnostics* text_diagnostics,
     RasterFrameRenderTiming* timing) const {
+    const auto started = SteadyClock::now();
+    auto base = render_base(source, composition, timing);
+    if (!base.succeeded()) {
+        return base;
+    }
+    auto rendered = render_content(std::move(base.value()), source, composition, text_diagnostics, timing);
+    if (timing != nullptr) {
+        timing->other_microseconds = 0;
+        const auto elapsed = elapsed_microseconds(started);
+        const auto accounted = accounted_render_microseconds(*timing);
+        timing->other_microseconds = elapsed > accounted ? elapsed - accounted : 0U;
+    }
+    return rendered;
+}
+
+ImageResult<DecodedImage> RasterFrameRenderer::render_base(
+    const DecodedImage& source,
+    const NativeCompositionPlan& composition,
+    RasterFrameRenderTiming* timing) const {
     if (timing != nullptr) {
         *timing = {};
     }
@@ -1834,6 +1853,41 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
             return ImageRenderResult::failure(shadow_result.error());
         }
 
+        if (timing != nullptr) {
+            const auto elapsed = elapsed_microseconds(render_started);
+            const auto accounted = accounted_render_microseconds(*timing);
+            timing->other_microseconds = elapsed > accounted ? elapsed - accounted : 0U;
+        }
+
+        return ImageRenderResult::success(std::move(destination));
+    } catch (const std::bad_alloc&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "Raster frame rendering could not allocate its destination canvas.");
+    } catch (const std::exception&) {
+        return make_failure(
+            ImageErrorCode::CompositeFailed,
+            "Raster frame rendering could not construct the destination canvas.");
+    }
+}
+
+ImageResult<DecodedImage> RasterFrameRenderer::render_content(
+    DecodedImage destination,
+    const DecodedImage& source,
+    const NativeCompositionPlan& composition,
+    InfoBarTextRenderDiagnostics* text_diagnostics,
+    RasterFrameRenderTiming* timing) const {
+    ImageError validation_error;
+    if (!validate_render_input(source, composition, validation_error)) {
+        return ImageRenderResult::failure(std::move(validation_error));
+    }
+    if (!has_valid_pixel_storage(destination.pixels())
+        || destination.pixels().width() != composition.layout.canvas_size.width
+        || destination.pixels().height() != composition.layout.canvas_size.height
+        || destination.pixels().format() != source.pixels().format()) {
+        return make_failure(ImageErrorCode::InvalidInput, "The prepared frame base does not match the composition.");
+    }
+    try {
         const auto content_targets = find_info_bar_content_targets(composition);
         const auto has_raster_content = std::any_of(
             content_targets.begin(),
@@ -1882,21 +1936,11 @@ ImageResult<DecodedImage> RasterFrameRenderer::render(
             }
         }
 
-        if (timing != nullptr) {
-            const auto elapsed = elapsed_microseconds(render_started);
-            const auto accounted = accounted_render_microseconds(*timing);
-            timing->other_microseconds = elapsed > accounted ? elapsed - accounted : 0U;
-        }
-
         return ImageRenderResult::success(std::move(destination));
     } catch (const std::bad_alloc&) {
-        return make_failure(
-            ImageErrorCode::CompositeFailed,
-            "Raster frame rendering could not allocate its destination canvas.");
+        return make_failure(ImageErrorCode::CompositeFailed, "Frame content rendering could not allocate its working buffers.");
     } catch (const std::exception&) {
-        return make_failure(
-            ImageErrorCode::CompositeFailed,
-            "Raster frame rendering could not construct the destination canvas.");
+        return make_failure(ImageErrorCode::CompositeFailed, "Frame content rendering failed.");
     }
 }
 

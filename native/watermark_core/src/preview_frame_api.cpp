@@ -32,6 +32,7 @@
 #include "watermark_core/decoded_image.h"
 #include "watermark_core/jpeg_decoder.h"
 #include "watermark_core/jpeg_encoder.h"
+#include "watermark_core/layered_frame_renderer.h"
 #include "watermark_core/native_render_request.h"
 #include "watermark_core/png_decoder.h"
 #include "watermark_core/png_encoder.h"
@@ -55,7 +56,8 @@ public:
         std::uint32_t color_configuration) noexcept
         : source_(std::move(source))
         , source_image_format_(source_image_format)
-        , color_configuration_(color_configuration) {
+        , color_configuration_(color_configuration)
+        , layers_(source_) {
     }
 
     [[nodiscard]] const watermark::core::DecodedImage& source() const noexcept {
@@ -70,10 +72,15 @@ public:
         return color_configuration_;
     }
 
+    [[nodiscard]] watermark::core::LayeredFrameRenderer& layers() noexcept {
+        return layers_;
+    }
+
 private:
     watermark::core::DecodedImage source_;
     watermark::core::ImageFormat source_image_format_;
     std::uint32_t color_configuration_;
+    watermark::core::LayeredFrameRenderer layers_;
 };
 
 [[nodiscard]] bool try_multiply(
@@ -581,17 +588,9 @@ struct PreviewProxyRenderInput {
     return PREVIEW_FRAME_STATUS_SUCCESS;
 }
 
-[[nodiscard]] PreviewFrameStatus render_decoded_source(
-    const watermark::core::DecodedImage& source,
-    const watermark::core::NativeCompositionPlan& composition,
+[[nodiscard]] PreviewFrameStatus publish_decoded_frame(
+    const watermark::core::DecodedImage& rendered_image,
     NativePreviewFrame* output) {
-    const watermark::core::RasterFrameRenderer renderer;
-    const auto rendered = renderer.render(source, composition);
-    if (!rendered.succeeded()) {
-        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
-    }
-
-    const auto& rendered_image = rendered.value();
     const auto width = rendered_image.pixels().width();
     const auto height = rendered_image.pixels().height();
     if (width > std::numeric_limits<std::uint32_t>::max()
@@ -623,6 +622,17 @@ struct PreviewProxyRenderInput {
     *output = frame;
     static_cast<void>(owner.release());
     return PREVIEW_FRAME_STATUS_SUCCESS;
+}
+
+[[nodiscard]] PreviewFrameStatus render_decoded_source(
+    const watermark::core::DecodedImage& source,
+    const watermark::core::NativeCompositionPlan& composition,
+    NativePreviewFrame* output) {
+    const watermark::core::RasterFrameRenderer renderer;
+    const auto rendered = renderer.render(source, composition);
+    return rendered.succeeded()
+        ? publish_decoded_frame(rendered.value(), output)
+        : PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
 }
 
 enum class ExclusiveWriteResult {
@@ -994,9 +1004,10 @@ extern "C" int32_t create_preview_proxy(
     }
 }
 
-extern "C" int32_t create_preview_frame_from_proxy(
+static int32_t create_proxy_frame(
     const NativePreviewProxyRenderRequest* request,
-    NativePreviewFrame* output) noexcept {
+    NativePreviewFrame* output,
+    NativePreviewLayerStatistics* statistics) noexcept {
     if (request == nullptr || output == nullptr) {
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
@@ -1027,7 +1038,22 @@ extern "C" int32_t create_preview_frame_from_proxy(
             return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
         }
 
-        return render_decoded_source(source, *composition.composition, output);
+        if (statistics == nullptr) {
+            return render_decoded_source(source, *composition.composition, output);
+        }
+        watermark::core::LayeredFrameStatistics measured;
+        const auto rendered = input.proxy_owner->layers().render(*composition.composition, &measured);
+        if (!rendered.succeeded()) {
+            return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
+        }
+        *statistics = NativePreviewLayerStatistics {
+            .base_render_microseconds = measured.base_render_microseconds,
+            .content_render_microseconds = measured.content_render_microseconds,
+            .cached_pixel_bytes = measured.cached_pixel_bytes,
+            .cached_bases = measured.cached_bases,
+            .base_reused = measured.base_reused ? 1U : 0U,
+        };
+        return publish_decoded_frame(rendered.value(), output);
     } catch (const std::bad_alloc&) {
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
     } catch (const std::overflow_error&) {
@@ -1037,6 +1063,28 @@ extern "C" int32_t create_preview_frame_from_proxy(
     } catch (...) {
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
+}
+
+extern "C" int32_t create_preview_frame_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    NativePreviewFrame* output) noexcept {
+    return create_proxy_frame(request, output, nullptr);
+}
+
+extern "C" int32_t create_layered_preview_frame_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    NativePreviewFrame* output,
+    NativePreviewLayerStatistics* statistics) noexcept {
+    static_assert(sizeof(NativePreviewLayerStatistics) == 32);
+    static_assert(offsetof(NativePreviewLayerStatistics, base_reused) == 28);
+    if (statistics == nullptr) {
+        if (output != nullptr) {
+            *output = {};
+        }
+        return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
+    }
+    *statistics = {};
+    return create_proxy_frame(request, output, statistics);
 }
 
 extern "C" int32_t validate_preview_frame(const NativePreviewFrame* frame) noexcept {

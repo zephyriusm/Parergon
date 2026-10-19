@@ -18,10 +18,16 @@ internal sealed class PreviewTimingOperation(
     private int _sourceHeight;
     private string? _proxyLevel;
     private bool? _proxyReused;
+    private PreviewLayerTiming? _layers;
 
     public static Measurement MeasureCurrent(string stage) => Current.Value is { } current
         ? new Measurement(current.Operation, $"{current.Prefix}.{stage}") : default;
     public static void RecordCurrentProxyReuse(bool reused) => Current.Value?.Operation.SetProxyReused(reused);
+    public static void RecordCurrentLayers(PreviewLayerTiming layers) {
+        if (Current.Value is { } current) {
+            current.Operation._layers = layers;
+        }
+    }
     public static ContextScope? EnterCurrent(string prefix) => Current.Value?.Operation.Enter(prefix);
     public Measurement Measure(string stage) => new(this, stage);
     public ContextScope Enter(string prefix) => new(this, prefix);
@@ -60,7 +66,9 @@ internal sealed class PreviewTimingOperation(
                 Stopwatch.GetElapsedTime(_started).TotalMilliseconds, _sourceWidth, _sourceHeight,
                 _proxyLevel, _proxyReused, failure?.GetType().Name,
                 Array.AsReadOnly(_stages.Select(pair => new PreviewStageTiming(pair.Key, pair.Value.Calls,
-                    TimeSpan.FromSeconds((double)pair.Value.Ticks / Stopwatch.Frequency).TotalMilliseconds)).ToArray()));
+                    TimeSpan.FromSeconds((double)pair.Value.Ticks / Stopwatch.Frequency).TotalMilliseconds)).ToArray())) {
+                Layers = _layers,
+            };
         }
         owner.Publish(report);
     }

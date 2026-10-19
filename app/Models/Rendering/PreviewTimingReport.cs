@@ -14,6 +14,12 @@ public sealed record PreviewTimingReport(
     string? ProxyLevel,
     bool? ProxyReused,
     string? FailureType,
-    IReadOnlyList<PreviewStageTiming> Stages);
+    IReadOnlyList<PreviewStageTiming> Stages) {
+    public PreviewLayerTiming? Layers { get; init; }
+}
 
 public sealed record PreviewStageTiming(string Stage, int Calls, double Milliseconds);
+
+public sealed record PreviewLayerTiming(
+    bool BaseReused, ulong CachedPixelBytes, uint CachedBases,
+    double BaseRenderMilliseconds, double ContentRenderMilliseconds);

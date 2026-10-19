@@ -386,6 +386,7 @@ add_library(watermark_core STATIC
     src/jpeg_decoder.cpp
     src/jpeg_encode_bridge.c
     src/jpeg_encoder.cpp
+    src/layered_frame_renderer.cpp
     src/info_bar_text_renderer.cpp
     src/info_bar_logo_renderer.cpp
     src/native_render_request.cpp
@@ -726,6 +727,17 @@ if(BUILD_TESTING)
         NAME watermark_core_raster_frame_renderer_tests
         COMMAND watermark_core_raster_frame_renderer_tests
             "${WATERMARK_LCMS2_SOURCE_DIR}/testbed/test4.icc"
+    )
+
+    add_executable(watermark_core_layered_frame_renderer_tests
+        tests/layered_frame_renderer_tests.cpp
+    )
+    target_link_libraries(watermark_core_layered_frame_renderer_tests PRIVATE watermark_core)
+    add_test(
+        NAME watermark_core_layered_frame_renderer_tests
+        COMMAND watermark_core_layered_frame_renderer_tests
+            "${WATERMARK_LCMS2_SOURCE_DIR}/testbed/test4.icc"
+            "${WATERMARK_ROOT}/assets/fonts/Oxanium-Regular.ttf"
     )
 
     set(LOGO_RASTERIZATION_TEST_PNG

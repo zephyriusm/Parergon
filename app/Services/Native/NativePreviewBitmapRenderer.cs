@@ -18,13 +18,17 @@ public sealed class NativePreviewBitmapRenderer
 {
     private readonly NativeRenderContractSerializer _compositionSerializer;
     private readonly NativeRenderRequestBuilder _requestBuilder;
+    private readonly bool _useLayeredPreview;
 
     public NativePreviewBitmapRenderer(
         NativeRenderRequestBuilder requestBuilder,
-        NativeRenderContractSerializer compositionSerializer)
+        NativeRenderContractSerializer compositionSerializer,
+        bool? useLayeredPreview = null)
     {
         _requestBuilder = requestBuilder ?? throw new ArgumentNullException(nameof(requestBuilder));
         _compositionSerializer = compositionSerializer ?? throw new ArgumentNullException(nameof(compositionSerializer));
+        _useLayeredPreview = useLayeredPreview
+            ?? string.Equals(Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS"), "1", StringComparison.Ordinal);
     }
 
     public WriteableBitmap Render(
@@ -104,7 +108,12 @@ public sealed class NativePreviewBitmapRenderer
             using (PreviewTimingOperation.MeasureCurrent("native_render")) {
                 nativeFrame = proxy.CreateFrame(
                     Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
-                    checked((ulong)compositionUtf8.Length));
+                    checked((ulong)compositionUtf8.Length), _useLayeredPreview, out var layers);
+                if (_useLayeredPreview) {
+                    PreviewTimingOperation.RecordCurrentLayers(new PreviewLayerTiming(
+                        layers.BaseReused != 0, layers.CachedPixelBytes, layers.CachedBases,
+                        layers.BaseRenderMicroseconds / 1000d, layers.ContentRenderMicroseconds / 1000d));
+                }
             }
             using (nativeFrame)
             using (PreviewTimingOperation.MeasureCurrent("bitmap_copy")) {
