@@ -71,8 +71,8 @@ public sealed class TemplatePreviewGenerationService {
         var entries = new List<GeneratedTemplatePreview>();
         var images = new List<(string File, byte[] Png)>();
         foreach (var (preset, file) in presets) {
-            var request = _requests.CreateForPreset(preset);
-            using var rendered = _renderer.Render(request.Template, proxyImage, proxy);
+            var request = _requests.CreateForPreset(preset, new());
+            using var rendered = _renderer.Render(request.Template, proxyImage, proxy, request.FormattingOptions);
             using var bitmap = Resize(rendered);
             using var png = new MemoryStream();
             bitmap.Save(png, PngBitmapEncoderOptions.Default);

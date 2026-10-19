@@ -29,14 +29,15 @@ public sealed class NativePreviewBitmapRenderer
 
     public WriteableBitmap Render(
         EffectiveTemplate effectiveTemplate,
-        LoadedImage sourceImage)
+        LoadedImage sourceImage,
+        MetadataFormattingOptions? formattingOptions = null)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(sourceImage);
 
         using var proxy = CreateProxy(sourceImage, PreviewProxyLevel.Original);
         var proxyImage = CreateProxyImage(sourceImage, proxy);
-        return Render(effectiveTemplate, proxyImage, proxy);
+        return Render(effectiveTemplate, proxyImage, proxy, formattingOptions);
     }
 
     public ManagedNativePreviewProxy CreateProxy(
@@ -75,7 +76,8 @@ public sealed class NativePreviewBitmapRenderer
     public WriteableBitmap Render(
         EffectiveTemplate effectiveTemplate,
         LoadedImage proxyImage,
-        ManagedNativePreviewProxy proxy)
+        ManagedNativePreviewProxy proxy,
+        MetadataFormattingOptions? formattingOptions = null)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(proxyImage);

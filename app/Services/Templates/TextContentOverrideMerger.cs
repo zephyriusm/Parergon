@@ -83,11 +83,12 @@ public static class TextContentOverrideMerger {
 
         var valueFormat = proposedSegment.ValueFormat;
         if (valueFormat is null) {
-            // Re-selecting a field retains its template's label display policy.
+            // Re-selecting a field retains its template's display policy.
             valueFormat = templateContent.Segments.OfType<MetadataField>()
                 .FirstOrDefault(field => field.Source == proposedSegment.Source
                     && field.ValueFormat is MetadataValueFormats.FriendlyName
-                        or MetadataValueFormats.LabelWithSpace)?.ValueFormat;
+                        or MetadataValueFormats.LabelWithSpace
+                        or MetadataValueFormats.Stylized)?.ValueFormat;
         }
 
         return new MetadataField {

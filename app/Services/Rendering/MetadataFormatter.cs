@@ -1,5 +1,6 @@
 using System.Globalization;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Images;
 
@@ -61,7 +62,8 @@ public sealed class MetadataFormatter {
         [8] = "Rotate 270 CW",
     };
 
-    public string? Format(string source, ImageMetadata metadata, string? dateFormat = null, string? valueFormat = null) {
+    public string? Format(string source, ImageMetadata metadata, string? dateFormat = null, string? valueFormat = null,
+        MetadataFormattingOptions? formattingOptions = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentNullException.ThrowIfNull(metadata);
         if (!MetadataValueFormats.IsSupported(source, valueFormat)) {
@@ -73,7 +75,8 @@ public sealed class MetadataFormatter {
         return source switch {
             MetadataFieldNames.CameraMake => valueFormat == MetadataValueFormats.FriendlyName
                 ? CameraMakeFormatter.Format(metadata.CameraMake) : FormatText(metadata.CameraMake),
-            MetadataFieldNames.CameraModel => FormatText(metadata.CameraModel),
+            MetadataFieldNames.CameraModel => formattingOptions?.CameraModelSymbols == true
+                ? CameraModelFormatter.Format(metadata.CameraMake, metadata.CameraModel) : FormatText(metadata.CameraModel),
             MetadataFieldNames.LensMake => FormatText(metadata.LensMake),
             MetadataFieldNames.LensModel => FormatText(metadata.LensModel),
             MetadataFieldNames.ExposureFocalLength => FormatLength(metadata.FocalLengthMillimeters),

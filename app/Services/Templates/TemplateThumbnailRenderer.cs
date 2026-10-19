@@ -29,7 +29,7 @@ public sealed class TemplateThumbnailRenderer : ITemplateThumbnailRenderer {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.TargetLongEdge);
 
         var composition = _requestBuilder.CreatePreviewCompositionWithDiagnostics(
-            request.Template, TemplateThumbnailSample.Image);
+            request.Template, TemplateThumbnailSample.Image, request.FormattingOptions);
         var compositionBytes = _serializer.SerializeCompositionUtf8(composition.Composition);
         return TemplateThumbnailSample.WithPinnedPixels((pixels, size) => {
             var compositionPin = GCHandle.Alloc(compositionBytes, GCHandleType.Pinned);

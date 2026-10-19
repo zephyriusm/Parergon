@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Icons;
 using Parergon.App.Services.Exporting;
@@ -20,6 +22,20 @@ public static class ServiceCollectionExtensions {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ILocalizationService, LocalizationService>();
+        services.AddSingleton<ApplicationConfigurationService>();
+        services.AddSingleton(provider => {
+            var defaults = provider.GetRequiredService<ApplicationConfigurationService>().Configuration.TemplateDefaults;
+            return new BuiltInTemplateDefaults {
+                BorderPercent = defaults.BorderPercent,
+                BorderColor = defaults.BorderColor,
+                Background = new BackgroundSettings {
+                    Mode = defaults.Background.Mode,
+                    Blur = NormalizedIntensity.FromPercent(defaults.Background.Blur),
+                    Shadow = NormalizedIntensity.FromPercent(defaults.BackgroundShadowPercent),
+                },
+                MetadataDefaults = new MetadataDefaults { OnMissing = defaults.MetadataDefaults.OnMissing },
+            };
+        });
         services.AddSingleton<TemplateJsonSerializer>();
         services.AddSingleton<WatermarkTemplateValidator>();
         services.AddSingleton<CapabilityPropertyKeyParser>();

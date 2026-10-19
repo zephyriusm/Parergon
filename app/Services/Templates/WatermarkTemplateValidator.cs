@@ -777,7 +777,9 @@ public sealed class WatermarkTemplateValidator {
                     if (!MetadataValueFormats.IsSupported(metadata.Source, metadata.ValueFormat)) {
                         errors.Add(new TemplateValidationError(
                             $"{path}.segments[{index}].valueFormat",
-                            "Use valueOnly for aperture, shutter speed, or ISO; friendlyName is only supported for camera.make."));
+                            "Use valueOnly for aperture, shutter speed, or ISO; labelWithSpace for aperture or ISO; "
+                            + "friendlyName for camera.make. Legacy stylized is accepted for camera.model; "
+                            + "camera symbols are controlled by the global setting."));
                     }
                     if (!string.IsNullOrWhiteSpace(metadata.Source)
                         && !MetadataFieldNames.IsSupported(metadata.Source)) {

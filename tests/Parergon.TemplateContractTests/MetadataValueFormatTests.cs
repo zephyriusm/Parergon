@@ -183,6 +183,9 @@ public sealed class MetadataValueFormatTests {
     [InlineData("exposure.iso", "")]
     [InlineData("camera.model", "friendlyName")]
     [InlineData("exposure.iso", "friendlyName")]
+    [InlineData("camera.make", "stylized")]
+    [InlineData("lens.model", "stylized")]
+    [InlineData("exposure.iso", "stylized")]
     public void Unsupported_value_formats_are_rejected_by_both_validator_and_runtime(string source, string valueFormat) {
         var serializer = new TemplateJsonSerializer();
         var root = JsonNode.Parse(File.ReadAllText(Path.Combine(

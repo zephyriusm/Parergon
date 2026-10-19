@@ -8,24 +8,19 @@
     "coordinateSystem": "percent",
     "visualReference": "longEdge"
   },
-  "background": {
-    "mode": "white",
-    "blur": 50
-  },
+  "background": {},
   "frame": {
     "top": { "type": "none" },
     "right": { "type": "none" },
     "bottom": { "type": "none" },
     "left": { "type": "none" }
   },
-  "metadataDefaults": { "onMissing": "hide" },
   "infoBars": [
     {
       "id": "overlay-info",
       "backgroundColor": "#00FFFFFF",
       "autoForeground": true,
       "defaultFontId": "font.oxanium.regular",
-      "itemGapLogical": 0,
       "rowGapLogical": 3,
       "items": [
         {

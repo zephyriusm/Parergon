@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
@@ -53,7 +54,10 @@ internal static class Program {
                 .UseSkia()
                 .LogToTrace()
                 .SetupWithoutStarting();
-            using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
+            var registrations = new ServiceCollection().AddWatermarkApplication();
+            registrations.AddSingleton(new ApplicationConfigurationService(
+                Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
+            using var services = registrations.BuildServiceProvider();
             var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
             Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");
             foreach (var warning in result.Warnings) {

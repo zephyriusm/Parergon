@@ -21,11 +21,15 @@
 - text.font：使用 `fontId` 和 `fontSizePt`；`fontId` 可填完整字体 ID 覆盖 InfoBar 的 `defaultFontId`，也可填 `regular`、`medium`、`bold` 等变体名，继承该默认 ID 的字体族（普通 Text 和 Combination Text leaf 均支持）。`defaultFontId` 仍填写完整 ID，例如 `font.source-han-sans-sc.regular`。`assets/fonts/fonts.json` 是唯一字体注册源。
 - Logo 使用 `assetId`，v6 起可附加 `tintColor`。v7 通过 `infoBars[].logoBaseScale` 声明正数设计倍率，缺省为 `1`，未声明时序列化省略；`infoBars[].logoScalePercent`（整数 `-75..75`，默认 `0`）保存相对设计尺寸的用户调整。处理顺序为 `sizingRules 容器等比适配 → logoBaseScale → (1 + logoScalePercent / 100) → 照片长边 / 1000 × localScale → 布局边界适配`，同栏连接符随 Logo 目标高度调整。当前清单宽高比小于 `1.8` 使用 `48×48`，其余使用 `80×20`。经典相机设计倍率为 `1`，印象边框为 `1.5`，两者滑动条默认均为 `0%`。旧 v5/v6 的 Logo 保留 `logoHeightLogical`。`assets/logos/logos.json` 是 Logo 的资源注册源。Icon 使用 `assets/icons/icons.json` 中独立注册的稳定 ID。
 - overlays：模板定义的覆盖式 InfoBar 位置和尺寸；第一版不提供自由 Overlay 设计器。
-- metadataDefaults.onMissing：未指定时为 hide。
+- metadataDefaults.onMissing：未指定时继承应用 `templateDefaults.metadataDefaults.onMissing`，标准值为 hide。
 - Text 的 metadata segment 只能绑定稳定的 MetadataField v2 名称（如 `camera.model`、`lens.model`、`exposure.focalLength`、`capture.dateTimeOriginal`）；不得直接写 `ExifIFD:*`、`XMP-*` 或旧 `capture.*` v1 名称。
 
 minimal/ 与 classic_camera/ 的 template.json 是实际约束样例，并由自动化测试直接反序列化和验证。
 印象边框的视觉参数和调整方法见[印象边框说明](../docs/template.md#当前预设与独有取舍)。
+
+应用默认配置来自仓库 `config/defaults.json`，随包放在 `AppContext.BaseDirectory/config/defaults.json`；用户覆盖位于 `%LOCALAPPDATA%/Parergon/settings.json`（其他平台使用 `LocalApplicationData`）。`templateDefaults` 只为白名单中的可选属性提供默认值，模板显式值优先；必需结构仍须声明。显式 `false`、`0` 保持有效，`null` 沿用字段既有可空或继承语义。部分 `background` 对象可补缺失子字段，整体背景和边框继续通过 `BuiltInTemplateDefaults` 延迟解析。范围与优先级见[应用配置与模板默认值](../docs/template.md#应用配置与模板默认值)。
+
+`global.cameraModelSymbols` 是默认关闭的全局开关，界面在圆角控件同一行提供“型号符号化”。它作用于所有模板的 `camera.model` 水印显示，独立于模板和已保存用户模板的 `defaultsSnapshot`；切换不会标脏模板。旧 `valueFormat: "stylized"` 仅兼容读取，不再控制启用，新模板不必添加该字段。离线注册预览固定关闭此开关并忽略用户设置；运行时开启后动态重绘缩略图。
 
 已保存的用户模板保留自身定义快照和 Logo 百分比覆盖，不自动补写设计倍率或将旧 `+50%` 改成 `0%`。缺少 `logoBaseScale` 的快照按 `1` 处理；复位沿用自身快照的默认值。重新启动更新后的程序并打开内置模板，可双击 Logo 大小滑动条恢复其 `0%` 默认值。
 

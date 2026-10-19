@@ -203,13 +203,46 @@ public sealed class ImageDataEditorTests {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { CameraText = "Sony ILCE-7RM5" };
         Assert.True(draft.TryCreateOverride(out var sameMake));
         Assert.Equal("SONY", sameMake.CameraMake);
-        Assert.Equal("ILCE-7RM5", sameMake.CameraModel);
+        Assert.Equal("Sony ILCE-7RM5", sameMake.CameraModel);
 
         draft.CameraText = "Nikon Z 8";
         Assert.True(draft.TryCreateOverride(out var otherMake));
         Assert.Null(otherMake.CameraMake);
         Assert.Equal("Nikon Z 8", otherMake.CameraModel);
         Assert.Equal("Nikon Z 8", otherMake.ApplyTo(CreateMetadata()).CameraModel);
+    }
+
+    [Theory]
+    [InlineData("NIKON Z50_2")]
+    [InlineData("NIKON Z 5_2C")]
+    [InlineData("Nikon Z fc")]
+    public void Camera_edits_preserve_the_complete_entered_model_and_matching_manufacturer(string text) {
+        var source = new ImageMetadata {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "NIKON Z 30",
+        };
+        var draft = new ImageDataEditDraftViewModel(source) { CameraText = text };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.True(patch.HasCamera);
+        Assert.Equal("NIKON CORPORATION", patch.CameraMake);
+        Assert.Equal(text, patch.CameraModel);
+        Assert.Equal(text, patch.ApplyTo(source).CameraModel);
+        Assert.Equal("NIKON Z 30", source.CameraModel);
+    }
+
+    [Theory]
+    [InlineData("SONY", "Sony")]
+    [InlineData("NIKON CORPORATION", "Nikon")]
+    [InlineData("NIKON CORPORATION", "NIKON CORPORATION")]
+    public void Camera_brand_without_a_model_retains_the_manufacturer_only(string make, string text) {
+        var draft = new ImageDataEditDraftViewModel(new ImageMetadata { CameraMake = make }) { CameraText = text };
+
+        Assert.True(draft.TryCreateOverride(out var patch));
+
+        Assert.Equal(make, patch.CameraMake);
+        Assert.Null(patch.CameraModel);
     }
 
     [Fact]

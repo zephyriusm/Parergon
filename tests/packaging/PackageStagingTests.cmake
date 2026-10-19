@@ -43,6 +43,7 @@ endfunction()
 run_stage("Published application is incomplete")
 set(published_files
         Parergon.dll Parergon.exe Parergon.deps.json
+        config/defaults.json
         templates/minimal/template.json assets/fonts/fonts.json
         assets/logos/logos.json assets/icons/icons.json assets/template-previews/previews.json
         tools/exiftool-13.59/win_x64/exiftool.exe
@@ -68,6 +69,7 @@ file(SHA256 "${input}/Parergon.exe" input_hash)
 run_stage("")
 file(READ "${work}/last-stage.txt" first_stage)
 foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
+        config/defaults.json
         licenses/third_party/freetype-2.13.3/docs/FTL.TXT
         licenses/app/Assets/Fonts/Inter/LICENSE.txt
         assets/template-previews/generated.png

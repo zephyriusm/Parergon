@@ -4,6 +4,7 @@ using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Native;
 
@@ -18,11 +19,13 @@ public sealed class NativeRenderRequestBuilder
     private readonly InfoBarPlanBuilder _infoBarPlanBuilder;
     private readonly TemplateGeometryResolver _templateGeometryResolver;
     private readonly VisualScaleResolver _visualScaleResolver;
+    private readonly ApplicationConfigurationService? _configuration;
 
     public NativeRenderRequestBuilder(
         InfoBarPlanBuilder infoBarPlanBuilder,
         TemplateGeometryResolver templateGeometryResolver,
-        VisualScaleResolver visualScaleResolver)
+        VisualScaleResolver visualScaleResolver,
+        ApplicationConfigurationService? configuration = null)
     {
         _infoBarPlanBuilder = infoBarPlanBuilder
             ?? throw new ArgumentNullException(nameof(infoBarPlanBuilder));
@@ -30,26 +33,32 @@ public sealed class NativeRenderRequestBuilder
             ?? throw new ArgumentNullException(nameof(templateGeometryResolver));
         _visualScaleResolver = visualScaleResolver
             ?? throw new ArgumentNullException(nameof(visualScaleResolver));
+        _configuration = configuration;
     }
+
+    public MetadataFormattingOptions CaptureFormattingOptions() => new(
+        _configuration?.Configuration.Global.CameraModelSymbols ?? false);
 
     public NativeRenderRequest Create(
         EffectiveTemplate effectiveTemplate,
         LoadedImage sourceImage,
-        NativeOutputImage output)
+        NativeOutputImage output,
+        MetadataFormattingOptions? formattingOptions = null)
     {
-        return CreateWithDiagnostics(effectiveTemplate, sourceImage, output).Request;
+        return CreateWithDiagnostics(effectiveTemplate, sourceImage, output, formattingOptions).Request;
     }
 
     public NativeRenderRequestBuildResult CreateWithDiagnostics(
         EffectiveTemplate effectiveTemplate,
         LoadedImage sourceImage,
-        NativeOutputImage output)
+        NativeOutputImage output,
+        MetadataFormattingOptions? formattingOptions = null)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(sourceImage);
         ArgumentNullException.ThrowIfNull(output);
 
-        var compositionResult = CreatePreviewCompositionWithDiagnostics(effectiveTemplate, sourceImage);
+        var compositionResult = CreatePreviewCompositionWithDiagnostics(effectiveTemplate, sourceImage, formattingOptions);
 
         var request = new NativeRenderRequest(
             NativeRenderContract.Version,
@@ -69,22 +78,24 @@ public sealed class NativeRenderRequestBuilder
     /// </summary>
     public NativePreviewCompositionBuildResult CreatePreviewCompositionWithDiagnostics(
         EffectiveTemplate effectiveTemplate,
-        LoadedImage sourceImage)
+        LoadedImage sourceImage,
+        MetadataFormattingOptions? formattingOptions = null)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(sourceImage);
 
+        var planBuilder = _infoBarPlanBuilder.WithFormattingOptions(formattingOptions ?? CaptureFormattingOptions());
         var parameterOverlayIds = effectiveTemplate.Overlays
             .Where(overlay => overlay.ContentLayout == OverlayContentLayout.ParameterLines)
             .Select(overlay => $"overlay.{overlay.Id}").ToHashSet(StringComparer.Ordinal);
         var visualScale = _visualScaleResolver.Resolve(sourceImage.PixelSize);
         var measurements = effectiveTemplate.InfoBars.Where(bar => bar.Layout is not null)
-            .ToDictionary(bar => bar.Id, bar => _infoBarPlanBuilder.MeasureLabelValueContent(
+            .ToDictionary(bar => bar.Id, bar => planBuilder.MeasureLabelValueContent(
                 effectiveTemplate.MetadataDefaults, sourceImage.Metadata, bar, visualScale), StringComparer.Ordinal);
         var contentSizes = measurements.ToDictionary(pair => pair.Key,
             pair => (Width: pair.Value.MinimumWidthPx, Height: pair.Value.MinimumHeightPx), StringComparer.Ordinal);
         var geometry = _templateGeometryResolver.Resolve(effectiveTemplate, sourceImage.PixelSize, contentSizes);
-        var infoBarBuild = _infoBarPlanBuilder.CreateContentPlans(
+        var infoBarBuild = planBuilder.CreateContentPlans(
             effectiveTemplate, geometry.InfoBarPlacements.Where(placement =>
                 !parameterOverlayIds.Contains(placement.PlacementId) && !measurements.ContainsKey(placement.InfoBarId)).ToArray(),
             sourceImage.Metadata, visualScale);
@@ -93,7 +104,7 @@ public sealed class NativeRenderRequestBuilder
         infoBarBuild = new InfoBarPlanBuildResult(infoBarBuild.Plans.Concat(measuredPlans).ToArray(),
             infoBarBuild.Warnings.Concat(measurements.Values.SelectMany(measurement => measurement.Warnings)).Distinct().ToArray());
         if (parameterOverlayIds.Count != 0) {
-            var parameterBuild = _infoBarPlanBuilder.CreateParameterOverlayPlans(
+            var parameterBuild = planBuilder.CreateParameterOverlayPlans(
                 effectiveTemplate, geometry, sourceImage.Metadata, visualScale);
             geometry = parameterBuild.Geometry;
             infoBarBuild = new InfoBarPlanBuildResult(

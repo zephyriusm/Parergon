@@ -89,6 +89,8 @@ cmake --build --preset release
 
 `configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。原生共享库按实际目标路径部署，保留主机生成的 `.dll`、`.so` 或 `.dylib` 名称。
 
+仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。`global.cameraModelSymbols` 默认 `false`；`templateDefaults` 提供模板可显式覆盖的可选默认值，详见[应用配置与模板默认值](template.md#应用配置与模板默认值)。用户设置不写回随包文件。
+
 在 `Windows` 上启动调试应用：
 
 ```powershell
@@ -215,6 +217,8 @@ python -m unittest discover -s tests/release -v
 ## 模板预览生成
 
 完整应用、发布包和测试准备都依赖 `parergon_template_previews`。生成器在独立缓存运行目录中使用当前托管依赖、原生库及源码资产，成功后复制经过验证的图片，最后复制 `previews.json`。构建不会改写源码预览资产，也不会把母版照片部署到产品目录。
+
+离线预览生成仅使用随包默认配置，忽略用户 `settings.json`，并固定关闭型号符号化，保证构建结果不随开发者偏好变化。运行中的应用开启型号符号化后改用对应缓存键的动态缩略图；关闭时可继续复用这些静态注册预览。
 
 | 配置项 | 默认输入 |
 | --- | --- |

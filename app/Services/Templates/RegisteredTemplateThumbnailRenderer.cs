@@ -15,5 +15,6 @@ public sealed class RegisteredTemplateThumbnailRenderer : ITemplateThumbnailRend
         _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
     }
 
-    public Bitmap Render(TemplateThumbnailRequest request) => _registry.TryLoad(request) ?? _fallback.Render(request);
+    public Bitmap Render(TemplateThumbnailRequest request) =>
+        (request.FormattingOptions.CameraModelSymbols ? null : _registry.TryLoad(request)) ?? _fallback.Render(request);
 }

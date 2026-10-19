@@ -32,6 +32,10 @@
                           Link="Assets\Branding\zephyrius_yuanjiao_logo.svg" />
         <AvaloniaResource Include="..\branding\zephyrius_yuanjiao_logo.png"
                           Link="Assets\Branding\zephyrius_yuanjiao_logo.png" />
+        <None Include="..\config\defaults.json"
+              Link="config\defaults.json"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\templates\**\*.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always" />

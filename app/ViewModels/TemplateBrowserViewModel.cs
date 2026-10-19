@@ -52,6 +52,15 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     }
 
     public ObservableCollection<TemplateBrowserGroupViewModel> Groups { get; } = [];
+
+    public void RefreshThumbnails() {
+        foreach (var group in Groups) {
+            group.Preset?.RefreshThumbnail();
+            foreach (var entry in group.Children) {
+                entry.RefreshThumbnail();
+            }
+        }
+    }
     public event Action? CloseConfirmed;
     public RelayCommand SaveAsCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }

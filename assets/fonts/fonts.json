@@ -3,9 +3,15 @@
   "defaultFontId": "font.pingfang-sc.regular",
   "fallbackQueues": {
     "chinese": ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"],
-    "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"]
+    "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc", "noto-sans-math"]
   },
   "families": {
+    "noto-sans-math": {
+      "name": "Noto Sans Math",
+      "variants": {
+        "regular": {"weight": 400, "file": "NotoSansMath-Regular.ttf"}
+      }
+    },
     "alibaba-puhuiti-3": {
       "name": "Alibaba PuHuiTi 3.0",
       "variants": {

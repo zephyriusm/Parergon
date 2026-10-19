@@ -17,18 +17,40 @@
 
 模板属性使用 `camelCase`。四侧 `frame.top/right/bottom/left` 各声明 `border`、`infoBar` 或 `none`；信息栏内容位于 `infoBars`，结构侧或覆盖层用 `infoBarId` 引用，放置方向不旋转内部内容坐标。
 
+## 应用配置与模板默认值
+
+仓库 `config/defaults.json` 随应用部署到 `AppContext.BaseDirectory/config/defaults.json`；用户覆盖保存在平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 路径为 `%LOCALAPPDATA%/Parergon/settings.json`。两份配置使用 `schemaVersion: 1`，用户文件只保存相对随包默认值的覆盖，读取不创建用户文件。
+
+用户配置损坏、字段无效或版本不兼容时，读取回退到随包默认值；之后首次修改设置前，先将原文件完整备份为同目录的 `settings.json.invalid-<guid>.bak`。备份失败则保留原文件并报告保存失败。
+
+`global` 管理应用级行为，当前 `global.cameraModelSymbols` 默认为 `false`，是所有模板共用的型号符号化开关。`templateDefaults` 提供模板可覆盖的默认值；随包配置先合并用户配置，再由模板显式值及运行时编辑覆盖。模板不能覆盖 `global.cameraModelSymbols`。
+
+只对以下可选属性提供默认值，不补造 `canvas`、`frame`、四侧类型、项目标识或文字字体等必需结构：
+
+| 范围 | 默认值处理 |
+| --- | --- |
+| 已声明的 `background` 对象 | 只补缺失的 `mode`、`blur` |
+| `metadataDefaults` | 对象省略时补默认对象，已声明时只补缺失的 `onMissing` |
+| `infoBars[]` | 补缺失的 `backgroundColor`、`defaultFontId`、`itemGapLogical`、`rowGapLogical`、`autoForeground`；颜色和字体默认值为 `null` 时不注入 |
+| v7 的 `infoBars[]` | 补缺失的 `logoBaseScale`、`logoScalePercent`；标准值 `1`、`0` 沿用已有模型缺省行为 |
+| 边框与整体背景 | `borderPercent`、`borderColor`、`background`、`backgroundShadowPercent` 继续经 `BuiltInTemplateDefaults` 在有效模板构建时解析；不把边框字段或整个缺失的 `background` 对象提前补进模板定义 |
+
+缺失属性才参与回填，显式 `false`、`0` 不会被当作缺省覆盖。`null` 继续遵循各字段既有的可空或继承语义，例如边框可空值、整体背景由构建器解析；不接受 `null` 的字段仍校验失败。部分对象可补可选子字段，不意味着所有属性都可省略。
+
+已保存用户模板继续使用其定义和 `defaultsSnapshot`，不因应用默认值变化重写基线。型号符号化属于独立的全局显示设置，不写入或冻结在 `defaultsSnapshot`，切换也不产生模板未保存修改。
+
 ## 尺寸与覆盖优先级
 
 `canvas.coordinateSystem` 使用 `percent`，`canvas.visualReference` 使用 `longEdge`。旧 `canvas.fixedLayout` 与 `canvasLongEdge` 已停止支持，读入时明确报错。
 
 以参与布局的照片长边 `L` 为基准，普通逻辑视觉单位等于 `L / 1000` 像素；画布因内容扩展后仍使用同一 `L`。文字字号先用 `fontSizePt × 96 / 72` 转为逻辑尺度，再应用长边缩放与放置局部尺度，最终原生只接收物理 `fontSizePx`。
 
-v7 的 `infoBars[].logoBaseScale` 是模板设计属性，必须为正数，缺省按 `1` 处理，未声明时序列化省略。`infoBars[].logoScalePercent` 是相对设计尺寸的用户调整，使用 `-75..75` 整数，缺省为 `0`。经典相机的设计倍率为 `1`，印象边框为 `1.5`，滑动条默认均为 `0%`，设计倍率不占用用户调整范围。
+v7 的 `infoBars[].logoBaseScale` 是模板设计属性，必须为正数，缺省继承应用默认，标准值为 `1`，沿用标准缺省时序列化省略。`infoBars[].logoScalePercent` 是相对设计尺寸的用户调整，使用 `-75..75` 整数，标准缺省为 `0`。经典相机的设计倍率为 `1`，印象边框为 `1.5`，滑动条默认均为 `0%`，设计倍率不占用用户调整范围。
 
 Logo 按原始宽高比选择 `assets/logos/logos.json` 的基准容器，当前清单中小于 `1.8` 使用 `48×48`，其余使用 `80×20`。处理顺序为 `容器等比完整适配 → logoBaseScale → (1 + logoScalePercent / 100) → L / 1000 × localScale → 布局边界适配`。容器规则支持追加阈值，详见[品牌图形注册](assets.md#品牌图形注册)。连接符以可见 Logo 的最大目标高度同步调整，装饰图标独立。目标尺寸同时参与自然行高和标签/值布局的内容扩容测量，再进行中线对齐和防溢出适配。滑动条默认值、按 `infoBarId` 保存的运行时覆盖及双击复位共用 `logoScalePercent`；复位不改设计倍率。v5/v6 继续使用旧的逐项 `logoHeightLogical`。
 
 ```text
-BuiltInTemplateDefaults < TemplateDefinition < RuntimeTemplateOverrides
+已合并的 templateDefaults / BuiltInTemplateDefaults < TemplateDefinition < RuntimeTemplateOverrides
 ```
 
 右侧覆盖左侧。`RuntimeTemplateOverrides` 是相对原定义的稀疏配置，不改写模板文件，也不把已解析的照片文字或几何反向保存成定义。
@@ -90,7 +112,7 @@ Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `sourc
 | 定位 | `gps.latitude`、`gps.longitude`、`gps.altitude`、`gps.direction` |
 | 其他 | `image.orientation`、`software.name`、`author.artist`、`author.copyright` |
 
-文字内容包含有序元数据或字面量片段，托管 `MetadataTextResolver` 先解析缺失策略、格式和前后缀，再提供最终文字。未指定的缺失策略为 `hide`，需要占位时显式配置 `fallback`。
+文字内容包含有序元数据或字面量片段，托管 `MetadataTextResolver` 先解析缺失策略、格式和前后缀，再提供最终文字。未指定的缺失策略继承应用 `templateDefaults.metadataDefaults.onMissing`，标准值为 `hide`，需要占位时显式配置 `fallback`。
 
 | 显示规则 | 行为 |
 | --- | --- |
@@ -104,6 +126,14 @@ Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `sourc
 数值规则与图片信息面板共享，标签、单位、空格及用户前后缀仍由展示配置决定，类型化来源精度不变。
 
 `camera.make` 可用 `valueFormat: "friendlyName"`，例如 `NIKON CORPORATION` 显示为 `Nikon`；未知厂商保留修剪后文本。其他字段不接受此格式。
+
+`camera.model` 的符号显示只由 `global.cameraModelSymbols` 控制，默认关闭；模板中的旧 `valueFormat: "stylized"` 仅兼容读取，不能自行启用或关闭符号化，新模板无需声明。开关作用于普通元数据项及组合文字中的型号片段。
+
+启用后按制造商及系列命名结构生成符号型号。当前支持制造商为 `NIKON` / `NIKON CORPORATION` 的 Z 系列，不维护具体型号清单：`Z 6_2` → `ℤ 6Ⅱ`、`Z fc` → `ℤ ƒc`、`Z50_2` → `ℤ 50Ⅱ`、`Z 5_2C` → `ℤ 5ⅡC`。保留可选的 `NIKON` 前缀，统一 `ℤ` 后一个空格，数字主体和尾字母保留；代际后缀当前仅转换已确认的 `_2`。缺失或其他制造商、未知结构及未支持代际保留原文，不反推制造商。已格式化的型号保持原样。此设置只作用于水印显示，不改写 EXIF、图片信息面板或编辑值；符号字形通过现有字体回退链解析。
+
+Image Data 编辑相机信息时，匹配到原制造商会保留该制造商字段，同时将用户输入的完整名称保存为型号，不剥离品牌前缀。例如输入 `NIKON Z50_2` 后，型号显示为 `NIKON ℤ 50Ⅱ`；关闭符号化时显示 `NIKON Z50_2`。
+
+主预览与缩略图按请求捕获格式化设置，布局测量和文字绘制共用该次设置。导出在批次开始时固定设置快照，即使配置随后变化，同一批次也不会混用两种型号文字。
 
 `exposure.iso` 与 `exposure.aperture` 可用 `labelWithSpace` 显示 `ISO 400`、`F 8.0`；默认分别为 `ISO400`、`f/8.0`。光圈、快门和感光度可用 `valueOnly` 省略标签。重新选择字段时保留模板已声明的相应格式政策。
 
@@ -167,13 +197,13 @@ Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `sourc
 | `presetRevision` | 归一化定义、能力与默认快照的 `SHA-256` |
 | `baseTemplateSnapshot` | 原始版本 `5/6/7` 模板定义 |
 | `capabilitiesSnapshot` | 与基线一致的版本 `1` 能力 |
-| `defaultsSnapshot` | 显式完整的应用默认快照 |
+| `defaultsSnapshot` | 显式完整的模板默认快照，不包含全局型号符号开关 |
 | `savedOverrides` | 相对原始基线的完整保存配置 |
 | `createdAt`、`updatedAt` | 创建时间与单调前进的更新版本 |
 
 另存用户条目仍保留原始预设与基线，生成新的标识和名称，不形成父子继承链。保存原始结构百分比，不把有效对象压平；图形来源保存 `auto/none/registered` 及稳定标识，槽号为 `1/2`，归一化强度为 `0..1`。
 
-保存文字保留绑定、字面量、模式、活动状态、分隔符继承和组合叶项，不保存当前照片解析值。快照冻结定义、能力和默认值，不嵌入资产或冻结未来渲染器。
+保存文字保留绑定、字面量、模式、活动状态、分隔符继承和组合叶项，不保存当前照片解析值。快照冻结定义、能力和模板默认值，不嵌入资产或冻结未来渲染器；全局型号符号化开关独立于该快照。
 
 新增 `logoBaseScale` 不迁移已有用户文档：旧快照缺少该字段时按 `1` 处理，已有 `+50%` 等 Logo 覆盖保持原值，不静默改成 `0%`。重新启动更新后的程序并打开内置模板，可双击滑动条恢复内置默认 `0%`；用户模板复位到自身快照中的默认值，不采用最新内置模板的设计倍率。保存新用户模板时，设计倍率作为原定义的一部分随快照保存，用户调整仍保存在 `savedOverrides.infoBars[].logoScalePercent`。
 
@@ -226,11 +256,11 @@ Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `sourc
 
 ## 缩略图与缓存
 
-未改变的预设或完全相同保存副本优先使用注册预览，缺失、过期或无效注册回退到同一构图和原生绘制。预设用定义与默认值，用户项用基线快照、默认快照与保存覆盖；未保存编辑只更新主预览，卡片在成功保存后刷新。
+型号符号化关闭时，未改变的预设或完全相同保存副本优先使用注册预览，缺失、过期或无效注册回退到同一构图和原生绘制。启用时使用携带符号设置快照的动态绘制，避免复用未符号化的静态图片。预设用定义与默认值，用户项用基线快照、默认快照与保存覆盖；未保存编辑只更新主预览，卡片在成功保存后刷新。
 
 注册命中只解码并缩放图片，不做文字测量或构图。回退样图由 `TemplateThumbnailSample` 在内存生成固定 `768 × 512` 山湖场景和固定相机、镜头、曝光与时间，不读取用户照片或临时文件；最终长边最多 `384` 像素，完整显示画框。
 
-请求工厂校验并分离保存配置，`SHA-256` 键包含渲染器版本、样图版本、目标尺寸、基线修订和保存覆盖。名称、条目标识、时间戳、语言、当前照片和工作草稿不入键，同配置重命名或复制可复用。
+请求工厂校验并分离保存配置，`SHA-256` 键包含渲染器版本、样图版本、目标尺寸、基线修订和保存覆盖。型号符号化启用时追加独立标记，关闭时保留既有键以复用注册预览和缓存。切换全局开关会刷新卡片请求，只有可见卡片立即开始新工作。名称、条目标识、时间戳、语言、当前照片和工作草稿不入键，同配置重命名或复制可复用。
 
 `TemplateThumbnailService` 提供独立内存 `LRU`，默认最多 `32 MiB` 与 `128` 项，后台一次绘制一份构图。等待请求取得工作门控后复查缓存，同键共享图像；缓存所有权与界面租约分开，淘汰只在最后租约释放后销毁图片，不持久化用户缩略图缓存。
 

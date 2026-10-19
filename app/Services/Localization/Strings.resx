@@ -355,7 +355,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Validation_FontUnavailable" xml:space="preserve"><value>Font '{0}' is not available in the current FontRegistry.</value></data>
   <data name="Validation_FontNotAllowed" xml:space="preserve"><value>Font '{0}' is not allowed by the current typography capability.</value></data>
   <data name="Validation_TextColorOpaque" xml:space="preserve"><value>Text color edits must use an opaque #RRGGBB color.</value></data>
-  <data name="Property_PhotoCorners" xml:space="preserve"><value>Corner Size</value></data>
+  <data name="Property_PhotoCorners" xml:space="preserve"><value>Corners</value></data>
+  <data name="Global_CameraModelSymbols" xml:space="preserve"><value>Symbols</value></data>
+  <data name="Global_CameraModelSymbolsTooltip" xml:space="preserve"><value>Use camera model symbols in previews and exports for all templates. Saved as an application setting.</value></data>
+  <data name="Status_ConfigurationSaveFailed" xml:space="preserve"><value>Unable to save application settings: {0}</value></data>
   <data name="ImageData_LabelFile" xml:space="preserve"><value>File</value></data>
   <data name="ImageData_CopyAllTooltip" xml:space="preserve"><value>Copy image data</value></data>
   <data name="ImageData_EditTooltip" xml:space="preserve"><value>Edit image data</value></data>

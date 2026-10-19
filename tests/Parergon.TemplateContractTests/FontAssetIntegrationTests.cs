@@ -10,12 +10,12 @@ public sealed class FontAssetIntegrationTests {
         var registry = new FontRegistry();
 
         Assert.Empty(registry.Warnings);
-        Assert.Equal(51, registry.Count);
-        Assert.Equal(15, registry.Resources.Select(font => font.AbsolutePath).Distinct().Count());
+        Assert.Equal(52, registry.Count);
+        Assert.Equal(16, registry.Resources.Select(font => font.AbsolutePath).Distinct().Count());
         Assert.Equal("font.pingfang-sc.regular", registry.ResolveDefault().Resource.Id);
         Assert.All(registry.Resources, font => Assert.True(font.IsAvailable, font.RelativePath));
         Assert.Equal(
-            ["Alibaba PuHuiTi 3.0", "EB Garamond", "Italianno", "Montserrat", "Oxanium", "PingFang SC", "Source Han Sans SC", "Source Han Serif SC", "Tangerine"],
+            ["Alibaba PuHuiTi 3.0", "EB Garamond", "Italianno", "Montserrat", "Noto Sans Math", "Oxanium", "PingFang SC", "Source Han Sans SC", "Source Han Serif SC", "Tangerine"],
             registry.Resources.Select(font => font.Family).Distinct().Order(StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain(registry.Resources, font => font.Id.StartsWith("font.roboto.", StringComparison.Ordinal)
             || font.Id.StartsWith("font.alibaba-puhuiti-2.", StringComparison.Ordinal));
@@ -59,6 +59,8 @@ public sealed class FontAssetIntegrationTests {
         CheckFamily("tangerine", "Tangerine", null, null, 0,
             [("regular", "Regular", 400, 0, "Tangerine-Regular.ttf"),
                 ("bold", "Bold", 700, 0, "Tangerine-Bold.ttf")]);
+        CheckFamily("noto-sans-math", "Noto Sans Math", null, null, 0,
+            [("regular", "Regular", 400, 0, "NotoSansMath-Regular.ttf")]);
         Assert.Equal(registry.Count, checkedIds.Count);
 
         void CheckFamily(

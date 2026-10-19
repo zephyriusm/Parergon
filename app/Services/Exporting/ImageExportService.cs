@@ -29,13 +29,15 @@ public sealed class ImageExportService : IImageExportService {
         IProgress<ExportProgress>? progress,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(job);
-        return Task.Run(() => Export(job, progress, cancellationToken), CancellationToken.None);
+        var formattingOptions = _requestBuilder.CaptureFormattingOptions();
+        return Task.Run(() => Export(job, progress, cancellationToken, formattingOptions), CancellationToken.None);
     }
 
     private ExportResult Export(
         ExportJob job,
         IProgress<ExportProgress>? progress,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        Parergon.App.Models.Rendering.MetadataFormattingOptions formattingOptions) {
         ArgumentException.ThrowIfNullOrWhiteSpace(job.DestinationFolder);
         if (!Directory.Exists(job.DestinationFolder)) {
             throw new DirectoryNotFoundException(
@@ -71,7 +73,7 @@ public sealed class ImageExportService : IImageExportService {
                     var output = outputFormat == NativeImageFormat.Jpeg
                         ? new NativeOutputImage(outputPath, outputFormat, job.JpegQuality)
                         : new NativeOutputImage(outputPath, outputFormat);
-                    var request = _requestBuilder.Create(job.EffectiveTemplate, orientedSource, output);
+                    var request = _requestBuilder.Create(job.EffectiveTemplate, orientedSource, output, formattingOptions);
                     try {
                         _writer.Write(request, source.Metadata.Orientation);
                         break;

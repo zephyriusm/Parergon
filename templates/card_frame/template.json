@@ -9,17 +9,13 @@
     "visualReference": "longEdge",
     "infoBarSizeReference": "longEdge"
   },
-  "background": {
-    "mode": "white",
-    "blur": 50
-  },
+  "background": {},
   "frame": {
     "top": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
     "right": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
     "bottom": { "type": "infoBar", "percent": 8, "infoBarId": "bottom-info" },
     "left": { "type": "border", "percent": 3, "color": "#FFFFFFFF" }
   },
-  "metadataDefaults": { "onMissing": "hide" },
   "infoBars": [
     {
       "id": "bottom-info",
@@ -27,7 +23,6 @@
       "autoForeground": true,
       "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 12,
-      "rowGapLogical": 0,
       "logoScalePercent": 0,
       "items": [
         {

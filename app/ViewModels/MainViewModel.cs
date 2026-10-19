@@ -13,6 +13,7 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Models.WatermarkEditing;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Fonts;
@@ -47,6 +48,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private readonly ILocalizationService _localizationService;
     private readonly IImageExportService? _imageExportService;
     private readonly UserTemplateService? _userTemplateService;
+    private readonly ApplicationConfigurationService _applicationConfiguration;
+    private bool _cameraModelSymbolsEnabled;
+    private bool _isDisposed;
     private WatermarkTemplate? _activeTemplate;
     private EffectiveTemplate? _effectiveTemplate;
     private RuntimeTemplateOverrides _runtimeTemplateOverrides = new();
@@ -144,6 +148,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _localizationService = localizationService ?? LocalizationService.English;
         _imageExportService = imageExportService;
         _userTemplateService = userTemplateService;
+        _applicationConfiguration = applicationConfiguration ?? new ApplicationConfigurationService();
+        _cameraModelSymbolsEnabled = _applicationConfiguration.Configuration.Global.CameraModelSymbols;
         PositionEditor = new InfoBarPositionEditorViewModel(SubmitPosition, _localizationService);
         OverlayPositionEditor = new OverlayPositionEditorViewModel(SubmitOverlayPosition, _localizationService);
         LogoEditor = new LogoEditorViewModel(
@@ -195,6 +201,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             exitPreferences: templateExitPreferences);
         PhotoCornersEditor.PropertyChanged += OnPhotoCornersEditorPropertyChanged;
         _localizationService.CultureChanged += OnCultureChanged;
+        _applicationConfiguration.Changed += OnApplicationConfigurationChanged;
         RefreshLocalizedState();
     }
 
@@ -205,6 +212,29 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     public ImageDataViewModel ImageData { get; }
 
     public OutputEditorViewModel OutputEditor { get; }
+
+    public bool CameraModelSymbolsEnabled {
+        get => _cameraModelSymbolsEnabled;
+        set {
+            if (_cameraModelSymbolsEnabled == value) {
+                return;
+            }
+
+            if (IsExporting) {
+                OnPropertyChanged();
+                return;
+            }
+
+            try {
+                _applicationConfiguration.SetCameraModelSymbols(value);
+            } catch (Exception exception) when (exception is IOException
+                or UnauthorizedAccessException or System.Security.SecurityException) {
+                OnPropertyChanged();
+                SetStatus("Status_ConfigurationSaveFailed", "Unable to save application settings: {0}",
+                    exception.GetBaseException().Message);
+            }
+        }
+    }
 
     public int SelectedImageCount {
         get => _selectedImageCount;
@@ -1312,6 +1342,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public void Dispose() {
+        if (_isDisposed) {
+            return;
+        }
+
+        _isDisposed = true;
+        _applicationConfiguration.Changed -= OnApplicationConfigurationChanged;
         TemplateBrowser.Dispose();
         ContentEditor.PropertyChanged -= OnContentEditorPropertyChanged;
         PhotoCornersEditor.PropertyChanged -= OnPhotoCornersEditorPropertyChanged;
@@ -1799,6 +1835,26 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private void OnCultureChanged(object? sender, EventArgs e) {
         RefreshLocalizedState();
+    }
+
+    private void OnApplicationConfigurationChanged(object? sender, EventArgs e) {
+        if (Dispatcher.UIThread.CheckAccess()) {
+            RefreshApplicationConfiguration();
+        } else {
+            Dispatcher.UIThread.Post(RefreshApplicationConfiguration);
+        }
+    }
+
+    private void RefreshApplicationConfiguration() {
+        if (_isDisposed || !SetProperty(ref _cameraModelSymbolsEnabled,
+            _applicationConfiguration.Configuration.Global.CameraModelSymbols,
+            nameof(CameraModelSymbolsEnabled))) {
+            return;
+        }
+
+        _effectiveTemplateRevision++;
+        QueuePreview(templateChanged: false);
+        TemplateBrowser.RefreshThumbnails();
     }
 
     private void RefreshLocalizedState() {

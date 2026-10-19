@@ -9,14 +9,18 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed class MetadataTextResolver {
     private readonly MetadataFormatter _metadataFormatter;
+    private readonly MetadataFormattingOptions? _formattingOptions;
 
     public MetadataTextResolver()
         : this(new MetadataFormatter()) {
     }
 
-    public MetadataTextResolver(MetadataFormatter metadataFormatter) {
+    public MetadataTextResolver(MetadataFormatter metadataFormatter, MetadataFormattingOptions? formattingOptions = null) {
         _metadataFormatter = metadataFormatter ?? throw new ArgumentNullException(nameof(metadataFormatter));
+        _formattingOptions = formattingOptions;
     }
+
+    internal MetadataTextResolver WithFormattingOptions(MetadataFormattingOptions options) => new(_metadataFormatter, options);
 
     public ResolvedTextContent Resolve(
         TextContent content,
@@ -66,7 +70,7 @@ public sealed class MetadataTextResolver {
         MetadataDefaults metadataDefaults) {
         ArgumentNullException.ThrowIfNull(field);
 
-        var value = _metadataFormatter.Format(field.Source, metadata, field.DateFormat, field.ValueFormat);
+        var value = _metadataFormatter.Format(field.Source, metadata, field.DateFormat, field.ValueFormat, _formattingOptions);
         if (string.IsNullOrWhiteSpace(value)) {
             value = ResolveMissingValue(field, metadataDefaults);
         }

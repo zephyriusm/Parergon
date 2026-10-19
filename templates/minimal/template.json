@@ -10,10 +10,7 @@
     "coordinateSystem": "percent",
     "visualReference": "longEdge"
   },
-  "background": {
-    "mode": "white",
-    "blur": 50
-  },
+  "background": {},
   "frame": {
     "top": {
       "type": "border",
@@ -35,9 +32,6 @@
       "percent": 2,
       "color": "#FFFFFFFF"
     }
-  },
-  "metadataDefaults": {
-    "onMissing": "hide"
   },
   "infoBars": [],
   "overlays": []

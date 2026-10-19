@@ -355,7 +355,10 @@
   <data name="Validation_FontUnavailable" xml:space="preserve"><value>当前字体库中没有字体“{0}”。</value></data>
   <data name="Validation_FontNotAllowed" xml:space="preserve"><value>当前排版功能不允许使用字体“{0}”。</value></data>
   <data name="Validation_TextColorOpaque" xml:space="preserve"><value>文本颜色必须使用不透明的 #RRGGBB 颜色。</value></data>
-  <data name="Property_PhotoCorners" xml:space="preserve"><value>圆角大小</value></data>
+  <data name="Property_PhotoCorners" xml:space="preserve"><value>圆角</value></data>
+  <data name="Global_CameraModelSymbols" xml:space="preserve"><value>型号符号化</value></data>
+  <data name="Global_CameraModelSymbolsTooltip" xml:space="preserve"><value>在所有模板的预览和导出中使用相机型号符号，作为应用设置保存。</value></data>
+  <data name="Status_ConfigurationSaveFailed" xml:space="preserve"><value>无法保存应用设置：{0}</value></data>
   <data name="ImageData_LabelFile" xml:space="preserve"><value>文件</value></data>
   <data name="ImageData_CopyAllTooltip" xml:space="preserve"><value>复制图片数据</value></data>
   <data name="ImageData_EditTooltip" xml:space="preserve"><value>编辑图片数据</value></data>

@@ -95,7 +95,7 @@ public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposabl
         RetryThumbnailCommand.NotifyCanExecuteChanged();
     }
 
-    private void RefreshThumbnail() {
+    internal void RefreshThumbnail() {
         if (_disposed || !_thumbnailVisible || _thumbnailService is null || _thumbnailFactory is null) {
             return;
         }

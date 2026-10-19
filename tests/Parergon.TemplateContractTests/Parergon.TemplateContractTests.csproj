@@ -16,6 +16,9 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\app\Parergon.App.csproj" />
+        <None Include="..\..\config\defaults.json"
+              Link="config\defaults.json"
+              CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\templates\**\*.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always" />

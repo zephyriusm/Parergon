@@ -30,6 +30,11 @@ public sealed partial class InfoBarPlanBuilder
     private readonly IconRegistry _iconRegistry;
     private readonly LogoContentBoundsReader _logoContentBoundsReader;
 
+    internal InfoBarPlanBuilder WithFormattingOptions(MetadataFormattingOptions options) => new(
+        _metadataTextResolver.WithFormattingOptions(options), _fontRegistry, _logoRegistry,
+        _logoBrandResolver, _gridResolver, _textMeasurementService, _logoSourceResolver,
+        _iconRegistry, _logoContentBoundsReader);
+
     public InfoBarPlanBuilder(
         MetadataTextResolver metadataTextResolver,
         FontRegistry fontRegistry,

@@ -17,8 +17,7 @@
     "minimumAspectRatio": 1.05
   },
   "background": {
-    "mode": "blurry",
-    "blur": 50
+    "mode": "blurry"
   },
   "frame": {
     "top": {
@@ -42,9 +41,6 @@
       "sizing": "content",
       "infoBarId": "left-info"
     }
-  },
-  "metadataDefaults": {
-    "onMissing": "hide"
   },
   "infoBars": [
     {

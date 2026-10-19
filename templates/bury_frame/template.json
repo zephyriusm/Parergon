@@ -10,8 +10,7 @@
     "photoCornerRadiusLogical": 12
   },
   "background": {
-    "mode": "blurry",
-    "blur": 50
+    "mode": "blurry"
   },
   "frame": {
     "top": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
@@ -19,7 +18,6 @@
     "bottom": { "type": "infoBar", "percent": 12, "infoBarId": "bottom-info" },
     "left": { "type": "border", "percent": 4, "color": "#FFFFFFFF" }
   },
-  "metadataDefaults": { "onMissing": "hide" },
   "infoBars": [
     {
       "id": "bottom-info",
@@ -27,7 +25,6 @@
       "autoForeground": true,
       "defaultFontId": "font.montserrat.regular",
       "itemGapLogical": 18,
-      "rowGapLogical": 0,
       "logoScalePercent": 0,
       "items": [
         {
@@ -76,8 +73,7 @@
           },
           "font": {
             "fontId": "bold",
-            "fontSizePt": 14,
-            "italic": true
+            "fontSizePt": 14
           }
         },
         {

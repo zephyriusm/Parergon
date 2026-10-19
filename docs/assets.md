@@ -79,12 +79,13 @@
 | `Italianno` | `400` | 无 |
 | `Tangerine` | `400`、`700` | 无 |
 | `Oxanium` | `400`、`700` | 无 |
+| `Noto Sans Math` | `400` | 无 |
 
 有效 `italicFile` 自动展开同字重的原生斜体标识：`regular` 生成 `italic`，其他变体追加 `-italic`，例如 `font.eb-garamond.bold-italic`。已明确为斜体的变体不重复展开；直立声明后再排列斜体展开项。
 
 无原生斜体时由文本 `italic` 标记请求合成倾斜，不创建虚拟注册标识。粗体优先选可用真实字重，没有允许的真实粗体时保留可用字体并请求合成粗体；样式算法见[文字绘制](frame.md#文字图形与裁切)，交互见[文字工具栏](UI_Dev.md#文字工具栏)。
 
-普通文字始终优先使用请求字体，只有缺字的字形簇进入对应队列。当前 `fallbackQueues.chinese` 为思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体；`fallbackQueues.latin` 为 Montserrat → 思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体。队列存字体族键，顺序由清单决定，托管按目标字重与斜体选择对应成员及实例，没有真实样式时保留合成样式标记。
+普通文字始终优先使用请求字体，只有缺字的字形簇进入对应队列。当前 `fallbackQueues.chinese` 为思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体；`fallbackQueues.latin` 为 Montserrat → 思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体 → Noto Sans Math。Noto Sans Math 补充 `ℤ` 等数学符号，随附原始字体和 OFL 许可证；来源快照及哈希见[字体配置指南](../assets/fonts/fonts_conf_readme.md)。队列存字体族键，顺序由清单决定，托管按目标字重与斜体选择对应成员及实例，没有真实样式时保留合成样式标记。
 
 注册文件缺失或原生加载失败时继续尝试后续队列；全部字体仍缺字时返回包含缺失字符、Unicode 码点与已尝试字体的错误，预览和导出共用此行为。已注册但文件缺失的主字体也交由原生逐簇回退。请求标识未注册时生成不可用的主字体标记，原生逐簇选择中文或拉丁队列，避免中文队首覆盖后续英文的回退顺序。未声明队列的旧清单保持配置默认或首个可用注册字体的兼容行为。非法队列或未注册的族键产生诊断，保留有效资源和队列项；字形连接符必须使用信息栏显式默认字体，不静默回退。原生不访问系统字体。
 

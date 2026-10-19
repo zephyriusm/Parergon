@@ -21,6 +21,7 @@ function(parergon_package_stage output_variable)
     set(required_files
         Parergon.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
+        config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
         assets/template-previews/previews.json
     )

@@ -54,7 +54,7 @@ public sealed class FontFallbackIntegrationTests {
         Assert.Equal(montserrat.FreeTypeFaceIndex, exportText.FontFaceIndex);
         Assert.Equal(["Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC"],
             Families(fallbacks.Chinese));
-        Assert.Equal(["Montserrat", "Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC"],
+        Assert.Equal(["Montserrat", "Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC", "Noto Sans Math"],
             Families(fallbacks.Latin));
         Assert.Equal((4 << 16) | 2, fallbacks.Chinese[0].FontFaceIndex);
         Assert.Equal(sourceHan.AbsolutePath, fallbacks.Chinese[0].FontPath);

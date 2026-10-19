@@ -1,6 +1,8 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Parergon.App.Models.Templates;
+using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Templates;
 
@@ -9,11 +11,22 @@ namespace Parergon.App.Services.Templates;
 /// Serialization preserves each definition's declared version.
 /// </summary>
 public sealed class TemplateJsonSerializer {
+    private readonly ApplicationConfigurationService _configuration;
+
     public const int CurrentFormatVersion = 7;
 
     public static bool IsSupportedFormatVersion(int version) => version is 5 or 6 or 7;
 
     public static JsonSerializerOptions Options { get; } = CreateOptions();
+
+    public TemplateJsonSerializer()
+        : this(new ApplicationConfigurationService(
+            Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), null)) {
+    }
+
+    public TemplateJsonSerializer(ApplicationConfigurationService configuration) {
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+    }
 
     public WatermarkTemplate Deserialize(string json) {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
@@ -36,7 +49,9 @@ public sealed class TemplateJsonSerializer {
                 + "Only version 5, 6 or 7 is supported.");
         }
 
-        return JsonSerializer.Deserialize<WatermarkTemplate>(document.RootElement.GetRawText(), Options)
+        var root = JsonNode.Parse(document.RootElement.GetRawText())!.AsObject();
+        TemplateDefaultsResolver.Apply(root, _configuration.Configuration.TemplateDefaults);
+        return root.Deserialize<WatermarkTemplate>(Options)
             ?? throw new JsonException("The template JSON resolved to null.");
     }
 

@@ -138,10 +138,11 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase {
             return (null, value);
         }
 
-        foreach (var prefix in new[] { CameraMakeFormatter.Format(rawMake), rawMake }) {
+        foreach (var prefix in new[] { rawMake, CameraMakeFormatter.Format(rawMake) }) {
             if (prefix is not null && value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                 && (value.Length == prefix.Length || char.IsWhiteSpace(value[prefix.Length]))) {
-                return (rawMake, Normalize(value[prefix.Length..]));
+                // The model is rendered independently of Make, so keep the complete entered name.
+                return (rawMake, value.Length == prefix.Length ? null : value);
             }
         }
 

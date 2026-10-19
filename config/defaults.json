@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "global": {
+    "cameraModelSymbols": true
+  },
+  "templateDefaults": {
+    "borderPercent": 0,
+    "borderColor": "#FFFFFFFF",
+    "background": {
+      "mode": "white",
+      "blur": 50
+    },
+    "backgroundShadowPercent": 10,
+    "metadataDefaults": {
+      "onMissing": "hide"
+    },
+    "infoBar": {
+      "backgroundColor": null,
+      "defaultFontId": null,
+      "itemGapLogical": 0,
+      "rowGapLogical": 0,
+      "logoBaseScale": 1,
+      "logoScalePercent": 0,
+      "autoForeground": false
+    }
+  }
+}

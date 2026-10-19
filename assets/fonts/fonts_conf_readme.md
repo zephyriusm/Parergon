@@ -10,11 +10,13 @@
 ```json
 "fallbackQueues": {
   "chinese": ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"],
-  "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc"]
+  "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc", "noto-sans-math"]
 }
 ```
 
 数组中的值是 `families` 的键，不是完整 `fontId`、展示名称或文件路径。保持声明顺序；重复、无效或未注册族键会产生诊断并忽略。托管选择同样式下最接近目标字重的成员/实例，缺少真实粗体或斜体时沿用合成样式。省略整个配置时保留旧清单行为；声明空队列表示该类文字缺字后没有可用回退。
+
+`NotoSansMath-Regular.ttf` 用于补充 `ℤ` 等现有字体缺失的数学符号，放在拉丁回退队列末尾。文件未经修改，来自 [Google Fonts 固定快照](https://github.com/google/fonts/tree/823468bd7825152bce2b8fd2cf740432ad2fce8d/ofl/notosansmath)，SHA-256 为 `3f495fe933c06786e4d5f6d86b8ee70b6753a68ee3b9d87528726de0f6e2c47d`，版权与 OFL 1.1 原文保留于同目录的 `NotoSansMath-OFL.txt`。
 
 ### variants 字重配置指南：只注册已有字体文件或可变字体中的真实字形。
 配置格式示例
