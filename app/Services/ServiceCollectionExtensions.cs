@@ -74,6 +74,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<NativePreviewBitmapRenderer>();
         services.AddSingleton<NativeThumbnailBitmapRenderer>();
         services.AddSingleton<PreviewQualitySettings>();
+        services.AddSingleton<PreviewPerformanceDiagnostics>();
         services.AddSingleton<PreviewResolutionEvaluator>();
         services.AddSingleton<PreviewLevelSelector>();
         services.AddSingleton<PreviewRenderScheduler>();

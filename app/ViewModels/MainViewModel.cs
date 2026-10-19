@@ -40,6 +40,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private readonly PreviewLevelSelector _previewLevelSelector;
     private readonly PreviewQualitySettings _previewQualitySettings;
     private readonly PreviewRenderScheduler _previewRenderScheduler;
+    private readonly PreviewPerformanceDiagnostics _previewPerformance;
     private readonly ThumbnailCache _thumbnailCache;
     private readonly ThumbnailScheduler _thumbnailScheduler;
     private readonly ThumbnailSettings _thumbnailSettings;
@@ -117,7 +118,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         NativeRenderRequestBuilder? nativeRenderRequestBuilder = null,
         TemplateExitPreferences? templateExitPreferences = null,
         IFontFallbackHintService? fontFallbackHintService = null,
-        ApplicationConfigurationService? applicationConfiguration = null) {
+        ApplicationConfigurationService? applicationConfiguration = null,
+        PreviewPerformanceDiagnostics? previewPerformance = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
@@ -141,6 +143,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             ?? throw new ArgumentNullException(nameof(previewQualitySettings));
         _previewRenderScheduler = previewRenderScheduler
             ?? throw new ArgumentNullException(nameof(previewRenderScheduler));
+        _previewPerformance = previewPerformance ?? PreviewPerformanceDiagnostics.Disabled;
         _thumbnailCache = thumbnailCache ?? throw new ArgumentNullException(nameof(thumbnailCache));
         _thumbnailScheduler = thumbnailScheduler ?? throw new ArgumentNullException(nameof(thumbnailScheduler));
         _thumbnailSettings = thumbnailSettings ?? throw new ArgumentNullException(nameof(thumbnailSettings));
@@ -501,9 +504,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
+        using var timings = _previewPerformance.Start("template-switch", template.Id,
+            _templateSessionsByEntryId.ContainsKey(entryId));
+        using var timingContext = timings?.Enter("ui");
         LogoEditor.SizeEditor.CommitNow();
         PhotoCornersEditor.Commit();
         StoreActiveTemplateSession();
+        timings?.Checkpoint("ui.commit_edits");
         if (!_templateSessionsByEntryId.TryGetValue(entryId, out var session)) {
             session = new TemplateEditSession(
                 entryId, presetId, name, template, resolvedCapabilities, savedOverrides,
@@ -514,6 +521,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 "A template entry cannot be reassigned to another preset during its editing session.",
                 nameof(entryId));
         }
+        timings?.Checkpoint("ui.session");
 
         // Validate before replacing active state. A failed selection must leave
         // the previous preview and its uncommitted draft intact.
@@ -521,6 +529,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         var runtimeTemplateOverrides = session.WorkingOverrides;
         var effectiveTemplate = _effectiveTemplateBuilder.Build(
             definition, runtimeTemplateOverrides, session.DefaultsSnapshot);
+        timings?.Checkpoint("ui.build_template");
         var contentState = session.ContentEditorState;
         _templateSessionsByEntryId[entryId] = session;
         _activeEditSession = session;
@@ -543,16 +552,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         RefreshTemplateSessionState();
         OnPropertyChanged(nameof(ActiveTemplateEntryId));
         OnPropertyChanged(nameof(ActivePresetId));
+        timings?.Checkpoint("ui.refresh_editors");
         if (_loadedImage is null) {
             SetStatus(
                 "Status_TemplateLoaded",
                 "Loaded template: {0}. Choose an image to render its preview.",
                 () => [GetActiveTemplateDisplayName()]);
+            timings?.Complete("no-image");
             return;
         }
 
         RefreshFullCanvasPixelSize();
-        QueuePreview(templateChanged: true);
+        timings?.Checkpoint("ui.canvas_geometry");
+        QueuePreview(templateChanged: true, timings);
     }
 
     public void SetTemplateLoadFailure() {
@@ -1726,7 +1738,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             canvasSize.Height);
     }
 
-    private void QueuePreview(bool templateChanged) {
+    private void QueuePreview(bool templateChanged, PreviewTimingOperation? timings = null) {
         if (_loadedImage is null
             || _effectiveTemplate is null
             || _previewViewportInput is null
@@ -1773,7 +1785,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _loadedImage,
             _effectiveTemplate,
             level,
-            NativePreviewColorConfiguration.SourceIccToSrgb);
+            NativePreviewColorConfiguration.SourceIccToSrgb) { Timings = timings };
+        timings?.Checkpoint("ui.prepare_request");
         _previewRenderScheduler.Request(
             request,
             delay,

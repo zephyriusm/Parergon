@@ -41,6 +41,7 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService, IFon
             throw new ArgumentOutOfRangeException(nameof(fontSizePx), "Font size must be positive and finite.");
         }
 
+        using var timing = PreviewTimingOperation.MeasureCurrent("text_measurement");
         try
         {
             NativeTextMeasurement measurement;

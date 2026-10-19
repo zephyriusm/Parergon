@@ -62,6 +62,18 @@ cmake --build --preset debug
 
 以下命令均在仓库根目录执行。普通 `debug` 与 `release` 预设默认使用 `BUILD_TESTING=OFF`。
 
+模板切换的分阶段计时可通过环境变量 `PARERGON_PREVIEW_TIMINGS=1` 启用；默认关闭。启用后，使用该环境启动的新进程会将 JSON Lines 写入 `%LOCALAPPDATA%/Parergon/diagnostics/preview-timings-<timestamp>-<guid>.jsonl`，其他平台使用 `LocalApplicationData`。例如：
+
+```powershell
+$env:PARERGON_PREVIEW_TIMINGS = '1'
+& .\build\release\Parergon.exe
+$env:PARERGON_PREVIEW_TIMINGS = '0'
+```
+
+记录包含模板标识、会话是否恢复、原图尺寸、代理档位和复用情况，以及界面处理、排队、文字测量、原生绘制和位图提交耗时。日志不记录照片路径、名称、文字内容、EXIF 值或异常消息。写入在后台进行，内存保留最近 128 条，每个进程日志最多 2000 条，写入队列繁忙时允许丢弃文件记录；日志写入失败不影响预览。
+
+`TotalMilliseconds` 从切换处理入口计至位图提交完成，不等同于屏幕实际呈现时间。文字测量是布局/构图阶段的子项，不能将所有阶段直接相加；`font_hint.*` 属于异步字体提示。取消、过期、失败和未进入绘制的操作有各自结果，应先筛选 `Outcome=committed` 再比较正常切换耗时。首轮实测及后续优化优先级见[模板切换性能基线](template-switch-performance.md)。
+
 ```sh
 cmake --workflow --preset debug
 cmake --workflow --preset release

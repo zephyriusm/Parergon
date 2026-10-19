@@ -19,6 +19,8 @@ public sealed record PreviewRenderRequest(
     PreviewProxyLevel ProxyLevel,
     NativePreviewColorConfiguration ColorConfiguration)
 {
+    internal PreviewTimingOperation? Timings { get; init; }
+
     public PreviewRequestKey Key => new(
         ImageIdentity,
         ImageVersion,

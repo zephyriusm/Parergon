@@ -83,10 +83,15 @@ public sealed class NativePreviewBitmapRenderer
         ArgumentNullException.ThrowIfNull(proxyImage);
         ArgumentNullException.ThrowIfNull(proxy);
 
-        var composition = _requestBuilder.CreatePreviewCompositionWithDiagnostics(
-            effectiveTemplate,
-            proxyImage);
-        var compositionUtf8 = _compositionSerializer.SerializeCompositionUtf8(composition.Composition);
+        NativePreviewCompositionBuildResult composition;
+        using (PreviewTimingOperation.MeasureCurrent("composition")) {
+            composition = _requestBuilder.CreatePreviewCompositionWithDiagnostics(
+                effectiveTemplate, proxyImage, formattingOptions);
+        }
+        byte[] compositionUtf8;
+        using (PreviewTimingOperation.MeasureCurrent("serialization")) {
+            compositionUtf8 = _compositionSerializer.SerializeCompositionUtf8(composition.Composition);
+        }
         if (compositionUtf8.Length == 0)
         {
             throw new InvalidOperationException("Native preview composition must not be empty.");
@@ -95,10 +100,16 @@ public sealed class NativePreviewBitmapRenderer
         var compositionPin = GCHandle.Alloc(compositionUtf8, GCHandleType.Pinned);
         try
         {
-            using var nativeFrame = proxy.CreateFrame(
-                Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
-                checked((ulong)compositionUtf8.Length));
-            return NativePreviewFrameBitmapBridge.Create(nativeFrame);
+            ManagedNativePreviewFrame nativeFrame;
+            using (PreviewTimingOperation.MeasureCurrent("native_render")) {
+                nativeFrame = proxy.CreateFrame(
+                    Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
+                    checked((ulong)compositionUtf8.Length));
+            }
+            using (nativeFrame)
+            using (PreviewTimingOperation.MeasureCurrent("bitmap_copy")) {
+                return NativePreviewFrameBitmapBridge.Create(nativeFrame);
+            }
         }
         finally
         {

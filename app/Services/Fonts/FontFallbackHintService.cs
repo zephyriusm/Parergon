@@ -22,7 +22,10 @@ public sealed class FontFallbackHintService(
             return Task.FromResult<string?>(null);
         }
 
-        return Task.Run(() => GetHint(font, text, cancellationToken), cancellationToken);
+        return Task.Run(() => {
+            using var timingContext = PreviewTimingOperation.EnterCurrent("font_hint");
+            return GetHint(font, text, cancellationToken);
+        }, cancellationToken);
     }
 
     private string? GetHint(FontSpec font, string text, CancellationToken cancellationToken) {

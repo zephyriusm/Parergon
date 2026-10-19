@@ -17,6 +17,7 @@ public sealed class PreviewRenderScheduler : IDisposable
     private readonly object _sync = new();
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private readonly NativePreviewBitmapRenderer _renderer;
+    private readonly PreviewPerformanceDiagnostics _diagnostics;
     private ManagedNativePreviewProxy? _currentProxy;
     private ProxyKey? _currentProxyKey;
     private CancellationTokenSource? _requestedCancellation;
@@ -25,9 +26,10 @@ public sealed class PreviewRenderScheduler : IDisposable
     private long _requestedRevision;
     private bool _isDisposed;
 
-    public PreviewRenderScheduler(NativePreviewBitmapRenderer renderer)
+    public PreviewRenderScheduler(NativePreviewBitmapRenderer renderer, PreviewPerformanceDiagnostics? diagnostics = null)
     {
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _diagnostics = diagnostics ?? PreviewPerformanceDiagnostics.Disabled;
     }
 
     public PreviewRequestKey? RequestedKey
@@ -65,6 +67,8 @@ public sealed class PreviewRenderScheduler : IDisposable
             throw new ArgumentOutOfRangeException(nameof(delay));
         }
 
+        var timings = request.Timings ?? _diagnostics.Start("preview", request.EffectiveTemplate.Definition.Id);
+        timings?.SetRequest(request);
         var key = request.Key;
         CancellationTokenSource? cancellation = null;
         long revision;
@@ -73,6 +77,7 @@ public sealed class PreviewRenderScheduler : IDisposable
             ThrowIfDisposed();
             if (_requestedKey == key)
             {
+                timings?.Complete("duplicate");
                 return;
             }
 
@@ -82,6 +87,7 @@ public sealed class PreviewRenderScheduler : IDisposable
             revision = checked(++_requestedRevision);
             if (_committedKey == key)
             {
+                timings?.Complete("already-committed");
                 return;
             }
 
@@ -89,7 +95,8 @@ public sealed class PreviewRenderScheduler : IDisposable
             _requestedCancellation = cancellation;
         }
 
-        _ = ProcessAsync(request, key, revision, delay, commit, reportFailure, cancellation);
+        timings?.HandOff();
+        _ = ProcessAsync(request, key, revision, delay, commit, reportFailure, cancellation, timings);
     }
 
     /// <summary>
@@ -150,17 +157,24 @@ public sealed class PreviewRenderScheduler : IDisposable
         TimeSpan delay,
         Func<PreviewRequestKey, WriteableBitmap, bool> commit,
         Action<PreviewRequestKey, Exception>? reportFailure,
-        CancellationTokenSource cancellation)
+        CancellationTokenSource cancellation,
+        PreviewTimingOperation? timings)
     {
         WriteableBitmap? bitmap = null;
+        var outcome = "superseded";
+        Exception? failure = null;
         try
         {
             if (delay > TimeSpan.Zero)
             {
-                await Task.Delay(delay, cancellation.Token).ConfigureAwait(false);
+                using (timings?.Measure("debounce")) {
+                    await Task.Delay(delay, cancellation.Token).ConfigureAwait(false);
+                }
             }
 
-            await _renderGate.WaitAsync(cancellation.Token).ConfigureAwait(false);
+            using (timings?.Measure("render_gate_wait")) {
+                await _renderGate.WaitAsync(cancellation.Token).ConfigureAwait(false);
+            }
             try
             {
                 cancellation.Token.ThrowIfCancellationRequested();
@@ -169,8 +183,11 @@ public sealed class PreviewRenderScheduler : IDisposable
                     return;
                 }
 
-                bitmap = await Task.Run(
-                    () => RenderOnWorker(request, cancellation.Token),
+                var queuedAt = timings is null ? 0 : Stopwatch.GetTimestamp();
+                bitmap = await Task.Run(() => {
+                    timings?.RecordElapsed("worker_queue_wait", queuedAt);
+                    return RenderOnWorker(request, cancellation.Token, timings);
+                },
                     CancellationToken.None).ConfigureAwait(false);
             }
             finally
@@ -178,8 +195,12 @@ public sealed class PreviewRenderScheduler : IDisposable
                 _renderGate.Release();
             }
 
+            var dispatchAt = timings is null ? 0 : Stopwatch.GetTimestamp();
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                timings?.RecordElapsed("ui_dispatch_wait", dispatchAt);
+                using var timingContext = timings?.Enter("ui");
+                using var commitTiming = timings?.Measure("ui.commit");
                 if (!IsCurrent(key, revision) || bitmap is null)
                 {
                     bitmap?.Dispose();
@@ -191,6 +212,7 @@ public sealed class PreviewRenderScheduler : IDisposable
                 {
                     if (commit(key, bitmap))
                     {
+                        outcome = "committed";
                         lock (_sync)
                         {
                             if (IsCurrentLocked(key, revision))
@@ -204,6 +226,9 @@ public sealed class PreviewRenderScheduler : IDisposable
                         // condition this transfer on a second revision check.
                         bitmap = null;
                     }
+                    else {
+                        outcome = "rejected";
+                    }
                 }
                 finally
                 {
@@ -214,9 +239,12 @@ public sealed class PreviewRenderScheduler : IDisposable
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
+            outcome = "canceled";
         }
         catch (Exception exception)
         {
+            outcome = "failed";
+            failure = exception;
             // A failed upgrade deliberately retains the last committed bitmap.
             Trace.WriteLine($"Preview render skipped: {exception.Message}");
             if (reportFailure is not null)
@@ -242,13 +270,19 @@ public sealed class PreviewRenderScheduler : IDisposable
             }
 
             cancellation.Dispose();
+            timings?.Complete(outcome, failure);
         }
     }
 
-    private WriteableBitmap RenderOnWorker(PreviewRenderRequest request, CancellationToken cancellationToken)
+    private WriteableBitmap RenderOnWorker(PreviewRenderRequest request, CancellationToken cancellationToken,
+        PreviewTimingOperation? timings)
     {
+        using var timingContext = timings?.Enter("worker");
         cancellationToken.ThrowIfCancellationRequested();
-        var proxy = GetOrCreateProxy(request, cancellationToken);
+        ManagedNativePreviewProxy proxy;
+        using (PreviewTimingOperation.MeasureCurrent("proxy")) {
+            proxy = GetOrCreateProxy(request, cancellationToken);
+        }
         cancellationToken.ThrowIfCancellationRequested();
         var proxyImage = NativePreviewBitmapRenderer.CreateProxyImage(request.SourceImage, proxy);
         return _renderer.Render(request.EffectiveTemplate, proxyImage, proxy);
@@ -266,9 +300,11 @@ public sealed class PreviewRenderScheduler : IDisposable
             request.SourceImage.Metadata.Orientation ?? 1);
         if (_currentProxyKey == proxyKey && _currentProxy is not null && !_currentProxy.IsDisposed)
         {
+            PreviewTimingOperation.RecordCurrentProxyReuse(true);
             return _currentProxy;
         }
 
+        PreviewTimingOperation.RecordCurrentProxyReuse(false);
         ManagedNativePreviewProxy? createdProxy = null;
         try
         {
