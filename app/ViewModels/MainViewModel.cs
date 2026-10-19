@@ -116,7 +116,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         TemplateThumbnailRequestFactory? templateThumbnailFactory = null,
         NativeRenderRequestBuilder? nativeRenderRequestBuilder = null,
         TemplateExitPreferences? templateExitPreferences = null,
-        IFontFallbackHintService? fontFallbackHintService = null) {
+        IFontFallbackHintService? fontFallbackHintService = null,
+        ApplicationConfigurationService? applicationConfiguration = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter
             ?? throw new ArgumentNullException(nameof(imageDataFormatter));
