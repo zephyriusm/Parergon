@@ -34,14 +34,17 @@ public sealed class NativePreviewBitmapRenderer
     public WriteableBitmap Render(
         EffectiveTemplate effectiveTemplate,
         LoadedImage sourceImage,
-        MetadataFormattingOptions? formattingOptions = null)
+        MetadataFormattingOptions? formattingOptions = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(sourceImage);
+        cancellationToken.ThrowIfCancellationRequested();
 
         using var proxy = CreateProxy(sourceImage, PreviewProxyLevel.Original);
+        cancellationToken.ThrowIfCancellationRequested();
         var proxyImage = CreateProxyImage(sourceImage, proxy);
-        return Render(effectiveTemplate, proxyImage, proxy, formattingOptions);
+        return Render(effectiveTemplate, proxyImage, proxy, formattingOptions, cancellationToken);
     }
 
     public ManagedNativePreviewProxy CreateProxy(
@@ -81,17 +84,20 @@ public sealed class NativePreviewBitmapRenderer
         EffectiveTemplate effectiveTemplate,
         LoadedImage proxyImage,
         ManagedNativePreviewProxy proxy,
-        MetadataFormattingOptions? formattingOptions = null)
+        MetadataFormattingOptions? formattingOptions = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(effectiveTemplate);
         ArgumentNullException.ThrowIfNull(proxyImage);
         ArgumentNullException.ThrowIfNull(proxy);
+        cancellationToken.ThrowIfCancellationRequested();
 
         NativePreviewCompositionBuildResult composition;
         using (PreviewTimingOperation.MeasureCurrent("composition")) {
             composition = _requestBuilder.CreatePreviewCompositionWithDiagnostics(
                 effectiveTemplate, proxyImage, formattingOptions);
         }
+        cancellationToken.ThrowIfCancellationRequested();
         byte[] compositionUtf8;
         using (PreviewTimingOperation.MeasureCurrent("serialization")) {
             compositionUtf8 = _compositionSerializer.SerializeCompositionUtf8(composition.Composition);
@@ -100,24 +106,42 @@ public sealed class NativePreviewBitmapRenderer
         {
             throw new InvalidOperationException("Native preview composition must not be empty.");
         }
+        cancellationToken.ThrowIfCancellationRequested();
 
         var compositionPin = GCHandle.Alloc(compositionUtf8, GCHandleType.Pinned);
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ManagedNativePreviewFrame nativeFrame;
+            NativePreviewLayerStatisticsRaw layers;
+            NativePreviewDiagnosticsRaw nativeDiagnostics = default;
+            var collectDiagnostics = PreviewTimingOperation.HasCurrent;
             using (PreviewTimingOperation.MeasureCurrent("native_render")) {
-                nativeFrame = proxy.CreateFrame(
-                    Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
-                    checked((ulong)compositionUtf8.Length), _useLayeredPreview, out var layers);
-                if (_useLayeredPreview) {
+                if (collectDiagnostics) {
+                    nativeFrame = proxy.CreateDiagnosticFrame(
+                        Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
+                        checked((ulong)compositionUtf8.Length), _useLayeredPreview, out nativeDiagnostics);
+                    layers = nativeDiagnostics.Layers;
+                } else {
+                    nativeFrame = proxy.CreateFrame(
+                        Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
+                        checked((ulong)compositionUtf8.Length), _useLayeredPreview, out layers);
+                }
+            }
+            using (nativeFrame)
+            {
+                if (collectDiagnostics) {
+                    PreviewTimingOperation.RecordCurrentNative(nativeDiagnostics.ToTiming());
+                }
+                if (collectDiagnostics && _useLayeredPreview) {
                     PreviewTimingOperation.RecordCurrentLayers(new PreviewLayerTiming(
                         layers.BaseReused != 0, layers.CachedPixelBytes, layers.CachedBases,
                         layers.BaseRenderMicroseconds / 1000d, layers.ContentRenderMicroseconds / 1000d));
                 }
-            }
-            using (nativeFrame)
-            using (PreviewTimingOperation.MeasureCurrent("bitmap_copy")) {
-                return NativePreviewFrameBitmapBridge.Create(nativeFrame);
+                cancellationToken.ThrowIfCancellationRequested();
+                using (PreviewTimingOperation.MeasureCurrent("bitmap_copy")) {
+                    return NativePreviewFrameBitmapBridge.Create(nativeFrame);
+                }
             }
         }
         finally

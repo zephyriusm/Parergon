@@ -2,6 +2,7 @@
 #include "watermark_renderer/export_file_api.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -47,6 +48,48 @@ using watermark::renderer::detail::PreviewFrameOwner;
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::read_channel;
 using watermark::renderer::detail::write_channel;
+using DiagnosticClock = std::chrono::steady_clock;
+
+[[nodiscard]] std::uint64_t elapsed_microseconds(DiagnosticClock::time_point started) noexcept {
+    return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+        DiagnosticClock::now() - started).count());
+}
+
+void copy_raster_diagnostics(
+    const watermark::core::RasterFrameRenderTiming& timing,
+    NativePreviewDiagnostics& statistics) noexcept {
+    statistics.canvas_allocate_microseconds = timing.canvas_allocate_microseconds;
+    statistics.canvas_clear_microseconds = timing.canvas_clear_microseconds;
+    statistics.background_cover_microseconds = timing.background_cover_microseconds;
+    statistics.background_blur_microseconds = timing.background_blur_microseconds;
+    statistics.background_downsample_microseconds = timing.background_downsample_microseconds;
+    statistics.background_gaussian_horizontal_microseconds = timing.background_gaussian_horizontal_microseconds;
+    statistics.background_gaussian_vertical_microseconds = timing.background_gaussian_vertical_microseconds;
+    statistics.background_upsample_microseconds = timing.background_upsample_microseconds;
+    statistics.photo_prepare_microseconds = timing.photo_prepare_microseconds;
+    statistics.source_place_microseconds = timing.source_place_microseconds;
+    statistics.border_render_microseconds = timing.border_render_microseconds;
+    statistics.shadow_microseconds = timing.shadow_microseconds;
+    statistics.content_render_microseconds = timing.content_render_microseconds;
+    statistics.auto_foreground_microseconds = timing.auto_foreground_microseconds;
+    statistics.text_measure_microseconds = timing.text_measure_microseconds;
+    statistics.text_rasterize_microseconds = timing.text_rasterize_microseconds;
+    statistics.text_composite_microseconds = timing.text_composite_microseconds;
+    statistics.logo_decode_microseconds = timing.logo_decode_microseconds;
+    statistics.logo_resize_microseconds = timing.logo_resize_microseconds;
+    statistics.logo_composite_microseconds = timing.logo_composite_microseconds;
+    statistics.connector_render_microseconds = timing.connector_render_microseconds;
+    statistics.base_clone_microseconds = timing.base_clone_microseconds;
+    statistics.color_transform_microseconds = timing.color_transform_microseconds;
+    // Inclusive parents account for their children exactly once. This residual
+    // also includes validation, cache lookup/locking and renderer setup.
+    const auto accounted = timing.canvas_allocate_microseconds + timing.canvas_clear_microseconds
+        + timing.background_cover_microseconds + timing.background_blur_microseconds
+        + timing.source_place_microseconds + timing.border_render_microseconds
+        + timing.shadow_microseconds + timing.content_render_microseconds + timing.base_clone_microseconds;
+    statistics.raster_other_microseconds = statistics.raster_render_microseconds > accounted
+        ? statistics.raster_render_microseconds - accounted : 0U;
+}
 
 class PreviewProxyOwner final {
 public:
@@ -509,7 +552,8 @@ struct PreviewProxyRenderInput {
 
 [[nodiscard]] bool convert_to_srgb_bgra_premultiplied(
     const watermark::core::DecodedImage& rendered,
-    std::vector<std::uint8_t>* output_pixels) {
+    std::vector<std::uint8_t>* output_pixels,
+    NativePreviewDiagnostics* statistics = nullptr) {
     if (output_pixels == nullptr) {
         return false;
     }
@@ -526,6 +570,7 @@ struct PreviewProxyRenderInput {
     const watermark::core::PixelBuffer* srgb_pixels = &rendered_pixels;
     std::optional<watermark::core::PixelBuffer> converted_pixels;
     if (rendered.color_profile().has_value()) {
+        const auto icc_started = statistics != nullptr ? DiagnosticClock::now() : DiagnosticClock::time_point {};
         const auto source_profile = watermark::core::resolve_image_color_profile(rendered);
         const auto target_profile = watermark::core::RgbColorProfile::create_srgb();
         if (!source_profile.succeeded() || !target_profile.succeeded()) {
@@ -550,6 +595,9 @@ struct PreviewProxyRenderInput {
         }
 
         srgb_pixels = &*converted_pixels;
+        if (statistics != nullptr) {
+            statistics->output_icc_microseconds = elapsed_microseconds(icc_started);
+        }
     }
     // A rendered image without a declared profile is already defined by the
     // core contract as sRGB, so its identity conversion needs no extra raster.
@@ -563,7 +611,9 @@ struct PreviewProxyRenderInput {
     }
 
     return pack_bgra8_premultiplied(
-        *srgb_pixels, row_stride, static_cast<std::size_t>(data_size), *output_pixels);
+        *srgb_pixels, row_stride, static_cast<std::size_t>(data_size), *output_pixels,
+        statistics != nullptr ? &statistics->output_allocate_microseconds : nullptr,
+        statistics != nullptr ? &statistics->output_pack_microseconds : nullptr);
 }
 
 [[nodiscard]] PreviewFrameStatus validate(const NativePreviewFrame& frame) noexcept {
@@ -590,7 +640,8 @@ struct PreviewProxyRenderInput {
 
 [[nodiscard]] PreviewFrameStatus publish_decoded_frame(
     const watermark::core::DecodedImage& rendered_image,
-    NativePreviewFrame* output) {
+    NativePreviewFrame* output,
+    NativePreviewDiagnostics* statistics = nullptr) {
     const auto width = rendered_image.pixels().width();
     const auto height = rendered_image.pixels().height();
     if (width > std::numeric_limits<std::uint32_t>::max()
@@ -599,10 +650,11 @@ struct PreviewProxyRenderInput {
     }
 
     std::vector<std::uint8_t> output_pixels;
-    if (!convert_to_srgb_bgra_premultiplied(rendered_image, &output_pixels)) {
+    if (!convert_to_srgb_bgra_premultiplied(rendered_image, &output_pixels, statistics)) {
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 
+    const auto publish_started = statistics != nullptr ? DiagnosticClock::now() : DiagnosticClock::time_point {};
     auto owner = std::make_unique<PreviewFrameOwner>(std::move(output_pixels));
     const auto row_stride = static_cast<std::uint64_t>(width) * 4U;
     const NativePreviewFrame frame {
@@ -621,6 +673,9 @@ struct PreviewProxyRenderInput {
 
     *output = frame;
     static_cast<void>(owner.release());
+    if (statistics != nullptr) {
+        statistics->frame_publish_microseconds = elapsed_microseconds(publish_started);
+    }
     return PREVIEW_FRAME_STATUS_SUCCESS;
 }
 
@@ -1007,7 +1062,9 @@ extern "C" int32_t create_preview_proxy(
 static int32_t create_proxy_frame(
     const NativePreviewProxyRenderRequest* request,
     NativePreviewFrame* output,
-    NativePreviewLayerStatistics* statistics) noexcept {
+    NativePreviewLayerStatistics* statistics,
+    NativePreviewDiagnostics* diagnostics = nullptr,
+    bool use_layers = false) noexcept {
     if (request == nullptr || output == nullptr) {
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
@@ -1026,6 +1083,7 @@ static int32_t create_proxy_frame(
             return PREVIEW_FRAME_STATUS_OVERFLOW;
         }
 
+        const auto parse_started = diagnostics != nullptr ? DiagnosticClock::now() : DiagnosticClock::time_point {};
         const auto composition = watermark::core::parse_native_preview_composition(
             std::string_view(
                 reinterpret_cast<const char*>(request->composition_json_utf8),
@@ -1034,26 +1092,44 @@ static int32_t create_proxy_frame(
                 .width = static_cast<std::int32_t>(source.pixels().width()),
                 .height = static_cast<std::int32_t>(source.pixels().height()),
             });
+        if (diagnostics != nullptr) {
+            diagnostics->composition_parse_microseconds = elapsed_microseconds(parse_started);
+        }
         if (!composition.succeeded()) {
             return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
         }
 
-        if (statistics == nullptr) {
+        if (statistics == nullptr && diagnostics == nullptr) {
             return render_decoded_source(source, *composition.composition, output);
         }
         watermark::core::LayeredFrameStatistics measured;
-        const auto rendered = input.proxy_owner->layers().render(*composition.composition, &measured);
+        watermark::core::RasterFrameRenderTiming timing;
+        const auto raster_started = diagnostics != nullptr ? DiagnosticClock::now() : DiagnosticClock::time_point {};
+        const auto rendered = statistics != nullptr || use_layers
+            ? input.proxy_owner->layers().render(*composition.composition, &measured,
+                diagnostics != nullptr ? &timing : nullptr)
+            : watermark::core::RasterFrameRenderer().render(source, *composition.composition, nullptr, &timing);
+        if (diagnostics != nullptr) {
+            diagnostics->raster_render_microseconds = elapsed_microseconds(raster_started);
+            copy_raster_diagnostics(timing, *diagnostics);
+        }
         if (!rendered.succeeded()) {
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
-        *statistics = NativePreviewLayerStatistics {
+        const auto layers = NativePreviewLayerStatistics {
             .base_render_microseconds = measured.base_render_microseconds,
             .content_render_microseconds = measured.content_render_microseconds,
             .cached_pixel_bytes = measured.cached_pixel_bytes,
             .cached_bases = measured.cached_bases,
             .base_reused = measured.base_reused ? 1U : 0U,
         };
-        return publish_decoded_frame(rendered.value(), output);
+        if (statistics != nullptr) {
+            *statistics = layers;
+        }
+        if (diagnostics != nullptr) {
+            diagnostics->layers = layers;
+        }
+        return publish_decoded_frame(rendered.value(), output, diagnostics);
     } catch (const std::bad_alloc&) {
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
     } catch (const std::overflow_error&) {
@@ -1085,6 +1161,33 @@ extern "C" int32_t create_layered_preview_frame_from_proxy(
     }
     *statistics = {};
     return create_proxy_frame(request, output, statistics);
+}
+
+extern "C" int32_t create_diagnostic_preview_frame_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    uint32_t use_layers,
+    NativePreviewFrame* output,
+    NativePreviewDiagnostics* statistics,
+    uint32_t statistics_size) noexcept {
+    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(offsetof(NativePreviewDiagnostics, layers) == 8);
+    static_assert(offsetof(NativePreviewDiagnostics, total_microseconds) == 40);
+    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 280);
+    if (output != nullptr) {
+        *output = {};
+    }
+    // Never dereference an undersized statistics buffer, including its header.
+    if (statistics == nullptr || statistics_size < sizeof(NativePreviewDiagnostics)
+        || use_layers > 1U) {
+        return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
+    }
+    *statistics = {};
+    statistics->struct_size = static_cast<uint32_t>(sizeof(NativePreviewDiagnostics));
+    statistics->version = 1U;
+    const auto started = DiagnosticClock::now();
+    const auto result = create_proxy_frame(request, output, nullptr, statistics, use_layers == 1U);
+    statistics->total_microseconds = elapsed_microseconds(started);
+    return result;
 }
 
 extern "C" int32_t validate_preview_frame(const NativePreviewFrame* frame) noexcept {

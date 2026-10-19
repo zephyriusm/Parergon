@@ -30,7 +30,8 @@ public:
 
     [[nodiscard]] ImageResult<DecodedImage> render(
         const NativeCompositionPlan& composition,
-        LayeredFrameStatistics* statistics = nullptr);
+        LayeredFrameStatistics* statistics = nullptr,
+        RasterFrameRenderTiming* timing = nullptr);
 
 private:
     struct Entry {

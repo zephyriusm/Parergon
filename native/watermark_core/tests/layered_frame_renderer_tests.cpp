@@ -81,9 +81,13 @@ using namespace watermark::core;
     bool expected_reuse, const char* label) {
     const auto reference = RasterFrameRenderer().render(source, plan);
     LayeredFrameStatistics statistics;
-    const auto candidate = layered.render(plan, &statistics);
+    RasterFrameRenderTiming timing;
+    const auto candidate = layered.render(plan, &statistics, &timing);
     if (!reference.succeeded() || !candidate.succeeded()
-        || statistics.base_reused != expected_reuse || !same_pixels(reference.value(), candidate.value())) {
+        || statistics.base_reused != expected_reuse || !same_pixels(reference.value(), candidate.value())
+        || (expected_reuse && (timing.canvas_allocate_microseconds != 0
+            || timing.background_cover_microseconds != 0 || timing.background_blur_microseconds != 0
+            || timing.source_place_microseconds != 0 || timing.photo_prepare_microseconds != 0))) {
         std::fprintf(stderr, "Layered render mismatch: %s, full=%d, layered=%d, hit=%d, expected=%d.\n",
             label, reference.succeeded(), candidate.succeeded(), statistics.base_reused, expected_reuse);
         if (!reference.succeeded()) std::fprintf(stderr, "Full: %s\n", reference.error().message.c_str());

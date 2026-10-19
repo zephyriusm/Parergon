@@ -70,6 +70,19 @@ public static class ManagedNativePreviewFrameFactory
         return CreateFromRaw(raw, status);
     }
 
+    internal static ManagedNativePreviewFrame CreateDiagnosticPreviewFrameFromProxy(
+        in NativePreviewProxyRenderRequestRaw request, bool useLayers,
+        out NativePreviewDiagnosticsRaw statistics) {
+        var status = NativePreviewFrameInterop.CreateDiagnosticPreviewFrameFromProxy(
+            in request, useLayers ? 1U : 0U, out var raw, out statistics, NativePreviewDiagnosticsRaw.Size);
+        var frame = CreateFromRaw(raw, status);
+        if (statistics.StructSize != NativePreviewDiagnosticsRaw.Size || statistics.Version != 1) {
+            frame.Dispose();
+            throw new InvalidOperationException("Native preview diagnostics have an incompatible size or version.");
+        }
+        return frame;
+    }
+
     /// <summary>
     /// Creates an owned source thumbnail frame. The source path buffer is
     /// borrowed only until the native call returns.

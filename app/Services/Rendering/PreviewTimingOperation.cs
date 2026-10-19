@@ -19,13 +19,20 @@ internal sealed class PreviewTimingOperation(
     private string? _proxyLevel;
     private bool? _proxyReused;
     private PreviewLayerTiming? _layers;
+    private PreviewNativeTiming? _native;
 
+    public static bool HasCurrent => Current.Value is not null;
     public static Measurement MeasureCurrent(string stage) => Current.Value is { } current
         ? new Measurement(current.Operation, $"{current.Prefix}.{stage}") : default;
     public static void RecordCurrentProxyReuse(bool reused) => Current.Value?.Operation.SetProxyReused(reused);
     public static void RecordCurrentLayers(PreviewLayerTiming layers) {
         if (Current.Value is { } current) {
             current.Operation._layers = layers;
+        }
+    }
+    public static void RecordCurrentNative(PreviewNativeTiming native) {
+        if (Current.Value is { } current) {
+            current.Operation._native = native;
         }
     }
     public static ContextScope? EnterCurrent(string prefix) => Current.Value?.Operation.Enter(prefix);
@@ -68,6 +75,7 @@ internal sealed class PreviewTimingOperation(
                 Array.AsReadOnly(_stages.Select(pair => new PreviewStageTiming(pair.Key, pair.Value.Calls,
                     TimeSpan.FromSeconds((double)pair.Value.Ticks / Stopwatch.Frequency).TotalMilliseconds)).ToArray())) {
                 Layers = _layers,
+                Native = _native,
             };
         }
         owner.Publish(report);

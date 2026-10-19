@@ -390,7 +390,8 @@ public sealed class ImpressionFrameTests {
         Assert.Equal(assetId, logo.Logo.AssetId);
         fixture.Services.GetRequiredService<NativeImageExportWriter>().Write(request, 1);
         using var exported = new Bitmap(output);
-        using var preview = fixture.Services.GetRequiredService<NativePreviewBitmapRenderer>().Render(template, source);
+        using var preview = fixture.Services.GetRequiredService<NativePreviewBitmapRenderer>().Render(template, source,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         foreach (var bitmap in new Bitmap[] { exported, preview }) {
             var pixels = ReadPixels(bitmap);
@@ -524,7 +525,8 @@ public sealed class ImpressionFrameTests {
         var request = fixture.Builder.Create(template, source, new NativeOutputImage(output, NativeImageFormat.Png));
         fixture.Services.GetRequiredService<NativeImageExportWriter>().Write(request, 1);
         using var result = new Bitmap(output);
-        using var preview = fixture.Services.GetRequiredService<NativePreviewBitmapRenderer>().Render(template, source);
+        using var preview = fixture.Services.GetRequiredService<NativePreviewBitmapRenderer>().Render(template, source,
+            cancellationToken: TestContext.Current.CancellationToken);
         using var original = new Bitmap(input);
 
         var composition = request.Composition;

@@ -267,6 +267,8 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 分层预览样机可独立通过 `PARERGON_PREVIEW_LAYERS=1` 启用，默认关闭；不需要同时打开计时日志。它保留原生色彩合成，缓存当前图像代理的背景、照片、结构边框和阴影。测试结果、缓存失效规则及显式性能测试入口见[分层预览试验](layered-preview-performance.md)。
 
+首轮背景采样、取消期间代理复用及 Native 分项计时的测量与复测入口见[首轮预览优化](preview-p0-performance.md)。这些优化也适用于关闭分层缓存的完整绘制路径。
+
 ## 当前平台条件
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。

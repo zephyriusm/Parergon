@@ -35,6 +35,13 @@ struct RasterFrameRenderTiming {
     std::uint64_t canvas_clear_microseconds = 0;
     std::uint64_t background_cover_microseconds = 0;
     std::uint64_t background_blur_microseconds = 0;
+    // Children of background_blur_microseconds, not additional totals.
+    std::uint64_t background_downsample_microseconds = 0;
+    std::uint64_t background_gaussian_horizontal_microseconds = 0;
+    std::uint64_t background_gaussian_vertical_microseconds = 0;
+    std::uint64_t background_upsample_microseconds = 0;
+    // Child of source_place_microseconds (resizing and corner preparation).
+    std::uint64_t photo_prepare_microseconds = 0;
     std::uint64_t source_place_microseconds = 0;
     std::uint64_t border_render_microseconds = 0;
     std::uint64_t shadow_microseconds = 0;
@@ -47,6 +54,10 @@ struct RasterFrameRenderTiming {
     std::uint64_t logo_composite_microseconds = 0;
     std::uint64_t connector_render_microseconds = 0;
     std::uint64_t color_transform_microseconds = 0;
+    // Parent of automatic-foreground resolution and individual content items.
+    std::uint64_t content_render_microseconds = 0;
+    std::uint64_t auto_foreground_microseconds = 0;
+    std::uint64_t base_clone_microseconds = 0;
     std::uint64_t other_microseconds = 0;
     RasterFrameRenderDiagnostics diagnostics;
 };

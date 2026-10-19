@@ -551,6 +551,102 @@ constexpr std::string_view k_border_composition = R"json(
         && render_layout.composition_json_size_offset == offsetof(NativePreviewProxyRenderRequest, composition_json_size);
 }
 
+[[nodiscard]] bool validates_diagnostic_buffers_before_writing() {
+    static_assert(sizeof(NativePreviewLayerStatistics) == 32);
+    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(offsetof(NativePreviewDiagnostics, total_microseconds) == 40);
+    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 280);
+    alignas(NativePreviewDiagnostics) std::array<std::uint8_t, sizeof(NativePreviewDiagnostics)> sentinel;
+    sentinel.fill(0xA5);
+    NativePreviewFrame frame {};
+    const auto status = create_diagnostic_preview_frame_from_proxy(nullptr, 0, &frame,
+        reinterpret_cast<NativePreviewDiagnostics*>(sentinel.data()), 8U);
+    if (status != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT || frame.frame_handle != nullptr) return false;
+    for (const auto byte : sentinel) {
+        if (byte != 0xA5) return false;
+    }
+    NativePreviewDiagnostics statistics {};
+    if (create_diagnostic_preview_frame_from_proxy(nullptr, 0, &frame, nullptr, 288)
+            != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        || create_diagnostic_preview_frame_from_proxy(nullptr, 2, &frame, &statistics, sizeof(statistics))
+            != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT) return false;
+    return create_diagnostic_preview_frame_from_proxy(nullptr, 0, &frame, &statistics, sizeof(statistics))
+            == PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        && statistics.version == 1 && statistics.struct_size == sizeof(statistics)
+        && frame.frame_handle == nullptr;
+}
+
+[[nodiscard]] bool diagnostic_rendering_preserves_pixels_and_reports_stages() {
+    const auto project_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
+    const auto path = (project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/apple.png").u8string();
+    const NativePreviewProxyRequest request {
+        .source_image_format = PREVIEW_SOURCE_IMAGE_FORMAT_PNG,
+        .orientation = PREVIEW_IMAGE_ORIENTATION_NORMAL,
+        .color_configuration = PREVIEW_COLOR_CONFIGURATION_SOURCE_ICC_TO_SRGB,
+        .target_long_edge = 640,
+        .source_path_utf8 = reinterpret_cast<const std::uint8_t*>(path.data()),
+        .source_path_size = path.size(),
+    };
+    NativePreviewProxy proxy {};
+    if (create_preview_proxy(&request, &proxy) != PREVIEW_FRAME_STATUS_SUCCESS) return false;
+    auto composition = make_identity_composition(proxy.width, proxy.height);
+    composition.insert(1, "\"background\":{\"mode\":\"image\",\"blurIntensity\":0.5,\"shadowIntensity\":0.5},"
+        "\"photo\":{\"cornerRadiusPx\":6.0},");
+    const NativePreviewProxyRenderRequest render_request {
+        .proxy_handle = proxy.proxy_handle,
+        .composition_json_utf8 = reinterpret_cast<const std::uint8_t*>(composition.data()),
+        .composition_json_size = composition.size(),
+    };
+    NativePreviewFrame reference {};
+    if (create_preview_frame_from_proxy(&render_request, &reference) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        release_preview_proxy(proxy.proxy_handle);
+        return false;
+    }
+    bool succeeded = true;
+    bool layered_warmed = false;
+    for (const auto mode : { 0U, 1U, 1U }) {
+        struct ExtendedStatistics {
+            NativePreviewDiagnostics statistics;
+            std::uint64_t sentinel = 0x123456789ABCDEF0ULL;
+        } extended {};
+        NativePreviewFrame candidate {};
+        const auto status = create_diagnostic_preview_frame_from_proxy(&render_request, mode, &candidate,
+            &extended.statistics, sizeof(extended));
+        const auto& statistics = extended.statistics;
+        succeeded = succeeded && status == PREVIEW_FRAME_STATUS_SUCCESS
+            && candidate.data_size == reference.data_size && candidate.width == reference.width
+            && candidate.height == reference.height && candidate.row_stride == reference.row_stride
+            && candidate.data != nullptr
+            && std::memcmp(candidate.data, reference.data, static_cast<std::size_t>(reference.data_size)) == 0
+            && extended.sentinel == 0x123456789ABCDEF0ULL
+            && statistics.struct_size == sizeof(NativePreviewDiagnostics) && statistics.version == 1
+            && statistics.total_microseconds >= statistics.raster_render_microseconds
+            && statistics.raster_render_microseconds > 0 && statistics.composition_parse_microseconds > 0
+            && statistics.output_pack_microseconds > 0
+            && statistics.layers.base_reused == (mode == 1U && layered_warmed ? 1U : 0U);
+        if (statistics.layers.base_reused == 0) {
+            succeeded = succeeded && statistics.background_cover_microseconds > 0
+                && statistics.background_blur_microseconds > 0 && statistics.background_downsample_microseconds > 0
+                && statistics.background_gaussian_horizontal_microseconds > 0
+                && statistics.background_gaussian_vertical_microseconds > 0 && statistics.background_upsample_microseconds > 0
+                && statistics.photo_prepare_microseconds > 0
+                && statistics.source_place_microseconds >= statistics.photo_prepare_microseconds
+                && statistics.background_blur_microseconds >= statistics.background_downsample_microseconds
+                    + statistics.background_gaussian_horizontal_microseconds + statistics.background_gaussian_vertical_microseconds
+                    + statistics.background_upsample_microseconds;
+        } else {
+            succeeded = succeeded && mode == 1 && statistics.background_cover_microseconds == 0
+                && statistics.background_blur_microseconds == 0 && statistics.photo_prepare_microseconds == 0
+                && statistics.base_clone_microseconds > 0;
+        }
+        layered_warmed = layered_warmed || mode == 1U;
+        release_preview_frame(candidate.frame_handle);
+    }
+    release_preview_frame(reference.frame_handle);
+    release_preview_proxy(proxy.proxy_handle);
+    return succeeded;
+}
+
 }  // namespace
 
 int main() {
@@ -595,6 +691,12 @@ int main() {
     }
     if (!reports_the_native_preview_proxy_abi_layouts()) {
         return 14;
+    }
+    if (!validates_diagnostic_buffers_before_writing()) {
+        return 15;
+    }
+    if (!diagnostic_rendering_preserves_pixels_and_reports_stages()) {
+        return 16;
     }
     return 0;
 }

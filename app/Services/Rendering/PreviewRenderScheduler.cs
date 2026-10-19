@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Native;
@@ -9,14 +10,15 @@ namespace Parergon.App.Services.Rendering;
 
 /// <summary>
 /// Serializes preview proxy/render work, deduplicates request keys, and commits
-/// only the current revision. Cancellation stops waits, never interrupts a
-/// Native call already in progress; revision checking remains authoritative.
+/// only the current revision. Cancellation skips waits and unstarted render
+/// phases without interrupting Native calls; revision checking remains authoritative.
 /// </summary>
 public sealed class PreviewRenderScheduler : IDisposable
 {
     private readonly object _sync = new();
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private readonly NativePreviewBitmapRenderer _renderer;
+    private readonly Func<LoadedImage, PreviewProxyLevel, ManagedNativePreviewProxy> _createProxy;
     private readonly PreviewPerformanceDiagnostics _diagnostics;
     private ManagedNativePreviewProxy? _currentProxy;
     private ProxyKey? _currentProxyKey;
@@ -29,7 +31,14 @@ public sealed class PreviewRenderScheduler : IDisposable
     public PreviewRenderScheduler(NativePreviewBitmapRenderer renderer, PreviewPerformanceDiagnostics? diagnostics = null)
     {
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _createProxy = renderer.CreateProxy;
         _diagnostics = diagnostics ?? PreviewPerformanceDiagnostics.Disabled;
+    }
+
+    internal PreviewRenderScheduler(NativePreviewBitmapRenderer renderer, PreviewPerformanceDiagnostics? diagnostics,
+        Func<LoadedImage, PreviewProxyLevel, ManagedNativePreviewProxy> createProxy) : this(renderer, diagnostics)
+    {
+        _createProxy = createProxy ?? throw new ArgumentNullException(nameof(createProxy));
     }
 
     public PreviewRequestKey? RequestedKey
@@ -285,7 +294,7 @@ public sealed class PreviewRenderScheduler : IDisposable
         }
         cancellationToken.ThrowIfCancellationRequested();
         var proxyImage = NativePreviewBitmapRenderer.CreateProxyImage(request.SourceImage, proxy);
-        return _renderer.Render(request.EffectiveTemplate, proxyImage, proxy);
+        return _renderer.Render(request.EffectiveTemplate, proxyImage, proxy, cancellationToken: cancellationToken);
     }
 
     private ManagedNativePreviewProxy GetOrCreateProxy(
@@ -308,9 +317,13 @@ public sealed class PreviewRenderScheduler : IDisposable
         ManagedNativePreviewProxy? createdProxy = null;
         try
         {
-            createdProxy = _renderer.CreateProxy(request.SourceImage, request.ProxyLevel);
             cancellationToken.ThrowIfCancellationRequested();
+            createdProxy = _createProxy(request.SourceImage, request.ProxyLevel);
 
+            // Proxy creation cannot be interrupted. Retain its completed source
+            // pixels even if this template request was canceled while decoding;
+            // the next request can reuse them under the same complete ProxyKey.
+            // The worker checks cancellation before building a composition.
             _currentProxy?.Dispose();
             _currentProxy = createdProxy;
             _currentProxyKey = proxyKey;

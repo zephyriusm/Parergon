@@ -104,7 +104,11 @@ LayeredFrameRenderer::LayeredFrameRenderer(
 }
 
 ImageResult<DecodedImage> LayeredFrameRenderer::render(
-    const NativeCompositionPlan& composition, LayeredFrameStatistics* statistics) {
+    const NativeCompositionPlan& composition, LayeredFrameStatistics* statistics,
+    RasterFrameRenderTiming* timing) {
+    if (timing != nullptr) {
+        *timing = {};
+    }
     std::lock_guard lock(_mutex);
     LayeredFrameStatistics measured;
     const RasterFrameRenderer renderer;
@@ -115,7 +119,7 @@ ImageResult<DecodedImage> LayeredFrameRenderer::render(
         _bases.splice(_bases.begin(), _bases, found);
     } else {
         const auto start = Clock::now();
-        auto base = renderer.render_base(_source, composition);
+        auto base = renderer.render_base(_source, composition, timing);
         measured.base_render_microseconds = elapsed(start);
         if (!base.succeeded()) {
             return base;
@@ -123,7 +127,7 @@ ImageResult<DecodedImage> LayeredFrameRenderer::render(
         const auto bytes = base.value().pixels().size_bytes();
         if (_entry_limit == 0 || bytes > _pixel_budget) {
             const auto content_start = Clock::now();
-            auto rendered = renderer.render_content(std::move(base.value()), _source, composition);
+            auto rendered = renderer.render_content(std::move(base.value()), _source, composition, nullptr, timing);
             measured.content_render_microseconds = elapsed(content_start);
             measured.cached_pixel_bytes = _cached_pixel_bytes;
             measured.cached_bases = static_cast<std::uint32_t>(_bases.size());
@@ -140,7 +144,11 @@ ImageResult<DecodedImage> LayeredFrameRenderer::render(
         _cached_pixel_bytes += bytes;
     }
     const auto content_start = Clock::now();
-    auto rendered = renderer.render_content(clone_base(_bases.front().base), _source, composition);
+    auto base = clone_base(_bases.front().base);
+    if (timing != nullptr) {
+        timing->base_clone_microseconds = elapsed(content_start);
+    }
+    auto rendered = renderer.render_content(std::move(base), _source, composition, nullptr, timing);
     measured.content_render_microseconds = elapsed(content_start);
     measured.cached_pixel_bytes = _cached_pixel_bytes;
     measured.cached_bases = static_cast<std::uint32_t>(_bases.size());

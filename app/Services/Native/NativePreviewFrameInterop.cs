@@ -70,6 +70,18 @@ internal static class NativePreviewFrameInterop
 
     [DllImport(
         NativeLibraryName,
+        EntryPoint = "create_diagnostic_preview_frame_from_proxy",
+        CallingConvention = CallingConvention.Cdecl,
+        ExactSpelling = true)]
+    internal static extern NativePreviewFrameStatus CreateDiagnosticPreviewFrameFromProxy(
+        in NativePreviewProxyRenderRequestRaw request,
+        uint useLayers,
+        out NativePreviewFrameRaw output,
+        out NativePreviewDiagnosticsRaw statistics,
+        uint statisticsSize);
+
+    [DllImport(
+        NativeLibraryName,
         EntryPoint = "create_thumbnail_frame_from_file",
         CallingConvention = CallingConvention.Cdecl,
         ExactSpelling = true)]

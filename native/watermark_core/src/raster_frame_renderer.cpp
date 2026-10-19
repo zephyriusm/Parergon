@@ -67,6 +67,7 @@ void add_logo_timing(
         + timing.border_render_microseconds
         + timing.shadow_microseconds
         + timing.infobar_layout_microseconds
+        + timing.auto_foreground_microseconds
         + timing.text_measure_microseconds
         + timing.text_rasterize_microseconds
         + timing.text_composite_microseconds
@@ -808,6 +809,54 @@ struct BackgroundCoverTransform {
     double source_crop_y = 0.0;
 };
 
+// This is separate from the blur scratch budget: optional sampling plans must
+// never make a render fail or grow in proportion to the full canvas area.
+constexpr std::size_t kBackgroundSamplingPlanBudgetBytes = 256U * 1024U;
+
+struct BackgroundCoverAxisSamples {
+    std::size_t first;
+    std::size_t last;
+    double weight;
+};
+
+[[nodiscard]] BackgroundCoverAxisSamples background_cover_axis_samples(
+    std::size_t destination_index,
+    std::size_t source_size,
+    double scale,
+    double source_crop) noexcept {
+    const auto coordinate = std::clamp(
+        ((static_cast<double>(destination_index) + 0.5) / scale)
+            + source_crop
+            - 0.5,
+        0.0,
+        static_cast<double>(source_size - 1));
+    const auto first = static_cast<std::size_t>(std::floor(coordinate));
+    return BackgroundCoverAxisSamples {
+        .first = first,
+        .last = std::min(first + 1, source_size - 1),
+        .weight = coordinate - static_cast<double>(first),
+    };
+}
+
+[[nodiscard]] std::optional<std::vector<BackgroundCoverAxisSamples>> try_background_cover_columns(
+    std::size_t source_width,
+    std::size_t destination_width,
+    const BackgroundCoverTransform& transform) noexcept {
+    if (destination_width > kBackgroundSamplingPlanBudgetBytes / sizeof(BackgroundCoverAxisSamples)) {
+        return std::nullopt;
+    }
+    try {
+        std::vector<BackgroundCoverAxisSamples> columns(destination_width);
+        for (std::size_t x = 0; x < destination_width; ++x) {
+            columns[x] = background_cover_axis_samples(
+                x, source_width, transform.scale, transform.source_crop_x);
+        }
+        return columns;
+    } catch (const std::bad_alloc&) {
+        return std::nullopt;
+    }
+}
+
 [[nodiscard]] BackgroundCoverTransform make_background_cover_transform(
     const PixelBuffer& source,
     const PixelBuffer& destination) noexcept {
@@ -836,36 +885,19 @@ struct BackgroundCoverTransform {
 
 [[nodiscard]] BackgroundPixel read_cover_background_pixel(
     const PixelBuffer& source,
-    const BackgroundCoverTransform& transform,
     const BackgroundPixel& fallback,
-    std::size_t x,
-    std::size_t y) noexcept {
+    const BackgroundCoverAxisSamples& xs,
+    const BackgroundCoverAxisSamples& ys) noexcept {
     const auto format_info = source.format_info();
     const auto maximum = format_info.bits_per_channel == 16
         ? 65535.0
         : 255.0;
-    const auto source_x = std::clamp(
-        ((static_cast<double>(x) + 0.5) / transform.scale)
-            + transform.source_crop_x
-            - 0.5,
-        0.0,
-        static_cast<double>(source.width() - 1));
-    const auto source_y = std::clamp(
-        ((static_cast<double>(y) + 0.5) / transform.scale)
-            + transform.source_crop_y
-            - 0.5,
-        0.0,
-        static_cast<double>(source.height() - 1));
-    const auto source_x0 = static_cast<std::size_t>(std::floor(source_x));
-    const auto source_y0 = static_cast<std::size_t>(std::floor(source_y));
-    const auto source_x1 = std::min(source_x0 + 1, source.width() - 1);
-    const auto source_y1 = std::min(source_y0 + 1, source.height() - 1);
-    const auto x_weight = source_x - static_cast<double>(source_x0);
-    const auto y_weight = source_y - static_cast<double>(source_y0);
-    const auto top_left = read_background_pixel(source, source_x0, source_y0);
-    const auto top_right = read_background_pixel(source, source_x1, source_y0);
-    const auto bottom_left = read_background_pixel(source, source_x0, source_y1);
-    const auto bottom_right = read_background_pixel(source, source_x1, source_y1);
+    const auto x_weight = xs.weight;
+    const auto y_weight = ys.weight;
+    const auto top_left = read_background_pixel(source, xs.first, ys.first);
+    const auto top_right = read_background_pixel(source, xs.last, ys.first);
+    const auto bottom_left = read_background_pixel(source, xs.first, ys.last);
+    const auto bottom_right = read_background_pixel(source, xs.last, ys.last);
     const auto interpolate = [x_weight, y_weight](
                                 double top_left_value,
                                 double top_right_value,
@@ -928,6 +960,17 @@ struct BackgroundCoverTransform {
     };
 }
 
+[[nodiscard]] BackgroundPixel read_cover_background_pixel(
+    const PixelBuffer& source,
+    const BackgroundCoverTransform& transform,
+    const BackgroundPixel& fallback,
+    std::size_t x,
+    std::size_t y) noexcept {
+    return read_cover_background_pixel(source, fallback,
+        background_cover_axis_samples(x, source.width(), transform.scale, transform.source_crop_x),
+        background_cover_axis_samples(y, source.height(), transform.scale, transform.source_crop_y));
+}
+
 [[nodiscard]] BackgroundPixel make_opaque_background_fallback(
     PixelFormatInfo format_info) noexcept {
     const auto maximum = format_info.bits_per_channel == 16
@@ -955,6 +998,21 @@ struct BackgroundCoverTransform {
     const auto transform = make_background_cover_transform(source_pixels, destination_pixels);
     const auto fallback = make_opaque_background_fallback(source_pixels.format_info());
 
+    if (const auto columns = try_background_cover_columns(
+            source_pixels.width(), destination_pixels.width(), transform)) {
+        for (std::size_t y = 0; y < destination_pixels.height(); ++y) {
+            const auto ys = background_cover_axis_samples(
+                y, source_pixels.height(), transform.scale, transform.source_crop_y);
+            for (std::size_t x = 0; x < destination_pixels.width(); ++x) {
+                write_background_pixel(destination_pixels, x, y,
+                    read_cover_background_pixel(source_pixels, fallback, (*columns)[x], ys));
+            }
+        }
+        return ImageResult<void>::success();
+    }
+
+    // Keep the scalar path available when the optional plan cannot fit or be
+    // allocated. Sampling, interpolation and quantization are identical.
     for (std::size_t y = 0; y < destination_pixels.height(); ++y) {
         for (std::size_t x = 0; x < destination_pixels.width(); ++x) {
             write_background_pixel(
@@ -1061,12 +1119,59 @@ void gaussian_background_pass(
     }
 }
 
+struct BackgroundResampleColumn {
+    PhotoAxisSamples samples;
+    std::size_t weight_offset;
+};
+
+struct BackgroundResamplePlan {
+    std::vector<BackgroundResampleColumn> columns;
+    std::vector<double> weights;
+};
+
+[[nodiscard]] std::optional<BackgroundResamplePlan> try_background_resample_columns(
+    std::size_t source_width,
+    std::size_t destination_width) noexcept {
+    if (destination_width > kBackgroundSamplingPlanBudgetBytes / sizeof(BackgroundResampleColumn)) {
+        return std::nullopt;
+    }
+    const auto maximum_weights = (kBackgroundSamplingPlanBudgetBytes
+        - destination_width * sizeof(BackgroundResampleColumn)) / sizeof(double);
+    try {
+        BackgroundResamplePlan plan;
+        plan.columns.resize(destination_width);
+        std::size_t weight_count = 0;
+        for (std::size_t x = 0; x < destination_width; ++x) {
+            const auto samples = photo_axis_samples(x, source_width, destination_width);
+            const auto count = samples.last - samples.first + 1;
+            if (count > maximum_weights - weight_count) {
+                return std::nullopt;
+            }
+            plan.columns[x] = BackgroundResampleColumn { samples, weight_count };
+            weight_count += count;
+        }
+        plan.weights.resize(weight_count);
+        for (const auto& column : plan.columns) {
+            const auto& samples = column.samples;
+            for (auto source_x = samples.first; source_x <= samples.last; ++source_x) {
+                plan.weights[column.weight_offset + source_x - samples.first] = samples.weight(source_x);
+            }
+        }
+        return plan;
+    } catch (const std::bad_alloc&) {
+        return std::nullopt;
+    }
+}
+
 void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& source) {
     const auto maximum = source.format_info().bits_per_channel == 16 ? 65535.0 : 255.0;
+    const auto columns = try_background_resample_columns(source.width(), destination.width());
     for (std::size_t y = 0; y < destination.height(); ++y) {
         const auto ys = photo_axis_samples(y, source.height(), destination.height());
         for (std::size_t x = 0; x < destination.width(); ++x) {
-            const auto xs = photo_axis_samples(x, source.width(), destination.width());
+            const auto xs = columns.has_value()
+                ? columns->columns[x].samples
+                : photo_axis_samples(x, source.width(), destination.width());
             double red = 0.0;
             double green = 0.0;
             double blue = 0.0;
@@ -1074,7 +1179,10 @@ void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& sou
                 const auto y_weight = ys.weight(source_y);
                 for (auto source_x = xs.first; source_x <= xs.last; ++source_x) {
                     const auto sample = read_background_pixel(source, source_x, source_y);
-                    const auto weight = y_weight * xs.weight(source_x);
+                    const auto x_weight = columns.has_value()
+                        ? columns->weights[columns->columns[x].weight_offset + source_x - xs.first]
+                        : xs.weight(source_x);
+                    const auto weight = y_weight * x_weight;
                     red += sample.red * weight;
                     green += sample.green * weight;
                     blue += sample.blue * weight;
@@ -1093,7 +1201,8 @@ void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& sou
 [[nodiscard]] ImageResult<void> blur_background(
     DecodedImage& destination,
     PixelSize canvas_size,
-    double intensity) {
+    double intensity,
+    RasterFrameRenderTiming* timing) {
     if (intensity <= std::numeric_limits<double>::epsilon()) {
         return ImageResult<void>::success();
     }
@@ -1150,16 +1259,32 @@ void resample_opaque_background(PixelBuffer& destination, const PixelBuffer& sou
         PixelBuffer reduced_pixels;
         auto* pixels = &destination.pixels();
         if (reduced) {
+            const auto started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
             reduced_pixels = PixelBuffer(work_width, work_height, pixels->format());
             resample_opaque_background(reduced_pixels, *pixels);
             pixels = &reduced_pixels;
+            if (timing != nullptr) {
+                timing->background_downsample_microseconds = elapsed_microseconds(started);
+            }
         }
+        const auto horizontal_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
         gaussian_background_pass(*pixels, horizontal_kernel, true, *work_buffer);
+        if (timing != nullptr) {
+            timing->background_gaussian_horizontal_microseconds = elapsed_microseconds(horizontal_started);
+        }
+        const auto vertical_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
         gaussian_background_pass(*pixels, vertical_kernel, false, *work_buffer);
+        if (timing != nullptr) {
+            timing->background_gaussian_vertical_microseconds = elapsed_microseconds(vertical_started);
+        }
         if (reduced) {
             // Upsample directly into the existing canvas; no second full-size
             // raster allocation is needed. The foreground is drawn afterwards.
+            const auto started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
             resample_opaque_background(destination.pixels(), reduced_pixels);
+            if (timing != nullptr) {
+                timing->background_upsample_microseconds = elapsed_microseconds(started);
+            }
         }
         if (retained.capacity_bytes() > kBackgroundScratchRetentionCapBytes) {
             retained.release();
@@ -1774,7 +1899,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(
             const auto blur_result = blur_background(
                 destination,
                 layout.canvas_size,
-                composition.background.blur_intensity);
+                composition.background.blur_intensity,
+                timing);
             if (timing != nullptr) {
                 timing->background_blur_microseconds = elapsed_microseconds(background_blur_started);
             }
@@ -1801,8 +1927,12 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(
             && (layout.image_bounds.width != source.pixels().width()
                 || layout.image_bounds.height != source.pixels().height()
                 || composition.photo->corner_radius_px > 0.0)) {
+            const auto photo_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
             photo_layer.emplace(prepare_photo_layer(source, layout.image_bounds, *composition.photo));
             foreground = &*photo_layer;
+            if (timing != nullptr) {
+                timing->photo_prepare_microseconds = elapsed_microseconds(photo_started);
+            }
         }
         const auto source_result = foreground->pixels().format_info().has_alpha
             ? ColorManagedCompositor::composite(
@@ -1877,6 +2007,7 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_content(
     const NativeCompositionPlan& composition,
     InfoBarTextRenderDiagnostics* text_diagnostics,
     RasterFrameRenderTiming* timing) const {
+    const auto content_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
     ImageError validation_error;
     if (!validate_render_input(source, composition, validation_error)) {
         return ImageRenderResult::failure(std::move(validation_error));
@@ -1896,7 +2027,11 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_content(
                 return contains_raster_items(*target);
             });
         if (has_raster_content) {
+            const auto foreground_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point {};
             const auto resolved = resolve_auto_foreground(destination, content_targets, composition.foreground_palette);
+            if (timing != nullptr) {
+                timing->auto_foreground_microseconds = elapsed_microseconds(foreground_started);
+            }
             if (!resolved.succeeded()) {
                 return ImageRenderResult::failure(resolved.error());
             }
@@ -1936,6 +2071,9 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_content(
             }
         }
 
+        if (timing != nullptr) {
+            timing->content_render_microseconds = elapsed_microseconds(content_started);
+        }
         return ImageRenderResult::success(std::move(destination));
     } catch (const std::bad_alloc&) {
         return make_failure(ImageErrorCode::CompositeFailed, "Frame content rendering could not allocate its working buffers.");

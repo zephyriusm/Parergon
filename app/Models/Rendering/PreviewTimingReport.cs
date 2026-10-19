@@ -16,6 +16,7 @@ public sealed record PreviewTimingReport(
     string? FailureType,
     IReadOnlyList<PreviewStageTiming> Stages) {
     public PreviewLayerTiming? Layers { get; init; }
+    public PreviewNativeTiming? Native { get; init; }
 }
 
 public sealed record PreviewStageTiming(string Stage, int Calls, double Milliseconds);
@@ -23,3 +24,8 @@ public sealed record PreviewStageTiming(string Stage, int Calls, double Millisec
 public sealed record PreviewLayerTiming(
     bool BaseReused, ulong CachedPixelBytes, uint CachedBases,
     double BaseRenderMilliseconds, double ContentRenderMilliseconds);
+
+/// <summary>Inclusive parent stages and their children must not be summed together.</summary>
+public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages);
+
+public sealed record PreviewNativeStageTiming(string Stage, double Milliseconds, bool IncludesChildren = false);

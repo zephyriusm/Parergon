@@ -1,0 +1,98 @@
+using System.Runtime.InteropServices;
+using Avalonia.Media.Imaging;
+using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Native;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+public sealed class NativePreviewDiagnosticsTests {
+    [Fact]
+    public void Diagnostic_ABI_and_inclusive_stage_mapping_are_explicit() {
+        Assert.Equal(288U, NativePreviewDiagnosticsRaw.Size);
+        Assert.Equal(8, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.Layers)).ToInt32());
+        Assert.Equal(40, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.TotalMicroseconds)).ToInt32());
+        Assert.Equal(280, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.FramePublishMicroseconds)).ToInt32());
+        var raw = new NativePreviewDiagnosticsRaw {
+            TotalMicroseconds = 100_000, BackgroundBlurMicroseconds = 50_000,
+            BackgroundDownsampleMicroseconds = 10_000, BackgroundGaussianHorizontalMicroseconds = 15_000,
+            BackgroundGaussianVerticalMicroseconds = 15_000, BackgroundUpsampleMicroseconds = 10_000,
+        };
+        var timing = raw.ToTiming();
+        Assert.Equal(100, timing.TotalMilliseconds);
+        Assert.Equal(50, Assert.Single(timing.Stages, stage => stage.Stage == "background_blur").Milliseconds);
+        Assert.True(Assert.Single(timing.Stages, stage => stage.Stage == "background_blur").IncludesChildren);
+        Assert.True(Assert.Single(timing.Stages, stage => stage.Stage == "source_place").IncludesChildren);
+        Assert.False(Assert.Single(timing.Stages, stage => stage.Stage == "output_pack").IncludesChildren);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Detailed_diagnostics_preserve_pixels_and_report_actual_native_work(bool useLayers) {
+        AvaloniaTestRuntime.EnsureInitialized();
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ApplicationConfigurationService(null, null))
+            .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
+        var renderer = new NativePreviewBitmapRenderer(services.GetRequiredService<NativeRenderRequestBuilder>(),
+            services.GetRequiredService<NativeRenderContractSerializer>(), useLayers);
+        var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
+        using var proxy = renderer.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
+        var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
+        var template = services.GetRequiredService<EffectiveTemplateBuilder>().Build(
+            services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "templates", "bury_frame", "template.json")));
+        var full = new NativePreviewBitmapRenderer(services.GetRequiredService<NativeRenderRequestBuilder>(),
+            services.GetRequiredService<NativeRenderContractSerializer>(), false);
+        using var reference = full.Render(template, image, proxy, cancellationToken: TestContext.Current.CancellationToken);
+        using var diagnostics = new PreviewPerformanceDiagnostics(true);
+        for (var round = 0; round < 2; round++) {
+            using var operation = diagnostics.Start("native-detail", template.Definition.Id)!;
+            using var context = operation.Enter("worker");
+            using var measured = renderer.Render(template, image, proxy, cancellationToken: TestContext.Current.CancellationToken);
+            operation.Complete("completed");
+            Assert.Equal(ReadPixels(reference), ReadPixels(measured));
+            var report = diagnostics.RecentReports[^1];
+            var native = Assert.IsType<PreviewNativeTiming>(report.Native);
+            Assert.True(native.TotalMilliseconds > 0);
+            Assert.All(native.Stages, stage => Assert.InRange(stage.Milliseconds, 0, native.TotalMilliseconds));
+            var cover = Assert.Single(native.Stages, stage => stage.Stage == "background_cover");
+            if (useLayers && round == 1) {
+                Assert.True(report.Layers!.BaseReused);
+                Assert.Equal(0, cover.Milliseconds);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "base_clone").Milliseconds > 0);
+            } else {
+                Assert.True(cover.Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_downsample").Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_horizontal").Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_vertical").Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_upsample").Milliseconds > 0);
+            }
+            Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "output_pack").Milliseconds > 0);
+            Assert.Contains(report.Stages, stage => stage.Stage == "worker.bitmap_copy");
+        }
+    }
+
+    private static byte[] ReadPixels(WriteableBitmap bitmap) {
+        using var pixels = bitmap.Lock();
+        var stride = pixels.Size.Width * 4;
+        var copy = new byte[stride * pixels.Size.Height];
+        for (var y = 0; y < pixels.Size.Height; y++) {
+            Marshal.Copy(IntPtr.Add(pixels.Address, y * pixels.RowBytes), copy, y * stride, stride);
+        }
+        return copy;
+    }
+
+    private sealed class SampleMetadata : IImageMetadataSource {
+        public ImageMetadata Read(ImageMetadataReadRequest request) => new() {
+            CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
+        };
+    }
+}

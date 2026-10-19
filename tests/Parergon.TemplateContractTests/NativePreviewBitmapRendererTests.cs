@@ -32,7 +32,8 @@ public sealed class NativePreviewBitmapRendererTests
         var effectiveTemplate = effectiveTemplateBuilder.Build(template);
         var sourceImage = imageService.Open(imagePath);
 
-        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage);
+        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(previewBitmap.PixelSize.Width > sourceImage.PixelSize.Width);
         Assert.True(previewBitmap.PixelSize.Height > sourceImage.PixelSize.Height);
@@ -75,7 +76,8 @@ public sealed class NativePreviewBitmapRendererTests
         var effectiveTemplate = effectiveTemplateBuilder.Build(templateLoader.Load(templatePath));
         var sourceImage = imageService.Open(imagePath);
 
-        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage);
+        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(previewBitmap.PixelSize.Width > sourceImage.PixelSize.Width);
         Assert.True(previewBitmap.PixelSize.Height > sourceImage.PixelSize.Height);

@@ -53,7 +53,9 @@ public sealed class LayeredPreviewPerformanceTests {
             });
             using var process = Process.GetCurrentProcess();
             var results = new List<object>();
-            for (var round = 0; round < 6; round++) {
+            var coldOnly = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_COLD_ONLY") == "1";
+            var rounds = coldOnly ? 1 : 6;
+            for (var round = 0; round < rounds; round++) {
                 foreach (var name in new[] { "minimal", "classic_camera", "bury_frame", "card_frame", "impression_frame", "overlay_frame" }) {
                     var template = activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
                         Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
@@ -77,10 +79,80 @@ public sealed class LayeredPreviewPerformanceTests {
             }
             Save("template-switch", new {
                 Runtime = Environment.Version.ToString(), Build = "Release", ViewportWidth = 1100, ViewportHeight = 800,
+                ColdOnly = coldOnly, Rounds = rounds,
                 LayersEnabled = Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS") == "1",
                 SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height, Results = results,
                 AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
                 RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")),
+            });
+        } finally {
+            await Dispatcher.UIThread.InvokeAsync(() => services?.Dispose());
+        }
+#endif
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Measure_rapid_template_switching() {
+#if DEBUG
+        await Task.CompletedTask;
+        throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
+#else
+        await AvaloniaTestRuntime.InitializeAsync();
+        using var diagnostics = new PreviewPerformanceDiagnostics(true);
+        ServiceProvider? services = null;
+        MainViewModel? host = null;
+        try {
+            await Dispatcher.UIThread.InvokeAsync(() => {
+                services = new ServiceCollection().AddWatermarkApplication()
+                    .AddSingleton(diagnostics)
+                    .AddSingleton(new ApplicationConfigurationService(null, null))
+                    .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
+                host = services.GetRequiredService<MainViewModel>();
+                host.UpdatePreviewViewport(new PreviewViewportState(), new Size(1100, 800), 1);
+            });
+            var path = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
+                ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
+            var activeServices = services ?? throw new InvalidOperationException("The measurement services did not initialize.");
+            var source = activeServices.GetRequiredService<ImageService>().Open(path);
+            await Dispatcher.UIThread.InvokeAsync(() => {
+                typeof(MainViewModel).GetMethod("SetLoadedImage", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(host, [source]);
+                typeof(MainViewModel).GetField("_imageVersion", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(host, 1L);
+            });
+            var sequence = new[] { "bury_frame", "impression_frame", "classic_camera" };
+            const int switchIntervalMilliseconds = 120;
+            var templates = sequence.Select(name => activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
+                Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"))).ToArray();
+            using var process = Process.GetCurrentProcess();
+            var cpuStarted = process.TotalProcessorTime;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(60));
+            var previousId = diagnostics.RecentReports.LastOrDefault()?.OperationId ?? 0;
+            for (var index = 0; index < templates.Length; index++) {
+                var template = templates[index];
+                await Dispatcher.UIThread.InvokeAsync(() => host!.SetActiveTemplate(template.Template, template.Capabilities));
+                if (index < templates.Length - 1) {
+                    await Task.Delay(switchIntervalMilliseconds, timeout.Token);
+                }
+            }
+            PreviewTimingReport? committed;
+            while ((committed = diagnostics.RecentReports.LastOrDefault(item => item.OperationId > previousId
+                && item.Kind == "template-switch" && item.TemplateId == templates[^1].Template.Id
+                && item.Outcome == "committed")) is null) {
+                await Task.Delay(10, timeout.Token);
+            }
+            process.Refresh();
+            Save("rapid-template-switch", new {
+                Runtime = Environment.Version.ToString(), Build = "Release", ViewportWidth = 1100, ViewportHeight = 800,
+                LayersEnabled = Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS") == "1",
+                SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height,
+                SwitchIntervalMilliseconds = switchIntervalMilliseconds, TemplateSequence = sequence,
+                CpuMilliseconds = (process.TotalProcessorTime - cpuStarted).TotalMilliseconds,
+                PrivateBytes = process.PrivateMemorySize64, WorkingSetBytes = process.WorkingSet64,
+                AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
+                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")),
+                CommittedReport = committed, Reports = diagnostics.RecentReports.ToArray(),
             });
         } finally {
             await Dispatcher.UIThread.InvokeAsync(() => services?.Dispose());
@@ -122,7 +194,7 @@ public sealed class LayeredPreviewPerformanceTests {
                 FocalLengthMillimeters = 50, Aperture = 8, ShutterSpeedSeconds = 0.008m,
             });
             // Font/JIT warm-up is outside the base-cache measurements.
-            using (full.Render(initial, image, proxy)) { }
+            using (full.Render(initial, image, proxy, cancellationToken: TestContext.Current.CancellationToken)) { }
             foreach (var item in new[] {
                 (Name: "initial", Template: initial, Image: image),
                 (Name: "exif", Template: initial, Image: edited),
@@ -139,7 +211,7 @@ public sealed class LayeredPreviewPerformanceTests {
                             var allocatedStarted = GC.GetTotalAllocatedBytes(false);
                             var started = Stopwatch.GetTimestamp();
                             using (var bitmap = (useLayers ? layered : full).Render(item.Template, item.Image, proxy,
-                                new MetadataFormattingOptions(false))) { }
+                                new MetadataFormattingOptions(false), TestContext.Current.CancellationToken)) { }
                             var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                             var cpu = (process.TotalProcessorTime - cpuStarted).TotalMilliseconds;
                             var allocated = GC.GetTotalAllocatedBytes(false) - allocatedStarted;

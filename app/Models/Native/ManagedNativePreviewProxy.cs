@@ -46,9 +46,20 @@ public sealed class ManagedNativePreviewProxy : IDisposable
 
     internal ManagedNativePreviewFrame CreateFrame(
         IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview,
-        out NativePreviewLayerStatisticsRaw statistics)
+        out NativePreviewLayerStatisticsRaw statistics) =>
+        CreateFrame(compositionJsonUtf8, compositionJsonSize, useLayeredPreview, false, out statistics, out _);
+
+    internal ManagedNativePreviewFrame CreateDiagnosticFrame(
+        IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview,
+        out NativePreviewDiagnosticsRaw diagnostics) =>
+        CreateFrame(compositionJsonUtf8, compositionJsonSize, useLayeredPreview, true, out _, out diagnostics);
+
+    private ManagedNativePreviewFrame CreateFrame(
+        IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview, bool collectDiagnostics,
+        out NativePreviewLayerStatisticsRaw statistics, out NativePreviewDiagnosticsRaw diagnostics)
     {
         statistics = default;
+        diagnostics = default;
         if (compositionJsonUtf8 == IntPtr.Zero || compositionJsonSize == 0)
         {
             throw new ArgumentException("Preview composition JSON must be non-empty.", nameof(compositionJsonUtf8));
@@ -71,6 +82,12 @@ public sealed class ManagedNativePreviewProxy : IDisposable
                 CompositionJsonUtf8 = compositionJsonUtf8,
                 CompositionJsonSize = compositionJsonSize,
             };
+            if (collectDiagnostics) {
+                var frame = ManagedNativePreviewFrameFactory.CreateDiagnosticPreviewFrameFromProxy(
+                    in request, useLayeredPreview, out diagnostics);
+                statistics = diagnostics.Layers;
+                return frame;
+            }
             return useLayeredPreview
                 ? ManagedNativePreviewFrameFactory.CreateLayeredPreviewFrameFromProxy(in request, out statistics)
                 : ManagedNativePreviewFrameFactory.CreatePreviewFrameFromProxy(in request);

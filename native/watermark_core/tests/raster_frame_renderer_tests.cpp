@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -700,6 +701,121 @@ void set_rgba16(
     return composition;
 }
 
+// Scalar reference for the old Cover sampler. Keep this independent of any
+// production sampling plan so precomputed coordinates cannot mask a change to
+// crop positioning, straight-alpha interpolation or 16-bit rounding.
+[[nodiscard]] std::array<std::uint16_t, 4> reference_cover_pixel(
+    const PixelBuffer& source, PixelSize canvas, std::size_t x, std::size_t y) {
+    const auto info = source.format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535.0 : 255.0;
+    const auto scale = std::max(static_cast<double>(canvas.width) / source.width(),
+        static_cast<double>(canvas.height) / source.height());
+    const auto crop_x = (source.width() * scale - canvas.width) / (2.0 * scale);
+    const auto crop_y = (source.height() * scale - canvas.height) / (2.0 * scale);
+    const auto sx = std::clamp(((static_cast<double>(x) + 0.5) / scale) + crop_x - 0.5,
+        0.0, static_cast<double>(source.width() - 1));
+    const auto sy = std::clamp(((static_cast<double>(y) + 0.5) / scale) + crop_y - 0.5,
+        0.0, static_cast<double>(source.height() - 1));
+    const auto x0 = static_cast<std::size_t>(std::floor(sx));
+    const auto y0 = static_cast<std::size_t>(std::floor(sy));
+    const auto x1 = std::min(x0 + 1, source.width() - 1);
+    const auto y1 = std::min(y0 + 1, source.height() - 1);
+    const auto wx = sx - static_cast<double>(x0);
+    const auto wy = sy - static_cast<double>(y0);
+    const auto read = [&](std::size_t source_x, std::size_t source_y, std::size_t channel) {
+        if (channel == 3 && !info.has_alpha) return maximum;
+        const auto row = source.row(source_y);
+        const auto offset = source_x * info.bytes_per_pixel;
+        return info.bits_per_channel == 16
+            ? static_cast<double>(load_u16(row, offset + channel * 2))
+            : static_cast<double>(std::to_integer<unsigned char>(row[offset + channel]));
+    };
+    const auto interpolate = [wx, wy](double a, double b, double c, double d) {
+        const auto top = a + (b - a) * wx;
+        const auto bottom = c + (d - c) * wx;
+        return top + (bottom - top) * wy;
+    };
+    const auto alpha = info.has_alpha
+        ? interpolate(read(x0, y0, 3), read(x1, y0, 3), read(x0, y1, 3), read(x1, y1, 3))
+        : maximum;
+    std::array<std::uint16_t, 4> output;
+    output.fill(static_cast<std::uint16_t>(maximum));
+    if (info.has_alpha && alpha <= std::numeric_limits<double>::epsilon()) return output;
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        auto value = info.has_alpha
+            ? interpolate(read(x0, y0, channel) * read(x0, y0, 3),
+                read(x1, y0, channel) * read(x1, y0, 3),
+                read(x0, y1, channel) * read(x0, y1, 3),
+                read(x1, y1, channel) * read(x1, y1, 3)) / alpha
+            : interpolate(read(x0, y0, channel), read(x1, y0, channel),
+                read(x0, y1, channel), read(x1, y1, channel));
+        if (info.has_alpha) {
+            const auto source_alpha = alpha / maximum;
+            value = value * source_alpha + maximum * (1.0 - source_alpha);
+        }
+        output[channel] = static_cast<std::uint16_t>(std::clamp(std::round(value), 0.0, maximum));
+    }
+    return output;
+}
+
+[[nodiscard]] bool background_cover_plans_preserve_scalar_pixels_and_budget_fallback(
+    const std::vector<std::byte>& profile_data) {
+    for (const auto format : { PixelFormat::Rgb8, PixelFormat::Rgba8, PixelFormat::Rgb16, PixelFormat::Rgba16 }) {
+        for (const auto declared_profile : { false, true }) {
+            auto pixels = make_pixels(format, 13, 7, 9);
+            const auto info = pixels.format_info();
+            const auto maximum = info.bits_per_channel == 16 ? 65535U : 255U;
+            for (std::size_t y = 0; y < pixels.height(); ++y) {
+                auto row = pixels.row(y);
+                for (std::size_t x = 0; x < pixels.width(); ++x) {
+                    for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                        const auto value = static_cast<std::uint16_t>(channel == 3
+                            ? ((x + y) % 4) * (maximum / 3)
+                            : (x * 431 + y * 977 + channel * 3191) % (maximum + 1));
+                        if (info.bits_per_channel == 16) {
+                            store_u16(row, x * info.bytes_per_pixel + channel * 2, value);
+                        } else {
+                            row[x * info.bytes_per_pixel + channel] = static_cast<std::byte>(value);
+                        }
+                    }
+                }
+            }
+            DecodedImage source(std::move(pixels), ImageFormat::Png, declared_profile
+                ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt);
+            // Fractional crops in both orientations, narrow edges, and a wide
+            // canvas exceeding the optional 256 KiB Cover-plan allowance.
+            for (const auto canvas : { PixelSize { 17, 11 }, PixelSize { 9, 21 },
+                     PixelSize { 1, 29 }, PixelSize { 12001, 7 } }) {
+                auto plan = make_background_sample_plan(canvas.width, canvas.height);
+                plan.background.blur_intensity = 0.0;
+                const auto rendered = RasterFrameRenderer().render(source, plan);
+                if (!rendered.succeeded() || rendered.value().pixels().format() != format
+                    || rendered.value().color_profile().has_value() != declared_profile
+                    || (declared_profile && rendered.value().color_profile()->icc_data != profile_data)) return false;
+                for (std::size_t y = 0; y < canvas.height; ++y) {
+                    const auto row = rendered.value().pixels().row(y);
+                    for (std::size_t x = 0; x < canvas.width; ++x) {
+                        if (x == canvas.width - 1 && y == canvas.height - 1) continue;
+                        const auto expected = reference_cover_pixel(source.pixels(), canvas, x, y);
+                        for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                            const auto offset = x * info.bytes_per_pixel;
+                            const auto actual = info.bits_per_channel == 16
+                                ? load_u16(row, offset + channel * 2)
+                                : std::to_integer<unsigned char>(row[offset + channel]);
+                            if (actual != expected[channel]) {
+                                std::fprintf(stderr, "Cover plan mismatch: format=%u, profile=%d, canvas=%ux%u, pixel=%zux%zu, channel=%zu.\n",
+                                    static_cast<unsigned>(format), declared_profile, canvas.width, canvas.height, x, y, channel);
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] bool gaussian_background_has_a_symmetric_falling_impulse_response() {
     // The larger case exercises the reduced-resolution background path. A box
     // filter would leave a flat plateau around this narrow bright stripe.
@@ -1369,6 +1485,10 @@ int main(int argument_count, char* arguments[]) {
 
     if (!makes_blurry_rgba_background_opaque()) {
         return 9;
+    }
+
+    if (!background_cover_plans_preserve_scalar_pixels_and_budget_fallback(profile_data)) {
+        return 23;
     }
 
     if (!gaussian_background_has_a_symmetric_falling_impulse_response()) {

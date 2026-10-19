@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
@@ -30,10 +31,19 @@ using watermark::core::detail::write_channel;
     const watermark::core::PixelBuffer& pixels,
     std::uint64_t row_stride,
     std::size_t data_size,
-    std::vector<std::uint8_t>& output_pixels) {
+    std::vector<std::uint8_t>& output_pixels,
+    std::uint64_t* allocate_microseconds = nullptr,
+    std::uint64_t* pack_microseconds = nullptr) {
+    using Clock = std::chrono::steady_clock;
     const auto format = pixels.format();
     const auto format_info = pixels.format_info();
+    const auto allocate_started = allocate_microseconds != nullptr ? Clock::now() : Clock::time_point {};
     std::vector<std::uint8_t> packed_pixels(data_size);
+    if (allocate_microseconds != nullptr) {
+        *allocate_microseconds = static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - allocate_started).count());
+    }
+    const auto pack_started = pack_microseconds != nullptr ? Clock::now() : Clock::time_point {};
     for (std::size_t y = 0; y < pixels.height(); ++y) {
         const auto source_row = pixels.row(y);
         auto* destination = packed_pixels.data() + (y * static_cast<std::size_t>(row_stride));
@@ -78,6 +88,11 @@ using watermark::core::detail::write_channel;
             destination[destination_offset + 2U] = premultiply(red, alpha);
             destination[destination_offset + 3U] = alpha;
         }
+    }
+
+    if (pack_microseconds != nullptr) {
+        *pack_microseconds = static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - pack_started).count());
     }
 
     output_pixels = std::move(packed_pixels);

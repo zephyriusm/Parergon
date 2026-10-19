@@ -308,6 +308,56 @@ WATERMARK_RENDERER_EXPORT int32_t create_layered_preview_frame_from_proxy(
     NativePreviewFrame* output,
     NativePreviewLayerStatistics* statistics) WATERMARK_RENDERER_NOEXCEPT;
 
+// Versioned, opt-in diagnostics. The blur/content fields are inclusive parent
+// stages; their child fields must not be added to them. All durations are wall
+// time in microseconds. No pixel, ICC, composition or source data is retained.
+typedef struct NativePreviewDiagnostics {
+    uint32_t struct_size;
+    uint32_t version;
+    NativePreviewLayerStatistics layers;
+    uint64_t total_microseconds;
+    uint64_t composition_parse_microseconds;
+    uint64_t raster_render_microseconds;
+    uint64_t canvas_allocate_microseconds;
+    uint64_t canvas_clear_microseconds;
+    uint64_t background_cover_microseconds;
+    uint64_t background_blur_microseconds;
+    uint64_t background_downsample_microseconds;
+    uint64_t background_gaussian_horizontal_microseconds;
+    uint64_t background_gaussian_vertical_microseconds;
+    uint64_t background_upsample_microseconds;
+    uint64_t photo_prepare_microseconds;
+    uint64_t source_place_microseconds;
+    uint64_t border_render_microseconds;
+    uint64_t shadow_microseconds;
+    uint64_t content_render_microseconds;
+    uint64_t auto_foreground_microseconds;
+    uint64_t text_measure_microseconds;
+    uint64_t text_rasterize_microseconds;
+    uint64_t text_composite_microseconds;
+    uint64_t logo_decode_microseconds;
+    uint64_t logo_resize_microseconds;
+    uint64_t logo_composite_microseconds;
+    uint64_t connector_render_microseconds;
+    uint64_t base_clone_microseconds;
+    uint64_t color_transform_microseconds;
+    uint64_t raster_other_microseconds;
+    uint64_t output_icc_microseconds;
+    uint64_t output_allocate_microseconds;
+    uint64_t output_pack_microseconds;
+    uint64_t frame_publish_microseconds;
+} NativePreviewDiagnostics;
+
+// statistics_size is checked before any statistics memory is written. Version
+// 1 requires at least sizeof(NativePreviewDiagnostics); excess bytes are untouched.
+// use_layers accepts only 0 (normal) or 1 (experimental bounded base cache).
+WATERMARK_RENDERER_EXPORT int32_t create_diagnostic_preview_frame_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    uint32_t use_layers,
+    NativePreviewFrame* output,
+    NativePreviewDiagnostics* statistics,
+    uint32_t statistics_size) WATERMARK_RENDERER_NOEXCEPT;
+
 /// <summary>
 /// Validates a raw frame description without taking ownership of it.
 /// </summary>
