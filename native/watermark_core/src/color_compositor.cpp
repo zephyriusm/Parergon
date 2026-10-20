@@ -1,5 +1,6 @@
 #include "watermark_core/color_compositor.h"
 #include "color_lcms_operations.h"
+#include "source_curve_transform.h"
 
 #include <algorithm>
 #include <array>
@@ -328,7 +329,9 @@ public:
         cmsHPROFILE destination_profile,
         PixelFormat destination_format,
         ColorRenderingIntent intent,
-        cmsContext context = nullptr) {
+        cmsContext context = nullptr,
+        bool use_source_curves = false,
+        std::shared_ptr<const detail::SourceCurveTables> source_tables = {}) {
         const auto source_lcms_format = to_lcms_format(source_format);
         const auto destination_lcms_format = to_lcms_format(destination_format);
         const auto lcms_intent = to_lcms_intent(intent);
@@ -378,6 +381,10 @@ public:
             throw std::runtime_error(
                 "Little CMS could not create a linear color transform for composition.");
         }
+        if (use_source_curves) {
+            _source_curve = detail::SourceCurveTransform::create(
+                _source_to_xyz.get(), source_format, std::move(source_tables));
+        }
     }
 
     void source_to_xyz_row(
@@ -386,6 +393,12 @@ public:
         PixelFormatInfo format_info,
         std::span<LinearXyz> output,
         std::span<std::uint16_t> samples) const noexcept {
+        if (_source_curve != nullptr) {
+            const auto sample_count = pixel_count * format_info.channel_count;
+            std::memcpy(samples.data(), row.data(), sample_count * sizeof(std::uint16_t));
+            _source_curve->apply<LinearXyz>(samples.first(sample_count), output.first(pixel_count));
+            return;
+        }
         transform_row_to_xyz(
             _source_to_xyz.get(),
             row,
@@ -393,6 +406,12 @@ public:
             format_info,
             output,
             samples);
+    }
+
+    [[nodiscard]] bool uses_source_curves() const noexcept { return _source_curve != nullptr; }
+
+    [[nodiscard]] std::shared_ptr<const detail::SourceCurveTables> source_curve_tables() const noexcept {
+        return _source_curve != nullptr ? _source_curve->tables() : nullptr;
     }
 
     void destination_to_xyz_row(
@@ -457,14 +476,18 @@ public:
         cmsHPROFILE destination_profile,
         PixelFormat destination_format,
         ColorRenderingIntent intent,
-        cmsContext context = nullptr) {
+        cmsContext context = nullptr,
+        bool use_source_curves = false,
+        std::shared_ptr<const detail::SourceCurveTables> source_tables = {}) {
         LinearColorTransforms transforms(
             source_profile,
             source_format,
             destination_profile,
             destination_format,
             intent,
-            context);
+            context,
+            use_source_curves,
+            std::move(source_tables));
         transforms.initialize_srgb_transform(intent, context);
         return transforms;
     }
@@ -525,6 +548,7 @@ private:
     TransformPointer _destination_to_xyz;
     TransformPointer _xyz_to_destination;
     TransformPointer _srgb_to_xyz;
+    std::unique_ptr<detail::SourceCurveTransform> _source_curve;
 };
 
 struct ClippedRectangle {
@@ -739,6 +763,7 @@ void composite_row(
 // Only one additional compositor thread may be active in this renderer. Other
 // existing callers remain independent and fall back to their serial path.
 constexpr std::size_t kParallelCompositeMinPixels = 512U * 1024U;
+constexpr std::size_t kSourceCurveMinPixels = 512U * 1024U;
 std::atomic_flag additional_worker_busy = ATOMIC_FLAG_INIT;
 
 class AdditionalWorkerLease final {
@@ -850,7 +875,8 @@ void accumulate_row_timing(ColorCompositeTiming& destination, const ColorComposi
             helper->transforms.emplace(LinearColorTransforms::create_for_composite(
                 helper->source_profile.get(), source.pixels().format(),
                 helper->destination_profile.get(), destination.pixels().format(), intent,
-                static_cast<cmsContext>(helper->context.get())));
+                static_cast<cmsContext>(helper->context.get()), caller_transforms.uses_source_curves(),
+                caller_transforms.source_curve_tables()));
         }
         helper->scratch.resize(clipped.width, source.pixels().format_info(), destination.pixels().format_info());
         // All potentially failing preparation completes before either side
@@ -867,7 +893,10 @@ void accumulate_row_timing(ColorCompositeTiming& destination, const ColorComposi
         return false;
     }
 
-    if (timing != nullptr) timing->worker_count = 2;
+    if (timing != nullptr) {
+        timing->worker_count = 2;
+        timing->source_curve_workers += helper->transforms->uses_source_curves() ? 1U : 0U;
+    }
     composite_rows(destination.pixels(), source.pixels(), clipped, caller_transforms,
         caller_scratch, timing, 0, midpoint);
     worker->join();
@@ -1082,10 +1111,16 @@ ImageResult<void> ColorManagedCompositor::composite(
                 source_pixels.format(),
                 static_cast<cmsHPROFILE>(destination_profile.value().native_handle()),
                 destination_pixels.format(),
-                intent);
+                intent,
+                nullptr,
+                source_format.bits_per_channel == 16U
+                    && saturated_multiply(clipped.width, clipped.height) >= kSourceCurveMinPixels);
         }();
         const auto draw_rows = [&](RowCompositingScratch& scratch) {
-            if (timing != nullptr) timing->worker_count = 1;
+            if (timing != nullptr) {
+                timing->worker_count = 1;
+                timing->source_curve_workers = transforms.uses_source_curves() ? 1U : 0U;
+            }
             if (!try_parallel_composite_rows(destination, source, clipped, transforms, scratch, intent, timing)) {
                 composite_rows(destination_pixels, source_pixels, clipped, transforms, scratch, timing, 0, clipped.height);
             }

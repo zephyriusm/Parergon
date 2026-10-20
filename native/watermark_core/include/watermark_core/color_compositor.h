@@ -24,7 +24,7 @@ struct SrgbRgbaColor {
 // Optional diagnostics for one composite() call. Stage durations accumulate
 // each worker's elapsed time; they may exceed the enclosing caller's wall time.
 // Row counts refer only to the clipped source region. Timings never change ICC
-// interpretation. worker_count is internal C++ metadata, not part of the C ABI.
+// interpretation. Worker counts are internal C++ metadata, not part of the C ABI.
 struct ColorCompositeTiming {
     std::uint64_t profile_resolve_microseconds = 0;
     std::uint64_t transform_create_microseconds = 0;
@@ -38,6 +38,7 @@ struct ColorCompositeTiming {
     std::uint64_t transparent_rows = 0;
     std::uint64_t mixed_rows = 0;
     std::uint32_t worker_count = 0;
+    std::uint32_t source_curve_workers = 0;
 };
 
 /// <summary>

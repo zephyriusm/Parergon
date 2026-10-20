@@ -380,6 +380,7 @@ add_library(Watermark::LibJpegTurbo ALIAS watermark_libjpeg_turbo)
 add_library(watermark_core STATIC
     src/auto_foreground.cpp
     src/color_compositor.cpp
+    src/source_curve_transform.cpp
     src/color_management.cpp
     src/decoded_image.cpp
     src/jpeg_decode_bridge.c
@@ -671,6 +672,22 @@ if(BUILD_TESTING)
     add_test(
         NAME watermark_core_color_management_tests
         COMMAND watermark_core_color_management_tests
+            "${WATERMARK_LCMS2_SOURCE_DIR}/testbed/test4.icc"
+    )
+
+    add_executable(watermark_core_source_curve_transform_tests
+        tests/source_curve_transform_tests.cpp
+    )
+    target_include_directories(watermark_core_source_curve_transform_tests
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+    target_link_libraries(watermark_core_source_curve_transform_tests
+        PRIVATE watermark_core Watermark::Lcms2
+    )
+    target_compile_features(watermark_core_source_curve_transform_tests PRIVATE cxx_std_20)
+    add_test(
+        NAME watermark_core_source_curve_transform_tests
+        COMMAND watermark_core_source_curve_transform_tests
             "${WATERMARK_LCMS2_SOURCE_DIR}/testbed/test4.icc"
     )
 

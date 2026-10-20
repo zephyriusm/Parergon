@@ -965,13 +965,15 @@ struct ReferenceClip {
                 || (destination_profile && candidate.color_profile()->icc_data != profile_data)
                 || !has_expected_padding(candidate.pixels()) || !has_expected_padding(source.pixels())
                 || !row_counts_match(timing, source, candidate, offset_x, offset_y)
-                || timing.worker_count != expected_workers) {
-                std::fprintf(stderr, "Large composite mismatch: source=%u, destination=%u, intent=%u, clipped=%d, workers=%u/%u.\n",
+                || timing.worker_count != expected_workers
+                || timing.source_curve_workers != (source_index == 2U ? expected_workers : 0U)) {
+                std::fprintf(stderr, "Large composite mismatch: source=%u, destination=%u, intent=%u, clipped=%d, workers=%u/%u, curve_workers=%u.\n",
                     static_cast<unsigned>(formats[source_index]), static_cast<unsigned>(formats[destination_index]),
-                    static_cast<unsigned>(intent), clipped, static_cast<unsigned>(timing.worker_count), expected_workers);
+                    static_cast<unsigned>(intent), clipped, static_cast<unsigned>(timing.worker_count), expected_workers,
+                    static_cast<unsigned>(timing.source_curve_workers));
                 return false;
             }
-            if (source_index == 3U && destination_index == 0U) {
+            if ((source_index == 2U || source_index == 3U) && destination_index == 0U) {
                 auto unmeasured = large_composite_image(formats[destination_index], candidate.pixels().width(),
                     candidate.pixels().height(), false, destination_profile);
                 if (!ColorManagedCompositor::composite(unmeasured, source, offset_x, offset_y, intent).succeeded()
@@ -992,15 +994,17 @@ struct ReferenceClip {
     ColorCompositeTiming timing;
     const auto result = ColorManagedCompositor::composite(candidate, source, 8, 7,
         ColorRenderingIntent::RelativeColorimetric, &timing);
-    if (!result.succeeded() || timing.worker_count != 1U
+    if (!result.succeeded() || timing.worker_count != 1U || timing.source_curve_workers != 0U
         || !reference_composite(reference, source, 8, 7, ColorRenderingIntent::RelativeColorimetric)
         || copy_storage(candidate.pixels()) != copy_storage(reference.pixels())
         || !row_counts_match(timing, source, candidate, 8, 7)) return false;
     const auto original = copy_storage(candidate.pixels());
     timing.worker_count = 999U;
+    timing.source_curve_workers = 999U;
     return ColorManagedCompositor::composite(candidate, source, 9, 8,
             ColorRenderingIntent::RelativeColorimetric, &timing).succeeded()
-        && timing.worker_count == 0U && copy_storage(candidate.pixels()) == original;
+        && timing.worker_count == 0U && timing.source_curve_workers == 0U
+        && copy_storage(candidate.pixels()) == original;
 }
 
 // Start several independent large calls together to exercise contention for
@@ -1047,6 +1051,7 @@ struct ReferenceClip {
     for (std::size_t i = 0; i < cases.size(); ++i) {
         const auto& item = cases[i];
         if (!item.succeeded || item.timing.worker_count < 1U || item.timing.worker_count > 2U
+            || item.timing.source_curve_workers != (i % 2U == 0U ? item.timing.worker_count : 0U)
             || copy_storage(item.destination.pixels()) != copy_storage(item.reference.pixels())
             || copy_storage(item.source.pixels()) != item.original_source
             || item.destination.color_profile().has_value() != item.reference.color_profile().has_value()
