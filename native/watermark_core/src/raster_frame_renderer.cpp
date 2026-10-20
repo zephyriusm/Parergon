@@ -752,6 +752,59 @@ struct PhotoAxisSamples {
     };
 }
 
+template <typename Sample>
+void prepare_same_size_rounded_rgb_photo(
+    const PixelBuffer& source,
+    PixelBuffer& target,
+    double radius) noexcept {
+    constexpr auto rgb_bytes = 3 * sizeof(Sample);
+    constexpr auto rgba_bytes = 4 * sizeof(Sample);
+    constexpr auto opaque_alpha = std::numeric_limits<Sample>::max();
+    for (std::size_t y = 0; y < target.height(); ++y) {
+        const auto source_row = source.row(y);
+        auto target_row = target.row(y);
+        for (std::size_t x = 0; x < target.width(); ++x) {
+            auto* destination = target_row.data() + x * rgba_bytes;
+            std::memcpy(destination, source_row.data() + x * rgb_bytes, rgb_bytes);
+            std::memcpy(destination + rgb_bytes, &opaque_alpha, sizeof(Sample));
+        }
+    }
+
+    // The antialiased boundary can extend beyond the geometric corner radius.
+    // Clamp before conversion, then merge overlapping corner windows for tiny images.
+    const auto corner_extent = std::ceil(radius) + 1.0;
+    const auto corner_width = corner_extent >= static_cast<double>(target.width())
+        ? target.width() : static_cast<std::size_t>(corner_extent);
+    const auto corner_height = corner_extent >= static_cast<double>(target.height())
+        ? target.height() : static_cast<std::size_t>(corner_extent);
+    const auto right_start = std::max(corner_width, target.width() - corner_width);
+    const auto bottom_start = std::max(corner_height, target.height() - corner_height);
+    const auto update_corner_row = [&](std::size_t y) {
+        auto row = target.row(y);
+        const auto update_alpha = [&](std::size_t x) {
+            const auto coverage = std::clamp(0.5 - rounded_photo_distance(
+                static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5,
+                static_cast<double>(target.width()), static_cast<double>(target.height()), radius), 0.0, 1.0);
+            const auto alpha = static_cast<Sample>(std::clamp(
+                std::round(static_cast<double>(opaque_alpha) * coverage),
+                0.0, static_cast<double>(opaque_alpha)));
+            std::memcpy(row.data() + x * rgba_bytes + rgb_bytes, &alpha, sizeof(Sample));
+        };
+        for (std::size_t x = 0; x < corner_width; ++x) {
+            update_alpha(x);
+        }
+        for (std::size_t x = right_start; x < target.width(); ++x) {
+            update_alpha(x);
+        }
+    };
+    for (std::size_t y = 0; y < corner_height; ++y) {
+        update_corner_row(y);
+    }
+    for (std::size_t y = bottom_start; y < target.height(); ++y) {
+        update_corner_row(y);
+    }
+}
+
 [[nodiscard]] DecodedImage prepare_photo_layer(
     const DecodedImage& source,
     const PixelRect& bounds,
@@ -763,6 +816,15 @@ struct PhotoAxisSamples {
         ? (source_format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8)
         : pixels.format();
     PixelBuffer target(bounds.width, bounds.height, target_format);
+    if (!source_format.has_alpha && photo.corner_radius_px > 0.0
+        && target.width() == pixels.width() && target.height() == pixels.height()) {
+        if (source_format.bits_per_channel == 16) {
+            prepare_same_size_rounded_rgb_photo<std::uint16_t>(pixels, target, photo.corner_radius_px);
+        } else {
+            prepare_same_size_rounded_rgb_photo<std::uint8_t>(pixels, target, photo.corner_radius_px);
+        }
+        return DecodedImage(std::move(target), source.source_format(), source.color_profile());
+    }
     const auto maximum = source_format.bits_per_channel == 16 ? 65535.0 : 255.0;
     const auto quantize = [maximum](double value) {
         return static_cast<std::uint16_t>(std::clamp(std::round(value), 0.0, maximum));

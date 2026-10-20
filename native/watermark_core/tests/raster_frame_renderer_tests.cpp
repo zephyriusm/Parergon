@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "watermark_core/decoded_image.h"
+#include "watermark_core/color_compositor.h"
 #include "watermark_core/image_error.h"
 #include "watermark_core/jpeg_decoder.h"
 #include "watermark_core/jpeg_encoder.h"
@@ -866,6 +867,208 @@ void set_rgba16(
     return true;
 }
 
+// Keep the original full-photo sampling and mask calculation independent of
+// production preparation shortcuts. In particular, zero-weight neighbours,
+// premultiplication and the full-image rounded distance are intentional here.
+struct ReferencePhotoAxis {
+    std::size_t first;
+    std::size_t last;
+    double begin;
+    double end;
+    bool area;
+
+    [[nodiscard]] double weight(std::size_t index) const {
+        if (area) {
+            return std::max(0.0, std::min(end, static_cast<double>(index + 1))
+                - std::max(begin, static_cast<double>(index))) / (end - begin);
+        }
+        if (first == last) return 1.0;
+        const auto fraction = begin - static_cast<double>(first);
+        return index == first ? 1.0 - fraction : fraction;
+    }
+};
+
+[[nodiscard]] ReferencePhotoAxis reference_photo_axis(
+    std::size_t index, std::size_t source_size, std::size_t target_size) {
+    const auto scale = static_cast<double>(source_size) / target_size;
+    if (source_size > target_size) {
+        const auto begin = static_cast<double>(index) * scale;
+        const auto end = std::min(static_cast<double>(index + 1) * scale,
+            static_cast<double>(source_size));
+        return { std::min(static_cast<std::size_t>(std::floor(begin)), source_size - 1),
+            std::min(static_cast<std::size_t>(std::ceil(end)) - 1, source_size - 1),
+            begin, end, true };
+    }
+    const auto coordinate = std::clamp((static_cast<double>(index) + 0.5) * scale - 0.5,
+        0.0, static_cast<double>(source_size - 1));
+    const auto first = static_cast<std::size_t>(std::floor(coordinate));
+    return { first, std::min(first + 1, source_size - 1), coordinate, coordinate, false };
+}
+
+[[nodiscard]] DecodedImage reference_prepare_photo(
+    const DecodedImage& source, PixelSize target_size, double radius) {
+    const auto info = source.pixels().format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535.0 : 255.0;
+    PixelBuffer pixels(target_size.width, target_size.height,
+        info.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8);
+    const auto quantize = [maximum](double value) {
+        return static_cast<std::uint16_t>(std::clamp(std::round(value), 0.0, maximum));
+    };
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        const auto ys = reference_photo_axis(y, source.pixels().height(), pixels.height());
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            const auto xs = reference_photo_axis(x, source.pixels().width(), pixels.width());
+            double alpha = 0.0;
+            std::array<double, 3> premultiplied {};
+            for (auto sy = ys.first; sy <= ys.last; ++sy) {
+                const auto y_weight = ys.weight(sy);
+                for (auto sx = xs.first; sx <= xs.last; ++sx) {
+                    const auto sample_alpha = info.has_alpha
+                        ? static_cast<double>(roi_test_sample(source.pixels(), sx, sy, 3)) : maximum;
+                    const auto weighted_alpha = sample_alpha * (y_weight * xs.weight(sx));
+                    alpha += weighted_alpha;
+                    for (std::size_t channel = 0; channel < 3; ++channel) {
+                        premultiplied[channel] += roi_test_sample(source.pixels(), sx, sy, channel)
+                            * weighted_alpha / maximum;
+                    }
+                }
+            }
+            const auto qx = std::abs(static_cast<double>(x) + 0.5 - target_size.width / 2.0)
+                - (target_size.width / 2.0 - radius);
+            const auto qy = std::abs(static_cast<double>(y) + 0.5 - target_size.height / 2.0)
+                - (target_size.height / 2.0 - radius);
+            const auto dx = std::max(qx, 0.0);
+            const auto dy = std::max(qy, 0.0);
+            const auto distance = std::sqrt(dx * dx + dy * dy)
+                + std::min(std::max(qx, qy), 0.0) - radius;
+            const auto coverage = radius > 0.0 ? std::clamp(0.5 - distance, 0.0, 1.0) : 1.0;
+            const auto unpremultiply = alpha > 0.0 ? maximum / alpha : 0.0;
+            for (std::size_t channel = 0; channel < 4; ++channel) {
+                const auto value = quantize(channel == 3 ? alpha * coverage
+                    : premultiplied[channel] * unpremultiply);
+                if (info.bits_per_channel == 16) store_u16(row, x * 8 + channel * 2, value);
+                else row[x * 4 + channel] = static_cast<std::byte>(value);
+            }
+        }
+    }
+    return DecodedImage(std::move(pixels), source.source_format(), source.color_profile());
+}
+
+[[nodiscard]] DecodedImage make_photo_preparation_test_source(
+    PixelFormat format, PixelSize size, const std::optional<ColorProfile>& profile) {
+    auto pixels = make_pixels(format, size.width, size.height, 5);
+    const auto info = pixels.format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535U : 255U;
+    const std::array<std::uint32_t, 8> palette {
+        0, 1, maximum, maximum - 1, maximum / 2, 2, maximum / 3, maximum - 2,
+    };
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                const auto index = (x + y * pixels.width() + channel * 3) % palette.size();
+                const auto value = static_cast<std::uint16_t>(palette[index]);
+                if (info.bits_per_channel == 16) {
+                    store_u16(row, x * info.bytes_per_pixel + channel * 2, value);
+                } else {
+                    row[x * info.bytes_per_pixel + channel] = static_cast<std::byte>(value);
+                }
+            }
+        }
+    }
+    return DecodedImage(std::move(pixels), ImageFormat::Png, profile);
+}
+
+[[nodiscard]] bool photo_preparation_matches_original_reference(
+    const DecodedImage& source, PixelSize target_size, double radius) {
+    auto plan = make_no_frame_plan(target_size.width + 5, target_size.height + 3);
+    plan.layout.image_bounds = { 2, 1, target_size.width, target_size.height };
+    plan.photo = NativePhotoPlan { .corner_radius_px = radius };
+    const auto snapshot = roi_source_snapshot(source);
+    const auto rendered = RasterFrameRenderer().render(source, plan);
+    if (!rendered.succeeded()) return false;
+
+    const auto& output = rendered.value();
+    PixelBuffer expected_pixels(plan.layout.canvas_size.width, plan.layout.canvas_size.height,
+        source.pixels().format());
+    DecodedImage expected(std::move(expected_pixels), source.source_format(), source.color_profile());
+    for (std::size_t y = 0; y < expected.pixels().height(); ++y) {
+        auto row = expected.pixels().row(y);
+        std::fill(row.begin(), row.end(), std::byte { 0 });
+    }
+    if (!source.pixels().format_info().has_alpha) {
+        const auto filled = watermark::core::ColorManagedCompositor::fill_srgb_rectangle(expected,
+            0, 0, expected.pixels().width(), expected.pixels().height(), { 255, 255, 255, 255 });
+        if (!filled.succeeded()) return false;
+    }
+    const auto layer = reference_prepare_photo(source, target_size, radius);
+    if (!watermark::core::ColorManagedCompositor::composite(expected, layer, 2, 1).succeeded()) return false;
+
+    if (output.pixels().format() != expected.pixels().format()
+        || output.pixels().row_stride() != expected.pixels().row_stride()
+        || output.source_format() != source.source_format()
+        || output.color_profile().has_value() != source.color_profile().has_value()
+        || (source.color_profile().has_value()
+            && output.color_profile()->icc_data != source.color_profile()->icc_data)
+        || !roi_source_unchanged(source, snapshot)) return false;
+    for (std::size_t y = 0; y < output.pixels().height(); ++y) {
+        const auto actual = output.pixels().row(y);
+        const auto reference = expected.pixels().row(y);
+        if (!std::equal(actual.begin(), actual.end(), reference.begin())) {
+            std::fprintf(stderr, "Photo preparation mismatch: format=%u, profile=%d, source=%zux%zu, target=%ux%u, radius=%.17g, row=%zu.\n",
+                static_cast<unsigned>(source.pixels().format()), source.color_profile().has_value(),
+                source.pixels().width(), source.pixels().height(), target_size.width, target_size.height, radius, y);
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool same_size_rounded_rgb_preserves_original_preparation(
+    const std::vector<std::byte>& profile_data) {
+    const std::array sizes {
+        PixelSize { 1, 1 }, PixelSize { 1, 7 }, PixelSize { 8, 1 }, PixelSize { 2, 2 },
+        PixelSize { 3, 5 }, PixelSize { 4, 6 }, PixelSize { 7, 7 }, PixelSize { 8, 6 }, PixelSize { 13, 9 },
+    };
+    for (const auto format : { PixelFormat::Rgb8, PixelFormat::Rgb16 }) {
+        for (const auto declared_profile : { false, true }) {
+            const auto profile = declared_profile
+                ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt;
+            for (const auto size : sizes) {
+                const auto source = make_photo_preparation_test_source(format, size, profile);
+                const auto maximum_radius = std::min(size.width, size.height) / 2.0;
+                std::vector<double> radii { 1.0e-8, std::min(0.25, maximum_radius),
+                    std::min(0.5, maximum_radius), maximum_radius * 0.5, maximum_radius,
+                    std::min(1.0 - 1.0e-9, maximum_radius), std::min(1.0 + 1.0e-9, maximum_radius) };
+                std::sort(radii.begin(), radii.end());
+                radii.erase(std::unique(radii.begin(), radii.end()), radii.end());
+                for (const auto radius : radii) {
+                    if (!photo_preparation_matches_original_reference(source, size, radius)) return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool rgba_and_resized_photos_preserve_original_preparation(
+    const std::vector<std::byte>& profile_data) {
+    for (const auto format : { PixelFormat::Rgb8, PixelFormat::Rgb16, PixelFormat::Rgba8, PixelFormat::Rgba16 }) {
+        for (const auto declared_profile : { false, true }) {
+            const auto profile = declared_profile
+                ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt;
+            const auto source = make_photo_preparation_test_source(format, { 7, 5 }, profile);
+            for (const auto size : { PixelSize { 14, 10 }, PixelSize { 3, 2 } }) {
+                if (!photo_preparation_matches_original_reference(source, size, 0.75)) return false;
+            }
+            if (source.pixels().format_info().has_alpha
+                && !photo_preparation_matches_original_reference(source, { 7, 5 }, 2.5)) return false;
+        }
+    }
+    return true;
+}
+
 // An opaque RGBA source retains the full-canvas upsample path. Equal RGB
 // samples therefore form an independent oracle for skipped RGB background
 // pixels, including rounded edges, ICC blending and frame/shadow composition.
@@ -1636,6 +1839,12 @@ int main(int argument_count, char* arguments[]) {
 
     if (!scales_the_complete_photo_and_applies_rounded_corners()) {
         return 4;
+    }
+    if (!same_size_rounded_rgb_preserves_original_preparation(profile_data)) {
+        return 26;
+    }
+    if (!rgba_and_resized_photos_preserve_original_preparation(profile_data)) {
+        return 27;
     }
 
     if (!renders_image_background_only_outside_source_bounds()) {

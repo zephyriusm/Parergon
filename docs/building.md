@@ -271,6 +271,8 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 按行分类 alpha 的照片合成优化、V2 分项诊断及复测入口见[照片合成优化](alpha-composite-performance.md)。
 
+同尺寸 RGB 圆角照片准备的专用路径、首轮耗时与像素对照见[照片准备优化](photo-prepare-performance.md)。
+
 ## 当前平台条件
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。
