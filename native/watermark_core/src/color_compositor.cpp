@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -12,9 +13,11 @@
 #include <limits>
 #include <memory>
 #include <new>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -73,6 +76,16 @@ public:
     }
 };
 
+class ContextDeleter final {
+public:
+    void operator()(void* context) const noexcept {
+        if (context != nullptr) {
+            cmsDeleteContext(static_cast<cmsContext>(context));
+        }
+    }
+};
+
+using ContextPointer = std::unique_ptr<void, ContextDeleter>;
 using ProfilePointer = std::unique_ptr<void, ProfileDeleter>;
 using TransformPointer = std::unique_ptr<void, TransformDeleter>;
 
@@ -314,7 +327,8 @@ public:
         PixelFormat source_format,
         cmsHPROFILE destination_profile,
         PixelFormat destination_format,
-        ColorRenderingIntent intent) {
+        ColorRenderingIntent intent,
+        cmsContext context = nullptr) {
         const auto source_lcms_format = to_lcms_format(source_format);
         const auto destination_lcms_format = to_lcms_format(destination_format);
         const auto lcms_intent = to_lcms_intent(intent);
@@ -330,26 +344,29 @@ public:
             throw std::invalid_argument("The compositor requires valid source and destination RGB profiles.");
         }
 
-        _xyz_profile.reset(cmsCreateXYZProfile());
+        _xyz_profile.reset(cmsCreateXYZProfileTHR(context));
         if (_xyz_profile == nullptr) {
             throw std::bad_alloc();
         }
 
-        _source_to_xyz.reset(cmsCreateTransform(
+        _source_to_xyz.reset(cmsCreateTransformTHR(
+            context,
             source_profile,
             *source_lcms_format,
             _xyz_profile.get(),
             TYPE_XYZ_FLT,
             *lcms_intent,
             cmsFLAGS_BLACKPOINTCOMPENSATION));
-        _destination_to_xyz.reset(cmsCreateTransform(
+        _destination_to_xyz.reset(cmsCreateTransformTHR(
+            context,
             destination_profile,
             *destination_lcms_format,
             _xyz_profile.get(),
             TYPE_XYZ_FLT,
             *lcms_intent,
             cmsFLAGS_BLACKPOINTCOMPENSATION));
-        _xyz_to_destination.reset(cmsCreateTransform(
+        _xyz_to_destination.reset(cmsCreateTransformTHR(
+            context,
             _xyz_profile.get(),
             TYPE_XYZ_FLT,
             destination_profile,
@@ -439,14 +456,16 @@ public:
         PixelFormat source_format,
         cmsHPROFILE destination_profile,
         PixelFormat destination_format,
-        ColorRenderingIntent intent) {
+        ColorRenderingIntent intent,
+        cmsContext context = nullptr) {
         LinearColorTransforms transforms(
             source_profile,
             source_format,
             destination_profile,
             destination_format,
-            intent);
-        transforms.initialize_srgb_transform(intent);
+            intent,
+            context);
+        transforms.initialize_srgb_transform(intent, context);
         return transforms;
     }
 
@@ -477,18 +496,19 @@ private:
         }
     }
 
-    void initialize_srgb_transform(ColorRenderingIntent intent) {
+    void initialize_srgb_transform(ColorRenderingIntent intent, cmsContext context) {
         const auto lcms_intent = to_lcms_intent(intent);
         if (!lcms_intent.has_value()) {
             throw std::invalid_argument("The requested color rendering intent is not supported.");
         }
 
-        ProfilePointer srgb_profile(cmsCreate_sRGBProfile());
+        ProfilePointer srgb_profile(cmsCreate_sRGBProfileTHR(context));
         if (srgb_profile == nullptr) {
             throw std::bad_alloc();
         }
 
-        _srgb_to_xyz.reset(cmsCreateTransform(
+        _srgb_to_xyz.reset(cmsCreateTransformTHR(
+            context,
             srgb_profile.get(),
             TYPE_RGB_8,
             _xyz_profile.get(),
@@ -716,6 +736,147 @@ void composite_row(
     }
 }
 
+// Only one additional compositor thread may be active in this renderer. Other
+// existing callers remain independent and fall back to their serial path.
+constexpr std::size_t kParallelCompositeMinPixels = 512U * 1024U;
+std::atomic_flag additional_worker_busy = ATOMIC_FLAG_INIT;
+
+class AdditionalWorkerLease final {
+public:
+    explicit AdditionalWorkerLease(bool eligible) noexcept
+        : _acquired(eligible && !additional_worker_busy.test_and_set(std::memory_order_acquire)) {
+    }
+
+    ~AdditionalWorkerLease() {
+        if (_acquired) additional_worker_busy.clear(std::memory_order_release);
+    }
+
+    AdditionalWorkerLease(const AdditionalWorkerLease&) = delete;
+    AdditionalWorkerLease& operator=(const AdditionalWorkerLease&) = delete;
+
+    [[nodiscard]] bool acquired() const noexcept { return _acquired; }
+
+private:
+    bool _acquired;
+};
+
+struct ParallelRowResources {
+    // Reverse destruction keeps the context alive through all LCMS cleanup.
+    ContextPointer context;
+    ProfilePointer source_profile;
+    ProfilePointer destination_profile;
+    std::optional<LinearColorTransforms> transforms;
+    RowCompositingScratch scratch;
+};
+
+[[nodiscard]] ProfilePointer open_worker_profile(const DecodedImage& image, cmsContext context) {
+    // Do not reopen serialized generated sRGB: quantizing its tags on save can
+    // change low bits compared with the original fresh default profile handle.
+    ProfilePointer profile(image.color_profile().has_value()
+        ? cmsOpenProfileFromMemTHR(context, image.color_profile()->icc_data.data(),
+            static_cast<cmsUInt32Number>(image.color_profile()->icc_data.size()))
+        : cmsCreate_sRGBProfileTHR(context));
+    if (profile == nullptr) {
+        throw std::runtime_error("Little CMS could not create the independent worker profile.");
+    }
+    return profile;
+}
+
+void composite_rows(
+    PixelBuffer& destination,
+    const PixelBuffer& source,
+    const ClippedRectangle& clipped,
+    const LinearColorTransforms& transforms,
+    RowCompositingScratch& scratch,
+    ColorCompositeTiming* timing,
+    std::size_t begin,
+    std::size_t end) {
+    const auto source_format = source.format_info();
+    const auto destination_format = destination.format_info();
+    const auto source_offset = clipped.source_x * static_cast<std::size_t>(source_format.bytes_per_pixel);
+    const auto destination_offset = clipped.destination_x * static_cast<std::size_t>(destination_format.bytes_per_pixel);
+    for (auto row = begin; row < end; ++row) {
+        composite_row(
+            destination.row(clipped.destination_y + row).subspan(destination_offset),
+            source.row(clipped.source_y + row).subspan(source_offset),
+            clipped.width, destination_format, source_format, transforms, scratch, timing);
+    }
+}
+
+void accumulate_row_timing(ColorCompositeTiming& destination, const ColorCompositeTiming& source) noexcept {
+    destination.alpha_scan_microseconds += source.alpha_scan_microseconds;
+    destination.source_to_xyz_microseconds += source.source_to_xyz_microseconds;
+    destination.destination_to_xyz_microseconds += source.destination_to_xyz_microseconds;
+    destination.blend_microseconds += source.blend_microseconds;
+    destination.from_xyz_microseconds += source.from_xyz_microseconds;
+    destination.copy_microseconds += source.copy_microseconds;
+    destination.opaque_rows += source.opaque_rows;
+    destination.transparent_rows += source.transparent_rows;
+    destination.mixed_rows += source.mixed_rows;
+}
+
+[[nodiscard]] bool try_parallel_composite_rows(
+    DecodedImage& destination,
+    const DecodedImage& source,
+    const ClippedRectangle& clipped,
+    const LinearColorTransforms& caller_transforms,
+    RowCompositingScratch& caller_scratch,
+    ColorRenderingIntent intent,
+    ColorCompositeTiming* timing) {
+    static const bool supports_parallel = std::thread::hardware_concurrency() >= 2U;
+    const AdditionalWorkerLease lease(supports_parallel && clipped.height >= 2U
+        && saturated_multiply(clipped.width, clipped.height) >= kParallelCompositeMinPixels
+        && row_scratch_storage_bytes(clipped.width, source.pixels().format_info(),
+            destination.pixels().format_info()) <= kRowScratchRetentionCapBytes);
+    if (!lease.acquired()) return false;
+
+    std::unique_ptr<ParallelRowResources> helper;
+    ColorCompositeTiming helper_timing;
+    std::exception_ptr helper_error;
+    const auto midpoint = clipped.height / 2U;
+    std::optional<std::jthread> worker;
+    try {
+        helper = std::make_unique<ParallelRowResources>();
+        {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->profile_resolve_microseconds : nullptr);
+            helper->context.reset(cmsCreateContext(nullptr, nullptr));
+            if (helper->context == nullptr) throw std::bad_alloc();
+            const auto context = static_cast<cmsContext>(helper->context.get());
+            helper->source_profile = open_worker_profile(source, context);
+            helper->destination_profile = open_worker_profile(destination, context);
+        }
+        {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->transform_create_microseconds : nullptr);
+            helper->transforms.emplace(LinearColorTransforms::create_for_composite(
+                helper->source_profile.get(), source.pixels().format(),
+                helper->destination_profile.get(), destination.pixels().format(), intent,
+                static_cast<cmsContext>(helper->context.get())));
+        }
+        helper->scratch.resize(clipped.width, source.pixels().format_info(), destination.pixels().format_info());
+        // All potentially failing preparation completes before either side
+        // writes pixels. Thread creation failure can therefore safely fall back.
+        worker.emplace([&] {
+            try {
+                composite_rows(destination.pixels(), source.pixels(), clipped, *helper->transforms,
+                    helper->scratch, timing != nullptr ? &helper_timing : nullptr, midpoint, clipped.height);
+            } catch (...) {
+                helper_error = std::current_exception();
+            }
+        });
+    } catch (const std::exception&) {
+        return false;
+    }
+
+    if (timing != nullptr) timing->worker_count = 2;
+    composite_rows(destination.pixels(), source.pixels(), clipped, caller_transforms,
+        caller_scratch, timing, 0, midpoint);
+    worker->join();
+    // Never retry a range after drawing has begun: mixed alpha would blend twice.
+    if (helper_error != nullptr) std::rethrow_exception(helper_error);
+    if (timing != nullptr) accumulate_row_timing(*timing, helper_timing);
+    return true;
+}
+
 void fill_rgb8_row(
     std::span<std::byte> row,
     std::size_t pixel_count,
@@ -923,23 +1084,10 @@ ImageResult<void> ColorManagedCompositor::composite(
                 destination_pixels.format(),
                 intent);
         }();
-        const auto composite_rows = [&](RowCompositingScratch& scratch) {
-            for (std::size_t row = 0; row < clipped.height; ++row) {
-                const auto source_row = source_pixels.row(clipped.source_y + row);
-                auto destination_row = destination_pixels.row(clipped.destination_y + row);
-                const auto source_offset = clipped.source_x
-                    * static_cast<std::size_t>(source_format.bytes_per_pixel);
-                const auto destination_offset = clipped.destination_x
-                    * static_cast<std::size_t>(destination_format.bytes_per_pixel);
-                composite_row(
-                    destination_row.subspan(destination_offset),
-                    source_row.subspan(source_offset),
-                    clipped.width,
-                    destination_format,
-                    source_format,
-                    transforms,
-                    scratch,
-                    timing);
+        const auto draw_rows = [&](RowCompositingScratch& scratch) {
+            if (timing != nullptr) timing->worker_count = 1;
+            if (!try_parallel_composite_rows(destination, source, clipped, transforms, scratch, intent, timing)) {
+                composite_rows(destination_pixels, source_pixels, clipped, transforms, scratch, timing, 0, clipped.height);
             }
         };
         if (row_scratch_storage_bytes(clipped.width, source_format, destination_format)
@@ -949,7 +1097,7 @@ ImageResult<void> ColorManagedCompositor::composite(
                 scratch.release();
             }
             scratch.resize(clipped.width, source_format, destination_format);
-            composite_rows(scratch);
+            draw_rows(scratch);
             if (row_scratch_capacity_bytes(scratch) > kRowScratchRetentionCapBytes) {
                 scratch.release();
             }
@@ -958,7 +1106,7 @@ ImageResult<void> ColorManagedCompositor::composite(
             retained_scratch.release();
             RowCompositingScratch scratch;
             scratch.resize(clipped.width, source_format, destination_format);
-            composite_rows(scratch);
+            draw_rows(scratch);
         }
 
         return ImageResult<void>::success();

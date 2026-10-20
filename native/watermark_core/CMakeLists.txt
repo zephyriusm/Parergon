@@ -422,8 +422,11 @@ else()
     target_compile_options(watermark_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+find_package(Threads REQUIRED)
+
 target_link_libraries(watermark_core
     PRIVATE
+        Threads::Threads
         nlohmann_json::nlohmann_json
         Watermark::LibJpegTurbo
         Watermark::Lcms2

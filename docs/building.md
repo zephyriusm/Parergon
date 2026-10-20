@@ -273,6 +273,10 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 同尺寸 RGB 圆角照片准备的专用路径、首轮耗时与像素对照见[照片准备优化](photo-prepare-performance.md)。
 
+三项 ICC 转换的纳秒细分、行并行与精确整数域表的独立试验见[ICC 转换测量](icc-conversion-performance.md)。这些结果尚未作为新的 ICC 优化加入产品。
+
+随后接入产品的有界双线程行并行，其适用阈值、并发预算、诊断口径和复测入口见[并行照片合成](parallel-composite-performance.md)。
+
 ## 当前平台条件
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。

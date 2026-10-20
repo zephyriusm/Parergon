@@ -62,9 +62,11 @@
 
 Managed 诊断优先使用 V2；旧 DLL 缺少 V2 入口时回退 V1，报告保留已有 Native 字段，`PhotoComposite` 为 `null`。尺寸、版本、契约及缺失 DLL 错误不会被这个能力回退隐藏。诊断关闭时仍走普通旧入口，本轮新增的合成阶段计时不会读取时钟；行分类优化本身继续生效。
 
+当前 Managed 映射以 `PhotoComposite.TimingSemantics = "cumulative-worker-duration"` 标明八个合成子项的计时口径：分别累计执行这些操作的 worker 所测墙钟区间，串行时只有一个 worker，行并行时累计多个 worker。它不是 CPU 时间，也不是完整阶段的等待时间；并行区间可能重叠，单项或各项之和可以超过 `source_place`。V2 仍为 376 字节、version 2，原字段值不缩放、不取最大 worker 值，也不裁剪到父阶段。`Native.TotalMilliseconds` 和 `source_place` 等原有父阶段继续表示实际经过的墙钟时间，V1 回退和分层缓存命中时的零工作计数保持。本文历史性能表对应串行构建，不能把后续并行构建的累计子项当作其端到端墙钟耗时比较。
+
 ## 正确性与验证
 
-- Raster、Layered、Preview ABI、Color Compositor 四组 Native 回归通过。新增 332 组独立旧通用 LCMS 标量参考对照，覆盖源 / 目标四种格式、无 ICC / ProPhoto 交叉组合、黑色和近零值、裁切、padding、混合 alpha 和四种渲染意图；另有 16 组关闭 timing 的参考对照。未放宽像素容差。
+- Raster、Layered、Preview ABI、Color Compositor 四组 Native 回归通过。新增 332 组独立旧通用 LCMS 标量参考对照，覆盖源 / 目标四种格式、无 ICC / LCMS test4 测试 ICC 交叉组合、黑色和近零值、裁切、padding、混合 alpha 和四种渲染意图；另有 16 组关闭 timing 的参考对照。未放宽像素容差。
 - 完全透明和完全不透明源仍验证无效源 / 目标 ICC，失败不修改目标；检查透明行不写、满行不做目标转换 / 混合，以及源像素和 padding 不变。
 - 14 项托管预览回归通过，包含 V1 / V2 布局、父子阶段映射、普通 / 分层冷 / 热输出一致性。旧 V1 DLL 的真实回退也已通过，结果位于 `build/performance/alpha-row-v1-fallback/`。
 - 六模板三组前后共 18 对 BGRA 像素哈希和尺寸全部一致；关闭诊断的另 18 对同样一致。

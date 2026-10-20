@@ -30,9 +30,14 @@ public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList
     public PreviewPhotoCompositeTiming? PhotoComposite { get; init; }
 }
 
-/// <summary>Photo placement children; already included in the Native source_place stage.</summary>
+/// <summary>
+/// Cumulative measured worker durations for photo placement, not CPU time.
+/// Parallel durations may overlap and exceed the source_place wall time.
+/// </summary>
 public sealed record PreviewPhotoCompositeTiming(
     ulong OpaqueRows, ulong TransparentRows, ulong MixedRows,
-    IReadOnlyList<PreviewNativeStageTiming> Stages);
+    IReadOnlyList<PreviewNativeStageTiming> Stages) {
+    public string TimingSemantics => "cumulative-worker-duration";
+}
 
 public sealed record PreviewNativeStageTiming(string Stage, double Milliseconds, bool IncludesChildren = false);

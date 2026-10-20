@@ -36,10 +36,13 @@ public sealed class NativePreviewDiagnosticsTests {
         Assert.True(Assert.Single(timing.Stages, stage => stage.Stage == "source_place").IncludesChildren);
         Assert.False(Assert.Single(timing.Stages, stage => stage.Stage == "output_pack").IncludesChildren);
         var detailed = new NativePreviewDiagnosticsV2Raw {
-            Preview = new NativePreviewDiagnosticsRaw { Version = 2 }, OpaqueRows = 10,
+            Preview = new NativePreviewDiagnosticsRaw { Version = 2, SourcePlaceMicroseconds = 10_000 }, OpaqueRows = 10,
             TransformCreateMicroseconds = 20_000,
         }.ToTiming();
         Assert.Equal(10UL, detailed.PhotoComposite!.OpaqueRows);
+        Assert.Equal("cumulative-worker-duration", detailed.PhotoComposite.TimingSemantics);
+        Assert.Equal(10, Assert.Single(detailed.Stages, stage => stage.Stage == "source_place").Milliseconds);
+        // Worker durations are preserved even when they exceed the parent wall time.
         Assert.Equal(20, Assert.Single(detailed.PhotoComposite.Stages, stage => stage.Stage == "transform_create").Milliseconds);
         Assert.Null(new NativePreviewDiagnosticsV2Raw { Preview = new NativePreviewDiagnosticsRaw { Version = 1 } }.ToTiming().PhotoComposite);
     }
@@ -73,7 +76,10 @@ public sealed class NativePreviewDiagnosticsTests {
             var native = Assert.IsType<PreviewNativeTiming>(report.Native);
             var photo = Assert.IsType<PreviewPhotoCompositeTiming>(native.PhotoComposite);
             var sourcePlace = Assert.Single(native.Stages, stage => stage.Stage == "source_place").Milliseconds;
-            Assert.All(photo.Stages, stage => Assert.InRange(stage.Milliseconds, 0, sourcePlace));
+            var photoPrepare = Assert.Single(native.Stages, stage => stage.Stage == "photo_prepare").Milliseconds;
+            Assert.Equal("cumulative-worker-duration", photo.TimingSemantics);
+            Assert.All(photo.Stages, stage => Assert.InRange(stage.Milliseconds, 0, double.MaxValue));
+            Assert.InRange(photoPrepare, 0, sourcePlace);
             Assert.True(native.TotalMilliseconds > 0);
             Assert.All(native.Stages, stage => Assert.InRange(stage.Milliseconds, 0, native.TotalMilliseconds));
             var cover = Assert.Single(native.Stages, stage => stage.Stage == "background_cover");

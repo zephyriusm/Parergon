@@ -54,7 +54,7 @@ Parergon.dll            BA8C996CC3E8A8D98D29137EC739B9868005B84FE03AC5FACD220458
 ## 正确性与回归
 
 - 六模板照片输出的新旧原始 BGRA 哈希全部一致；重新生成的六张预设 PNG 与 `3eca2ea` 的文件字节一致。
-- 601 × 419 非恒定测试图，RGB/RGBA × 8/16 位 × 无 ICC/ProPhoto ICC，在 Bury/Impression、默认模糊/1% 低模糊下共 32 组输出逐字节一致，覆盖透明、部分透明、降采样及全尺寸卷积路径。数据在 `build/performance/p0-pixels-*`，不用于性能结论。
+- 601 × 419 非恒定测试图，RGB/RGBA × 8/16 位 × 无 ICC/LCMS test4 测试 ICC，在 Bury/Impression、默认模糊/1% 低模糊下共 32 组输出逐字节一致，覆盖透明、部分透明、降采样及全尺寸卷积路径。数据在 `build/performance/p0-pixels-*`，不用于性能结论。
 - 新增独立标量参考测试覆盖 Cover 的四种格式、ICC、padding、透明度、非整数裁切、窄边及 256 KiB 预算回退；四组 Native 回归通过：Raster、Layered、Preview ABI、Color Compositor。
 - 新增九项取消/代理回归及三项诊断回归。扩大后的托管回归共 376 项：372 通过、两项显式性能用例未运行、两项资产读取/模板另存失败；刷新生成资产并以正常本机权限单独复核，相关七项全部通过。新增首轮/快速切换两项显式性能入口也已运行通过。
 - Debug 和 Release 托管构建均为零警告、零错误。诊断字段的父项包含子项，例如 `background_blur` 包含四个阶段、`source_place` 包含 `photo_prepare`；不可直接累加所有 Native 字段。

@@ -692,12 +692,8 @@ constexpr std::string_view k_border_composition = R"json(
             && statistics.layers.base_reused == (mode == 1U && layered_warmed ? 1U : 0U);
         if (use_v2) {
             const auto& photo = extended_v2.statistics.photo_composite;
-            for (const auto duration : { photo.profile_resolve_microseconds, photo.transform_create_microseconds,
-                     photo.alpha_scan_microseconds, photo.source_to_xyz_microseconds,
-                     photo.destination_to_xyz_microseconds, photo.blend_microseconds,
-                     photo.from_xyz_microseconds, photo.copy_microseconds }) {
-                succeeded = succeeded && duration <= statistics.source_place_microseconds;
-            }
+            // Photo durations accumulate worker time, while source_place is
+            // elapsed wall time. Overlapping workers need no parent bound.
             succeeded = succeeded && photo.opaque_rows <= proxy.height
                 && photo.transparent_rows <= proxy.height && photo.mixed_rows <= proxy.height;
         }

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <barrier>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <lcms2.h>
@@ -898,6 +900,167 @@ struct ReferenceClip {
     return true;
 }
 
+[[nodiscard]] DecodedImage large_composite_image(PixelFormat format, std::size_t width,
+    std::size_t height, bool source, const std::optional<ColorProfile>& profile, std::size_t seed = 0) {
+    auto pixels = make_pixels(format, width, height, source ? 7U : 11U);
+    const auto info = pixels.format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535U : 255U;
+    const std::array<std::uint32_t, 5> alpha_values { 0U, maximum, 1U, maximum - 1U, maximum / 2U };
+    for (std::size_t y = 0; y < height; ++y) {
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < width; ++x) {
+            for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                auto value = static_cast<std::uint16_t>((x * 1777U + y * 1337U
+                    + channel * 7213U + seed * 1877U + 173U) % (maximum + 1U));
+                if (channel < 3U && x < 3U) {
+                    value = static_cast<std::uint16_t>(x == 0U ? 0U : x == 1U ? 1U : maximum);
+                }
+                if (channel == 3U) {
+                    value = static_cast<std::uint16_t>(!source ? alpha_values[(x + y + seed) % alpha_values.size()]
+                        : y % 8U == 0U ? 0U : y % 8U == 1U ? maximum : y % 8U == 2U ? 1U
+                        : y % 8U == 3U ? maximum - 1U : alpha_values[(x + y + seed) % alpha_values.size()]);
+                }
+                const auto offset = x * info.bytes_per_pixel + channel * (info.bits_per_channel / 8U);
+                if (info.bits_per_channel == 16U) store_u16(row, offset, value);
+                else row[offset] = static_cast<std::byte>(value);
+            }
+        }
+    }
+    return DecodedImage(std::move(pixels), ImageFormat::Png, profile);
+}
+
+// Exercise the actual large-image dispatch without adding a production mode
+// switch. The dimensions are above the clipped-pixel threshold, not merely the
+// original buffer size. All 16 format pairs run once with distributed profiles
+// and intents instead of repeating an expensive full Cartesian product.
+[[nodiscard]] bool large_composites_match_the_old_xyz_reference(
+    const std::vector<std::byte>& profile_data) {
+    constexpr std::array formats { PixelFormat::Rgb8, PixelFormat::Rgba8, PixelFormat::Rgb16, PixelFormat::Rgba16 };
+    constexpr std::array intents { ColorRenderingIntent::Perceptual, ColorRenderingIntent::RelativeColorimetric,
+        ColorRenderingIntent::Saturation, ColorRenderingIntent::AbsoluteColorimetric };
+    const auto expected_workers = std::thread::hardware_concurrency() >= 2U ? 2U : 1U;
+    for (std::size_t source_index = 0; source_index < formats.size(); ++source_index) {
+        for (std::size_t destination_index = 0; destination_index < formats.size(); ++destination_index) {
+            const auto source_profile = source_index % 2U == 0U ? std::nullopt
+                : std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data });
+            const auto destination_profile = destination_index % 2U == 0U ? std::nullopt
+                : std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data });
+            const auto clipped = source_index == 3U && destination_index == 2U;
+            const auto offset_x = clipped ? -6 : 0;
+            const auto offset_y = clipped ? -8 : 0;
+            const auto source = large_composite_image(formats[source_index], clipped ? 519U : 513U,
+                clipped ? 1033U : 1025U, true, source_profile);
+            const auto original_source = copy_storage(source.pixels());
+            auto candidate = large_composite_image(formats[destination_index], clipped ? 521U : 513U,
+                clipped ? 1031U : 1025U, false, destination_profile);
+            auto reference = large_composite_image(formats[destination_index], candidate.pixels().width(),
+                candidate.pixels().height(), false, destination_profile);
+            const auto intent = intents[destination_index];
+            ColorCompositeTiming timing;
+            const auto result = ColorManagedCompositor::composite(candidate, source, offset_x, offset_y, intent, &timing);
+            if (!result.succeeded() || !reference_composite(reference, source, offset_x, offset_y, intent)
+                || copy_storage(candidate.pixels()) != copy_storage(reference.pixels())
+                || copy_storage(source.pixels()) != original_source
+                || candidate.color_profile().has_value() != destination_profile.has_value()
+                || (destination_profile && candidate.color_profile()->icc_data != profile_data)
+                || !has_expected_padding(candidate.pixels()) || !has_expected_padding(source.pixels())
+                || !row_counts_match(timing, source, candidate, offset_x, offset_y)
+                || timing.worker_count != expected_workers) {
+                std::fprintf(stderr, "Large composite mismatch: source=%u, destination=%u, intent=%u, clipped=%d, workers=%u/%u.\n",
+                    static_cast<unsigned>(formats[source_index]), static_cast<unsigned>(formats[destination_index]),
+                    static_cast<unsigned>(intent), clipped, static_cast<unsigned>(timing.worker_count), expected_workers);
+                return false;
+            }
+            if (source_index == 3U && destination_index == 0U) {
+                auto unmeasured = large_composite_image(formats[destination_index], candidate.pixels().width(),
+                    candidate.pixels().height(), false, destination_profile);
+                if (!ColorManagedCompositor::composite(unmeasured, source, offset_x, offset_y, intent).succeeded()
+                    || copy_storage(unmeasured.pixels()) != copy_storage(reference.pixels())
+                    || copy_storage(source.pixels()) != original_source) {
+                    std::fprintf(stderr, "Unmeasured large composite mismatch.\n");
+                    return false;
+                }
+            }
+        }
+    }
+
+    // Cropping a large allocation to one visible pixel must use the serial
+    // path, and a fully clipped operation must report no executed worker.
+    const auto source = large_composite_image(PixelFormat::Rgba16, 513U, 1025U, true, std::nullopt);
+    auto candidate = alpha_matrix_image(PixelFormat::Rgba8, false, std::nullopt);
+    auto reference = alpha_matrix_image(PixelFormat::Rgba8, false, std::nullopt);
+    ColorCompositeTiming timing;
+    const auto result = ColorManagedCompositor::composite(candidate, source, 8, 7,
+        ColorRenderingIntent::RelativeColorimetric, &timing);
+    if (!result.succeeded() || timing.worker_count != 1U
+        || !reference_composite(reference, source, 8, 7, ColorRenderingIntent::RelativeColorimetric)
+        || copy_storage(candidate.pixels()) != copy_storage(reference.pixels())
+        || !row_counts_match(timing, source, candidate, 8, 7)) return false;
+    const auto original = copy_storage(candidate.pixels());
+    timing.worker_count = 999U;
+    return ColorManagedCompositor::composite(candidate, source, 9, 8,
+            ColorRenderingIntent::RelativeColorimetric, &timing).succeeded()
+        && timing.worker_count == 0U && copy_storage(candidate.pixels()) == original;
+}
+
+// Start several independent large calls together to exercise contention for
+// the process-wide helper budget. The result must not depend on who obtains
+// the slot. Do not require observed overlap or a particular fallback count.
+[[nodiscard]] bool concurrent_large_composites_preserve_independent_data(
+    const std::vector<std::byte>& profile_data) {
+    struct Case {
+        DecodedImage source;
+        DecodedImage destination;
+        DecodedImage reference;
+        std::vector<std::byte> original_source;
+        ColorCompositeTiming timing;
+        bool succeeded = false;
+    };
+    std::vector<Case> cases;
+    cases.reserve(3);
+    for (std::size_t i = 0; i < 3U; ++i) {
+        const auto source_profile = i % 2U == 0U ? std::nullopt
+            : std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data });
+        const auto destination_profile = i % 2U == 0U
+            ? std::optional<ColorProfile>(ColorProfile { .icc_data = profile_data }) : std::nullopt;
+        auto source = large_composite_image(PixelFormat::Rgba16, 513U, 1025U, true, source_profile, i);
+        auto destination = large_composite_image(PixelFormat::Rgba16, 513U, 1025U, false, destination_profile, i);
+        auto reference = large_composite_image(PixelFormat::Rgba16, 513U, 1025U, false, destination_profile, i);
+        if (!reference_composite(reference, source, 0, 0, ColorRenderingIntent::RelativeColorimetric)) return false;
+        auto original_source = copy_storage(source.pixels());
+        cases.push_back(Case { std::move(source), std::move(destination), std::move(reference),
+            std::move(original_source), {}, false });
+    }
+    std::barrier start(4);
+    std::vector<std::thread> threads;
+    threads.reserve(cases.size());
+    for (std::size_t i = 0; i < cases.size(); ++i) {
+        threads.emplace_back([&, i] {
+            start.arrive_and_wait();
+            auto& item = cases[i];
+            item.succeeded = ColorManagedCompositor::composite(item.destination, item.source, 0, 0,
+                ColorRenderingIntent::RelativeColorimetric, &item.timing).succeeded();
+        });
+    }
+    start.arrive_and_wait();
+    for (auto& thread : threads) thread.join();
+    for (std::size_t i = 0; i < cases.size(); ++i) {
+        const auto& item = cases[i];
+        if (!item.succeeded || item.timing.worker_count < 1U || item.timing.worker_count > 2U
+            || copy_storage(item.destination.pixels()) != copy_storage(item.reference.pixels())
+            || copy_storage(item.source.pixels()) != item.original_source
+            || item.destination.color_profile().has_value() != item.reference.color_profile().has_value()
+            || (item.reference.color_profile() && item.destination.color_profile()->icc_data != profile_data)
+            || !has_expected_padding(item.source.pixels()) || !has_expected_padding(item.destination.pixels())
+            || !row_counts_match(item.timing, item.source, item.destination, 0, 0)) {
+            std::fprintf(stderr, "Concurrent large composite mismatch: case=%zu, workers=%u.\n",
+                i, static_cast<unsigned>(item.timing.worker_count));
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -953,6 +1116,12 @@ int main(int argument_count, char* arguments[]) {
     }
     if (!transparent_and_opaque_rows_preserve_validation_and_skip_destination_work(prophoto_profile_data)) {
         return 13;
+    }
+    if (!large_composites_match_the_old_xyz_reference(prophoto_profile_data)) {
+        return 14;
+    }
+    if (!concurrent_large_composites_preserve_independent_data(prophoto_profile_data)) {
+        return 15;
     }
 
     return 0;

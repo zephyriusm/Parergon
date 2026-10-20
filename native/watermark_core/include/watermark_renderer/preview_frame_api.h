@@ -358,7 +358,9 @@ WATERMARK_RENDERER_EXPORT int32_t create_diagnostic_preview_frame_from_proxy(
     NativePreviewDiagnostics* statistics,
     uint32_t statistics_size) WATERMARK_RENDERER_NOEXCEPT;
 
-// Photo-composite children of source_place_microseconds, with actual row counts.
+// Photo-composite stage durations accumulate each worker's elapsed intervals;
+// overlapping workers can exceed the source_place wall time. Counts refer to
+// actual clipped rows. The enclosing preview stages retain wall-clock timing.
 typedef struct NativePreviewPhotoCompositeStatistics {
     uint64_t profile_resolve_microseconds;
     uint64_t transform_create_microseconds;
