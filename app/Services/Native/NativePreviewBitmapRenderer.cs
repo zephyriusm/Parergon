@@ -114,14 +114,14 @@ public sealed class NativePreviewBitmapRenderer
             cancellationToken.ThrowIfCancellationRequested();
             ManagedNativePreviewFrame nativeFrame;
             NativePreviewLayerStatisticsRaw layers;
-            NativePreviewDiagnosticsRaw nativeDiagnostics = default;
+            NativePreviewDiagnosticsV2Raw nativeDiagnostics = default;
             var collectDiagnostics = PreviewTimingOperation.HasCurrent;
             using (PreviewTimingOperation.MeasureCurrent("native_render")) {
                 if (collectDiagnostics) {
                     nativeFrame = proxy.CreateDiagnosticFrame(
                         Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),
                         checked((ulong)compositionUtf8.Length), _useLayeredPreview, out nativeDiagnostics);
-                    layers = nativeDiagnostics.Layers;
+                    layers = nativeDiagnostics.Preview.Layers;
                 } else {
                     nativeFrame = proxy.CreateFrame(
                         Marshal.UnsafeAddrOfPinnedArrayElement(compositionUtf8, 0),

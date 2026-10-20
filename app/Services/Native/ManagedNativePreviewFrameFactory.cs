@@ -70,6 +70,32 @@ public static class ManagedNativePreviewFrameFactory
         return CreateFromRaw(raw, status);
     }
 
+    private static int _hasDiagnosticV2 = 1;
+
+    internal static ManagedNativePreviewFrame CreateDiagnosticPreviewFrameV2FromProxy(
+        in NativePreviewProxyRenderRequestRaw request, bool useLayers,
+        out NativePreviewDiagnosticsV2Raw statistics) {
+        if (Volatile.Read(ref _hasDiagnosticV2) != 0) {
+            try {
+                var status = NativePreviewFrameInterop.CreateDiagnosticPreviewFrameV2FromProxy(
+                    in request, useLayers ? 1U : 0U, out var raw, out statistics, NativePreviewDiagnosticsV2Raw.Size);
+                var frame = CreateFromRaw(raw, status);
+                if (statistics.Preview.StructSize != NativePreviewDiagnosticsV2Raw.Size || statistics.Preview.Version != 2) {
+                    frame.Dispose();
+                    throw new InvalidOperationException("Native preview V2 diagnostics have an incompatible size or version.");
+                }
+                return frame;
+            } catch (EntryPointNotFoundException) {
+                // Library capability is fixed for this process. Do not hide ABI,
+                // contract or missing-library failures behind this V1 fallback.
+                Volatile.Write(ref _hasDiagnosticV2, 0);
+            }
+        }
+        var legacyFrame = CreateDiagnosticPreviewFrameFromProxy(in request, useLayers, out var legacy);
+        statistics = new NativePreviewDiagnosticsV2Raw { Preview = legacy };
+        return legacyFrame;
+    }
+
     internal static ManagedNativePreviewFrame CreateDiagnosticPreviewFrameFromProxy(
         in NativePreviewProxyRenderRequestRaw request, bool useLayers,
         out NativePreviewDiagnosticsRaw statistics) {

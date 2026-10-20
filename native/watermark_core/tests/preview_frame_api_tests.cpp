@@ -576,7 +576,59 @@ constexpr std::string_view k_border_composition = R"json(
         && frame.frame_handle == nullptr;
 }
 
-[[nodiscard]] bool diagnostic_rendering_preserves_pixels_and_reports_stages() {
+[[nodiscard]] bool validates_v2_diagnostic_buffers_before_writing() {
+    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(sizeof(NativePreviewPhotoCompositeStatistics) == 88);
+    static_assert(sizeof(NativePreviewDiagnosticsV2) == 376);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, preview) == 0);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 288);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite)
+        + offsetof(NativePreviewPhotoCompositeStatistics, mixed_rows) == 368);
+    alignas(NativePreviewDiagnosticsV2) std::array<std::uint8_t, sizeof(NativePreviewDiagnosticsV2)> sentinel;
+    for (const auto size : { 0U, 8U, 288U, 375U }) {
+        sentinel.fill(0xA5);
+        NativePreviewFrame frame { .width = 77 };
+        const auto status = create_diagnostic_preview_frame_v2_from_proxy(nullptr, 0, &frame,
+            reinterpret_cast<NativePreviewDiagnosticsV2*>(sentinel.data()), size);
+        if (status != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT || frame.width != 0
+            || frame.frame_handle != nullptr || frame.data != nullptr) return false;
+        for (const auto byte : sentinel) {
+            if (byte != 0xA5) return false;
+        }
+    }
+    NativePreviewFrame frame {};
+    NativePreviewDiagnosticsV2 statistics {};
+    if (create_diagnostic_preview_frame_v2_from_proxy(nullptr, 0, &frame, nullptr, sizeof(statistics))
+        != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT) return false;
+    if (create_diagnostic_preview_frame_v2_from_proxy(nullptr, 0, &frame, &statistics, sizeof(statistics))
+            != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        || statistics.preview.struct_size != sizeof(statistics) || statistics.preview.version != 2) return false;
+    sentinel.fill(0xA5);
+    if (create_diagnostic_preview_frame_v2_from_proxy(nullptr, 2, &frame,
+            reinterpret_cast<NativePreviewDiagnosticsV2*>(sentinel.data()), static_cast<std::uint32_t>(sentinel.size()))
+        != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT) return false;
+    for (const auto byte : sentinel) {
+        if (byte != 0xA5) return false;
+    }
+    // A valid statistics buffer is initialized even when the request fails;
+    // bytes beyond the V2 contract must remain untouched on every path.
+    struct ExtendedStatistics {
+        NativePreviewDiagnosticsV2 statistics;
+        std::uint64_t sentinel = 0x123456789ABCDEF0ULL;
+    } extended {};
+    std::memset(&extended.statistics, 0xA5, sizeof(extended.statistics));
+    const auto status = create_diagnostic_preview_frame_v2_from_proxy(nullptr, 0, &frame,
+        &extended.statistics, sizeof(extended));
+    const NativePreviewPhotoCompositeStatistics empty {};
+    return status == PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        && extended.statistics.preview.struct_size == sizeof(NativePreviewDiagnosticsV2)
+        && extended.statistics.preview.version == 2
+        && std::memcmp(&extended.statistics.photo_composite, &empty, sizeof(empty)) == 0
+        && extended.sentinel == 0x123456789ABCDEF0ULL
+        && frame.frame_handle == nullptr;
+}
+
+[[nodiscard]] bool diagnostic_rendering_preserves_pixels_and_reports_stages(bool use_v2 = false) {
     const auto project_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
     const auto path = (project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/apple.png").u8string();
     const NativePreviewProxyRequest request {
@@ -609,21 +661,46 @@ constexpr std::string_view k_border_composition = R"json(
             NativePreviewDiagnostics statistics;
             std::uint64_t sentinel = 0x123456789ABCDEF0ULL;
         } extended {};
+        struct ExtendedStatisticsV2 {
+            NativePreviewDiagnosticsV2 statistics;
+            std::uint64_t sentinel = 0x123456789ABCDEF0ULL;
+        } extended_v2 {};
+        // Poison each call, including the warm cache call. Zero photo timings
+        // must be produced by Native, not inherited from caller initialization.
+        std::memset(&extended_v2.statistics, 0xA5, sizeof(extended_v2.statistics));
         NativePreviewFrame candidate {};
-        const auto status = create_diagnostic_preview_frame_from_proxy(&render_request, mode, &candidate,
-            &extended.statistics, sizeof(extended));
-        const auto& statistics = extended.statistics;
+        const auto v2_size = static_cast<std::uint32_t>(mode == 0U
+            ? sizeof(extended_v2.statistics) : sizeof(extended_v2));
+        const auto status = use_v2
+            ? create_diagnostic_preview_frame_v2_from_proxy(&render_request, mode, &candidate,
+                &extended_v2.statistics, v2_size)
+            : create_diagnostic_preview_frame_from_proxy(&render_request, mode, &candidate,
+                &extended.statistics, sizeof(extended));
+        const auto& statistics = use_v2 ? extended_v2.statistics.preview : extended.statistics;
         succeeded = succeeded && status == PREVIEW_FRAME_STATUS_SUCCESS
             && candidate.data_size == reference.data_size && candidate.width == reference.width
             && candidate.height == reference.height && candidate.row_stride == reference.row_stride
             && candidate.data != nullptr
             && std::memcmp(candidate.data, reference.data, static_cast<std::size_t>(reference.data_size)) == 0
             && extended.sentinel == 0x123456789ABCDEF0ULL
-            && statistics.struct_size == sizeof(NativePreviewDiagnostics) && statistics.version == 1
+            && extended_v2.sentinel == 0x123456789ABCDEF0ULL
+            && statistics.struct_size == (use_v2 ? sizeof(NativePreviewDiagnosticsV2) : sizeof(NativePreviewDiagnostics))
+            && statistics.version == (use_v2 ? 2U : 1U)
             && statistics.total_microseconds >= statistics.raster_render_microseconds
             && statistics.raster_render_microseconds > 0 && statistics.composition_parse_microseconds > 0
             && statistics.output_pack_microseconds > 0
             && statistics.layers.base_reused == (mode == 1U && layered_warmed ? 1U : 0U);
+        if (use_v2) {
+            const auto& photo = extended_v2.statistics.photo_composite;
+            for (const auto duration : { photo.profile_resolve_microseconds, photo.transform_create_microseconds,
+                     photo.alpha_scan_microseconds, photo.source_to_xyz_microseconds,
+                     photo.destination_to_xyz_microseconds, photo.blend_microseconds,
+                     photo.from_xyz_microseconds, photo.copy_microseconds }) {
+                succeeded = succeeded && duration <= statistics.source_place_microseconds;
+            }
+            succeeded = succeeded && photo.opaque_rows <= proxy.height
+                && photo.transparent_rows <= proxy.height && photo.mixed_rows <= proxy.height;
+        }
         if (statistics.layers.base_reused == 0) {
             succeeded = succeeded && statistics.background_cover_microseconds > 0
                 && statistics.background_blur_microseconds > 0 && statistics.background_downsample_microseconds > 0
@@ -638,6 +715,11 @@ constexpr std::string_view k_border_composition = R"json(
             succeeded = succeeded && mode == 1 && statistics.background_cover_microseconds == 0
                 && statistics.background_blur_microseconds == 0 && statistics.photo_prepare_microseconds == 0
                 && statistics.base_clone_microseconds > 0;
+            if (use_v2) {
+                const NativePreviewPhotoCompositeStatistics empty {};
+                succeeded = succeeded && std::memcmp(
+                    &extended_v2.statistics.photo_composite, &empty, sizeof(empty)) == 0;
+            }
         }
         layered_warmed = layered_warmed || mode == 1U;
         release_preview_frame(candidate.frame_handle);
@@ -697,6 +779,12 @@ int main() {
     }
     if (!diagnostic_rendering_preserves_pixels_and_reports_stages()) {
         return 16;
+    }
+    if (!validates_v2_diagnostic_buffers_before_writing()) {
+        return 17;
+    }
+    if (!diagnostic_rendering_preserves_pixels_and_reports_stages(true)) {
+        return 18;
     }
     return 0;
 }

@@ -358,6 +358,35 @@ WATERMARK_RENDERER_EXPORT int32_t create_diagnostic_preview_frame_from_proxy(
     NativePreviewDiagnostics* statistics,
     uint32_t statistics_size) WATERMARK_RENDERER_NOEXCEPT;
 
+// Photo-composite children of source_place_microseconds, with actual row counts.
+typedef struct NativePreviewPhotoCompositeStatistics {
+    uint64_t profile_resolve_microseconds;
+    uint64_t transform_create_microseconds;
+    uint64_t alpha_scan_microseconds;
+    uint64_t source_to_xyz_microseconds;
+    uint64_t destination_to_xyz_microseconds;
+    uint64_t blend_microseconds;
+    uint64_t from_xyz_microseconds;
+    uint64_t copy_microseconds;
+    uint64_t opaque_rows;
+    uint64_t transparent_rows;
+    uint64_t mixed_rows;
+} NativePreviewPhotoCompositeStatistics;
+
+// Independent V2 entry: V1 remains exactly 288 bytes / version 1. The V2
+// preview prefix reports sizeof(NativePreviewDiagnosticsV2) / version 2.
+typedef struct NativePreviewDiagnosticsV2 {
+    NativePreviewDiagnostics preview;
+    NativePreviewPhotoCompositeStatistics photo_composite;
+} NativePreviewDiagnosticsV2;
+
+WATERMARK_RENDERER_EXPORT int32_t create_diagnostic_preview_frame_v2_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    uint32_t use_layers,
+    NativePreviewFrame* output,
+    NativePreviewDiagnosticsV2* statistics,
+    uint32_t statistics_size) WATERMARK_RENDERER_NOEXCEPT;
+
 /// <summary>
 /// Validates a raw frame description without taking ownership of it.
 /// </summary>

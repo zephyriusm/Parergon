@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +27,25 @@ namespace {
 using detail::has_valid_pixel_storage;
 using detail::to_lcms_format;
 using detail::to_lcms_intent;
+
+class CompositeStageTimer final {
+public:
+    explicit CompositeStageTimer(std::uint64_t* elapsed) noexcept
+        : _elapsed(elapsed), _started(elapsed != nullptr ? Clock::now() : Clock::time_point {}) {
+    }
+
+    ~CompositeStageTimer() {
+        if (_elapsed != nullptr) {
+            *_elapsed += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - _started).count());
+        }
+    }
+
+private:
+    using Clock = std::chrono::steady_clock;
+    std::uint64_t* _elapsed;
+    Clock::time_point _started;
+};
 
 struct LinearXyz {
     float x = 0.0F;
@@ -75,6 +95,33 @@ using TransformPointer = std::unique_ptr<void, TransformDeleter>;
 
 void store_u16(std::span<std::byte> row, std::size_t offset, std::uint16_t value) noexcept {
     std::memcpy(row.data() + offset, &value, sizeof(value));
+}
+
+enum class RowAlphaClass {
+    AllOpaque,
+    AllTransparent,
+    Mixed,
+};
+
+[[nodiscard]] RowAlphaClass classify_row_alpha(
+    std::span<const std::byte> row, std::size_t pixel_count, PixelFormatInfo format) noexcept {
+    if (!format.has_alpha) {
+        return RowAlphaClass::AllOpaque;
+    }
+    if (format.bits_per_channel == 8) {
+        const auto first = std::to_integer<std::uint8_t>(row[3]);
+        if (first != 0U && first != 255U) return RowAlphaClass::Mixed;
+        for (std::size_t column = 1; column < pixel_count; ++column) {
+            if (std::to_integer<std::uint8_t>(row[column * 4U + 3U]) != first) return RowAlphaClass::Mixed;
+        }
+        return first == 0U ? RowAlphaClass::AllTransparent : RowAlphaClass::AllOpaque;
+    }
+    const auto first = load_u16(row, 6U);
+    if (first != 0U && first != 65535U) return RowAlphaClass::Mixed;
+    for (std::size_t column = 1; column < pixel_count; ++column) {
+        if (load_u16(row, column * 8U + 6U) != first) return RowAlphaClass::Mixed;
+    }
+    return first == 0U ? RowAlphaClass::AllTransparent : RowAlphaClass::AllOpaque;
 }
 
 [[nodiscard]] LinearXyz source_over(
@@ -516,71 +563,121 @@ void composite_row(
     PixelFormatInfo destination_format,
     PixelFormatInfo source_format,
     const LinearColorTransforms& transforms,
-    RowCompositingScratch& scratch) noexcept {
+    RowCompositingScratch& scratch,
+    ColorCompositeTiming* timing) noexcept {
     const auto source_effective_bytes = pixel_count
         * static_cast<std::size_t>(source_format.bytes_per_pixel);
     const auto destination_effective_bytes = pixel_count
         * static_cast<std::size_t>(destination_format.bytes_per_pixel);
-    std::copy(
-        destination_row.begin(),
-        destination_row.begin() + static_cast<std::ptrdiff_t>(destination_effective_bytes),
-        scratch.output_bytes.begin());
-    transforms.source_to_xyz_row(
-        source_row.first(source_effective_bytes),
-        pixel_count,
-        source_format,
-        scratch.source_colors,
-        scratch.source_samples);
-    transforms.destination_to_xyz_row(
-        destination_row.first(destination_effective_bytes),
-        pixel_count,
-        destination_format,
-        scratch.destination_colors,
-        scratch.destination_samples);
+    RowAlphaClass alpha_class;
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->alpha_scan_microseconds : nullptr);
+        alpha_class = classify_row_alpha(source_row, pixel_count, source_format);
+    }
+    if (alpha_class == RowAlphaClass::AllTransparent) {
+        if (timing != nullptr) ++timing->transparent_rows;
+        return;
+    }
+    if (alpha_class == RowAlphaClass::AllOpaque) {
+        if (timing != nullptr) ++timing->opaque_rows;
+        {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->source_to_xyz_microseconds : nullptr);
+            transforms.source_to_xyz_row(source_row.first(source_effective_bytes), pixel_count,
+                source_format, scratch.source_colors, scratch.source_samples);
+        }
+        // For finite XYZ colors, alpha one reduces source-over exactly to the
+        // source XYZ. Retain that ICC round trip while omitting destination work.
+        {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->from_xyz_microseconds : nullptr);
+            transforms.from_xyz_row(scratch.source_colors, pixel_count, destination_format,
+                destination_row.first(destination_effective_bytes), scratch.output_samples);
+        }
+        if (destination_format.has_alpha) {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->copy_microseconds : nullptr);
+            for (std::size_t column = 0; column < pixel_count; ++column) {
+                if (destination_format.bits_per_channel == 8) destination_row[column * 4U + 3U] = std::byte { 255U };
+                else store_u16(destination_row, column * 8U + 6U, 65535U);
+            }
+        }
+        return;
+    }
+    if (timing != nullptr) ++timing->mixed_rows;
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->copy_microseconds : nullptr);
+        std::copy(
+            destination_row.begin(),
+            destination_row.begin() + static_cast<std::ptrdiff_t>(destination_effective_bytes),
+            scratch.output_bytes.begin());
+    }
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->source_to_xyz_microseconds : nullptr);
+        transforms.source_to_xyz_row(
+            source_row.first(source_effective_bytes),
+            pixel_count,
+            source_format,
+            scratch.source_colors,
+            scratch.source_samples);
+    }
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->destination_to_xyz_microseconds : nullptr);
+        transforms.destination_to_xyz_row(
+            destination_row.first(destination_effective_bytes),
+            pixel_count,
+            destination_format,
+            scratch.destination_colors,
+            scratch.destination_samples);
+    }
 
-    for (std::size_t column = 0; column < pixel_count; ++column) {
-        const auto source_offset = column * static_cast<std::size_t>(source_format.bytes_per_pixel);
-        const auto destination_offset = column
-            * static_cast<std::size_t>(destination_format.bytes_per_pixel);
-        const auto source_alpha = source_format.has_alpha
-            ? (source_format.bits_per_channel == 8
-                ? static_cast<float>(std::to_integer<unsigned char>(source_row[source_offset + 3])) / 255.0F
-                : static_cast<float>(load_u16(source_row, source_offset + 6)) / 65535.0F)
-            : 1.0F;
-        scratch.should_write[column] = source_alpha > 0.0F;
-        if (!scratch.should_write[column]) {
-            continue;
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->blend_microseconds : nullptr);
+        for (std::size_t column = 0; column < pixel_count; ++column) {
+            const auto source_offset = column * static_cast<std::size_t>(source_format.bytes_per_pixel);
+            const auto destination_offset = column
+                * static_cast<std::size_t>(destination_format.bytes_per_pixel);
+            const auto source_alpha = source_format.has_alpha
+                ? (source_format.bits_per_channel == 8
+                    ? static_cast<float>(std::to_integer<unsigned char>(source_row[source_offset + 3])) / 255.0F
+                    : static_cast<float>(load_u16(source_row, source_offset + 6)) / 65535.0F)
+                : 1.0F;
+            scratch.should_write[column] = source_alpha > 0.0F;
+            if (!scratch.should_write[column]) {
+                continue;
+            }
+
+            const auto destination_alpha = destination_format.has_alpha
+                ? (destination_format.bits_per_channel == 8
+                    ? static_cast<float>(std::to_integer<unsigned char>(destination_row[destination_offset + 3])) / 255.0F
+                    : static_cast<float>(load_u16(destination_row, destination_offset + 6)) / 65535.0F)
+                : 1.0F;
+            const auto output_alpha = source_alpha + (destination_alpha * (1.0F - source_alpha));
+            scratch.output_colors[column] = source_over(
+                scratch.destination_colors[column],
+                destination_alpha,
+                scratch.source_colors[column],
+                source_alpha,
+                output_alpha);
+            scratch.output_alphas[column] = output_alpha;
         }
 
-        const auto destination_alpha = destination_format.has_alpha
-            ? (destination_format.bits_per_channel == 8
-                ? static_cast<float>(std::to_integer<unsigned char>(destination_row[destination_offset + 3])) / 255.0F
-                : static_cast<float>(load_u16(destination_row, destination_offset + 6)) / 65535.0F)
-            : 1.0F;
-        const auto output_alpha = source_alpha + (destination_alpha * (1.0F - source_alpha));
-        scratch.output_colors[column] = source_over(
-            scratch.destination_colors[column],
-            destination_alpha,
-            scratch.source_colors[column],
-            source_alpha,
-            output_alpha);
-        scratch.output_alphas[column] = output_alpha;
+        for (std::size_t column = 0; column < pixel_count; ++column) {
+            if (!scratch.should_write[column]) {
+                scratch.output_colors[column] = scratch.destination_colors[column];
+            }
+        }
     }
 
     auto output = std::span<std::byte>(scratch.output_bytes);
-    for (std::size_t column = 0; column < pixel_count; ++column) {
-        if (!scratch.should_write[column]) {
-            scratch.output_colors[column] = scratch.destination_colors[column];
-        }
+    {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->from_xyz_microseconds : nullptr);
+        transforms.from_xyz_row(
+            scratch.output_colors,
+            pixel_count,
+            destination_format,
+            output,
+            scratch.output_samples);
     }
 
-    transforms.from_xyz_row(
-        scratch.output_colors,
-        pixel_count,
-        destination_format,
-        output,
-        scratch.output_samples);
-
+    const CompositeStageTimer copy_stage(timing != nullptr ? &timing->copy_microseconds : nullptr);
     for (std::size_t column = 0; column < pixel_count; ++column) {
         const auto destination_offset = column
             * static_cast<std::size_t>(destination_format.bytes_per_pixel);
@@ -756,7 +853,11 @@ ImageResult<void> ColorManagedCompositor::composite(
     const DecodedImage& source,
     std::int64_t destination_x,
     std::int64_t destination_y,
-    ColorRenderingIntent intent) {
+    ColorRenderingIntent intent,
+    ColorCompositeTiming* timing) {
+    if (timing != nullptr) {
+        *timing = {};
+    }
     if (!to_lcms_intent(intent).has_value()) {
         return make_failure(
             ImageErrorCode::InvalidInput,
@@ -788,12 +889,18 @@ ImageResult<void> ColorManagedCompositor::composite(
             "Compositing an image onto itself requires an explicit snapshot layer.");
     }
 
-    const auto destination_profile = resolve_image_color_profile(destination);
+    const auto destination_profile = [&] {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->profile_resolve_microseconds : nullptr);
+        return resolve_image_color_profile(destination);
+    }();
     if (!destination_profile.succeeded()) {
         return make_failure(destination_profile.error().code, destination_profile.error().message);
     }
 
-    const auto source_profile = resolve_image_color_profile(source);
+    const auto source_profile = [&] {
+        const CompositeStageTimer stage(timing != nullptr ? &timing->profile_resolve_microseconds : nullptr);
+        return resolve_image_color_profile(source);
+    }();
     if (!source_profile.succeeded()) {
         return make_failure(source_profile.error().code, source_profile.error().message);
     }
@@ -807,12 +914,15 @@ ImageResult<void> ColorManagedCompositor::composite(
     }
 
     try {
-        const auto transforms = LinearColorTransforms::create_for_composite(
-            static_cast<cmsHPROFILE>(source_profile.value().native_handle()),
-            source_pixels.format(),
-            static_cast<cmsHPROFILE>(destination_profile.value().native_handle()),
-            destination_pixels.format(),
-            intent);
+        const auto transforms = [&] {
+            const CompositeStageTimer stage(timing != nullptr ? &timing->transform_create_microseconds : nullptr);
+            return LinearColorTransforms::create_for_composite(
+                static_cast<cmsHPROFILE>(source_profile.value().native_handle()),
+                source_pixels.format(),
+                static_cast<cmsHPROFILE>(destination_profile.value().native_handle()),
+                destination_pixels.format(),
+                intent);
+        }();
         const auto composite_rows = [&](RowCompositingScratch& scratch) {
             for (std::size_t row = 0; row < clipped.height; ++row) {
                 const auto source_row = source_pixels.row(clipped.source_y + row);
@@ -828,7 +938,8 @@ ImageResult<void> ColorManagedCompositor::composite(
                     destination_format,
                     source_format,
                     transforms,
-                    scratch);
+                    scratch,
+                    timing);
             }
         };
         if (row_scratch_storage_bytes(clipped.width, source_format, destination_format)

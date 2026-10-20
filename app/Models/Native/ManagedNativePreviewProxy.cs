@@ -51,12 +51,12 @@ public sealed class ManagedNativePreviewProxy : IDisposable
 
     internal ManagedNativePreviewFrame CreateDiagnosticFrame(
         IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview,
-        out NativePreviewDiagnosticsRaw diagnostics) =>
+        out NativePreviewDiagnosticsV2Raw diagnostics) =>
         CreateFrame(compositionJsonUtf8, compositionJsonSize, useLayeredPreview, true, out _, out diagnostics);
 
     private ManagedNativePreviewFrame CreateFrame(
         IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview, bool collectDiagnostics,
-        out NativePreviewLayerStatisticsRaw statistics, out NativePreviewDiagnosticsRaw diagnostics)
+        out NativePreviewLayerStatisticsRaw statistics, out NativePreviewDiagnosticsV2Raw diagnostics)
     {
         statistics = default;
         diagnostics = default;
@@ -83,9 +83,9 @@ public sealed class ManagedNativePreviewProxy : IDisposable
                 CompositionJsonSize = compositionJsonSize,
             };
             if (collectDiagnostics) {
-                var frame = ManagedNativePreviewFrameFactory.CreateDiagnosticPreviewFrameFromProxy(
+                var frame = ManagedNativePreviewFrameFactory.CreateDiagnosticPreviewFrameV2FromProxy(
                     in request, useLayeredPreview, out diagnostics);
-                statistics = diagnostics.Layers;
+                statistics = diagnostics.Preview.Layers;
                 return frame;
             }
             return useLayeredPreview

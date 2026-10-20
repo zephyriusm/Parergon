@@ -21,6 +21,9 @@ public sealed class NativePreviewDiagnosticsTests {
         Assert.Equal(8, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.Layers)).ToInt32());
         Assert.Equal(40, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.TotalMicroseconds)).ToInt32());
         Assert.Equal(280, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.FramePublishMicroseconds)).ToInt32());
+        Assert.Equal(376U, NativePreviewDiagnosticsV2Raw.Size);
+        Assert.Equal(288, Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.ProfileResolveMicroseconds)).ToInt32());
+        Assert.Equal(368, Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.MixedRows)).ToInt32());
         var raw = new NativePreviewDiagnosticsRaw {
             TotalMicroseconds = 100_000, BackgroundBlurMicroseconds = 50_000,
             BackgroundDownsampleMicroseconds = 10_000, BackgroundGaussianHorizontalMicroseconds = 15_000,
@@ -32,6 +35,13 @@ public sealed class NativePreviewDiagnosticsTests {
         Assert.True(Assert.Single(timing.Stages, stage => stage.Stage == "background_blur").IncludesChildren);
         Assert.True(Assert.Single(timing.Stages, stage => stage.Stage == "source_place").IncludesChildren);
         Assert.False(Assert.Single(timing.Stages, stage => stage.Stage == "output_pack").IncludesChildren);
+        var detailed = new NativePreviewDiagnosticsV2Raw {
+            Preview = new NativePreviewDiagnosticsRaw { Version = 2 }, OpaqueRows = 10,
+            TransformCreateMicroseconds = 20_000,
+        }.ToTiming();
+        Assert.Equal(10UL, detailed.PhotoComposite!.OpaqueRows);
+        Assert.Equal(20, Assert.Single(detailed.PhotoComposite.Stages, stage => stage.Stage == "transform_create").Milliseconds);
+        Assert.Null(new NativePreviewDiagnosticsV2Raw { Preview = new NativePreviewDiagnosticsRaw { Version = 1 } }.ToTiming().PhotoComposite);
     }
 
     [Theory]
@@ -61,6 +71,9 @@ public sealed class NativePreviewDiagnosticsTests {
             Assert.Equal(ReadPixels(reference), ReadPixels(measured));
             var report = diagnostics.RecentReports[^1];
             var native = Assert.IsType<PreviewNativeTiming>(report.Native);
+            var photo = Assert.IsType<PreviewPhotoCompositeTiming>(native.PhotoComposite);
+            var sourcePlace = Assert.Single(native.Stages, stage => stage.Stage == "source_place").Milliseconds;
+            Assert.All(photo.Stages, stage => Assert.InRange(stage.Milliseconds, 0, sourcePlace));
             Assert.True(native.TotalMilliseconds > 0);
             Assert.All(native.Stages, stage => Assert.InRange(stage.Milliseconds, 0, native.TotalMilliseconds));
             var cover = Assert.Single(native.Stages, stage => stage.Stage == "background_cover");
@@ -68,6 +81,8 @@ public sealed class NativePreviewDiagnosticsTests {
                 Assert.True(report.Layers!.BaseReused);
                 Assert.Equal(0, cover.Milliseconds);
                 Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "base_clone").Milliseconds > 0);
+                Assert.Equal(0UL, photo.OpaqueRows + photo.TransparentRows + photo.MixedRows);
+                Assert.All(photo.Stages, stage => Assert.Equal(0, stage.Milliseconds));
             } else {
                 Assert.True(cover.Milliseconds > 0);
                 Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_downsample").Milliseconds > 0);

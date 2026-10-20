@@ -681,6 +681,7 @@ if(BUILD_TESTING)
             watermark_core_color_compositor_tests
             PRIVATE
                 watermark_core
+                Watermark::Lcms2
         )
         add_test(
             NAME watermark_core_color_compositor_tests

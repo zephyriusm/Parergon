@@ -1989,7 +1989,9 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(
                 destination,
                 *foreground,
                 layout.image_bounds.x,
-                layout.image_bounds.y)
+                layout.image_bounds.y,
+                ColorRenderingIntent::RelativeColorimetric,
+                timing != nullptr ? &timing->photo_composite : nullptr)
             : copy_opaque_source(
                 destination,
                 *foreground,

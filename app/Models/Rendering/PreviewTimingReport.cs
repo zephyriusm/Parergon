@@ -26,6 +26,13 @@ public sealed record PreviewLayerTiming(
     double BaseRenderMilliseconds, double ContentRenderMilliseconds);
 
 /// <summary>Inclusive parent stages and their children must not be summed together.</summary>
-public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages);
+public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages) {
+    public PreviewPhotoCompositeTiming? PhotoComposite { get; init; }
+}
+
+/// <summary>Photo placement children; already included in the Native source_place stage.</summary>
+public sealed record PreviewPhotoCompositeTiming(
+    ulong OpaqueRows, ulong TransparentRows, ulong MixedRows,
+    IReadOnlyList<PreviewNativeStageTiming> Stages);
 
 public sealed record PreviewNativeStageTiming(string Stage, double Milliseconds, bool IncludesChildren = false);

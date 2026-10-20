@@ -3,13 +3,18 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
+
+#include <lcms2.h>
 
 #include "watermark_core/color_compositor.h"
 #include "watermark_core/color_management.h"
@@ -21,6 +26,7 @@
 namespace {
 
 using watermark::core::ColorManagedCompositor;
+using watermark::core::ColorCompositeTiming;
 using watermark::core::ColorProfile;
 using watermark::core::ColorRenderingIntent;
 using watermark::core::ColorTransform;
@@ -546,6 +552,352 @@ void set_rgba16(
         && has_expected_padding(destination.pixels());
 }
 
+struct ReferenceXyz {
+    float x = 0.0F;
+    float y = 0.0F;
+    float z = 0.0F;
+};
+
+static_assert(sizeof(ReferenceXyz) == 3 * sizeof(float));
+
+struct ReferenceProfileDeleter {
+    void operator()(cmsHPROFILE profile) const noexcept {
+        if (profile != nullptr) cmsCloseProfile(profile);
+    }
+};
+
+struct ReferenceTransformDeleter {
+    void operator()(cmsHTRANSFORM transform) const noexcept {
+        if (transform != nullptr) cmsDeleteTransform(transform);
+    }
+};
+
+using ReferenceProfile = std::unique_ptr<void, ReferenceProfileDeleter>;
+using ReferenceTransform = std::unique_ptr<void, ReferenceTransformDeleter>;
+
+[[nodiscard]] ReferenceProfile reference_profile(const DecodedImage& image) {
+    if (!image.color_profile().has_value()) return ReferenceProfile(cmsCreate_sRGBProfile());
+    const auto& bytes = image.color_profile()->icc_data;
+    return ReferenceProfile(cmsOpenProfileFromMem(bytes.data(), static_cast<cmsUInt32Number>(bytes.size())));
+}
+
+[[nodiscard]] cmsUInt32Number reference_lcms_format(PixelFormat format) {
+    switch (format) {
+    case PixelFormat::Rgb8: return TYPE_RGB_8;
+    case PixelFormat::Rgba8: return TYPE_RGBA_8;
+    case PixelFormat::Rgb16: return TYPE_RGB_16;
+    case PixelFormat::Rgba16: return TYPE_RGBA_16;
+    default: return 0;
+    }
+}
+
+[[nodiscard]] cmsUInt32Number reference_lcms_intent(ColorRenderingIntent intent) {
+    switch (intent) {
+    case ColorRenderingIntent::Perceptual: return INTENT_PERCEPTUAL;
+    case ColorRenderingIntent::RelativeColorimetric: return INTENT_RELATIVE_COLORIMETRIC;
+    case ColorRenderingIntent::Saturation: return INTENT_SATURATION;
+    case ColorRenderingIntent::AbsoluteColorimetric: return INTENT_ABSOLUTE_COLORIMETRIC;
+    default: return std::numeric_limits<cmsUInt32Number>::max();
+    }
+}
+
+[[nodiscard]] std::uint16_t reference_sample(const PixelBuffer& pixels,
+    std::size_t x, std::size_t y, std::size_t channel) {
+    const auto info = pixels.format_info();
+    const auto offset = x * info.bytes_per_pixel + channel * (info.bits_per_channel / 8);
+    return info.bits_per_channel == 16 ? load_u16(pixels.row(y), offset)
+        : std::to_integer<unsigned char>(pixels.row(y)[offset]);
+}
+
+[[nodiscard]] float reference_alpha(const PixelBuffer& pixels, std::size_t x, std::size_t y) {
+    const auto info = pixels.format_info();
+    return !info.has_alpha ? 1.0F : static_cast<float>(reference_sample(pixels, x, y, 3))
+        / (info.bits_per_channel == 16 ? 65535.0F : 255.0F);
+}
+
+struct ReferenceClip {
+    std::size_t source_x;
+    std::size_t source_y;
+    std::size_t destination_x;
+    std::size_t destination_y;
+    std::size_t width;
+    std::size_t height;
+};
+
+// Test offsets and dimensions are deliberately small. Do not reuse the
+// production clipping or alpha classification when defining the oracle.
+[[nodiscard]] ReferenceClip reference_clip(const PixelBuffer& source, const PixelBuffer& destination,
+    std::int64_t x, std::int64_t y) {
+    const auto left = std::max<std::int64_t>(0, x);
+    const auto top = std::max<std::int64_t>(0, y);
+    const auto right = std::min(static_cast<std::int64_t>(destination.width()),
+        x + static_cast<std::int64_t>(source.width()));
+    const auto bottom = std::min(static_cast<std::int64_t>(destination.height()),
+        y + static_cast<std::int64_t>(source.height()));
+    return ReferenceClip {
+        static_cast<std::size_t>(left - x), static_cast<std::size_t>(top - y),
+        static_cast<std::size_t>(left), static_cast<std::size_t>(top),
+        static_cast<std::size_t>(std::max<std::int64_t>(0, right - left)),
+        static_cast<std::size_t>(std::max<std::int64_t>(0, bottom - top)),
+    };
+}
+
+// Reproduce the old compositor independently: transform both complete rows to
+// XYZ float, blend every visible pixel, transform the complete result back,
+// then preserve the original encoded bytes wherever source alpha is zero.
+// In particular, this never calls a production row fast path or ColorTransform.
+[[nodiscard]] bool reference_composite(DecodedImage& destination, const DecodedImage& source,
+    std::int64_t x, std::int64_t y, ColorRenderingIntent intent) {
+    const auto clip = reference_clip(source.pixels(), destination.pixels(), x, y);
+    if (clip.width == 0 || clip.height == 0) return true;
+    const auto source_profile = reference_profile(source);
+    const auto destination_profile = reference_profile(destination);
+    const ReferenceProfile xyz_profile(cmsCreateXYZProfile());
+    if (!source_profile || !destination_profile || !xyz_profile) return false;
+    const auto lcms_intent = reference_lcms_intent(intent);
+    const ReferenceTransform source_to_xyz(cmsCreateTransform(source_profile.get(),
+        reference_lcms_format(source.pixels().format()), xyz_profile.get(), TYPE_XYZ_FLT,
+        lcms_intent, cmsFLAGS_BLACKPOINTCOMPENSATION));
+    const ReferenceTransform destination_to_xyz(cmsCreateTransform(destination_profile.get(),
+        reference_lcms_format(destination.pixels().format()), xyz_profile.get(), TYPE_XYZ_FLT,
+        lcms_intent, cmsFLAGS_BLACKPOINTCOMPENSATION));
+    const ReferenceTransform xyz_to_destination(cmsCreateTransform(xyz_profile.get(), TYPE_XYZ_FLT,
+        destination_profile.get(), reference_lcms_format(destination.pixels().format()),
+        lcms_intent, cmsFLAGS_BLACKPOINTCOMPENSATION));
+    if (!source_to_xyz || !destination_to_xyz || !xyz_to_destination) return false;
+    const auto source_info = source.pixels().format_info();
+    const auto destination_info = destination.pixels().format_info();
+    std::vector<ReferenceXyz> source_colors(clip.width), destination_colors(clip.width), output_colors(clip.width);
+    std::vector<std::uint16_t> source_samples(clip.width * source_info.channel_count);
+    std::vector<std::uint16_t> destination_samples(clip.width * destination_info.channel_count);
+    std::vector<std::uint16_t> output_samples(clip.width * destination_info.channel_count);
+    std::vector<std::byte> output(clip.width * destination_info.bytes_per_pixel);
+    std::vector<float> output_alphas(clip.width);
+    for (std::size_t row = 0; row < clip.height; ++row) {
+        const auto source_row = source.pixels().row(clip.source_y + row).subspan(
+            clip.source_x * source_info.bytes_per_pixel, clip.width * source_info.bytes_per_pixel);
+        auto destination_row = destination.pixels().row(clip.destination_y + row).subspan(
+            clip.destination_x * destination_info.bytes_per_pixel, clip.width * destination_info.bytes_per_pixel);
+        const auto transform_to_xyz = [&](cmsHTRANSFORM transform, std::span<const std::byte> input,
+            bool sixteen_bit, std::vector<std::uint16_t>& aligned, std::vector<ReferenceXyz>& colors) {
+            const void* data = input.data();
+            if (sixteen_bit) {
+                std::memcpy(aligned.data(), input.data(), input.size());
+                data = aligned.data();
+            }
+            cmsDoTransform(transform, data, colors.data(), static_cast<cmsUInt32Number>(clip.width));
+        };
+        transform_to_xyz(source_to_xyz.get(), source_row, source_info.bits_per_channel == 16,
+            source_samples, source_colors);
+        transform_to_xyz(destination_to_xyz.get(), destination_row, destination_info.bits_per_channel == 16,
+            destination_samples, destination_colors);
+        for (std::size_t column = 0; column < clip.width; ++column) {
+            const auto source_alpha = reference_alpha(source.pixels(), clip.source_x + column, clip.source_y + row);
+            if (source_alpha == 0.0F) {
+                output_colors[column] = destination_colors[column];
+                continue;
+            }
+            const auto destination_alpha = reference_alpha(destination.pixels(),
+                clip.destination_x + column, clip.destination_y + row);
+            const auto output_alpha = source_alpha + (destination_alpha * (1.0F - source_alpha));
+            const auto inverse_source_alpha = 1.0F - source_alpha;
+            const auto& foreground = source_colors[column];
+            const auto& background = destination_colors[column];
+            output_colors[column] = output_alpha <= std::numeric_limits<float>::epsilon()
+                ? ReferenceXyz {} : ReferenceXyz {
+                    ((foreground.x * source_alpha) + (background.x * destination_alpha * inverse_source_alpha)) / output_alpha,
+                    ((foreground.y * source_alpha) + (background.y * destination_alpha * inverse_source_alpha)) / output_alpha,
+                    ((foreground.z * source_alpha) + (background.z * destination_alpha * inverse_source_alpha)) / output_alpha,
+                };
+            output_alphas[column] = output_alpha;
+        }
+        void* encoded = destination_info.bits_per_channel == 16
+            ? static_cast<void*>(output_samples.data()) : static_cast<void*>(output.data());
+        cmsDoTransform(xyz_to_destination.get(), output_colors.data(), encoded,
+            static_cast<cmsUInt32Number>(clip.width));
+        if (destination_info.bits_per_channel == 16) std::memcpy(output.data(), output_samples.data(), output.size());
+        for (std::size_t column = 0; column < clip.width; ++column) {
+            if (reference_alpha(source.pixels(), clip.source_x + column, clip.source_y + row) == 0.0F) continue;
+            const auto offset = column * destination_info.bytes_per_pixel;
+            if (destination_info.has_alpha) {
+                const auto alpha = std::lround(std::clamp(output_alphas[column], 0.0F, 1.0F)
+                    * (destination_info.bits_per_channel == 16 ? 65535.0F : 255.0F));
+                if (destination_info.bits_per_channel == 16) store_u16(output, offset + 6, static_cast<std::uint16_t>(alpha));
+                else output[offset + 3] = static_cast<std::byte>(alpha);
+            }
+            std::copy_n(output.begin() + static_cast<std::ptrdiff_t>(offset), destination_info.bytes_per_pixel,
+                destination_row.begin() + static_cast<std::ptrdiff_t>(offset));
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] std::vector<std::byte> copy_storage(const PixelBuffer& pixels) {
+    std::vector<std::byte> result;
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        const auto row = pixels.row(y);
+        result.insert(result.end(), row.begin(), row.end());
+    }
+    return result;
+}
+
+[[nodiscard]] DecodedImage alpha_matrix_image(PixelFormat format, bool source,
+    const std::optional<ColorProfile>& profile) {
+    auto pixels = make_pixels(format, source ? 7 : 9, source ? 6 : 8, source ? 11 : 13);
+    const auto info = pixels.format_info();
+    const auto maximum = info.bits_per_channel == 16 ? 65535U : 255U;
+    const std::array<std::uint32_t, 7> mixed { 0, maximum, 1, maximum - 1, maximum / 2, 0, maximum };
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            for (std::size_t channel = 0; channel < info.channel_count; ++channel) {
+                auto value = static_cast<std::uint16_t>((x * 1777U + y * 1337U + channel * 7213U + 173U) % (maximum + 1U));
+                if (source && channel < 3 && x < 3) {
+                    // Exercise the opaque shortcut at black, one encoded unit
+                    // above black, and white as well as the varying colors.
+                    value = static_cast<std::uint16_t>(x == 0 ? 0 : x == 1 ? 1 : maximum);
+                }
+                if (channel == 3) {
+                    value = static_cast<std::uint16_t>(!source ? ((x + y) % 3 == 0 ? 0 : (maximum * ((x + y) % 3)) / 2)
+                        : y == 0 ? 0 : y == 1 ? maximum : y == 2 ? 1 : y == 3 ? maximum - 1
+                        : y == 4 ? mixed[x] : x % 2 == 0 ? maximum : 0);
+                }
+                const auto offset = x * info.bytes_per_pixel + channel * (info.bits_per_channel / 8);
+                if (info.bits_per_channel == 16) store_u16(row, offset, value);
+                else row[offset] = static_cast<std::byte>(value);
+            }
+        }
+    }
+    return DecodedImage(std::move(pixels), ImageFormat::Png, profile);
+}
+
+[[nodiscard]] bool row_counts_match(const ColorCompositeTiming& timing, const DecodedImage& source,
+    const DecodedImage& destination, std::int64_t x, std::int64_t y) {
+    const auto clip = reference_clip(source.pixels(), destination.pixels(), x, y);
+    std::uint64_t opaque = 0, transparent = 0, mixed = 0;
+    for (std::size_t row = 0; row < clip.height; ++row) {
+        bool all_opaque = true, all_transparent = true;
+        for (std::size_t column = 0; column < clip.width; ++column) {
+            const auto alpha = reference_alpha(source.pixels(), clip.source_x + column, clip.source_y + row);
+            all_opaque = all_opaque && alpha == 1.0F;
+            all_transparent = all_transparent && alpha == 0.0F;
+        }
+        if (all_opaque) ++opaque;
+        else if (all_transparent) ++transparent;
+        else ++mixed;
+    }
+    return timing.opaque_rows == opaque && timing.transparent_rows == transparent && timing.mixed_rows == mixed
+        && (mixed != 0 || (timing.destination_to_xyz_microseconds == 0 && timing.blend_microseconds == 0));
+}
+
+[[nodiscard]] bool alpha_row_classification_matches_the_old_xyz_reference(
+    const std::vector<std::byte>& prophoto_profile_data) {
+    constexpr std::array formats { PixelFormat::Rgb8, PixelFormat::Rgba8, PixelFormat::Rgb16, PixelFormat::Rgba16 };
+    constexpr std::array<std::array<std::int64_t, 2>, 5> offsets { {
+        { 1, 1 }, { -2, -1 }, { 7, 6 }, { -6, -5 }, { 8, 7 },
+    } };
+    constexpr std::array intents { ColorRenderingIntent::Perceptual, ColorRenderingIntent::RelativeColorimetric,
+        ColorRenderingIntent::Saturation, ColorRenderingIntent::AbsoluteColorimetric };
+    for (const auto source_format : formats) {
+        for (const auto destination_format : formats) {
+            for (const auto source_icc : { false, true }) {
+                for (const auto destination_icc : { false, true }) {
+                    const auto source_profile = source_icc
+                        ? std::optional<ColorProfile>(ColorProfile { .icc_data = prophoto_profile_data }) : std::nullopt;
+                    const auto destination_profile = destination_icc
+                        ? std::optional<ColorProfile>(ColorProfile { .icc_data = prophoto_profile_data }) : std::nullopt;
+                    const auto source = alpha_matrix_image(source_format, true, source_profile);
+                    const auto original_source = copy_storage(source.pixels());
+                    for (const auto& offset : offsets) {
+                        for (const auto intent : intents) {
+                            // The complete matrix uses the application default;
+                            // four intents additionally sample the 16-bit alpha path.
+                            if (intent != ColorRenderingIntent::RelativeColorimetric
+                                && !(source_format == PixelFormat::Rgba16 && destination_format == PixelFormat::Rgba8
+                                    && offset == offsets.front())) continue;
+                            auto candidate = alpha_matrix_image(destination_format, false, destination_profile);
+                            auto reference = alpha_matrix_image(destination_format, false, destination_profile);
+                            ColorCompositeTiming timing;
+                            const auto result = ColorManagedCompositor::composite(candidate, source,
+                                offset[0], offset[1], intent, &timing);
+                            if (!result.succeeded() || !reference_composite(reference, source, offset[0], offset[1], intent)
+                                || copy_storage(candidate.pixels()) != copy_storage(reference.pixels())
+                                || copy_storage(source.pixels()) != original_source
+                                || candidate.color_profile().has_value() != destination_icc
+                                || (destination_icc && candidate.color_profile()->icc_data != prophoto_profile_data)
+                                || !row_counts_match(timing, source, candidate, offset[0], offset[1])
+                                || !has_expected_padding(candidate.pixels()) || !has_expected_padding(source.pixels())) {
+                                std::fprintf(stderr, "Alpha row mismatch: source=%u, destination=%u, profiles=%d/%d, offset=%lld/%lld, intent=%u.\n",
+                                    static_cast<unsigned>(source_format), static_cast<unsigned>(destination_format),
+                                    source_icc, destination_icc, static_cast<long long>(offset[0]),
+                                    static_cast<long long>(offset[1]), static_cast<unsigned>(intent));
+                                return false;
+                            }
+                            if (source_format == PixelFormat::Rgba16 && destination_format == PixelFormat::Rgba8
+                                && offset == offsets.front()) {
+                                auto unmeasured = alpha_matrix_image(destination_format, false, destination_profile);
+                                const auto unmeasured_result = ColorManagedCompositor::composite(unmeasured, source,
+                                    offset[0], offset[1], intent);
+                                if (!unmeasured_result.succeeded()
+                                    || copy_storage(unmeasured.pixels()) != copy_storage(reference.pixels())) {
+                                    std::fprintf(stderr, "Unmeasured alpha row mismatch: profiles=%d/%d, intent=%u.\n",
+                                        source_icc, destination_icc, static_cast<unsigned>(intent));
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool transparent_and_opaque_rows_preserve_validation_and_skip_destination_work(
+    const std::vector<std::byte>& prophoto_profile_data) {
+    for (const auto format : { PixelFormat::Rgba8, PixelFormat::Rgba16 }) {
+        for (const auto opaque : { false, true }) {
+            auto source = alpha_matrix_image(format, true, ColorProfile { .icc_data = prophoto_profile_data });
+            // Crop the first transparent or second opaque row to one column.
+            const auto offset_y = opaque ? -1 : 0;
+            auto destination_pixels = make_pixels(PixelFormat::Rgba16, 1, 1, 9);
+            set_rgba16(destination_pixels, 0, 0, { 0x1234, 0x5678, 0x9ABC, 0 });
+            DecodedImage destination(std::move(destination_pixels), ImageFormat::Png);
+            const auto before = copy_storage(destination.pixels());
+            ColorCompositeTiming timing;
+            const auto result = ColorManagedCompositor::composite(destination, source, 0, offset_y,
+                ColorRenderingIntent::RelativeColorimetric, &timing);
+            if (!result.succeeded() || timing.opaque_rows != (opaque ? 1U : 0U)
+                || timing.transparent_rows != (opaque ? 0U : 1U) || timing.mixed_rows != 0
+                || timing.destination_to_xyz_microseconds != 0 || timing.blend_microseconds != 0
+                || (!opaque && (copy_storage(destination.pixels()) != before
+                    || timing.source_to_xyz_microseconds != 0 || timing.from_xyz_microseconds != 0
+                    || timing.copy_microseconds != 0))) return false;
+
+            for (const auto invalid_source : { false, true }) {
+                const auto invalid_profile = ColorProfile { .icc_data = { std::byte { 0 } } };
+                auto bad_source = alpha_matrix_image(format, true,
+                    invalid_source ? std::optional<ColorProfile>(invalid_profile) : std::nullopt);
+                const auto original_source = copy_storage(bad_source.pixels());
+                DecodedImage bad_destination(make_pixels(PixelFormat::Rgba16, 1, 1, 9), ImageFormat::Png,
+                    invalid_source ? std::nullopt : std::optional<ColorProfile>(invalid_profile));
+                const auto original = copy_storage(bad_destination.pixels());
+                timing.opaque_rows = timing.transparent_rows = timing.mixed_rows = 999;
+                const auto invalid = ColorManagedCompositor::composite(bad_destination, bad_source, 0, offset_y,
+                    ColorRenderingIntent::RelativeColorimetric, &timing);
+                if (invalid.succeeded() || invalid.error().code != ImageErrorCode::InvalidColorProfile
+                    || copy_storage(bad_destination.pixels()) != original || timing.opaque_rows != 0
+                    || copy_storage(bad_source.pixels()) != original_source
+                    || timing.transparent_rows != 0 || timing.mixed_rows != 0
+                    || timing.transform_create_microseconds != 0 || timing.source_to_xyz_microseconds != 0
+                    || timing.destination_to_xyz_microseconds != 0) return false;
+            }
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -594,6 +946,13 @@ int main(int argument_count, char* arguments[]) {
 
     if (!rejects_invalid_compositor_inputs_before_noop()) {
         return 11;
+    }
+
+    if (!alpha_row_classification_matches_the_old_xyz_reference(prophoto_profile_data)) {
+        return 12;
+    }
+    if (!transparent_and_opaque_rows_preserve_validation_and_skip_destination_work(prophoto_profile_data)) {
+        return 13;
     }
 
     return 0;

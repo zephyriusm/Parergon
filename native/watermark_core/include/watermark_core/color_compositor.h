@@ -21,6 +21,22 @@ struct SrgbRgbaColor {
     std::uint8_t alpha = 255;
 };
 
+// Optional wall-clock diagnostics for one composite() call. Row counts refer
+// only to the clipped source region. Timings never change ICC interpretation.
+struct ColorCompositeTiming {
+    std::uint64_t profile_resolve_microseconds = 0;
+    std::uint64_t transform_create_microseconds = 0;
+    std::uint64_t alpha_scan_microseconds = 0;
+    std::uint64_t source_to_xyz_microseconds = 0;
+    std::uint64_t destination_to_xyz_microseconds = 0;
+    std::uint64_t blend_microseconds = 0;
+    std::uint64_t from_xyz_microseconds = 0;
+    std::uint64_t copy_microseconds = 0;
+    std::uint64_t opaque_rows = 0;
+    std::uint64_t transparent_rows = 0;
+    std::uint64_t mixed_rows = 0;
+};
+
 /// <summary>
 /// Composites prepared raster layers in the destination image's resolved RGB
 /// ICC profile. RGB samples are converted to linear CIE XYZ before straight
@@ -41,7 +57,8 @@ public:
         const DecodedImage& source,
         std::int64_t destination_x,
         std::int64_t destination_y,
-        ColorRenderingIntent intent = ColorRenderingIntent::RelativeColorimetric);
+        ColorRenderingIntent intent = ColorRenderingIntent::RelativeColorimetric,
+        ColorCompositeTiming* timing = nullptr);
 
     /// <summary>
     /// Fills a signed destination rectangle with an encoded sRGB straight-alpha

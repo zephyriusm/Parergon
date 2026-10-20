@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "watermark_core/color_compositor.h"
 #include "watermark_core/decoded_image.h"
 #include "watermark_core/image_error.h"
 #include "watermark_core/info_bar_text_renderer.h"
@@ -42,6 +43,8 @@ struct RasterFrameRenderTiming {
     std::uint64_t background_upsample_microseconds = 0;
     // Child of source_place_microseconds (resizing and corner preparation).
     std::uint64_t photo_prepare_microseconds = 0;
+    // Children of source_place_microseconds; collected only for photo placement.
+    ColorCompositeTiming photo_composite;
     std::uint64_t source_place_microseconds = 0;
     std::uint64_t border_render_microseconds = 0;
     std::uint64_t shadow_microseconds = 0;

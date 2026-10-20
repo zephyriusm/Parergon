@@ -91,6 +91,22 @@ void copy_raster_diagnostics(
         ? statistics.raster_render_microseconds - accounted : 0U;
 }
 
+void copy_photo_diagnostics(
+    const watermark::core::ColorCompositeTiming& timing,
+    NativePreviewPhotoCompositeStatistics& statistics) noexcept {
+    statistics.profile_resolve_microseconds = timing.profile_resolve_microseconds;
+    statistics.transform_create_microseconds = timing.transform_create_microseconds;
+    statistics.alpha_scan_microseconds = timing.alpha_scan_microseconds;
+    statistics.source_to_xyz_microseconds = timing.source_to_xyz_microseconds;
+    statistics.destination_to_xyz_microseconds = timing.destination_to_xyz_microseconds;
+    statistics.blend_microseconds = timing.blend_microseconds;
+    statistics.from_xyz_microseconds = timing.from_xyz_microseconds;
+    statistics.copy_microseconds = timing.copy_microseconds;
+    statistics.opaque_rows = timing.opaque_rows;
+    statistics.transparent_rows = timing.transparent_rows;
+    statistics.mixed_rows = timing.mixed_rows;
+}
+
 class PreviewProxyOwner final {
 public:
     PreviewProxyOwner(
@@ -1064,7 +1080,8 @@ static int32_t create_proxy_frame(
     NativePreviewFrame* output,
     NativePreviewLayerStatistics* statistics,
     NativePreviewDiagnostics* diagnostics = nullptr,
-    bool use_layers = false) noexcept {
+    bool use_layers = false,
+    NativePreviewPhotoCompositeStatistics* photo_statistics = nullptr) noexcept {
     if (request == nullptr || output == nullptr) {
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
@@ -1112,6 +1129,9 @@ static int32_t create_proxy_frame(
         if (diagnostics != nullptr) {
             diagnostics->raster_render_microseconds = elapsed_microseconds(raster_started);
             copy_raster_diagnostics(timing, *diagnostics);
+            if (photo_statistics != nullptr) {
+                copy_photo_diagnostics(timing.photo_composite, *photo_statistics);
+            }
         }
         if (!rendered.succeeded()) {
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
@@ -1188,6 +1208,32 @@ extern "C" int32_t create_diagnostic_preview_frame_from_proxy(
     const auto result = create_proxy_frame(request, output, nullptr, statistics, use_layers == 1U);
     statistics->total_microseconds = elapsed_microseconds(started);
     return result;
+}
+
+extern "C" int32_t create_diagnostic_preview_frame_v2_from_proxy(
+    const NativePreviewProxyRenderRequest* request,
+    uint32_t use_layers,
+    NativePreviewFrame* output,
+    NativePreviewDiagnosticsV2* statistics,
+    uint32_t statistics_size) noexcept {
+    static_assert(sizeof(NativePreviewDiagnosticsV2) == 376);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 288);
+    static_assert(offsetof(NativePreviewPhotoCompositeStatistics, mixed_rows) == 80);
+    if (output != nullptr) {
+        *output = {};
+    }
+    if (statistics == nullptr || statistics_size < sizeof(NativePreviewDiagnosticsV2)
+        || use_layers > 1U) {
+        return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
+    }
+    *statistics = {};
+    statistics->preview.struct_size = static_cast<uint32_t>(sizeof(NativePreviewDiagnosticsV2));
+    statistics->preview.version = 2;
+    const auto started = DiagnosticClock::now();
+    const auto status = create_proxy_frame(request, output, nullptr, &statistics->preview,
+        use_layers != 0, &statistics->photo_composite);
+    statistics->preview.total_microseconds = elapsed_microseconds(started);
+    return status;
 }
 
 extern "C" int32_t validate_preview_frame(const NativePreviewFrame* frame) noexcept {
