@@ -1,6 +1,6 @@
 # 模板、编辑、存储与浏览器
 
-整理日期：`2026-10-10`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
+整理日期：`2026-10-21`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
 ## 模板定义与版本
 
@@ -185,6 +185,16 @@ Image Data 编辑相机信息时，匹配到原制造商会保留该制造商字
 脏状态比较工作配置与保存基线，并包含未应用草稿；空覆盖容器不构成变化。比较保留稳定标识、片段顺序、显式与继承值、分隔符及自动图形来源的语义。
 
 恢复已保存设置会丢弃未应用草稿，但保留编辑目标与样式编辑状态；还原预设默认是另一操作，对用户条目可能造成相对保存基线的新变化。拒绝选择保留原会话，临时加载失败也不销毁缓存会话。
+
+## 编辑查询与批量提交
+
+`WatermarkTargetIdentity` 只按 InfoBarId、ItemId、CombinationItemId、LeafId 四字段 Ordinal 判等。有效文本查询由 `EffectiveTextTargetLookup` 保持首项优先、非空白 ItemId 优先及缺项 null；普通项读取自己的 active，组合叶沿用既有 active=true。查询返回借用引用，不克隆、不验证，也不跨刷新缓存。
+
+`ContentRuntimeOverrideLookup` 按原 `SingleOrDefault` 查找，重复身份仍抛异常；ContentOverride、ContentMode、SeparatorOverride 三字段各自 nullable。能力筛选、Hidden 顺序和默认内容物化由调用者负责，不把规则不同的遍历强行统一。
+
+公开 `Apply` / `Reduce` 始终防御性克隆。仅 `ApplyBatch` 首次成功后尚未暴露的私有文字样式候选允许内部复用；首次成功之前的 NoChange 和非样式命令继续原防御路径。逐命令验证、Changed 后的中间 Build、错误优先级、集合顺序、PreviewImpact 并集和 checked revision 保持，失败不发布候选，批次成功只增加一次外部 revision。
+
+配置比较与水印重置共用 `RuntimeTemplateOverridePayload` 的载荷规则，显式 false、0、空字符串仍为有效载荷，空容器不构成修改。重复身份组保留多重集匹配；内容事务和 Reducer 的规则不同，不直接套用这一共享判断。历史取舍和局部分配证据见[重构记录](refactoring.md)。
 
 ## 用户文档与持久化
 

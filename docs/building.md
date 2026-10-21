@@ -1,6 +1,6 @@
 # 构建、调试与发布
 
-整理日期：`2026-10-16`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
+整理日期：`2026-10-21`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
 
 ## 阅读入口
 
@@ -15,6 +15,10 @@
 | 依赖项目与元数据后端 | [第三方项目](third_party.md) |
 | 字体、图标、品牌图形与预览 | [资产管理](assets.md) |
 | 界面布局、组件与交互规范 | [界面开发](UI_Dev.md) |
+| 性能口径、代表数据、实验与复测 | [性能测量](performance.md) |
+| 已结束重构的决策与验收边界 | [重构记录](refactoring.md) |
+
+文档按稳定主题使用简短英文名称，沿用现有文件名；同主题优化更新对应章节，不按轮次新增 progress、review 或 performance 报告。长期实现规则归属主题文档，性能数据汇入 `performance.md`，已结束重构保留 `refactoring.md` 摘要；原始日志、探针和逐次测量放在忽略的 `build/`，历史全文通过 Git 追溯。
 
 ## 开发环境与工具版本
 
@@ -73,7 +77,7 @@ $env:PARERGON_PREVIEW_TIMINGS = '0'
 
 记录包含模板标识、会话是否恢复、原图尺寸、代理档位和复用情况，以及界面处理、排队、文字测量、原生绘制和位图提交耗时。日志不记录照片路径、名称、文字内容、EXIF 值或异常消息。写入在后台进行，内存保留最近 128 条，每个进程日志最多 2000 条，写入队列繁忙时允许丢弃文件记录；日志写入失败不影响预览。
 
-`TotalMilliseconds` 从切换处理入口计至位图提交完成，不等同于屏幕实际呈现时间。文字测量是布局/构图阶段的子项，不能将所有阶段直接相加；`font_hint.*` 属于异步字体提示。取消、过期、失败和未进入绘制的操作有各自结果，应先筛选 `Outcome=committed` 再比较正常切换耗时。首轮实测及后续优化优先级见[模板切换性能基线](template-switch-performance.md)。
+`TotalMilliseconds` 从切换处理入口计至位图提交完成，不等同于屏幕实际呈现时间。文字测量是布局/构图阶段的子项，不能将所有阶段直接相加；`font_hint.*` 属于异步字体提示。取消、过期、失败和未进入绘制的操作有各自结果，应先筛选 `Outcome=committed` 再比较正常切换耗时。基线、配对结果和 Native 累计 worker 计时语义见[性能测量](performance.md)。
 
 ```sh
 cmake --workflow --preset debug
@@ -274,21 +278,9 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 大型 `PNG` 测试需显式启用 `WATERMARK_ENABLE_LARGE_PNG_DECODER_TEST=ON`，启用后串行执行，避免并行测试消耗过多内存。
 
-分层预览样机可独立通过 `PARERGON_PREVIEW_LAYERS=1` 启用，默认关闭；不需要同时打开计时日志。它保留原生色彩合成，缓存当前图像代理的背景、照片、结构边框和阴影。测试结果、缓存失效规则及显式性能测试入口见[分层预览试验](layered-preview-performance.md)。
+分层预览样机通过 `PARERGON_PREVIEW_LAYERS=1` 独立启用，默认关闭；不需要同时打开计时日志。缓存身份和生命周期见[预览资源](image.md#预览资源与取消)，照片准备与背景规则见[栅格绘制](frame.md)，alpha、双线程及源表的适用条件见[色彩合成](color.md#合成优化与回退)。
 
-首轮背景采样、取消期间代理复用及 Native 分项计时的测量与复测入口见[首轮预览优化](preview-p0-performance.md)。这些优化也适用于关闭分层缓存的完整绘制路径。
-
-按行分类 alpha 的照片合成优化、V2 分项诊断及复测入口见[照片合成优化](alpha-composite-performance.md)。
-
-同尺寸 RGB 圆角照片准备的专用路径、首轮耗时与像素对照见[照片准备优化](photo-prepare-performance.md)。
-
-三项 ICC 转换的纳秒细分、行并行与精确整数域表的独立试验见[ICC 转换测量](icc-conversion-performance.md)。该报告保留当时尚未接入产品的实验范围，后续产品接入分别记录在下述报告中。
-
-随后接入产品的有界双线程行并行，其适用阈值、并发预算、诊断口径和复测入口见[并行照片合成](parallel-composite-performance.md)。
-
-双线程基础上叠加 source / output 精确曲线表的首轮组合试验见[精确曲线表组合测量](exact-curve-combination-performance.md)；该探针尚未加入产品。
-
-随后单独接入产品的 source→XYZ 精确曲线表，其严格守卫、调用内共享、正确性验证与复测入口见[源曲线表优化](source-curve-performance.md)；输出端逆曲线表仍属于独立试验。
+统一的显式性能测试、相关 Native/托管回归和历史数据索引见[性能测量](performance.md#复测入口)。报告区分已接入产品与本地实验；输出端逆曲线表尚未接入。历史重构全量结果及平台、交互、ASan 边界见[重构验收](refactoring.md#统一收尾的历史验收)，不能当作当前版本重新执行的结果。
 
 ## 当前平台条件
 
