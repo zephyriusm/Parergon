@@ -497,4 +497,15 @@ if(CMAKE_HOST_WIN32)
         message(FATAL_ERROR "Required signing was not enforced: ${signing_output}${signing_error}")
     endif()
 endif()
+execute_process(COMMAND "${CMAKE_COMMAND}"
+    "-DPARERGON_TEST_SOURCE_DIR=${PARERGON_TEST_SOURCE_DIR}"
+    "-DPARERGON_TEST_BINARY_DIR=${test_root}"
+    -P "${CMAKE_CURRENT_LIST_DIR}/MacOSSigningPlanTests.cmake"
+    RESULT_VARIABLE signing_plan_result)
+if(NOT signing_plan_result STREQUAL "0")
+    message(FATAL_ERROR "macOS signing plan regression failed: ${signing_plan_result}.")
+endif()
+if(CMAKE_HOST_APPLE)
+    include("${CMAKE_CURRENT_LIST_DIR}/MacOSBundleTests.cmake")
+endif()
 message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, v4 simplified catalog, existing preview reuse, expected template coverage, shared sample integrity, legacy manifests, internal fingerprints, obsolete files, isolation and signing policy.")

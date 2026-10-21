@@ -177,14 +177,16 @@ cmake --build --preset package-win-x64
 
 ### macOS
 
-脚本在 `.app/Contents/MacOS` 中保留完整发布目录结构，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效；生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
+脚本将顶层 Mach-O 主程序和原生库放在 `.app/Contents/MacOS`，将托管 DLL、配置、资产和许可证目录放在 `Contents/Resources/payload`，并在 `MacOS` 中建立指向这些数据的相对符号链接，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效。数据不再被误当作未签名的嵌套代码，带版本号的许可证目录也不会被误认为应用 Bundle。脚本生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
 
 默认执行 ad-hoc 签名，生成带 `-unsigned` 后缀的测试包。正式分发时设置：
 
 - `PARERGON_MACOS_SIGNING_IDENTITY`：钥匙串中的完整 `Developer ID Application: ...` 身份。
 - `PARERGON_MACOS_NOTARY_PROFILE`：已通过 `xcrun notarytool store-credentials` 保存的钥匙串配置名称。
 
-脚本先逐个签名 Mach-O 文件，再签名应用 Bundle；Hardened Runtime 仅为 .NET JIT 添加必要的 `allow-jit` entitlement。配置公证后，应用和最终磁盘映像都会提交、装订并验证票据。只配置身份时生成带 `-unnotarized` 后缀的包；完成公证后去掉该后缀。凭据配置参见 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)，Bundle 结构与部署参见 [Avalonia macOS 文档](https://docs.avaloniaui.net/docs/deployment/macos)。
+脚本检查主程序及所有内部 Mach-O 文件的架构，先逐个签名内部原生文件，最后签名整个应用 Bundle，同时为主程序添加 .NET JIT 必需的 `allow-jit` entitlement；不提前对 Bundle 内的主程序路径单独签名。签名后执行 `codesign --verify --deep --strict`。资源布局与相对链接遵循 [Apple 的代码签名说明](https://developer.apple.com/library/archive/technotes/tn2206/_index.html)。配置公证后，应用和最终磁盘映像都会提交、装订并验证票据。只配置身份时生成带 `-unnotarized` 后缀的包；完成公证后去掉该后缀。凭据配置参见 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)，Bundle 结构与部署参见 [Avalonia macOS 文档](https://docs.avaloniaui.net/docs/deployment/macos)。
+
+两类 Actions 工作流的打包契约检查包含签名计划回归；在 Mac runner 上还会先运行一个小型真实 Bundle 测试，使用 `lipo` 和 ad-hoc `codesign` 验证托管 DLL、JSON、嵌套资产和带版本号许可证目录的布局及严格签名，再执行完整编译与打包。这些测试不需要更新版本号或配置 Developer ID。
 
 macOS 暂不包含 Windows ExifTool 运行包；默认元数据后端仍待适配。能够生成 `.dmg` 不代表照片参数读取或完整应用功能已经通过 macOS 验收。
 
