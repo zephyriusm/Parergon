@@ -1,0 +1,89 @@
+name: Validate installers
+run-name: Validate ${{ inputs.ref || github.ref_name }}
+
+on:
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: 'Branch, tag or commit to test; empty uses the selected branch'
+                required: false
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: package-check-${{ inputs.ref || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    prepare:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        outputs:
+            commit: ${{ steps.revision.outputs.commit }}
+        steps:
+            - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
+                  persist-credentials: false
+            - name: Record the tested commit
+              id: revision
+              run: |
+                  commit="$(git rev-parse HEAD)"
+                  echo "commit=$commit" >> "$GITHUB_OUTPUT"
+                  printf 'Installer validation commit: `%s`\n' "$commit" >> "$GITHUB_STEP_SUMMARY"
+
+    build:
+        needs: prepare
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: windows-2022
+                      rid: win-x64
+                      architecture: x64
+                      preset: package-win-x64
+                    - runner: macos-15
+                      rid: osx-arm64
+                      architecture: arm64
+                      preset: package-osx-arm64
+                    - runner: macos-15-intel
+                      rid: osx-x64
+                      architecture: x64
+                      preset: package-osx-x64
+        env:
+            CMAKE_BUILD_PARALLEL_LEVEL: '2'
+            MSBUILDDISABLENODEREUSE: '1'
+            PACKAGE_PRESET: ${{ matrix.preset }}
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+              with:
+                  ref: ${{ needs.prepare.outputs.commit }}
+                  persist-credentials: false
+            - name: Install matching .NET SDK
+              uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+              with:
+                  global-json-file: global.json
+                  architecture: ${{ matrix.architecture }}
+            - name: Check packaging contracts
+              run: >-
+                  cmake "-DPARERGON_TEST_SOURCE_DIR=$GITHUB_WORKSPACE"
+                  "-DPARERGON_TEST_BINARY_DIR=$GITHUB_WORKSPACE/build/packaging-tests"
+                  -P tests/packaging/PackageStagingTests.cmake
+            - name: Build the platform installer
+              run: cmake --workflow --preset "$PACKAGE_PRESET"
+            - name: Upload test installer and checksum
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: parergon-check-${{ matrix.rid }}
+                  path: build/packages/release/${{ matrix.rid }}/*
+                  if-no-files-found: error
+                  compression-level: 0
+                  retention-days: 14
+                  overwrite: true

@@ -196,6 +196,20 @@ CI 或本地正式构建可在配置时设置 `-DPARERGON_REQUIRE_SIGNING=ON`：
 
 首发前应在没有开发环境的干净机器上验证安装、首次启动、导入、预览、导出、升级、卸载以及用户模板保留。macOS 两种架构的打包、签名和公证需要对应 Mac 环境验证。
 
+## GitHub Actions 安装包验证
+
+`.github/workflows/package-check.yml` 提供独立的 **Validate installers** 手动工作流，复用上述三个平台的 CMake 打包预设。它检查打包契约、构建安装包，并将安装包及 `.sha256` 上传到保留 14 天的 Actions artifacts；不创建版本标签或 Release，也不要求修改版本号。
+
+首次使用时，先将这个工作流提交并推送到默认分支，使其出现在 Actions 页面。需要验证的修复也必须提交并推送到 GitHub，然后打开 **Actions → Validate installers → Run workflow**：
+
+- `Use workflow from` 选择要运行工作流的分支。
+- `ref` 可留空，构建所选分支本次运行对应的提交；也可填写已推送的分支名、标签或提交 SHA。需要精确复现时填写完整提交 SHA。
+- 运行后在该次运行的 **Artifacts** 中下载 `parergon-check-<rid>`，检查对应平台的安装包与校验文件。
+
+工作流先将目标 `ref` 解析为一个提交 SHA，再让三个平台检出同一个提交。修复后推送新提交并重新 **Run workflow** 即可反复验证，版本号可以保持不变。填写可移动的分支名时，重新运行全部作业可能解析到该分支的新提交；完整 SHA 不受后续分支更新影响。正式发布工作流重跑已有版本标签时仍使用标签指向的提交，不会自动带入分支上的修复。
+
+该工作流验证实际打包过程；安装、启动及完整功能仍需在对应平台实机验收。确认通过后，再按下一节流程发布版本。
+
 ## GitHub Actions 版本发布
 
 `.github/workflows/release.yml` 支持推送版本标签触发，以及在 Actions 页面手动选择已有版本标签。默认创建 **Release 草稿**，所有平台成功后才上传安装包和校验文件，不自动公开。
