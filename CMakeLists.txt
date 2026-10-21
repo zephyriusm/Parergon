@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(Parergon VERSION 0.2.1 LANGUAGES C CXX)
+project(Parergon VERSION 0.2.2 LANGUAGES C CXX)
 
 option(BUILD_TESTING "Build and run Parergon tests" OFF)
 include(CTest)
