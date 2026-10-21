@@ -51,9 +51,9 @@
               Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\previews.json"
-              Condition="Exists('..\assets\template-previews\previews.json')"
-              Link="assets\template-previews\previews.json"
+        <None Include="..\assets\template-previews\template-previews.json"
+              Condition="Exists('..\assets\template-previews\template-previews.json')"
+              Link="assets\template-previews\template-previews.json"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\assets\template-previews\**\*.png"

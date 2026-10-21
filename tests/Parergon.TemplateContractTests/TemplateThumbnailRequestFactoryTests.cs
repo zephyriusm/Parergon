@@ -27,13 +27,15 @@ public sealed class TemplateThumbnailRequestFactoryTests {
     }
 
     [Fact]
-    public void Unchanged_saved_copy_shares_its_presets_thumbnail_key() {
+    public void Unchanged_saved_copy_has_a_distinct_key_and_cannot_reuse_its_presets_static_preview() {
         var fixture = new Fixture();
 
         var preset = fixture.Factory.CreateForPreset(fixture.Preset);
         var saved = fixture.Factory.CreateForUser(fixture.CreateDocument());
 
-        Assert.Equal(preset.Key, saved.Key);
+        Assert.NotEqual(preset.Key, saved.Key);
+        Assert.True(preset.UseRegisteredPreview);
+        Assert.False(saved.UseRegisteredPreview);
     }
 
     [Fact]
@@ -170,19 +172,21 @@ public sealed class TemplateThumbnailRequestFactoryTests {
         var fingerprint = string.Join("|", "template-thumbnail-v3", TemplateThumbnailSample.Version,
             request.TargetLongEdge.ToString(System.Globalization.CultureInfo.InvariantCulture),
             snapshot.PresetRevision.ToUpperInvariant(),
-            parsed.RootElement.GetProperty("savedOverrides").GetRawText());
+            parsed.RootElement.GetProperty("savedOverrides").GetRawText(), "saved-preview");
 
         Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))), request.Key);
         Assert.Equal(JsonSerializer.Serialize(expectedTemplate), JsonSerializer.Serialize(request.Template));
     }
 
     [Fact]
-    public void Legacy_v6_thumbnail_key_matches_the_preparation_baseline() {
+    public void Legacy_v6_preset_key_matches_the_preparation_baseline_and_saved_preview_has_an_independent_key() {
         var fixture = new Fixture(legacyLogoHeights: true);
 
-        var request = fixture.Factory.CreateForUser(fixture.CreateDocument());
+        var request = fixture.Factory.CreateForPreset(fixture.Preset);
+        var saved = fixture.Factory.CreateForUser(fixture.CreateDocument());
 
         Assert.Equal("13FBFD693DEC55273B0C596C03AFE195880669043C729BAC2C0AF332E4503C76", request.Key);
+        Assert.NotEqual(request.Key, saved.Key);
     }
 
     [Theory]

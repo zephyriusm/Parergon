@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
@@ -57,6 +58,9 @@ internal static class Program {
             var registrations = new ServiceCollection().AddWatermarkApplication();
             registrations.AddSingleton(new ApplicationConfigurationService(
                 Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
+            if (command.ExifToolPath is { } exifToolPath) {
+                registrations.AddSingleton(new ExifToolProcess(exifToolPath));
+            }
             using var services = registrations.BuildServiceProvider();
             var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
             Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");

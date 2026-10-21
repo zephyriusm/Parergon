@@ -30,6 +30,17 @@ public sealed class TemplatePreviewGenerationTests {
         Assert.Equal(new TemplatePreviewGenerationCommand("photo.png", "templates", "previews", "source-previews.json"), command);
     }
 
+    [Fact]
+    public void Command_accepts_force_as_an_optional_flag() {
+        var command = TemplatePreviewGenerationCommandOptions.Parse([
+            "generate-template-previews", "--source-map", "template-previews.json", "--templates", "templates",
+            "--force", "--output", "previews",
+        ]);
+
+        Assert.Equal(new TemplatePreviewGenerationCommand(null, "templates", "previews",
+            SourceMapPath: "template-previews.json", Force: true), command);
+    }
+
     [Theory]
     [InlineData("--source", "photo.png")]
     [InlineData("--unknown", "x")]
@@ -37,6 +48,8 @@ public sealed class TemplatePreviewGenerationTests {
     [InlineData("--source", "--templates")]
     [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--source-manifest")]
     [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--source-manifest", "a.json", "--source-manifest", "b.json")]
+    [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--force", "true")]
+    [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--force", "--force")]
     public void Command_rejects_incomplete_or_ambiguous_options(params string[] options) {
         Assert.Throws<ArgumentException>(() => TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", .. options,
@@ -64,7 +77,7 @@ public sealed class TemplatePreviewGenerationTests {
         var fixture = new SourceFixture();
         fixture.SourceRegistration["sha256"] = new string('0', 64);
         fixture.WriteManifest();
-        var registryPath = Path.Combine(fixture.OutputDirectory, "previews.json");
+        var registryPath = Path.Combine(fixture.OutputDirectory, "template-previews.json");
         var previewPath = Path.Combine(fixture.OutputDirectory, "classic_camera.png");
         if (existingOutput) {
             Directory.CreateDirectory(fixture.OutputDirectory);
@@ -220,22 +233,39 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Shipped_manifest_records_master_provenance_and_each_template_once() {
-        var path = Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "previews.json");
+    public void Shipped_unified_configuration_uses_one_local_sample_without_an_original_photo_mapping() {
+        var path = Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "template-previews.json");
         using var manifest = JsonDocument.Parse(File.ReadAllText(path));
         var root = manifest.RootElement;
-        var source = root.GetProperty("source");
-        Assert.Equal(1, root.GetProperty("version").GetInt32());
-        Assert.Equal("_DSC6697.png", source.GetProperty("file").GetString());
-        Assert.Equal(64, source.GetProperty("sha256").GetString()!.Length);
-        Assert.Equal(3135, source.GetProperty("width").GetInt32());
-        Assert.Equal(2351, source.GetProperty("height").GetInt32());
-        var metadata = source.GetProperty("metadata");
+        Assert.Equal(4, root.GetProperty("version").GetInt32());
+        Assert.Equal(new[] { "previews", "samples", "version" },
+            root.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal).ToArray());
+        var registration = Assert.Single(root.GetProperty("samples").EnumerateObject());
+        var sample = registration.Value;
+        Assert.Equal("sample.png", sample.GetProperty("file").GetString());
+        Assert.False(sample.TryGetProperty("sha256", out _));
+        Assert.Equal(1966, sample.GetProperty("layoutWidth").GetInt32());
+        Assert.Equal(1311, sample.GetProperty("layoutHeight").GetInt32());
+        Assert.InRange(Math.Max(sample.GetProperty("width").GetInt32(),
+            sample.GetProperty("height").GetInt32()), 1, 1536);
+        var samplePath = Path.Combine(Path.GetDirectoryName(path)!, sample.GetProperty("file").GetString()!);
+        Assert.True(File.Exists(samplePath));
+        using (var bitmap = new Avalonia.Media.Imaging.Bitmap(samplePath)) {
+            Assert.Equal(sample.GetProperty("width").GetInt32(), bitmap.PixelSize.Width);
+            Assert.Equal(sample.GetProperty("height").GetInt32(), bitmap.PixelSize.Height);
+        }
+        var metadata = sample.GetProperty("metadata");
         Assert.Equal("SONY", metadata.GetProperty("cameraMake").GetString());
-        Assert.Equal(300, metadata.GetProperty("focalLengthMillimeters").GetDouble());
-        Assert.Equal(7.1, metadata.GetProperty("aperture").GetDouble());
+        Assert.Equal("ILCE-7M4", metadata.GetProperty("cameraModel").GetString());
+        Assert.Equal("24-70mm F2.8 DG DN | Art 019", metadata.GetProperty("lensModel").GetString());
+        Assert.Equal(70, metadata.GetProperty("focalLengthMillimeters").GetDouble());
+        Assert.Equal(14, metadata.GetProperty("aperture").GetDouble());
         Assert.Equal(0.004m, metadata.GetProperty("shutterSpeedSeconds").GetDecimal());
-        Assert.Equal(50, metadata.GetProperty("iso").GetInt32());
+        Assert.Equal(100, metadata.GetProperty("iso").GetInt32());
+        Assert.Equal(new DateTime(2025, 5, 4), metadata.GetProperty("dateTimeOriginal").GetDateTime().Date);
+        Assert.Equal(1, metadata.GetProperty("orientation").GetInt32());
+        Assert.False(metadata.TryGetProperty("rawTags", out _));
+        Assert.False(metadata.TryGetProperty("warnings", out _));
 
         var entries = root.GetProperty("previews").EnumerateArray().ToArray();
         var ids = entries.Select(entry => entry.GetProperty("id").GetString()).ToArray();
@@ -244,9 +274,16 @@ public sealed class TemplatePreviewGenerationTests {
             "template.json", SearchOption.AllDirectories).Select(file => loader.Load(file).Id).Order().ToArray();
         Assert.Equal(expected, ids.Order().ToArray());
         foreach (var entry in entries) {
+            Assert.Equal(new[] { "file", "id", "sampleId", "size" },
+                entry.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
+            var size = entry.GetProperty("size").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            Assert.Equal(2, size.Length);
             Assert.Equal(TemplatePreviewGenerationService.PreviewLongEdge,
-                Math.Max(entry.GetProperty("width").GetInt32(), entry.GetProperty("height").GetInt32()));
+                Math.Max(size[0], size[1]));
+            Assert.Equal(registration.Name, entry.GetProperty("sampleId").GetString());
+            Assert.False(entry.TryGetProperty("sample", out _));
         }
+        Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "_DSC0243.jpg")));
         Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "_DSC6697.png")));
     }
 

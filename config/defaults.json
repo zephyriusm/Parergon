@@ -8,9 +8,9 @@
     "borderColor": "#FFFFFFFF",
     "background": {
       "mode": "white",
-      "blur": 50
+      "blur": 65
     },
-    "backgroundShadowPercent": 10,
+    "backgroundShadowPercent": 20,
     "metadataDefaults": {
       "onMissing": "hide"
     },

@@ -4,6 +4,7 @@ if(NOT PARERGON_PACKAGE_CONFIG OR NOT EXISTS "${PARERGON_PACKAGE_CONFIG}")
     message(FATAL_ERROR "A generated PARERGON_PACKAGE_CONFIG file is required.")
 endif()
 include("${PARERGON_PACKAGE_CONFIG}")
+include("${CMAKE_CURRENT_LIST_DIR}/TemplatePreviewCache.cmake")
 
 function(parergon_package_run)
     execute_process(COMMAND ${ARGV} RESULT_VARIABLE result)
@@ -23,7 +24,7 @@ function(parergon_package_stage output_variable)
         templates/minimal/template.json
         config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
-        assets/template-previews/previews.json
+        assets/template-previews/template-previews.json
     )
     if(PARERGON_PACKAGE_RUNTIME STREQUAL "win-x64")
         set(native_files watermark_renderer.dll watermark_text_measurement.dll)
@@ -54,16 +55,15 @@ function(parergon_package_stage output_variable)
         message(FATAL_ERROR "The current .NET publish manifest is missing. Build parergon_publish first.")
     endif()
     file(STRINGS "${PARERGON_PACKAGE_MANIFEST}" published_files ENCODING UTF-8)
-    list(APPEND published_files ${native_files} assets/template-previews/previews.json)
-    file(READ "${PARERGON_PACKAGE_INPUT}/assets/template-previews/previews.json" preview_manifest)
-    string(JSON preview_count LENGTH "${preview_manifest}" previews)
-    if(preview_count GREATER 0)
-        math(EXPR preview_last "${preview_count} - 1")
-        foreach(index RANGE 0 ${preview_last})
-            string(JSON preview_file GET "${preview_manifest}" previews ${index} file)
-            list(APPEND published_files "assets/template-previews/${preview_file}")
-        endforeach()
+    list(APPEND published_files ${native_files} assets/template-previews/template-previews.json)
+    parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
+        preview_hash preview_files)
+    if(NOT preview_hash)
+        message(FATAL_ERROR "Published template previews are incomplete or invalid. Build parergon_publish first.")
     endif()
+    foreach(preview_file IN LISTS preview_files)
+        list(APPEND published_files "assets/template-previews/${preview_file}")
+    endforeach()
 
     # Copy only this publication's manifest into a fresh stage. Old files in
     # incremental output folders are excluded, and signing never changes input.

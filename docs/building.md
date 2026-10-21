@@ -51,7 +51,8 @@ cmake --build --preset debug
 | `parergon` | 默认完整构建，等待托管、原生与模板预览后组装应用 |
 | `parergon_native` | 构建原生模块 |
 | `parergon_managed` | 构建托管模块 |
-| `parergon_template_previews` | 生成或验证预览资产批次 |
+| `parergon_template_previews` | 复用已有预览，补齐缺失图片 |
+| `parergon_template_previews_regenerate` | 使用登记的样图重新绘制并写回全部内置预览 |
 | `parergon_publish` | 发布托管应用并组装当前主机的原生库与资源 |
 | `parergon_package` | 启用打包时，在发布后制作平台安装包及 SHA-256 校验文件 |
 | `parergon_tests_build` | 在启用测试时编译托管测试 |
@@ -228,23 +229,31 @@ python -m unittest discover -s tests/release -v
 
 ## 模板预览生成
 
-完整应用、发布包和测试准备都依赖 `parergon_template_previews`。生成器在独立缓存运行目录中使用当前托管依赖、原生库及源码资产，成功后复制经过验证的图片，最后复制 `previews.json`。构建不会改写源码预览资产，也不会把母版照片部署到产品目录。
-
-离线预览生成仅使用随包默认配置，忽略用户 `settings.json`，并固定关闭型号符号化，保证构建结果不随开发者偏好变化。运行中的应用开启型号符号化后改用对应缓存键的动态缩略图；关闭时可继续复用这些静态注册预览。
+完整应用、发布包和测试准备都依赖 `parergon_template_previews`。普通构建按统一配置检查当前模板的预览及样图：有效且齐全时直接部署已有资产，只有缺失或无效的成品预览才使用对应样图补绘。已有图片不会因样图、模板正文、字体或程序代码变化而自动重绘。
 
 | 配置项 | 默认输入 |
 | --- | --- |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE` | `assets/template-previews/_DSC6697.png` |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST` | `assets/template-previews/previews.json` |
+| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP` | `assets/template-previews/template-previews.json` |
 
-两项均为 `FILEPATH` 缓存选项，默认路径相对源码根解析。替换母版时必须同时提供文件名、哈希、尺寸和元数据匹配的来源清单。
+该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。版本 `4` 的统一文件只包含 `version`、`samples` 和 `previews`；预览条目仅有 `id`、`file`、`size: [宽, 高]` 和 `sampleId`，样图不登记 `sha256`。`samples` 直接引用资产目录中的样图，并保存尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
 
 ```sh
-cmake --preset debug -DPARERGON_TEMPLATE_PREVIEW_SOURCE="<母版绝对路径>" -DPARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST="<匹配清单绝对路径>"
+cmake --preset debug
 cmake --build --preset debug --target parergon_template_previews
 ```
 
-单独构建预览目标只更新缓存批次；使用 `parergon` 或 `parergon_publish` 才会部署到最终目录。指纹、失败提交和注册格式统一见[预览资产](assets.md#模板预览资产)。
+修改样图、元数据、模板内容、样图分配或生成设置后，显式重新绘制全部内置预览，再组装应用：
+
+```sh
+cmake --build --preset release --target parergon_template_previews_regenerate
+cmake --build --preset release
+```
+
+`parergon_template_previews_regenerate` 使用已登记的样图重新绘制所有成品预览，写回统一配置所在资产目录，保留样图及其拍摄元数据。普通补图只写缓存批次；`parergon` 或 `parergon_publish` 把经过校验的资产部署到最终目录。补图缓存只用于避免重复生成，不将哈希写入资产配置。生成仅使用随包默认配置，忽略用户 `settings.json`。
+
+部署包含长边 `768` 的成品预览、已登记的样图，以及版本 `4` 的 `template-previews.json`。当前共用样图为 `assets/template-previews/sample.png`，同一文件既用于构建生成，也随应用部署。内置父模板使用固定静态预览；保存版本沿用父模板样图及元数据并按保存参数动态绘制，二者使用独立内部缓存键。资源替换后需重启应用。
+
+旧版来源配置、公共母版及 ExifTool 导入入口保留兼容，不用于当前直接样图流程。旧默认 `sources.json` 缓存路径会迁移到统一文件，自定义路径保持原值。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
 
 ## 测试入口与数据条件
 

@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Xunit;
@@ -89,7 +90,8 @@ public sealed class TemplatePreviewRegistryTests {
         Assert.NotEmpty(missing.Warnings);
 
         var registry = new TemplatePreviewRegistry();
-        Assert.Null(registry.TryLoad(request with { Key = "old-configuration" }));
+        using var fixedPreview = registry.TryLoad(request with { Key = "changed-configuration" });
+        Assert.NotNull(fixedPreview);
         Assert.Null(registry.TryLoad(request with { TargetLongEdge = 1024 }));
         WriteManifest(directory, new GeneratedTemplatePreview("unknown-template",
             "missing.png", request.Key, 768, 600));
@@ -152,7 +154,7 @@ public sealed class TemplatePreviewRegistryTests {
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]
-    [InlineData("{\"version\":2,\"previews\":[]}")]
+    [InlineData("{\"version\":99,\"previews\":[]}")]
     [InlineData("{\"version\":1,\"previews\":[null,{}]}")]
     public void Invalid_registry_content_is_a_recoverable_miss(string json) {
         var directory = CreateDirectory();
@@ -163,10 +165,12 @@ public sealed class TemplatePreviewRegistryTests {
     }
 
     private static TemplateThumbnailRequest CreateRequest(string directory = "classic_camera") {
-        var validator = new WatermarkTemplateValidator();
-        var preset = new TemplateLoader(new TemplateJsonSerializer(), validator).LoadWithCapabilities(TemplatePath(directory));
-        return new TemplateThumbnailRequestFactory(new UserTemplateSerializer(),
-            new EffectiveTemplateBuilder(validator), new TemplateThumbnailSettings()).CreateForPreset(preset);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ApplicationConfigurationService(
+                Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null))
+            .BuildServiceProvider();
+        var preset = services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(TemplatePath(directory));
+        return services.GetRequiredService<TemplateThumbnailRequestFactory>().CreateForPreset(preset);
     }
 
     private static string TemplatePath(string directory) => Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json");

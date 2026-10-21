@@ -16,5 +16,5 @@ public sealed class RegisteredTemplateThumbnailRenderer : ITemplateThumbnailRend
     }
 
     public Bitmap Render(TemplateThumbnailRequest request) =>
-        (request.FormattingOptions.CameraModelSymbols ? null : _registry.TryLoad(request)) ?? _fallback.Render(request);
+        _registry.TryLoad(request) ?? _fallback.Render(request);
 }

@@ -8,10 +8,23 @@ option(PARERGON_SELF_CONTAINED "Include the .NET runtime in published applicatio
 option(PARERGON_ENABLE_PACKAGING "Enable platform installer targets" OFF)
 set(PARERGON_OUTPUT_ROOT "${CMAKE_SOURCE_DIR}/build" CACHE PATH
     "Directory for assembled applications and published distributions")
-set(PARERGON_TEMPLATE_PREVIEW_SOURCE "${CMAKE_SOURCE_DIR}/assets/template-previews/_DSC6697.png"
-    CACHE FILEPATH "Master photo used to generate template previews")
-set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST "${CMAKE_SOURCE_DIR}/assets/template-previews/previews.json"
-    CACHE FILEPATH "Manifest containing the master photo hash, dimensions and metadata")
+set(PARERGON_TEMPLATE_PREVIEW_SOURCE ""
+    CACHE FILEPATH "Optional common master photo for legacy preview catalogs")
+set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST ""
+    CACHE FILEPATH "Optional metadata snapshot for the legacy common master photo")
+set(parergon_preview_catalog "${CMAKE_SOURCE_DIR}/assets/template-previews/template-previews.json")
+if(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/sources.json")
+    set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP "${parergon_preview_catalog}" CACHE FILEPATH
+        "Template preview photo catalog and generated assets" FORCE)
+endif()
+set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP "${parergon_preview_catalog}"
+    CACHE FILEPATH "Template preview photo catalog and generated assets")
+set(parergon_default_preview_exiftool "")
+if(WIN32)
+    set(parergon_default_preview_exiftool "${CMAKE_SOURCE_DIR}/third_party/exiftool-13.59/win_x64/exiftool.exe")
+endif()
+set(PARERGON_TEMPLATE_PREVIEW_EXIFTOOL "${parergon_default_preview_exiftool}"
+    CACHE FILEPATH "ExifTool executable used to read preview source metadata")
 
 if(CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_CONFIGURATION_TYPES Debug Release CACHE STRING
@@ -26,9 +39,12 @@ if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
 endif()
 get_filename_component(PARERGON_OUTPUT_ROOT "${PARERGON_OUTPUT_ROOT}"
     ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
-foreach(path_variable IN ITEMS PARERGON_TEMPLATE_PREVIEW_SOURCE PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST)
-    get_filename_component(${path_variable} "${${path_variable}}"
-        ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+foreach(path_variable IN ITEMS PARERGON_TEMPLATE_PREVIEW_SOURCE PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST
+        PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP PARERGON_TEMPLATE_PREVIEW_EXIFTOOL)
+    if(${path_variable})
+        get_filename_component(${path_variable} "${${path_variable}}"
+            ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+    endif()
 endforeach()
 
 find_program(PARERGON_DOTNET_EXECUTABLE NAMES dotnet REQUIRED)
@@ -138,6 +154,8 @@ file(GENERATE OUTPUT "${PARERGON_PREVIEW_CONFIG}" CONTENT
 set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${CMAKE_SOURCE_DIR}/templates]==])
 set(PARERGON_PREVIEW_SOURCE [==[${PARERGON_TEMPLATE_PREVIEW_SOURCE}]==])
 set(PARERGON_PREVIEW_SOURCE_MANIFEST [==[${PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST}]==])
+set(PARERGON_PREVIEW_SOURCE_MAP [==[${PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP}]==])
+set(PARERGON_PREVIEW_EXIFTOOL [==[${PARERGON_TEMPLATE_PREVIEW_EXIFTOOL}]==])
 set(PARERGON_PREVIEW_MANAGED_DIR [==[${PARERGON_MANAGED_OUTPUT_DIR}]==])
 set(PARERGON_PREVIEW_RENDERER [==[$<TARGET_FILE:watermark_renderer>]==])
 set(PARERGON_PREVIEW_TEXT_MEASUREMENT [==[$<TARGET_FILE:watermark_text_measurement>]==])
@@ -155,6 +173,21 @@ add_custom_target(parergon_template_previews
     VERBATIM
 )
 add_dependencies(parergon_template_previews parergon_managed parergon_native)
+
+get_filename_component(parergon_preview_asset_directory "${PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP}" DIRECTORY)
+add_custom_target(parergon_template_previews_regenerate
+    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${PARERGON_PREVIEW_CONFIG}"
+        -DPARERGON_PREVIEW_FORCE=ON
+        -P "${CMAKE_SOURCE_DIR}/cmake/GenerateTemplatePreviews.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${PARERGON_PREVIEW_CONFIG}"
+        -DPARERGON_PREVIEW_FORCE=ON
+        "-DPARERGON_PREVIEW_DESTINATION=${parergon_preview_asset_directory}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
+    COMMENT "Regenerating built-in template preview assets"
+    USES_TERMINAL
+    VERBATIM
+)
+add_dependencies(parergon_template_previews_regenerate parergon_managed parergon_native)
 
 add_custom_target(parergon ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_APP_OUTPUT_DIR}"

@@ -10,23 +10,33 @@ namespace Parergon.App.Services.Templates;
 
 /// <summary>
 /// Uses the same resolved composition and Native rasterizer as full previews,
-/// with a fixed in-memory sample. No image decode or output file is involved.
+/// with the parent's bundled sample, or the fixed in-memory fallback.
 /// </summary>
 public sealed class TemplateThumbnailRenderer : ITemplateThumbnailRenderer {
     private readonly NativeRenderRequestBuilder _requestBuilder;
     private readonly NativeRenderContractSerializer _serializer;
+    private readonly NativePreviewBitmapRenderer _previewRenderer;
 
     public TemplateThumbnailRenderer(
         NativeRenderRequestBuilder requestBuilder,
         NativeRenderContractSerializer serializer) {
         _requestBuilder = requestBuilder ?? throw new ArgumentNullException(nameof(requestBuilder));
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _previewRenderer = new NativePreviewBitmapRenderer(requestBuilder, serializer, useLayeredPreview: false);
     }
 
     public Bitmap Render(TemplateThumbnailRequest request) {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Template);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.TargetLongEdge);
+
+        if (request.Sample is { } sample) {
+            var source = TemplatePreviewSourceLoader.OpenSample(sample);
+            using var rendered = _previewRenderer.Render(request.Template, source, request.FormattingOptions);
+            using var pixels = rendered.Lock();
+            return ScaleToFit(new Bitmap(pixels.Format, AlphaFormat.Premul,
+                pixels.Address, pixels.Size, rendered.Dpi, pixels.RowBytes), request.TargetLongEdge);
+        }
 
         var composition = _requestBuilder.CreatePreviewCompositionWithDiagnostics(
             request.Template, TemplateThumbnailSample.Image, request.FormattingOptions);

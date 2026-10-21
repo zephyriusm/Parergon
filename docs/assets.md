@@ -9,7 +9,7 @@
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
 | `assets/icons/` | `icons.json`，版本 `2` | 固定模板图标与参数外框 |
 | `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
-| `assets/template-previews/` | `previews.json`，版本 `1` | 注册预览图片与生成来源快照 |
+| `assets/template-previews/` | `template-previews.json`，版本 `4` | 样图、拍摄元数据与模板预览登记 |
 
 目录名仅组织文件，不自动注册资源。模板存储 `fontId` 或 `assetId`，不存物理路径、格式或伪造的素材尺寸。托管注册表负责解析和校验，原生接收已解析绝对路径。
 
@@ -148,51 +148,77 @@ Logo 的垂直对齐使用可见图案上下边界的中线。透明素材按 Al
 
 ## 模板预览资产
 
-`assets/template-previews/previews.json` 包含来源 `source` 与注册 `previews`。单个预览条目结构如下，示例键需由生成器替换为真实配置哈希：
+唯一配置是 `assets/template-previews/template-previews.json`，使用版本 `4`，只包含 `version`、`samples` 和 `previews`。直接将样图放在同一资产目录，在 `samples` 中登记，各模板预览通过 `sampleId` 引用。当前六个父模板共用 `sample.png`，以后可以在此目录添加其他样图，再分别引用。
+
+样图文件路径相对配置文件目录解析。示例：
 
 ```json
 {
-  "id": "classic-camera",
-  "file": "classic_camera.png",
-  "thumbnailKey": "<生成的 SHA-256 配置键>",
-  "width": 768,
-  "height": 619
+  "version": 4,
+  "samples": {
+    "sample-1": {
+      "file": "sample.png",
+      "width": 1536,
+      "height": 1024,
+      "layoutWidth": 1966,
+      "layoutHeight": 1311,
+      "metadata": {
+        "cameraMake": "SONY",
+        "cameraModel": "ILCE-7M4",
+        "orientation": 1
+      }
+    }
+  },
+  "previews": [
+    { "id": "classic-camera", "file": "classic_camera.png", "size": [768, 553], "sampleId": "sample-1" }
+  ]
 }
 ```
 
-`id` 匹配模板稳定标识，文件相对注册目录；拒绝绝对与父目录路径。`thumbnailKey` 必须匹配配置请求，宽高必须匹配解码图片，不能复制旧键来掩盖模板变化。注册条目损坏或缺失时产生警告并回退；重复标识保留首个有效条目。
+`previews` 每项只包含四个字段，`size` 是 `[宽, 高]`，单位为像素：
 
-当前六个父模板的注册预览使用 `_DSC6697.png` 及真实来源元数据，生成图长边 `768` 像素，浏览器缩至长边 `384` 像素并保留完整画框。来源记录母版文件名、`SHA-256`、尺寸与元数据；启动加载预览不读取母版。
-
-### 自动生成与提交
-
-根构建等待托管和原生模块，在独立运行目录生成不可变批次。输入指纹包含排序后的相对路径及内容：模板集合、母版及其文件名、来源清单、字体、图形、图标、生成逻辑、托管运行依赖和原生库。
-
-缓存命中要求相同输入指纹、整份注册清单和图片的聚合哈希、有效成功状态；还校验版本、唯一标识和文件名、配置键、图片签名与尺寸。命中跳过绘制与运行目录复制；输入变化或输出损坏则重新生成整批当前预览。
-
-批次与运行目录分别在构建缓存的 `generated/template-previews/<configuration>/<input-sha>-<nonce>/` 和 `preview-runner/<configuration>/<input-sha>-<nonce>/`。生成后再次校验输入与输出，再在进程锁内提交 `state.json`。
-
-提交前失败保留上次成功批次，构建返回非零并阻止部署失败批次。状态写入中断可能导致状态失效，下次拒绝不完整状态并重新生成。旧批次与运行目录不自动删除。
-
-自动生成使用来源快照，不运行 `ExifTool`；更换母版必须提供匹配的完整清单，包含有效相机、镜头、正焦距、光圈、快门、感光度和拍摄日期，方向可省略并默认 `1`。无显示服务运行仍需对应 `Skia` 和原生运行库。
-
-### 手动生成与产品部署
-
-先构建完整应用，再从仓库根运行：
-
-```powershell
-dotnet .\build\debug\Parergon.dll generate-template-previews `
-    --source .\assets\template-previews\_DSC6697.png `
-    --source-manifest .\assets\template-previews\previews.json `
-    --templates .\templates `
-    --output .\artifacts\template-previews\manual
+```json
+{ "id": "classic-camera", "file": "classic_camera.png", "size": [768, 553], "sampleId": "sample-1" }
 ```
 
-独立命令可省略 `--source-manifest`，省略时使用配置元数据后端；提供时校验来源快照。生成器共享长边 `1536` 像素代理，完成全部绘制后写图片，最后写清单。重复手动运行会替换其命名输出，不删除无关文件；母版不能成为输出路径。
+`samples` 按样图 ID 集中保存文件、尺寸、布局参考尺寸与拍摄元数据，不保存 `sha256`。当前样图是长边 `1536` 像素、方向已应用到像素的 sRGB PNG，登记方向为 `1`；成品预览长边为 `768` 像素。布局参考尺寸用于保持静态图与保存版本的边框和字号比例一致。PNG 往往不携带相机 EXIF，`metadata` 继续保存模板文字需要的相机、镜头、曝光及拍摄时间等信息，生成时直接使用这些值。
 
-输出图片名取模板目录名，注册标识取模板定义。模板变更自动进入构建发现与指纹，实际浏览器请求使用渲染器键版本 `3`，旧自动前景色预览不能复用。
+### 普通构建与补图
 
-构建部署图片后最后部署清单，产品不包含约 `36 MB` 的母版照片。注册表在应用生命周期内只加载一次，替换已部署资源后需重启。运行时缓存与请求刷新见[缩略图行为](template.md#缩略图与缓存)。
+普通构建先按模板标识检查期望的缩略图及引用的样图。文件存在、PNG 签名和尺寸符合登记、引用完整时直接复用。缺少或无效的成品预览直接用对应样图及 JSON 中的元数据补绘；已有有效 PNG 保持原内容和文件时间。样图需要有效存在，构建不会再从外部原片产生一份副本。
+
+样图、元数据、模板内容、样图分配或字体等资源发生变化时，已有缩略图仍保持固定示例效果；需要更新这些图时显式重新生成。内部构建缓存用于复用补图结果，配置无需保存缓存键或文件哈希。完成整批验证后才提交缓存，最后部署 JSON；失败批次不会被发布。
+
+### 更新全部内置预览
+
+从仓库根运行：
+
+```powershell
+cmake --build --preset release --target parergon_template_previews_regenerate
+cmake --build --preset release
+```
+
+第一个目标使用已登记的样图重新绘制所有成品预览，并写回统一资产目录；第二个目标把更新后的资产组装到应用。样图本身不重新生成，也不需要原始 JPG 或 ExifTool。生成遵循随包默认配置，忽略开发者的 `settings.json`。
+
+也可以手动运行生成器。省略 `--force` 时复用已有成品预览，加上该开关时重新绘制全部成品预览：
+
+```powershell
+dotnet .\build\release\Parergon.dll generate-template-previews `
+    --source-map .\assets\template-previews\template-previews.json `
+    --templates .\templates `
+    --output .\assets\template-previews `
+    --force
+```
+
+生成器保留 `samples` 登记及其拍摄元数据，更新成品预览登记。统一文件支持原路径更新；生成期间若配置被编辑，本次写入停止以保留编辑。样图不能被成品预览覆盖，不会自动删除旧批次或无关图片。
+
+旧版原片导入入口、来源配置、`previews.json` 及其哈希校验保留读取兼容。日常维护使用上述直接样图流程，无需原片导入或 EXIF 工具。
+
+### 运行时与部署
+
+内置父模板按标识使用固定静态图，不随运行时相机型号显示设置改变。保存版本始终沿用父模板的小样图及元数据，按保存参数动态绘制；即使参数尚未修改，也使用独立缓存键，避免取得父模板的固定静态图。动态缓存键在程序内部计算。
+
+浏览器将完整画框等比显示至长边最多 `384` 像素。PNG 格式、尺寸、样图引用与路径继续校验；无效资源产生诊断并回退绘制。安装包包含统一 JSON、成品预览与样图；同一份样图同时用于构建生成和保存版本的运行时绘制。注册表只在应用启动时加载，部署后需重启。运行时缓存与请求刷新见[缩略图行为](template.md#缩略图与缓存)。
 
 ## 资产更新原则
 
