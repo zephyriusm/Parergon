@@ -502,6 +502,15 @@ endif()
 add_dependencies(watermark_renderer watermark_third_party_dependencies)
 
 if(BUILD_TESTING)
+    add_executable(watermark_core_joining_thread_tests tests/joining_thread_tests.cpp)
+    target_include_directories(watermark_core_joining_thread_tests
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+    target_compile_features(watermark_core_joining_thread_tests PRIVATE cxx_std_20)
+    target_link_libraries(watermark_core_joining_thread_tests PRIVATE Threads::Threads)
+    add_test(NAME watermark_core_joining_thread_tests COMMAND watermark_core_joining_thread_tests)
+    set_tests_properties(watermark_core_joining_thread_tests PROPERTIES TIMEOUT 30)
+
     add_executable(watermark_core_auto_foreground_tests tests/auto_foreground_tests.cpp)
     target_link_libraries(watermark_core_auto_foreground_tests PRIVATE watermark_core)
     add_test(NAME watermark_core_auto_foreground_tests COMMAND watermark_core_auto_foreground_tests

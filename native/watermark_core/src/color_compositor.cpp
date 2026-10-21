@@ -1,5 +1,6 @@
 #include "watermark_core/color_compositor.h"
 #include "color_lcms_operations.h"
+#include "joining_thread.h"
 #include "source_curve_transform.h"
 
 #include <algorithm>
@@ -859,7 +860,7 @@ void accumulate_row_timing(ColorCompositeTiming& destination, const ColorComposi
     ColorCompositeTiming helper_timing;
     std::exception_ptr helper_error;
     const auto midpoint = clipped.height / 2U;
-    std::optional<std::jthread> worker;
+    std::optional<detail::JoiningThread> worker;
     try {
         helper = std::make_unique<ParallelRowResources>();
         {

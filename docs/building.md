@@ -35,6 +35,8 @@
 
 托管包版本由 `Directory.Packages.props` 集中管理。原生依赖来自仓库 `third_party/`，构建过程不下载其源码。首次构建需要还原 `NuGet` 包，或准备完整的本地包缓存。
 
+原生代码保留 `C++20` 语言标准，但不假定各平台标准库已实现全部 `C++20` 功能。当前工作线程统一使用内部 `JoiningThread`，基于 `std::thread` 在正常及异常退出时自动等待；SVG 数字属性使用固定经典区域设置和足够精度的标准流输出，避免依赖 `std::jthread`、`<stop_token>` 和 `std::format`。项目当前未使用 ranges 算法或 chrono 日历、时区功能，现有 chrono 仅用于计时；新增这些功能前应验证各发布工具链的编译和运行支持。已在目标平台基线内支持的 `std::span`、`std::bit_cast` 及测试中的 `std::barrier` 继续使用。
+
 常规开发预设不指定生成器，使用主机默认值；Windows 安装包预设固定使用 Visual Studio 2022 的 x64 工具链。`Ninja` 可选；在 `Windows` 上使用 `Ninja` 与 `MSVC` 时，应先初始化开发者终端。生成器变化需要独立构建缓存，不能在已有缓存中直接切换。
 
 ```sh

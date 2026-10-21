@@ -10,17 +10,19 @@
 #include <cstring>
 #include <exception>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <functional>
+#include <iomanip>
 #include <iterator>
 #include <limits>
 #include <list>
+#include <locale>
 #include <memory>
 #include <mutex>
 #include <new>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -354,6 +356,14 @@ struct RasterBounds {
     return ImageResult<std::string>::success(std::move(contents));
 }
 
+[[nodiscard]] std::string format_svg_number(double value) {
+    std::ostringstream output;
+    // SVG numbers always use a decimal point, regardless of the process locale.
+    output.imbue(std::locale::classic());
+    output << std::setprecision(std::numeric_limits<double>::max_digits10) << value;
+    return output.str();
+}
+
 void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
     auto frame = document.getElementById("watermark-parameter-frame");
     if (frame.isNull()) {
@@ -361,12 +371,12 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
     }
 
     // Keep the full stroke inside the viewport when increasing its thickness.
-    const auto inset = std::format("{}", kParameterFrameStrokeWidth / 2.0);
-    frame.setAttribute("stroke-width", std::format("{}", kParameterFrameStrokeWidth));
+    const auto inset = format_svg_number(kParameterFrameStrokeWidth / 2.0);
+    frame.setAttribute("stroke-width", format_svg_number(kParameterFrameStrokeWidth));
     frame.setAttribute("x", inset);
     frame.setAttribute("y", inset);
-    frame.setAttribute("width", std::format("{}", document.width() - kParameterFrameStrokeWidth));
-    frame.setAttribute("height", std::format("{}", document.height() - kParameterFrameStrokeWidth));
+    frame.setAttribute("width", format_svg_number(document.width() - kParameterFrameStrokeWidth));
+    frame.setAttribute("height", format_svg_number(document.height() - kParameterFrameStrokeWidth));
 }
 
 [[nodiscard]] ImageResult<DecodedImage> rasterize_svg(

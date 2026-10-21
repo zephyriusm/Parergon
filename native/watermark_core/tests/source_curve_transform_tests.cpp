@@ -9,11 +9,11 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
-#include <thread>
 #include <vector>
 
 #include <lcms2.h>
 
+#include "joining_thread.h"
 #include "source_curve_transform.h"
 #include "watermark_core/color_management.h"
 #include "watermark_core/pixel_format.h"
@@ -177,7 +177,7 @@ bool matches_all_formats_profiles_and_intents(const std::vector<std::byte>& expl
                 std::vector<Xyz> second_output(second_reference.size());
                 // Each candidate evaluates its own remaining pipeline while
                 // reading the same immutable arrays and source samples.
-                std::jthread helper([&] { apply(*second, input, second_output); });
+                watermark::core::detail::JoiningThread helper([&] { apply(*second, input, second_output); });
                 apply(*first, input, first_output);
                 helper.join();
                 if (!same_bits(first_reference, first_output) || !same_bits(second_reference, second_output)) return false;
