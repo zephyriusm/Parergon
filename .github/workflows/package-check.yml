@@ -42,10 +42,6 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - runner: windows-2022
-                      rid: win-x64
-                      architecture: x64
-                      preset: package-win-x64
                     - runner: macos-15
                       rid: osx-arm64
                       architecture: arm64

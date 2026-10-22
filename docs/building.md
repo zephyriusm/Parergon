@@ -153,7 +153,7 @@ cmake --workflow --preset package-osx-arm64
 cmake --workflow --preset package-osx-x64
 ```
 
-只执行适合当前主机和 SDK 架构的一条命令。macOS 预设将原生部署目标与 `LSMinimumSystemVersion` 设为 `15.0`；需要调整时，在本地预设中覆盖 `CMAKE_OSX_DEPLOYMENT_TARGET`，并重新验证框架与系统兼容性。预设不提供跨操作系统编译，也不合并 Universal 应用。
+只执行适合当前主机和 SDK 架构的一条命令。macOS 预设将原生部署目标与 `LSMinimumSystemVersion` 设为 `12.0`，用于验证 macOS 12 兼容性。更改部署目标后，应使用新的构建目录完整编译并打包，再在 macOS 12 的 Intel 与 Apple Silicon 环境分别验证启动、导入、预览和导出；此设置不代表完整运行兼容性已通过验收。需要调整时，在本地预设中覆盖 `CMAKE_OSX_DEPLOYMENT_TARGET`。预设不提供跨操作系统编译，也不合并 Universal 应用。
 
 最终安装包位于 `build/packages/release/<rid>/`，旁边生成同名 `.sha256` 文件。可以通过 `PARERGON_PACKAGE_OUTPUT_ROOT` 更换安装包输出根目录。每次打包在当前构建缓存的 `packaging/Release/` 下创建独立暂存批次，保留用于检查；按本次 .NET 发布清单收集文件，再补入原生库和注册的生成预览，避免增量发布目录中的旧文件进入安装包。签名只修改该批次，成功后才将安装包复制到最终目录。生成的缓存可随构建目录清理。
 
@@ -200,7 +200,7 @@ CI 或本地正式构建可在配置时设置 `-DPARERGON_REQUIRE_SIGNING=ON`：
 
 ## GitHub Actions 安装包验证
 
-`.github/workflows/package-check.yml` 提供独立的 **Validate installers** 手动工作流，复用上述三个平台的 CMake 打包预设。它检查打包契约、构建安装包，并将安装包及 `.sha256` 上传到保留 14 天的 Actions artifacts；不创建版本标签或 Release，也不要求修改版本号。
+`.github/workflows/package-check.yml` 提供独立的 **Validate installers** 手动工作流，仅复用 macOS ARM64 与 x64 两个 CMake 打包预设。它检查打包契约、构建安装包，并将安装包及 `.sha256` 上传到保留 14 天的 Actions artifacts；不创建版本标签或 Release，也不要求修改版本号。
 
 首次使用时，先将这个工作流提交并推送到默认分支，使其出现在 Actions 页面。需要验证的修复也必须提交并推送到 GitHub，然后打开 **Actions → Validate installers → Run workflow**：
 
@@ -208,7 +208,7 @@ CI 或本地正式构建可在配置时设置 `-DPARERGON_REQUIRE_SIGNING=ON`：
 - `ref` 可留空，构建所选分支本次运行对应的提交；也可填写已推送的分支名、标签或提交 SHA。需要精确复现时填写完整提交 SHA。
 - 运行后在该次运行的 **Artifacts** 中下载 `parergon-check-<rid>`，检查对应平台的安装包与校验文件。
 
-工作流先将目标 `ref` 解析为一个提交 SHA，再让三个平台检出同一个提交。修复后推送新提交并重新 **Run workflow** 即可反复验证，版本号可以保持不变。填写可移动的分支名时，重新运行全部作业可能解析到该分支的新提交；完整 SHA 不受后续分支更新影响。正式发布工作流重跑已有版本标签时仍使用标签指向的提交，不会自动带入分支上的修复。
+工作流先将目标 `ref` 解析为一个提交 SHA，再让两个 macOS 架构作业检出同一个提交。修复后推送新提交并重新 **Run workflow** 即可反复验证，版本号可以保持不变。填写可移动的分支名时，重新运行全部作业可能解析到该分支的新提交；完整 SHA 不受后续分支更新影响。正式发布工作流重跑已有版本标签时仍使用标签指向的提交，不会自动带入分支上的修复。
 
 该工作流验证实际打包过程；安装、启动及完整功能仍需在对应平台实机验收。确认通过后，再按下一节流程发布版本。
 
