@@ -84,6 +84,11 @@ jobs:
                   -P tests/packaging/PackageStagingTests.cmake
             - name: Build the platform installer
               run: cmake --workflow --preset "$PACKAGE_PRESET"
+            - name: Test bundled photo metadata and watermark text
+              run: >-
+                  dotnet test tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj
+                  --configuration Release
+                  --filter "FullyQualifiedName~ExifToolPortableMetadataTests|FullyQualifiedName~ExifToolProcessTests|FullyQualifiedName~ExifToolMetadataMapperTests"
             - name: Upload installer and checksum
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:

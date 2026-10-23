@@ -17,8 +17,6 @@ endif()
 if(signing_identity AND NOT signing_identity MATCHES "^Developer ID Application:")
     message(FATAL_ERROR "Use a Developer ID Application identity for direct macOS distribution.")
 endif()
-message(WARNING "The macOS ExifTool backend is not adapted yet; this package still needs functional acceptance.")
-
 parergon_package_stage(stage)
 get_filename_component(batch_directory "${stage}" DIRECTORY)
 set(image_root "${batch_directory}/image")
@@ -26,6 +24,10 @@ set(bundle "${image_root}/Parergon.app")
 set(contents "${bundle}/Contents")
 parergon_macos_stage_bundle("${stage}" "${bundle}" "${PARERGON_PACKAGE_INFO_PLIST}")
 parergon_package_run("${plutil}" -lint "${contents}/Info.plist")
+# Exercise the same interpreter and bundled path used by the application before
+# signing seals the bundle. A script without its portable modules cannot ship.
+parergon_package_run(/usr/bin/perl
+    "${contents}/MacOS/tools/exiftool-13.59/perl/exiftool.pl" -ver)
 file(CHMOD "${contents}/MacOS/Parergon"
     PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 

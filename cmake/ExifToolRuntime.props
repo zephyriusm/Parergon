@@ -1,0 +1,33 @@
+<Project>
+    <PropertyGroup>
+        <!-- An explicit publish target takes precedence over the build host. -->
+        <_ParergonExifToolRuntime>$(RuntimeIdentifier)</_ParergonExifToolRuntime>
+        <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == ''">$(DefaultAppHostRuntimeIdentifier)</_ParergonExifToolRuntime>
+        <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win-x64</_ParergonExifToolRuntime>
+        <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx</_ParergonExifToolRuntime>
+        <_ParergonExifToolSource>$(MSBuildThisFileDirectory)..\third_party\exiftool-13.59\win_x64\</_ParergonExifToolSource>
+    </PropertyGroup>
+
+    <ItemGroup Condition="$([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('win-'))">
+        <None Include="$(_ParergonExifToolSource)**\*"
+              Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <!-- Reuse ExifTool's portable Perl sources without Windows Perl/XS modules. -->
+    <ItemGroup Condition="$([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('osx'))">
+        <None Include="$(_ParergonExifToolSource)exiftool_files\exiftool.pl;$(_ParergonExifToolSource)exiftool_files\LICENSE"
+              Link="tools\exiftool-13.59\perl\%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="$(_ParergonExifToolSource)exiftool_files\lib\Image\**\*"
+              Link="tools\exiftool-13.59\perl\lib\Image\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="$(_ParergonExifToolSource)exiftool_files\lib\File\RandomAccess.pm;$(_ParergonExifToolSource)exiftool_files\lib\File\RandomAccess.pod"
+              Link="tools\exiftool-13.59\perl\lib\File\%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+</Project>

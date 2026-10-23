@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [Inter](https://github.com/rsms/inter) 4.1 | 界面默认字体 | [SIL Open Font License 1.1](app/Assets/Fonts/Inter/LICENSE.txt) |
 | [Noto Sans Math](https://github.com/notofonts/math)（Google Fonts 快照 `823468bd7825152bce2b8fd2cf740432ad2fce8d`） | 相机型号等数学符号缺字回退 | [SIL Open Font License 1.1](assets/fonts/NotoSansMath-OFL.txt) |
-| [ExifTool](https://exiftool.org/) 13.59（Windows x64） | 只读提取图片元数据 | 随包多许可证，见 [LICENSE](third_party/exiftool-13.59/win_x64/exiftool_files/LICENSE)、[组件说明](third_party/exiftool-13.59/win_x64/exiftool_files/readme_windows.txt) 及 `Licenses_Strawberry_Perl.zip` |
+| [ExifTool](https://exiftool.org/) 13.59 | 只读提取图片元数据；macOS 复用纯 Perl 源码 | 随包多许可证，见 [LICENSE](third_party/exiftool-13.59/win_x64/exiftool_files/LICENSE)、[组件说明](third_party/exiftool-13.59/win_x64/exiftool_files/readme_windows.txt) 及 Windows 运行包的 `Licenses_Strawberry_Perl.zip` |
 | [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 | 原生 JSON 解析与序列化 | [MIT](third_party/json-3.12.0/LICENSE.MIT) |
 | [LunaSVG](https://github.com/sammycage/lunasvg) 3.5.0 及随附 PlutoVG | SVG 图形栅格化 | [LunaSVG MIT](third_party/lunasvg-3.5.0/LICENSE)、[PlutoVG MIT](third_party/lunasvg-3.5.0/plutovg/LICENSE)；内含组件另有 [FTL](third_party/lunasvg-3.5.0/plutovg/source/FTL.TXT) 等声明 |
 | [FreeType](https://freetype.org/) 2.13.3 | 字体度量与字形栅格化 | [FTL](third_party/freetype-2.13.3/docs/FTL.TXT) 或 [GPLv2 及以后版本](third_party/freetype-2.13.3/docs/GPLv2.TXT)，二选一 |
@@ -21,7 +21,7 @@
 ## 分发说明
 
 - 分发时保留适用的上游版权、许可证、免责声明及组件内部声明；本文件不替代完整许可证。
-- ExifTool 必须保留完整运行时目录，包括 `exiftool.exe`、`exiftool_files/`、其 `LICENSE` 与 `Licenses_Strawberry_Perl.zip`，不能仅分发启动程序。
+- Windows 的 ExifTool 必须保留完整运行时目录，包括 `exiftool.exe`、`exiftool_files/`、其 `LICENSE` 与 `Licenses_Strawberry_Perl.zip`，不能仅分发启动程序。macOS 部署同一版本的 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附文档和 `LICENSE`，使用系统 Perl，不分发 Windows Perl 运行库。
 - FreeType 需遵循所选许可；采用 FTL 时须在产品文档中注明使用 FreeType 项目。
 - LunaSVG、PlutoVG 与 HarfBuzz 的源文件或子目录可能有单独声明，分发时一并保留适用内容。
 

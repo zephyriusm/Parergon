@@ -188,7 +188,7 @@ cmake --build --preset package-win-x64
 
 两类 Actions 工作流的打包契约检查包含签名计划回归；在 Mac runner 上还会先运行一个小型真实 Bundle 测试，使用 `lipo` 和 ad-hoc `codesign` 验证托管 DLL、JSON、嵌套资产和带版本号许可证目录的布局及严格签名，再执行完整编译与打包。这些测试不需要更新版本号或配置 Developer ID。
 
-macOS 暂不包含 Windows ExifTool 运行包；默认元数据后端仍待适配。能够生成 `.dmg` 不代表照片参数读取或完整应用功能已经通过 macOS 验收。
+macOS 随包部署 `ExifTool 13.59` 的纯 Perl 脚本和模块，并通过系统 `/usr/bin/perl` 读取照片参数，无需额外安装 ExifTool。打包在签名前检查随包脚本能否启动；能够生成 `.dmg` 仍不代表完整应用功能已经通过 macOS 实机验收。
 
 ### 正式分发与验收
 
@@ -239,7 +239,7 @@ GitHub 托管镜像中所需工具与架构参见 [runner 说明](https://docs.g
 
 每个平台先检查打包契约，再构建安装包，将安装包和 `.sha256` 上传为保留 14 天的 Actions artifact。全部成功后，独立的 Release 作业检查三个平台的附件、重算 SHA-256，并确认远端标签仍指向构建时的同一提交，最后建立草稿。
 
-工作流使用 GitHub 提供的 `GITHUB_TOKEN`；仅 Release 作业请求 `contents: write` 权限，无需个人访问令牌。仓库或组织需要允许这些 Actions 运行及创建 Release。当前自动构建使用未签名包，不读取签名私钥，也未配置云端证书导入；macOS 元数据适配与实机验收限制仍然适用，草稿说明会明确标注。
+工作流使用 GitHub 提供的 `GITHUB_TOKEN`；仅 Release 作业请求 `contents: write` 权限，无需个人访问令牌。仓库或组织需要允许这些 Actions 运行及创建 Release。当前自动构建使用未签名包，不读取签名私钥，也未配置云端证书导入；macOS 完整功能与安装流程仍需实机验收，草稿说明会明确标注。
 
 重跑同一个标签时，只允许补齐或更新本工作流为同一提交建立的草稿。已公开的 Release 或其他来源的草稿会拒绝覆盖；若构建失败，先在对应作业日志排查，成功平台的 Actions artifact 仍可用于检查。验收完成后，在 GitHub 手动公开草稿，并决定是否勾选预发布。
 
@@ -304,6 +304,6 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。
 
-默认元数据后端使用 `Windows x64` 的 `ExifTool 13.59`。运行及相关测试需要完整 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
+默认元数据后端使用 `ExifTool 13.59`，应用与相关测试共用部署规则，优先按显式运行时目标选择文件。`Windows x64` 需要完整 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
 
-`Linux` 与 `macOS` 的默认元数据后端部署仍需适配。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，但这不等于两个平台的完整应用已验证。
+`macOS` 使用 `tools/exiftool-13.59/perl/` 中的 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附说明和许可证，由系统 `/usr/bin/perl` 执行；不会部署 Windows Perl 核心模块或二进制扩展。`Linux` 的默认元数据后端部署仍需适配。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，不能代替照片元数据及完整应用的实机验收。

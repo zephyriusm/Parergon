@@ -114,7 +114,7 @@ def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str
             f"{marker}\n"
             f"从版本标签 `{tag}`、提交 `{commit}` 自动构建。\n\n"
             "附件包含 Windows x64、Apple Silicon Mac 和 Intel Mac 安装包及 SHA-256 校验文件。\n\n"
-            "当前工作流生成未签名测试包；macOS 照片参数读取仍待适配，完整功能与安装流程需验收。\n\n"
+            "当前工作流生成未签名测试包；完整功能与安装流程需验收。\n\n"
             "验收后可在 GitHub 手动公开此草稿，并按实际状态选择是否标记为预发布版本。\n"
             "对应源码可从本 Release 的 Source code 附件获取。\n",
             encoding="utf-8",

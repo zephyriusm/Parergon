@@ -33,7 +33,11 @@ function(parergon_package_stage output_variable)
             tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
     else()
         set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
-        list(APPEND required_files Parergon ${native_files})
+        list(APPEND required_files Parergon ${native_files}
+            tools/exiftool-13.59/perl/exiftool.pl
+            tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
+            tools/exiftool-13.59/perl/lib/File/RandomAccess.pm
+            tools/exiftool-13.59/perl/LICENSE)
     endif()
     foreach(path IN LISTS required_files)
         if(NOT EXISTS "${PARERGON_PACKAGE_INPUT}/${path}")

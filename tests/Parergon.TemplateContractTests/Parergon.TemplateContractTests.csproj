@@ -40,9 +40,7 @@
         <None Include="..\TestsPhotos\**\*"
               Link="photos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\..\third_party\exiftool-13.59\win_x64\**\*"
-              Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
-              CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <Import Project="..\..\cmake\ExifToolRuntime.props" />
 </Project>

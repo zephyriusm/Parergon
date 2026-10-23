@@ -4,7 +4,7 @@ using Parergon.App.Models.Images;
 namespace Parergon.App.Services.Images;
 
 /// <summary>
-/// Windows production metadata backend. It never falls back to another reader:
+/// Production metadata backend. It never falls back to another reader:
 /// absent metadata and ExifTool failures both remain explicit null/warning data.
 /// </summary>
 public sealed class ExifToolImageMetadataSource : IImageMetadataSource {

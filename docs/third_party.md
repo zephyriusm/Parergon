@@ -14,7 +14,7 @@
 | `FreeType` | `2.13.3`；`third_party/freetype-2.13.3/` | 字体成员选择、真实度量、灰度字形覆盖率与轮廓样式变换 | 本地静态库，不依赖系统字体引擎 |
 | `HarfBuzz` | `14.3.1`；`third_party/harfbuzz-14.3.1/` | 基于已选字体完成 `UTF-8` 塑形、前进量与定位 | 本地静态库，与 `FreeType` 字体协作 |
 | `LunaSVG` | `3.5.0`；`third_party/lunasvg-3.5.0/` | 注册 `SVG` 图形栅格化，复用随附 `PlutoVG` 后端 | 本地静态库，关闭示例与系统字体加载 |
-| `ExifTool` | `13.59`；`third_party/exiftool-13.59/win_x64/` | 托管层读取照片元数据 | 部署完整外部进程运行包，不链接进原生核心 |
+| `ExifTool` | `13.59`；`third_party/exiftool-13.59/win_x64/` | 托管层读取照片元数据 | Windows 部署完整运行包；macOS 复用其中纯 Perl 源码，不链接进原生核心 |
 
 此清单描述源码依赖。`Avalonia`、`Semi.Avalonia`、状态管理及依赖注入等托管包通过 `NuGet` 接入，版本由 `Directory.Packages.props` 管理。
 
@@ -32,7 +32,7 @@
 
 ## 元数据读取的运行边界
 
-默认元数据后端是 `ExifToolImageMetadataSource`。应用部署完整 `tools/exiftool-13.59/win_x64/`，包括 `exiftool.exe`、`exiftool_files/`、运行库及上游随附材料，不搜索 `PATH`，不依赖当前工作目录或命令行外壳。
+默认元数据后端是 `ExifToolImageMetadataSource`。Windows 应用部署完整 `tools/exiftool-13.59/win_x64/`，包括 `exiftool.exe`、`exiftool_files/`、运行库及上游随附材料。macOS 复用该固定版本的 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附文档和许可证，部署到 `tools/exiftool-13.59/perl/`，通过系统 `/usr/bin/perl` 执行。两者都不搜索 `PATH`，不依赖当前工作目录或命令行外壳。
 
 请求先把照片路径转为绝对路径，再通过 `-@ -` 将 `UTF-8` 参数写入标准输入；标准输出、错误输出与 `filename=UTF8` 也使用相同编码。解析器校验 `SourceFile` 与 `System:FileName` 对应实际请求，拒绝乱码路径产生的伪成功结果。
 
@@ -40,7 +40,7 @@
 
 后端只读，不写回源图元数据。直接来源归一化与类型化模型见[图像元数据](image.md#原生与托管元数据)，允许模板字段与文字格式化见[模板元数据](template.md#元数据字段与格式化)。原生只使用最终文字，不暴露或理解 `ExifTool` 标签命名空间。
 
-源码和产品分发要保留完整运行包；其中 `36` 个 `.dll` 是当前固定包的运行条件。`Linux/macOS` 的默认后端部署仍未完成，不能把本机编译成功当作元数据跨平台验收。
+Windows 源码和产品分发要保留完整运行包；其中 `36` 个 `.dll` 是当前固定包的运行条件。macOS 仅部署 ExifTool 的纯 Perl 部分，使用系统 Perl 的核心模块，不携带 Windows Perl 模块或二进制扩展。`Linux` 的默认后端部署仍未完成；各平台仍需验证实际照片读取，不能把编译成功当作元数据验收。
 
 ## 版本更新与验证
 
