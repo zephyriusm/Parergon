@@ -104,7 +104,7 @@ function(check_macos_bundle)
         endif()
     endforeach()
 
-    # Exercise real inside-out signing and its final --verify --deep --strict.
+    # Exercise real inside-out signing and launch the staged executables.
     # The PE-like assembly and dotted license directory must stay resources.
     parergon_macos_sign_bundle("${bundle}" "${architecture}" - "${entitlements}")
     parergon_package_run("${bundle}/Contents/MacOS/Parergon")
@@ -116,7 +116,7 @@ function(check_macos_bundle)
             message(FATAL_ERROR "Bundle staging or signing changed the publication: ${relative}.")
         endif()
     endforeach()
-    message(STATUS "macOS bundle checks passed: native executables, resource aliases, nested resources, isolated input and real ad-hoc signature verification.")
+    message(STATUS "macOS bundle checks passed: native executables, resource aliases, nested resources, isolated input and ad-hoc signed executable launch.")
 endfunction()
 
 check_macos_bundle()

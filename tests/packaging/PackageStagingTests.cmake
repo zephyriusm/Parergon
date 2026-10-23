@@ -485,16 +485,19 @@ if(first_stage STREQUAL second_stage OR EXISTS "${second_stage}/previous-batch-o
 endif()
 
 if(CMAKE_HOST_WIN32)
-    # Signing policy must fail before a compiler or certificate is used.
+    # With no signing credentials, packaging must reach the compiler using the
+    # fixed installer name. CMake stands in for ISCC and rejects its arguments.
     file(APPEND "${config}"
-        "set(PARERGON_PACKAGE_ISCC [==[${CMAKE_COMMAND}]==])\nset(PARERGON_PACKAGE_REQUIRE_SIGNING ON)\n")
+        "set(PARERGON_PACKAGE_ISCC [==[${CMAKE_COMMAND}]==])\n")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
         --unset=PARERGON_WINDOWS_CERTIFICATE_SHA1 --unset=PARERGON_WINDOWS_TIMESTAMP_URL
         "${CMAKE_COMMAND}" "-DPARERGON_PACKAGE_CONFIG=${config}"
         -P "${PARERGON_TEST_SOURCE_DIR}/cmake/PackageWindows.cmake"
         RESULT_VARIABLE signing_result OUTPUT_VARIABLE signing_output ERROR_VARIABLE signing_error)
-    if(signing_result STREQUAL "0" OR NOT signing_error MATCHES "Distribution signing requires")
-        message(FATAL_ERROR "Required signing was not enforced: ${signing_output}${signing_error}")
+    if(signing_result STREQUAL "0"
+        OR NOT signing_output MATCHES "Compiling Windows installer: Parergon-0.1.0-win-x64-setup[\r\n]"
+        OR NOT signing_error MATCHES "Packaging command failed")
+        message(FATAL_ERROR "Packaging without signing credentials did not reach ISCC: ${signing_output}${signing_error}")
     endif()
 endif()
 execute_process(COMMAND "${CMAKE_COMMAND}"
@@ -555,4 +558,4 @@ check_macos_exiftool_stage()
 if(CMAKE_HOST_APPLE)
     include("${CMAKE_CURRENT_LIST_DIR}/MacOSBundleTests.cmake")
 endif()
-message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, v4 simplified catalog, existing preview reuse, expected template coverage, shared sample integrity, legacy manifests, internal fingerprints, obsolete files, isolation, macOS ExifTool deployment and signing policy.")
+message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, v4 simplified catalog, existing preview reuse, expected template coverage, shared sample integrity, legacy manifests, internal fingerprints, obsolete files, isolation, macOS ExifTool deployment and optional signing.")

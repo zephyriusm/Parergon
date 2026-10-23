@@ -25,9 +25,9 @@ class ReleaseTests(unittest.TestCase):
         fixture_root.mkdir(parents=True, exist_ok=True)
         self.directory = Path(tempfile.mkdtemp(prefix="assets-", dir=fixture_root))
         self.names = [
-            "Parergon-1.2.3-win-x64-setup-unsigned.exe",
-            "Parergon-1.2.3-osx-arm64-unsigned.dmg",
-            "Parergon-1.2.3-osx-x64-unsigned.dmg",
+            "Parergon-1.2.3-win-x64-setup.exe",
+            "Parergon-1.2.3-osx-arm64.dmg",
+            "Parergon-1.2.3-osx-x64.dmg",
         ]
         for name in self.names:
             path = self.directory / name
@@ -87,10 +87,19 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(release.ReleaseError, "unexpected"):
             release.validate_assets(self.directory, "1.2.3")
 
-    def test_duplicate_platform_flavors_are_rejected(self):
-        (self.directory / "Parergon-1.2.3-win-x64-setup.exe").write_bytes(b"another build")
-        with self.assertRaisesRegex(release.ReleaseError, "exactly one win-x64"):
-            release.validate_assets(self.directory, "1.2.3")
+    def test_legacy_signature_suffixes_are_not_release_assets(self):
+        for name in ("Parergon-1.2.3-win-x64-setup-unsigned.exe",
+                     "Parergon-1.2.3-osx-arm64-unsigned.dmg",
+                     "Parergon-1.2.3-osx-x64-unnotarized.dmg"):
+            with self.subTest(name=name):
+                directory = self.directory / Path(name).stem
+                directory.mkdir()
+                for source in self.directory.iterdir():
+                    if source.is_file():
+                        (directory / source.name).write_bytes(source.read_bytes())
+                (directory / name).write_bytes(b"obsolete installer name")
+                with self.assertRaisesRegex(release.ReleaseError, "unexpected"):
+                    release.validate_assets(directory, "1.2.3")
 
     def test_changed_remote_tag_prevents_release_writes(self):
         with patch.object(release, "command", return_value=self.result("b" * 40)) as command:

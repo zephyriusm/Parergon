@@ -18,8 +18,7 @@
     <string>@CMAKE_PROJECT_VERSION@</string>
     <key>CFBundleIconFile</key>
     <string>Parergon.icns</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+@_parergon_macos_minimum_system_version@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>

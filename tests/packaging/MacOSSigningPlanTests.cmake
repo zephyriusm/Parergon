@@ -79,8 +79,8 @@ function(check_signing_plan architecture identity)
     parergon_macos_sign_bundle("${bundle}" "${architecture}" "${identity}" "${entitlements}" ${ARGN})
 
     get_property(count GLOBAL PROPERTY signing_command_count)
-    if(NOT count EQUAL 7)
-        message(FATAL_ERROR "Expected three architecture checks and four signing/verification commands, got ${count}.")
+    if(NOT count EQUAL 6)
+        message(FATAL_ERROR "Expected three architecture checks and three signing commands, got ${count}.")
     endif()
     set(sign_options ${ARGN})
     set(sign_prefix "${codesign};--force;--sign;${identity}")
@@ -93,16 +93,14 @@ function(check_signing_plan architecture identity)
     expect_command("${sign_prefix};${helper}" helper_sign_index)
     expect_command("${sign_prefix};${library}" library_sign_index)
     expect_command("${sign_prefix};--entitlements;${entitlements};${bundle}" bundle_sign_index)
-    expect_command("${codesign};--verify;--deep;--strict;${bundle}" verify_index)
 
     if(NOT helper_arch_index LESS helper_sign_index
         OR NOT library_arch_index LESS library_sign_index
         OR NOT main_arch_index LESS bundle_sign_index
         OR NOT helper_sign_index LESS bundle_sign_index
         OR NOT library_sign_index LESS bundle_sign_index
-        OR NOT bundle_sign_index EQUAL 5
-        OR NOT verify_index EQUAL 6)
-        message(FATAL_ERROR "Native code must be checked/signed before the final bundle signature and deep strict verification.")
+        OR NOT bundle_sign_index EQUAL 5)
+        message(FATAL_ERROR "Native code must be checked/signed before the final bundle signature.")
     endif()
 
     math(EXPR last "${count} - 1")

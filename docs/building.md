@@ -153,7 +153,7 @@ cmake --workflow --preset package-osx-arm64
 cmake --workflow --preset package-osx-x64
 ```
 
-只执行适合当前主机和 SDK 架构的一条命令。macOS 预设将原生部署目标与 `LSMinimumSystemVersion` 设为 `12.0`，用于验证 macOS 12 兼容性。更改部署目标后，应使用新的构建目录完整编译并打包，再在 macOS 12 的 Intel 与 Apple Silicon 环境分别验证启动、导入、预览和导出；此设置不代表完整运行兼容性已通过验收。需要调整时，在本地预设中覆盖 `CMAKE_OSX_DEPLOYMENT_TARGET`。预设不提供跨操作系统编译，也不合并 Universal 应用。
+只执行适合当前主机和 SDK 架构的一条命令。macOS 预设不固定最低部署版本，默认由环境和构建工具链决定；仍可在本地预设或配置命令中设置 `CMAKE_OSX_DEPLOYMENT_TARGET`。该变量有值时，打包会同步生成 `LSMinimumSystemVersion`，为空时省略此字段。已有构建目录及第三方子构建可能缓存旧的 `12.0`，应使用新的构建目录重新配置并完整编译。更改部署目标后，需在计划支持的 Intel 与 Apple Silicon 系统上验证启动、导入、预览和导出；移除固定版本不代表支持所有 macOS 版本。预设不提供跨操作系统编译，也不合并 Universal 应用。
 
 最终安装包位于 `build/packages/release/<rid>/`，旁边生成同名 `.sha256` 文件。可以通过 `PARERGON_PACKAGE_OUTPUT_ROOT` 更换安装包输出根目录。每次打包在当前构建缓存的 `packaging/Release/` 下创建独立暂存批次，保留用于检查；按本次 .NET 发布清单收集文件，再补入原生库和注册的生成预览，避免增量发布目录中的旧文件进入安装包。签名只修改该批次，成功后才将安装包复制到最终目录。生成的缓存可随构建目录清理。
 
@@ -168,31 +168,31 @@ cmake --build --preset package-win-x64
 
 安装器按当前用户安装到 `%LOCALAPPDATA%/Programs/Parergon`，创建开始菜单入口，允许选择桌面快捷方式。固定 App ID 用于识别后续升级。用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，卸载脚本不清理此目录。MSVC 可再分发运行库从构建工具链复制到应用目录，无需在用户机器上运行全局运行库安装器。
 
-默认产物为 `Parergon-<version>-win-x64-setup-unsigned.exe`。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可签名应用、安装器与卸载器：
+产物统一为 `Parergon-<version>-win-x64-setup.exe`，名称不随签名配置改变。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可选择签名应用、安装器与卸载器：
 
 - `PARERGON_WINDOWS_CERTIFICATE_SHA1`：当前用户证书存储中代码签名证书的 SHA-1 指纹。
 - `PARERGON_WINDOWS_TIMESTAMP_URL`：证书服务商的 RFC 3161 时间戳地址。
 
-已有且验证通过的上游 Authenticode 签名保留。签名成功的产物去掉 `-unsigned` 后缀。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
+可选签名仅处理 `Parergon.exe`、`Parergon.dll`、`watermark_renderer.dll` 和 `watermark_text_measurement.dll`，第三方二进制按原样打包。脚本不检查已有签名状态，也不单独验证产物签名。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
 
 ### macOS
 
 脚本将顶层 Mach-O 主程序和原生库放在 `.app/Contents/MacOS`，将托管 DLL、配置、资产和许可证目录放在 `Contents/Resources/payload`，并在 `MacOS` 中建立指向这些数据的相对符号链接，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效。数据不再被误当作未签名的嵌套代码，带版本号的许可证目录也不会被误认为应用 Bundle。脚本生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
 
-默认执行 ad-hoc 签名，生成带 `-unsigned` 后缀的测试包。正式分发时设置：
+产物统一为 `Parergon-<version>-osx-arm64.dmg` 或 `Parergon-<version>-osx-x64.dmg`。默认执行 ad-hoc 签名；可选的 Developer ID 签名和公证通过以下环境变量配置：
 
 - `PARERGON_MACOS_SIGNING_IDENTITY`：钥匙串中的完整 `Developer ID Application: ...` 身份。
 - `PARERGON_MACOS_NOTARY_PROFILE`：已通过 `xcrun notarytool store-credentials` 保存的钥匙串配置名称。
 
-脚本检查主程序及所有内部 Mach-O 文件的架构，先逐个签名内部原生文件，最后签名整个应用 Bundle，同时为主程序添加 .NET JIT 必需的 `allow-jit` entitlement；不提前对 Bundle 内的主程序路径单独签名。签名后执行 `codesign --verify --deep --strict`。资源布局与相对链接遵循 [Apple 的代码签名说明](https://developer.apple.com/library/archive/technotes/tn2206/_index.html)。配置公证后，应用和最终磁盘映像都会提交、装订并验证票据。只配置身份时生成带 `-unnotarized` 后缀的包；完成公证后去掉该后缀。凭据配置参见 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)，Bundle 结构与部署参见 [Avalonia macOS 文档](https://docs.avaloniaui.net/docs/deployment/macos)。
+脚本检查主程序及所有内部 Mach-O 文件的架构，先逐个签名内部原生文件，最后签名整个应用 Bundle，同时为主程序添加 .NET JIT 必需的 `allow-jit` entitlement；不提前对 Bundle 内的主程序路径单独签名，也不执行单独的签名状态验证。资源布局与相对链接遵循 [Apple 的代码签名说明](https://developer.apple.com/library/archive/technotes/tn2206/_index.html)。配置公证后，应用和最终磁盘映像都会提交、装订并验证票据，产物名称保持不变。凭据配置参见 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)，Bundle 结构与部署参见 [Avalonia macOS 文档](https://docs.avaloniaui.net/docs/deployment/macos)。
 
-两类 Actions 工作流的打包契约检查包含签名计划回归；在 Mac runner 上还会先运行一个小型真实 Bundle 测试，使用 `lipo` 和 ad-hoc `codesign` 验证托管 DLL、JSON、嵌套资产和带版本号许可证目录的布局及严格签名，再执行完整编译与打包。这些测试不需要更新版本号或配置 Developer ID。
+两类 Actions 工作流的打包契约检查包含签名计划回归；在 Mac runner 上还会先运行一个小型真实 Bundle 测试，使用 `lipo` 和 ad-hoc `codesign` 检查架构、执行签名，并验证托管 DLL、JSON、嵌套资产和带版本号许可证目录的布局及暂存程序启动，再执行完整编译与打包。这些测试不需要更新版本号或配置 Developer ID。
 
 macOS 随包部署 `ExifTool 13.59` 的纯 Perl 脚本和模块，并通过系统 `/usr/bin/perl` 读取照片参数，无需额外安装 ExifTool。打包在签名前检查随包脚本能否启动；能够生成 `.dmg` 仍不代表完整应用功能已经通过 macOS 实机验收。
 
 ### 正式分发与验收
 
-CI 或本地正式构建可在配置时设置 `-DPARERGON_REQUIRE_SIGNING=ON`：Windows 缺少签名配置时失败，macOS 缺少 Developer ID 或公证配置时失败。签名参数从执行打包时的环境读取，不保存在 CMake 缓存中。
+打包不设置强制签名门槛，也不根据签名状态分类产物。签名参数从执行打包时的环境读取，不保存在 CMake 缓存中。显式配置签名或公证后，对应命令失败仍会中止打包；文件完整性、架构与 SHA-256 检查继续执行。
 
 安装包包含主许可证、项目第三方声明，以及当前原生依赖和 Inter 的上游许可材料；发布前仍需核实共享字体与品牌素材的再分发授权，并提供与二进制版本对应的完整源码入口。新增或升级依赖时同步更新 `cmake/PackageCommon.cmake` 的许可文件清单。
 
@@ -239,7 +239,7 @@ GitHub 托管镜像中所需工具与架构参见 [runner 说明](https://docs.g
 
 每个平台先检查打包契约，再构建安装包，将安装包和 `.sha256` 上传为保留 14 天的 Actions artifact。全部成功后，独立的 Release 作业检查三个平台的附件、重算 SHA-256，并确认远端标签仍指向构建时的同一提交，最后建立草稿。
 
-工作流使用 GitHub 提供的 `GITHUB_TOKEN`；仅 Release 作业请求 `contents: write` 权限，无需个人访问令牌。仓库或组织需要允许这些 Actions 运行及创建 Release。当前自动构建使用未签名包，不读取签名私钥，也未配置云端证书导入；macOS 完整功能与安装流程仍需实机验收，草稿说明会明确标注。
+工作流使用 GitHub 提供的 `GITHUB_TOKEN`；仅 Release 作业请求 `contents: write` 权限，无需个人访问令牌。仓库或组织需要允许这些 Actions 运行及创建 Release。当前工作流未配置云端证书导入；Release 校验固定名称的三平台安装包及 SHA-256，不推断签名状态。macOS 完整功能与安装流程仍需实机验收，草稿说明会明确标注。
 
 重跑同一个标签时，只允许补齐或更新本工作流为同一提交建立的草稿。已公开的 Release 或其他来源的草稿会拒绝覆盖；若构建失败，先在对应作业日志排查，成功平台的 Actions artifact 仍可用于检查。验收完成后，在 GitHub 手动公开草稿，并决定是否勾选预发布。
 

@@ -69,8 +69,7 @@
             },
             "cacheVariables": {
                 "PARERGON_RUNTIME_IDENTIFIER": "osx-arm64",
-                "CMAKE_OSX_ARCHITECTURES": "arm64",
-                "CMAKE_OSX_DEPLOYMENT_TARGET": "12.0"
+                "CMAKE_OSX_ARCHITECTURES": "arm64"
             }
         },
         {
@@ -84,8 +83,7 @@
             },
             "cacheVariables": {
                 "PARERGON_RUNTIME_IDENTIFIER": "osx-x64",
-                "CMAKE_OSX_ARCHITECTURES": "x86_64",
-                "CMAKE_OSX_DEPLOYMENT_TARGET": "12.0"
+                "CMAKE_OSX_ARCHITECTURES": "x86_64"
             }
         }
     ],

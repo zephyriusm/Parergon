@@ -2,7 +2,6 @@ if(NOT PARERGON_SELF_CONTAINED)
     message(FATAL_ERROR "Installer targets require PARERGON_SELF_CONTAINED=ON.")
 endif()
 
-option(PARERGON_REQUIRE_SIGNING "Require distribution signing (and macOS notarization)" OFF)
 set(PARERGON_PACKAGE_OUTPUT_ROOT "${PARERGON_OUTPUT_ROOT}/packages" CACHE PATH
     "Directory for platform installers and SHA-256 checksums")
 get_filename_component(PARERGON_PACKAGE_OUTPUT_ROOT "${PARERGON_PACKAGE_OUTPUT_ROOT}"
@@ -36,8 +35,10 @@ if(WIN32 AND PARERGON_RUNTIME_IDENTIFIER STREQUAL "win-x64")
 elseif(APPLE AND PARERGON_RUNTIME_IDENTIFIER MATCHES "^osx-(arm64|x64)$")
     set(PARERGON_MACOS_BUNDLE_IDENTIFIER "com.zephyriusm.parergon" CACHE STRING
         "Stable macOS application bundle identifier")
-    if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-        message(FATAL_ERROR "Set CMAKE_OSX_DEPLOYMENT_TARGET for macOS packaging.")
+    set(_parergon_macos_minimum_system_version "")
+    if(CMAKE_OSX_DEPLOYMENT_TARGET)
+        set(_parergon_macos_minimum_system_version
+            "    <key>LSMinimumSystemVersion</key>\n    <string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>")
     endif()
     configure_file("${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
         "${CMAKE_BINARY_DIR}/packaging/Info.plist" @ONLY)
@@ -56,7 +57,6 @@ set(PARERGON_PACKAGE_OUTPUT [==[${PARERGON_PACKAGE_OUTPUT_ROOT}/${parergon_confi
 set(PARERGON_PACKAGE_VERSION [==[${CMAKE_PROJECT_VERSION}]==])
 set(PARERGON_PACKAGE_RUNTIME [==[${PARERGON_RUNTIME_IDENTIFIER}]==])
 set(PARERGON_PACKAGE_RUNTIME_LIBRARIES [==[${PARERGON_PACKAGE_RUNTIME_LIBRARIES}]==])
-set(PARERGON_PACKAGE_REQUIRE_SIGNING [==[${PARERGON_REQUIRE_SIGNING}]==])
 set(PARERGON_PACKAGE_ISCC [==[${PARERGON_ISCC_EXECUTABLE}]==])
 set(PARERGON_PACKAGE_INFO_PLIST [==[${CMAKE_BINARY_DIR}/packaging/Info.plist]==])
 ")

@@ -77,5 +77,4 @@ function(parergon_macos_sign_bundle bundle architecture identity entitlements)
     # only after all embedded native code, and grant JIT entitlements only here.
     parergon_package_run("${codesign}" --force --sign "${identity}" ${ARGN}
         --entitlements "${entitlements}" "${bundle}")
-    parergon_package_run("${codesign}" --verify --deep --strict "${bundle}")
 endfunction()
