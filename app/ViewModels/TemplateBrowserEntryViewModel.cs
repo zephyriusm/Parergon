@@ -9,6 +9,7 @@ using Parergon.App.Services.Templates;
 namespace Parergon.App.ViewModels;
 
 public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposable {
+    private readonly TemplateBrowserViewModel _browser;
     private readonly ILocalizationService _localization;
     private readonly TemplateThumbnailService? _thumbnailService;
     private readonly TemplateThumbnailRequestFactory? _thumbnailFactory;
@@ -31,6 +32,7 @@ public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposabl
         UserTemplateDocument? document,
         TemplateThumbnailService? thumbnailService = null,
         TemplateThumbnailRequestFactory? thumbnailFactory = null) {
+        _browser = browser;
         _localization = localization;
         _thumbnailService = thumbnailService;
         _thumbnailFactory = thumbnailFactory;
@@ -38,8 +40,8 @@ public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposabl
         UserDocument = document;
         Id = document?.Id ?? preset!.Template.Id;
         SelectCommand = new RelayCommand(() => browser.SelectEntry(this), () => browser.CanInteract);
-        RenameCommand = new RelayCommand(() => browser.BeginRename(this), () => browser.CanInteract && IsUserTemplate);
-        DeleteCommand = new RelayCommand(() => browser.BeginDelete(this), () => browser.CanInteract && IsUserTemplate);
+        RenameCommand = new RelayCommand(() => browser.BeginRename(this), () => browser.CanInteract && browser.CanManageTemplateLibrary && IsUserTemplate);
+        DeleteCommand = new RelayCommand(() => browser.BeginDelete(this), () => browser.CanInteract && browser.CanManageTemplateLibrary && IsUserTemplate);
         RetryThumbnailCommand = new RelayCommand(RefreshThumbnail,
             () => !_disposed && _thumbnailVisible && HasThumbnailError);
         RefreshLocalization();
@@ -49,6 +51,7 @@ public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposabl
     public string PresetId => UserDocument?.PresetId ?? Id;
     public string Name { get => _name; private set => SetProperty(ref _name, value); }
     public bool IsUserTemplate => UserDocument is not null;
+    public bool ShowLibraryActions => IsUserTemplate && _browser.CanManageTemplateLibrary;
     public bool IsSelected { get => _isSelected; internal set => SetProperty(ref _isSelected, value); }
     public bool IsDirty { get => _isDirty; internal set => SetProperty(ref _isDirty, value); }
     public UserTemplateDocument? UserDocument { get; private set; }
@@ -185,6 +188,7 @@ public sealed class TemplateBrowserEntryViewModel : ObservableObject, IDisposabl
     }
 
     internal void RefreshCommands() {
+        OnPropertyChanged(nameof(ShowLibraryActions));
         SelectCommand.NotifyCanExecuteChanged();
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();

@@ -43,8 +43,8 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         _thumbnailFactory = thumbnailFactory;
         _exitPreferences = exitPreferences ?? new TemplateExitPreferences(preferencePath: null);
         _templatesDirectory = templatesDirectory ?? Path.Combine(AppContext.BaseDirectory, "templates");
-        SaveAsCommand = new RelayCommand(BeginSaveAs, () => CanInteract && HasActiveTemplate && _service is not null);
-        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanInteract && IsActiveUserTemplate && HasUnsavedChanges && _service is not null);
+        SaveAsCommand = new RelayCommand(BeginSaveAs, () => CanInteract && CanManageTemplateLibrary && HasActiveTemplate && _service is not null);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanInteract && CanManageTemplateLibrary && IsActiveUserTemplate && HasUnsavedChanges && _service is not null);
         RestoreCommand = new RelayCommand(() => _host.RestoreSavedTemplateCommand.Execute(null),
             () => CanInteract && HasUnsavedChanges);
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, () => IsDialogOpen && !IsBusy);
@@ -68,6 +68,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     public AsyncRelayCommand ConfirmCommand { get; }
     public RelayCommand CancelCommand { get; }
     public bool CanInteract => !_disposed && !IsBusy && !IsDialogOpen;
+    public bool CanManageTemplateLibrary => _host.CanManageTemplateLibrary;
     public bool HasActiveTemplate => _host.ActiveTemplateEntryId is not null;
     public string CurrentName => _host.ActiveTemplateName;
     public bool HasUnsavedChanges => _host.HasUnsavedTemplateChanges;
@@ -168,7 +169,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
                     errors.Add(exception.Message);
                 }
             }
-            if (_host.ActiveTemplateEntryId is null) {
+            if (_host.ActiveTemplateEntryId is null && _host.CanManageTemplateLibrary) {
                 var first = Groups.Select(group => group.Preset).FirstOrDefault(entry => entry is not null)
                     ?? Groups.SelectMany(group => group.Children).FirstOrDefault();
                 if (first is not null) {
@@ -226,13 +227,13 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
     }
 
     internal void BeginRename(TemplateBrowserEntryViewModel entry) {
-        if (CanInteract && entry.IsUserTemplate) {
+        if (CanInteract && CanManageTemplateLibrary && entry.IsUserTemplate) {
             OpenDialog(DialogAction.Rename, entry, entry.Name);
         }
     }
 
     internal void BeginDelete(TemplateBrowserEntryViewModel entry) {
-        if (CanInteract && entry.IsUserTemplate) {
+        if (CanInteract && CanManageTemplateLibrary && entry.IsUserTemplate) {
             OpenDialog(DialogAction.Delete, entry, string.Empty);
         }
     }
@@ -300,7 +301,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
                     await _host.DeleteUserTemplateAsync(document.Id, cancellationToken);
                     group.Children.Remove(_dialogEntry);
                     _dialogEntry.Dispose();
-                    if (_host.ActiveTemplateEntryId is null) {
+                    if (_host.ActiveTemplateEntryId is null && _host.CanManageTemplateLibrary) {
                         var fallback = group.Preset ?? Groups.Select(item => item.Preset).FirstOrDefault(item => item is not null)
                             ?? Groups.SelectMany(item => item.Children).FirstOrDefault();
                         if (fallback is not null) {
@@ -414,6 +415,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
             }
         }
         OnPropertyChanged(nameof(CanInteract));
+        OnPropertyChanged(nameof(CanManageTemplateLibrary));
     }
 
     public void RefreshLocalization() {

@@ -56,6 +56,12 @@ public sealed class ImageExportService : IImageExportService {
 
             var sourcePath = sourcePaths[index];
             try {
+                var effectiveTemplate = job.EffectiveTemplate;
+                if (job.PhotoTemplates is not null) {
+                    if (!job.PhotoTemplates.TryGetValue(Path.GetFullPath(sourcePath), out effectiveTemplate)) {
+                        throw new InvalidOperationException("This photo has no watermark template instance.");
+                    }
+                }
                 var source = _imageService.Open(sourcePath);
                 if (job.MetadataOverrides?.TryGetValue(Path.GetFullPath(sourcePath), out var metadataOverride) == true) {
                     source = source.WithMetadata(metadataOverride.ApplyTo(source.Metadata));
@@ -73,7 +79,7 @@ public sealed class ImageExportService : IImageExportService {
                     var output = outputFormat == NativeImageFormat.Jpeg
                         ? new NativeOutputImage(outputPath, outputFormat, job.JpegQuality)
                         : new NativeOutputImage(outputPath, outputFormat);
-                    var request = _requestBuilder.Create(job.EffectiveTemplate, orientedSource, output, formattingOptions);
+                    var request = _requestBuilder.Create(effectiveTemplate, orientedSource, output, formattingOptions);
                     try {
                         _writer.Write(request, source.Metadata.Orientation);
                         break;

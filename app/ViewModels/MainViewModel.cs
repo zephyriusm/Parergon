@@ -22,6 +22,7 @@ using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Capabilities;
 using Parergon.App.Services.WatermarkEditing;
 
 namespace Parergon.App.ViewModels;
@@ -297,7 +298,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     public string? ActivePresetId => _activeEditSession?.PresetId;
 
-    public bool HasUnsavedTemplateChanges => _activeEditSession is not null
+    public bool HasUnsavedTemplateChanges => _activeGalleryInstance is null && _activeEditSession is not null
         && (_activeEditSession.HasUnsavedChanges || ContentEditor.IsDirty || PhotoCornersEditor.IsDirty);
 
     public bool HasAnyUnsavedTemplateChanges => HasUnsavedTemplateChanges
@@ -309,7 +310,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         .ToArray();
 
     public bool IsTemplateEntryDirty(string entryId) {
-        return string.Equals(ActiveTemplateEntryId, entryId, StringComparison.Ordinal)
+        return _activeGalleryInstance is null && string.Equals(ActiveTemplateEntryId, entryId, StringComparison.Ordinal)
             ? HasUnsavedTemplateChanges
             : _templateSessionsByEntryId.TryGetValue(entryId, out var session) && session.HasUnsavedChanges;
     }
@@ -428,7 +429,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             if (!HasSelectedImages) {
                 return _localizationService.Get("Status_NoImagesSelected", "No images selected");
             }
-            if (_effectiveTemplate is null) {
+            if (Images.Any(static image => image.IsSelected && image.WatermarkInstance is null)) {
                 return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
             }
 
@@ -437,7 +438,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public bool CanResetWatermark => _activeTemplate is not null
-        && (WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides)
+        && ((_activeGalleryInstance is not null
+                ? _activeEditSession?.HasUnsavedChanges == true
+                : WatermarkResetService.HasWatermarkOverrides(_runtimeTemplateOverrides))
             || ContentEditor.IsDirty || PhotoCornersEditor.IsDirty);
 
     [ObservableProperty]
@@ -504,6 +507,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
+        if (SelectedImage is { } photo) {
+            ApplyTemplateToPhoto(photo, entryId, presetId, name, template, resolvedCapabilities,
+                savedOverrides, defaultsSnapshot, savedAt);
+            return;
+        }
+
         using var timings = _previewPerformance.Start("template-switch", template.Id,
             _templateSessionsByEntryId.ContainsKey(entryId));
         using var timingContext = timings?.Enter("ui");
@@ -568,9 +577,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public void SetTemplateLoadFailure() {
+        if (_activeGalleryInstance is not null) {
+            // Catalog loading cannot invalidate a photo's captured design.
+            return;
+        }
         _previewRenderScheduler.InvalidatePendingRequest();
         StoreActiveTemplateSession();
         _activeEditSession = null;
+        _activeGalleryInstance = null;
+        _galleryResetBaseline = null;
         _activeTemplate = null;
         _effectiveTemplate = null;
         _runtimeTemplateOverrides = new RuntimeTemplateOverrides();
@@ -598,6 +613,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     public async Task<UserTemplateDocument> SaveActiveTemplateAsAsync(
         string name,
         CancellationToken cancellationToken = default) {
+        EnsureTemplateLibraryEditing();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (name.Trim().Length > UserTemplateSerializer.MaximumNameLength) {
             throw new ArgumentException("Template names must contain at most 80 characters.", nameof(name));
@@ -620,6 +636,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public async Task<UserTemplateDocument> SaveActiveTemplateAsync(CancellationToken cancellationToken = default) {
+        EnsureTemplateLibraryEditing();
         var service = GetUserTemplateService();
         if (_activeEditSession is not { IsUserTemplate: true }) {
             throw new InvalidOperationException("Save a preset as a new user template first.");
@@ -638,6 +655,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         UserTemplateDocument document,
         string name,
         CancellationToken cancellationToken = default) {
+        EnsureTemplateLibraryEditing();
         ArgumentNullException.ThrowIfNull(document);
         if (_templateSessionsByEntryId.TryGetValue(document.Id, out var session)
             && session.SavedAt != document.UpdatedAt) {
@@ -654,8 +672,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public async Task DeleteUserTemplateAsync(string id, CancellationToken cancellationToken = default) {
+        EnsureTemplateLibraryEditing();
         await GetUserTemplateService().DeleteAsync(id, cancellationToken);
-        if (string.Equals(ActiveTemplateEntryId, id, StringComparison.Ordinal)) {
+        if (_activeGalleryInstance is null && string.Equals(ActiveTemplateEntryId, id, StringComparison.Ordinal)) {
             SetTemplateLoadFailure();
             SetPreviewBitmap(null);
         }
@@ -710,13 +729,21 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                     "No active template is available for editing."));
         }
 
-        var result = isBatch
+        if (_activeGalleryInstance is not null) {
+            var unavailable = commands.FirstOrDefault(item => !IsPublishedGalleryEdit(item));
+            if (unavailable is not null) {
+                return PropertyEditResult.ValidationFailed(unavailable.PropertyKey,
+                    $"Property '{unavailable.PropertyKey.CanonicalName}' is not published as an editable instance field.");
+            }
+        }
+
+        var result = ApplyGalleryResets(commands) ?? (isBatch
             ? _watermarkPropertyEditService.ApplyBatch(
                 _activeTemplate, _runtimeTemplateOverrides, ResolvedCapabilities,
                 _effectiveTemplateRevision, commands, _activeEditSession?.DefaultsSnapshot)
             : _watermarkPropertyEditService.Apply(
                 _activeTemplate, _runtimeTemplateOverrides, ResolvedCapabilities,
-                _effectiveTemplateRevision, command, _activeEditSession?.DefaultsSnapshot);
+                _effectiveTemplateRevision, command, _activeEditSession?.DefaultsSnapshot));
         if (result.Status != PropertyEditStatus.Committed)
         {
             if (command.PropertyKey is InfoBarPositionKey
@@ -843,7 +870,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private void RestoreSavedTemplate() {
-        if (_activeEditSession is null || _activeTemplate is null || !HasUnsavedTemplateChanges) {
+        if (_activeEditSession is null || _activeTemplate is null
+            || (_activeGalleryInstance is null && !HasUnsavedTemplateChanges)) {
             return;
         }
 
@@ -878,7 +906,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             _activeTemplate,
             _runtimeTemplateOverrides,
             _effectiveTemplateRevision,
-            _activeEditSession?.DefaultsSnapshot);
+            _activeEditSession?.DefaultsSnapshot,
+            _activeGalleryInstance?.Snapshot.SavedOverrides);
         if (result.Status == ContentSectionEditStatus.ValidationFailed) {
             if (result.Error is not null) {
                 ContentEditor.SetError(result.Error);
@@ -904,6 +933,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     private void ResetWatermark() {
         if (_activeTemplate is null || _effectiveTemplate is null) {
+            return;
+        }
+
+        if (_activeGalleryInstance is not null) {
+            RestoreSavedTemplate();
             return;
         }
 
@@ -1077,7 +1111,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     [RelayCommand(CanExecute = nameof(CanExportSelected))]
     private async Task ExportSelectedAsync() {
-        if (!CanExportSelected() || _imageExportService is null || _effectiveTemplate is null) {
+        if (!CanExportSelected() || _imageExportService is null) {
             return;
         }
 
@@ -1094,13 +1128,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             .Where(static image => image.IsSelected)
             .Select(static image => image.SourcePath)
             .ToArray();
+        var photoTemplates = Images.Where(static image => image.IsSelected)
+            .ToDictionary(static image => Path.GetFullPath(image.SourcePath),
+                image => image.WatermarkInstance!.BuildEffectiveTemplate(_effectiveTemplateBuilder),
+                StringComparer.OrdinalIgnoreCase);
         var job = new ExportJob(
             Array.AsReadOnly(sourcePaths),
-            _effectiveTemplate,
+            photoTemplates.Values.First(),
             OutputEditor.DestinationFolder,
             OutputEditor.FormatMode,
             OutputEditor.JpegQuality,
-            CaptureImageMetadataOverrides());
+            CaptureImageMetadataOverrides(),
+            photoTemplates);
         var cancellation = new CancellationTokenSource();
         _exportCancellation = cancellation;
         ClearExportResult();
@@ -1197,7 +1236,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         return _imageExportService is not null
             && !IsExporting
             && HasSelectedImages
-            && _effectiveTemplate is not null
+            && Images.Where(static image => image.IsSelected).All(static image => image.WatermarkInstance is not null)
             && OutputEditor.IsConfigured;
     }
 
@@ -1402,6 +1441,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _committedPreviewLevel = null;
         RefreshThumbnailRequests();
         HasSourceImage = false;
+        RestorePhotoSession(value);
 
         if (value is null) {
             ImageData.Clear();
@@ -1559,6 +1599,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     private void RefreshImageSelectionState() {
         ClearExportResult();
         OnPropertyChanged(nameof(CanImportFromPreview));
+        OnPropertyChanged(nameof(CanManageTemplateLibrary));
+        TemplateBrowser.RefreshState();
         var selectedCount = Images.Count(static image => image.IsSelected);
         SelectedImageCount = selectedCount;
         AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
@@ -1629,7 +1671,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         PositionEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         OverlayPositionEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         LogoEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
-        PhotoCornersEditor.Configure(_effectiveTemplate, discardPhotoCornersInput);
+        if (_activeGalleryInstance is not null) {
+            if (!ResolvedCapabilities.Any(capability => capability.PropertyKey is LogoSizeKey
+                && capability.Mode != CapabilityMode.Hidden)) {
+                LogoEditor.SizeEditor.Configure(LogoSizeCapability.Create(mode: CapabilityMode.Hidden), LogoSizeSettings.DefaultPercent);
+            }
+            if (!ResolvedCapabilities.Any(capability => capability.PropertyKey is LogoConnectorTextKey
+                && capability.Mode != CapabilityMode.Hidden)) {
+                LogoEditor.Connector.Configure(string.Empty, false);
+            }
+        }
+        PhotoCornersEditor.Configure(_activeGalleryInstance is null
+            || ResolvedCapabilities.Any(capability => capability.PropertyKey is PhotoCornersKey
+                && capability.Mode != CapabilityMode.Hidden) ? _effectiveTemplate : null, discardPhotoCornersInput);
         SpacingEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         BackgroundEditor.Configure(_effectiveTemplate, ResolvedCapabilities);
         if (forceContent || !ContentEditor.IsDirty) {
@@ -1638,7 +1692,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 _effectiveTemplate,
                 _runtimeTemplateOverrides,
                 ResolvedCapabilities,
-                resetContentSelection);
+                resetContentSelection,
+                _galleryResetBaseline,
+                _activeGalleryInstance?.Snapshot.SavedOverrides);
         }
 
         RefreshSelectedContentEditors();
@@ -1659,7 +1715,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ContentEditor.SetTextStyleEditor(TypographyEditor.CurrentTarget);
         ContentEditor.UpdateResetAvailability(
             _activeTemplate,
-            _runtimeTemplateOverrides);
+            _runtimeTemplateOverrides,
+            _activeGalleryInstance?.Snapshot.SavedOverrides);
     }
 
     private void StoreActiveTemplateSession() {

@@ -106,7 +106,7 @@
                                                         <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
                                                     </Button>
                                                     <Button Grid.Column="1" Classes="ghost template-child-menu"
-                                                            IsVisible="{Binding IsUserTemplate}"
+                                                            IsVisible="{Binding ShowLibraryActions}"
                                                             ToolTip.Tip="{DynamicResource TemplateBrowser_More}"
                                                             AutomationProperties.Name="{DynamicResource TemplateBrowser_More}">
                                                         <Button.Flyout>
@@ -146,16 +146,18 @@
                            Text="{Binding NotificationMessage}" TextWrapping="Wrap" MaxHeight="65" />
                 <TextBlock Classes="template-version-label" IsVisible="{Binding IsBusy}"
                            Text="{DynamicResource TemplateBrowser_Busy}" />
-                <Button Classes="secondary template-save-action" IsVisible="{Binding !IsActiveUserTemplate}"
-                        Command="{Binding SaveAsCommand}" Content="{DynamicResource TemplateBrowser_SaveAsChild}" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsActiveUserTemplate}">
-                    <Button Classes="secondary template-save-action" Command="{Binding SaveCommand}"
-                            Content="{DynamicResource TemplateBrowser_Save}" />
-                    <Button Grid.Column="1" Classes="secondary template-save-action" Command="{Binding SaveAsCommand}"
-                            Content="{DynamicResource TemplateBrowser_SaveAs}" />
-                </Grid>
-                <Button Classes="ghost template-restore-action" Command="{Binding RestoreCommand}"
-                        Content="{DynamicResource TemplateBrowser_Restore}" />
+                <StackPanel Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding CanManageTemplateLibrary}">
+                    <Button Classes="secondary template-save-action" IsVisible="{Binding !IsActiveUserTemplate}"
+                            Command="{Binding SaveAsCommand}" Content="{DynamicResource TemplateBrowser_SaveAsChild}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsActiveUserTemplate}">
+                        <Button Classes="secondary template-save-action" Command="{Binding SaveCommand}"
+                                Content="{DynamicResource TemplateBrowser_Save}" />
+                        <Button Grid.Column="1" Classes="secondary template-save-action" Command="{Binding SaveAsCommand}"
+                                Content="{DynamicResource TemplateBrowser_SaveAs}" />
+                    </Grid>
+                    <Button Classes="ghost template-restore-action" Command="{Binding RestoreCommand}"
+                            Content="{DynamicResource TemplateBrowser_Restore}" />
+                </StackPanel>
             </StackPanel>
         </Border>
     </Grid>

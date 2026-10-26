@@ -9,7 +9,8 @@ public sealed record ExportJob(
     string DestinationFolder,
     OutputFormatMode FormatMode,
     int JpegQuality,
-    IReadOnlyDictionary<string, ImageMetadataOverride>? MetadataOverrides = null);
+    IReadOnlyDictionary<string, ImageMetadataOverride>? MetadataOverrides = null,
+    IReadOnlyDictionary<string, EffectiveTemplate>? PhotoTemplates = null);
 
 public sealed record ExportProgress(
     int Completed,

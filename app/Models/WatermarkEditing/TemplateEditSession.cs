@@ -1,14 +1,17 @@
+using System.Text.Json;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Capabilities;
+using Parergon.App.Services.Templates;
 using Parergon.App.Services.WatermarkEditing;
 
 namespace Parergon.App.Models.WatermarkEditing;
 
 /// <summary>
-/// In-memory editing state for one catalog entry. Multiple entries may share
-/// a preset definition without sharing their saved or working configuration.
+/// In-memory editing state owned by one catalog editor or photo instance.
+/// Each owner keeps an isolated baseline, working configuration and input draft.
 /// </summary>
 public sealed class TemplateEditSession {
+    private readonly WatermarkTemplate _baseTemplate;
     private readonly ResolvedCapabilitySet _capabilities;
     private readonly BuiltInTemplateDefaults _defaultsSnapshot;
     private RuntimeTemplateOverrides _savedOverrides;
@@ -33,7 +36,7 @@ public sealed class TemplateEditSession {
         EntryId = entryId;
         PresetId = presetId;
         Name = name;
-        BaseTemplate = baseTemplate;
+        _baseTemplate = CloneTemplate(baseTemplate);
         _capabilities = CloneCapabilities(capabilities);
         _defaultsSnapshot = CloneDefaults(defaultsSnapshot ?? BuiltInTemplateDefaults.Standard);
         _savedOverrides = RuntimeTemplateOverridesCloner.Clone(savedOverrides);
@@ -51,14 +54,15 @@ public sealed class TemplateEditSession {
 
     public bool IsUserTemplate => SavedAt is not null;
 
+    public long EditRevision { get; private set; }
+
     public BuiltInTemplateDefaults DefaultsSnapshot => CloneDefaults(_defaultsSnapshot);
 
     /// <summary>
-    /// Follows the existing loaded-template read-only contract: callers must
-    /// not mutate this definition or its collections. All edits belong in
-    /// WorkingOverrides. Persistent definition snapshots are a storage concern.
+    /// Returns an isolated definition. The captured baseline cannot be changed
+    /// by editing a library definition or a collection returned to a caller.
     /// </summary>
-    public WatermarkTemplate BaseTemplate { get; }
+    public WatermarkTemplate BaseTemplate => CloneTemplate(_baseTemplate);
 
     public ResolvedCapabilitySet Capabilities => CloneCapabilities(_capabilities);
 
@@ -77,7 +81,13 @@ public sealed class TemplateEditSession {
 
     public void UpdateWorkingOverrides(RuntimeTemplateOverrides overrides) {
         ArgumentNullException.ThrowIfNull(overrides);
+        if (RuntimeTemplateOverridesComparer.AreEqual(_workingOverrides, overrides)) {
+            return;
+        }
+
+        var nextRevision = checked(EditRevision + 1);
         _workingOverrides = RuntimeTemplateOverridesCloner.Clone(overrides);
+        EditRevision = nextRevision;
     }
 
     public void StoreContentEditorState(ContentEditorSessionState state) {
@@ -86,7 +96,7 @@ public sealed class TemplateEditSession {
     }
 
     public void RestoreSavedOverrides() {
-        _workingOverrides = RuntimeTemplateOverridesCloner.Clone(_savedOverrides);
+        UpdateWorkingOverrides(_savedOverrides);
         _contentEditorState = _contentEditorState.WithoutDraft();
     }
 
@@ -126,6 +136,15 @@ public sealed class TemplateEditSession {
             Background = defaults.Background with { },
             MetadataDefaults = new MetadataDefaults { OnMissing = defaults.MetadataDefaults.OnMissing },
         };
+    }
+
+    private static WatermarkTemplate CloneTemplate(WatermarkTemplate template) {
+        // Do not call TemplateJsonSerializer.Deserialize: that loader fills
+        // missing values from the current application configuration.
+        return JsonSerializer.Deserialize<WatermarkTemplate>(
+            JsonSerializer.Serialize(template, TemplateJsonSerializer.Options),
+            TemplateJsonSerializer.Options)
+            ?? throw new JsonException("Template snapshot cannot be null.");
     }
 
     private static ResolvedCapabilitySet CloneCapabilities(ResolvedCapabilitySet source) {

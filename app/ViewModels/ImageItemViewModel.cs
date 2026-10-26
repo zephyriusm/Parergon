@@ -2,6 +2,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services.Images;
 
 namespace Parergon.App.ViewModels;
@@ -39,6 +40,10 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
     }
 
     public string DisplayName { get; }
+
+    public string PhotoId { get; } = Guid.NewGuid().ToString("N");
+
+    public GalleryWatermarkInstance? WatermarkInstance { get; internal set; }
 
     public RasterImageSize EncodedPixelSize { get; }
 

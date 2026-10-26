@@ -219,7 +219,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         EffectiveTemplate? effectiveTemplate,
         RuntimeTemplateOverrides runtimeOverrides,
         ResolvedCapabilitySet capabilities,
-        bool resetSelection = false) {
+        bool resetSelection = false,
+        EffectiveTemplate? resetBaseline = null,
+        RuntimeTemplateOverrides? baselineOverrides = null) {
         ArgumentNullException.ThrowIfNull(runtimeOverrides);
         ArgumentNullException.ThrowIfNull(capabilities);
         _autoApplyTimer.Stop();
@@ -248,6 +250,8 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
             }
 
             var infoBarOverride = ContentRuntimeOverrideLookup.FindInfoBar(runtimeOverrides, infoBar.Id);
+            var baselineBar = baselineOverrides is null ? null
+                : ContentRuntimeOverrideLookup.FindInfoBar(baselineOverrides, infoBar.Id);
             var group = new ContentInfoBarEditorViewModel(
                 Humanize(infoBar.Id),
                 infoBar.Id,
@@ -268,6 +272,9 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                 var sourceCapability = FindSourceCapability(capabilities, target);
                 var enabledCapability = FindEnabledCapability(capabilities, target);
                 var slotOverride = ContentRuntimeOverrideLookup.FindSlot(infoBarOverride, target);
+                var baselineSlot = ContentRuntimeOverrideLookup.FindSlot(baselineBar, target);
+                var baselineContent = resetBaseline is null ? null
+                    : EffectiveTextTargetLookup.Find(resetBaseline, target);
                 var separator = ContentSeparatorPolicyResolver.ResolveSlotPolicyForInspector(
                     infoBar,
                     target.DefaultContent,
@@ -286,7 +293,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                         target.LeafId),
                     sourceCapability,
                     enabledCapability,
-                    target.DefaultContent,
+                    baselineContent?.Content ?? target.DefaultContent,
                     effective.Content,
                     effective.IsActive,
                     target.IsOptional == true,
@@ -303,7 +310,14 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
                         && string.Equals(overlay.InfoBarId, infoBar.Id, StringComparison.Ordinal)),
                     toggleApplyTo: ToggleContentTarget,
                     font: effective.Font,
-                    fontFallbackHintService: _fontFallbackHintService);
+                    fontFallbackHintService: _fontFallbackHintService,
+                    resetMode: resetBaseline is null ? null
+                        : ContentSeparatorPolicyResolver.ResolveContentMode(
+                            baselineSlot?.ContentMode, baselineSlot?.ContentOverride, target.DefaultContent),
+                    resetSeparator: resetBaseline is null ? null
+                        : ContentSeparatorPolicyResolver.ResolveSlotPolicyForInspector(
+                            infoBar, target.DefaultContent, baselineBar, baselineSlot?.SeparatorOverride),
+                    resetActive: baselineContent?.IsActive);
                 group.Slots.Add(slot);
             }
 
@@ -339,7 +353,7 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(ApplyToOptions));
         _isTextStyleEditorOpen = reopenTextStyleEditor && selectedSlot is not null;
         IsVisible = InfoBars.Count > 0;
-        UpdateResetAvailability(template, runtimeOverrides);
+        UpdateResetAvailability(template, runtimeOverrides, baselineOverrides);
         ApplyCommand.NotifyCanExecuteChanged();
         DiscardDraftCommand.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged();
@@ -487,12 +501,13 @@ public sealed class ContentSectionEditorViewModel : ViewModelBase, IDisposable {
 
     public void UpdateResetAvailability(
         WatermarkTemplate? template,
-        RuntimeTemplateOverrides currentOverrides) {
+        RuntimeTemplateOverrides currentOverrides,
+        RuntimeTemplateOverrides? resetBaseline = null) {
         ArgumentNullException.ThrowIfNull(currentOverrides);
         var canReset = template is not null
             && ContentSectionEditService.HasContentSectionOverrides(
                 template,
-                currentOverrides);
+                currentOverrides, resetBaseline);
         SetProperty(ref _canReset, canReset);
         OnPropertyChanged(nameof(CanReset));
 
@@ -1054,6 +1069,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
     private readonly ResolvedCapability? _enabledCapability;
     private readonly TextContent _defaultContent;
     private readonly ContentMode _defaultMode;
+    private readonly SeparatorOverride _defaultSeparator;
     private readonly bool _defaultActive;
     private readonly bool _selectionControlsActive;
     private string _effectiveDefaultSeparator;
@@ -1088,7 +1104,10 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         bool selectionControlsActive = false,
         Action<WatermarkPropertyTarget>? toggleApplyTo = null,
         FontSpec? font = null,
-        IFontFallbackHintService? fontFallbackHintService = null) {
+        IFontFallbackHintService? fontFallbackHintService = null,
+        ContentMode? resetMode = null,
+        SeparatorOverride? resetSeparator = null,
+        bool? resetActive = null) {
         _sourceDisplayName = displayName ?? throw new ArgumentNullException(nameof(displayName));
         _localizationService = localizationService ?? LocalizationService.English;
         _font = font;
@@ -1100,8 +1119,10 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
         _sourceCapability = sourceCapability;
         _enabledCapability = enabledCapability;
         _defaultContent = TextContentUtilities.Clone(defaultContent);
-        _defaultMode = ContentSeparatorPolicyResolver.ResolveContentMode(null, null, defaultContent);
-        _defaultActive = isActive;
+        _defaultMode = resetMode ?? ContentSeparatorPolicyResolver.ResolveContentMode(null, null, defaultContent);
+        _defaultSeparator = ContentSeparatorPolicyResolver.Clone(
+            resetSeparator ?? new SeparatorOverride(SeparatorOverrideMode.Inherit));
+        _defaultActive = resetActive ?? isActive;
         _effectiveDefaultSeparator = defaultSeparator;
         _contentMode = contentMode;
         _separator = ContentSeparatorPolicyResolver.Clone(separator);
@@ -1305,7 +1326,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             || !TextContentUtilities.AreTokensEqual(
                 new TextContent { Segments = Tokens.Select(static token => token.BuildSegment()).ToList() },
                 _defaultContent)
-            || !AreSeparatorsEqual(_separator, new SeparatorOverride(SeparatorOverrideMode.Inherit))
+            || !AreSeparatorsEqual(_separator, _defaultSeparator)
             || _isActive != _defaultActive);
 
     public RelayCommand ClearAllCommand { get; }
@@ -1565,7 +1586,7 @@ public sealed class ContentSlotEditorViewModel : ViewModelBase, IDisposable {
             Tokens.Add(CreateToken(segment));
         }
         _contentMode = _defaultMode;
-        _separator = new SeparatorOverride(SeparatorOverrideMode.Inherit);
+        _separator = ContentSeparatorPolicyResolver.Clone(_defaultSeparator);
         _selectedSeparator = SelectSeparatorOption(SeparatorOptions, _separator);
         _isActive = _defaultActive;
         SynchronizeSelectionActiveState();

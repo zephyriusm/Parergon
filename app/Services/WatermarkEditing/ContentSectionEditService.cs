@@ -204,9 +204,16 @@ public sealed class ContentSectionEditService {
 
     public static bool HasContentSectionOverrides(
         WatermarkTemplate template,
-        RuntimeTemplateOverrides currentOverrides) {
+        RuntimeTemplateOverrides currentOverrides,
+        RuntimeTemplateOverrides? resetBaseline = null) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
+
+        if (resetBaseline is not null) {
+            return !RuntimeTemplateOverridesComparer.AreEqual(
+                currentOverrides,
+                RestoreBaselineContent(template, currentOverrides, resetBaseline));
+        }
 
         var targetIdentities = EnumerateTargets(template)
             .Select(static definition => definition.TargetIdentity)
@@ -249,9 +256,17 @@ public sealed class ContentSectionEditService {
         WatermarkTemplate template,
         RuntimeTemplateOverrides currentOverrides,
         long currentRevision,
-        BuiltInTemplateDefaults? defaultsOverride = null) {
+        BuiltInTemplateDefaults? defaultsOverride = null,
+        RuntimeTemplateOverrides? resetBaseline = null) {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(currentOverrides);
+
+        if (resetBaseline is not null) {
+            var restored = RestoreBaselineContent(template, currentOverrides, resetBaseline);
+            return RuntimeTemplateOverridesComparer.AreEqual(currentOverrides, restored)
+                ? ContentSectionEditResult.NoChange()
+                : CommitCandidate(template, restored, currentRevision, defaultsOverride);
+        }
 
         var targetIdentities = EnumerateTargets(template)
             .Select(static definition => definition.TargetIdentity)
@@ -323,6 +338,71 @@ public sealed class ContentSectionEditService {
         }
 
         return CommitCandidate(template, candidate, currentRevision, defaultsOverride);
+    }
+
+    private static RuntimeTemplateOverrides RestoreBaselineContent(
+        WatermarkTemplate template,
+        RuntimeTemplateOverrides currentOverrides,
+        RuntimeTemplateOverrides resetBaseline) {
+        var candidate = RuntimeTemplateOverridesCloner.Clone(currentOverrides);
+        var baseline = RuntimeTemplateOverridesCloner.Clone(resetBaseline);
+        foreach (var group in EnumerateTargets(template).GroupBy(target => target.Target.InfoBarId)) {
+            var infoBarId = group.Key!;
+            var baselineBar = ContentRuntimeOverrideLookup.FindInfoBar(baseline, infoBarId);
+            var bar = ContentRuntimeOverrideLookup.FindInfoBar(candidate, infoBarId);
+            if (bar is null) {
+                if (baselineBar is null) {
+                    continue;
+                }
+
+                bar = new InfoBarRuntimeOverride { InfoBarId = infoBarId };
+                candidate.InfoBars.Add(bar);
+            }
+
+            bar.DefaultSeparatorOverride = baselineBar?.DefaultSeparatorOverride;
+            foreach (var target in group.Select(definition => definition.Target)) {
+                if (target.ItemId is { } itemId) {
+                    var current = bar.Items.SingleOrDefault(item => item.ItemId == itemId);
+                    var saved = baselineBar?.Items.SingleOrDefault(item => item.ItemId == itemId);
+                    var restored = new InfoBarItemRuntimeOverride {
+                        ItemId = itemId,
+                        Active = saved?.Active,
+                        FontId = saved?.FontId,
+                        Italic = saved?.Italic,
+                        Bold = saved?.Bold,
+                        FontSizePt = saved?.FontSizePt,
+                        Color = saved?.Color,
+                        ContentOverride = saved?.ContentOverride,
+                        ContentMode = saved?.ContentMode,
+                        SeparatorOverride = saved?.SeparatorOverride,
+                        LogoHeightLogical = current?.LogoHeightLogical,
+                        AssetId = current?.AssetId,
+                        ConnectorText = current?.ConnectorText,
+                    };
+                    if (current is not null) {
+                        bar.Items.Remove(current);
+                    }
+                    if (RuntimeTemplateOverridePayload.HasItem(restored)) {
+                        bar.Items.Add(restored);
+                    }
+                }
+                else {
+                    bar.Leaves.RemoveAll(leaf => leaf.CombinationItemId == target.CombinationItemId
+                        && leaf.LeafId == target.LeafId);
+                    var saved = baselineBar?.Leaves.SingleOrDefault(leaf =>
+                        leaf.CombinationItemId == target.CombinationItemId && leaf.LeafId == target.LeafId);
+                    if (saved is not null && RuntimeTemplateOverridePayload.HasLeaf(saved)) {
+                        bar.Leaves.Add(saved);
+                    }
+                }
+            }
+
+            if (!RuntimeTemplateOverridePayload.HasInfoBar(bar)) {
+                candidate.InfoBars.Remove(bar);
+            }
+        }
+
+        return candidate;
     }
 
     private ContentSectionEditResult CommitCandidate(
