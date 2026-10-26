@@ -10,10 +10,12 @@ Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only
 
 - `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入；由模块内的 CMake 调用 .NET SDK。
 - `native/`：C++ 模块入口；`watermark_core/` 定义不依赖 UI 的 C++20 水印核心库。
-- `templates/`：水印模板定义；当前仅预留分类目录，格式将在后续阶段确定。
+- `templates/`：水印模板定义与可编辑能力声明；现有模板将在模型升级时按新契约重建。
 - `assets/`：共享字体、图标与厂商品牌素材的源文件，不默认全量打包进应用。
 - `branding/`：应用自身的品牌标识。
 - `docs/`：架构与开发文档。
+
+模板库、Gallery 实例与 Studio 草稿的完整目标规范见[模型契约](docs/model-contract.md)，讨论结论见[评审决策记录](docs/model-contract-review.md)；升级前的当前实现见[模板系统](docs/template.md)。
 
 ## 环境要求
 
