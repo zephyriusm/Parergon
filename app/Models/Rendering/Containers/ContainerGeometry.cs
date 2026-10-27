@@ -47,7 +47,8 @@ public readonly record struct AxisConstraint {
 public sealed record LayoutMeasureContext(DuSize PhotoSize, AxisConstraint Width, AxisConstraint Height);
 
 public sealed class ContainerLayoutException : ArgumentException {
-    public ContainerLayoutException(string path, string message) : base($"{path}: {message}") {
+    public ContainerLayoutException(string path, string message, Exception? innerException = null)
+        : base($"{path}: {message}", innerException) {
         Path = path;
     }
 

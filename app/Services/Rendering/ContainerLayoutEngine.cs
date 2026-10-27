@@ -22,12 +22,8 @@ public sealed class ContainerLayoutEngine {
             new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance),
             new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance));
         var prepared = Prepare(root, "root", measurer);
-        try {
-            return new ContainerMeasurement(MeasureNode(prepared, context, "root"));
-        }
-        catch (UndeterminedAxisException exception) {
-            throw exception.Diagnostic;
-        }
+        return new ContainerMeasurement(new AxisResolver(prepared, context.PhotoSize,
+            width => width ? context.Width : context.Height, "root").BuildMeasurement());
     }
 
     public LayoutBox Arrange(ContainerMeasurement measurement, DuRect bounds, DuRect hardClip) {
@@ -59,204 +55,280 @@ public sealed class ContainerLayoutEngine {
             hasSemantic, !hasSemantic, children);
     }
 
-    private static MeasuredLayoutNode MeasureNode(PreparedNode prepared, LayoutMeasureContext context, string path) {
-        if (!prepared.Participates) {
-            return NewMeasurement(prepared, DuSize.Zero, [], [], [], []);
-        }
-        if (prepared.Node is LayoutLeaf) {
-            return NewMeasurement(prepared, new DuSize(
-                ApplyConstraint(prepared.NaturalSize.Width, context.Width),
-                ApplyConstraint(prepared.NaturalSize.Height, context.Height)), [], [], [], []);
-        }
-        var container = (LayoutContainer)prepared.Node;
-        var inner = context with {
-            Width = InsetConstraint(context.Width, container.Padding.Horizontal),
-            Height = InsetConstraint(context.Height, container.Padding.Vertical),
-        };
-        return container.Kind == LayoutContainerKind.Stack
-            ? MeasureStack(prepared, context, inner, path)
-            : MeasureGrid(prepared, context, inner, path);
-    }
+    // Dimension queries form a dependency graph. Each node axis and Grid track
+    // is evaluated once; a back edge is diagnosed instead of seeking a fixed point.
+    private sealed class AxisResolver {
+        private readonly PreparedNode _prepared;
+        private readonly DuSize _photo;
+        private readonly Func<bool, AxisConstraint> _constraint;
+        private readonly string _path;
+        private readonly PreparedChild[] _children;
+        private readonly double[] _dimensions = new double[2];
+        private readonly EvaluationState[] _dimensionStates = new EvaluationState[2];
+        private readonly double[][] _tracks = [[], []];
+        private readonly EvaluationState[][] _trackStates = [[], []];
+        private readonly EvaluationState[] _trackAllocationStates = new EvaluationState[2];
+        private AxisResolver[]? _childResolvers;
+        private double[]? _mainSizes;
+        private EvaluationState _mainState;
 
-    private static MeasuredLayoutNode MeasureStack(
-        PreparedNode prepared, LayoutMeasureContext outer, LayoutMeasureContext inner, string path) {
-        var container = (LayoutContainer)prepared.Node;
-        var horizontal = container.Direction == LayoutStackDirection.Horizontal;
-        var children = prepared.Children.Where(child => child.Node.Participates).ToArray();
-        var measured = new MeasuredLayoutChild[children.Length];
-        var mainSizes = new double[children.Length];
-        var gaps = new double[Math.Max(0, children.Length - 1)];
-        for (var index = 0; index < gaps.Length; index++) {
-            gaps[index] = IsSeparatorPair(children[index].Node, children[index + 1].Node)
-                && container.Separator is { } separator
-                ? Math.Max(container.Gap, separator.NaturalMainSize) : container.Gap;
-        }
-        var mainConstraint = horizontal ? inner.Width : inner.Height;
-        var fill = new List<(int Index, LayoutAxisSize Size)>();
-        for (var index = 0; index < children.Length; index++) {
-            var child = children[index];
-            var main = horizontal ? child.Slot.Width : child.Slot.Height;
-            var childPath = $"{path}.children[{index}].{child.Slot.Node.Id}";
-            if (main.Mode == LayoutAxisSizeMode.Fill) {
-                RequireDefinite(mainConstraint, childPath + (horizontal ? ".width" : ".height"));
-                fill.Add((index, main));
-                mainSizes[index] = main.Minimum;
-                continue;
-            }
-            var value = MeasureChild(child, inner, childPath);
-            measured[index] = value;
-            mainSizes[index] = horizontal ? value.Node.Size.Width : value.Node.Size.Height;
-        }
-        if (fill.Count > 0) {
-            AllocateFill(mainConstraint.Value, mainSizes, fill, gaps.Sum());
-            foreach (var item in fill) {
-                var child = children[item.Index];
-                var childPath = $"{path}.children[{item.Index}].{child.Slot.Node.Id}";
-                measured[item.Index] = MeasureChild(child, inner, childPath,
-                    horizontal ? AxisConstraint.Definite(mainSizes[item.Index]) : null,
-                    horizontal ? null : AxisConstraint.Definite(mainSizes[item.Index]));
+        public AxisResolver(PreparedNode prepared, DuSize photo, Func<bool, AxisConstraint> constraint, string path) {
+            _prepared = prepared;
+            _photo = photo;
+            _constraint = constraint;
+            _path = path;
+            _children = prepared.Children.Where(child => child.Node.Participates).ToArray();
+            if (prepared.Node is LayoutContainer { Kind: LayoutContainerKind.Grid } grid) {
+                _tracks[0] = new double[grid.Columns.Count];
+                _tracks[1] = new double[grid.Rows.Count];
+                _trackStates[0] = new EvaluationState[grid.Columns.Count];
+                _trackStates[1] = new EvaluationState[grid.Rows.Count];
             }
         }
-        var mainNatural = mainSizes.Sum() + gaps.Sum();
-        var crossNatural = measured.Length == 0 ? 0 : measured.Max(child =>
-            horizontal ? child.Node.Size.Height : child.Node.Size.Width);
-        var natural = horizontal
-            ? new DuSize(mainNatural + container.Padding.Horizontal, crossNatural + container.Padding.Vertical)
-            : new DuSize(crossNatural + container.Padding.Horizontal, mainNatural + container.Padding.Vertical);
-        ValidateSize(natural, path + ".naturalSize", allowZero: true);
-        return NewMeasurement(prepared, new DuSize(ApplyConstraint(natural.Width, outer.Width),
-            ApplyConstraint(natural.Height, outer.Height)), measured, [], [], gaps);
-    }
 
-    private static MeasuredLayoutNode MeasureGrid(
-        PreparedNode prepared, LayoutMeasureContext outer, LayoutMeasureContext inner, string path) {
-        var container = (LayoutContainer)prepared.Node;
-        var children = prepared.Children.Where(child => child.Node.Participates).ToArray();
-        double[]? columns = null;
-        double[]? rows = null;
-        UndeterminedAxisException? columnDependency = null;
-        try {
-            columns = MeasureTracks(container.Columns, true, null);
+        public MeasuredLayoutNode BuildMeasurement() {
+            if (!_prepared.Participates) {
+                return NewMeasurement(_prepared, DuSize.Zero, [], [], [], []);
+            }
+            var size = new DuSize(Dimension(true), Dimension(false));
+            if (_prepared.Node is LayoutLeaf) {
+                return NewMeasurement(_prepared, size, [], [], [], []);
+            }
+            var container = (LayoutContainer)_prepared.Node;
+            double[] columns = container.Kind == LayoutContainerKind.Grid ? TrackSizes(true) : [];
+            double[] rows = container.Kind == LayoutContainerKind.Grid ? TrackSizes(false) : [];
+            // Definite axes still validate all participating declarations and
+            // natural sums; a finite assigned box cannot conceal an overflow.
+            ValidateNonNegative(NaturalDimension(true), _path + ".naturalSize.width");
+            ValidateNonNegative(NaturalDimension(false), _path + ".naturalSize.height");
+            var measured = Children().Select((resolver, index) => {
+                var node = resolver.BuildMeasurement();
+                if (_children[index].Node.Node.EmptyBehavior == LayoutEmptyBehavior.Keep && node.Participates
+                    && (node.Size.Width > 0 || node.Size.Height > 0)) {
+                    node = node with { HasLayoutContent = true };
+                }
+                return new MeasuredLayoutChild(_children[index].Slot, node);
+            }).ToArray();
+            return NewMeasurement(_prepared, size, measured, columns, rows,
+                container.Kind == LayoutContainerKind.Stack ? StackGaps() : []);
         }
-        catch (UndeterminedAxisException exception) {
-            columnDependency = exception;
-        }
-        try {
-            rows = MeasureTracks(container.Rows, false, columns);
-        }
-        catch (UndeterminedAxisException) when (columnDependency is not null) {
-            throw columnDependency;
-        }
-        columns ??= MeasureTracks(container.Columns, true, rows);
-        var measured = children.Select((child, index) => MeasureChild(child,
-            inner with {
-                Width = AxisConstraint.Definite(columns[child.Slot.Column]),
-                Height = AxisConstraint.Definite(rows[child.Slot.Row]),
-            }, $"{path}.children[{index}].{child.Slot.Node.Id}")).ToArray();
-        var natural = new DuSize(TrackExtent(columns, container.Columns, container.Gap) + container.Padding.Horizontal,
-            TrackExtent(rows, container.Rows, container.Gap) + container.Padding.Vertical);
-        ValidateSize(natural, path + ".naturalSize", allowZero: true);
-        return NewMeasurement(prepared, new DuSize(ApplyConstraint(natural.Width, outer.Width),
-            ApplyConstraint(natural.Height, outer.Height)), measured, columns, rows, []);
 
-        double[] MeasureTracks(IReadOnlyList<LayoutAxisSize> tracks, bool width, double[]? otherTracks) {
-            var values = new double[tracks.Count];
+        private double Dimension(bool width, string? requestPath = null) {
+            var axis = width ? 0 : 1;
+            if (_dimensionStates[axis] == EvaluationState.Complete) {
+                return _dimensions[axis];
+            }
+            if (_dimensionStates[axis] == EvaluationState.Evaluating) {
+                throw Dependency(requestPath ?? AxisPath(width));
+            }
+            _dimensionStates[axis] = EvaluationState.Evaluating;
+            var constraint = _constraint(width);
+            var value = 0d;
+            if (_prepared.Participates) {
+                if (constraint.IsDefinite) {
+                    value = constraint.Value;
+                }
+                else {
+                    var natural = _prepared.Node is LayoutLeaf
+                        ? width ? _prepared.NaturalSize.Width : _prepared.NaturalSize.Height
+                        : NaturalDimension(width);
+                    ValidateNonNegative(natural, AxisPath(width) + ".natural");
+                    value = Clamp(natural, constraint.Minimum, constraint.Maximum);
+                }
+            }
+            ValidateNonNegative(value, AxisPath(width));
+            _dimensions[axis] = value;
+            _dimensionStates[axis] = EvaluationState.Complete;
+            return value;
+        }
+
+        private double NaturalDimension(bool width) {
+            var container = (LayoutContainer)_prepared.Node;
+            double natural;
+            if (container.Kind == LayoutContainerKind.Grid) {
+                var specs = width ? container.Columns : container.Rows;
+                natural = TrackExtent(TrackSizes(width), specs, container.Gap);
+            }
+            else if (width == (container.Direction == LayoutStackDirection.Horizontal)) {
+                natural = MainSizes().Sum() + StackGaps().Sum();
+            }
+            else {
+                natural = Children().Length == 0 ? 0 : Children().Max(child => child.Dimension(width));
+            }
+            return natural + (width ? container.Padding.Horizontal : container.Padding.Vertical);
+        }
+
+        private AxisResolver[] Children() => _childResolvers ??= _children.Select((child, index) =>
+            new AxisResolver(child.Node, _photo, width => ChildConstraint(index, width),
+                $"{_path}.children[{index}].{child.Slot.Node.Id}")).ToArray();
+
+        private AxisConstraint ChildConstraint(int index, bool width) {
+            var child = _children[index];
+            var size = width ? child.Slot.Width : child.Slot.Height;
+            var path = $"{_path}.children[{index}].{child.Slot.Node.Id}.{(width ? "width" : "height")}";
+            if (size.Mode == LayoutAxisSizeMode.Content) {
+                return AxisConstraint.Intrinsic(size.Minimum, size.Maximum);
+            }
+            if (size.Mode == LayoutAxisSizeMode.Fixed) {
+                return AxisConstraint.Definite(FixedValue(size, axis => ParentDimension(index, axis, path), path));
+            }
+            var container = (LayoutContainer)_prepared.Node;
+            var value = container.Kind == LayoutContainerKind.Stack
+                && width == (container.Direction == LayoutStackDirection.Horizontal)
+                ? MainSizes()[index] : Clamp(ParentDimension(index, width, path), size.Minimum, size.Maximum);
+            return AxisConstraint.Definite(value);
+        }
+
+        private double ParentDimension(int childIndex, bool width, string path) {
+            var container = (LayoutContainer)_prepared.Node;
+            return container.Kind == LayoutContainerKind.Grid
+                ? TrackSize(width, width ? _children[childIndex].Slot.Column : _children[childIndex].Slot.Row, path)
+                : InnerDimension(width, path);
+        }
+
+        private double InnerDimension(bool width, string path) {
+            var container = (LayoutContainer)_prepared.Node;
+            return Math.Max(0, Dimension(width, path) - (width ? container.Padding.Horizontal : container.Padding.Vertical));
+        }
+
+        private double[] MainSizes() {
+            if (_mainState == EvaluationState.Complete) {
+                return _mainSizes!;
+            }
+            if (_mainState == EvaluationState.Evaluating) {
+                throw Dependency(_path + ".stackAllocation");
+            }
+            _mainState = EvaluationState.Evaluating;
+            var container = (LayoutContainer)_prepared.Node;
+            var width = container.Direction == LayoutStackDirection.Horizontal;
+            var sizes = new double[_children.Length];
             var fills = new List<(int Index, LayoutAxisSize Size)>();
-            var available = width ? inner.Width : inner.Height;
-            for (var index = 0; index < tracks.Count; index++) {
-                var track = tracks[index];
-                var trackPath = $"{path}.{(width ? "columns" : "rows")}[{index}].{(width ? "width" : "height")}";
-                if (track.Mode == LayoutAxisSizeMode.Fill) {
-                    RequireDefinite(available, trackPath);
-                    values[index] = track.Minimum;
-                    fills.Add((index, track));
-                    continue;
+            for (var index = 0; index < _children.Length; index++) {
+                var spec = width ? _children[index].Slot.Width : _children[index].Slot.Height;
+                if (spec.Mode == LayoutAxisSizeMode.Fill) {
+                    sizes[index] = spec.Minimum;
+                    fills.Add((index, spec));
                 }
-                if (track.Mode == LayoutAxisSizeMode.Fixed) {
-                    values[index] = FixedValue(track, inner, trackPath);
-                    continue;
+                else {
+                    sizes[index] = Children()[index].Dimension(width);
                 }
-                var natural = 0d;
-                foreach (var child in children.Where(child => (width ? child.Slot.Column : child.Slot.Row) == index)) {
-                    var otherIndex = width ? child.Slot.Row : child.Slot.Column;
-                    var otherDefinition = width ? container.Rows[otherIndex] : container.Columns[otherIndex];
-                    var other = otherTracks is not null ? AxisConstraint.Definite(otherTracks[otherIndex])
-                        : otherDefinition.Mode == LayoutAxisSizeMode.Fixed
-                            ? AxisConstraint.Definite(FixedValue(otherDefinition, inner, trackPath))
-                            : AxisConstraint.Intrinsic(otherDefinition.Minimum, otherDefinition.Maximum);
-                    var cellAxis = AxisConstraint.Intrinsic(track.Minimum, track.Maximum);
-                    var cell = inner with {
-                        Width = width ? cellAxis : other,
-                        Height = width ? other : cellAxis,
-                    };
-                    var childPath = $"{path}.children.{child.Slot.Node.Id}.{(width ? "width" : "height")}";
-                    double contribution;
-                    if (child.Node.Node is LayoutLeaf) {
-                        var requested = width ? child.Slot.Width : child.Slot.Height;
-                        var constraint = ChildConstraint(requested, cell, width, childPath);
-                        contribution = ApplyConstraint(width ? child.Node.NaturalSize.Width : child.Node.NaturalSize.Height,
-                            constraint);
-                    }
-                    else {
-                        var value = MeasureChild(child, cell, childPath);
-                        contribution = width ? value.Node.Size.Width : value.Node.Size.Height;
-                    }
-                    natural = Math.Max(natural, contribution);
-                }
-                values[index] = Clamp(natural, track.Minimum, track.Maximum);
             }
-            var gapCount = Math.Max(0, Enumerable.Range(0, tracks.Count).Count(index =>
-                IsPotentialTrack(values[index], tracks[index])) - 1);
             if (fills.Count > 0) {
-                AllocateFill(available.Value, values, fills, gapCount * container.Gap);
+                var first = _children[fills[0].Index].Slot.Node.Id;
+                AllocateFill(InnerDimension(width, $"{_path}.{first}.{(width ? "width" : "height")}"),
+                    sizes, fills, StackGaps().Sum());
             }
-            return values;
+            _mainSizes = sizes;
+            _mainState = EvaluationState.Complete;
+            return sizes;
         }
-    }
 
-    private static MeasuredLayoutChild MeasureChild(
-        PreparedChild child, LayoutMeasureContext parent, string path,
-        AxisConstraint? widthOverride = null, AxisConstraint? heightOverride = null) {
-        var context = parent with {
-            Width = widthOverride ?? ChildConstraint(child.Slot.Width, parent, true, path + ".width"),
-            Height = heightOverride ?? ChildConstraint(child.Slot.Height, parent, false, path + ".height"),
-        };
-        var measured = MeasureNode(child.Node, context, path);
-        if (child.Node.Node.EmptyBehavior == LayoutEmptyBehavior.Keep && measured.Participates
-            && (measured.Size.Width > 0 || measured.Size.Height > 0)) {
-            measured = measured with { HasLayoutContent = true };
+        private double[] StackGaps() {
+            var container = (LayoutContainer)_prepared.Node;
+            return Enumerable.Range(0, Math.Max(0, _children.Length - 1)).Select(index =>
+                IsSeparatorPair(_children[index].Node, _children[index + 1].Node) && container.Separator is { } separator
+                    ? Math.Max(container.Gap, separator.NaturalMainSize) : container.Gap).ToArray();
         }
-        return new MeasuredLayoutChild(child.Slot, measured);
-    }
 
-    private static AxisConstraint ChildConstraint(
-        LayoutAxisSize requested, LayoutMeasureContext parent, bool width, string path) {
-        return requested.Mode switch {
-            LayoutAxisSizeMode.Fixed => AxisConstraint.Definite(FixedValue(requested, parent, path)),
-            LayoutAxisSizeMode.Content => AxisConstraint.Intrinsic(requested.Minimum, requested.Maximum),
-            LayoutAxisSizeMode.Fill => AxisConstraint.Definite(Clamp(
-                RequireDefinite(width ? parent.Width : parent.Height, path), requested.Minimum, requested.Maximum)),
-            _ => throw new ContainerLayoutException(path, "Unsupported axis size mode."),
-        };
-    }
-
-    private static double FixedValue(LayoutAxisSize size, LayoutMeasureContext parent, string path) {
-        var length = size.Length!;
-        var basis = length.Reference switch {
-            LayoutLengthReference.Du => 1,
-            LayoutLengthReference.PhotoWidth => parent.PhotoSize.Width,
-            LayoutLengthReference.PhotoHeight => parent.PhotoSize.Height,
-            LayoutLengthReference.ParentWidth => RequireDefinite(parent.Width, path),
-            LayoutLengthReference.ParentHeight => RequireDefinite(parent.Height, path),
-            _ => throw new ContainerLayoutException(path, "Unsupported relative length reference."),
-        };
-        var value = length.Value * basis;
-        if (!double.IsFinite(value) || value < size.Minimum || value > size.Maximum) {
-            throw new ContainerLayoutException(path, "Fixed size must be finite and within its min/max range.");
+        private double[] TrackSizes(bool width) {
+            var axis = width ? 0 : 1;
+            for (var index = 0; index < _tracks[axis].Length; index++) {
+                _ = TrackSize(width, index);
+            }
+            return _tracks[axis];
         }
-        return value;
+
+        private double TrackSize(bool width, int index, string? requestPath = null) {
+            var axis = width ? 0 : 1;
+            if (_trackStates[axis][index] == EvaluationState.Complete) {
+                return _tracks[axis][index];
+            }
+            var path = $"{_path}.{(width ? "columns" : "rows")}[{index}].{(width ? "width" : "height")}";
+            if (_trackStates[axis][index] == EvaluationState.Evaluating) {
+                throw Dependency(requestPath ?? path);
+            }
+            var container = (LayoutContainer)_prepared.Node;
+            var specs = width ? container.Columns : container.Rows;
+            var spec = specs[index];
+            if (spec.Mode == LayoutAxisSizeMode.Fill) {
+                AllocateTracks(width);
+                return _tracks[axis][index];
+            }
+            _trackStates[axis][index] = EvaluationState.Evaluating;
+            double value;
+            if (spec.Mode == LayoutAxisSizeMode.Fixed) {
+                value = FixedValue(spec, reference => InnerDimension(reference, path), path);
+            }
+            else {
+                var natural = 0d;
+                for (var child = 0; child < _children.Length; child++) {
+                    if ((width ? _children[child].Slot.Column : _children[child].Slot.Row) == index) {
+                        natural = Math.Max(natural, Children()[child].Dimension(width));
+                    }
+                }
+                ValidateNonNegative(natural, path + ".natural");
+                value = Clamp(natural, spec.Minimum, spec.Maximum);
+            }
+            _tracks[axis][index] = value;
+            _trackStates[axis][index] = EvaluationState.Complete;
+            return value;
+        }
+
+        private void AllocateTracks(bool width) {
+            var axis = width ? 0 : 1;
+            if (_trackAllocationStates[axis] == EvaluationState.Complete) {
+                return;
+            }
+            var path = _path + (width ? ".columns.allocation" : ".rows.allocation");
+            if (_trackAllocationStates[axis] == EvaluationState.Evaluating) {
+                throw Dependency(path);
+            }
+            _trackAllocationStates[axis] = EvaluationState.Evaluating;
+            var container = (LayoutContainer)_prepared.Node;
+            var specs = width ? container.Columns : container.Rows;
+            var values = _tracks[axis];
+            var fills = new List<(int Index, LayoutAxisSize Size)>();
+            for (var index = 0; index < specs.Count; index++) {
+                if (specs[index].Mode == LayoutAxisSizeMode.Fill) {
+                    values[index] = specs[index].Minimum;
+                    fills.Add((index, specs[index]));
+                }
+                else {
+                    values[index] = TrackSize(width, index);
+                }
+            }
+            var gapCount = Math.Max(0, Enumerable.Range(0, specs.Count).Count(index => IsPotentialTrack(values[index], specs[index])) - 1);
+            AllocateFill(InnerDimension(width, path), values, fills, gapCount * container.Gap);
+            foreach (var fill in fills) {
+                _trackStates[axis][fill.Index] = EvaluationState.Complete;
+            }
+            _trackAllocationStates[axis] = EvaluationState.Complete;
+        }
+
+        private double FixedValue(LayoutAxisSize size, Func<bool, double> parent, string path) {
+            var length = size.Length!;
+            var basis = length.Reference switch {
+                LayoutLengthReference.Du => 1,
+                LayoutLengthReference.PhotoWidth => _photo.Width,
+                LayoutLengthReference.PhotoHeight => _photo.Height,
+                LayoutLengthReference.ParentWidth => parent(true),
+                LayoutLengthReference.ParentHeight => parent(false),
+                _ => throw new ContainerLayoutException(path, "Unsupported relative length reference."),
+            };
+            var value = length.Value * basis;
+            if (!double.IsFinite(value) || value < size.Minimum || value > size.Maximum) {
+                throw new ContainerLayoutException(path, "Fixed size must be finite and within its min/max range.");
+            }
+            return value;
+        }
+
+        private string AxisPath(bool width) => _path + (width ? ".width" : ".height");
+
+        private static ContainerLayoutException Dependency(string path) => new(path,
+            "Cyclic layout dependency: parent-relative lengths and fill require a resolved axis; an intrinsic maximum does not make it definite.");
     }
 
+    private enum EvaluationState { Unvisited, Evaluating, Complete }
     private static LayoutBox ArrangeNode(MeasuredLayoutNode node, DuRect bounds, DuRect inheritedClip) {
         ValidateRect(bounds, node.Node.Id + ".bounds");
         if (!node.Participates || node.Node is not LayoutContainer container) {
@@ -445,15 +517,7 @@ public sealed class ContainerLayoutEngine {
     private static double ApplyConstraint(double natural, AxisConstraint constraint) =>
         constraint.IsDefinite ? constraint.Value : Clamp(natural, constraint.Minimum, constraint.Maximum);
 
-    private static AxisConstraint InsetConstraint(AxisConstraint constraint, double inset) => constraint.IsDefinite
-        ? AxisConstraint.Definite(Math.Max(0, constraint.Value - inset))
-        : AxisConstraint.Intrinsic(Math.Max(0, constraint.Minimum - inset), Math.Max(0, constraint.Maximum - inset));
-
     private static double Clamp(double value, double minimum, double maximum) => Math.Clamp(value, minimum, maximum);
-
-    private static double RequireDefinite(AxisConstraint axis, string path) => axis.IsDefinite ? axis.Value
-        : throw new UndeterminedAxisException(new ContainerLayoutException(path,
-            "A parent-relative length or fill requires a definite axis; an intrinsic maximum does not make it definite."));
 
     private static void ValidateTree(LayoutNode node, string path, HashSet<string> ids,
         HashSet<LayoutNode> owned, HashSet<LayoutNode> ancestors) {
@@ -594,7 +658,4 @@ public sealed class ContainerLayoutEngine {
     private sealed record PreparedNode(LayoutNode Node, DuSize NaturalSize, bool Participates,
         bool HasSemanticContent, bool IsSeparatorBarrier, IReadOnlyList<PreparedChild> Children);
     private sealed record PreparedChild(LayoutChildSlot Slot, PreparedNode Node);
-    private sealed class UndeterminedAxisException(ContainerLayoutException diagnostic) : Exception {
-        public ContainerLayoutException Diagnostic { get; } = diagnostic;
-    }
 }
