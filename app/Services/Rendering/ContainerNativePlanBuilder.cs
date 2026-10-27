@@ -31,6 +31,9 @@ public sealed class ContainerNativePlanBuilder(
     public ContainerNativePlan Build(ContainerPaintDocument document, ContainerOutputContext output) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(output);
+        if (!double.IsFinite(document.PhotoCornerRadiusDu) || document.PhotoCornerRadiusDu < 0) {
+            throw new ContainerLayoutException("photo.cornerRadius", "Photo radius must be non-negative and finite.");
+        }
         var leaves = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
         var decorations = new Dictionary<string, ContainerDecoration>(document.Decorations, StringComparer.Ordinal);
         var surfaces = new Dictionary<string, ArgbColor>(document.SurfaceColors, StringComparer.Ordinal);
@@ -63,8 +66,9 @@ public sealed class ContainerNativePlanBuilder(
             commands.Count == 0 ? [] : Array.AsReadOnly(new[] { new NativeResolvedOverlay(paintLayer, canvasRect, paintLayer) }));
         var composition = new NativeCompositionPlan(nativeLayout,
             commands.Count == 0 ? [] : Array.AsReadOnly(new[] { new NativeInfoBarPlan(paintLayer, null, commands.AsReadOnly()) }),
-            new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
-            new NativePhotoPlan(0));
+            document.Background ?? new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
+            new NativePhotoPlan(Math.Min(document.PhotoCornerRadiusDu * k,
+                Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d)));
         return new ContainerNativePlan(output, layout, composition);
 
         string CommandId() => "paint-" + commands.Count.ToString(CultureInfo.InvariantCulture);
@@ -89,12 +93,13 @@ public sealed class ContainerNativePlanBuilder(
                                 + Math.Max(0, line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx);
                             if (width > 0) {
                                 commands.Add(new NativeTextInfoBarItem(CommandId(),
-                                    new ContentPixelRect(box.Bounds.X * k + leftPadding, y, width, prepared.LineHeightPx),
+                                    new ContentPixelRect(box.Bounds.X * k + leftPadding, y + line.TopPaddingPx,
+                                        width, line.Metrics.LineHeightPx),
                                     clip, line.Text, prepared.Font.AbsolutePath, text.Color,
                                     prepared.FontSizePx, prepared.Font.FreeTypeFaceIndex, FontFallbacks: RequiredGlyphs));
                             }
                         }
-                        y += prepared.LineHeightPx;
+                        y += line.HeightPx;
                     }
                 }
                 else if (content is ContainerGraphicPaint) {
@@ -135,60 +140,24 @@ public sealed class ContainerNativePlanBuilder(
                 || !double.IsFinite(decoration.StrokeWidthDu) || decoration.StrokeWidthDu < 0) {
                 throw new ContainerLayoutException(path, "Decoration lengths must be non-negative and finite.");
             }
-            if (decoration.CornerRadiusDu != 0) {
-                throw new ContainerLayoutException(path, "The current Native rectangle primitive cannot render rounded container decorations.");
-            }
-            if (decoration.Background is { } background) {
-                Rectangle(box.Bounds, box.Clip, background, path + ".background");
-            }
-            if (decoration.Stroke is not { } stroke || decoration.StrokeWidthDu == 0) {
+            var transparent = new ArgbColor(0, 0, 0, 0);
+            var fill = decoration.Background ?? transparent;
+            var stroke = decoration.Stroke;
+            if (fill.Alpha == 0 && (stroke is null || stroke.Value.Alpha == 0 || decoration.StrokeWidthDu == 0)) {
                 return;
             }
-            var b = box.Bounds;
-            var thickness = Math.Min(decoration.StrokeWidthDu, Math.Min(b.Width, b.Height) / 2);
-            if (thickness * k < 1) {
-                throw new ContainerLayoutException(path + ".stroke", "Subpixel inner strokes require a new Native shape primitive.");
-            }
-            // Use common raster edges for the four rectangles. Independent
-            // rounding of their positions and widths would blend a translucent
-            // stroke twice at a corner, or leave a seam between its strips.
-            var physical = ToPixels(b, k);
-            // The existing primitive clips to whole pixels inside the box.
-            // Snap its outside edges inward first; rounding an outside edge
-            // outward would let the same clip remove the right/bottom strip.
-            var left = Math.Ceiling(physical.X);
-            var top = Math.Ceiling(physical.Y);
-            var right = Math.Floor(physical.X + physical.Width);
-            var bottom = Math.Floor(physical.Y + physical.Height);
-            if (right <= left || bottom <= top) {
-                throw new ContainerLayoutException(path + ".stroke", "The inner stroke has no whole-pixel area inside its box.");
-            }
-            var innerLeft = Math.Clamp(Math.Round(left + thickness * k, MidpointRounding.AwayFromZero), left, right);
-            var innerTop = Math.Clamp(Math.Round(top + thickness * k, MidpointRounding.AwayFromZero), top, bottom);
-            var innerRight = Math.Clamp(Math.Round(right - thickness * k, MidpointRounding.AwayFromZero), innerLeft, right);
-            var innerBottom = Math.Clamp(Math.Round(bottom - thickness * k, MidpointRounding.AwayFromZero), innerTop, bottom);
-            StrokeRectangle(left, top, right - left, innerTop - top);
-            StrokeRectangle(left, innerBottom, right - left, bottom - innerBottom);
-            StrokeRectangle(left, innerTop, innerLeft - left, innerBottom - innerTop);
-            StrokeRectangle(innerRight, innerTop, right - innerRight, innerBottom - innerTop);
-
-            void StrokeRectangle(double x, double y, double width, double height) {
-                if (width > 0 && height > 0) {
-                    commands.Add(new NativeDividerInfoBarItem(CommandId(), new ContentPixelRect(x, y, width, height),
-                        ToPixels(box.Clip, k), stroke));
-                }
-            }
+            var limit = Math.Min(box.Bounds.Width, box.Bounds.Height) / 2;
+            commands.Add(new NativeDividerInfoBarItem(CommandId(), ToPixels(box.Bounds, k), ToPixels(box.Clip, k), fill,
+                new NativeRectangleDecoration(Math.Min(decoration.CornerRadiusDu, limit) * k,
+                    stroke is null ? 0 : Math.Min(decoration.StrokeWidthDu, limit) * k, stroke)));
         }
-
         void Rectangle(DuRect bounds, DuRect clip, ArgbColor color, string path) {
             if (color.Alpha == 0 || !bounds.HasArea || !clip.HasArea) {
                 return;
             }
             var physical = ToPixels(bounds, k);
-            if (physical.Width < 1 || physical.Height < 1) {
-                throw new ContainerLayoutException(path, "Subpixel rectangles require a new Native shape primitive; their size cannot be rounded up implicitly.");
-            }
-            commands.Add(new NativeDividerInfoBarItem(CommandId(), physical, ToPixels(clip, k), color));
+            commands.Add(new NativeDividerInfoBarItem(CommandId(), physical, ToPixels(clip, k), color,
+                new NativeRectangleDecoration()));
         }
     }
 
@@ -285,12 +254,11 @@ public sealed class ContainerNativePlanBuilder(
                         .Select(line => new TextLine(line, measurement.Measure(face.AbsolutePath,
                             line.Length == 0 ? " " : line, fontSizePx, face.FreeTypeFaceIndex,
                             fontFallbacks: RequiredGlyphs))).ToArray();
-                    var lineHeight = lines.Max(line => line.Metrics.LineHeightPx);
                     var width = string.IsNullOrWhiteSpace(text.Text) ? 0 : lines.Max(line =>
                         line.Metrics.AdvanceWidthPx + Math.Max(0, -line.Metrics.InkBounds.LeftPx)
                         + Math.Max(0, line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx));
-                    prepared = new MeasuredText(face, fontSizePx, lineHeight, Array.AsReadOnly(lines),
-                        new DuSize(width / output.PixelsPerDu, lines.Length * lineHeight / output.PixelsPerDu));
+                    prepared = new MeasuredText(face, fontSizePx, Array.AsReadOnly(lines),
+                        new DuSize(width / output.PixelsPerDu, lines.Sum(line => line.HeightPx) / output.PixelsPerDu));
                     Texts.Add(leaf.Id, prepared);
                 }
                 return new(prepared.NaturalSize, !string.IsNullOrWhiteSpace(text.Text));
@@ -308,7 +276,13 @@ public sealed class ContainerNativePlanBuilder(
         }
     }
 
-    private sealed record TextLine(string Text, TextMeasurement Metrics);
-    private sealed record MeasuredText(FontResource Font, double FontSizePx, double LineHeightPx,
+    private sealed record TextLine(string Text, TextMeasurement Metrics) {
+        public double TopPaddingPx => Metrics.InkBounds.HasInk
+            ? Math.Max(0, -Metrics.InkBounds.TopPx - Metrics.AscenderPx) : 0;
+        public double HeightPx => TopPaddingPx + Math.Max(Metrics.LineHeightPx,
+            Metrics.InkBounds.HasInk ? Metrics.AscenderPx + Metrics.InkBounds.BottomPx : 0);
+    }
+
+    private sealed record MeasuredText(FontResource Font, double FontSizePx,
         IReadOnlyList<TextLine> Lines, DuSize NaturalSize);
 }

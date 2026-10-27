@@ -13,6 +13,13 @@ internal static class NativePreviewFrameInterop
 
     [DllImport(
         NativeLibraryName,
+        EntryPoint = "get_native_render_contract_version",
+        CallingConvention = CallingConvention.Cdecl,
+        ExactSpelling = true)]
+    internal static extern uint GetNativeRenderContractVersion();
+
+    [DllImport(
+        NativeLibraryName,
         EntryPoint = "create_test_frame",
         CallingConvention = CallingConvention.Cdecl,
         ExactSpelling = true)]

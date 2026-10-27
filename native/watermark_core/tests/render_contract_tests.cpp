@@ -4,6 +4,11 @@
 #include "watermark_core/render_contract.h"
 
 int main() {
+    for (const auto version : std::array<std::uint32_t, 3> { 7u, 8u, 9u }) {
+        if (!watermark::core::is_supported_render_contract_version(version)) {
+            return 6;
+        }
+    }
     constexpr std::array<std::byte, 2> payload {
         std::byte { 0x7B },
         std::byte { 0x7D },

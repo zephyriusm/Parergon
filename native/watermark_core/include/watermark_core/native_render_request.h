@@ -144,11 +144,19 @@ struct NativeConnectorInfoBarItem {
     bool auto_foreground = false;
 };
 
+struct NativeRectangleDecoration {
+    double corner_radius_px = 0.0;
+    double stroke_width_px = 0.0;
+    std::optional<NativeArgbColor> stroke_color;
+};
+
 struct NativeDividerInfoBarItem {
     std::string id;
     NativeContentPixelRect bounds;
     NativeContentPixelRect clip_bounds;
     NativeArgbColor color;
+    // Presence selects subpixel rectangle coverage; absence retains legacy Divider rasterization.
+    std::optional<NativeRectangleDecoration> decoration;
 };
 
 using NativeInfoBarItem = std::variant<

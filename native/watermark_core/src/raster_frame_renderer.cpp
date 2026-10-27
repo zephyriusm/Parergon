@@ -267,7 +267,13 @@ void add_logo_timing(
 
                     return false;
                 } else if constexpr (std::is_same_v<Candidate, NativeDividerInfoBarItem>) {
-                    return true;
+                    if (!candidate.decoration.has_value()) {
+                        return true;
+                    }
+                    const auto& decoration = *candidate.decoration;
+                    return std::isfinite(decoration.corner_radius_px) && decoration.corner_radius_px >= 0.0
+                        && std::isfinite(decoration.stroke_width_px) && decoration.stroke_width_px >= 0.0
+                        && (decoration.stroke_width_px == 0.0 || decoration.stroke_color.has_value());
                 } else {
                     return false;
                 }
@@ -1776,9 +1782,148 @@ void apply_shadow_to_background_pixel(
     return draw_solid_rectangle(destination, *clipped.value(), to_srgb_color(connector.color));
 }
 
+// Integral of the circle's first quadrant inside [left,right] x [top,bottom].
+// Clipping is applied before integration, so even a subpixel clip retains its area.
+[[nodiscard]] double quarter_circle_area(double radius, double left, double top, double right, double bottom) {
+    const auto root = [radius](double value) {
+        return radius * std::sqrt(std::max(0.0, ((radius - value) / radius) * (1.0 + value / radius)));
+    };
+    const auto full_end = std::clamp(root(bottom), left, right);
+    const auto curve_end = std::clamp(root(top), full_end, right);
+    // Integrate a bounded local chord rather than subtracting two radius-squared
+    // primitives, which loses subpixel coverage at large radii (and may overflow).
+    const auto chord = [&](double value) {
+        return std::clamp(root(value) - top, 0.0, bottom - top);
+    };
+    const auto integrate = [&](auto&& self, double a, double b, double fa, double fm, double fb,
+                               double whole, double tolerance, int depth) -> double {
+        const auto middle = a + (b - a) / 2.0;
+        const auto fleft = chord(a + (middle - a) / 2.0);
+        const auto fright = chord(middle + (b - middle) / 2.0);
+        const auto first = (middle - a) * (fa + 4.0 * fleft + fm) / 6.0;
+        const auto second = (b - middle) * (fm + 4.0 * fright + fb) / 6.0;
+        const auto delta = first + second - whole;
+        if (depth == 0 || std::abs(delta) <= 15.0 * tolerance || middle == a || middle == b) {
+            return first + second + delta / 15.0;
+        }
+        return self(self, a, middle, fa, fleft, fm, first, tolerance / 2.0, depth - 1)
+            + self(self, middle, b, fm, fright, fb, second, tolerance / 2.0, depth - 1);
+    };
+    const auto fa = chord(full_end);
+    const auto fm = chord(full_end + (curve_end - full_end) / 2.0);
+    const auto fb = chord(curve_end);
+    const auto curved = integrate(integrate, full_end, curve_end, fa, fm, fb,
+        (curve_end - full_end) * (fa + 4.0 * fm + fb) / 6.0, 1e-9, 18);
+    return std::clamp((full_end - left) * (bottom - top)
+        + curved,
+        0.0, (right - left) * (bottom - top));
+}
+
+[[nodiscard]] double rounded_rectangle_area(
+    double left, double top, double right, double bottom, double width, double height, double radius) {
+    left = std::clamp(left, 0.0, width);
+    right = std::clamp(right, left, width);
+    top = std::clamp(top, 0.0, height);
+    bottom = std::clamp(bottom, top, height);
+    auto area = (right - left) * (bottom - top);
+    if (radius <= 0.0 || area <= 0.0) {
+        return area;
+    }
+    for (const auto reflected_x : { false, true }) {
+        for (const auto reflected_y : { false, true }) {
+            const auto x0 = std::max(0.0, reflected_x ? left - (width - radius) : radius - right);
+            const auto x1 = std::min(radius, reflected_x ? right - (width - radius) : radius - left);
+            const auto y0 = std::max(0.0, reflected_y ? top - (height - radius) : radius - bottom);
+            const auto y1 = std::min(radius, reflected_y ? bottom - (height - radius) : radius - top);
+            if (x1 > x0 && y1 > y0) {
+                area -= (x1 - x0) * (y1 - y0) - quarter_circle_area(radius, x0, y0, x1, y1);
+            }
+        }
+    }
+    return std::clamp(area, 0.0, 1.0);
+}
+
+[[nodiscard]] ImageResult<void> render_rectangle_decoration(
+    DecodedImage& destination, const NativeDividerInfoBarItem& item) {
+    const auto& bounds = item.bounds;
+    const auto& clip = item.clip_bounds;
+    const auto left = std::max({ 0.0, bounds.x, clip.x });
+    const auto top = std::max({ 0.0, bounds.y, clip.y });
+    const auto right = std::min({ static_cast<double>(destination.pixels().width()),
+        bounds.x + bounds.width, clip.x + clip.width });
+    const auto bottom = std::min({ static_cast<double>(destination.pixels().height()),
+        bounds.y + bounds.height, clip.y + clip.height });
+    if (right <= left || bottom <= top) {
+        return ImageResult<void>::success();
+    }
+    const auto x0 = static_cast<std::int64_t>(std::floor(left));
+    const auto y0 = static_cast<std::int64_t>(std::floor(top));
+    const auto width = static_cast<std::size_t>(std::ceil(right) - static_cast<double>(x0));
+    const auto height = static_cast<std::size_t>(std::ceil(bottom) - static_cast<double>(y0));
+    const auto& decoration = *item.decoration;
+    const auto radius = std::min({ decoration.corner_radius_px, bounds.width / 2.0, bounds.height / 2.0 });
+    const auto stroke = std::min({ decoration.stroke_width_px, bounds.width / 2.0, bounds.height / 2.0 });
+    if (radius == 0.0 && stroke == 0.0 && left == std::floor(left) && top == std::floor(top)
+        && right == std::floor(right) && bottom == std::floor(bottom)) {
+        return draw_solid_rectangle(destination,
+            PixelRect { .x = x0, .y = y0, .width = static_cast<std::uint32_t>(width), .height = static_cast<std::uint32_t>(height) },
+            to_srgb_color(item.color));
+    }
+    PixelBuffer pixels(width, height, PixelFormat::Rgba16);
+    const auto stroke_color = decoration.stroke_color.value_or(NativeArgbColor {});
+    const auto fill_alpha = item.color.alpha / 255.0;
+    const auto stroke_alpha = stroke_color.alpha / 255.0;
+    const auto linear = [](std::uint8_t value) {
+        const auto encoded = value / 255.0;
+        return encoded <= 0.04045 ? encoded / 12.92 : std::pow((encoded + 0.055) / 1.055, 2.4);
+    };
+    const auto encode = [](double value) {
+        const auto encoded = value <= 0.0031308 ? value * 12.92 : 1.055 * std::pow(value, 1.0 / 2.4) - 0.055;
+        return static_cast<std::uint16_t>(std::round(std::clamp(encoded, 0.0, 1.0) * 65535.0));
+    };
+    const std::array<double, 3> fill_rgb { linear(item.color.red), linear(item.color.green), linear(item.color.blue) };
+    const std::array<double, 3> stroke_rgb { linear(stroke_color.red), linear(stroke_color.green), linear(stroke_color.blue) };
+    const std::array<std::uint16_t, 4> fill_rgba {
+        static_cast<std::uint16_t>(item.color.red * 257u), static_cast<std::uint16_t>(item.color.green * 257u),
+        static_cast<std::uint16_t>(item.color.blue * 257u), static_cast<std::uint16_t>(item.color.alpha * 257u),
+    };
+    for (std::size_t y = 0; y < height; ++y) {
+        auto row = pixels.row(y);
+        for (std::size_t x = 0; x < width; ++x) {
+            const auto px = static_cast<double>(x0) + static_cast<double>(x);
+            const auto py = static_cast<double>(y0) + static_cast<double>(y);
+            const auto l = std::max(px, left) - bounds.x;
+            const auto t = std::max(py, top) - bounds.y;
+            const auto r = std::min(px + 1.0, right) - bounds.x;
+            const auto b = std::min(py + 1.0, bottom) - bounds.y;
+            const auto outer = rounded_rectangle_area(l, t, r, b, bounds.width, bounds.height, radius);
+            const auto inner = stroke == 0.0 ? outer : rounded_rectangle_area(l - stroke, t - stroke,
+                r - stroke, b - stroke, bounds.width - 2.0 * stroke, bounds.height - 2.0 * stroke,
+                std::max(0.0, radius - stroke));
+            const auto ring = std::clamp(outer - inner, 0.0, outer);
+            const auto alpha = fill_alpha * outer + stroke_alpha * (1.0 - fill_alpha) * ring;
+            std::array<std::uint16_t, 4> rgba {};
+            if (outer == 1.0 && ring == 0.0) {
+                rgba = fill_rgba;
+            } else if (alpha > 0.0) {
+                for (std::size_t channel = 0; channel < 3; ++channel) {
+                    rgba[channel] = encode((fill_rgb[channel] * fill_alpha * (outer - stroke_alpha * ring)
+                        + stroke_rgb[channel] * stroke_alpha * ring) / alpha);
+                }
+                rgba[3] = static_cast<std::uint16_t>(std::round(std::clamp(alpha, 0.0, 1.0) * 65535.0));
+            }
+            std::memcpy(row.data() + x * sizeof(rgba), rgba.data(), sizeof(rgba));
+        }
+    }
+    return ColorManagedCompositor::composite(destination, DecodedImage(std::move(pixels), ImageFormat::Png), x0, y0);
+}
+
 [[nodiscard]] ImageResult<void> render_divider(
     DecodedImage& destination,
     const NativeDividerInfoBarItem& divider) {
+    if (divider.decoration.has_value()) {
+        return render_rectangle_decoration(destination, divider);
+    }
     const auto clipped = clip_primitive_bounds(
         divider.bounds,
         divider.clip_bounds,

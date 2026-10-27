@@ -109,15 +109,10 @@ public sealed class ContainerNativeRenderTests {
             var source = CreateSource("stroke-source", 1000, 600);
             var plan = CreateBuilder().Build(document, new ContainerOutputContext(source.PixelSize, source.PixelSize));
             var items = Assert.Single(plan.Composition.InfoBarPlacements).Items;
-            var strokes = items.OfType<NativeDividerInfoBarItem>().Where(item => item.Color == strokeColor).ToArray();
-            Assert.Equal(4, strokes.Length);
-            for (var first = 0; first < strokes.Length; first++) {
-                for (var second = first + 1; second < strokes.Length; second++) {
-                    Assert.False(Intersect(strokes[first].Bounds, strokes[second].Bounds).HasArea);
-                }
-            }
+            var stroke = Assert.Single(items.OfType<NativeDividerInfoBarItem>(), item => item.Decoration?.StrokeColor == strokeColor);
+            Assert.Equal(10, stroke.Decoration!.StrokeWidthPx);
             var lastStrokeIndex = items.Select((item, index) => (item, index))
-                .Where(pair => pair.item is NativeDividerInfoBarItem divider && divider.Color == strokeColor).Max(pair => pair.index);
+                .Single(pair => ReferenceEquals(pair.item, stroke)).index;
             var childIndex = items.Select((item, index) => (item, index))
                 .Single(pair => pair.item is NativeDividerInfoBarItem divider && divider.Color == childColor).index;
             Assert.True(lastStrokeIndex < childIndex);
@@ -229,15 +224,18 @@ public sealed class ContainerNativeRenderTests {
     [Theory]
     [InlineData(2d, 0d)]
     [InlineData(0d, 0.1d)]
-    public void Unsupported_rounded_or_subpixel_decoration_reports_a_node_path(double radius, double strokeWidth) {
+    public void Rounded_and_subpixel_decoration_uses_the_native_shape_primitive(double radius, double strokeWidth) {
         var document = TextDocument(new ContainerFontSize(18, ContainerFontSizeUnit.Du)) with {
             Decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal) {
                 ["root"] = new(White, Black, strokeWidth, radius),
             },
         };
 
-        var error = Assert.Throws<ContainerLayoutException>(() => CreateBuilder().Build(document, Context(1000, 600)));
-        Assert.Contains("root", error.Path, StringComparison.Ordinal);
+        var plan = CreateBuilder().Build(document, Context(1000, 600));
+        var decoration = Assert.Single(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+            .OfType<NativeDividerInfoBarItem>());
+        Assert.Equal(radius, decoration.Decoration!.CornerRadiusPx);
+        Assert.Equal(strokeWidth, decoration.Decoration.StrokeWidthPx);
     }
 
     [Fact]
@@ -405,9 +403,6 @@ public sealed class ContainerNativeRenderTests {
     private static LayoutBox? FindOrNull(LayoutBox root, string id) => root.NodeId == id ? root
         : root.Children.Select(child => FindOrNull(child, id)).FirstOrDefault(child => child is not null);
 
-    private static DuRect Intersect(ContentPixelRect first, ContentPixelRect second) =>
-        new DuRect(first.X, first.Y, first.Width, first.Height).Intersect(new DuRect(second.X, second.Y, second.Width, second.Height));
-
     private static LoadedImage CreateSource(string name, int width, int height) {
         var path = Path.Combine(Artifacts.Value, name + ".png");
         using (var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) {
@@ -479,10 +474,26 @@ public sealed class ContainerNativeRenderTests {
         var bottom = (int)Math.Floor(box.Bottom * scale);
         var centerX = (left + right - 1) / 2;
         var centerY = (top + bottom - 1) / 2;
-        foreach (var (x, y) in new[] { (left, centerY), (right - 1, centerY), (centerX, top), (centerX, bottom - 1) }) {
+        var samples = new[] {
+            (X: left, Y: centerY, Coverage: Overlap(left, box.X * scale, (box.X + 1) * scale)),
+            (X: right - 1, Y: centerY, Coverage: Overlap(right - 1, (box.Right - 1) * scale, box.Right * scale)),
+            (X: centerX, Y: top, Coverage: Overlap(top, box.Y * scale, (box.Y + 1) * scale)),
+            (X: centerX, Y: bottom - 1, Coverage: Overlap(bottom - 1, (box.Bottom - 1) * scale, box.Bottom * scale)),
+        };
+        foreach (var (x, y, coverage) in samples) {
             var color = Pixel(bitmap, x, y);
-            Assert.True(color.Red < 60 && color.Green < 60 && color.Blue < 60,
-                $"Expected a complete inner stroke at ({x}, {y}), got {color}.");
+            Assert.True(coverage > 0, "The selected edge pixel must intersect the declared stroke.");
+            Assert.InRange((int)color.Red, Blend(Black.Red, coverage) - 2, Blend(Black.Red, coverage) + 2);
+            Assert.InRange((int)color.Green, Blend(Black.Green, coverage) - 2, Blend(Black.Green, coverage) + 2);
+            Assert.InRange((int)color.Blue, Blend(Black.Blue, coverage) - 2, Blend(Black.Blue, coverage) + 2);
+        }
+
+        static double Overlap(int pixel, double start, double end) => Math.Max(0, Math.Min(pixel + 1, end) - Math.Max(pixel, start));
+        static int Blend(byte channel, double coverage) {
+            var encoded = channel / 255d;
+            var linear = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
+            var mixed = linear * coverage + 1 - coverage;
+            return (int)Math.Round(255 * (mixed <= 0.0031308 ? 12.92 * mixed : 1.055 * Math.Pow(mixed, 1 / 2.4) - 0.055));
         }
     }
 

@@ -14,6 +14,8 @@ public sealed record ContainerPaintDocument {
     public IReadOnlyDictionary<string, ArgbColor> SurfaceColors { get; init; } = new Dictionary<string, ArgbColor>();
     public IReadOnlyDictionary<string, ArgbColor> SeparatorColors { get; init; } = new Dictionary<string, ArgbColor>();
     public ArgbColor CanvasColor { get; init; } = new(255, 255, 255, 255);
+    public NativeBackgroundPlan? Background { get; init; }
+    public double PhotoCornerRadiusDu { get; init; }
 }
 
 public abstract record ContainerLeafPaint;

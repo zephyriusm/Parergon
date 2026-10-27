@@ -12,6 +12,14 @@ public sealed record ContainerLayoutDocument {
     public IReadOnlyList<ContainerPlacement> Placements { get; init; } = [];
 
     public ContainerFrame Frame { get; init; } = new();
+
+    public ContainerCanvasPolicy Canvas { get; init; } = new();
+}
+
+public sealed record ContainerCanvasPolicy {
+    public double? MinimumAspectRatio { get; init; }
+
+    public CanvasSide WidthExpansionSide { get; init; } = CanvasSide.Left;
 }
 
 public sealed record LayoutInfoBar(string Id, LayoutContainer Root);
@@ -23,7 +31,11 @@ public abstract record ContainerPlacement(string Id, string InfoBarId) {
 }
 
 public sealed record FrameContainerPlacement(string Id, string InfoBarId, LayoutAxisSize Thickness)
-    : ContainerPlacement(Id, InfoBarId);
+    : ContainerPlacement(Id, InfoBarId) {
+    public LayoutFrameSpan Span { get; init; } = LayoutFrameSpan.Photo;
+}
+
+public enum LayoutFrameSpan { Photo, Canvas }
 
 public sealed record OverlayContainerPlacement(string Id, string InfoBarId) : ContainerPlacement(Id, InfoBarId) {
     public LayoutAxisSize Width { get; init; } = LayoutAxisSize.Content();

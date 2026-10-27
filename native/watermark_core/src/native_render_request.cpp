@@ -882,11 +882,47 @@ struct ParsedInfoBarItemGeometry {
         return std::nullopt;
     }
 
+    std::optional<NativeRectangleDecoration> decoration;
+    if (const auto* encoded = optional_member(value, "decoration"); encoded != nullptr) {
+        const auto decoration_path = property_path(path, "decoration");
+        if (!ensure_object(*encoded, decoration_path, context)) {
+            return std::nullopt;
+        }
+        decoration.emplace();
+        for (const auto& field : { std::pair { "cornerRadiusPx", &decoration->corner_radius_px },
+                 std::pair { "strokeWidthPx", &decoration->stroke_width_px } }) {
+            if (const auto* number = optional_member(*encoded, field.first); number != nullptr) {
+                const auto field_path = property_path(decoration_path, field.first);
+                if (!parse_number(*number, field_path, context, *field.second)) {
+                    return std::nullopt;
+                }
+                if (*field.second < 0.0) {
+                    context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                        field_path, "Rectangle radius and inner stroke width must be non-negative.");
+                    return std::nullopt;
+                }
+            }
+        }
+        if (const auto* stroke = optional_member(*encoded, "strokeColor"); stroke != nullptr) {
+            NativeArgbColor stroke_color {};
+            if (!parse_argb_color(*stroke, property_path(decoration_path, "strokeColor"), context, stroke_color)) {
+                return std::nullopt;
+            }
+            decoration->stroke_color = stroke_color;
+        }
+        if (decoration->stroke_width_px > 0.0 && !decoration->stroke_color.has_value()) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(decoration_path, "strokeColor"), "An inner stroke requires a color.");
+            return std::nullopt;
+        }
+    }
+
     return NativeInfoBarItem(NativeDividerInfoBarItem {
         .id = std::move(geometry.id),
         .bounds = geometry.bounds,
         .clip_bounds = geometry.clip_bounds,
         .color = color,
+        .decoration = decoration,
     });
 }
 
@@ -1721,6 +1757,18 @@ struct ParsedInfoBarItemGeometry {
             return std::nullopt;
         }
 
+        if (contract_version < 9) {
+            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
+                const auto* divider = std::get_if<NativeDividerInfoBarItem>(&info_bar->items[item_index]);
+                if (divider != nullptr && divider->decoration.has_value()) {
+                    context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                        property_path(index_path(property_path(info_bar_path, "items"), item_index), "decoration"),
+                        "Rectangle decoration requires native render contract version 9.");
+                    return std::nullopt;
+                }
+            }
+        }
+
         if (contract_version < 8) {
             for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
                 const auto* logo = std::get_if<NativeLogoInfoBarItem>(&info_bar->items[item_index]);
@@ -1948,7 +1996,7 @@ struct ParsedInfoBarItemGeometry {
         context.fail(
             NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
             "$.contractVersion",
-            "Only native render contract versions 7 and 8 are supported.");
+            "Only native render contract versions 7, 8 and 9 are supported.");
         return std::nullopt;
     }
 

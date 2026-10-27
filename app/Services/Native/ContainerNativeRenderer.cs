@@ -20,6 +20,7 @@ public sealed class ContainerNativeRenderer(
     public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source, CancellationToken cancellationToken = default) {
         ValidateSource(plan, source);
         cancellationToken.ThrowIfCancellationRequested();
+        EnsureNativeContract();
         var path = Encoding.UTF8.GetBytes(Path.GetFullPath(source.SourcePath));
         var composition = _serializer.SerializeCompositionUtf8(plan.Composition);
         GCHandle pathPin = default;
@@ -65,8 +66,27 @@ public sealed class ContainerNativeRenderer(
     /// Exports the validation composition. OutputContext PPI participates in
     /// font geometry but is not yet written to output-file metadata.
     /// </summary>
-    public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output) =>
+    public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output) {
+        EnsureNativeContract();
         _exporter.Write(CreateExportRequest(plan, source, output), 1);
+    }
+
+    // Preview transports bare composition JSON, so its existing ABI cannot
+    // reject new paint fields by request version. Refuse older DLLs explicitly.
+    internal static void EnsureNativeContract(Func<uint>? queryVersion = null) {
+        uint version;
+        try {
+            version = (queryVersion ?? NativePreviewFrameInterop.GetNativeRenderContractVersion)();
+        }
+        catch (EntryPointNotFoundException error) {
+            throw new NotSupportedException(
+                "Container rendering requires Native render contract version 9 or later; the loaded renderer does not expose its contract version.", error);
+        }
+        if (version < 9) {
+            throw new NotSupportedException(
+                $"Container rendering requires Native render contract version 9 or later; the loaded renderer reports version {version}.");
+        }
+    }
 
     private static void ValidateSource(ContainerNativePlan plan, LoadedImage source) {
         ArgumentNullException.ThrowIfNull(plan);

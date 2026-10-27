@@ -10,7 +10,7 @@ namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Converts a Managed EffectiveTemplate, image, and resolved metadata into a
-/// version-8 Native request. Managed resolves all InfoBar Grid, clipping, and
+/// current-version Native request. Managed resolves all InfoBar Grid, clipping, and
 /// LogoRegistry resources; Native receives only final physical content bounds
 /// and resolved resources.
 /// </summary>

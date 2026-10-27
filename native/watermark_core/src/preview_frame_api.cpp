@@ -959,6 +959,10 @@ extern "C" int32_t create_preview_frame(
     }
 }
 
+extern "C" uint32_t get_native_render_contract_version(void) noexcept {
+    return watermark::core::k_render_contract_version;
+}
+
 extern "C" int32_t create_preview_frame_from_file(
     const NativePreviewFileRenderRequest* request,
     NativePreviewFrame* output) noexcept {

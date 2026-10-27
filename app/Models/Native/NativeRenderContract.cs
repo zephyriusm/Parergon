@@ -8,13 +8,14 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native
-/// rasterizer. Version 8 adds an optional independently scaled photo with
+/// rasterizer. Version 9 adds subpixel rectangle decoration and inner strokes;
+/// version 8 added an optional independently scaled photo with
 /// rounded corners and an optional full-canvas solid color. Compositions
 /// without a photo retain the legacy 1:1 source copy.
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 8;
+    public const int Version = 9;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -203,8 +204,15 @@ public sealed record NativeDividerInfoBarItem(
     string Id,
     ContentPixelRect Bounds,
     ContentPixelRect ClipBounds,
-    ArgbColor Color)
+    ArgbColor Color,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NativeRectangleDecoration? Decoration = null)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
+
+/// <summary>Optional internal rectangle paint; stroke lies wholly inside Bounds.</summary>
+public sealed record NativeRectangleDecoration(
+    double CornerRadiusPx = 0,
+    double StrokeWidthPx = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArgbColor? StrokeColor = null);
 
 /// <summary>
 /// Native's immutable Logo input. The resource path, format, and intrinsic

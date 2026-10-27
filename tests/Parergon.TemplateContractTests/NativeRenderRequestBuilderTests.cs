@@ -5,6 +5,7 @@ using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
@@ -15,7 +16,9 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class NativeRenderRequestBuilderTests
 {
-    private readonly TemplateJsonSerializer _serializer = new();
+    // These protocol assertions use the built-in 50% blur / 10% shadow,
+    // independently of the repository's editable application defaults.
+    private readonly TemplateJsonSerializer _serializer = new(new ApplicationConfigurationService(null, null));
     private readonly NativeRenderContractSerializer _contractSerializer = new();
     private readonly StubTextMeasurementService _measurementService = new();
     private readonly NativeRenderRequestBuilder _builder;
@@ -36,7 +39,7 @@ public sealed class NativeRenderRequestBuilderTests
     }
 
     [Fact]
-    public void Create_builds_a_v8_request_with_registry_resolved_logo_divider_and_combination_text()
+    public void Create_builds_a_current_request_with_registry_resolved_logo_divider_and_combination_text()
     {
         var request = _builder.Create(
             BuildEffectiveTemplate("classic_camera"),
@@ -56,7 +59,7 @@ public sealed class NativeRenderRequestBuilderTests
         var shootTime = Assert.IsType<NativeTextInfoBarItem>(
             infoBar.Items.Single(item => item.Id == "shoot-time"));
 
-        Assert.Equal(8, request.ContractVersion);
+        Assert.Equal(NativeRenderContract.Version, request.ContractVersion);
         Assert.Equal(NativeBackgroundMode.Solid, request.Composition.Background.Mode);
         Assert.Equal(0.5d, request.Composition.Background.BlurIntensity);
         Assert.Equal(0.1d, request.Composition.Background.ShadowIntensity);
@@ -105,7 +108,7 @@ public sealed class NativeRenderRequestBuilderTests
         var text = infoBar.GetProperty("items").EnumerateArray()
             .Single(item => item.GetProperty("id").GetString() == "shooting-params");
 
-        Assert.Equal(8, root.GetProperty("contractVersion").GetInt32());
+        Assert.Equal(NativeRenderContract.Version, root.GetProperty("contractVersion").GetInt32());
         var background = composition.GetProperty("background");
         Assert.Equal("solid", background.GetProperty("mode").GetString());
         Assert.Equal(0.5d, background.GetProperty("blurIntensity").GetDouble());

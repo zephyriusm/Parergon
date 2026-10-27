@@ -382,6 +382,10 @@ typedef struct NativePreviewDiagnosticsV2 {
     NativePreviewPhotoCompositeStatistics photo_composite;
 } NativePreviewDiagnosticsV2;
 
+/// Highest supported JSON render contract version. New callers must query this
+/// before sending version-specific fields through the unversioned preview ABI.
+WATERMARK_RENDERER_EXPORT uint32_t get_native_render_contract_version(void) WATERMARK_RENDERER_NOEXCEPT;
+
 WATERMARK_RENDERER_EXPORT int32_t create_diagnostic_preview_frame_v2_from_proxy(
     const NativePreviewProxyRenderRequest* request,
     uint32_t use_layers,

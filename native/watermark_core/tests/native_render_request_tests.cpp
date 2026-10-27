@@ -113,7 +113,7 @@ constexpr std::string_view k_valid_render_request = R"json(
 
 [[nodiscard]] RenderRequestEnvelope make_envelope(
     std::string_view payload,
-    std::uint32_t contract_version = watermark::core::k_render_contract_version) {
+    std::uint32_t contract_version = 8) {
     return RenderRequestEnvelope {
         .contract_version = contract_version,
         .encoding = RenderRequestEncoding::JsonUtf8,
@@ -265,7 +265,7 @@ constexpr std::string_view k_valid_render_request = R"json(
     }
 
     const auto& request = *result.request;
-    if (request.contract_version != watermark::core::k_render_contract_version
+    if (request.contract_version != 8
         || request.input.format != NativeImageFormat::Png
         || request.output.format != NativeImageFormat::Jpeg
         || request.output.jpeg_quality != 95
@@ -686,9 +686,66 @@ constexpr std::string_view k_valid_render_request = R"json(
         && rejects("\"format\": \"svg\"", "\"format\": \"gif\"", "blackVariant.format");
 }
 
+[[nodiscard]] bool parses_optional_rectangle_paint_and_preserves_legacy_dividers() {
+    for (const auto version : { 7u, 8u }) {
+        std::string legacy(k_valid_render_request);
+        if (version == 7u && !replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+            return false;
+        }
+        const auto parsed = watermark::core::parse_native_render_request(make_envelope(legacy, version));
+        if (!parsed.succeeded()
+            || std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1]).decoration.has_value()) {
+            return false;
+        }
+    }
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 9")
+        || !replace_once(payload, "\"id\": \"metadata-divider\",",
+            "\"id\": \"metadata-divider\", \"decoration\": { \"cornerRadiusPx\": 4.5, \"strokeWidthPx\": 0.25, \"strokeColor\": \"#80FF0000\" },")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 9));
+    if (!parsed.succeeded()) {
+        return false;
+    }
+    const auto& decoration = std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1]).decoration;
+    if (!decoration.has_value() || decoration->corner_radius_px != 4.5 || decoration->stroke_width_px != 0.25
+        || !decoration->stroke_color.has_value() || decoration->stroke_color->alpha != 128) {
+        return false;
+    }
+    for (const auto version : { 7u, 8u }) {
+        auto older = payload;
+        if (!replace_once(older, "\"contractVersion\": 9", "\"contractVersion\": " + std::to_string(version))) {
+            return false;
+        }
+        const auto rejected = watermark::core::parse_native_render_request(make_envelope(older, version));
+        if (rejected.succeeded() || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
+            || rejected.error.path != "$.composition.infoBarPlacements[0].items[1].decoration") {
+            return false;
+        }
+    }
+    const auto rejects = [&](std::string_view from, std::string_view to, std::string_view field) {
+        auto invalid = payload;
+        if (!replace_once(invalid, from, to)) {
+            return false;
+        }
+        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid, 9));
+        return !result.succeeded()
+            && result.error.path == "$.composition.infoBarPlacements[0].items[1].decoration" + std::string(field);
+    };
+    return rejects("\"cornerRadiusPx\": 4.5", "\"cornerRadiusPx\": -1", ".cornerRadiusPx")
+        && rejects("\"strokeWidthPx\": 0.25", "\"strokeWidthPx\": -1", ".strokeWidthPx")
+        && rejects("\"cornerRadiusPx\": 4.5", "\"cornerRadiusPx\": \"large\"", ".cornerRadiusPx")
+        && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": null", ".strokeColor")
+        && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": \"red\"", ".strokeColor");
+}
+
 }  // namespace
 
 int main() {
+    if (!parses_optional_rectangle_paint_and_preserves_legacy_dividers()) {
+        return 17;
+    }
     if (!parses_logo_color_versions_and_validates_their_resources()) {
         return 16;
     }

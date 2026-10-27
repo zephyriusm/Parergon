@@ -1,6 +1,6 @@
 # Parergon 模型契约
 
-决策日期：`2026-10-26`。契约版本：`7（整合定稿）`。本文是新一代模板库、Gallery 与 Studio 的唯一模型规范，已合并本轮讨论确认的边界和其余评审建议。实现、序列化器及随包模板尚未切换；文中的新格式号是目标格式，不表示当前程序已经支持。
+决策日期：`2026-10-26`，构图补充：`2026-10-27`。契约版本：`8（画布比例与侧栏跨角）`。本文是新一代模板库、Gallery 与 Studio 的唯一模型规范，已合并本轮讨论确认的边界和其余评审建议。实现、序列化器及随包模板尚未切换；文中的新格式号是目标格式，不表示当前程序已经支持。
 
 本次是破坏性升级，不要求兼容旧模板、旧交互或旧视觉结果。当前代码说明见[旧模板系统](template.md)，资产现状见[资产管理](assets.md)；与本文冲突时，新实现以本文为准。[评审记录](model-contract-review.md)只用于追踪决策，不再提供另一套候选规则。
 
@@ -48,7 +48,7 @@ flowchart TD
 | `TemplateRevision` | `templateId`、`contentRevision`、snapshot；为内容增加已发布身份，发布后不原位修改 |
 | `TemplateDefinition` | `formatVersion`、canvas、background、frame、placements、infoBars、rootTextStyle、textStyles、formatting；不包含条目名称、缩略图或照片值 |
 | `InfoBarDefinition` | `infoBarId`、放置表面的 background、可选 styleId/内联文字样式、唯一根容器；不保存边、锚点或倍率 |
-| `InfoBarPlacement` | `placementId`、`infoBarId`、`kind: frame / overlay`、外部尺寸、inset、空策略；Overlay 另有定位和裁切政策 |
+| `InfoBarPlacement` | `placementId`、`infoBarId`、`kind: frame / overlay`、外部尺寸、inset、空策略；Frame 另有沿边范围 span，Overlay 另有定位和裁切政策 |
 | `GalleryWatermarkInstance` | `instanceId`、`photoId`、来源、固定 snapshot、完整稀疏 overrides、内存 editRevision |
 | `StudioDraft` | `draftId`、来源、保存目标/预期 entryVersion、保存基线、工作定义与能力、条目元信息、输入缓冲、editRevision、预览上下文 |
 
@@ -61,6 +61,8 @@ InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容
 结构 Placement 必须恰好被一个 frame 侧引用，侧由该引用决定，不重复保存 side。每侧最多一个结构 Placement；放两个内容组可在一个 InfoBar 内组合。Overlay 不被 frame 引用。一个 Placement 不能同时充当结构栏与 Overlay。
 
 一个 InfoBar 可以被多个 Placement 引用；允许保留未放置的 InfoBar 供 Studio 继续设计，它们不参与渲染。引用必须能在同一文档内解析。
+
+结构 Placement 的 `span` 为 `photo`（默认）或 `canvas`。首版仅左/右结构栏允许 `canvas`，表示沿完整画布高度占用对应侧的两个角；上/下栏始终沿照片宽度，设置 `canvas` 返回诊断。画布可声明最小宽高比及额外宽度分配侧，具体尺寸与求值顺序见第 8.2 节。
 
 ### 2.3 节点与组合
 
@@ -256,7 +258,7 @@ k = 目标输出中照片长边像素 / 1000
 
 长边 6000 px 时 24 du 对应 144 px；长边 3000 px 时对应 72 px。同为 300 PPI 时 24 pt 在两种输出中均对应 100 px。以上均为 em，不是可见字高。
 
-先确定照片目标尺寸/PPI，再解析字号、测量内容和求最终画布。首版不通过尚未确定的含边框画布反求 k；指定最终画布尺寸、裁剪和固定印刷页面另属后续构图协议。
+先确定照片目标尺寸/PPI，再解析字号、测量内容和求最终画布。可选最小画布宽高比只增加构图留白，不改变照片尺寸或 k。首版不通过尚未确定的含边框画布反求 k；指定最终画布尺寸、裁剪和固定印刷页面另属后续构图协议。
 
 上下文归项目、Studio 预览或导出任务。缺少它不把 pt 值改存 du，也不读取屏幕设置补造。改变目标尺寸/PPI需重新布局；作品预览和 Gallery 照片缩略图只缩放该布局显示，不用代理位图分辨率重新解释 pt。
 
@@ -278,17 +280,25 @@ Measure 每轴输入区分 Definite 与 Intrinsic(min,max)。父轴仅有 max �
 
 根没有 size、不是布局中的竞争子项。Placement 是外部尺寸唯一来源：Measure 给根沿边约束，求法向自然尺寸；Arrange 将完整内盒交给根，再由其 layout 对齐子项。需要独立定宽的内容，包一层普通容器。
 
-结构 Placement 四侧厚度均支持 fixed/content，不提供未知最终画布上的 fill；厚度及 min/max 仅允许 du 或 photo.width/photo.height 相对长度，不允许 parent 或最终画布参考。border 侧只接受非负 du/照片相对厚度，不接受 content/fill。上/下沿边长度为 photoWidthDu，左/右为 photoHeightDu，扣除沿边 inset 后为 Definite；content 厚度法向为 Intrinsic，即使有 max 也不能提前当作确定轴。
+结构 Placement 四侧厚度均支持 fixed/content，不提供未知最终画布上的 fill；厚度及 min/max 仅允许 du 或 photo.width/photo.height 相对长度，不允许 parent 或最终画布参考。border 侧只接受非负 du/照片相对厚度，不接受 content/fill。上/下沿边长度为 photoWidthDu；左/右在 `span=photo` 时为 photoHeightDu，在 `span=canvas` 时为 canvasHeightDu，扣除沿边 inset 后为 Definite。content 厚度法向为 Intrinsic，即使有 max 或声明画布比例也不能提前当作确定轴。
 
 ```text
-contentThickness = clamp(根自然法向尺寸 + 法向两侧 inset, min, max)
-canvasWidthDu  = photoWidthDu  + leftThickness + rightThickness
-canvasHeightDu = photoHeightDu + topThickness  + bottomThickness
+contentThickness  = clamp(根自然法向尺寸 + 法向两侧 inset, min, max)
+canvasHeightDu    = photoHeightDu + topThickness + bottomThickness
+baseCanvasWidthDu = photoWidthDu + leftThickness + rightThickness
 ```
 
-厚度约束包含整个 Placement，不只约束内部内容。fixed 厚度时两轴均可确定；content 法向上的后代在测量阶段仍不得依赖同轴 parent ratio/fill。根在 Arrange 时填充分配盒不属于此类测量循环。
+先求上/下厚度并确定 canvasHeightDu，再以各自 span 的沿边长度求左/右厚度；每侧只测量一次。左右跨角只依赖已确定的高度，不建立对另一侧自然尺寸或最终画布宽度的测量依赖。不用反复测量直到稳定。换侧不旋转内容坐标。
 
-四侧独立一次求值；沿边过长裁切，不联动扩大另一轴。四侧内容区都只贴照片对应边，不延伸到四角；四角归整体画布背景。移除 minimumAspectRatio 和额外宽度优先左侧规则。换侧不旋转内容坐标。
+默认 span=photo 时，四侧内容区只贴照片对应边，四角归整体画布背景。左栏 span=canvas 时外盒从画布顶到画布底，左上/左下角归左栏；右栏同理。其表面背景、根分配盒与硬裁切均使用该完整范围，Measure 也必须接收同一沿边范围，不能只在绘制阶段拉长。上下栏保持照片宽，因此不与左右跨角区重叠。内容按容器自己的对齐规则在最终内盒中排列；上下边框不等高时，画布中心与照片中心可以不同。
+
+`canvas.minimumAspectRatio` 为可选正有限数，约束最终整数像素画布的宽/高；未声明时不增加比例留白。`canvas.widthExpansionSide` 为 `left / right`，默认 left，指定全部额外宽度的分配侧。该侧必须引用厚度为 content 的结构 Placement；即使当前比例已满足，也不接受 none、border 或 fixed 目标。照片尺寸、字号和 du 比例保持不变，画布高度不因内容或比例联动增长。
+
+比例检查在四侧自然厚度确定后执行：先按目标照片整数像素及上/下厚度求向上取整后的画布像素高，再计算 `ceil(minimumAspectRatio × canvasHeightPx)` 所需像素宽。只有当前向上取整后的像素宽不足时，才向选定侧分配必要增量。不得只比较 du 比例，以免最终像素取整后低于声明下限；计算超出有限值或支持像素范围时返回可定位诊断。
+
+厚度约束包含整个 Placement，不只约束内部内容。比例追加留白后的最终侧厚仍须遵守 content max；max 不足时报告约束不可满足，不静默突破上限、改投另一侧或缩小照片。被 collapse 的目标不因比例要求恢复：已满足比例时保持折叠，需要扩宽时报告目标不可用。keep 的有效空栏可以接收留白。
+
+最终 `canvasWidthDu = photoWidthDu + leftThickness + rightThickness`，其中选定侧厚度包含比例追加留白。追加宽度通过 Arrange 分配给根并按其对齐规则使用，不重新解析或测量文字。fixed 厚度时两轴均可确定；content 法向上的后代在测量阶段仍不得依赖同轴 parent ratio/fill。根在 Arrange 时填充分配盒不属于此类测量循环。沿边过长仍按硬边界裁切；跨角只利用既有上下边框高度，不保证所有比例都能完整显示内容。
 
 ### 8.3 Stack / Grid 分配
 
@@ -499,7 +509,7 @@ hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordi
 
 ## 13. 首版范围与升级
 
-本版纳入全部已确认评审调整：单一默认来源、固定样式级联、类型化内容/缺失、仅政策能力、Placement 根入口、Stack 自动分隔、Studio SaveAs/SaveCopy 和复制语义、Overlay 参考/裁切分离，以及用户明确修订的开放资源、受控缩略图、分类素材与内部参数标签。
+本版纳入全部已确认评审调整：单一默认来源、固定样式级联、类型化内容/缺失、仅政策能力、Placement 根入口、Stack 自动分隔、Studio SaveAs/SaveCopy 和复制语义、Overlay 参考/裁切分离、可选最小画布比例及左右结构栏跨角，以及用户明确修订的开放资源、受控缩略图、分类素材与内部参数标签。
 
 明确不纳入：旧格式执行器/无损导入承诺、任意脚本、富文本逐字样式、CSS 选择器/样式继承链、Grid span、Layer/自由画布、任意变换、固定打印页面/最终画布反求、资源版本锁和自动打包、跨进程结构合并、库历史浏览。以后有明确需求再扩展，不留下本版必须猜测的行为。
 
@@ -614,7 +624,8 @@ hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordi
 - 字体族/字重/字形只有一份请求真值，真实 face 为派生；颜色意图与最终色分开，不采样自身前景。
 - 元数据 Value/Missing/Error、prefix/suffix、fallback、hideNode、片段分隔与最小 visibility 均有明确结果；静态 F 不在隐藏值旁留下孤立空框。
 - du/pt 保存往返保留意图，换照片/输出 PPI 结果正确，代理尺寸和屏幕 DPI 不参与照片字号求值。
-- 根无 size，四侧用 Definite/Intrinsic 约束一次测量；content 法向即使有 max 也不能错误接受子 fill/ratio。
+- 根无 size，四侧按已声明依赖顺序用 Definite/Intrinsic 约束各测量一次；content 法向即使有 max 或画布比例也不能错误接受子 fill/ratio。
+- 最小画布比例按最终整数像素验收，只扩指定 content 左/右栏并遵守 max；折叠目标不复活，照片/字号不变；左右跨角的测量、对齐、表面与 clip 一致，四角归属明确。
 - Stack 分隔在隐藏/留白/keep 空盒时正确生成或中断，gap 只计一次；无持久端点引用。
 - Grid 空轨道、固定/填充空间不足、padding/inset 扣减、裁切、零面积和亚像素边界确定。
 - Overlay 分别以照片/画布/结构框定位，clip 独立，缺失或折叠参考明确失败，不撑大画布，绘制/命中顺序唯一。

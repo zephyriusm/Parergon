@@ -6,12 +6,14 @@
 
 - `ContainerLayoutEngine.Measure` 区分 Definite 与 Intrinsic 约束，保留自然尺寸和子树测量结果。
 - `ContainerLayoutEngine.Arrange` 按最终外盒安排子项，不重新求文字、资源或元数据。
-- `ContainerPlacementResolver` 以目标照片长边 1000 du 为基准，独立求四侧厚度，再安排 Overlay。
+- `ContainerPlacementResolver` 以目标照片长边 1000 du 为基准，先求上/下厚度，再按声明的沿边范围求左/右厚度，应用可选画布比例，最后安排 Overlay。
 - 根容器没有尺寸声明。尺寸只来自 Placement 和普通子项的布局输入。
 
-支持 Stack / 显式 Grid、fixed/content/fill、min/max、fill 权重与上限冻结、padding/gap、对齐、空内容、裁切与已测量分隔符。四侧内容不跨照片四角；content 法向即使带 max 仍为 Intrinsic；Overlay 的参考框和裁切政策独立，不改变画布尺寸。重复身份、共享子树、循环、非法引用以及未确定轴上的父尺寸依赖均返回可定位诊断。
+支持 Stack / 显式 Grid、fixed/content/fill、min/max、fill 权重与上限冻结、padding/gap、对齐、空内容、裁切与已测量分隔符。四侧内容默认不跨照片四角；左/右结构 Placement 可以显式跨完整画布高度。content 法向即使带 max 或画布比例仍为 Intrinsic；Overlay 的参考框和裁切政策独立，不改变画布尺寸。重复身份、共享子树、循环、非法引用以及未确定轴上的父尺寸依赖均返回可定位诊断。
 
 ## 三种结构样例
+
+以下为最初验证内核的简化夹具，**不是现有随包模板的布局复刻**。以现有模板为基线的完整结构、字体、装饰和成品对照见[随包模板容器验证](bundled-container-validation.md)。
 
 | 样例 | 通用树 | 验证重点 |
 | --- | --- | --- |
@@ -34,21 +36,35 @@
 真实绘制入口为：
 
 - `ContainerPaintDocument` 保存已求值的文字、明确字体资源、图形设计盒、颜色和矩形装饰；它仍不是新的持久模板格式。
-- `ContainerNativePlanBuilder.Build` 复用字体/Logo 注册表和原生文字测量，生成现有 Native v8 的物理绘制命令。Native 仅接收一层按 Placement 和容器树顺序展开的命令；语义 Placement 和节点盒另保留在 `ContainerNativePlan.Layout`。
+- `ContainerNativePlanBuilder.Build` 复用字体/Logo 注册表和原生文字测量，生成 Native 的物理绘制命令；本轮内部装饰扩展使用 v9，并保留无装饰的 v7/v8 读取。Native 仅接收一层按 Placement 和容器树顺序展开的命令；语义 Placement 和节点盒另保留在 `ContainerNativePlan.Layout`。
 - `ContainerNativeRenderer` 将同一份 `NativeCompositionPlan` 用于文件预览和 PNG/JPEG 导出，不经过旧 `EffectiveTemplate` 布局。
 
 Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资源自然像素大小变化。文字的测量和绘制使用同一字体、字号及明确的空 fallback 政策；当前输入尚未声明 fallback，缺字必须携带节点路径失败，不输出 `.notdef` 方框或借用全局队列。
 
-矩形背景与内描边使用现有 Native 矩形 primitive。描边四条带共用盒内栅格边界，互不叠角；像素回归同时检查四侧，避免分数坐标下右、下边被裁掉。非零容器圆角和小于一像素的矩形/细条会明确拒绝，不能悄悄补成一像素或用外部 SVG 代替内部标签。完整亚像素形状需后续 Native primitive 支持。
+矩形背景、内描边与圆角现在使用 Native 内部形状绘制。保留原始分数盒与有效 clip，以面积覆盖处理亚像素边缘和细条；内外 mask 的差形成内描边，半透明描边在角落不重复叠色。参数标签不依赖外部 SVG。旧 Divider 未携带 decoration 时保留原有整数绘制路径。
 
 `ContainerCrossAxisDependencyTests`、`ContainerOutputContextTests` 和 `ContainerNativeRenderTests` 覆盖跨轴布局、du/pt、实际文字/Logo、标签装饰、半透明描边、裁切及预览/导出像素一致性。设置 `PARERGON_CONTAINER_RENDER_ARTIFACT_DIR` 后，像素测试会建立唯一的 `container-render-*` 子目录，保留 `classic.png`、`impression.png`、`overlay.png` 及对应预览图，复跑不覆盖先前成品。
 
 第二轮验收日期为 `2026-10-27`：构建通过，六个容器测试类合计 151 项全部通过，相关 Gallery/旧布局回归 165 项全部通过。三个结构的预览与 PNG 导出逐像素一致，并已检查实际成品；分数坐标标签的四侧描边和缺字失败诊断均有回归用例。
 
+## 第三段补充：最小画布比例与左右跨角
+
+现有模板成品对照暴露了印象竖版左侧留白不足的问题，本轮补充通用构图声明，由印象模板启用：
+
+- `ContainerLayoutDocument.Canvas` 使用 `ContainerCanvasPolicy`，可声明 `MinimumAspectRatio` 与 `WidthExpansionSide`（left/right，默认 left）。未声明比例时维持自然画布。
+- `FrameContainerPlacement.Span` 默认为 `LayoutFrameSpan.Photo`；左/右可设 `Canvas`，以完整画布高度进行 Measure、Arrange、表面绘制和硬裁切。首版上/下不接受 Canvas，保持沿照片宽度，避免角区竞争和宽高测量环。
+- 比例追加宽度只分配给指定的 content 左/右栏，并遵守其最终 max。静态目标为 none/border/fixed 时诊断；折叠目标在无需追加时保持零厚，需要追加时报告不可用，不借比例恢复。
+
+先确定上/下厚度与完整画布高度，再测量左/右，每侧只测量一次；追加横向留白后由 Arrange 对齐根内容，不重测文字。最小比例使用最终向上取整的像素画布高度求所需整数宽，避免像素舍入使作品低于下限。照片尺寸、字号、du 比例不变，内容过高仍裁切，不联动增加上下边框。
+
+印象模板启用 `1.05:1`、扩宽 left、左栏 Span=Canvas。此前 212 项容器验收及 174 项旧流程回归属于未启用这两项策略的上一轮结果；旧产物保留，新一轮结果与成品记录在[随包模板容器验证](bundled-container-validation.md)。
+
+本轮构图补充验收：251 项容器测试及 174 项旧流程回归全部通过。除七组旧/新成品，还生成了 portrait 两项独立开关的控制图；跨角表面覆盖与照片内部像素保持均有实际像素回归。
+
 ## 仍待推进
 
-当前验证入口尚未替换 Gallery 的生产布局入口，也未迁移随包模板。样例用于检验统一容器表达，不要求复刻旧截图。现有模板和资源保留。
+当前验证入口尚未替换 Gallery 的生产布局入口，也未迁移随包模板的持久格式。第一、二段样例用于检验统一容器表达；第三段已从现有模板重建验证树，检查同照片的旧/新布局差异，见[随包模板容器验证](bundled-container-validation.md)。现有模板和资源保留。
 
 仍需接入新版定义/序列化/验证器、文字样式级联、动态绑定与 visibility、图形 Auto/None 和单轴设计盒的自然尺寸，以及生产预算和缓存失效。当前叶节点已求值，尺寸声明的 min/max 使用 du；完整类型化相对上下限留给定义层接入。
 
-真实像素入口目前要求源照片 orientation 为 1，并显式校验其尺寸与捕获上下文一致。输出 PPI 目前参与字号几何，尚未写入导出文件的 PPI 元数据；因此不能把本轮字号像素验证等同于完整的固定磅值文件交付。字体 fallback 声明、字形分隔符绘制、非零容器圆角和完整亚像素装饰也未接入。
+真实像素入口目前要求源照片 orientation 为 1，并显式校验其尺寸与捕获上下文一致。输出 PPI 目前参与字号几何，尚未写入导出文件的 PPI 元数据；因此不能把本轮字号像素验证等同于完整的固定磅值文件交付。字体 fallback 声明、自动前景色政策和通用字形分隔符绘制尚未接入。

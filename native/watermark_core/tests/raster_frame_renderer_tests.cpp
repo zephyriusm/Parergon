@@ -1811,6 +1811,104 @@ struct ReferencePhotoAxis {
     return true;
 }
 
+[[nodiscard]] bool paints_subpixel_rounded_rectangles_with_inner_strokes_and_hard_clips() {
+    using watermark::core::NativeDividerInfoBarItem;
+    using watermark::core::NativeRectangleDecoration;
+    DecodedImage source(PixelBuffer(8, 8, PixelFormat::Rgba8), ImageFormat::Png);
+    RasterFrameRenderer renderer;
+    const auto render = [&](const NativeDividerInfoBarItem& rectangle) {
+        auto composition = make_no_frame_plan(8, 8);
+        composition.layout.overlays = {
+            { .id = "shape-overlay", .bounds = { 0, 0, 8, 8 }, .info_bar_id = "shape-info" },
+        };
+        composition.info_bars = { { .id = "shape-info", .items = { rectangle } } };
+        return renderer.render(source, composition);
+    };
+    NativeDividerInfoBarItem rectangle {
+        .id = "rectangle", .bounds = { 1, 1, 6, 6 }, .clip_bounds = { 0, 0, 8, 8 },
+        .color = { 255, 255, 255, 255 }, .decoration = NativeRectangleDecoration { .corner_radius_px = 2.0 },
+    };
+    const auto rounded = render(rectangle);
+    if (!rounded.succeeded()) {
+        return false;
+    }
+    const auto corner = get_rgba8(rounded.value().pixels(), 1, 1)[3];
+    if (corner == 0 || corner == 255 || get_rgba8(rounded.value().pixels(), 0, 0)[3] != 0
+        || get_rgba8(rounded.value().pixels(), 3, 3)[3] != 255
+        || get_rgba8(rounded.value().pixels(), 6, 1)[3] != corner
+        || get_rgba8(rounded.value().pixels(), 1, 6)[3] != corner
+        || get_rgba8(rounded.value().pixels(), 6, 6)[3] != corner) {
+        return false;
+    }
+    rectangle.decoration->corner_radius_px = 100;
+    const auto clamped = render(rectangle);
+    rectangle.decoration->corner_radius_px = 3;
+    const auto circle = render(rectangle);
+    if (!clamped.succeeded() || !circle.succeeded()) {
+        return false;
+    }
+    double circle_area = 0;
+    for (std::size_t y = 0; y < 8; ++y) {
+        for (std::size_t x = 0; x < 8; ++x) {
+            if (get_rgba8(clamped.value().pixels(), x, y) != get_rgba8(circle.value().pixels(), x, y)) {
+                return false;
+            }
+            circle_area += get_rgba8(circle.value().pixels(), x, y)[3] / 255.0;
+        }
+    }
+    if (std::abs(circle_area - 9.0 * std::acos(-1.0)) > 0.06) {
+        return false;
+    }
+    rectangle.bounds = { 0.125, 0.25, 0.03125, 0.5 };
+    rectangle.decoration = NativeRectangleDecoration {};
+    const auto thin = render(rectangle);
+    rectangle.clip_bounds = { 0.125, 0.25, 0.015625, 0.5 };
+    const auto clipped = render(rectangle);
+    if (!thin.succeeded() || !clipped.succeeded()
+        || !approximately_equal(get_rgba8(thin.value().pixels(), 0, 0)[3], 4)
+        || !approximately_equal(get_rgba8(clipped.value().pixels(), 0, 0)[3], 2)
+        || get_rgba8(clipped.value().pixels(), 0, 0)[3] == 0
+        || get_rgba8(thin.value().pixels(), 1, 0)[3] != 0) {
+        return false;
+    }
+    rectangle.bounds = { 1, 1, 6, 6 };
+    rectangle.clip_bounds = { 0, 0, 8, 8 };
+    rectangle.color = { 0, 0, 0, 0 };
+    rectangle.decoration = NativeRectangleDecoration { .stroke_width_px = 0.25, .stroke_color = NativeArgbColor { 255, 255, 0, 0 } };
+    const auto stroke = render(rectangle);
+    if (!stroke.succeeded() || !approximately_equal(get_rgba8(stroke.value().pixels(), 1, 3)[3], 64)
+        || get_rgba8(stroke.value().pixels(), 3, 3)[3] != 0
+        || get_rgba8(stroke.value().pixels(), 0, 3)[3] != 0) {
+        return false;
+    }
+    rectangle.color = { 128, 255, 255, 255 };
+    rectangle.decoration->stroke_width_px = 2;
+    rectangle.decoration->stroke_color = NativeArgbColor { 128, 255, 0, 0 };
+    const auto translucent = render(rectangle);
+    if (!translucent.succeeded()) {
+        return false;
+    }
+    const auto edge = get_rgba8(translucent.value().pixels(), 1, 3);
+    if (!approximately_equal(edge[0], 255) || !approximately_equal(edge[1], 156)
+        || !approximately_equal(edge[2], 156) || !approximately_equal(edge[3], 192)
+        || !approximately_equal(get_rgba8(translucent.value().pixels(), 3, 3)[3], 128)) {
+        return false;
+    }
+    rectangle.decoration->stroke_width_px = 100;
+    rectangle.decoration->stroke_color = NativeArgbColor { 255, 0, 0, 255 };
+    const auto thick = render(rectangle);
+    if (!thick.succeeded() || get_rgba8(thick.value().pixels(), 3, 3) != std::array<unsigned char, 4> { 0, 0, 255, 255 }) {
+        return false;
+    }
+    rectangle.decoration->corner_radius_px = std::numeric_limits<double>::quiet_NaN();
+    if (render(rectangle).succeeded()) {
+        return false;
+    }
+    rectangle.decoration->corner_radius_px = 0;
+    rectangle.decoration->stroke_color.reset();
+    return !render(rectangle).succeeded();
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
@@ -1821,6 +1919,9 @@ int main(int argument_count, char* arguments[]) {
     const auto profile_data = read_binary_file(std::filesystem::u8path(arguments[1]));
     if (profile_data.empty()) {
         return 2;
+    }
+    if (!paints_subpixel_rounded_rectangles_with_inner_strokes_and_hard_clips()) {
+        return 28;
     }
 
     if (!renders_padded_rgb8_with_structural_regions()) {
