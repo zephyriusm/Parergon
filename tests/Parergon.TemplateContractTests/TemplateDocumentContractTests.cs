@@ -1,0 +1,159 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Templates.Documents;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+public sealed class TemplateDocumentContractTests {
+    private readonly TemplateDocumentSerializer _serializer = new();
+
+    [Fact]
+    public void Contract_example_round_trips_as_a_complete_design_snapshot() {
+        var snapshot = Capture(ReadExample());
+
+        var json = _serializer.SerializeSnapshot(snapshot);
+        var restored = _serializer.DeserializeSnapshot(json);
+
+        Assert.Equal(snapshot.ContentHash, restored.ContentHash);
+        Assert.Equal(json, _serializer.SerializeSnapshot(restored));
+        Assert.Equal(8, restored.Definition.FormatVersion);
+        Assert.Equal(2, restored.Capabilities.FormatVersion);
+        Assert.DoesNotContain("defaultsSnapshot", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("savedOverrides", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("faceId", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Structure_edits_and_shared_infoBar_references_survive_a_snapshot_round_trip() {
+        var content = ReadExample();
+        var definition = content["definition"]!;
+        var children = definition["infoBars"]![0]!["root"]!["children"]!.AsArray();
+        children.Insert(0, JsonNode.Parse("""
+            {
+                "layout": {},
+                "node": {
+                    "kind": "text",
+                    "nodeId": "new-title",
+                    "content": {
+                        "segments": [{ "type": "literal", "value": "Camera" }],
+                        "separator": " "
+                    }
+                }
+            }
+            """));
+        var top = definition["placements"]![0]!.DeepClone();
+        top["placementId"] = "top-placement";
+        definition["placements"]!.AsArray().Add(top);
+        definition["frame"]!["top"] = JsonNode.Parse("""
+            { "type": "infoBar", "placementId": "top-placement" }
+            """);
+
+        var snapshot = Capture(content);
+        var restored = JsonNode.Parse(_serializer.SerializeSnapshot(
+            _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot))))!;
+        var savedDefinition = restored["definition"]!;
+        var savedChildren = savedDefinition["infoBars"]![0]!["root"]!["children"]!;
+
+        Assert.Equal("new-title", savedChildren[0]!["node"]!["nodeId"]!.GetValue<string>());
+        Assert.Equal("camera-model", savedChildren[1]!["node"]!["nodeId"]!.GetValue<string>());
+        Assert.Single(savedDefinition["infoBars"]!.AsArray());
+        Assert.Equal(2, savedDefinition["placements"]!.AsArray().Count);
+        Assert.All(savedDefinition["placements"]!.AsArray(), placement =>
+            Assert.Equal("camera-info", placement!["infoBarId"]!.GetValue<string>()));
+        Assert.Equal(2, restored["capabilities"]!["rules"]!.AsArray().Count);
+        Assert.NotEqual(Capture(ReadExample()).ContentHash, snapshot.ContentHash);
+    }
+
+    [Fact]
+    public void Removing_a_node_requires_removing_its_capability_targets_in_the_same_candidate() {
+        var content = ReadExample();
+        content["definition"]!["infoBars"]![0]!["root"]!["children"]!.AsArray().Clear();
+
+        var error = Assert.Throws<JsonException>(() => Capture(content));
+        Assert.Contains("capabilities", error.Message, StringComparison.OrdinalIgnoreCase);
+
+        content["capabilities"]!["rules"]!.AsArray().Clear();
+        var snapshot = Capture(content);
+        var restored = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
+        Assert.Equal(snapshot.ContentHash, restored.ContentHash);
+    }
+
+    [Fact]
+    public void Nested_grid_graphics_rules_and_inherited_styles_round_trip_without_flattening() {
+        var original = Capture(ReadExample());
+        var definition = original.Definition;
+        var root = (ContainerNode)definition.InfoBars[0].Root;
+        var graphicSize = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(32) } };
+        var grid = new ContainerNode {
+            NodeId = "parameter-grid",
+            Layout = new GridLayout {
+                Rows = [new ContentAxisSize(), new FillAxisSize()],
+                Columns = [new FixedAxisSize { Value = new AbsoluteLength(40) }, new ContentAxisSize()],
+            },
+            TextStyle = new TextStyle { FontSize = StyleValue<DesignFontSize>.Inherited() },
+            Border = new ContainerBorder { Width = 1.5, Color = "#80445566" },
+            Children = [
+                new ChildSlot {
+                    Layout = new ChildLayout { Row = 0, Column = 0 },
+                    Node = new IconNode { NodeId = "parameter-icon", AssetId = "icons.aperture", Size = graphicSize },
+                },
+                new ChildSlot {
+                    Layout = new ChildLayout { Row = 0, Column = 1 },
+                    Node = new LogoNode { NodeId = "brand-logo", Source = new RegisteredLogoSource { AssetId = "brand.nikon" }, Size = graphicSize },
+                },
+                new ChildSlot {
+                    Layout = new ChildLayout { Row = 1, Column = 0 },
+                    Node = new RuleNode { NodeId = "rule", Direction = RuleDirection.Horizontal, StrokeWidth = 0.5,
+                        Foreground = new AutoContrastForeground { Reference = ContrastReference.Photo } },
+                },
+                new ChildSlot {
+                    Layout = new ChildLayout { Row = 1, Column = 1 },
+                    Node = new SpacerNode { NodeId = "space", Size = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(12) } } },
+                },
+            ],
+        };
+        definition = definition with { InfoBars = [definition.InfoBars[0] with {
+            Root = root with { Children = root.Children.Add(new ChildSlot { Node = grid }) },
+        }] };
+        var snapshot = _serializer.CreateSnapshot(definition, original.Capabilities);
+
+        var json = _serializer.SerializeSnapshot(snapshot);
+        var restored = _serializer.DeserializeSnapshot(json);
+        var savedGrid = Assert.IsType<ContainerNode>(((ContainerNode)restored.Definition.InfoBars[0].Root).Children[1].Node);
+
+        Assert.IsType<GridLayout>(savedGrid.Layout);
+        Assert.True(savedGrid.TextStyle!.FontSize!.Inherit);
+        Assert.Collection(savedGrid.Children,
+            slot => Assert.IsType<IconNode>(slot.Node),
+            slot => Assert.IsType<LogoNode>(slot.Node),
+            slot => Assert.IsType<RuleNode>(slot.Node),
+            slot => Assert.IsType<SpacerNode>(slot.Node));
+        Assert.Equal(json, _serializer.SerializeSnapshot(restored));
+    }
+
+    [Fact]
+    public void Unregistered_font_requests_and_pt_sizes_do_not_require_a_render_context_to_persist() {
+        var content = ReadExample();
+        content["definition"]!["rootTextStyle"]!["font"]!["familyId"] = "not-yet-registered";
+        content["definition"]!["rootTextStyle"]!["fontSize"]!["unit"] = "pt";
+
+        var snapshot = Capture(content);
+        var restored = JsonNode.Parse(_serializer.SerializeSnapshot(
+            _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot))))!;
+
+        Assert.Equal("not-yet-registered",
+            restored["definition"]!["rootTextStyle"]!["font"]!["familyId"]!.GetValue<string>());
+        Assert.Equal("pt", restored["definition"]!["rootTextStyle"]!["fontSize"]!["unit"]!.GetValue<string>());
+    }
+
+    private TemplateSnapshot Capture(JsonObject content) {
+        var definition = _serializer.DeserializeDefinition(content["definition"]!.ToJsonString());
+        var capabilities = _serializer.DeserializeCapabilities(content["capabilities"]!.ToJsonString());
+        return _serializer.CreateSnapshot(definition, capabilities);
+    }
+
+    private static JsonObject ReadExample() => JsonNode.Parse(File.ReadAllText(Path.Combine(
+        AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")))!.AsObject();
+}

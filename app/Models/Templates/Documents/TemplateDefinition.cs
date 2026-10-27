@@ -1,0 +1,374 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
+namespace Parergon.App.Models.Templates.Documents;
+
+/// <summary>Persisted design intent. It contains no resolved photo values or rendering resources.</summary>
+public sealed record TemplateDefinition {
+    public required int FormatVersion { get; init; }
+    public required DesignCanvas Canvas { get; init; }
+    public required BackgroundSpec Background { get; init; }
+    public required TextStyle RootTextStyle { get; init; }
+    public required ImmutableArray<SharedTextStyle> TextStyles { get; init; }
+    public required FormattingPolicy Formatting { get; init; }
+    public required DesignFrame Frame { get; init; }
+    public required ImmutableArray<InfoBarPlacement> Placements { get; init; }
+    public required ImmutableArray<InfoBarDefinition> InfoBars { get; init; }
+}
+
+public sealed record DesignCanvas {
+    public double PhotoCornerRadius { get; init; }
+    public double? MinimumAspectRatio { get; init; }
+    public WidthExpansionSide WidthExpansionSide { get; init; } = WidthExpansionSide.Left;
+}
+
+public enum WidthExpansionSide { Left, Right }
+public enum FrameSide { Top, Right, Bottom, Left }
+public enum PlacementSpan { Photo, Canvas }
+public enum EmptyBehavior { Collapse, Keep }
+public enum OverflowMode { Clip, Visible }
+public enum FontSlant { Normal, Italic }
+public enum FontSizeUnit { Du, Pt }
+public enum LengthReference { ParentWidth, ParentHeight, PhotoWidth, PhotoHeight }
+public enum StackDirection { Horizontal, Vertical }
+public enum MainAlignment { Start, Center, End }
+public enum CrossAlignment { Start, Center, End, Stretch }
+public enum RuleDirection { Horizontal, Vertical }
+public enum OverlayClip { Canvas, Reference }
+public enum OverlayAnchor { TopLeft, TopCenter, TopRight, CenterLeft, Center, CenterRight, BottomLeft, BottomCenter, BottomRight }
+public enum ContrastReference { Photo, PlacementBackground }
+
+public abstract record DesignLength;
+public sealed record AbsoluteLength(double Value) : DesignLength;
+public sealed record RelativeLength(double Ratio, LengthReference Reference) : DesignLength;
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(FixedAxisSize), "fixed")]
+[JsonDerivedType(typeof(ContentAxisSize), "content")]
+[JsonDerivedType(typeof(FillAxisSize), "fill")]
+public abstract record AxisSize {
+    public DesignLength Min { get; init; } = new AbsoluteLength(0);
+    public DesignLength? Max { get; init; }
+}
+
+public sealed record FixedAxisSize : AxisSize {
+    public required DesignLength Value { get; init; }
+}
+
+public sealed record ContentAxisSize : AxisSize;
+public sealed record FillAxisSize : AxisSize {
+    public double Weight { get; init; } = 1;
+}
+
+public sealed record NodeSize {
+    public AxisSize Width { get; init; } = new ContentAxisSize();
+    public AxisSize Height { get; init; } = new ContentAxisSize();
+}
+
+public sealed record Insets {
+    public double Top { get; init; }
+    public double Right { get; init; }
+    public double Bottom { get; init; }
+    public double Left { get; init; }
+}
+
+public sealed record DesignOffset {
+    public DesignLength X { get; init; } = new AbsoluteLength(0);
+    public DesignLength Y { get; init; } = new AbsoluteLength(0);
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(SolidBackground), "solid")]
+[JsonDerivedType(typeof(BlurredPhotoBackground), "blurredPhoto")]
+public abstract record BackgroundSpec;
+public sealed record SolidBackground : BackgroundSpec {
+    public required string Color { get; init; }
+}
+public sealed record BlurredPhotoBackground : BackgroundSpec {
+    public double Blur { get; init; } = 50;
+}
+
+public sealed record DesignFrame {
+    public required FrameEdge Top { get; init; }
+    public required FrameEdge Right { get; init; }
+    public required FrameEdge Bottom { get; init; }
+    public required FrameEdge Left { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(NoFrameEdge), "none")]
+[JsonDerivedType(typeof(BorderFrameEdge), "border")]
+[JsonDerivedType(typeof(InfoBarFrameEdge), "infoBar")]
+public abstract record FrameEdge;
+public sealed record NoFrameEdge : FrameEdge;
+public sealed record BorderFrameEdge : FrameEdge {
+    public required DesignLength Thickness { get; init; }
+    public required string Color { get; init; }
+}
+public sealed record InfoBarFrameEdge : FrameEdge {
+    public required string PlacementId { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(FramePlacement), "frame")]
+[JsonDerivedType(typeof(OverlayPlacement), "overlay")]
+public abstract record InfoBarPlacement {
+    public required string PlacementId { get; init; }
+    public required string InfoBarId { get; init; }
+    public Insets Inset { get; init; } = new();
+    public EmptyBehavior EmptyBehavior { get; init; } = EmptyBehavior.Keep;
+}
+
+public sealed record FramePlacement : InfoBarPlacement {
+    public required AxisSize Thickness { get; init; }
+    public PlacementSpan Span { get; init; } = PlacementSpan.Photo;
+}
+
+public sealed record OverlayPlacement : InfoBarPlacement {
+    public AxisSize Width { get; init; } = new ContentAxisSize();
+    public AxisSize Height { get; init; } = new ContentAxisSize();
+    public required OverlayReference Reference { get; init; }
+    public OverlayClip Clip { get; init; } = OverlayClip.Canvas;
+    public OverlayAnchor Anchor { get; init; } = OverlayAnchor.TopLeft;
+    public DesignOffset Offset { get; init; } = new();
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(PhotoOverlayReference), "photo")]
+[JsonDerivedType(typeof(CanvasOverlayReference), "canvas")]
+[JsonDerivedType(typeof(FramePlacementOverlayReference), "framePlacement")]
+public abstract record OverlayReference;
+public sealed record PhotoOverlayReference : OverlayReference;
+public sealed record CanvasOverlayReference : OverlayReference;
+public sealed record FramePlacementOverlayReference : OverlayReference {
+    public required string PlacementId { get; init; }
+}
+
+public sealed record InfoBarDefinition {
+    public required string InfoBarId { get; init; }
+    public required BackgroundSpec Background { get; init; }
+    public string? StyleId { get; init; }
+    public TextStyle? TextStyle { get; init; }
+    public required DesignNode Root { get; init; }
+}
+
+public sealed record StyleValue<T> {
+    public bool Inherit { get; init; }
+    public T? Value { get; init; }
+    public static StyleValue<T> Explicit(T value) => new() { Value = value };
+    public static StyleValue<T> Inherited() => new() { Inherit = true };
+}
+
+public record TextStyle {
+    public FontRequest? Font { get; init; }
+    public StyleValue<DesignFontSize>? FontSize { get; init; }
+    public StyleValue<LineHeight>? LineHeight { get; init; }
+    public StyleValue<ForegroundSpec>? Foreground { get; init; }
+}
+
+public sealed record SharedTextStyle : TextStyle {
+    public required string StyleId { get; init; }
+}
+
+public sealed record FontRequest {
+    public StyleValue<string>? FamilyId { get; init; }
+    public StyleValue<int>? Weight { get; init; }
+    public StyleValue<FontSlant>? Slant { get; init; }
+    public StyleValue<ImmutableArray<string>>? FallbackFamilyIds { get; init; }
+}
+
+public sealed record DesignFontSize {
+    public required double Value { get; init; }
+    public required FontSizeUnit Unit { get; init; }
+}
+
+public sealed record LineHeight {
+    public double? Multiplier { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(SolidForeground), "solid")]
+[JsonDerivedType(typeof(AutoContrastForeground), "autoContrast")]
+public abstract record ForegroundSpec;
+public sealed record SolidForeground : ForegroundSpec {
+    public required string Color { get; init; }
+}
+public sealed record AutoContrastForeground : ForegroundSpec {
+    public required ContrastReference Reference { get; init; }
+}
+
+public sealed record FormattingPolicy {
+    public required string Locale { get; init; }
+    public required bool CameraModelSymbols { get; init; }
+    public required MissingValuePolicy OnMissing { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(HideSegmentPolicy), "hideSegment")]
+[JsonDerivedType(typeof(HideNodePolicy), "hideNode")]
+[JsonDerivedType(typeof(FallbackTextPolicy), "fallback")]
+public abstract record MissingValuePolicy;
+public sealed record HideSegmentPolicy : MissingValuePolicy;
+public sealed record HideNodePolicy : MissingValuePolicy;
+public sealed record FallbackTextPolicy : MissingValuePolicy {
+    public required string Text { get; init; }
+}
+
+public abstract record VisibilityCondition;
+public sealed record AlwaysVisible : VisibilityCondition;
+public sealed record MetadataPresentVisibility(string Field) : VisibilityCondition;
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(ContainerNode), "container")]
+[JsonDerivedType(typeof(TextNode), "text")]
+[JsonDerivedType(typeof(LogoNode), "logo")]
+[JsonDerivedType(typeof(IconNode), "icon")]
+[JsonDerivedType(typeof(RuleNode), "rule")]
+[JsonDerivedType(typeof(SpacerNode), "spacer")]
+public abstract record DesignNode {
+    public required string NodeId { get; init; }
+    public bool Enabled { get; init; } = true;
+    public VisibilityCondition Visibility { get; init; } = new AlwaysVisible();
+    public EmptyBehavior EmptyBehavior { get; init; } = EmptyBehavior.Collapse;
+    /// <summary>Omitted means content/content for ordinary nodes; forbidden on InfoBar roots.</summary>
+    public NodeSize? Size { get; init; }
+    public string? StyleId { get; init; }
+    public TextStyle? TextStyle { get; init; }
+}
+
+public sealed record ContainerNode : DesignNode {
+    public required ContainerLayoutSpec Layout { get; init; }
+    public Insets Padding { get; init; } = new();
+    public BackgroundSpec? Background { get; init; }
+    public ContainerBorder? Border { get; init; }
+    public double Radius { get; init; }
+    public OverflowMode Overflow { get; init; } = OverflowMode.Clip;
+    public ImmutableArray<ChildSlot> Children { get; init; } = [];
+}
+
+public sealed record ContainerBorder {
+    public required double Width { get; init; }
+    public required string Color { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(StackLayout), "stack")]
+[JsonDerivedType(typeof(GridLayout), "grid")]
+public abstract record ContainerLayoutSpec;
+public sealed record StackLayout : ContainerLayoutSpec {
+    public required StackDirection Direction { get; init; }
+    public double Gap { get; init; }
+    public MainAlignment MainAlign { get; init; } = MainAlignment.Start;
+    public CrossAlignment CrossAlign { get; init; } = CrossAlignment.Center;
+    public SeparatorSpec? Separator { get; init; }
+}
+public sealed record GridLayout : ContainerLayoutSpec {
+    public required ImmutableArray<AxisSize> Rows { get; init; }
+    public required ImmutableArray<AxisSize> Columns { get; init; }
+    public double RowGap { get; init; }
+    public double ColumnGap { get; init; }
+}
+
+public sealed record ChildSlot {
+    public required DesignNode Node { get; init; }
+    public ChildLayout Layout { get; init; } = new();
+}
+public sealed record ChildLayout {
+    public int? Row { get; init; }
+    public int? Column { get; init; }
+    public CrossAlignment? AlignSelf { get; init; }
+    public CrossAlignment? HorizontalAlign { get; init; }
+    public CrossAlignment? VerticalAlign { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(LineSeparator), "line")]
+[JsonDerivedType(typeof(GlyphSeparator), "glyph")]
+public abstract record SeparatorSpec;
+public sealed record LineSeparator : SeparatorSpec {
+    public required double Width { get; init; }
+    public required DesignLength Length { get; init; }
+    public required ForegroundSpec Foreground { get; init; }
+}
+public sealed record GlyphSeparator : SeparatorSpec {
+    public required string Text { get; init; }
+}
+
+public sealed record TextNode : DesignNode {
+    public required DesignTextContent Content { get; init; }
+}
+public sealed record DesignTextContent {
+    public required ImmutableArray<DesignTextSegment> Segments { get; init; }
+    public string Separator { get; init; } = "";
+}
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(LiteralSegment), "literal")]
+[JsonDerivedType(typeof(MetadataBinding), "metadata")]
+public abstract record DesignTextSegment;
+public sealed record LiteralSegment : DesignTextSegment {
+    public required string Value { get; init; }
+}
+public sealed record MetadataBinding : DesignTextSegment {
+    public required string Field { get; init; }
+    public MetadataFormatter? Formatter { get; init; }
+    public string Prefix { get; init; } = "";
+    public string Suffix { get; init; } = "";
+    public MissingValuePolicy? OnMissing { get; init; }
+}
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(TextFormatter), "text")]
+[JsonDerivedType(typeof(NumberFormatter), "number")]
+[JsonDerivedType(typeof(DateTimeFormatter), "dateTime")]
+[JsonDerivedType(typeof(ShutterSpeedFormatter), "shutterSpeed")]
+public abstract record MetadataFormatter;
+public sealed record TextFormatter : MetadataFormatter;
+public sealed record NumberFormatter : MetadataFormatter {
+    public string Format { get; init; } = "G";
+    /// <summary>Displays the field's native unit; this does not request numeric unit conversion.</summary>
+    public string Unit { get; init; } = "none";
+}
+public sealed record DateTimeFormatter : MetadataFormatter {
+    public required string Format { get; init; }
+}
+public sealed record ShutterSpeedFormatter : MetadataFormatter {
+    public int Precision { get; init; } = 2;
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(NoGraphicTint), "none")]
+[JsonDerivedType(typeof(SolidGraphicTint), "solid")]
+[JsonDerivedType(typeof(ForegroundGraphicTint), "foreground")]
+public abstract record GraphicTint;
+public sealed record NoGraphicTint : GraphicTint;
+public sealed record SolidGraphicTint : GraphicTint {
+    public required string Color { get; init; }
+}
+public sealed record ForegroundGraphicTint : GraphicTint;
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
+[JsonDerivedType(typeof(AutoLogoSource), "auto")]
+[JsonDerivedType(typeof(NoLogoSource), "none")]
+[JsonDerivedType(typeof(RegisteredLogoSource), "registered")]
+public abstract record LogoSourceSpec;
+public sealed record AutoLogoSource : LogoSourceSpec;
+public sealed record NoLogoSource : LogoSourceSpec;
+public sealed record RegisteredLogoSource : LogoSourceSpec {
+    public required string AssetId { get; init; }
+}
+
+public sealed record LogoNode : DesignNode {
+    public required LogoSourceSpec Source { get; init; }
+    public GraphicTint Tint { get; init; } = new NoGraphicTint();
+    public double Opacity { get; init; } = 1;
+}
+public sealed record IconNode : DesignNode {
+    public required string AssetId { get; init; }
+    public GraphicTint Tint { get; init; } = new NoGraphicTint();
+    public double Opacity { get; init; } = 1;
+}
+public sealed record RuleNode : DesignNode {
+    public required RuleDirection Direction { get; init; }
+    public required double StrokeWidth { get; init; }
+    public required ForegroundSpec Foreground { get; init; }
+}
+public sealed record SpacerNode : DesignNode;

@@ -2,7 +2,29 @@
 
 整理日期：`2026-10-21`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
-本文描述升级前的当前已实现行为，不作为新模型实现规范。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则，运行实现尚未切换。
+除下一节的独立新版持久化入口外，本文描述升级前的当前已实现行为，不作为新模型实现规范。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则，生产运行入口尚未切换。
+
+## 新版持久模型与文档校验
+
+`Models/Templates/Documents` 保存不可变的新版设计声明，`Services/Templates/Documents` 提供 `TemplateDocumentSerializer` 与 `TemplateDocumentValidator`。它们独立于旧 `WatermarkTemplate`、应用配置和已求值的容器绘制输入。集合使用 `ImmutableArray`，完整 snapshot 只有 definition、capabilities 和 contentHash；不包含照片文字、资源路径、defaultsSnapshot 或保存覆盖链。
+
+库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、thumbnailId、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=8、capabilities.formatVersion=2 分别校验，三者不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
+
+`Deserialize` / `Serialize` 处理库文档，`DeserializeSnapshot` / `SerializeSnapshot` 处理完整快照；`DeserializeDefinition` 和 `DeserializeCapabilities` 用于独立声明读取，组合为候选后必须通过 `CreateSnapshot` 进行联合校验。`Validate(definition, capabilities)` 返回有字段路径的文档诊断，不加载照片、字体或输出 PPI。缺资源和缺 PPI 留给上下文就绪校验。
+
+当前固定 schema 表达补充如下：
+
+- Length 为裸数值 du 或 `{ ratio, reference }`；reference 使用 `parent.width / parent.height / photo.width / photo.height`。Offset 采用相同表达，允许有符号值。轴尺寸的 min 默认为 0、max 省略表示无上限，fill weight 默认为 1。
+- 普通节点 size 省略等价于两轴 content，生成快照时显式归一化；InfoBar 根必须是 container 且不声明 size。普通节点默认 enabled=true、visibility="always"、emptyBehavior="collapse"；Placement 默认 keep、inset 四侧为 0，结构栏 span 默认 photo。
+- Stack 默认 gap=0、mainAlign=start、crossAlign=center；Grid 显式 rows/columns 和 cell 行列。容器默认 padding/radius 为 0、overflow=clip、children 为空。Overlay 默认 anchor=topLeft、offset=0、clip=canvas，reference 必须显式声明。
+- 样式省略、`{ mode: inherit }` 与显式类型值分别保留；font 的各属性独立声明。lineHeight 保存为 `"natural"` 或正倍数；共享样式通过 styleId 标识，没有样式引用链。
+- 背景为 `solid { color }` 或 `blurredPhoto { blur }`，blur 为 0..100、缺省 50。图形设计盒使用 node.size，contain 不另设倍率；tint 缺省 none、opacity 缺省 1。颜色为 #AARRGGBB。
+- Literal 片段为 `{ type: literal, value }`，Metadata 片段为 `{ type: metadata, field, formatter?, prefix?, suffix?, onMissing? }`；prefix/suffix 和片段 separator 缺省为空。formatter 为 text、number、dateTime 或 shutterSpeed，与规范字段的类型配对。number 的 format 缺省 G，最多 64 字符、标准精度不超过 99；unit 缺省 none，mm/s/ev/m/degree 仅用于对应原生数值的单位显示，不表示单位换算。dateTime 必需 format，最多 128 字符；shutterSpeed 的 precision 为 0..15、缺省 2。
+- capabilities.allowedValues 保存该 property 的完整类型值，按固定属性目录检查；FontSize 使用 allowedUnits 和 ranges.du/pt，不使用无单位范围。节点/InfoBar 规则可限定 placementId，重复及展开后冲突均拒绝。
+
+contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；对象键 Ordinal 排序、数组保序，使用契约规定的数字与 Unicode 转义形式及 SHA-256。读写完整快照和库文档均核对 hash。未知/重复字段、显式 null、非法枚举或数值、孤立 Unicode 代理项均拒绝；内存候选与文件执行同一套检查。
+
+这一入口尚未接入 `UserTemplateRepository`、Gallery、Studio 或随包模板，不执行文件写入、迁移、删除或资源解析。故障保留旧文件、跨进程 entryVersion 检查和 Studio 保存基线属于下一段仓库与会话开发。
 
 ## 模板定义与版本
 

@@ -1,0 +1,43 @@
+using System.Collections.Immutable;
+
+namespace Parergon.App.Models.Templates.Documents;
+
+/// <summary>A detached, complete design and editing policy. Resource bytes are deliberately external.</summary>
+public sealed record TemplateSnapshot {
+    public required string ContentHash { get; init; }
+    public required TemplateDefinition Definition { get; init; }
+    public required TemplateCapabilities Capabilities { get; init; }
+}
+
+public sealed record TemplateRevision {
+    public required string TemplateId { get; init; }
+    public required long ContentRevision { get; init; }
+    public required TemplateSnapshot Snapshot { get; init; }
+}
+
+public enum TemplateSourceKind { BuiltIn, User }
+public enum TemplateCategory { None, Horizontal, Vertical, Overlay, Composite }
+
+public sealed record TemplateOrigin {
+    public string? TemplateId { get; init; }
+    public long? ContentRevision { get; init; }
+    public string? DraftId { get; init; }
+    public string? InstanceId { get; init; }
+}
+
+/// <summary>The schema-v2 library envelope. Versions describe content and storage independently.</summary>
+public sealed record TemplateLibraryDocument {
+    public required int SchemaVersion { get; init; }
+    public required string TemplateId { get; init; }
+    public required string Name { get; init; }
+    public string Description { get; init; } = "";
+    public ImmutableArray<string> Tags { get; init; } = [];
+    public TemplateCategory Category { get; init; } = TemplateCategory.None;
+    public required TemplateSourceKind Source { get; init; }
+    public required string ThumbnailId { get; init; }
+    public required TemplateRevision CurrentRevision { get; init; }
+    public required long EntryVersion { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required DateTimeOffset UpdatedAt { get; init; }
+    public TemplateOrigin? Origin { get; init; }
+}
