@@ -1,0 +1,239 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Templates.Documents;
+
+namespace Parergon.App.Models.Templates.Studio;
+
+public sealed record StudioSaveTarget(string TemplateId, long ExpectedEntryVersion);
+
+public sealed record StudioSaveBaseline(TemplateSnapshot Snapshot, TemplateEntryMetadata Metadata,
+    TemplateLibraryDocument? PublishedDocument);
+
+/// <summary>An isolated editing session. Saving captures a candidate rather than sharing working state.</summary>
+public sealed class StudioDraft {
+    private readonly object _sync = new();
+    private readonly TemplateDocumentSerializer _serializer;
+    private readonly bool _openedBuiltIn;
+    private TemplateDefinition _definition;
+    private TemplateCapabilities _capabilities;
+    private TemplateEntryMetadata _metadata;
+    private string _contentSignature;
+    private StudioSaveBaseline? _baseline;
+    private StudioSaveTarget? _saveTarget;
+    private ImmutableDictionary<string, string> _inputBuffers = ImmutableDictionary<string, string>.Empty;
+    private long _bindingGeneration;
+    private long _editRevision;
+    private StudioMetadataRevisions _metadataRevisions = new();
+    private bool _isClosed;
+
+    private StudioDraft(TemplateSnapshot snapshot, TemplateEntryMetadata metadata, TemplateOrigin? source,
+        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer) {
+        _serializer = serializer;
+        var captured = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
+        DraftId = Guid.NewGuid().ToString("N");
+        Source = source ?? new TemplateOrigin { DraftId = DraftId };
+        _definition = captured.Definition;
+        _capabilities = captured.Capabilities;
+        _metadata = Capture(metadata);
+        _contentSignature = captured.ContentHash.ToLowerInvariant();
+        if (published is not null) {
+            _baseline = new(captured, _metadata, published);
+            _openedBuiltIn = published.Source == TemplateSourceKind.BuiltIn;
+            if (!_openedBuiltIn) _saveTarget = new(published.TemplateId, published.EntryVersion);
+        }
+    }
+
+    public static StudioDraft FromLibrary(TemplateLibraryDocument document, TemplateDocumentSerializer? serializer = null) {
+        serializer ??= new TemplateDocumentSerializer();
+        var captured = serializer.Deserialize(serializer.Serialize(document));
+        return new(captured.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(captured), new TemplateOrigin {
+            TemplateId = captured.TemplateId,
+            ContentRevision = captured.CurrentRevision.ContentRevision,
+        }, captured, serializer);
+    }
+
+    public static StudioDraft Create(TemplateSnapshot snapshot, TemplateEntryMetadata metadata,
+        TemplateOrigin? source = null, TemplateDocumentSerializer? serializer = null) =>
+        new(snapshot, metadata, source, null, serializer ?? new TemplateDocumentSerializer());
+
+    public string DraftId { get; }
+    public TemplateOrigin Source { get; }
+    public TemplateDefinition WorkingDefinition { get { lock (_sync) return _definition; } }
+    public TemplateCapabilities WorkingCapabilities { get { lock (_sync) return _capabilities; } }
+    public TemplateEntryMetadata Metadata { get { lock (_sync) return _metadata; } }
+    public StudioSaveBaseline? Baseline { get { lock (_sync) return _baseline; } }
+    public StudioSaveTarget? SaveTarget { get { lock (_sync) return _saveTarget; } }
+    public long BindingGeneration { get { lock (_sync) return _bindingGeneration; } }
+    public long EditRevision { get { lock (_sync) return _editRevision; } }
+    public bool IsClosed { get { lock (_sync) return _isClosed; } }
+    public ImmutableDictionary<string, string> InputBuffers { get { lock (_sync) return _inputBuffers; } }
+    public bool HasUnsavedChanges {
+        get {
+            lock (_sync) return _inputBuffers.Count != 0 || _baseline is null
+                || !string.Equals(_contentSignature, _baseline.Snapshot.ContentHash, StringComparison.OrdinalIgnoreCase)
+                || !_metadata.HasSameValues(_baseline.Metadata);
+        }
+    }
+
+    internal SemaphoreSlim SaveGate { get; } = new(1, 1);
+
+    public void UpdateContent(TemplateDefinition definition, TemplateCapabilities capabilities) {
+        var capturedDefinition = Capture(definition);
+        var capturedCapabilities = Capture(capabilities);
+        var signature = ContentSignature(capturedDefinition, capturedCapabilities);
+        lock (_sync) {
+            EnsureOpen();
+            if (_contentSignature == signature) return;
+            var nextRevision = checked(_editRevision + 1);
+            _definition = capturedDefinition;
+            _capabilities = capturedCapabilities;
+            _contentSignature = signature;
+            _editRevision = nextRevision;
+        }
+    }
+
+    public void UpdateMetadata(TemplateEntryMetadata metadata) {
+        var captured = Capture(metadata);
+        lock (_sync) {
+            EnsureOpen();
+            if (_metadata.HasSameValues(captured)) return;
+            var nextRevision = checked(_editRevision + 1);
+            _metadataRevisions = _metadataRevisions with {
+                Name = _metadata.Name != captured.Name ? nextRevision : _metadataRevisions.Name,
+                Description = _metadata.Description != captured.Description ? nextRevision : _metadataRevisions.Description,
+                Tags = !_metadata.Tags.SequenceEqual(captured.Tags, StringComparer.Ordinal) ? nextRevision : _metadataRevisions.Tags,
+                Category = _metadata.Category != captured.Category ? nextRevision : _metadataRevisions.Category,
+                ThumbnailId = _metadata.ThumbnailId != captured.ThumbnailId ? nextRevision : _metadataRevisions.ThumbnailId,
+                Origin = _metadata.Origin != captured.Origin ? nextRevision : _metadataRevisions.Origin,
+            };
+            _metadata = captured;
+            _editRevision = nextRevision;
+        }
+    }
+
+    public void SetInputBuffer(string key, string text) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(text);
+        lock (_sync) {
+            EnsureOpen();
+            _inputBuffers = _inputBuffers.SetItem(key, text);
+        }
+    }
+
+    public void RemoveInputBuffer(string key) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        lock (_sync) {
+            EnsureOpen();
+            _inputBuffers = _inputBuffers.Remove(key);
+        }
+    }
+
+    /// <summary>Explicit target changes invalidate callbacks and queued commands without replacing the working draft.</summary>
+    public void RebindSaveTarget(StudioSaveTarget? target) {
+        if (target is not null && (target.ExpectedEntryVersion < 1
+            || !Guid.TryParseExact(target.TemplateId, "N", out var id) || id == Guid.Empty
+            || id.ToString("N") != target.TemplateId)) {
+            throw new ArgumentException("A save target requires a user template identity and a positive entry version.", nameof(target));
+        }
+        lock (_sync) {
+            EnsureOpen();
+            _bindingGeneration = checked(_bindingGeneration + 1);
+            _saveTarget = target;
+        }
+    }
+
+    public void Close() {
+        lock (_sync) {
+            if (_isClosed) return;
+            _bindingGeneration = checked(_bindingGeneration + 1);
+            _isClosed = true;
+        }
+    }
+
+    internal StudioSaveCapture CaptureSave() {
+        lock (_sync) {
+            EnsureOpen();
+            if (_inputBuffers.Count != 0) throw new InvalidOperationException("Apply or discard input buffers before saving.");
+            var snapshot = _serializer.CreateSnapshot(_definition, _capabilities);
+            var origin = _saveTarget is { } target
+                ? new TemplateOrigin {
+                    TemplateId = target.TemplateId,
+                    ContentRevision = _baseline?.PublishedDocument?.TemplateId == target.TemplateId
+                        ? _baseline.PublishedDocument.CurrentRevision.ContentRevision : null,
+                }
+                : Source;
+            return new(DraftId, _bindingGeneration, _saveTarget, snapshot, Capture(_metadata), origin,
+                _openedBuiltIn && _saveTarget is null, _metadataRevisions);
+        }
+    }
+
+    internal void EnsureCaptureIsCurrent(StudioSaveCapture capture) {
+        lock (_sync) {
+            EnsureOpen();
+            if (!MatchesBinding(capture)) throw new InvalidOperationException("The captured save binding is stale. Save again from the current draft.");
+        }
+    }
+
+    internal bool AcceptSaved(StudioSaveCapture capture, TemplateLibraryDocument document) {
+        lock (_sync) {
+            if (_isClosed || !MatchesBinding(capture)) return false;
+            var writtenMetadata = TemplateEntryMetadata.FromDocument(document);
+            var nextGeneration = _saveTarget?.TemplateId == document.TemplateId
+                ? _bindingGeneration : checked(_bindingGeneration + 1);
+            _metadata = MergeMetadata(_metadata, writtenMetadata, _metadataRevisions, capture.MetadataRevisions);
+            _baseline = new(document.CurrentRevision.Snapshot, writtenMetadata, document);
+            _saveTarget = new(document.TemplateId, document.EntryVersion);
+            _bindingGeneration = nextGeneration;
+            return true;
+        }
+    }
+
+    private bool MatchesBinding(StudioSaveCapture capture) => capture.DraftId == DraftId
+        && capture.BindingGeneration == _bindingGeneration && capture.Target == _saveTarget;
+
+    private void EnsureOpen() {
+        if (_isClosed) throw new ObjectDisposedException(nameof(StudioDraft));
+    }
+
+    private string ContentSignature(TemplateDefinition definition, TemplateCapabilities capabilities) {
+        try {
+            return _serializer.ComputeContentHash(definition, capabilities);
+        }
+        catch (JsonException) {
+            // A structurally incomplete design is a valid editor working state.
+            // It remains dirty and cannot become a published snapshot until repaired.
+            return "invalid:" + JsonSerializer.Serialize(definition, TemplateDocumentSerializer.Options)
+                + JsonSerializer.Serialize(capabilities, TemplateDocumentSerializer.Options);
+        }
+    }
+
+    private static T Capture<T>(T value) where T : class {
+        ArgumentNullException.ThrowIfNull(value);
+        return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, TemplateDocumentSerializer.Options),
+            TemplateDocumentSerializer.Options) ?? throw new JsonException("The draft candidate cannot be null.");
+    }
+
+    private static TemplateEntryMetadata MergeMetadata(TemplateEntryMetadata current, TemplateEntryMetadata written,
+        StudioMetadataRevisions currentRevisions, StudioMetadataRevisions capturedRevisions) => current with {
+        Name = currentRevisions.Name == capturedRevisions.Name ? written.Name : current.Name,
+        Description = currentRevisions.Description == capturedRevisions.Description ? written.Description : current.Description,
+        Tags = currentRevisions.Tags == capturedRevisions.Tags ? written.Tags : current.Tags,
+        Category = currentRevisions.Category == capturedRevisions.Category ? written.Category : current.Category,
+        ThumbnailId = currentRevisions.ThumbnailId == capturedRevisions.ThumbnailId ? written.ThumbnailId : current.ThumbnailId,
+        Origin = currentRevisions.Origin == capturedRevisions.Origin ? written.Origin : current.Origin,
+    };
+}
+
+internal sealed record StudioSaveCapture(string DraftId, long BindingGeneration, StudioSaveTarget? Target,
+    TemplateSnapshot Snapshot, TemplateEntryMetadata Metadata, TemplateOrigin NewEntryOrigin, bool RequiresSaveAs,
+    StudioMetadataRevisions MetadataRevisions);
+
+internal sealed record StudioMetadataRevisions {
+    public long Name { get; init; }
+    public long Description { get; init; }
+    public long Tags { get; init; }
+    public long Category { get; init; }
+    public long ThumbnailId { get; init; }
+    public long Origin { get; init; }
+}

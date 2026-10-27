@@ -24,7 +24,23 @@
 
 contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；对象键 Ordinal 排序、数组保序，使用契约规定的数字与 Unicode 转义形式及 SHA-256。读写完整快照和库文档均核对 hash。未知/重复字段、显式 null、非法枚举或数值、孤立 Unicode 代理项均拒绝；内存候选与文件执行同一套检查。
 
-这一入口尚未接入 `UserTemplateRepository`、Gallery、Studio 或随包模板，不执行文件写入、迁移、删除或资源解析。故障保留旧文件、跨进程 entryVersion 检查和 Studio 保存基线属于下一段仓库与会话开发。
+文档编解码器本身不执行文件写入或资源解析。新版文件仓库和 Studio 保存会话见下一节；它们仍未替换 `UserTemplateRepository`、Gallery 或随包模板的生产入口。
+
+### 新版仓库事务与 Studio 保存会话
+
+`TemplateLibraryRepository` 实现 `ITemplateLibraryRepository`，目录由 `TemplateLibraryStoreOptions` 显式传入，不自动迁移旧库。每个条目保存为 `<templateId>.json`。Create 生成新的用户 GUID；Save、Rename、Delete 都要求预期 entryVersion。内置条目可读取，但三种写命令拒绝修改。Rename 只改文档元信息，不移动文件；Delete 只删除指定条目的 JSON，不清理素材或实例快照。
+
+写操作先捕获并校验独立候选，再打开同目录固定的 `.template-library.lock` 文件，以 `FileShare.None` 持有跨进程租约。释放时只关闭句柄，不删除锁文件；进程退出后操作系统释放句柄，保留的文件不会形成过期锁。只对明确的锁竞争进行可取消等待，权限和其它 IO 错误直接返回。读取不建立或获取写锁，以 `FileShare.Read | FileShare.Delete` 打开文件，允许原子替换期间继续读完已打开的旧文档；单个坏条目、非法 UTF-8 和不匹配的文件身份分别报告，不阻塞其它有效条目。
+
+租约内依次读取当前文档、核对 entryVersion、判断 no-op、计算新版本并提交。冲突抛出 `TemplateLibraryConflictException`，Latest 为最新完整文档，目标已删除时为 null；过期 expected 即使内容相同也不接受。新建的 contentRevision/entryVersion 都从 1 开始；内容 hash 变化才增加 contentRevision，任一持久修改增加 entryVersion。完全无变化的 Save 不写文件，也不更新时间戳。
+
+候选写入同目录唯一临时文件，`Flush(true)` 刷盘后用原子替换更新已有文档，新建不覆盖现有文件。校验、写入、刷盘、提交失败及提交前取消不修改旧文件；临时文件清理失败也不会被加载为模板。提交完成后不再把取消报告为保存失败。预览与文件资源是否可用不参与该事务。
+
+`StudioDraft.FromLibrary` 捕获来源、完整发布基线及用户条目的保存目标；内置打开没有可写目标，普通 Save 明确要求改用 SaveAs。`Create` 从完整快照和显式元信息创建新草稿，不读取应用默认；从实例或其它来源创建时需显式传入 source。工作定义、能力、元信息与输入缓冲均隔离。语义上尚未完整的工作设计可继续编辑，但保存必须通过快照校验；未提交输入必须先应用或丢弃。
+
+`StudioSaveService` 的 Save、SaveAs、SaveCopy 对每个草稿串行写库。操作在等待前捕获 draftId、绑定代次、目标版本和独立候选；排队期间目标/版本改变的旧命令明确报过期，不改写新目标。成功 Save/SaveAs 采用实际写入的基线，SaveAs 改绑新条目。元信息按各字段最后编辑修订合并，写盘期间编辑后又恢复原值的输入也不会被回调覆盖；较新的内容和输入缓冲继续保持未保存。SaveCopy 不改来源目标、基线、元信息或脏状态。
+
+关闭或重绑草稿后，旧回调仍返回已提交文档，但不接受为当前会话基线，也不操作工作区选择。新条目 origin 只记录捕获时的直接来源，不继承旧条目的 origin 链。窗口、结构编辑命令、实例覆盖物化、恢复文件和 Gallery 新格式接入尚未实现。
 
 ## 模板定义与版本
 
