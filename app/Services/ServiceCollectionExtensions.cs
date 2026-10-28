@@ -104,6 +104,9 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<MinimalTemplateRenderer>();
         services.AddSingleton<MinimalImageRenderPipeline>();
         services.AddSingleton<MainViewModel>();
+        services.AddSingleton<GalleryWorkspaceViewModel>();
+        services.AddSingleton<StudioWorkspaceViewModel>();
+        services.AddSingleton<WorkspaceViewModel>();
 
         return services;
     }

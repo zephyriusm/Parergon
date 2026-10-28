@@ -127,14 +127,15 @@ public sealed class CameraModelSymbolsSettingsTests {
         var host = services.GetRequiredService<MainViewModel>();
         var loaded = Load(services, "minimal");
         host.SetActiveTemplate(loaded.Template, loaded.Capabilities);
-        var window = new MainWindow(localization) { DataContext = host };
+        var gallery = new GalleryView(localization) { DataContext = host };
+        var window = new Window { Content = gallery };
         try {
             window.Measure(new Size(1280, 1000));
             window.Arrange(new Rect(0, 0, 1280, 1000));
-            var row = window.FindControl<Grid>("CameraModelSymbolsRow")!;
-            var symbols = window.FindControl<ToggleSwitch>("CameraModelSymbolsToggle")!;
-            var corners = window.FindControl<ToggleSwitch>("PhotoCornersToggle")!;
-            var radius = window.FindControl<TextBox>("PhotoCornerSizeInput")!;
+            var row = gallery.FindControl<Grid>("CameraModelSymbolsRow")!;
+            var symbols = gallery.FindControl<ToggleSwitch>("CameraModelSymbolsToggle")!;
+            var corners = gallery.FindControl<ToggleSwitch>("PhotoCornersToggle")!;
+            var radius = gallery.FindControl<TextBox>("PhotoCornerSizeInput")!;
             var labels = row.Children.OfType<TextBlock>().ToArray();
 
             Assert.Equal([symbolLabel, cornerLabel], labels.Select(label => label.Text));
@@ -167,7 +168,7 @@ public sealed class CameraModelSymbolsSettingsTests {
             Assert.False(radius.IsVisible);
         }
         finally {
-            window.DataContext = null;
+            gallery.DataContext = null;
             window.Close();
             new LocalizationService(previousCulture.Name, preferencePath: null).Initialize();
             CultureInfo.CurrentUICulture = previousCulture;

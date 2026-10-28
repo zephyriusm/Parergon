@@ -115,14 +115,14 @@ public sealed class LocalizationTests {
 
     [Fact]
     public void Template_directory_mapping_uses_stable_template_ids() {
-        Assert.Equal("minimal", MainWindow.GetTemplateDirectoryName("minimal"));
+        Assert.Equal("minimal", GalleryView.GetTemplateDirectoryName("minimal"));
         Assert.Equal(
             "classic_camera",
-            MainWindow.GetTemplateDirectoryName("classic-camera"));
-        Assert.Null(MainWindow.GetTemplateDirectoryName(null));
-        Assert.Null(MainWindow.GetTemplateDirectoryName("Minimal"));
-        Assert.Null(MainWindow.GetTemplateDirectoryName("Classic Camera"));
-        Assert.Null(MainWindow.GetTemplateDirectoryName("经典相机"));
+            GalleryView.GetTemplateDirectoryName("classic-camera"));
+        Assert.Null(GalleryView.GetTemplateDirectoryName(null));
+        Assert.Null(GalleryView.GetTemplateDirectoryName("Minimal"));
+        Assert.Null(GalleryView.GetTemplateDirectoryName("Classic Camera"));
+        Assert.Null(GalleryView.GetTemplateDirectoryName("经典相机"));
     }
 
     private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture) {

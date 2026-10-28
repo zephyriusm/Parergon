@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:documents="using:Parergon.App.Models.Templates.Documents"
+             x:Class="Parergon.App.Views.StudioView"
+             x:DataType="vm:StudioWorkspaceViewModel">
+    <Grid RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Surface}">
+        <Border Padding="16,12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Classes="panel-title" HorizontalAlignment="Left"
+                           Text="{DynamicResource Studio_Title}" IsVisible="{Binding !HasDraft}" />
+                <TextBlock Classes="panel-title" HorizontalAlignment="Left"
+                           Text="{Binding DraftDisplayName}" IsVisible="{Binding HasDraft}" />
+                <TextBlock Grid.Column="1" Classes="panel-subtitle" VerticalAlignment="Center"
+                           Text="{DynamicResource Studio_Unsaved}" IsVisible="{Binding HasUnsavedChanges}" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="232,*,350">
+            <Border Padding="{DynamicResource Padding.Panel}"
+                    Background="{DynamicResource Brush.Background.Panel}"
+                    BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto,*" RowSpacing="16">
+                    <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left"
+                               Text="{DynamicResource Studio_Structure}" />
+                    <TextBlock Grid.Row="1" Classes="panel-subtitle" TextWrapping="Wrap"
+                               HorizontalAlignment="Left" TextAlignment="Left"
+                               Text="{DynamicResource Studio_StructureEmpty}" IsVisible="{Binding !HasDraft}" />
+                    <ScrollViewer Grid.Row="1" IsVisible="{Binding HasDraft}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding InfoBars}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="documents:InfoBarDefinition">
+                                    <TextBlock Margin="0,4" Text="{Binding InfoBarId}" TextTrimming="CharacterEllipsis"
+                                               HorizontalAlignment="Left" ToolTip.Tip="{Binding InfoBarId}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Padding="32" Background="{DynamicResource Brush.Background.Workspace}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Spacing="12">
+                    <TextBlock Classes="preview-empty-title" TextWrapping="Wrap"
+                               Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
+                    <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap"
+                               Text="{DynamicResource Studio_EmptyDescription}" IsVisible="{Binding !HasDraft}" />
+                    <TextBlock Classes="preview-empty-title" TextWrapping="Wrap"
+                               Text="{DynamicResource Studio_PreviewEmpty}" IsVisible="{Binding HasDraft}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Padding="{DynamicResource Padding.Panel}"
+                    Background="{DynamicResource Brush.Background.Panel}"
+                    BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left"
+                               Text="{DynamicResource Studio_Properties}" />
+                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" TextAlignment="Left"
+                               HorizontalAlignment="Left" Text="{DynamicResource Studio_PropertiesEmpty}"
+                               IsVisible="{Binding !HasDraft}" />
+                    <StackPanel Spacing="8" IsVisible="{Binding HasDraft}">
+                        <TextBlock Classes="panel-subtitle" HorizontalAlignment="Left"
+                                   Text="{DynamicResource Studio_TemplateName}" />
+                        <TextBlock HorizontalAlignment="Left" TextAlignment="Left" TextWrapping="Wrap"
+                                   Text="{Binding DraftDisplayName}" />
+                        <TextBlock Classes="panel-subtitle" HorizontalAlignment="Left"
+                                   Text="{DynamicResource Studio_TemplateDescription}" />
+                        <TextBlock HorizontalAlignment="Left" TextAlignment="Left" TextWrapping="Wrap"
+                                   Text="{Binding DraftDescription}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

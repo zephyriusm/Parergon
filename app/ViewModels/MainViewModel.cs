@@ -512,6 +512,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
                 savedOverrides, defaultsSnapshot, savedAt);
             return;
         }
+        if (_isGalleryWorkspace) return;
 
         using var timings = _previewPerformance.Start("template-switch", template.Id,
             _templateSessionsByEntryId.ContainsKey(entryId));

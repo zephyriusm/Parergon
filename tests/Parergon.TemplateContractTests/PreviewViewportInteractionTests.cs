@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services;
@@ -194,6 +195,55 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
+    public Task Hiding_gallery_releases_pan_capture_and_showing_it_preserves_zoom_and_pan() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new Fixture();
+            fixture.Wheel(fixture.Center, 1);
+            fixture.BeginPan();
+            fixture.Move(fixture.Center - new Vector(50, 40));
+            var zoom = fixture.State.CustomZoom;
+            var before = fixture.Transform;
+
+            fixture.Gallery.IsVisible = false;
+            fixture.Window.UpdateLayout();
+
+            Assert.Null(fixture.Pointer.Captured);
+            fixture.Gallery.IsVisible = true;
+            fixture.Window.UpdateLayout();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+            Assert.Equal(PreviewZoomMode.Custom, fixture.State.Mode);
+            Assert.Equal(zoom, fixture.State.CustomZoom);
+            Assert.Equal(before, fixture.Transform);
+        });
+
+    [Fact]
+    public Task Detaching_gallery_releases_capture_and_reattaching_resumes_preview_updates() =>
+        AvaloniaTestRuntime.RunAsync(() => {
+            using var fixture = new Fixture();
+            fixture.Wheel(fixture.Center, 1);
+            fixture.BeginPan();
+            var displayedCanvasWidth = fixture.Surface.Width;
+
+            fixture.Window.Content = null;
+
+            Assert.Null(fixture.Pointer.Captured);
+            fixture.SetPendingCanvasSize(new PixelSize(8192, 6144));
+            fixture.SetFrame(new PixelSize(2048, 1536), updateCanvas: false);
+            Assert.Equal(displayedCanvasWidth, fixture.Surface.Width);
+
+            fixture.Window.Content = fixture.Gallery;
+            fixture.Window.UpdateLayout();
+
+            Assert.Equal(8192d, fixture.Surface.Width);
+            Assert.True(fixture.Wheel(fixture.Center, 1).Handled);
+            Assert.Equal(PreviewZoomMode.Custom, fixture.State.Mode);
+            fixture.BeginPan();
+            fixture.ClearFrame();
+            Assert.Null(fixture.Pointer.Captured);
+        });
+
+    [Fact]
     public Task Missing_button_release_is_recovered_on_the_next_pointer_move() => AvaloniaTestRuntime.RunAsync(() => {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
@@ -232,7 +282,7 @@ public sealed class PreviewViewportInteractionTests {
         if (clearFrame) {
             fixture.ClearFrame();
         } else {
-            fixture.Window.DataContext = null;
+            fixture.Gallery.DataContext = null;
         }
 
         Assert.Null(fixture.Pointer.Captured);
@@ -261,18 +311,20 @@ public sealed class PreviewViewportInteractionTests {
 
         public Fixture() {
             Host = _services.GetRequiredService<MainViewModel>();
-            Window = new MainWindow { DataContext = Host, Width = 1440, Height = 940 };
+            Gallery = new GalleryView { DataContext = Host };
+            Window = new Window { Content = Gallery, Width = 1440, Height = 940 };
             Window.Measure(new Size(1440, 940));
             Window.Arrange(new Rect(0, 0, 1440, 940));
-            Viewport = Window.FindControl<Grid>("PreviewViewport")!;
-            Surface = Window.FindControl<Image>("PreviewSurface")!;
-            State = (PreviewViewportState)typeof(MainWindow).GetField("_previewViewportState", PrivateInstance)!.GetValue(Window)!;
+            Viewport = Gallery.FindControl<Grid>("PreviewViewport")!;
+            Surface = Gallery.FindControl<Image>("PreviewSurface")!;
+            State = (PreviewViewportState)typeof(GalleryView).GetField("_previewViewportState", PrivateInstance)!.GetValue(Gallery)!;
             SetFrame(new PixelSize(1024, 768));
             Window.UpdateLayout();
         }
 
         public MainViewModel Host { get; }
-        public MainWindow Window { get; }
+        public GalleryView Gallery { get; }
+        public Window Window { get; }
         public Grid Viewport { get; }
         public Image Surface { get; }
         public PreviewViewportState State { get; }
@@ -331,7 +383,7 @@ public sealed class PreviewViewportInteractionTests {
 
         public void Dispose() {
             Pointer.Capture(null);
-            Window.DataContext = null;
+            Gallery.DataContext = null;
             Window.Close();
             _services.Dispose();
         }

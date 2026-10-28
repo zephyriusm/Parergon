@@ -250,7 +250,8 @@ public sealed class LogoLayoutAndSizeTests {
             new RuntimeTemplateOverrides {
                 InfoBars = [new InfoBarRuntimeOverride { InfoBarId = "bottom-info", LogoScalePercent = 50m }],
             });
-        var window = new MainWindow { DataContext = host };
+        var gallery = new GalleryView { DataContext = host };
+        var window = new Window { Content = gallery };
         try {
             window.Measure(new Size(1280, 1000));
             window.Arrange(new Rect(0, 0, 1280, 1000));
@@ -284,7 +285,7 @@ public sealed class LogoLayoutAndSizeTests {
                 ?? throw new InvalidOperationException("Control is detached from the window.");
         }
         finally {
-            window.DataContext = null;
+            gallery.DataContext = null;
             window.Close();
         }
     });

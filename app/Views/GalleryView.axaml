@@ -1,0 +1,1463 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="using:Parergon.App.Models.Images"
+        xmlns:vm="using:Parergon.App.ViewModels"
+        xmlns:views="using:Parergon.App.Views"
+        xmlns:converters="using:Avalonia.Data.Converters"
+        x:Class="Parergon.App.Views.GalleryView"
+        x:DataType="vm:MainViewModel"
+        d:DesignWidth="1280" d:DesignHeight="740">
+        <Grid>
+        <Grid RowDefinitions="*,Auto,Auto"
+              ColumnDefinitions="232,*,350"
+              IsEnabled="{Binding !TemplateBrowser.IsDialogOpen}">
+            <Grid Grid.Row="0"
+                  Grid.ColumnSpan="3"
+                  ColumnDefinitions="232,*,350">
+                <Border Grid.Column="0" Classes="template-browser">
+                    <Grid RowDefinitions="Auto,*">
+                        <views:TemplateBrowserView Grid.Row="0" Grid.RowSpan="2"
+                                                   DataContext="{Binding TemplateBrowser}" />
+
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Classes="preview-pane preview-workspace">
+                    <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
+                        <Grid x:Name="PreviewViewport"
+                              Background="{DynamicResource Brush.Transparent}"
+                              ClipToBounds="True"
+                              SizeChanged="OnPreviewViewportSizeChanged"
+                              PointerWheelChanged="OnPreviewViewportPointerWheelChanged"
+                              PointerPressed="OnPreviewViewportPointerPressed"
+                              PointerMoved="OnPreviewViewportPointerMoved"
+                              PointerReleased="OnPreviewViewportPointerReleased"
+                              PointerCaptureLost="OnPreviewViewportPointerCaptureLost">
+                            <Button Classes="preview-empty-import"
+                                    Click="OnChooseImageClick"
+                                    HorizontalAlignment="Stretch"
+                                    IsEnabled="{Binding CanImportFromPreview}"
+                                    IsVisible="{Binding IsPreviewEmpty}"
+                                    VerticalAlignment="Stretch">
+                                <StackPanel HorizontalAlignment="Center"
+                                            Spacing="{DynamicResource Spacing.L}"
+                                            VerticalAlignment="Center">
+                                    <Border Width="72" Height="72" Classes="preview-empty-icon">
+                                        <PathIcon Classes="ui-icon large"
+                                                  Data="{StaticResource Geometry.Image}" />
+                                    </Border>
+                                    <TextBlock HorizontalAlignment="Center"
+                                               Classes="preview-empty-title"
+                                               Text="{DynamicResource Preview_EmptyTitle}" />
+                                    <TextBlock Width="280"
+                                               HorizontalAlignment="Center"
+                                               Classes="preview-empty-caption"
+                                               Text="{Binding StatusMessage}"
+                                               TextAlignment="Center"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+
+                            <Canvas>
+                                <Image x:Name="PreviewSurface"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Top"
+                                       IsVisible="{Binding HasPreviewBitmap}"
+                                       RenderTransformOrigin="0,0"
+                                       Source="{Binding PreviewBitmap}"
+                                       Stretch="Fill">
+                                    <Image.RenderTransform>
+                                        <MatrixTransform />
+                                    </Image.RenderTransform>
+                                </Image>
+                            </Canvas>
+
+                        </Grid>
+                    </Border>
+                </Border>
+
+                <Border Grid.Column="2" Classes="inspector">
+                    <ScrollViewer Classes="inspector-scroll-view"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  HorizontalContentAlignment="Stretch"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Classes="inspector-content"
+                                    Margin="{DynamicResource Padding.Inspector}"
+                                    Spacing="{DynamicResource Spacing.L}">
+                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                <TextBlock Classes="panel-title"
+                                           Text="{DynamicResource Inspector_Title}" />
+                                <TextBlock Classes="panel-subtitle"
+                                           Text="{DynamicResource Inspector_Subtitle}" />
+                            </StackPanel>
+
+                            <Border Classes="metadata inspector-card">
+                                <Expander Classes="inspector-section"
+                                          IsExpanded="{Binding IsWatermarkExpanded, Mode=TwoWay}">
+                                    <Expander.Header>
+                                        <Border Classes="inspector-section-header">
+                                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                                  ColumnSpacing="{DynamicResource Spacing.S}">
+                                                <TextBlock Classes="inspector-section-title"
+                                                           Text="{DynamicResource Inspector_Watermark}" />
+                                                <TextBlock Grid.Column="1"
+                                                           Classes="inspector-section-summary"
+                                                           Text="{Binding ActiveTemplateName}"
+                                                           ToolTip.Tip="{Binding ActiveTemplateName}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="ghost content-section-discard"
+                                                        Content="{x:Null}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_ResetWatermarkTooltip}"
+                                                        Command="{Binding ResetWatermarkCommand}"
+                                                        IsEnabled="{Binding CanResetWatermark}">
+                                                    <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Expander.Header>
+                                    <StackPanel Classes="inspector-section-content watermark-section"
+                                                HorizontalAlignment="Stretch">
+                                        <StackPanel Classes="inspector-property-editor"
+                                                    IsVisible="{Binding PositionEditor.IsVisible}">
+                                            <Grid Classes="inspector-field-row" ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Position}" />
+                                                <ComboBox Grid.Column="1"
+                                                          Classes="inspector-control"
+                                                          MinWidth="0"
+                                                          ItemsSource="{Binding PositionEditor.Options}"
+                                                          SelectedItem="{Binding PositionEditor.SelectedOption, Mode=TwoWay}"
+                                                          IsEnabled="{Binding PositionEditor.IsEditable}"
+                                                          AutomationProperties.Name="{DynamicResource Inspector_Position}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:InfoBarPositionOptionViewModel">
+                                                            <TextBlock Text="{Binding Label}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Label}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
+
+                                            <TextBlock Classes="inspector-error"
+                                                       IsVisible="{Binding PositionEditor.HasError}"
+                                                       Text="{Binding PositionEditor.Error}" />
+                                        </StackPanel>
+
+                                        <StackPanel Classes="inspector-property-editor"
+                                                    IsVisible="{Binding OverlayPositionEditor.IsVisible}">
+                                            <Grid Classes="inspector-field-row" ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Position}" />
+                                                <ComboBox Grid.Column="1"
+                                                          Classes="inspector-control"
+                                                          MinWidth="0"
+                                                          ItemsSource="{Binding OverlayPositionEditor.Options}"
+                                                          SelectedItem="{Binding OverlayPositionEditor.SelectedOption, Mode=TwoWay}"
+                                                          IsEnabled="{Binding OverlayPositionEditor.IsEditable}"
+                                                          AutomationProperties.Name="{DynamicResource Inspector_Position}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:OverlayPositionOptionViewModel">
+                                                            <TextBlock Text="{Binding Label}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Label}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
+
+                                            <TextBlock Classes="inspector-error"
+                                                       IsVisible="{Binding OverlayPositionEditor.HasError}"
+                                                       Text="{Binding OverlayPositionEditor.Error}" />
+                                        </StackPanel>
+
+                                        <StackPanel Classes="inspector-logo-group"
+                                                    IsVisible="{Binding LogoEditor.IsVisible}">
+                                            <Classes.single-logo>
+                                                <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+                                                    <Binding Path="!LogoEditor.HasLogo1" />
+                                                    <Binding Path="!LogoEditor.HasLogo2" />
+                                                </MultiBinding>
+                                            </Classes.single-logo>
+                                            <TextBlock Classes="inspector-group-title"
+                                                       Text="{DynamicResource Inspector_Logo}">
+                                                <TextBlock.IsVisible>
+                                                    <MultiBinding Converter="{x:Static converters:BoolConverters.And}">
+                                                        <Binding Path="LogoEditor.HasLogo1" />
+                                                        <Binding Path="LogoEditor.HasLogo2" />
+                                                    </MultiBinding>
+                                                </TextBlock.IsVisible>
+                                            </TextBlock>
+                                            <UniformGrid Rows="1" ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.HasLogo2}">
+                                                    <TextBlock Classes="inspector-label"
+                                                               Text="{Binding LogoEditor.Logo2.Label}" />
+                                                    <ComboBox Classes="inspector-control logo-slot-picker"
+                                                              MinWidth="0"
+                                                              HorizontalAlignment="Stretch"
+                                                              ItemsSource="{Binding LogoEditor.Logo2.Options}"
+                                                              SelectedItem="{Binding LogoEditor.Logo2.SelectedOption, Mode=TwoWay}"
+                                                              IsEnabled="{Binding LogoEditor.Logo2.IsEditable}"
+                                                              AutomationProperties.Name="{Binding LogoEditor.Logo2.Label}">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:LogoPickerOptionViewModel">
+                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding DisplayName}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Classes="inspector-error logo-slot-error"
+                                                               IsVisible="{Binding LogoEditor.Logo2.HasError}"
+                                                               Text="{Binding LogoEditor.Logo2.Error}" />
+                                                </Grid>
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.Connector.IsVisible}">
+                                                    <TextBlock Classes="inspector-label"
+                                                               Text="{DynamicResource Inspector_DefaultSeparator}" />
+                                                    <ComboBox x:Name="LogoDelimiterComboBox"
+                                                              Classes="inspector-control content-slot-separator logo-slot-picker"
+                                                              MinWidth="0"
+                                                              HorizontalAlignment="Stretch"
+                                                              ItemsSource="{Binding LogoEditor.Connector.SeparatorOptions}"
+                                                              SelectedItem="{Binding LogoEditor.Connector.SelectedSeparator, Mode=TwoWay}"
+                                                              ToolTip.Tip="{Binding LogoEditor.Connector.SelectedSeparator.ToolTip}"
+                                                              AutomationProperties.Name="{DynamicResource Inspector_DefaultSeparator}">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:SeparatorOptionViewModel">
+                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           TextWrapping="NoWrap"
+                                                                           ToolTip.Tip="{Binding ToolTip}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                </Grid>
+                                                <Grid Classes="inspector-logo-slot"
+                                                      ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                                      IsVisible="{Binding LogoEditor.HasLogo1}">
+                                                    <TextBlock Classes="inspector-label"
+                                                               Text="{Binding LogoEditor.Logo1.Label}" />
+                                                    <ComboBox Classes="inspector-control logo-slot-picker"
+                                                              MinWidth="0"
+                                                              HorizontalAlignment="Stretch"
+                                                              ItemsSource="{Binding LogoEditor.Logo1.Options}"
+                                                              SelectedItem="{Binding LogoEditor.Logo1.SelectedOption, Mode=TwoWay}"
+                                                              IsEnabled="{Binding LogoEditor.Logo1.IsEditable}"
+                                                              AutomationProperties.Name="{Binding LogoEditor.Logo1.Label}">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:LogoPickerOptionViewModel">
+                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding DisplayName}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Classes="inspector-error logo-slot-error"
+                                                               IsVisible="{Binding LogoEditor.Logo1.HasError}"
+                                                               Text="{Binding LogoEditor.Logo1.Error}" />
+                                                </Grid>
+                                            </UniformGrid>
+                                            <TextBox Classes="inspector-control"
+                                                     IsVisible="{Binding LogoEditor.Connector.IsCustomSeparatorVisible}"
+                                                     Text="{Binding LogoEditor.Connector.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     PlaceholderText="{DynamicResource Inspector_CustomSeparatorPlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource Inspector_CustomSeparatorPlaceholder}" />
+                                            <TextBlock Classes="inspector-error"
+                                                       IsVisible="{Binding LogoEditor.Connector.HasError}"
+                                                       Text="{Binding LogoEditor.Connector.Error}" />
+                                        </StackPanel>
+
+                                        <ContentControl Classes="inspector-logo-size-group"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Grid.IsSharedSizeScope="True"
+                                                        IsVisible="{Binding LogoEditor.IsVisible}"
+                                                        Content="{Binding LogoEditor.SizeEditor}">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate x:DataType="vm:PercentagePropertyEditorViewModel">
+                                                    <Grid Classes="inspector-field-row">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Classes="inspector-label" Text="{Binding Label}" />
+                                                        <Slider Grid.Column="1" x:Name="LogoSizeSlider"
+                                                                Classes="inspector-control"
+                                                                views:SliderResetBehavior.Command="{Binding ResetCommand}"
+                                                                ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                                HorizontalAlignment="Stretch"
+                                                                Minimum="{Binding Minimum}"
+                                                                Maximum="{Binding Maximum}"
+                                                                TickFrequency="{Binding Step}"
+                                                                IsSnapToTickEnabled="True"
+                                                                IsEnabled="{Binding IsEditable}"
+                                                                Value="{Binding Value, Mode=TwoWay}"
+                                                                AutomationProperties.Name="{Binding Label}"
+                                                                PointerReleased="OnSpacingSliderPointerReleased"
+                                                                LostFocus="OnSpacingSliderLostFocus" />
+                                                        <views:SliderValueEditor Grid.Column="2"
+                                                                                 Value="{Binding Value, Mode=TwoWay}"
+                                                                                 Minimum="{Binding Minimum}"
+                                                                                 Maximum="{Binding Maximum}"
+                                                                                 DisplayText="{Binding DisplayValue}"
+                                                                                 IsReadOnly="{Binding !IsEditable}"
+                                                                                 ValueCommitted="OnSliderValueCommitted"
+                                                                                 AutomationProperties.Name="{Binding Label}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+
+                                        <Grid x:Name="CameraModelSymbolsRow"
+                                              Classes="inspector-field-row watermark-corner-row"
+                                              ColumnDefinitions="Auto,Auto,Auto,Auto,*">
+                                            <TextBlock Classes="inspector-label"
+                                                       Text="{DynamicResource Global_CameraModelSymbols}"
+                                                       ToolTip.Tip="{DynamicResource Global_CameraModelSymbolsTooltip}" />
+                                            <ToggleSwitch Grid.Column="1"
+                                                          x:Name="CameraModelSymbolsToggle"
+                                                          Classes="inspector-control"
+                                                          IsChecked="{Binding CameraModelSymbolsEnabled, Mode=TwoWay}"
+                                                          IsEnabled="{Binding IsNotExporting}"
+                                                          ToolTip.Tip="{DynamicResource Global_CameraModelSymbolsTooltip}"
+                                                          AutomationProperties.Name="{DynamicResource Global_CameraModelSymbols}" />
+                                            <TextBlock Grid.Column="2"
+                                                       Classes="inspector-label"
+                                                       IsVisible="{Binding PhotoCornersEditor.IsVisible}"
+                                                       Text="{Binding PhotoCornersEditor.Label}" />
+                                            <ToggleSwitch Grid.Column="3"
+                                                          x:Name="PhotoCornersToggle"
+                                                          Classes="inspector-control"
+                                                          IsChecked="{Binding PhotoCornersEditor.IsEnabled, Mode=TwoWay}"
+                                                          IsVisible="{Binding PhotoCornersEditor.IsVisible}"
+                                                          IsEnabled="{Binding PhotoCornersEditor.IsEditable}"
+                                                          AutomationProperties.Name="{Binding PhotoCornersEditor.Label}" />
+                                            <TextBox Grid.Column="4"
+                                                     x:Name="PhotoCornerSizeInput"
+                                                     Classes="inspector-control"
+                                                     Text="{Binding PhotoCornersEditor.Text, Mode=TwoWay}"
+                                                     IsVisible="{Binding PhotoCornersEditor.IsVisible}"
+                                                     IsEnabled="{Binding PhotoCornersEditor.CanEditRadius}"
+                                                     MinWidth="36"
+                                                     Padding="4,0"
+                                                     TextAlignment="Right"
+                                                     AutomationProperties.Name="{Binding PhotoCornersEditor.Label}"
+                                                     LostFocus="OnPhotoCornerSizeLostFocus"
+                                                     KeyDown="OnPhotoCornerSizeKeyDown" />
+                                        </Grid>
+
+                                        <StackPanel Classes="inspector-spacing-group"
+                                                    Grid.IsSharedSizeScope="True"
+                                                    IsVisible="{Binding SpacingEditor.IsVisible}">
+                                            <TextBlock Classes="inspector-group-title"
+                                                       Text="{DynamicResource Inspector_Spacing}" />
+                                            <ItemsControl Classes="watermark-slider-list" ItemsSource="{Binding SpacingEditor.Editors}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:PercentagePropertyEditorViewModel">
+                                                        <Grid Classes="inspector-field-row">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Classes="inspector-label"
+                                                                       Text="{Binding Label}" />
+                                                            <Slider Grid.Column="1"
+                                                                     Classes="inspector-control"
+                                                                     views:SliderResetBehavior.Command="{Binding ResetCommand}"
+                                                                     ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                                    HorizontalAlignment="Stretch"
+                                                                     Minimum="{Binding Minimum}"
+                                                                    Maximum="{Binding Maximum}"
+                                                                    TickFrequency="{Binding Step}"
+                                                                    IsSnapToTickEnabled="True"
+                                                                    IsEnabled="{Binding IsEditable}"
+                                                                    Value="{Binding Value, Mode=TwoWay}"
+                                                                    PointerReleased="OnSpacingSliderPointerReleased"
+                                                                    LostFocus="OnSpacingSliderLostFocus" />
+                                                            <views:SliderValueEditor Grid.Column="2"
+                                                                                     Value="{Binding Value, Mode=TwoWay}"
+                                                                                     Minimum="{Binding Minimum}"
+                                                                                     Maximum="{Binding Maximum}"
+                                                                                     DisplayText="{Binding DisplayValue}"
+                                                                                     IsReadOnly="{Binding !IsEditable}"
+                                                                                     ValueCommitted="OnSliderValueCommitted"
+                                                                                     AutomationProperties.Name="{Binding Label}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <StackPanel Classes="inspector-background-group"
+                                                    Grid.IsSharedSizeScope="True"
+                                                    IsVisible="{Binding BackgroundEditor.IsVisible}">
+                                            <TextBlock Classes="inspector-group-title"
+                                                       Text="{DynamicResource Inspector_Background}" />
+
+                                            <StackPanel Classes="inspector-property-editor watermark-background-modes"
+                                                        IsVisible="{Binding BackgroundEditor.HasModeOptions}">
+                                                <ItemsControl Classes="inspector-segmented background-mode-options"
+                                                              ItemsSource="{Binding BackgroundEditor.ModeOptions}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Rows="1" ColumnSpacing="{DynamicResource Spacing.XS}" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:BackgroundModeOptionViewModel">
+                                                            <RadioButton Classes="inspector-segment"
+                                                                         GroupName="BackgroundMode"
+                                                                         Content="{Binding Label}"
+                                                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                         IsEnabled="{Binding IsEnabled}"
+                                                                         Command="{Binding SelectCommand}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="inspector-error"
+                                                           IsVisible="{Binding BackgroundEditor.HasError}"
+                                                           Text="{Binding BackgroundEditor.Error}" />
+                                            </StackPanel>
+
+                                            <Grid Classes="inspector-field-row"
+                                                  IsVisible="{Binding BackgroundEditor.IsBlurVisible}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Blur}" />
+                                                <Slider Grid.Column="1"
+                                                        Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding BackgroundEditor.BlurEditor.ResetCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                        HorizontalAlignment="Stretch"
+                                                        Minimum="{Binding BackgroundEditor.BlurEditor.Minimum}"
+                                                        Maximum="{Binding BackgroundEditor.BlurEditor.Maximum}"
+                                                        TickFrequency="{Binding BackgroundEditor.BlurEditor.Step}"
+                                                        IsSnapToTickEnabled="True"
+                                                        IsEnabled="{Binding BackgroundEditor.BlurEditor.IsEditable}"
+                                                        Value="{Binding BackgroundEditor.BlurEditor.Value, Mode=TwoWay}"
+                                                        PointerReleased="OnSpacingSliderPointerReleased"
+                                                        LostFocus="OnSpacingSliderLostFocus" />
+                                                <views:SliderValueEditor Grid.Column="2"
+                                                                         Value="{Binding BackgroundEditor.BlurEditor.Value, Mode=TwoWay}"
+                                                                         Minimum="{Binding BackgroundEditor.BlurEditor.Minimum}"
+                                                                         Maximum="{Binding BackgroundEditor.BlurEditor.Maximum}"
+                                                                         DisplayText="{Binding BackgroundEditor.BlurEditor.DisplayValue}"
+                                                                         IsReadOnly="{Binding !BackgroundEditor.BlurEditor.IsEditable}"
+                                                                         Tag="{Binding BackgroundEditor.BlurEditor}"
+                                                                         ValueCommitted="OnSliderValueCommitted"
+                                                                         AutomationProperties.Name="{DynamicResource Inspector_Blur}" />
+                                            </Grid>
+
+                                            <Grid Classes="inspector-field-row"
+                                                  IsVisible="{Binding BackgroundEditor.IsShadowVisible}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SliderLabels" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Inspector_Shadow}" />
+                                                <Slider Grid.Column="1"
+                                                        Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding BackgroundEditor.ShadowEditor.ResetCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                        HorizontalAlignment="Stretch"
+                                                        Minimum="{Binding BackgroundEditor.ShadowEditor.Minimum}"
+                                                        Maximum="{Binding BackgroundEditor.ShadowEditor.Maximum}"
+                                                        TickFrequency="{Binding BackgroundEditor.ShadowEditor.Step}"
+                                                        IsSnapToTickEnabled="True"
+                                                        IsEnabled="{Binding BackgroundEditor.ShadowEditor.IsEditable}"
+                                                        Value="{Binding BackgroundEditor.ShadowEditor.Value, Mode=TwoWay}"
+                                                        PointerReleased="OnSpacingSliderPointerReleased"
+                                                        LostFocus="OnSpacingSliderLostFocus" />
+                                                <views:SliderValueEditor Grid.Column="2"
+                                                                         Value="{Binding BackgroundEditor.ShadowEditor.Value, Mode=TwoWay}"
+                                                                         Minimum="{Binding BackgroundEditor.ShadowEditor.Minimum}"
+                                                                         Maximum="{Binding BackgroundEditor.ShadowEditor.Maximum}"
+                                                                         DisplayText="{Binding BackgroundEditor.ShadowEditor.DisplayValue}"
+                                                                         IsReadOnly="{Binding !BackgroundEditor.ShadowEditor.IsEditable}"
+                                                                         Tag="{Binding BackgroundEditor.ShadowEditor}"
+                                                                         ValueCommitted="OnSliderValueCommitted"
+                                                                         AutomationProperties.Name="{DynamicResource Inspector_Shadow}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+
+                            <Border Classes="metadata inspector-card" IsVisible="{Binding ContentEditor.IsVisible}">
+                                <Expander Classes="inspector-section"
+                                          IsExpanded="{Binding ContentEditor.IsExpanded, Mode=TwoWay}">
+                                    <Expander.Header>
+                                        <Border Classes="inspector-section-header">
+                                            <Grid ColumnDefinitions="*,Auto"
+                                                  ColumnSpacing="{DynamicResource Spacing.S}">
+                                                <TextBlock Classes="inspector-section-title"
+                                                           Text="{DynamicResource Inspector_Content}" />
+                                                <Button Grid.Column="1"
+                                                        Classes="ghost content-section-discard"
+                                                        Content="{x:Null}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_ResetContentTooltip}"
+                                                        Command="{Binding ContentEditor.ResetCommand}"
+                                                        IsEnabled="{Binding ContentEditor.CanReset}">
+                                                    <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Expander.Header>
+                                    <StackPanel Classes="inspector-section-content"
+                                                HorizontalAlignment="Stretch">
+                                        <Border Classes="content-text-toolbar"
+                                                IsVisible="{Binding ContentEditor.HasSelectedSlot}">
+                                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                <Grid x:Name="ContentApplyToRow"
+                                                      ColumnDefinitions="*,Auto"
+                                                      ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label"
+                                                               HorizontalAlignment="Left"
+                                                               VerticalAlignment="Center"
+                                                               Text="{DynamicResource Content_ApplyTo}" />
+                                                    <ToggleButton Grid.Column="1"
+                                                                  x:Name="ContentApplyToButton"
+                                                                  Classes="content-apply-selector"
+                                                                  IsChecked="{Binding ContentEditor.IsApplyToPopupOpen, Mode=TwoWay}">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="{DynamicResource Spacing.S}">
+                                                            <TextBlock VerticalAlignment="Center"
+                                                                       Text="{Binding ContentEditor.SelectionSummary}" />
+                                                            <PathIcon Width="12"
+                                                                      Height="12"
+                                                                      Data="{DynamicResource Geometry.ChevronDown}" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <Popup x:Name="ContentApplyToPopup"
+                                                           IsOpen="{Binding ContentEditor.IsApplyToPopupOpen, Mode=TwoWay}"
+                                                           PlacementTarget="{Binding #ContentApplyToButton}"
+                                                           Placement="BottomEdgeAlignedRight"
+                                                           OverlayDismissEventPassThrough="True"
+                                                           OverlayInputPassThroughElement="{Binding #ContentApplyToButton}"
+                                                           IsLightDismissEnabled="True">
+                                                        <Border Classes="text-style-inline-popup"
+                                                                MinWidth="180"
+                                                                MaxWidth="260">
+                                                            <ScrollViewer MaxHeight="240"
+                                                                          HorizontalScrollBarVisibility="Disabled">
+                                                                <ItemsControl x:Name="ContentApplyToOptions"
+                                                                              ItemsSource="{Binding ContentEditor.ApplyToOptions}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:ContentSlotEditorViewModel">
+                                                                            <CheckBox Classes="content-apply-option"
+                                                                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                                      Command="{Binding ToggleApplyToCommand}"
+                                                                                      ToolTip.Tip="{Binding DisplayName}">
+                                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                                           TextTrimming="CharacterEllipsis"
+                                                                                           TextWrapping="NoWrap" />
+                                                                            </CheckBox>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </ScrollViewer>
+                                                        </Border>
+                                                    </Popup>
+                                                </Grid>
+                                                <Grid x:Name="ContentTextToolbarGrid"
+                                                      ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+                                                      RowDefinitions="Auto,Auto"
+                                                      ColumnSpacing="{DynamicResource Spacing.XS}"
+                                                      RowSpacing="{DynamicResource Spacing.XS}">
+                                                    <ComboBox Grid.Column="0"
+                                                              Grid.ColumnSpan="3"
+                                                              x:Name="ContentFontFamilyComboBox"
+                                                              Classes="inspector-control text-style-font"
+                                                              Classes.content-property-mixed="{Binding TypographyEditor.CurrentTarget.IsFontMixed}"
+                                                              ItemsSource="{Binding TypographyEditor.CurrentTarget.FontFamilyOptions}"
+                                                              SelectedItem="{Binding TypographyEditor.CurrentTarget.SelectedFamily, Mode=TwoWay}"
+                                                              PlaceholderText="{Binding TypographyEditor.CurrentTarget.FontPlaceholder}"
+                                                              IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible, FallbackValue=False}"
+                                                              IsEnabled="{Binding TypographyEditor.CurrentTarget.CanSelectFontFamily}"
+                                                              ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.CurrentFaceName}">
+                                                        <ComboBox.SelectionBoxItemTemplate>
+                                                            <DataTemplate x:DataType="vm:FontFamilyOptionViewModel">
+                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           TextWrapping="NoWrap"
+                                                                           ToolTip.Tip="{Binding DisplayName}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.SelectionBoxItemTemplate>
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:FontFamilyOptionViewModel">
+                                                                <TextBlock Classes="font-menu-preview"
+                                                                           Text="{Binding DisplayName}"
+                                                                           FontFamily="{Binding PreviewResource, Converter={StaticResource FontPreviewConverter}}"
+                                                                           FontSize="{Binding PreviewFontSize}"
+                                                                           VerticalAlignment="Center"
+                                                                           TextWrapping="NoWrap"
+                                                                           ToolTip.Tip="{Binding DisplayName}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <ComboBox Grid.Column="3"
+                                                              x:Name="ToolbarTextStyleFontSizeComboBox"
+                                                              Classes="inspector-control text-style-size"
+                                                              ItemsSource="{Binding TypographyEditor.CurrentTarget.SizeEditor.Options}"
+                                                              SelectedItem="{Binding TypographyEditor.CurrentTarget.SizeEditor.SelectedOption, Mode=TwoWay}"
+                                                              Text="{Binding TypographyEditor.CurrentTarget.SizeEditor.Text, Mode=TwoWay}"
+                                                              IsEditable="True"
+                                                              IsVisible="{Binding TypographyEditor.CurrentTarget.IsSizeVisible, FallbackValue=False}"
+                                                              IsEnabled="{Binding TypographyEditor.CurrentTarget.SizeEditor.IsEditable}"
+                                                              LostFocus="OnFontSizeComboBoxLostFocus"
+                                                              KeyDown="OnFontSizeComboBoxKeyDown">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:FontSizeOptionViewModel">
+                                                                <TextBlock Text="{Binding DisplayName}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <ToggleButton Grid.Column="4"
+                                                                  x:Name="ToolbarTextStyleColorButton"
+                                                                  Classes="text-style-color-button"
+                                                                  Classes.content-property-mixed="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsMixed}"
+                                                                  IsVisible="{Binding TypographyEditor.CurrentTarget.IsColorVisible, FallbackValue=False}"
+                                                                  IsEnabled="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsEditable}"
+                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsPopupOpen, Mode=TwoWay}">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="{DynamicResource Spacing.XS}">
+                                                            <Border Width="20"
+                                                                    Height="20"
+                                                                    CornerRadius="{DynamicResource Radius.Small}"
+                                                                    IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsManual}"
+                                                                    Background="{Binding TypographyEditor.CurrentTarget.ColorEditor.CurrentColor, Converter={StaticResource ArgbColorToBrushConverter}}" />
+                                                            <TextBlock VerticalAlignment="Center"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsAutomatic}"
+                                                                       Text="{DynamicResource Color_Automatic}" />
+                                                            <TextBlock VerticalAlignment="Center"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
+                                                            <PathIcon Width="12"
+                                                                      Height="12"
+                                                                      Data="{DynamicResource Geometry.ChevronDown}"
+                                                                      IsVisible="True" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <ToggleButton Grid.Row="1"
+                                                                  Grid.Column="0"
+                                                                  x:Name="ContentBoldButton"
+                                                                  Classes="text-style-toggle"
+                                                                  FontWeight="Bold"
+                                                                  IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible, FallbackValue=False}"
+                                                                  IsEnabled="{Binding TypographyEditor.CurrentTarget.CanToggleBold, FallbackValue=False}"
+                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.BoldState, Mode=TwoWay}"
+                                                                  ToolTip.ShowOnDisabled="True"
+                                                                  ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.BoldToolTip}">
+                                                        <StackPanel Spacing="0">
+                                                            <TextBlock Text="B" HorizontalAlignment="Center" />
+                                                            <TextBlock Classes="content-style-mixed"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.IsBoldMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <ToggleButton Grid.Row="1"
+                                                                  Grid.Column="1"
+                                                                  x:Name="ContentItalicButton"
+                                                                  Classes="text-style-toggle"
+                                                                  AutomationProperties.Name="{DynamicResource Typography_Italic}"
+                                                                  IsVisible="{Binding TypographyEditor.CurrentTarget.IsFontVisible, FallbackValue=False}"
+                                                                  IsEnabled="{Binding TypographyEditor.CurrentTarget.CanToggleItalic, FallbackValue=False}"
+                                                                  IsChecked="{Binding TypographyEditor.CurrentTarget.ItalicState, Mode=TwoWay}"
+                                                                  ToolTip.ShowOnDisabled="True"
+                                                                  ToolTip.Tip="{Binding TypographyEditor.CurrentTarget.ItalicToolTip}">
+                                                        <StackPanel Spacing="0">
+                                                            <PathIcon Width="{DynamicResource Icon.Small}"
+                                                                      Height="{DynamicResource Icon.Small}"
+                                                                      HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"
+                                                                      Data="{StaticResource Geometry.Italic}" />
+                                                            <TextBlock Classes="content-style-mixed"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.IsItalicMixed}"
+                                                                       Text="{DynamicResource Inspector_Mixed}" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <TextBlock Grid.Row="1"
+                                                               Grid.Column="2"
+                                                               Classes="inspector-label"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               IsVisible="{Binding ContentEditor.IsSeparatorEditorVisible}"
+                                                               Text="{DynamicResource Inspector_DefaultSeparator}" />
+                                                    <Grid Grid.Row="0"
+                                                          Grid.Column="3"
+                                                          Grid.ColumnSpan="2"
+                                                          x:Name="ContentDelimiterHost"
+                                                          MinWidth="{Binding #ToolbarTextStyleFontSizeComboBox.Width}">
+                                                        <ComboBox x:Name="ContentDelimiterComboBox"
+                                                                  Classes="inspector-control content-slot-separator content-toolbar-separator"
+                                                                  Classes.content-property-mixed="{Binding ContentEditor.IsSeparatorMixed}"
+                                                                  IsVisible="{Binding ContentEditor.IsSeparatorEditorVisible}"
+                                                                  MinWidth="0"
+                                                                  Width="{Binding #ContentDelimiterHost.Bounds.Width}"
+                                                                  HorizontalAlignment="Stretch"
+                                                                  ItemsSource="{Binding ContentEditor.SeparatorOptions}"
+                                                                  SelectedItem="{Binding ContentEditor.SelectedSeparator, Mode=TwoWay}"
+                                                                  IsEnabled="{Binding ContentEditor.IsSeparatorEditable}"
+                                                                  ToolTip.Tip="{Binding ContentEditor.SelectedSeparator.ToolTip}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:SeparatorOptionViewModel">
+                                                                    <TextBlock Text="{Binding DisplayName}"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               TextWrapping="NoWrap"
+                                                                               ToolTip.Tip="{Binding ToolTip}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Grid>
+                                                <TextBox Classes="inspector-control"
+                                                         IsVisible="{Binding ContentEditor.IsCustomSeparatorVisible}"
+                                                         IsEnabled="{Binding ContentEditor.IsSeparatorEditable}"
+                                                         Text="{Binding ContentEditor.CustomSeparator, Mode=TwoWay}"
+                                                         PlaceholderText="{DynamicResource Inspector_CustomSeparatorPlaceholder}" />
+
+                                                <TextBlock Classes="inspector-placeholder"
+                                                           IsVisible="{Binding TypographyEditor.CurrentTarget.IsCurrentFontUnavailable}"
+                                                           Text="{Binding TypographyEditor.CurrentTarget.CurrentFontStatus}" />
+                                                <TextBlock Classes="inspector-error"
+                                                           IsVisible="{Binding TypographyEditor.CurrentTarget.SizeEditor.HasError}"
+                                                           Text="{Binding TypographyEditor.CurrentTarget.SizeEditor.Error}" />
+                                                <TextBlock Classes="inspector-error"
+                                                           IsVisible="{Binding TypographyEditor.CurrentTarget.HasError}"
+                                                           Text="{Binding TypographyEditor.CurrentTarget.Error}" />
+
+                                                <Popup IsOpen="{Binding TypographyEditor.CurrentTarget.ColorEditor.IsPopupOpen, Mode=TwoWay}"
+                                                       PlacementTarget="{Binding #ToolbarTextStyleColorButton}"
+                                                       Placement="BottomEdgeAlignedRight"
+                                                       IsLightDismissEnabled="True">
+                                                    <Border Classes="text-color-picker">
+                                                        <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                            <Button Classes="ghost"
+                                                                    Command="{Binding TypographyEditor.CurrentTarget.ColorEditor.TemplateDefaultCommand}">
+                                                                <StackPanel Orientation="Horizontal"
+                                                                            Spacing="{DynamicResource Spacing.XS}">
+                                                                    <Border Width="18"
+                                                                            Height="18"
+                                                                            CornerRadius="{DynamicResource Radius.Small}"
+                                                                            IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.ShowDefaultSwatch}"
+                                                                            Background="{Binding TypographyEditor.CurrentTarget.ColorEditor.TemplateDefaultColor, Converter={StaticResource ArgbColorToBrushConverter}}" />
+                                                                    <TextBlock VerticalAlignment="Center"
+                                                                               Text="{Binding TypographyEditor.CurrentTarget.ColorEditor.TemplateDefaultLabel}" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                            <ItemsControl ItemsSource="{Binding TypographyEditor.CurrentTarget.ColorEditor.Presets}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <UniformGrid Rows="1" />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:TextColorPresetViewModel">
+                                                                        <Button Classes="ghost"
+                                                                                ToolTip.Tip="{Binding Hex}"
+                                                                                Command="{Binding SelectCommand}">
+                                                                            <Border Width="28"
+                                                                                    Height="22"
+                                                                                    CornerRadius="{DynamicResource Radius.Small}"
+                                                                                    Background="{Binding Color, Converter={StaticResource ArgbColorToBrushConverter}}" />
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                                                  ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                                <TextBlock Classes="inspector-label"
+                                                                           VerticalAlignment="Center"
+                                                                           Text="#RRGGBB" />
+                                                                <TextBox Grid.Column="1"
+                                                                         Classes="inspector-control"
+                                                                         Text="{Binding TypographyEditor.CurrentTarget.ColorEditor.HexText, Mode=TwoWay}" />
+                                                                <Button Grid.Column="2"
+                                                                        Classes="ghost"
+                                                                        Content="{DynamicResource Action_Apply}"
+                                                                        Command="{Binding TypographyEditor.CurrentTarget.ColorEditor.ApplyHexCommand}" />
+                                                            </Grid>
+                                                            <TextBlock Classes="inspector-error"
+                                                                       IsVisible="{Binding TypographyEditor.CurrentTarget.ColorEditor.HasError}"
+                                                                       Text="{Binding TypographyEditor.CurrentTarget.ColorEditor.Error}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Popup>
+                                            </StackPanel>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding ContentEditor.InfoBars}"
+                                                      HorizontalAlignment="Stretch">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ContentInfoBarEditorViewModel">
+                                                    <StackPanel Classes="content-infobar"
+                                                                Spacing="{DynamicResource Spacing.S}">
+                                                        <TextBlock Classes="inspector-group-title"
+                                                                   IsVisible="{Binding IsGroupNameVisible}"
+                                                                   Text="{Binding DisplayName}" />
+
+                                                        <TextBlock Classes="inspector-error"
+                                                                   IsVisible="{Binding HasError}"
+                                                                   Text="{Binding Error}" />
+
+                                                        <ItemsControl ItemsSource="{Binding Slots}"
+                                                                      HorizontalAlignment="Stretch">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:ContentSlotEditorViewModel">
+                                                                    <StackPanel Classes="content-slot"
+                                                                                Background="Transparent"
+                                                                                PointerPressed="OnContentSlotPointerPressed"
+                                                                                GotFocus="OnContentSlotGotFocus"
+                                                                                Spacing="{DynamicResource Spacing.XS}">
+                                                                        <Grid x:Name="ContentSlotStyleAnchor"
+                                                                              Classes="content-slot-header"
+                                                                              ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                                                                              ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                                            <StackPanel Grid.Column="0"
+                                                                                        Orientation="Horizontal"
+                                                                                        VerticalAlignment="Center"
+                                                                                        Spacing="{DynamicResource Spacing.XS}">
+                                                                                <TextBlock Classes="inspector-label"
+                                                                                           Text="{Binding DisplayName}" />
+                                                                                <TextBlock Classes="content-slot-selected"
+                                                                                           IsVisible="{Binding IsSelected}"
+                                                                                           Text="{DynamicResource Inspector_Selected}" />
+                                                                            </StackPanel>
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Classes="content-slot-summary"
+                                                                                       Text="{Binding SummaryText}"
+                                                                                       ToolTip.Tip="{Binding SummaryText}" />
+                                                                            <TextBlock Grid.Column="2"
+                                                                                       Classes="content-slot-readonly"
+                                                                                       IsVisible="{Binding IsReadOnly}"
+                                                                                       Text="{DynamicResource Inspector_ReadOnly}" />
+                                                                            <CheckBox Grid.Column="3"
+                                                                                      Classes="content-slot-enabled"
+                                                                                      Content="{Binding ActiveDisplayName}"
+                                                                                      IsVisible="{Binding HasEnabledEditor}"
+                                                                                      IsChecked="{Binding IsActive, Mode=TwoWay}"
+                                                                                      IsEnabled="{Binding CanDisable}" />
+                                                                            <Button Grid.Column="4"
+                                                                                    Classes="ghost content-slot-reset"
+                                                                                    Content="{x:Null}"
+                                                                                     ToolTip.Tip="{DynamicResource Inspector_ResetTemplateDefaultTooltip}"
+                                                                                     IsVisible="{Binding CanReset}"
+                                                                                     IsEnabled="{Binding IsEditable}"
+                                                                                     Command="{Binding ResetCommand}">
+                                                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
+                                                                            </Button>
+                                                                        </Grid>
+
+                                                                        <Border Classes="content-token-surface">
+                                                                            <Grid ColumnDefinitions="*,Auto,Auto"
+                                                                                  ColumnSpacing="{DynamicResource Spacing.XS}">
+                                                                                <ScrollViewer Grid.Column="0"
+                                                                                              Height="36"
+                                                                                              HorizontalScrollBarVisibility="Hidden"
+                                                                                              VerticalScrollBarVisibility="Disabled">
+                                                                                    <Grid>
+                                                                                        <ItemsControl ItemsSource="{Binding VisibleTokens}">
+                                                                                            <ItemsControl.ItemsPanel>
+                                                                                                <ItemsPanelTemplate>
+                                                                                                    <StackPanel Orientation="Horizontal" />
+                                                                                                </ItemsPanelTemplate>
+                                                                                            </ItemsControl.ItemsPanel>
+                                                                                            <ItemsControl.ItemTemplate>
+                                                                                                <DataTemplate x:DataType="vm:ContentDraftTokenViewModel">
+                                                                                                    <Border Classes="content-token-chip"
+                                                                                                            Margin="0,0,4,0">
+                                                                                                        <StackPanel Orientation="Horizontal"
+                                                                                                                    Spacing="{DynamicResource Spacing.XS}">
+                                                                                                            <TextBlock Classes="inspector-value"
+                                                                                                                       Text="{Binding SummaryName}" />
+                                                                                                            <Button Classes="ghost content-token-remove"
+                                                                                                                    AutomationProperties.Name="{DynamicResource Inspector_RemoveTokenTooltip}"
+                                                                                                                    ToolTip.Tip="{DynamicResource Inspector_RemoveTokenTooltip}"
+                                                                                                                    Command="{Binding RemoveCommand}"
+                                                                                                                    IsEnabled="{Binding CanDelete}">
+                                                                                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Close}" />
+                                                                                                            </Button>
+                                                                                                        </StackPanel>
+                                                                                                    </Border>
+                                                                                                </DataTemplate>
+                                                                                            </ItemsControl.ItemTemplate>
+                                                                                        </ItemsControl>
+                                                                                        <TextBlock Classes="content-token-empty"
+                                                                                                   IsVisible="{Binding IsEmpty}"
+                                                                                                   Text="{Binding EmptyPlaceholder}" />
+                                                                                    </Grid>
+                                                                                </ScrollViewer>
+                                                                                <TextBlock Grid.Column="1"
+                                                                                           Classes="content-token-overflow"
+                                                                                           IsVisible="{Binding HasOverflow}"
+                                                                                           Text="{Binding OverflowLabel}" />
+                                                                                <ToggleButton Grid.Column="2"
+                                                                                              x:Name="ContentTokenPickerButton"
+                                                                                              Classes="ghost content-token-picker-button"
+                                                                                              Click="OnContentTokenPickerButtonClick"
+                                                                                              Content="▾"
+                                                                                              ToolTip.Tip="{DynamicResource Inspector_ChooseContentTooltip}"
+                                                                                              IsEnabled="{Binding IsEditable}"
+                                                                                              IsChecked="{Binding IsTokenPickerOpen, Mode=TwoWay}" />
+                                                                            </Grid>
+                                                                        </Border>
+
+                                                                        <TextBox Classes="inspector-control content-simple-custom-text"
+                                                                                 IsVisible="{Binding IsSimpleCustomTextVisible}"
+                                                                                 IsEnabled="{Binding IsEditable}"
+                                                                                 Text="{Binding SimpleCustomText, Mode=TwoWay}"
+                                                                                 PlaceholderText="{DynamicResource Inspector_CustomTextPlaceholder}" />
+                                                                        <TextBlock Classes="inspector-help"
+                                                                                   IsVisible="{Binding HasSimpleCustomTextFontFallbackHint}"
+                                                                                   Text="{Binding SimpleCustomTextFontFallbackHint}"
+                                                                                   TextWrapping="Wrap" />
+
+                                                                        <Popup IsOpen="{Binding IsTokenPickerOpen, Mode=TwoWay}"
+                                                                               PlacementTarget="{Binding #ContentTokenPickerButton}"
+                                                                               Placement="BottomEdgeAlignedLeft"
+                                                                               IsLightDismissEnabled="True">
+                                                                            <Border Classes="content-token-picker">
+                                                                                <ScrollViewer MaxHeight="300"
+                                                                                              HorizontalScrollBarVisibility="Disabled"
+                                                                                              VerticalScrollBarVisibility="Auto">
+                                                                                    <ItemsControl ItemsSource="{Binding PickerOptions}">
+                                                                                        <ItemsControl.ItemTemplate>
+                                                                                            <DataTemplate x:DataType="vm:ContentPickerItemViewModel">
+                                                                                                <StackPanel>
+                                                                                                    <CheckBox IsVisible="{Binding IsField}"
+                                                                                                              IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                                                                                        <StackPanel Orientation="Horizontal"
+                                                                                                                    Spacing="{DynamicResource Spacing.XS}">
+                                                                                                            <TextBlock Classes="content-option-category"
+                                                                                                                       Text="{Binding Category}" />
+                                                                                                            <TextBlock Text="{Binding DisplayName}" />
+                                                                                                        </StackPanel>
+                                                                                                    </CheckBox>
+                                                                                                    <Button IsVisible="{Binding IsAction}"
+                                                                                                            Classes="ghost content-picker-action"
+                                                                                                            HorizontalContentAlignment="Center"
+                                                                                                            Command="{Binding ActionCommand}">
+                                                                                                        <StackPanel Orientation="Horizontal"
+                                                                                                                    Spacing="{DynamicResource Spacing.XS}">
+                                                                                                            <TextBlock Classes="content-option-category"
+                                                                                                                       Text="{Binding Category}" />
+                                                                                                            <TextBlock Text="{Binding DisplayName}" />
+                                                                                                        </StackPanel>
+                                                                                                    </Button>
+                                                                                                </StackPanel>
+                                                                                            </DataTemplate>
+                                                                                        </ItemsControl.ItemTemplate>
+                                                                                    </ItemsControl>
+                                                                                </ScrollViewer>
+                                                                            </Border>
+                                                                        </Popup>
+
+
+                                                                        <Expander Classes="content-advanced-editor"
+                                                                                  IsVisible="{Binding IsAdvancedEditorVisible}"
+                                                                                  IsExpanded="{Binding IsAdvancedEditorVisible, Mode=TwoWay}">
+                                                                            <Expander.Header>
+                                                                                <TextBlock Classes="inspector-label"
+                                                                                           Text="{DynamicResource Inspector_CustomTemplate}" />
+                                                                            </Expander.Header>
+                                                                            <ItemsControl ItemsSource="{Binding Tokens}">
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="vm:ContentDraftTokenViewModel">
+                                                                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+                                                                                              RowDefinitions="Auto,Auto"
+                                                                                              ColumnSpacing="{DynamicResource Spacing.XS}"
+                                                                                              Margin="0,2">
+                                                                                            <StackPanel Orientation="Horizontal">
+                                                                                                <Button Classes="ghost content-token-move"
+                                                                                                        Content="↑"
+                                                                                                        Command="{Binding MoveUpCommand}"
+                                                                                                        IsEnabled="{Binding CanMoveUp}" />
+                                                                                                <Button Classes="ghost content-token-move"
+                                                                                                        Content="↓"
+                                                                                                        Command="{Binding MoveDownCommand}"
+                                                                                                        IsEnabled="{Binding CanMoveDown}" />
+                                                                                            </StackPanel>
+                                                                                            <TextBlock Grid.Column="1"
+                                                                                                       Classes="inspector-value"
+                                                                                                       VerticalAlignment="Center"
+                                                                                                       Text="{Binding DisplayName}" />
+                                                                                            <TextBox Grid.Column="2"
+                                                                                                     Classes="inspector-control content-token-editor"
+                                                                                                     IsVisible="{Binding IsLiteral}"
+                                                                                                     IsEnabled="{Binding IsEditable}"
+                                                                                                     Text="{Binding LiteralValue, Mode=TwoWay}"
+                                                                                                     PlaceholderText="{DynamicResource Inspector_CustomTextPlaceholder}" />
+                                                                                            <TextBox Grid.Column="2"
+                                                                                                     Classes="inspector-control content-token-editor"
+                                                                                                     IsVisible="{Binding IsCaptureDate}"
+                                                                                                     IsEnabled="{Binding IsEditable}"
+                                                                                                     Text="{Binding DateFormat, Mode=TwoWay}"
+                                                                                                     PlaceholderText="{DynamicResource Inspector_DateFormatPlaceholder}" />
+                                                                                            <TextBlock Grid.Row="1"
+                                                                                                       Grid.Column="2"
+                                                                                                       Grid.ColumnSpan="2"
+                                                                                                       Classes="inspector-help"
+                                                                                                       Margin="0,4,0,0"
+                                                                                                       IsVisible="{Binding HasFontFallbackHint}"
+                                                                                                       Text="{Binding FontFallbackHint}"
+                                                                                                       TextWrapping="Wrap" />
+                                                                                            <Button Grid.Column="3"
+                                                                                                    Classes="ghost content-token-remove"
+                                                                                                    AutomationProperties.Name="{DynamicResource Inspector_RemoveTokenTooltip}"
+                                                                                                    ToolTip.Tip="{DynamicResource Inspector_RemoveTokenTooltip}"
+                                                                                                    Command="{Binding RemoveCommand}"
+                                                                                                    IsEnabled="{Binding CanDelete}">
+                                                                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Close}" />
+                                                                                            </Button>
+                                                                                        </Grid>
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                        </Expander>
+
+                                                                        <TextBlock Classes="inspector-error"
+                                                                                   IsVisible="{Binding HasError}"
+                                                                                   Text="{Binding Error}" />
+
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="inspector-error"
+                                                   IsVisible="{Binding ContentEditor.HasError}"
+                                                   Text="{Binding ContentEditor.Error}" />
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+
+                            <Border Classes="metadata inspector-card">
+                                <Expander Classes="inspector-section"
+                                          IsExpanded="{Binding IsOutputExpanded, Mode=TwoWay}">
+                                    <Expander.Header>
+                                        <Border Classes="inspector-section-header">
+                                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                                  ColumnSpacing="{DynamicResource Spacing.S}">
+                                                <TextBlock Classes="inspector-section-title"
+                                                           Text="{DynamicResource Inspector_Output}" />
+                                                <TextBlock Grid.Column="1"
+                                                           Classes="inspector-section-summary"
+                                                           Text="{Binding OutputEditor.HeaderSummary}"
+                                                           ToolTip.Tip="{Binding OutputEditor.HeaderSummary}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="ghost content-section-discard"
+                                                        ToolTip.Tip="{DynamicResource Inspector_ResetOutputTooltip}"
+                                                        Command="{Binding OutputEditor.ResetCommand}"
+                                                        IsEnabled="{Binding CanResetOutput}">
+                                                    <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Expander.Header>
+                                    <StackPanel Classes="inspector-section-content"
+                                                HorizontalAlignment="Stretch"
+                                                IsEnabled="{Binding IsNotExporting}">
+                                        <TextBlock Classes="inspector-label"
+                                                   Text="{DynamicResource Output_Folder}" />
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              ColumnSpacing="{DynamicResource Spacing.S}">
+                                            <TextBox Classes="inspector-control"
+                                                     IsReadOnly="True"
+                                                     Text="{Binding OutputEditor.DestinationDisplay}"
+                                                     ToolTip.Tip="{Binding OutputEditor.DestinationFolder}" />
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary"
+                                                    Content="{DynamicResource Action_Browse}"
+                                                    Click="OnChooseOutputFolderClick" />
+                                        </Grid>
+
+                                        <TextBlock Classes="inspector-label"
+                                                   Text="{DynamicResource Output_Format}" />
+                                        <ItemsControl Classes="inspector-segmented"
+                                                      ItemsSource="{Binding OutputEditor.FormatOptions}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:OutputFormatOptionViewModel">
+                                                    <RadioButton Classes="inspector-segment"
+                                                                 GroupName="OutputFormat"
+                                                                 Content="{Binding Label}"
+                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                 Command="{Binding SelectCommand}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="inspector-help"
+                                                   Text="{Binding OutputEditor.FormatDescription}"
+                                                   TextWrapping="Wrap" />
+
+                                        <StackPanel Classes="inspector-property-editor"
+                                                    IsVisible="{Binding OutputEditor.IsJpegQualityVisible}">
+                                            <Grid Classes="inspector-field-row"
+                                                  ColumnDefinitions="Auto,*,Auto">
+                                                <TextBlock Classes="inspector-label"
+                                                           Text="{DynamicResource Output_JpegQuality}" />
+                                                <Slider Grid.Column="1"
+                                                        Classes="inspector-control"
+                                                        views:SliderResetBehavior.Command="{Binding OutputEditor.ResetJpegQualityCommand}"
+                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                                                        Minimum="0"
+                                                        Maximum="100"
+                                                        TickFrequency="1"
+                                                        IsSnapToTickEnabled="True"
+                                                        Value="{Binding OutputEditor.JpegQuality, Mode=TwoWay}" />
+                                                <views:SliderValueEditor Grid.Column="2"
+                                                                         Value="{Binding OutputEditor.JpegQuality, Mode=TwoWay}"
+                                                                         Minimum="0"
+                                                                         Maximum="100"
+                                                                         DisplayText="{Binding OutputEditor.JpegQualityDisplay}"
+                                                                         AutomationProperties.Name="{DynamicResource Output_JpegQuality}" />
+                                            </Grid>
+                                            <TextBlock Classes="inspector-help"
+                                                       Text="{Binding OutputEditor.JpegQualityDescription}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <Grid Classes="inspector-field-row"
+                                              ColumnDefinitions="Auto,*">
+                                            <TextBlock Classes="inspector-label"
+                                                       Text="{DynamicResource Output_FileName}" />
+                                            <TextBlock Grid.Column="1"
+                                                       Classes="inspector-value"
+                                                       Text="{Binding OutputEditor.FileNameExample}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding OutputEditor.FileNameExample}" />
+                                        </Grid>
+                                        <TextBlock Classes="inspector-help"
+                                                   Text="{DynamicResource Output_NamingDescription}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+
+                            <Border x:Name="ImageDataSection"
+                                    Classes="metadata">
+                                <Border.Resources>
+                                    <DataTemplate x:Key="ImageDataFieldTemplate" x:DataType="models:ImageDataField">
+                                        <Grid Classes="inspector-field-row" ColumnDefinitions="72,*">
+                                            <TextBlock Classes="inspector-label"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Left"
+                                                       Text="{Binding Label}" />
+                                            <Border Grid.Column="1" Classes="image-data-value-surface" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <SelectableTextBlock Classes="image-data-value"
+                                                                         Classes.missing="{Binding IsMissing}"
+                                                                         Classes.wrap="{Binding WrapValue}"
+                                                                         Text="{Binding PrimaryValue, Mode=OneWay}"
+                                                                         ToolTip.Tip="{Binding Value}"
+                                                                         DoubleTapped="OnImageDataValueDoubleTapped" />
+                                                    <SelectableTextBlock Classes="image-data-value"
+                                                                         IsVisible="{Binding HasSecondaryValue}"
+                                                                         Text="{Binding SecondaryValue, Mode=OneWay}"
+                                                                         ToolTip.Tip="{Binding Value}"
+                                                                         DoubleTapped="OnImageDataValueDoubleTapped" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </Border.Resources>
+                                <Grid RowDefinitions="Auto,Auto"
+                                      HorizontalAlignment="Stretch">
+                                    <Border MinHeight="40"
+                                            Background="{DynamicResource Brush.Transparent}"
+                                            BorderBrush="{DynamicResource Brush.Divider}"
+                                            BorderThickness="0,0,0,1"
+                                            CornerRadius="{DynamicResource Radius.None}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto"
+                                              ColumnSpacing="{DynamicResource Spacing.S}">
+                                            <TextBlock Classes="inspector-section-title"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Text="{DynamicResource Inspector_ImageData}" />
+                                            <TextBlock x:Name="ImageDataCopyStatus"
+                                                       Grid.Column="1"
+                                                       Classes="image-data-copy-status"
+                                                       IsVisible="False"
+                                                       Text="{DynamicResource Status_Copied}" />
+                                            <Button x:Name="ImageDataCopyButton"
+                                                    Grid.Column="2"
+                                                    Classes="ghost image-data-action"
+                                                    IsEnabled="{Binding ImageData.CanCopy}"
+                                                    Click="OnImageDataCopyClick"
+                                                    ToolTip.Tip="{DynamicResource ImageData_CopyAllTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_CopyAllTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Copy}" />
+                                            </Button>
+                                            <Button x:Name="ImageDataEditButton"
+                                                    Grid.Column="3"
+                                                    Classes="ghost image-data-action"
+                                                    IsVisible="{Binding !ImageData.IsEditing}"
+                                                    IsEnabled="{Binding ImageData.CanEdit}"
+                                                    Command="{Binding ImageData.BeginEditCommand}"
+                                                    ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Edit}" />
+                                            </Button>
+                                            <Button x:Name="ImageDataCompleteButton"
+                                                    Grid.Column="3"
+                                                    Classes="ghost image-data-action"
+                                                    IsVisible="{Binding ImageData.IsEditing}"
+                                                    Command="{Binding ImageData.CompleteEditCommand}"
+                                                    ToolTip.Tip="{DynamicResource ImageData_CompleteTooltip}"
+                                                    AutomationProperties.Name="{DynamicResource ImageData_CompleteTooltip}">
+                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Check}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Row="1"
+                                                Classes="inspector-section-content"
+                                                HorizontalAlignment="Stretch">
+                                        <ItemsControl ItemsSource="{Binding ImageData.Fields}"
+                                                      ItemTemplate="{StaticResource ImageDataFieldTemplate}"
+                                                      IsVisible="{Binding ImageData.IsViewing}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="{DynamicResource Spacing.XS}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                        <StackPanel x:Name="ImageDataEditor"
+                                                    Classes="image-data-editor"
+                                                    IsVisible="{Binding ImageData.IsEditing}"
+                                                    Spacing="{DynamicResource Spacing.M}">
+                                            <ItemsControl ItemsSource="{Binding ImageData.ReadOnlyFields}"
+                                                          ItemTemplate="{StaticResource ImageDataFieldTemplate}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="{DynamicResource Spacing.XS}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_Editing}" />
+                                                <TextBlock Grid.Column="1" Classes="image-data-edit-note" Text="{DynamicResource ImageData_SessionOnly}" />
+                                            </Grid>
+                                            <StackPanel DataContext="{Binding ImageData.Draft}"
+                                                        x:DataType="vm:ImageDataEditDraftViewModel"
+                                                        Spacing="{DynamicResource Spacing.S}">
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelLens}" />
+                                                    <TextBox x:Name="ImageDataLensInput" Classes="image-data-input"
+                                                             Text="{Binding LensText}" PlaceholderText="{DynamicResource ImageData_LensPlaceholder}" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCamera}" />
+                                                    <TextBox x:Name="ImageDataCameraInput" Classes="image-data-input"
+                                                             Text="{Binding CameraText}" PlaceholderText="{DynamicResource ImageData_CameraPlaceholder}" />
+                                                </StackPanel>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelFocalLength}" />
+                                                        <TextBox x:Name="ImageDataFocalLengthInput" Classes="image-data-input" Text="{Binding FocalLengthText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasFocalLengthError}" Text="{Binding FocalLengthError}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelAperture}" />
+                                                        <TextBox x:Name="ImageDataApertureInput" Classes="image-data-input" Text="{Binding ApertureText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasApertureError}" Text="{Binding ApertureError}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
+                                                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelShutter}" />
+                                                        <TextBox x:Name="ImageDataShutterInput" Classes="image-data-input" Text="{Binding ShutterText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasShutterError}" Text="{Binding ShutterError}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
+                                                        <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelIso}" />
+                                                        <TextBox x:Name="ImageDataIsoInput" Classes="image-data-input" Text="{Binding IsoText}" />
+                                                        <TextBlock Classes="inspector-error" IsVisible="{Binding HasIsoError}" Text="{Binding IsoError}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCaptured}" />
+                                                    <TextBox x:Name="ImageDataCapturedInput" Classes="image-data-input"
+                                                             Text="{Binding CapturedText}" PlaceholderText="{DynamicResource ImageData_CapturedPlaceholder}" />
+                                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasCapturedError}" Text="{Binding CapturedError}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
+                                                <Button Command="{Binding ImageData.CancelEditCommand}" Content="{DynamicResource Action_Cancel}" />
+                                                <Button Classes="image-data-done" Command="{Binding ImageData.CompleteEditCommand}" Content="{DynamicResource ImageData_Done}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Classes="inspector-placeholder"
+                                                   TextAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding ImageData.IsPlaceholderVisible}"
+                                                   Text="{Binding ImageData.Placeholder}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+            </Grid>
+
+                <Border Grid.Row="1" Grid.ColumnSpan="3" Classes="filmstrip image-collection">
+                    <Grid x:Name="FilmstripRow"
+                              Classes="filmstrip-row"
+                              ColumnDefinitions="Auto,*">
+                            <Button Grid.Column="0"
+                                    Classes="import-item"
+                                    IsEnabled="{Binding IsNotExporting}"
+                                    Click="OnChooseImageClick"
+                                    Margin="{DynamicResource Margin.FilmstripItem}">
+                                <StackPanel HorizontalAlignment="Center"
+                                            Spacing="{DynamicResource Spacing.XS}"
+                                            VerticalAlignment="Center">
+                                    <PathIcon Classes="ui-icon large"
+                                              Data="{StaticResource Geometry.Plus}"
+                                              Foreground="{DynamicResource Brush.Accent.Default}" />
+                                    <TextBlock Classes="import-item-label"
+                                               Text="{DynamicResource Action_Import}" />
+                                </StackPanel>
+                            </Button>
+
+                            <ListBox Grid.Column="1"
+                                     x:Name="FilmstripList"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     ItemsSource="{Binding Images}"
+                                     SelectionMode="Multiple"
+                                     Padding="{DynamicResource Padding.FilmstripViewport}"
+                                     SizeChanged="OnFilmstripSizeChanged"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ScrollViewer.ScrollChanged="OnFilmstripScrollChanged">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem" x:DataType="vm:ImageItemViewModel">
+                                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="{DynamicResource FilmstripItem.Width}"
+                                                Height="{DynamicResource FilmstripItem.Height}"
+                                                Margin="{DynamicResource Margin.FilmstripItem}"
+                                                Classes="filmstrip-item"
+                                                Tapped="OnFilmstripItemTapped"
+                                                DoubleTapped="OnFilmstripItemDoubleTapped">
+                                            <Grid RowDefinitions="*,22">
+                                                <Border Grid.Row="0"
+                                                        Classes="filmstrip-thumbnail">
+                                                    <Grid>
+                                                        <PathIcon Classes="ui-icon large"
+                                                                   IsVisible="{Binding ThumbnailState,
+                                                                       Converter={StaticResource EnumEqualsConverter},
+                                                                       ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
+                                                                   Data="{StaticResource Geometry.Image}" />
+                                                        <TextBlock Classes="filmstrip-loading"
+                                                                   IsVisible="{Binding ThumbnailState,
+                                                                       Converter={StaticResource EnumEqualsConverter},
+                                                                       ConverterParameter={x:Static models:ThumbnailState.Loading}}"
+                                                                   Text="…" />
+                                                        <PathIcon Classes="ui-icon large"
+                                                                   Foreground="{DynamicResource Brush.Status.Error}"
+                                                                   IsVisible="{Binding ThumbnailState,
+                                                                       Converter={StaticResource EnumEqualsConverter},
+                                                                       ConverterParameter={x:Static models:ThumbnailState.Failed}}"
+                                                                   Data="{StaticResource Geometry.Warning}" />
+                                                        <Image Source="{Binding ThumbnailBitmap}"
+                                                               Stretch="Uniform" />
+                                                        <Border Classes="filmstrip-selection-indicator"
+                                                                HorizontalAlignment="Right"
+                                                                IsVisible="{Binding IsSelected}"
+                                                                Margin="{DynamicResource Padding.Inline}"
+                                                                VerticalAlignment="Top">
+                                                            <PathIcon Width="12" Height="12"
+                                                                      Foreground="{DynamicResource Brush.Background.Surface}"
+                                                                      Data="{StaticResource Geometry.Check}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock Grid.Row="1"
+                                                           Margin="5,3,5,0"
+                                                           Classes="filmstrip-label"
+                                                           Text="{Binding DisplayName}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="bottom-bar">
+                    <Grid Classes="bottom-bar-content" ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Classes="collection-context">
+                            <TextBlock Classes="status collection-status">
+                                <Run Text="{Binding Images.Count}" />
+                                <Run Text="{DynamicResource Filmstrip_ImagesSeparator}" />
+                                <Run Text="{Binding SelectedImageCount}" />
+                                <Run Text="{DynamicResource Filmstrip_SelectedSuffix}" />
+                            </TextBlock>
+                            <Button Classes="collection-command"
+                                    IsEnabled="{Binding IsNotExporting}"
+                                    Command="{Binding ToggleSelectAllImagesCommand}"
+                                    Content="{Binding SelectAllButtonLabel}" />
+                            <Button Classes="collection-command"
+                                    IsEnabled="{Binding IsNotExporting}"
+                                    Command="{Binding RemoveSelectedImagesCommand}"
+                                    Content="{DynamicResource Action_ClearSelected}"
+                                    ToolTip.Tip="{DynamicResource Images_RemoveSelectedToolTip}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1"
+                                    Classes="export-status">
+                            <TextBlock Classes="export-summary"
+                                       Text="{Binding ExportSummary}"
+                                       ToolTip.Tip="{Binding ExportSummaryToolTip}" />
+                            <ProgressBar Minimum="0"
+                                         Maximum="{Binding ExportProgressMaximum}"
+                                         Value="{Binding ExportProgressValue}"
+                                         IsVisible="{Binding IsExporting}" />
+                        </StackPanel>
+                        <Button Grid.Column="2"
+                                Classes="primary export-button"
+                                Content="{DynamicResource Action_Export}"
+                                Command="{Binding ExportSelectedCommand}"
+                                IsVisible="{Binding IsNotExporting}"
+                                ToolTip.Tip="{Binding ExportDisabledReason}" />
+                        <Button Grid.Column="2"
+                                Classes="secondary export-button"
+                                Content="{DynamicResource Action_Cancel}"
+                                Command="{Binding CancelExportCommand}"
+                                IsVisible="{Binding IsExporting}" />
+                    </Grid>
+                </Border>
+        </Grid>
+            <views:TemplateDialogView DataContext="{Binding TemplateBrowser}"
+                                      IsVisible="{Binding IsDialogOpen}" />
+        </Grid>
+</UserControl>

@@ -8,12 +8,20 @@ namespace Parergon.App.ViewModels;
 public partial class MainViewModel {
     private GalleryWatermarkInstance? _activeGalleryInstance;
     private EffectiveTemplate? _galleryResetBaseline;
+    private bool _isGalleryWorkspace;
 
     public GalleryWatermarkInstance? ActiveWatermarkInstance => _activeGalleryInstance;
 
-    // The existing template editor remains available without imported photos.
-    // A Gallery instance is never a template-library save target.
-    public bool CanManageTemplateLibrary => Images.Count == 0 && SelectedImage is null;
+    // Legacy standalone sessions remain usable during the model transition.
+    // The production Gallery never exposes template-library writes, even with no photos.
+    public bool CanManageTemplateLibrary => !_isGalleryWorkspace && Images.Count == 0 && SelectedImage is null;
+
+    internal void UseGalleryWorkspace() {
+        if (_isGalleryWorkspace) return;
+        _isGalleryWorkspace = true;
+        OnPropertyChanged(nameof(CanManageTemplateLibrary));
+        TemplateBrowser.RefreshState();
+    }
 
     private void EnsureTemplateLibraryEditing() {
         if (!CanManageTemplateLibrary) {

@@ -40,7 +40,17 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 `StudioSaveService` 的 Save、SaveAs、SaveCopy 对每个草稿串行写库。操作在等待前捕获 draftId、绑定代次、目标版本和独立候选；排队期间目标/版本改变的旧命令明确报过期，不改写新目标。成功 Save/SaveAs 采用实际写入的基线，SaveAs 改绑新条目。元信息按各字段最后编辑修订合并，写盘期间编辑后又恢复原值的输入也不会被回调覆盖；较新的内容和输入缓冲继续保持未保存。SaveCopy 不改来源目标、基线、元信息或脏状态。
 
-关闭或重绑草稿后，旧回调仍返回已提交文档，但不接受为当前会话基线，也不操作工作区选择。新条目 origin 只记录捕获时的直接来源，不继承旧条目的 origin 链。窗口、结构编辑命令、实例覆盖物化、恢复文件和 Gallery 新格式接入尚未实现。
+关闭或重绑草稿后，旧回调仍返回已提交文档，但不接受为当前会话基线，也不操作工作区选择。新条目 origin 只记录捕获时的直接来源，不继承旧条目的 origin 链。保存界面、结构编辑命令、实例覆盖物化、恢复文件和 Gallery 新格式接入尚未实现。
+
+### Gallery / Studio 工作区骨架
+
+应用通过 `WorkspaceViewModel` 组合独立的 `GalleryWorkspaceViewModel` 和 `StudioWorkspaceViewModel`。`MainWindow` 只承担窗口控制、语言设置、工作区导航和退出协调。两个 View 常驻，切换只改变可见性，不重建照片实例、预览视口或 Studio 草稿。
+
+`GalleryView` 复用原照片导入、胶片带、检查器、预览和导出流程；`GalleryWorkspaceViewModel.Session` 暂时适配现有 `MainViewModel` 与旧模板渲染入口。生产 Gallery 即使没有照片也不提供旧模板库保存、另存、重命名或删除；没有目标照片时不会创建隐形模板编辑会话。隐藏或移除视图会释放预览指针捕获，重新挂载恢复订阅，照片资源仍由 DI 容器释放。
+
+`StudioView` 已有结构、预览、属性三区域及空状态。`StudioWorkspaceViewModel.OpenDraft` 可承载已捕获的独立草稿，只读展示 InfoBar、名称、说明和未保存状态；已有未关闭会话不能被静默替换。退出检查在任一工作区都会包含 Studio 输入缓冲，取消退出保留草稿，确认关闭才结束会话。
+
+本阶段尚未提供 Studio 新建/打开、结构编辑和保存按钮，也未将新版定义送入生产渲染。下一步在骨架上接入 Studio 最小编辑保存流程及新版预览求值桥；Gallery 新格式快照和覆盖接入仍独立推进。
 
 ## 模板定义与版本
 

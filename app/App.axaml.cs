@@ -24,10 +24,10 @@ public partial class App : Application {
 
             var localizationService = _serviceProvider.GetRequiredService<ILocalizationService>();
             localizationService.Initialize();
-            var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
-            mainViewModel.EnableLiveContentEditing();
+            var workspace = _serviceProvider.GetRequiredService<WorkspaceViewModel>();
+            workspace.Gallery.Session.EnableLiveContentEditing();
             desktop.MainWindow = new MainWindow(localizationService) {
-                DataContext = mainViewModel,
+                DataContext = workspace,
             };
             desktop.Exit += OnDesktopExit;
         }

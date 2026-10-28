@@ -90,7 +90,8 @@ public sealed class SliderResetBehaviorTests {
         host.OutputEditor.DestinationFolder = "C:\\Export";
         host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
         host.OutputEditor.JpegQuality = 60;
-        var window = new MainWindow { DataContext = host };
+        var gallery = new GalleryView { DataContext = host };
+        var window = new Window { Content = gallery };
         try {
             window.Measure(new Size(1280, 780));
             window.Arrange(new Rect(0, 0, 1280, 780));
@@ -120,7 +121,7 @@ public sealed class SliderResetBehaviorTests {
                 Assert.Single(host.BackgroundEditor.ModeOptions, option => option.IsSelected).Value);
         }
         finally {
-            window.DataContext = null;
+            gallery.DataContext = null;
             window.Close();
         }
     });
