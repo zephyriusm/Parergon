@@ -8,9 +8,10 @@
 
 | 请求版本 | 当前处理 |
 | --- | --- |
-| `9` | 当前版本，新增内部矩形圆角、内描边与亚像素覆盖的 `divider.decoration` |
+| `10` | 当前版本，新增独立 `logo.opacity`，在着色后的私有图层上乘 alpha，缺省为 1 |
+| `9` | 接受兼容请求，支持内部矩形圆角、内描边与亚像素覆盖的 `divider.decoration` |
 | `8` | 接受兼容请求，支持最终内容、照片计划、画布纯色、图形着色与自动前景色；不接受 `decoration` |
-| `7` | 接受兼容请求；不得包含仅属于版本 `8/9` 的字段 |
+| `7` | 接受兼容请求；不得包含仅属于版本 `8/9/10` 的功能 |
 | `1` 至 `6` | 拒绝；不会自动迁移早期内容模型 |
 
 版本 `7` 不得声明 `composition.photo`、`background.solidColor`、`logo.tintColor`、自动前景色及其候选色板。版本表是现行边界；早期版本 `3` 的网格请求已停止支持。
@@ -27,7 +28,7 @@
 
 无效版本、编码、空负载和无效结构在相应校验边界返回错误。解析与布局错误应在像素绘制和资源文件访问前报告；文字或图形打开、解码和绘制失败通过对应操作的结构化结果返回。
 
-预览 ABI 传输裸 `composition`，不带顶层 `contractVersion`。新容器预览和实际导出入口先调用 `get_native_render_contract_version()`，要求 Native 支持版本 `9` 或以上；旧 DLL 缺少该入口或报告较低版本时明确失败，避免其忽略新装饰字段后误绘。既有生产预览入口及 C ABI 结构体保持原样。
+预览 ABI 传输裸 `composition`，不带顶层 `contractVersion`。容器装饰入口要求 Native 版本 `9` 或以上，v8 模板预览和非默认图形透明度要求版本 `10` 或以上；入口先调用 `get_native_render_contract_version()`，旧 DLL 缺少该入口或版本不足时明确失败。C ABI 结构体保持原样。
 
 ## 顶层请求与最终几何
 
@@ -35,7 +36,7 @@
 
 | 对象 | 内容 |
 | --- | --- |
-| `input` | 源路径、格式和已知像素尺寸 |
+| `input` | 源路径、格式和应用 EXIF 方向后的像素尺寸 |
 | `output` | 输出路径、格式与可选 `jpegQuality` |
 | `composition.layout` | 最终 `canvasSize`、`imageBounds`、四侧 `frame` 与 `overlays` |
 | `composition.background` | 背景模式、`blurIntensity`、`shadowIntensity` 与可选 `solidColor` |

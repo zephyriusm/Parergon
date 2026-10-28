@@ -1211,6 +1211,26 @@ struct PreparedLogo {
         std::move(tinted), source.source_format(), ColorProfile { .icc_data = srgb_profile.value().icc_data() }));
 }
 
+// Fade a private cropped/tinted layer, preserving its RGB samples and profile.
+// Cached source rasters are shared by opaque and translucent appearances.
+[[nodiscard]] DecodedImage apply_logo_opacity(const DecodedImage& source, double opacity) {
+    const auto& pixels = source.pixels();
+    const auto format = pixels.format_info();
+    const auto maximum = format.bits_per_channel == 16 ? 65535U : 255U;
+    PixelBuffer faded(pixels.width(), pixels.height(),
+        format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8);
+    for (std::size_t y = 0; y < pixels.height(); ++y) {
+        for (std::size_t x = 0; x < pixels.width(); ++x) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
+                write_channel(faded, x, y, channel, read_channel(pixels, x, y, channel));
+            }
+            const auto alpha = format.has_alpha ? static_cast<std::uint32_t>(read_channel(pixels, x, y, 3)) : maximum;
+            write_channel(faded, x, y, 3, static_cast<std::uint16_t>(std::round(alpha * opacity)));
+        }
+    }
+    return DecodedImage(std::move(faded), source.source_format(), source.color_profile());
+}
+
 [[nodiscard]] const NativeLogoResource* select_logo_variant(const NativeResolvedLogo& logo) noexcept {
     if (logo.preserve_color || !logo.tint_color.has_value() || logo.tint_color->alpha != 255) {
         return nullptr;
@@ -1291,6 +1311,9 @@ ImageResult<void> InfoBarLogoRenderer::render(
         *timing = {};
     }
 
+    if (!std::isfinite(logo.logo.opacity) || logo.logo.opacity < 0.0 || logo.logo.opacity > 1.0) {
+        return make_failure(ImageErrorCode::InvalidInput, "Graphic opacity must be finite in 0..1.");
+    }
     if (!has_valid_pixel_storage(destination.pixels())) {
         return make_failure(
             ImageErrorCode::InvalidInput,
@@ -1357,6 +1380,11 @@ ImageResult<void> InfoBarLogoRenderer::render(
             layer = &*tinted;
         }
 
+        std::optional<DecodedImage> faded;
+        if (logo.logo.opacity != 1.0) {
+            faded.emplace(apply_logo_opacity(*layer, logo.logo.opacity));
+            layer = &*faded;
+        }
         const auto result = ColorManagedCompositor::composite(
             destination,
             *layer,

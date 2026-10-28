@@ -740,9 +740,38 @@ constexpr std::string_view k_valid_render_request = R"json(
         && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": \"red\"", ".strokeColor");
 }
 
+[[nodiscard]] bool parses_graphic_opacity_without_changing_legacy_defaults() {
+    const auto legacy = watermark::core::parse_native_render_request(make_envelope(k_valid_render_request, 8));
+    if (!legacy.succeeded() || std::get<NativeLogoInfoBarItem>(legacy.request->composition.info_bars[0].items[0]).logo.opacity != 1.0) {
+        return false;
+    }
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 10")
+        || !replace_once(payload, "\"assetId\": \"brand.nikon\"", "\"assetId\": \"brand.nikon\", \"opacity\": 0.5")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 10));
+    if (!parsed.succeeded() || std::get<NativeLogoInfoBarItem>(parsed.request->composition.info_bars[0].items[0]).logo.opacity != 0.5) return false;
+    auto older = payload;
+    if (!replace_once(older, "\"contractVersion\": 10", "\"contractVersion\": 9")) return false;
+    const auto rejected = watermark::core::parse_native_render_request(make_envelope(older, 9));
+    if (rejected.succeeded() || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion) return false;
+    for (const auto value : { "-0.1", "1.1", "null", "\"half\"" }) {
+        auto invalid = payload;
+        if (!replace_once(invalid, "\"opacity\": 0.5", "\"opacity\": " + std::string(value))) return false;
+        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid, 10));
+        if (result.succeeded() || result.error.path != "$.composition.infoBarPlacements[0].items[0].logo.opacity") return false;
+    }
+    auto transparent = payload;
+    if (!replace_once(transparent, "\"opacity\": 0.5", "\"opacity\": 0")) return false;
+    const auto zero = watermark::core::parse_native_render_request(make_envelope(transparent, 10));
+    return zero.succeeded() && std::get<NativeLogoInfoBarItem>(zero.request->composition.info_bars[0].items[0]).logo.opacity == 0.0;
+}
+
 }  // namespace
 
 int main() {
+    if (!parses_graphic_opacity_without_changing_legacy_defaults()) return 18;
     if (!parses_optional_rectangle_paint_and_preserves_legacy_dividers()) {
         return 17;
     }

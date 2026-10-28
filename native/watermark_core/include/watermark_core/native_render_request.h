@@ -95,6 +95,7 @@ struct NativeResolvedLogo {
     bool preserve_color = false;
     std::optional<NativeLogoResource> black_variant;
     std::optional<NativeLogoResource> white_variant;
+    double opacity = 1.0;
 };
 
 struct NativeLogoInfoBarItem {

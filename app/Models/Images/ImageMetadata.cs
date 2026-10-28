@@ -74,5 +74,8 @@ public sealed class ImageMetadata {
     /// </summary>
     public IReadOnlyDictionary<string, string> RawTags { get; init; } = EmptyRawTags;
 
+    /// <summary>Fatal backend failure; null fields cannot be treated as confirmed missing metadata.</summary>
+    public string? ReadError { get; init; }
+
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

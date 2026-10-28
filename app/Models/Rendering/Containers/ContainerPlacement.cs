@@ -49,6 +49,8 @@ public sealed record OverlayContainerPlacement(string Id, string InfoBarId) : Co
     public double OffsetX { get; init; }
 
     public double OffsetY { get; init; }
+    public LayoutLength? OffsetXLength { get; init; }
+    public LayoutLength? OffsetYLength { get; init; }
 
     public LayoutOverlayClip Clip { get; init; } = LayoutOverlayClip.Canvas;
 }

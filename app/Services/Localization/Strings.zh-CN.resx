@@ -452,4 +452,12 @@
   <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
   <data name="Studio_NodeIcon" xml:space="preserve"><value>图标</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>当前内容包含多个片段或格式设置。选择静态文字或简单绑定将替换这些内容。</value></data>
+  <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>选择样片</value></data>
+  <data name="Studio_RefreshPreview" xml:space="preserve"><value>刷新预览</value></data>
+  <data name="Studio_PreviewPpi" xml:space="preserve"><value>输出 PPI</value></data>
+  <data name="Studio_OptionalPpi" xml:space="preserve"><value>可留空</value></data>
+  <data name="Studio_PreviewPpiHint" xml:space="preserve"><value>参与布局的 pt 字号需要明确 PPI；仅使用 du 时可留空。</value></data>
+  <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>选择样片以预览模板。应用编辑后预览会更新。</value></data>
+  <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>请输入有限正数 PPI，或留空。</value></data>
+  <data name="Studio_PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
 </root>

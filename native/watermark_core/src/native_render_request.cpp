@@ -725,6 +725,16 @@ private:
 
     logo.format = *format;
     logo.intrinsic_size = *intrinsic_size;
+    if (const auto opacity = value.find("opacity"); opacity != value.end()) {
+        if (!parse_number(*opacity, property_path(path, "opacity"), context, logo.opacity)) {
+            return std::nullopt;
+        }
+        if (logo.opacity < 0.0 || logo.opacity > 1.0) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                property_path(path, "opacity"), "Graphic opacity must be in 0..1.");
+            return std::nullopt;
+        }
+    }
     if (!parse_optional_color_member(value, "tintColor", path, context, logo.tint_color)) {
         return std::nullopt;
     }
@@ -1757,6 +1767,17 @@ struct ParsedInfoBarItemGeometry {
             return std::nullopt;
         }
 
+        if (contract_version < 10) {
+            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
+                const auto* logo = std::get_if<NativeLogoInfoBarItem>(&info_bar->items[item_index]);
+                if (logo != nullptr && logo->logo.opacity != 1.0) {
+                    context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                        property_path(index_path(property_path(info_bar_path, "items"), item_index), "logo.opacity"),
+                        "Graphic opacity requires native render contract version 10.");
+                    return std::nullopt;
+                }
+            }
+        }
         if (contract_version < 9) {
             for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
                 const auto* divider = std::get_if<NativeDividerInfoBarItem>(&info_bar->items[item_index]);

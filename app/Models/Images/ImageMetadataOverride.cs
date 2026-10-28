@@ -78,6 +78,7 @@ public sealed record ImageMetadataOverride {
             Artist = source.Artist,
             Copyright = source.Copyright,
             RawTags = source.RawTags,
+            ReadError = source.ReadError,
             Warnings = source.Warnings,
         };
     }

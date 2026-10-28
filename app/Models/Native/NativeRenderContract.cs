@@ -8,14 +8,14 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native
-/// rasterizer. Version 9 adds subpixel rectangle decoration and inner strokes;
+/// rasterizer. Version 10 adds independent graphic opacity. Version 9 adds subpixel rectangle decoration and inner strokes;
 /// version 8 added an optional independently scaled photo with
 /// rounded corners and an optional full-canvas solid color. Compositions
 /// without a photo retain the legacy 1:1 source copy.
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 9;
+    public const int Version = 10;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -224,6 +224,9 @@ public sealed record NativeResolvedLogo(
     string ResourcePath,
     NativeLogoFormat Format,
     NativeLogoIntrinsicSize IntrinsicSize) {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Opacity { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor { get; init; }
 

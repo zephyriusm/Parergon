@@ -22,6 +22,9 @@
         <None Include="..\..\templates\**\*.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always" />
+        <None Include="..\..\templates-v8\**\*.json"
+              Link="templates-v8\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\assets\fonts\**\*"
               Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />

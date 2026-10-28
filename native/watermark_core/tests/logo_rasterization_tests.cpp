@@ -980,9 +980,39 @@ private:
     return !InfoBarLogoRenderer::render(canvas, logo).succeeded();
 }
 
+[[nodiscard]] bool independent_opacity_preserves_color_and_cached_opaque_pixels() {
+    TemporaryPngLogo fixture("watermark_logo_opacity.svg");
+    if (!write_svg_fixture(fixture.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="#2080e0"/></svg>)svg")) return false;
+    NativeLogoInfoBarItem logo {
+        .id = "opacity", .bounds = { 0, 0, 4, 4 }, .clip_bounds = { 0, 0, 4, 4 },
+        .logo = { .asset_id = "test.color", .resource_path = fixture.path().string(), .format = NativeLogoFormat::Svg,
+            .intrinsic_size = { 4, 4 }, .preserve_color = true },
+    };
+    auto opaque = make_white_canvas({ 4, 4 });
+    if (!InfoBarLogoRenderer::render(opaque, logo).succeeded()) return false;
+    const auto original = rgb_at(opaque, 2, 2);
+    logo.logo.opacity = 0.5;
+    auto half = make_white_canvas({ 4, 4 });
+    if (!InfoBarLogoRenderer::render(half, logo).succeeded()) return false;
+    const auto faded = rgb_at(half, 2, 2);
+    if (!(original[0] < original[1] && original[1] < original[2]
+        && faded[0] < faded[1] && faded[1] < faded[2]
+        && faded[0] > original[0] && faded[2] > original[2])) return false;
+    logo.logo.opacity = 0;
+    auto transparent = make_white_canvas({ 4, 4 });
+    if (!InfoBarLogoRenderer::render(transparent, logo).succeeded()
+        || rgb_at(transparent, 2, 2) != std::array<unsigned char, 3> { 255, 255, 255 }) return false;
+    logo.logo.opacity = 1;
+    auto repeated = make_white_canvas({ 4, 4 });
+    if (!InfoBarLogoRenderer::render(repeated, logo).succeeded() || rgb_at(repeated, 2, 2) != original) return false;
+    logo.logo.opacity = std::numeric_limits<double>::quiet_NaN();
+    return !InfoBarLogoRenderer::render(repeated, logo).succeeded();
+}
+
 }  // namespace
 
 int main(int argument_count, char* arguments[]) {
+    if (!independent_opacity_preserves_color_and_cached_opaque_pixels()) return 19;
     if (!parameter_frame_rendering_ignores_the_process_locale()) {
         return 18;
     }

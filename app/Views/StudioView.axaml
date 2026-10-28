@@ -78,15 +78,40 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Column="1" Padding="32" Background="{DynamicResource Brush.Background.Workspace}">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Spacing="12">
-                        <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
-                        <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_StartHint}" IsVisible="{Binding !HasDraft}" />
-                        <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{Binding DraftDisplayName}" IsVisible="{Binding HasDraft}" />
-                        <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_EditHint}" IsVisible="{Binding HasDraft}" />
-                        <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_PreviewEmpty}" IsVisible="{Binding HasDraft}" />
-                    </StackPanel>
-                </Border>
+                <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Background="{DynamicResource Brush.Background.Workspace}">
+                    <Border Padding="12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="StudioChoosePreviewPhotoButton" Content="{DynamicResource Studio_ChoosePreviewPhoto}"
+                                        IsEnabled="{Binding CanChoosePreviewPhoto}" Click="OnChoosePreviewPhotoClick" />
+                                <Button x:Name="StudioRefreshPreviewButton" Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
+                            </StackPanel>
+                            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,96" ColumnSpacing="8">
+                                <TextBlock Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{DynamicResource Studio_PreviewPpi}" VerticalAlignment="Center" />
+                                <TextBox x:Name="StudioPreviewPpiInput" Grid.Column="2" Text="{Binding PreviewPpiText, Mode=TwoWay}"
+                                         IsEnabled="{Binding CanChoosePreviewPhoto}" PlaceholderText="{DynamicResource Studio_OptionalPpi}"
+                                         ToolTip.Tip="{DynamicResource Studio_PreviewPpiHint}" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1" ClipToBounds="True">
+                        <Image x:Name="StudioPreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24" Spacing="12" IsVisible="{Binding !HasPreviewBitmap}">
+                            <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
+                            <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_StartHint}" IsVisible="{Binding !HasDraft}" />
+                            <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{Binding DraftDisplayName}" IsVisible="{Binding HasDraft}" />
+                            <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_ChoosePreviewPhotoHint}" IsVisible="{Binding HasDraft}" />
+                        </StackPanel>
+                        <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsPreviewBusy}" />
+                    </Grid>
+                    <Border Grid.Row="2" Padding="12,8">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding PreviewContextSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <Border Grid.Column="2" Background="{DynamicResource Brush.Background.Panel}"
                         BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">

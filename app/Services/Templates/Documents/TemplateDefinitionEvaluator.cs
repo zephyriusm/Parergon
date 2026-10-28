@@ -1,0 +1,136 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering.Containers;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Icons;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Rendering;
+using Legacy = Parergon.App.Models.Templates;
+
+namespace Parergon.App.Services.Templates.Documents;
+
+/// <summary>Evaluates captured v8 design intent against one photo and explicit output context.</summary>
+public sealed partial class TemplateDefinitionEvaluator {
+    private readonly TemplateDocumentSerializer _serializer;
+    private readonly FontRegistry _fonts;
+    private readonly LogoRegistry _logos;
+    private readonly IconRegistry _icons;
+    private readonly ITextMeasurementService _measurement;
+
+    public TemplateDefinitionEvaluator(TemplateDocumentSerializer serializer, FontRegistry fonts,
+        LogoRegistry logos, IconRegistry icons, ITextMeasurementService measurement) {
+        _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
+        _logos = logos ?? throw new ArgumentNullException(nameof(logos));
+        _icons = icons ?? throw new ArgumentNullException(nameof(icons));
+        _measurement = measurement ?? throw new ArgumentNullException(nameof(measurement));
+    }
+
+    public TemplateEvaluationResult Evaluate(TemplateSnapshot snapshot, ImageMetadata metadata, ContainerOutputContext output) {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(metadata);
+        ArgumentNullException.ThrowIfNull(output);
+        // Capture and jointly validate the complete document, including inactive declarations and its digest.
+        var captured = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
+        return new Evaluation(this, captured.Definition, metadata, output).Build();
+    }
+
+    private sealed partial class Evaluation {
+        private readonly TemplateDefinitionEvaluator _owner;
+        private readonly TemplateDefinition _definition;
+        private readonly ImageMetadata _metadata;
+        private readonly ContainerOutputContext _output;
+        private readonly CultureInfo _culture;
+        private readonly IReadOnlyDictionary<string, SharedTextStyle> _styles;
+        private readonly Dictionary<string, ContainerLeafPaint> _leaves = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ContainerDecoration> _decorations = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Legacy.ArgbColor> _surfaces = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Legacy.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
+        private readonly Dictionary<Legacy.CanvasSide, Legacy.ArgbColor> _frameColors = [];
+
+        public Evaluation(TemplateDefinitionEvaluator owner, TemplateDefinition definition,
+            ImageMetadata metadata, ContainerOutputContext output) {
+            _owner = owner;
+            _definition = definition;
+            _metadata = metadata;
+            _output = output;
+            _culture = definition.Formatting.Locale == "invariant" ? CultureInfo.InvariantCulture
+                : CultureInfo.GetCultureInfo(definition.Formatting.Locale);
+            _styles = definition.TextStyles.ToDictionary(style => style.StyleId, StringComparer.Ordinal);
+        }
+
+        public TemplateEvaluationResult Build() {
+            var bars = _definition.InfoBars.ToDictionary(bar => bar.InfoBarId, StringComparer.Ordinal);
+            var layoutBars = new List<LayoutInfoBar>();
+            var placements = new List<ContainerPlacement>();
+            var rootStyle = RootStyle(_definition.RootTextStyle);
+            foreach (var placement in _definition.Placements) {
+                var bar = bars[placement.InfoBarId];
+                var path = "$.definition.placements[" + placement.PlacementId + "]";
+                var infoBarStyle = Cascade(rootStyle, bar.StyleId, bar.TextStyle);
+                var evaluated = Node(bar.Root, placement.PlacementId, bar.InfoBarId, infoBarStyle,
+                    path + ".infoBar[" + bar.InfoBarId + "].root");
+                var appearanceBarId = Key(placement.PlacementId, bar.InfoBarId, 'b');
+                layoutBars.Add(new LayoutInfoBar(appearanceBarId, (LayoutContainer)evaluated.Node));
+                if (evaluated.Participates || placement.EmptyBehavior == EmptyBehavior.Keep) {
+                    _surfaces.Add(placement.PlacementId, Surface(bar.Background, path + ".background"));
+                }
+                placements.Add(Placement(placement, appearanceBarId));
+            }
+            var frame = new ContainerFrame {
+                Top = Frame(_definition.Frame.Top, Legacy.CanvasSide.Top),
+                Right = Frame(_definition.Frame.Right, Legacy.CanvasSide.Right),
+                Bottom = Frame(_definition.Frame.Bottom, Legacy.CanvasSide.Bottom),
+                Left = Frame(_definition.Frame.Left, Legacy.CanvasSide.Left),
+            };
+            var background = _definition.Background switch {
+                SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = Color(solid.Color) },
+                BlurredPhotoBackground blur => new NativeBackgroundPlan(NativeBackgroundMode.Image, blur.Blur / 100d, 0),
+                _ => throw Failure("$.definition.background", "The background kind is unsupported."),
+            };
+            var document = new ContainerPaintDocument {
+                Layout = new ContainerLayoutDocument {
+                    InfoBars = layoutBars.AsReadOnly(), Placements = placements.AsReadOnly(), Frame = frame,
+                    Canvas = new ContainerCanvasPolicy {
+                        MinimumAspectRatio = _definition.Canvas.MinimumAspectRatio,
+                        WidthExpansionSide = _definition.Canvas.WidthExpansionSide == WidthExpansionSide.Left
+                            ? Legacy.CanvasSide.Left : Legacy.CanvasSide.Right,
+                    },
+                },
+                Leaves = ReadOnly(_leaves), Decorations = ReadOnly(_decorations), SurfaceColors = ReadOnly(_surfaces),
+                SeparatorColors = ReadOnly(_separatorColors), GlyphSeparators = ReadOnly(_glyphSeparators),
+                FrameColors = new ReadOnlyDictionary<Legacy.CanvasSide, Legacy.ArgbColor>(_frameColors),
+                CanvasColor = background.SolidColor ?? new Legacy.ArgbColor(0, 0, 0, 0),
+                Background = background, PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
+            };
+            return new(document, ReadOnly(_automatic), ReadOnly(_occurrences));
+        }
+
+        private ContainerFrameEdge Frame(FrameEdge edge, Legacy.CanvasSide side) => edge switch {
+            NoFrameEdge => ContainerFrameEdge.None,
+            InfoBarFrameEdge bar => ContainerFrameEdge.InfoBar(bar.PlacementId),
+            BorderFrameEdge border => Border(border, side),
+            _ => throw Failure("$.definition.frame", "The frame edge kind is unsupported."),
+        };
+
+        private ContainerFrameEdge Border(BorderFrameEdge border, Legacy.CanvasSide side) {
+            _frameColors.Add(side, Color(border.Color));
+            return ContainerFrameEdge.Border(Length(border.Thickness));
+        }
+
+        private static IReadOnlyDictionary<string, T> ReadOnly<T>(Dictionary<string, T> values) => new ReadOnlyDictionary<string, T>(values);
+        private static string Key(string placement, string id, char kind = 'n') =>
+            "p" + placement.Length.ToString(CultureInfo.InvariantCulture) + ":" + placement + kind
+            + id.Length.ToString(CultureInfo.InvariantCulture) + ":" + id;
+        private static Legacy.ArgbColor Color(string value) => Legacy.ArgbColor.Parse(value);
+        private static ContainerLayoutException Failure(string path, string message, Exception? inner = null) => new(path, message, inner);
+        private static Legacy.ArgbColor Surface(BackgroundSpec background, string path) => background is SolidBackground solid
+            ? Color(solid.Color) : throw Failure(path, "A blurred-photo surface is not supported by the current container paint layer.");
+    }
+}

@@ -165,7 +165,7 @@ public sealed class StudioViewFlowTests {
         Assert.Equal("Rebound entry", fixture.InputControl("StudioTemplateNameInput").Text);
         Assert.False(draft.HasUnsavedChanges);
         Assert.Equal(originalBytes, await File.ReadAllBytesAsync(fixture.DocumentPath(sourceTarget.TemplateId), TestContext.Current.CancellationToken));
-        Assert.Equal(3, fixture.Studio.LibraryEntries.Count);
+        Assert.Equal(3, fixture.Studio.LibraryEntries.Count(entry => entry.Document.Source == TemplateSourceKind.User));
     });
 
     private static string Literal(DesignNode node) => Assert.IsType<LiteralSegment>(Assert.Single(Assert.IsType<TextNode>(node).Content.Segments)).Value;

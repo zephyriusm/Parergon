@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
@@ -37,13 +38,15 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
-        ILocalizationService localization) {
+        ILocalizationService localization, ITemplatePreviewService? previewService = null) {
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
         _structureEditor = structureEditor;
         _serializer = serializer;
         _localization = localization;
+        _previewService = previewService;
+        RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
         NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
         OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
@@ -177,6 +180,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var name in new[] { nameof(HasDraft), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
             nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
+        UpdatePreviewForDraft();
     }
 
     public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
@@ -277,6 +281,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private void OnCultureChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(NamingDialogTitle));
         RebuildTree(_selectedNode?.NodeId);
+        OnPropertyChanged(nameof(PreviewContextSummary));
     }
 
     private void RefreshCommands() {
@@ -284,11 +289,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
             AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand }) command.NotifyCanExecuteChanged();
+        RefreshPreviewCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanChoosePreviewPhoto));
     }
 
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        ClearPreview();
         _localization.CultureChanged -= OnCultureChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();

@@ -52,7 +52,11 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton(new TemplateLibraryStoreOptions {
             DirectoryPath = new ApplicationDataPaths().TemplateLibraryDirectory,
         });
-        services.AddSingleton<ITemplateLibraryRepository, TemplateLibraryRepository>();
+        services.AddSingleton<TemplateLibraryRepository>();
+        services.AddSingleton(new BundledTemplateLibraryOptions {
+            DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates-v8"),
+        });
+        services.AddSingleton<ITemplateLibraryRepository, BundledTemplateLibraryRepository>();
         services.AddSingleton<StudioSaveService>();
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
@@ -108,6 +112,13 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<TemplateGeometryResolver>();
         services.AddSingleton<InfoBarGridResolver>();
         services.AddSingleton<InfoBarPlanBuilder>();
+        services.AddSingleton<ContainerLayoutEngine>();
+        services.AddSingleton<ContainerPlacementResolver>();
+        services.AddSingleton<ContainerNativePlanBuilder>();
+        services.AddSingleton<ContainerNativeRenderer>();
+        services.AddSingleton<TemplateDefinitionEvaluator>();
+        services.AddSingleton<TemplatePreviewService>();
+        services.AddSingleton<ITemplatePreviewService>(provider => provider.GetRequiredService<TemplatePreviewService>());
         services.AddSingleton<MinimalTemplateRenderer>();
         services.AddSingleton<MinimalImageRenderPipeline>();
         services.AddSingleton<MainViewModel>();

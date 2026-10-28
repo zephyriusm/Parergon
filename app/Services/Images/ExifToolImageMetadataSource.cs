@@ -5,7 +5,7 @@ namespace Parergon.App.Services.Images;
 
 /// <summary>
 /// Production metadata backend. It never falls back to another reader:
-/// absent metadata and ExifTool failures both remain explicit null/warning data.
+/// absent metadata remains null, while backend failures carry a separate error.
 /// </summary>
 public sealed class ExifToolImageMetadataSource : IImageMetadataSource {
     private readonly ExifToolProcess _process;
@@ -43,6 +43,7 @@ public sealed class ExifToolImageMetadataSource : IImageMetadataSource {
 
     private static ImageMetadata CreateUnavailableMetadata(string warning) {
         return new ImageMetadata {
+            ReadError = warning,
             Warnings = [warning],
         };
     }

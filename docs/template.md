@@ -2,7 +2,7 @@
 
 整理日期：`2026-10-21`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
-除下一节的独立新版持久化入口外，本文描述升级前的当前已实现行为，不作为新模型实现规范。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则，生产运行入口尚未切换。
+本文前几节记录新版持久化、Studio 和预览入口，后续章节保留旧渲染工具的实现说明。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页旧章节的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则。
 
 ## 新版持久模型与文档校验
 
@@ -48,7 +48,7 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 `GalleryView` 复用原照片导入、胶片带、检查器、预览和导出流程；`GalleryWorkspaceViewModel.Session` 暂时适配现有 `MainViewModel` 与旧模板渲染入口。生产 Gallery 即使没有照片也不提供旧模板库保存、另存、重命名或删除；没有目标照片时不会创建隐形模板编辑会话。隐藏或移除视图会释放预览指针捕获，重新挂载恢复订阅，照片资源仍由 DI 容器释放。
 
-`StudioView` 提供模板库、结构树、属性检查器和预览占位区。`StudioWorkspaceViewModel.OpenDraft` 承载已捕获的独立草稿；已有未关闭会话不能被静默替换。退出检查在任一工作区都会包含 Studio 输入缓冲，取消退出保留草稿，确认关闭才结束会话。
+`StudioView` 提供模板库、结构树、属性检查器和样片预览区。`StudioWorkspaceViewModel.OpenDraft` 承载已捕获的独立草稿；已有未关闭会话不能被静默替换。退出检查在任一工作区都会包含 Studio 输入缓冲，取消退出保留草稿，确认关闭才结束会话。
 
 ### Studio 最小编辑与保存流程
 
@@ -62,7 +62,23 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 保存、另存为和保存副本直接调用 `StudioSaveService`；保存先应用有效输入，内置条目普通保存转入另存命名。版本冲突保留草稿和旧基线，提示另存或重新打开，不自动重绑覆盖。保存期间可以继续输入或切换 Gallery，输入应用、结构命令和关闭暂缓至写操作结束，成功回调保留较新输入。另存成功才改绑，保存副本保留来源名称、目标、基线和脏状态。快捷键为 Ctrl+N、Ctrl+S、Ctrl+Shift+S、Ctrl+Enter，Escape 取消当前 Studio 对话框。
 
-本阶段完成结构编辑、保存和重开往返，中心区域仍明确显示无预览状态。新版定义到布局/Native 的求值桥、真实样片预览、完整属性和能力编辑、实例覆盖物化以及 Gallery 新格式接入仍待后续实现。
+结构编辑、保存和重开往返已接通真实样片预览；完整属性和能力编辑、实例覆盖物化以及 Gallery 新格式接入仍待后续实现。
+
+### 新版定义求值与 Studio 预览
+
+`TemplateDefinitionEvaluator` 将完整 v8 snapshot、类型化照片元数据和 `ContainerOutputContext` 转成容器布局与绘制输入。它先联合校验并捕获快照，再按每个 Placement 实例化独立的出现身份；共享 InfoBar 的不同放置不共用可变颜色、测量或选择状态。未放置、禁用或条件不可见的内容不解析运行时字体、图形和绑定。
+
+样式逐属性执行模板根、InfoBar、根容器及后代级联，保留 missing、inherit 与显式值的区别。字体按 familyId、weight、slant 严格匹配已注册 face，显式 fallback 按声明顺序用于缺字，不使用系统字体、默认队列、近似字重或合成字形。元数据绑定执行声明的 locale、数值/日期/快门格式及缺失策略，0 不是缺失，任何参与片段的 Error 优先于 hideNode。ExifTool 后端失败通过 `ImageMetadata.ReadError` 传递，不伪装成字段缺失；真实照片上下文无法确认方向时预览明确失败。Logo None 不占位，Icon 通过独立注册表解析。
+
+容器链保留相对 min/max、Overlay offset 直至对应参考盒确定，Grid 行列间距分别求值。图形按设计盒及素材比例 contain；文字行高、glyph/line 分隔、Frame 边色、容器内部装饰、Rule 描线及图形 tint/opacity 进入最终物理绘制计划。Native 契约 10 增加独立图形 opacity，在私有图层上改变 alpha，不修改彩色素材或资源缓存。
+
+自动前景色在布局完成后按 photo 或各 placementBackground 分组，在不含容器装饰、文字和图形的基底上取 8×8 样本，以黑/白对比度的 10% 分位值评分，平局取黑色。InfoBar 表面参与 placementBackground，嵌套容器背景不参与；透明样本以白色评分，不改输出底色。
+
+`TemplatePreviewService` 先按应用 EXIF 方向后的原图目标尺寸与显式 PPI 求完整布局，再缩放已完成的物理绘制计划生成显示位图。显示代理和屏幕 DPI 不重解释 du/pt，参与 pt 文字而缺 PPI 会给出预览诊断。预览布局目前限制为 6400 万像素，超限明确失败，不缩改设计；输出文件 PPI 元数据写入仍待接入。整体 blurredPhoto 背景可用，InfoBar/容器局部 blurredPhoto 当前明确报告上下文未支持。
+
+Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用的结构、内容或能力变化自动产生新请求。样片、PPI、位图和预览诊断不计入草稿脏状态；旧请求、取消和关闭后的回调不能覆盖当前预览。预览失败独立于保存结果，未应用输入不进入预览。
+
+正式模板位于 `templates-v8/classic_camera/`：`entry.json` 提供稳定身份 `builtin.classic-camera-v8` 与 revision 1，`template.json`/`capabilities.json` 是独立重建的 v8/v2 声明。`BundledTemplateLibraryRepository` 合并只读内置目录与用户新版文件仓库，拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开后须另存为新用户条目。此模板包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期，用于真实 JPEG/PNG 的预览、保存重开及同计划导出验收。
 
 ## 模板定义与版本
 

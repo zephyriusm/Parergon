@@ -4,7 +4,7 @@
 #include "watermark_core/render_contract.h"
 
 int main() {
-    for (const auto version : std::array<std::uint32_t, 3> { 7u, 8u, 9u }) {
+    for (const auto version : std::array<std::uint32_t, 4> { 7u, 8u, 9u, 10u }) {
         if (!watermark::core::is_supported_render_contract_version(version)) {
             return 6;
         }

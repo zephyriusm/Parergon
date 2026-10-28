@@ -728,7 +728,7 @@ constexpr std::string_view k_border_composition = R"json(
 }  // namespace
 
 int main() {
-    if (get_native_render_contract_version() != 9) {
+    if (get_native_render_contract_version() != 10) {
         return 19;
     }
     if (!creates_and_releases_a_padded_bgra_frame()) {

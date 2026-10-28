@@ -2,6 +2,8 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.ViewModels;
@@ -68,6 +70,26 @@ public partial class StudioView : UserControl {
             var returnFocus = _returnFocus;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
+        }
+    }
+
+    private async void OnChoosePreviewPhotoClick(object? sender, RoutedEventArgs e) {
+        if (_workspace is not { CanChoosePreviewPhoto: true } workspace
+            || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        try {
+            var selected = await storage.OpenFilePickerAsync(new FilePickerOpenOptions {
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType("JPEG / PNG") { Patterns = ["*.jpg", "*.jpeg", "*.png"] }],
+            });
+            if (selected.Count == 0) return;
+            var path = selected[0].TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(path)) {
+                workspace.ReportPreviewSelectionFailure("The selected photo must have a local file path.");
+                return;
+            }
+            await workspace.SetPreviewPhotoAsync(path);
+        } catch (Exception exception) {
+            workspace.ReportPreviewSelectionFailure(exception.Message);
         }
     }
 

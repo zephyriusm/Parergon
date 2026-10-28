@@ -101,6 +101,8 @@ public sealed class ExifToolImageMetadataSourceTests {
         Assert.Null(metadata.CameraModel);
         Assert.Single(metadata.Warnings);
         Assert.Contains("physical absolute source path", metadata.Warnings[0], StringComparison.Ordinal);
+        Assert.Equal(metadata.Warnings[0], metadata.ReadError);
+        Assert.Equal(metadata.ReadError, new ImageMetadataOverride().ApplyTo(metadata).ReadError);
     }
 
     private static ImageMetadata ReadPhoto(string fileName, ImageFileFormat format) {

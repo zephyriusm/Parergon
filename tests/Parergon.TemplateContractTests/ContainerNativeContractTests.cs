@@ -31,6 +31,14 @@ public sealed class ContainerNativeContractTests {
         ContainerNativeRenderer.EnsureNativeContract(() => version);
 
     [Fact]
+    public void V8PreviewRequiresNativeContract10() {
+        var error = Assert.Throws<NotSupportedException>(() =>
+            ContainerNativeRenderer.EnsureTemplateNativeContract(() => 9));
+        Assert.Contains("version 10 or later", error.Message);
+        ContainerNativeRenderer.EnsureTemplateNativeContract(() => 10);
+    }
+
+    [Fact]
     public void LoadedNativeRendererReportsTheCurrentContract() =>
         Assert.Equal((uint)NativeRenderContract.Version, NativePreviewFrameInterop.GetNativeRenderContractVersion());
 }

@@ -53,7 +53,8 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
         Assert.NotEmpty(workspace.Gallery.Session.TemplateBrowser.Groups);
         Assert.All(workspace.Gallery.Session.TemplateBrowser.Groups, group => Assert.Empty(group.Children));
         Assert.False(workspace.Gallery.Session.TemplateBrowser.HasError);
-        Assert.Empty(workspace.Studio.LibraryEntries);
+        Assert.All(workspace.Studio.LibraryEntries, entry => Assert.Equal(
+            Parergon.App.Models.Templates.Documents.TemplateSourceKind.BuiltIn, entry.Document.Source));
         Assert.False(workspace.Studio.HasError);
         Assert.False(Directory.Exists(paths.TemplateLibraryDirectory));
 
@@ -61,7 +62,8 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
         workspace.Studio.MetadataName = "Only the new library";
         await workspace.Studio.SaveCommand.ExecuteAsync(null);
         Assert.False(workspace.Studio.HasError, workspace.Studio.ErrorMessage);
-        var saved = Assert.Single(workspace.Studio.LibraryEntries).Document;
+        var saved = Assert.Single(workspace.Studio.LibraryEntries, entry => entry.Document.Source
+            == Parergon.App.Models.Templates.Documents.TemplateSourceKind.User).Document;
         Assert.Equal(2, saved.SchemaVersion);
         Assert.True(File.Exists(Path.Combine(paths.TemplateLibraryDirectory, saved.TemplateId + ".json")));
         Assert.Equal(original, await File.ReadAllBytesAsync(oldFile, TestContext.Current.CancellationToken));

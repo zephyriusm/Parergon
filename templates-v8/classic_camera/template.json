@@ -1,0 +1,329 @@
+{
+    "formatVersion": 8,
+    "canvas": {
+        "photoCornerRadius": 4
+    },
+    "background": {
+        "mode": "solid",
+        "color": "#FFFFFFFF"
+    },
+    "rootTextStyle": {
+        "font": {
+            "familyId": "montserrat",
+            "weight": 400,
+            "slant": "normal",
+            "fallbackFamilyIds": [
+                "source-han-sans-sc",
+                "noto-sans-math"
+            ]
+        },
+        "fontSize": {
+            "value": 16,
+            "unit": "du"
+        },
+        "lineHeight": "natural",
+        "foreground": {
+            "mode": "solid",
+            "color": "#FF111111"
+        }
+    },
+    "textStyles": [
+        {
+            "styleId": "title",
+            "fontSize": {
+                "value": 26,
+                "unit": "du"
+            }
+        },
+        {
+            "styleId": "body",
+            "fontSize": {
+                "value": 15,
+                "unit": "du"
+            }
+        }
+    ],
+    "formatting": {
+        "locale": "invariant",
+        "cameraModelSymbols": true,
+        "onMissing": {
+            "mode": "hideSegment"
+        }
+    },
+    "frame": {
+        "top": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        },
+        "right": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        },
+        "bottom": {
+            "type": "infoBar",
+            "placementId": "classic-bottom"
+        },
+        "left": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        }
+    },
+    "placements": [
+        {
+            "placementId": "classic-bottom",
+            "infoBarId": "classic-info",
+            "kind": "frame",
+            "thickness": {
+                "mode": "content",
+                "min": 92,
+                "max": 180
+            },
+            "inset": {
+                "top": 16,
+                "right": 24,
+                "bottom": 16,
+                "left": 24
+            },
+            "emptyBehavior": "keep"
+        }
+    ],
+    "infoBars": [
+        {
+            "infoBarId": "classic-info",
+            "background": {
+                "mode": "solid",
+                "color": "#FFFFFFFF"
+            },
+            "root": {
+                "nodeId": "classic-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "horizontal",
+                    "gap": 24,
+                    "mainAlign": "start",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "camera-logo",
+                            "kind": "logo",
+                            "source": {
+                                "mode": "auto"
+                            },
+                            "size": {
+                                "width": {
+                                    "mode": "fixed",
+                                    "value": 80
+                                },
+                                "height": {
+                                    "mode": "fixed",
+                                    "value": 52
+                                }
+                            }
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "identity-group",
+                            "kind": "container",
+                            "layout": {
+                                "type": "stack",
+                                "direction": "vertical",
+                                "gap": 6,
+                                "mainAlign": "start",
+                                "crossAlign": "start"
+                            },
+                            "children": [
+                                {
+                                    "node": {
+                                        "nodeId": "camera-model",
+                                        "kind": "text",
+                                        "styleId": "title",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "camera.model"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        },
+                                        "visibility": {
+                                            "when": "metadataPresent",
+                                            "field": "camera.model"
+                                        }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "lens-model",
+                                        "kind": "text",
+                                        "styleId": "body",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "lens.model"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        },
+                                        "visibility": {
+                                            "when": "metadataPresent",
+                                            "field": "lens.model"
+                                        }
+                                    },
+                                    "layout": {}
+                                }
+                            ],
+                            "size": {
+                                "width": {
+                                    "mode": "fill"
+                                },
+                                "height": {
+                                    "mode": "content"
+                                }
+                            }
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "metadata-group",
+                            "kind": "container",
+                            "layout": {
+                                "type": "stack",
+                                "direction": "vertical",
+                                "gap": 6,
+                                "mainAlign": "start",
+                                "crossAlign": "end"
+                            },
+                            "children": [
+                                {
+                                    "node": {
+                                        "nodeId": "exposure-row",
+                                        "kind": "container",
+                                        "layout": {
+                                            "type": "stack",
+                                            "direction": "horizontal",
+                                            "gap": 12,
+                                            "mainAlign": "end",
+                                            "crossAlign": "center"
+                                        },
+                                        "children": [
+                                            {
+                                                "node": {
+                                                    "nodeId": "focal-length",
+                                                    "kind": "text",
+                                                    "styleId": "body",
+                                                    "content": {
+                                                        "segments": [
+                                                            {
+                                                                "type": "metadata",
+                                                                "field": "exposure.focalLength",
+                                                                "formatter": {
+                                                                    "type": "number",
+                                                                    "format": "0.#",
+                                                                    "unit": "mm"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "separator": "  "
+                                                    }
+                                                },
+                                                "layout": {}
+                                            },
+                                            {
+                                                "node": {
+                                                    "nodeId": "aperture",
+                                                    "kind": "text",
+                                                    "styleId": "body",
+                                                    "content": {
+                                                        "segments": [
+                                                            {
+                                                                "type": "metadata",
+                                                                "field": "exposure.aperture",
+                                                                "formatter": {
+                                                                    "type": "number",
+                                                                    "format": "0.#"
+                                                                },
+                                                                "prefix": "f/"
+                                                            }
+                                                        ],
+                                                        "separator": "  "
+                                                    }
+                                                },
+                                                "layout": {}
+                                            },
+                                            {
+                                                "node": {
+                                                    "nodeId": "shutter-speed",
+                                                    "kind": "text",
+                                                    "styleId": "body",
+                                                    "content": {
+                                                        "segments": [
+                                                            {
+                                                                "type": "metadata",
+                                                                "field": "exposure.shutterSpeed",
+                                                                "formatter": {
+                                                                    "type": "shutterSpeed",
+                                                                    "precision": 2
+                                                                },
+                                                                "suffix": "s"
+                                                            }
+                                                        ],
+                                                        "separator": "  "
+                                                    }
+                                                },
+                                                "layout": {}
+                                            }
+                                        ]
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "iso-date",
+                                        "kind": "text",
+                                        "styleId": "body",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.iso",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0"
+                                                    },
+                                                    "prefix": "ISO "
+                                                },
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "capture.dateTimeOriginal",
+                                                    "formatter": {
+                                                        "type": "dateTime",
+                                                        "format": "yyyy-MM-dd"
+                                                    }
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        }
+                                    },
+                                    "layout": {}
+                                }
+                            ]
+                        },
+                        "layout": {}
+                    }
+                ]
+            }
+        }
+    ]
+}

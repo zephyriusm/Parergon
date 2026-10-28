@@ -1,4 +1,6 @@
 using Parergon.App.Models.Native;
+using Parergon.App.Models.Fonts;
+using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates;
 
 namespace Parergon.App.Models.Rendering.Containers;
@@ -13,6 +15,8 @@ public sealed record ContainerPaintDocument {
     public IReadOnlyDictionary<string, ContainerDecoration> Decorations { get; init; } = new Dictionary<string, ContainerDecoration>();
     public IReadOnlyDictionary<string, ArgbColor> SurfaceColors { get; init; } = new Dictionary<string, ArgbColor>();
     public IReadOnlyDictionary<string, ArgbColor> SeparatorColors { get; init; } = new Dictionary<string, ArgbColor>();
+    public IReadOnlyDictionary<string, ContainerTextPaint> GlyphSeparators { get; init; } = new Dictionary<string, ContainerTextPaint>();
+    public IReadOnlyDictionary<CanvasSide, ArgbColor> FrameColors { get; init; } = new Dictionary<CanvasSide, ArgbColor>();
     public ArgbColor CanvasColor { get; init; } = new(255, 255, 255, 255);
     public NativeBackgroundPlan? Background { get; init; }
     public double PhotoCornerRadiusDu { get; init; }
@@ -21,11 +25,22 @@ public sealed record ContainerPaintDocument {
 public abstract record ContainerLeafPaint;
 
 public sealed record ContainerTextPaint(string Text, string FontId, ContainerFontSize FontSize, ArgbColor Color)
-    : ContainerLeafPaint;
+    : ContainerLeafPaint {
+    public double? LineHeightMultiplier { get; init; }
+    public NativeFontFallbacks? FontFallbacks { get; init; }
+    public FontResource? ResolvedFont { get; init; }
+}
 
-public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : ContainerLeafPaint;
+public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : ContainerLeafPaint {
+    public ResolvedLogo? ResolvedResource { get; init; }
+    public ArgbColor? TintColor { get; init; }
+    public double Opacity { get; init; } = 1;
+}
 
-public sealed record ContainerRectanglePaint(DuSize Size, ArgbColor Color) : ContainerLeafPaint;
+public sealed record ContainerRectanglePaint(DuSize Size, ArgbColor Color) : ContainerLeafPaint {
+    public double? StrokeWidthDu { get; init; }
+    public bool HorizontalRule { get; init; } = true;
+}
 
 public sealed record ContainerDecoration(
     ArgbColor? Background = null,

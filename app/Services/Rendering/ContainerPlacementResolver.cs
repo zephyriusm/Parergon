@@ -110,8 +110,10 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
                 outerWidth = outerHeight = 0;
             }
             var (anchorX, anchorY) = Anchor(placement.Anchor);
-            var bounds = new DuRect(reference.X + (reference.Width - outerWidth) * anchorX + placement.OffsetX,
-                reference.Y + (reference.Height - outerHeight) * anchorY + placement.OffsetY, outerWidth, outerHeight);
+            var offsetX = placement.OffsetXLength is { } xLength ? ResolveOffset(xLength, reference, photoSize, path + ".offset.x") : placement.OffsetX;
+            var offsetY = placement.OffsetYLength is { } yLength ? ResolveOffset(yLength, reference, photoSize, path + ".offset.y") : placement.OffsetY;
+            var bounds = new DuRect(reference.X + (reference.Width - outerWidth) * anchorX + offsetX,
+                reference.Y + (reference.Height - outerHeight) * anchorY + offsetY, outerWidth, outerHeight);
             var clip = placement.Clip == LayoutOverlayClip.Reference ? reference.Intersect(canvas) : canvas;
             arranged.Add(Arrange(placement, measured, bounds, bounds.Intersect(clip), true));
         }
@@ -123,7 +125,8 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
             var edge = document.Frame.GetSide(side);
             var path = $"frame.{side.ToString().ToLowerInvariant()}";
             if (edge.Kind == FrameSideType.InfoBar) {
-                var placement = (FrameContainerPlacement)placements[edge.PlacementId!];
+                var original = (FrameContainerPlacement)placements[edge.PlacementId!];
+                var placement = original with { Thickness = ResolveBounds(original.Thickness, photoSize, path) };
                 var horizontal = side is CanvasSide.Top or CanvasSide.Bottom;
                 var inset = placement.Inset;
                 var alongInset = horizontal ? inset.Left + inset.Right : inset.Top + inset.Bottom;
@@ -173,6 +176,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
     }
 
     private static AxisConstraint OverlayConstraint(LayoutAxisSize size, DuRect reference, DuSize photoSize, double inset, string path) {
+        size = ResolveBounds(size, photoSize, path, reference);
         var extent = size.Mode == LayoutAxisSizeMode.Fixed ? ResolveFixed(size, photoSize, path, reference)
             : size.Mode == LayoutAxisSizeMode.Fill ? (path.EndsWith(".width", StringComparison.Ordinal) ? reference.Width : reference.Height)
             : (double?)null;
@@ -180,19 +184,48 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
             : AxisConstraint.Intrinsic(0, Math.Max(0, size.Maximum - inset));
     }
 
-    private static double OverlayExtent(LayoutAxisSize size, double natural, DuRect reference, DuSize photoSize, bool horizontal, string path) =>
-        Math.Clamp(size.Mode switch {
+    private static double OverlayExtent(LayoutAxisSize size, double natural, DuRect reference, DuSize photoSize, bool horizontal, string path) {
+        size = ResolveBounds(size, photoSize, path, reference);
+        return Math.Clamp(size.Mode switch {
             LayoutAxisSizeMode.Fixed => ResolveFixed(size, photoSize, path, reference),
             LayoutAxisSizeMode.Fill => horizontal ? reference.Width : reference.Height,
             _ => natural,
         }, size.Minimum, size.Maximum);
+    }
+
+    private static LayoutAxisSize ResolveBounds(LayoutAxisSize size, DuSize photoSize, string path, DuRect? parent = null) {
+        var minimum = size.MinimumLength is { } min ? ResolveLength(min, photoSize, path + ".minimum", parent) : size.Minimum;
+        var maximum = size.MaximumLength is { } max ? ResolveLength(max, photoSize, path + ".maximum", parent) : size.Maximum;
+        if (!double.IsFinite(minimum) || minimum < 0 || double.IsNaN(maximum) || maximum < minimum) {
+            throw new ContainerLayoutException(path, "Resolved extent limits require 0 <= min <= max.");
+        }
+        return size with { Minimum = minimum, Maximum = maximum, MinimumLength = null, MaximumLength = null };
+    }
 
     private static double ResolveFixed(LayoutAxisSize size, DuSize photoSize, string path, DuRect? parent = null) {
+        size = ResolveBounds(size, photoSize, path, parent);
         var extent = ResolveLength(size.Length!, photoSize, path, parent);
         if (extent < size.Minimum || extent > size.Maximum) {
             throw new ContainerLayoutException(path, "Resolved fixed extent must satisfy its limits.");
         }
         return extent;
+    }
+
+    private static double ResolveOffset(LayoutLength length, DuRect reference, DuSize photoSize, string path) {
+        if (!double.IsFinite(length.Value) || !Enum.IsDefined(length.Reference)) {
+            throw new ContainerLayoutException(path, "Offset must be finite with a supported reference.");
+        }
+        var basis = length.Reference switch {
+            LayoutLengthReference.Du => 1,
+            LayoutLengthReference.PhotoWidth => photoSize.Width,
+            LayoutLengthReference.PhotoHeight => photoSize.Height,
+            LayoutLengthReference.ParentWidth => reference.Width,
+            LayoutLengthReference.ParentHeight => reference.Height,
+            _ => throw new ContainerLayoutException(path, "Unsupported offset reference."),
+        };
+        var value = length.Value * basis;
+        if (!double.IsFinite(value)) throw new ContainerLayoutException(path, "Resolved offset must be finite.");
+        return value;
     }
 
     private static double ResolveLength(LayoutLength length, DuSize photoSize, string path, DuRect? parent = null) {
@@ -257,7 +290,8 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
                 }
                 ValidateSize(frame.Thickness, path + ".thickness");
                 if (frame.Thickness.Mode == LayoutAxisSizeMode.Fill
-                    || frame.Thickness.Length is { Reference: LayoutLengthReference.ParentWidth or LayoutLengthReference.ParentHeight }) {
+                    || new[] { frame.Thickness.Length, frame.Thickness.MinimumLength, frame.Thickness.MaximumLength }
+                        .Any(length => length?.Reference is LayoutLengthReference.ParentWidth or LayoutLengthReference.ParentHeight)) {
                     throw new ContainerLayoutException(path, "Frame thickness cannot use fill or parent-relative lengths.");
                 }
             }
@@ -268,6 +302,8 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
                     || !Enum.IsDefined(overlay.Anchor) || !Enum.IsDefined(overlay.Clip) || !Enum.IsDefined(overlay.Reference.Kind)) {
                     throw new ContainerLayoutException(path, "Invalid overlay positioning policy.");
                 }
+                if (overlay.OffsetXLength is { } x) _ = ResolveOffset(x, new DuRect(0, 0, 1, 1), new DuSize(1, 1), path + ".offset.x");
+                if (overlay.OffsetYLength is { } y) _ = ResolveOffset(y, new DuRect(0, 0, 1, 1), new DuSize(1, 1), path + ".offset.y");
                 if (overlay.Reference.Kind != LayoutOverlayReferenceKind.FramePlacement && overlay.Reference.PlacementId is not null) {
                     throw new ContainerLayoutException(path, "Only a structural reference accepts a placement identity.");
                 }
@@ -348,16 +384,24 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine) {
     }
 
     private static void ValidateSize(LayoutAxisSize size, string path) {
-        if (!Enum.IsDefined(size.Mode) || !double.IsFinite(size.Minimum) || size.Minimum < 0
-            || double.IsNaN(size.Maximum) || size.Maximum < size.Minimum
+        if (!Enum.IsDefined(size.Mode)
+            || size.MinimumLength is null && (!double.IsFinite(size.Minimum) || size.Minimum < 0)
+            || size.MaximumLength is null && (double.IsNaN(size.Maximum) || size.Maximum < 0
+                || size.MinimumLength is null && size.Maximum < size.Minimum)
             || !double.IsFinite(size.Weight) || size.Weight <= 0
             || (size.Mode == LayoutAxisSizeMode.Fixed) != (size.Length is not null)) {
             throw new ContainerLayoutException(path, "Invalid axis size or limits.");
+        }
+        foreach (var bound in new[] { size.MinimumLength, size.MaximumLength }) {
+            if (bound is not null && (!double.IsFinite(bound.Value) || bound.Value < 0 || !Enum.IsDefined(bound.Reference))) {
+                throw new ContainerLayoutException(path, "Invalid relative extent bound.");
+            }
         }
         if (size.Length is { } length && (!double.IsFinite(length.Value) || length.Value < 0 || !Enum.IsDefined(length.Reference))) {
             throw new ContainerLayoutException(path, "Invalid fixed length.");
         }
         if (size.Length is { Reference: LayoutLengthReference.Du } fixedLength
+            && size.MinimumLength is null && size.MaximumLength is null
             && (fixedLength.Value < size.Minimum || fixedLength.Value > size.Maximum)) {
             throw new ContainerLayoutException(path, "Fixed extent must satisfy its limits.");
         }

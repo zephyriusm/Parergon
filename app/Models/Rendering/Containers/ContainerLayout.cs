@@ -16,6 +16,8 @@ public sealed record LayoutAxisSize {
     public LayoutLength? Length { get; init; }
     public double Minimum { get; init; }
     public double Maximum { get; init; } = double.PositiveInfinity;
+    public LayoutLength? MinimumLength { get; init; }
+    public LayoutLength? MaximumLength { get; init; }
     public double Weight { get; init; } = 1;
 
     public static LayoutAxisSize Fixed(double value) => Fixed(new LayoutLength(value));
@@ -36,14 +38,20 @@ public abstract record LayoutNode(string Id) {
     public LayoutEmptyBehavior EmptyBehavior { get; init; } = LayoutEmptyBehavior.Collapse;
 }
 
-public sealed record LayoutLeaf(string Id, LayoutLeafKind Kind = LayoutLeafKind.Content) : LayoutNode(Id);
+public sealed record LayoutLeaf(string Id, LayoutLeafKind Kind = LayoutLeafKind.Content) : LayoutNode(Id) {
+    public double? IntrinsicAspectRatio { get; init; }
+}
 
-public sealed record LayoutSeparator(double NaturalMainSize, double? CrossSize = null);
+public sealed record LayoutSeparator(double NaturalMainSize, double? CrossSize = null) {
+    public LayoutLength? CrossLength { get; init; }
+}
 
 public sealed record LayoutContainer(string Id) : LayoutNode(Id) {
     public LayoutContainerKind Kind { get; init; } = LayoutContainerKind.Stack;
     public LayoutStackDirection Direction { get; init; } = LayoutStackDirection.Horizontal;
     public double Gap { get; init; }
+    public double? RowGap { get; init; }
+    public double? ColumnGap { get; init; }
     public DuInsets Padding { get; init; } = DuInsets.Zero;
     public LayoutAlignment MainAlignment { get; init; } = LayoutAlignment.Start;
     public LayoutAlignment CrossAlignment { get; init; } = LayoutAlignment.Center;
