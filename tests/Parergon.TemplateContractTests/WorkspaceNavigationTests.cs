@@ -15,6 +15,7 @@ using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -52,6 +53,33 @@ public sealed class WorkspaceNavigationTests {
         Assert.Equal("Pending Studio input", draft.InputBuffers["name"]);
         Assert.Equal(0, instance.EditRevision);
         Assert.Equal(0, draft.EditRevision);
+    });
+
+    [Fact]
+    public Task Saving_allows_workspace_switches_but_blocks_exit_and_never_switches_back_on_completion() => AvaloniaTestRuntime.RunAsync(async () => {
+        var source = StudioTestFixtures.Document();
+        var repository = new ControlledStudioRepository(source) { PauseWrites = true };
+        using var services = CreateServices(repository);
+        var workspace = services.GetRequiredService<WorkspaceViewModel>();
+        workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
+        workspace.ShowStudioCommand.Execute(null);
+        workspace.Studio.SaveAsCommand.Execute(null);
+        Assert.False(workspace.CanSwitchWorkspace);
+        workspace.Studio.SaveName = "Published copy";
+        var saving = workspace.Studio.ConfirmNameCommand.ExecuteAsync(null);
+        await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.True(workspace.Studio.IsSaving);
+        Assert.False(workspace.Studio.IsModalOpen);
+        Assert.False(workspace.RequestClose());
+        Assert.False(workspace.IsCloseConfirmationOpen);
+        Assert.True(workspace.ShowGalleryCommand.CanExecute(null));
+        workspace.ShowGalleryCommand.Execute(null);
+        repository.Release.TrySetResult();
+        await saving;
+        Assert.True(workspace.IsGalleryActive);
+        Assert.False(workspace.Studio.IsSaving);
+        Assert.Equal("Published copy", workspace.Studio.DraftDisplayName);
+        Assert.True(workspace.RequestClose());
     });
 
     [Fact]
@@ -186,11 +214,14 @@ public sealed class WorkspaceNavigationTests {
         }
     });
 
-    private static ServiceProvider CreateServices() => new ServiceCollection().AddWatermarkApplication()
-        .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
-        .AddSingleton(new ApplicationConfigurationService(null, null))
-        .AddSingleton(new TemplateExitPreferences(preferencePath: null))
-        .BuildServiceProvider();
+    private static ServiceProvider CreateServices(ITemplateLibraryRepository? repository = null) {
+        var registrations = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
+            .AddSingleton(new ApplicationConfigurationService(null, null))
+            .AddSingleton(new TemplateExitPreferences(preferencePath: null));
+        if (repository is not null) registrations.AddSingleton(repository);
+        return registrations.BuildServiceProvider();
+    }
 
     private static TemplateLoadResult LoadClassic(IServiceProvider services) => services.GetRequiredService<TemplateLoader>()
         .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));

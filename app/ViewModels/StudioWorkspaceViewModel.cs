@@ -1,51 +1,296 @@
 using System.Collections.Immutable;
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
 
-/// <summary>Owns the Studio session independently of the photo workspace.</summary>
-public sealed class StudioWorkspaceViewModel : ViewModelBase {
+/// <summary>A Studio session owns its inputs, selection, and isolated design draft.</summary>
+public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposable {
+    private readonly ITemplateLibraryRepository _repository;
+    private readonly StudioSaveService _saveService;
+    private readonly StudioDraftFactory _factory;
+    private readonly StudioStructureEditor _structureEditor;
+    private readonly TemplateDocumentSerializer _serializer;
+    private readonly ILocalizationService _localization;
+    private readonly CancellationTokenSource _lifetime = new();
     private StudioDraft? _activeDraft;
+    private TemplateDefinition? _displayedDefinition;
+    private StudioLibraryEntryViewModel? _selectedLibraryEntry;
+    private StudioNodeViewModel? _selectedNode;
+    private StudioNodeEditorViewModel? _nodeEditor;
+    private bool _initialized;
+    private bool _disposed;
+    private bool _isBusy;
+    private bool _isSaving;
+    private string _errorMessage = "";
+    private string _notificationMessage = "";
+    private bool _isNamingDialogOpen;
+    private bool _isDraftChangeConfirmationOpen;
+    private string _saveName = "";
+    private StudioSaveOperation _namingOperation;
+    private Action? _pendingDraftChange;
+
+    public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
+        StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
+        ILocalizationService localization) {
+        _repository = repository;
+        _saveService = saveService;
+        _factory = factory;
+        _structureEditor = structureEditor;
+        _serializer = serializer;
+        _localization = localization;
+        NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
+        OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
+        RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
+        CloseDraftCommand = new RelayCommand(BeginCloseDraft, () => HasDraft && CanChangeDraft);
+        ApplyInputsCommand = new RelayCommand(() => TryApplyInputs(), () => CanEdit && !IsSaving && HasPendingInputs);
+        DiscardInputsCommand = new RelayCommand(DiscardInputs, () => CanEdit && HasPendingInputs);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
+        SaveAsCommand = new RelayCommand(() => BeginNaming(StudioSaveOperation.SaveAs), () => CanSave);
+        SaveCopyCommand = new RelayCommand(() => BeginNaming(StudioSaveOperation.SaveCopy), () => CanSave);
+        ConfirmNameCommand = new AsyncRelayCommand(ConfirmNameAsync, () => IsNamingDialogOpen && !IsSaving);
+        ConfirmDiscardCommand = new RelayCommand(ConfirmDraftChange, () => IsDraftChangeConfirmationOpen && !IsSaving);
+        CancelDialogCommand = new RelayCommand(CancelDialog, () => IsModalOpen && !IsSaving);
+        AddTextCommand = AddCommand(StudioNewNodeKind.Text);
+        AddContainerCommand = AddCommand(StudioNewNodeKind.Container);
+        AddSpacerCommand = AddCommand(StudioNewNodeKind.Spacer);
+        AddRuleCommand = AddCommand(StudioNewNodeKind.Rule);
+        AddLogoCommand = AddCommand(StudioNewNodeKind.Logo);
+        RemoveNodeCommand = new RelayCommand(RemoveNode, () => CanStructureEdit && SelectedNode is { IsRoot: false });
+        MoveUpCommand = new RelayCommand(() => MoveNode(-1), () => CanMoveNode(-1));
+        MoveDownCommand = new RelayCommand(() => MoveNode(1), () => CanMoveNode(1));
+        _localization.CultureChanged += OnCultureChanged;
+    }
 
     public StudioDraft? ActiveDraft => _activeDraft;
-
     public bool HasDraft => _activeDraft is { IsClosed: false };
-
     public bool HasUnsavedChanges => HasDraft && _activeDraft!.HasUnsavedChanges;
-
-    public string DraftDisplayName => HasDraft ? _activeDraft!.Metadata.Name : string.Empty;
-
-    public string DraftDescription => HasDraft ? _activeDraft!.Metadata.Description : string.Empty;
-
+    public bool HasPendingInputs => HasDraft && _activeDraft!.InputBuffers.Count != 0;
+    public string DraftDisplayName => HasDraft ? _activeDraft!.Metadata.Name : "";
+    public string DraftDescription => HasDraft ? _activeDraft!.Metadata.Description : "";
     public ImmutableArray<InfoBarDefinition> InfoBars => HasDraft ? _activeDraft!.WorkingDefinition.InfoBars : [];
+    public bool IsBusy => _isBusy;
+    public bool IsSaving => _isSaving;
+    public bool IsModalOpen => IsNamingDialogOpen || IsDraftChangeConfirmationOpen;
+    public bool IsNamingDialogOpen => _isNamingDialogOpen;
+    public bool IsDraftChangeConfirmationOpen => _isDraftChangeConfirmationOpen;
+    public bool CanEdit => HasDraft && !IsBusy && !IsModalOpen && !_disposed;
+    public bool HasSelectedNode => SelectedNode is not null;
+    private bool CanChangeDraft => !IsBusy && !IsSaving && !IsModalOpen && !_disposed;
+    private bool CanSave => HasDraft && CanChangeDraft;
+    private bool CanStructureEdit => CanEdit && !IsSaving && !HasPendingInputs;
+    public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
+    public ObservableCollection<StudioNodeViewModel> RootNodes { get; } = [];
+    public ObservableCollection<string> ValidationErrors { get; } = [];
+    public StudioNodeEditorViewModel? NodeEditor => _nodeEditor;
+    public string ErrorMessage => _errorMessage;
+    public string NotificationMessage => _notificationMessage;
+    public bool HasError => ErrorMessage.Length != 0;
+    public bool HasNotification => NotificationMessage.Length != 0;
+    public string NamingDialogTitle => Text(_namingOperation == StudioSaveOperation.SaveCopy
+        ? "Studio_SaveCopyTitle" : "Studio_SaveAsTitle", _namingOperation == StudioSaveOperation.SaveCopy
+            ? "Save a template copy" : "Save template as");
+
+    public StudioLibraryEntryViewModel? SelectedLibraryEntry {
+        get => _selectedLibraryEntry;
+        set {
+            if (SetProperty(ref _selectedLibraryEntry, value)) RefreshCommands();
+        }
+    }
+
+    public StudioNodeViewModel? SelectedNode {
+        get => _selectedNode;
+        set {
+            if (ReferenceEquals(_selectedNode, value)) return;
+            if (HasPendingInputs) {
+                SetError(Text("Studio_InputsPending", "Apply or discard pending input before selecting another node."));
+                OnPropertyChanged();
+                return;
+            }
+            SetSelectedNode(value);
+        }
+    }
+
+    public string MetadataName {
+        get => ReadInput("studio.name", HasDraft ? _activeDraft!.Metadata.Name : "");
+        set {
+            if (!HasDraft) return;
+            SetInput("studio.name", value, _activeDraft!.Metadata.Name);
+            OnPropertyChanged();
+        }
+    }
+
+    public string MetadataDescription {
+        get => ReadInput("studio.description", HasDraft ? _activeDraft!.Metadata.Description : "");
+        set {
+            if (!HasDraft) return;
+            SetInput("studio.description", value, _activeDraft!.Metadata.Description);
+            OnPropertyChanged();
+        }
+    }
+
+    public string SaveName {
+        get => _saveName;
+        set => SetProperty(ref _saveName, value);
+    }
+
+    public RelayCommand NewCommand { get; }
+    public AsyncRelayCommand OpenSelectedCommand { get; }
+    public AsyncRelayCommand RefreshLibraryCommand { get; }
+    public RelayCommand CloseDraftCommand { get; }
+    public RelayCommand ApplyInputsCommand { get; }
+    public RelayCommand DiscardInputsCommand { get; }
+    public AsyncRelayCommand SaveCommand { get; }
+    public RelayCommand SaveAsCommand { get; }
+    public RelayCommand SaveCopyCommand { get; }
+    public AsyncRelayCommand ConfirmNameCommand { get; }
+    public RelayCommand ConfirmDiscardCommand { get; }
+    public RelayCommand CancelDialogCommand { get; }
+    public RelayCommand AddTextCommand { get; }
+    public RelayCommand AddContainerCommand { get; }
+    public RelayCommand AddSpacerCommand { get; }
+    public RelayCommand AddRuleCommand { get; }
+    public RelayCommand AddLogoCommand { get; }
+    public RelayCommand RemoveNodeCommand { get; }
+    public RelayCommand MoveUpCommand { get; }
+    public RelayCommand MoveDownCommand { get; }
 
     public void OpenDraft(StudioDraft draft) {
         ArgumentNullException.ThrowIfNull(draft);
-        if (draft.IsClosed) {
-            throw new InvalidOperationException("A closed Studio draft cannot be opened again.");
-        }
-
-        if (ReferenceEquals(_activeDraft, draft)) {
-            RefreshDraftState();
-            return;
-        }
-
-        if (_activeDraft is { IsClosed: false }) {
-            throw new InvalidOperationException("Close the current Studio draft before opening another one.");
-        }
-
+        if (draft.IsClosed) throw new InvalidOperationException("A closed Studio draft cannot be opened again.");
+        if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
+        if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
         _activeDraft = draft;
+        _displayedDefinition = null;
         OnPropertyChanged(nameof(ActiveDraft));
+        RebuildTree(null);
         RefreshDraftState();
     }
 
-    /// <summary>Refreshes presentation after an edit or save without changing the draft.</summary>
     public void RefreshDraftState() {
-        OnPropertyChanged(nameof(HasDraft));
-        OnPropertyChanged(nameof(HasUnsavedChanges));
-        OnPropertyChanged(nameof(DraftDisplayName));
-        OnPropertyChanged(nameof(DraftDescription));
-        OnPropertyChanged(nameof(InfoBars));
+        if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null)) RebuildTree(_selectedNode?.NodeId);
+        foreach (var name in new[] { nameof(HasDraft), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
+            nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
+        RefreshCommands();
+    }
+
+    public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
+
+    private void SetSelectedNode(StudioNodeViewModel? node) {
+        _selectedNode = node;
+        _nodeEditor = node is null ? null : new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
+        OnPropertyChanged(nameof(SelectedNode));
+        OnPropertyChanged(nameof(NodeEditor));
+        OnPropertyChanged(nameof(HasSelectedNode));
+        RefreshCommands();
+    }
+
+    private void RebuildTree(string? selectedId) {
+        RootNodes.Clear();
+        _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
+        if (_displayedDefinition is not null) {
+            foreach (var bar in _displayedDefinition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization));
+        }
+        SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId) ?? RootNodes.FirstOrDefault());
+    }
+
+    private static IEnumerable<StudioNodeViewModel> Flatten(IEnumerable<StudioNodeViewModel> roots) {
+        foreach (var node in roots) {
+            yield return node;
+            foreach (var child in Flatten(node.Children)) yield return child;
+        }
+    }
+
+    private void BeginNew() {
+        if (!CanChangeDraft) return;
+        try {
+            var draft = _factory.Create(Text("Studio_NewTemplateName", "Untitled template"));
+            RequestDraftChange(() => ReplaceDraft(draft));
+        } catch (Exception exception) when (IsUserOperationFailure(exception)) {
+            ReportFailure(exception);
+        }
+    }
+
+    private void BeginCloseDraft() {
+        if (!CanChangeDraft || !HasDraft) return;
+        RequestDraftChange(() => ReplaceDraft(null));
+    }
+
+    private void RequestDraftChange(Action change) {
+        if (HasUnsavedChanges) {
+            _pendingDraftChange = change;
+            _isDraftChangeConfirmationOpen = true;
+            ModalStateChanged();
+        } else change();
+    }
+
+    private void ConfirmDraftChange() {
+        if (!IsDraftChangeConfirmationOpen || IsSaving) return;
+        var pending = _pendingDraftChange;
+        _pendingDraftChange = null;
+        _isDraftChangeConfirmationOpen = false;
+        ModalStateChanged();
+        try { pending?.Invoke(); } catch (Exception exception) { ReportFailure(exception); }
+    }
+
+    private void ReplaceDraft(StudioDraft? draft) {
+        _activeDraft?.Close();
+        _activeDraft = null;
+        _displayedDefinition = null;
+        ValidationErrors.Clear();
+        SetError("");
+        SetNotification("");
+        if (draft is not null) OpenDraft(draft);
+        else {
+            RebuildTree(null);
+            OnPropertyChanged(nameof(ActiveDraft));
+            RefreshDraftState();
+        }
+    }
+
+    private void CancelDialog() {
+        if (IsSaving) return;
+        _isNamingDialogOpen = false;
+        _isDraftChangeConfirmationOpen = false;
+        _pendingDraftChange = null;
+        ModalStateChanged();
+    }
+
+    private void ModalStateChanged() {
+        OnPropertyChanged(nameof(IsNamingDialogOpen));
+        OnPropertyChanged(nameof(IsDraftChangeConfirmationOpen));
+        OnPropertyChanged(nameof(IsModalOpen));
+        OnPropertyChanged(nameof(CanEdit));
+        RefreshCommands();
+    }
+
+    private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); RefreshDraftState(); }
+    private void SetSaving(bool value) { SetProperty(ref _isSaving, value, nameof(IsSaving)); RefreshDraftState(); }
+    private void SetError(string value) { SetProperty(ref _errorMessage, value, nameof(ErrorMessage)); OnPropertyChanged(nameof(HasError)); }
+    private void SetNotification(string value) { SetProperty(ref _notificationMessage, value, nameof(NotificationMessage)); OnPropertyChanged(nameof(HasNotification)); }
+    private string Text(string key, string fallback) => _localization.Get(key, fallback);
+    private void OnCultureChanged(object? sender, EventArgs e) {
+        OnPropertyChanged(nameof(NamingDialogTitle));
+        RebuildTree(_selectedNode?.NodeId);
+    }
+
+    private void RefreshCommands() {
+        foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
+            ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
+            ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
+            AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand }) command.NotifyCanExecuteChanged();
+    }
+
+    public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
+        _localization.CultureChanged -= OnCultureChanged;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
     }
 }

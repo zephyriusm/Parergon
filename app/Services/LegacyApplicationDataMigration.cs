@@ -1,16 +1,11 @@
 using System.Diagnostics;
 using System.Text;
-using System.Text.Json;
-using Parergon.App.Models.Templates;
 using Parergon.App.Services.Localization;
-using Parergon.App.Services.Templates;
 
 namespace Parergon.App.Services;
 
-/// <summary>Imports valid legacy data once without replacing or moving user files.</summary>
+/// <summary>Imports the legacy language preference without replacing or moving user files.</summary>
 internal sealed class LegacyApplicationDataMigration(ApplicationDataPaths paths) {
-    internal string UserTemplatesSourceDirectory => paths.LegacyUserTemplatesDirectory;
-
     internal string? MigrateLanguagePreference() {
         string? cultureName = null;
         try {
@@ -35,51 +30,6 @@ internal sealed class LegacyApplicationDataMigration(ApplicationDataPaths paths)
         }
 
         return cultureName;
-    }
-
-    internal async Task MigrateUserTemplatesAsync(
-        UserTemplateSerializer serializer,
-        Func<UserTemplateDocument, CancellationToken, Task> writeMissingDocument,
-        CancellationToken cancellationToken) {
-        if (File.Exists(paths.TemplatesMigrationMarkerPath)) {
-            return;
-        }
-
-        // An explicitly configured repository never starts another migration.
-        var legacyRepository = new UserTemplateRepository(serializer,
-            new UserTemplateStoreOptions { DirectoryPath = paths.LegacyUserTemplatesDirectory });
-        var results = await legacyRepository.LoadAllAsync(cancellationToken).ConfigureAwait(false);
-        var hasValidDocument = false;
-        foreach (var result in results) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (result.Error is JsonException) {
-                Trace.WriteLine($"Legacy user template was not migrated: {result.FilePath}: {result.Error.Message}");
-                continue;
-            }
-            if (result.Error is { } error) {
-                throw new IOException($"Legacy user template could not be read: {result.FilePath}", error);
-            }
-
-            var document = result.Document!;
-            hasValidDocument = true;
-            var destination = Path.Combine(paths.UserTemplatesDirectory, $"{document.Id}.json");
-            if (!File.Exists(destination)) {
-                try {
-                    await writeMissingDocument(document, cancellationToken).ConfigureAwait(false);
-                }
-                catch (IOException) when (File.Exists(destination)) {
-                    // Another repository/process created this ID. Its new data
-                    // takes precedence; an atomic create never replaces it.
-                }
-            }
-        }
-
-        if (hasValidDocument) {
-            // Completion follows all eligible documents, including IDs already
-            // present in the new store. No marker is created for an absent or
-            // empty legacy store, so reading it has no filesystem side effects.
-            WriteAtomic(paths.TemplatesMigrationMarkerPath, "1", overwrite: false, cancellationToken);
-        }
     }
 
     internal static void WriteAtomic(

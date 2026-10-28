@@ -1,7 +1,6 @@
-using Parergon.App.Models.Templates;
 using Parergon.App.Services;
 using Parergon.App.Services.Localization;
-using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -9,7 +8,6 @@ namespace Parergon.TemplateContractTests;
 public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(), "Parergon.MigrationTests", Guid.NewGuid().ToString("N"));
-    private readonly UserTemplateSerializer _serializer = new();
 
     private ApplicationDataPaths Paths => new(_directory);
     private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -17,11 +15,11 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     [Fact]
     public async Task Default_paths_without_legacy_data_are_read_without_creating_directories() {
         var paths = Paths;
-        var options = new UserTemplateStoreOptions(paths);
+        var options = new TemplateLibraryStoreOptions { DirectoryPath = paths.TemplateLibraryDirectory };
 
-        Assert.EndsWith(Path.Combine("Parergon", "user-templates"), options.DirectoryPath);
+        Assert.EndsWith(Path.Combine("Parergon", "template-library"), options.DirectoryPath);
         _ = new LocalizationService(paths);
-        Assert.Empty(await new UserTemplateRepository(_serializer, options).LoadAllAsync(CancellationToken));
+        Assert.Empty(await new TemplateLibraryRepository(new TemplateDocumentSerializer(), options).LoadAllAsync(CancellationToken));
 
         Assert.False(Directory.Exists(paths.RootDirectory));
         Assert.False(Directory.Exists(paths.LegacyRootDirectory));
@@ -38,7 +36,6 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
         Assert.Equal("zh-CN", File.ReadAllText(paths.LanguagePreferencePath));
         Assert.Equal("zh-CN\n", File.ReadAllText(paths.LegacyLanguagePreferencePath));
         Assert.True(File.Exists(paths.LanguageMigrationMarkerPath));
-        Assert.False(File.Exists(paths.TemplatesMigrationMarkerPath));
 
         File.Delete(paths.LanguagePreferencePath);
         Assert.Null(new LegacyApplicationDataMigration(paths).MigrateLanguagePreference());
@@ -87,166 +84,60 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
         Assert.Equal("zh-CN", File.ReadAllText(paths.LegacyLanguagePreferencePath));
     }
 
-    [Fact]
-    public async Task Templates_are_validated_and_copied_without_replacing_new_documents() {
+    [Theory]
+    [InlineData("Parergon")]
+    [InlineData("WatermarkTools")]
+    public async Task Retired_template_directories_are_never_scanned_or_migrated(string applicationDirectory) {
         var paths = Paths;
-        var preserved = CreateDocument("11111111111111111111111111111111", "Old name");
-        var imported = CreateDocument("22222222222222222222222222222222", "Imported");
-        WriteDocument(paths.LegacyUserTemplatesDirectory, preserved);
-        WriteDocument(paths.LegacyUserTemplatesDirectory, imported);
-        WriteDocument(paths.UserTemplatesDirectory, preserved with { Name = "New name" });
-        WriteText(Path.Combine(paths.LegacyUserTemplatesDirectory, "not-an-id.json"), _serializer.Serialize(imported));
-        WriteText(Path.Combine(paths.LegacyUserTemplatesDirectory, "33333333333333333333333333333333.json"), "{bad json");
-        WriteText(Path.Combine(paths.LegacyUserTemplatesDirectory, "44444444444444444444444444444444.json"), _serializer.Serialize(imported));
-
-        var results = await CreateRepository().LoadAllAsync(CancellationToken);
-
-        Assert.Equal(2, results.Count);
-        Assert.All(results, result => Assert.True(result.IsSuccess));
-        Assert.Equal("New name", results.Single(result => result.Document!.Id == preserved.Id).Document!.Name);
-        Assert.Equal(_serializer.Serialize(imported), _serializer.Serialize(results.Single(
-            result => result.Document!.Id == imported.Id).Document!));
-        Assert.Equal(5, Directory.GetFiles(paths.LegacyUserTemplatesDirectory, "*.json").Length);
-        Assert.Equal(2, Directory.GetFiles(paths.UserTemplatesDirectory, "*.json").Length);
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
-        Assert.False(File.Exists(paths.LanguageMigrationMarkerPath));
-    }
-
-    [Fact]
-    public async Task A_deleted_migrated_template_is_not_imported_again_after_restart() {
-        var paths = Paths;
-        var document = CreateDocument();
-        WriteDocument(paths.LegacyUserTemplatesDirectory, document);
+        var retiredDirectory = Path.Combine(_directory, applicationDirectory, "user-templates");
+        var retiredPath = Path.Combine(retiredDirectory, "11111111111111111111111111111111.json");
+        const string retiredJson = "{\"schemaVersion\":1,\"name\":\"Retired template\"}";
+        WriteText(retiredPath, retiredJson);
+        var original = File.ReadAllBytes(retiredPath);
         var repository = CreateRepository();
 
-        await repository.DeleteAsync(document.Id, CancellationToken);
-
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
-        Assert.True(File.Exists(DocumentPath(paths.LegacyUserTemplatesDirectory, document.Id)));
-        Assert.Empty(await CreateRepository().LoadAllAsync(CancellationToken));
-        Assert.False(File.Exists(DocumentPath(paths.UserTemplatesDirectory, document.Id)));
-    }
-
-    [Fact]
-    public async Task An_interrupted_template_import_keeps_committed_files_and_retries_missing_files() {
-        var paths = Paths;
-        var first = CreateDocument("11111111111111111111111111111111");
-        var second = CreateDocument("22222222222222222222222222222222");
-        WriteDocument(paths.LegacyUserTemplatesDirectory, first);
-        WriteDocument(paths.LegacyUserTemplatesDirectory, second);
-        var failed = new UserTemplateRepository(_serializer, new UserTemplateStoreOptions(paths),
-            (temporaryPath, destination, _) => {
-                if (Path.GetFileNameWithoutExtension(destination) == second.Id) {
-                    throw new IOException("Simulated commit failure.");
-                }
-                File.Move(temporaryPath, destination);
-            });
-
-        var failedResults = await failed.LoadAllAsync(CancellationToken);
-
-        Assert.Single(failedResults, result => result.Error is IOException);
-        Assert.Equal(first.Id, Assert.Single(failedResults, result => result.IsSuccess).Document!.Id);
-
-        Assert.False(File.Exists(paths.TemplatesMigrationMarkerPath));
-        Assert.Equal(_serializer.Serialize(first), File.ReadAllText(DocumentPath(paths.UserTemplatesDirectory, first.Id)));
-        Assert.False(File.Exists(DocumentPath(paths.UserTemplatesDirectory, second.Id)));
-        Assert.Empty(Directory.GetFiles(paths.UserTemplatesDirectory, "*.tmp"));
-        Assert.Equal(2, Directory.GetFiles(paths.LegacyUserTemplatesDirectory, "*.json").Length);
-
-        Assert.Equal(2, (await CreateRepository().LoadAllAsync(CancellationToken)).Count);
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
-    }
-
-    [Fact]
-    public async Task A_locked_legacy_file_reports_an_error_without_hiding_current_templates() {
-        var paths = Paths;
-        var current = CreateDocument("11111111111111111111111111111111", "Current");
-        var legacy = CreateDocument("22222222222222222222222222222222", "Legacy");
-        WriteDocument(paths.UserTemplatesDirectory, current);
-        WriteDocument(paths.LegacyUserTemplatesDirectory, legacy);
-        var repository = CreateRepository();
-
-        using (var lockedFile = new FileStream(DocumentPath(paths.LegacyUserTemplatesDirectory, legacy.Id),
-            FileMode.Open, FileAccess.Read, FileShare.None)) {
-            var results = await repository.LoadAllAsync(CancellationToken);
-
-            Assert.Equal(2, results.Count);
-            var failure = Assert.Single(results, result => result.Error is IOException);
-            Assert.Equal(paths.LegacyUserTemplatesDirectory, failure.FilePath);
-            Assert.Equal(current.Id, Assert.Single(results, result => result.IsSuccess).Document!.Id);
-            Assert.Equal("Current", (await repository.LoadAsync(current.Id, CancellationToken)).Name);
-            await Assert.ThrowsAsync<IOException>(() => repository.DeleteAsync(current.Id, CancellationToken));
-            Assert.True(File.Exists(DocumentPath(paths.UserTemplatesDirectory, current.Id)));
-            Assert.False(File.Exists(paths.TemplatesMigrationMarkerPath));
-            Assert.False(File.Exists(DocumentPath(paths.UserTemplatesDirectory, legacy.Id)));
+        // An exclusive lease makes any accidental scan fail instead of silently accepting old data.
+        using (var lease = new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            Assert.Empty(await repository.LoadAllAsync(CancellationToken));
+            Assert.Empty(await repository.LoadAllAsync(CancellationToken));
         }
 
-        var retried = await repository.LoadAllAsync(CancellationToken);
-        Assert.Equal(2, retried.Count);
-        Assert.All(retried, result => Assert.True(result.IsSuccess));
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
+        Assert.Equal(original, File.ReadAllBytes(retiredPath));
+        Assert.Single(Directory.GetFiles(retiredDirectory));
+        Assert.False(Directory.Exists(paths.TemplateLibraryDirectory));
+        Assert.False(File.Exists(Path.Combine(paths.RootDirectory, ".legacy-templates-migrated-v1")));
+        Assert.False(File.Exists(Path.Combine(paths.LegacyRootDirectory, ".legacy-templates-migrated-v1")));
     }
 
     [Fact]
-    public async Task A_locked_legacy_file_still_reports_migration_failure_when_the_new_store_is_missing() {
+    public async Task New_library_reads_current_entries_while_both_retired_directories_remain_untouched() {
         var paths = Paths;
-        var legacy = CreateDocument();
-        WriteDocument(paths.LegacyUserTemplatesDirectory, legacy);
-
-        using (var lockedFile = new FileStream(DocumentPath(paths.LegacyUserTemplatesDirectory, legacy.Id),
-            FileMode.Open, FileAccess.Read, FileShare.None)) {
-            var failure = Assert.Single(await CreateRepository().LoadAllAsync(CancellationToken));
-
-            Assert.IsType<IOException>(failure.Error);
-            Assert.Null(failure.Document);
-            Assert.False(Directory.Exists(paths.RootDirectory));
+        var serializer = new TemplateDocumentSerializer();
+        var document = StudioTestFixtures.Document();
+        WriteText(Path.Combine(paths.TemplateLibraryDirectory, document.TemplateId + ".json"), serializer.Serialize(document));
+        var retiredPaths = new[] { paths.RootDirectory, paths.LegacyRootDirectory }
+            .Select(directory => Path.Combine(directory, "user-templates", "11111111111111111111111111111111.json"))
+            .ToArray();
+        foreach (var retiredPath in retiredPaths) WriteText(retiredPath, "{retired, invalid json}");
+        var originalBytes = retiredPaths.Select(File.ReadAllBytes).ToArray();
+        var leases = new List<FileStream>();
+        try {
+            foreach (var retiredPath in retiredPaths) leases.Add(new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None));
+            var result = Assert.Single(await CreateRepository().LoadAllAsync(CancellationToken));
+            Assert.True(result.IsSuccess);
+            var loaded = result.Document!;
+            Assert.Equal(document.TemplateId, loaded.TemplateId);
+            Assert.Equal(document.Name, loaded.Name);
+        } finally {
+            foreach (var lease in leases) lease.Dispose();
         }
 
-        Assert.True(Assert.Single(await CreateRepository().LoadAllAsync(CancellationToken)).IsSuccess);
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
-    }
-
-    [Fact]
-    public async Task Cancellation_after_a_template_commit_does_not_mark_the_import_complete() {
-        var paths = Paths;
-        var document = CreateDocument();
-        WriteDocument(paths.LegacyUserTemplatesDirectory, document);
-        using var cancellation = new CancellationTokenSource();
-        var cancelled = new UserTemplateRepository(_serializer, new UserTemplateStoreOptions(paths),
-            (temporaryPath, destination, _) => {
-                File.Move(temporaryPath, destination);
-                cancellation.Cancel();
-            });
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled.LoadAllAsync(cancellation.Token));
-
-        Assert.False(File.Exists(paths.TemplatesMigrationMarkerPath));
-        Assert.Equal(_serializer.Serialize(document), File.ReadAllText(DocumentPath(paths.UserTemplatesDirectory, document.Id)));
-        Assert.Single(await CreateRepository().LoadAllAsync(CancellationToken));
-        Assert.True(File.Exists(paths.TemplatesMigrationMarkerPath));
-    }
-
-    [Fact]
-    public async Task Invalid_legacy_templates_do_not_create_a_new_store() {
-        var paths = Paths;
-        WriteText(Path.Combine(paths.LegacyUserTemplatesDirectory, "11111111111111111111111111111111.json"), "{bad json");
-
-        Assert.Empty(await CreateRepository().LoadAllAsync(CancellationToken));
-
-        Assert.False(Directory.Exists(paths.RootDirectory));
-    }
-
-    [Fact]
-    public async Task Explicit_template_directory_disables_legacy_import_even_when_it_matches_the_default() {
-        var paths = Paths;
-        WriteDocument(paths.LegacyUserTemplatesDirectory, CreateDocument());
-        var options = new UserTemplateStoreOptions(paths) { DirectoryPath = paths.UserTemplatesDirectory };
-        var repository = new UserTemplateRepository(_serializer, options);
-
-        Assert.Empty(await repository.LoadAllAsync(CancellationToken));
-
-        Assert.False(Directory.Exists(paths.RootDirectory));
-        Assert.Null(options.MigrationPaths);
+        for (var index = 0; index < retiredPaths.Length; index++) {
+            Assert.Equal(originalBytes[index], File.ReadAllBytes(retiredPaths[index]));
+            Assert.Single(Directory.GetFiles(Path.GetDirectoryName(retiredPaths[index])!));
+        }
+        Assert.Single(Directory.GetFiles(paths.TemplateLibraryDirectory));
+        Assert.False(File.Exists(Path.Combine(paths.RootDirectory, ".legacy-templates-migrated-v1")));
     }
 
     [Fact]
@@ -260,22 +151,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
         Assert.False(Directory.Exists(paths.RootDirectory));
     }
 
-    private UserTemplateRepository CreateRepository() =>
-        new(_serializer, new UserTemplateStoreOptions(Paths));
-
-    private UserTemplateDocument CreateDocument(string? id = null, string name = "Custom") {
-        var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
-        var now = new DateTimeOffset(2026, 9, 17, 1, 2, 3, TimeSpan.Zero);
-        return _serializer.Create(id ?? Guid.NewGuid().ToString("N"), name,
-            loaded.Template.Id, loaded.Template, loaded.Capabilities,
-            BuiltInTemplateDefaults.Standard, new RuntimeTemplateOverrides(), now, now);
-    }
-
-    private void WriteDocument(string directory, UserTemplateDocument document) =>
-        WriteText(DocumentPath(directory, document.Id), _serializer.Serialize(document));
-
-    private static string DocumentPath(string directory, string id) => Path.Combine(directory, $"{id}.json");
+    private TemplateLibraryRepository CreateRepository() =>
+        new(new TemplateDocumentSerializer(), new TemplateLibraryStoreOptions { DirectoryPath = Paths.TemplateLibraryDirectory });
 
     private static void WriteText(string path, string text) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -283,9 +160,12 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     public void Dispose() {
-        // Only this test's fresh GUID directory is ever removed.
-        if (Directory.Exists(_directory)) {
-            Directory.Delete(_directory, recursive: true);
+        var target = Path.GetFullPath(_directory);
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.MigrationTests")) + Path.DirectorySeparatorChar;
+        if (!target.StartsWith(testRoot, StringComparison.OrdinalIgnoreCase)
+            || !Guid.TryParseExact(Path.GetFileName(target), "N", out _)) {
+            throw new InvalidOperationException("Refusing to remove a directory outside this test's isolated root.");
         }
+        if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
     }
 }

@@ -532,6 +532,7 @@ public sealed class TemplateBrowserTests {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(Localization)
                 .AddSingleton<IUserTemplateRepository>(Repository)
+                .AddSingleton<UserTemplateService>()
                 .BuildServiceProvider();
             Host = _services.GetRequiredService<MainViewModel>();
             Browser = new TemplateBrowserViewModel(

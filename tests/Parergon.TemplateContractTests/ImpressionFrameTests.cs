@@ -649,6 +649,8 @@ public sealed class ImpressionFrameTests {
             Directory.CreateDirectory(DirectoryPath);
             Services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton(new UserTemplateStoreOptions { DirectoryPath = Path.Combine(DirectoryPath, "user-templates") })
+                .AddSingleton<IUserTemplateRepository, UserTemplateRepository>()
+                .AddSingleton<UserTemplateService>()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .BuildServiceProvider();
             Loaded = Services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(

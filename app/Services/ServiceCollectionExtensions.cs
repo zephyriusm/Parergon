@@ -11,6 +11,8 @@ using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
 using Parergon.App.Services.Templates.Capabilities;
 using Parergon.App.Services.WatermarkEditing;
 using Parergon.App.ViewModels;
@@ -45,10 +47,15 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<CapabilityResolver>();
         services.AddSingleton<TemplateLoader>();
         services.AddSingleton<UserTemplateSerializer>();
-        services.AddSingleton<UserTemplateStoreOptions>();
-        services.AddSingleton<IUserTemplateRepository, UserTemplateRepository>();
-        services.AddSingleton<UserTemplateService>();
         services.AddSingleton<TemplateExitPreferences>();
+        services.AddSingleton<TemplateDocumentSerializer>();
+        services.AddSingleton(new TemplateLibraryStoreOptions {
+            DirectoryPath = new ApplicationDataPaths().TemplateLibraryDirectory,
+        });
+        services.AddSingleton<ITemplateLibraryRepository, TemplateLibraryRepository>();
+        services.AddSingleton<StudioSaveService>();
+        services.AddSingleton<StudioDraftFactory>();
+        services.AddSingleton<StudioStructureEditor>();
         services.AddSingleton<EffectiveTemplateBuilder>();
         services.AddSingleton<TemplateThumbnailSettings>();
         services.AddSingleton<TemplateThumbnailRequestFactory>();

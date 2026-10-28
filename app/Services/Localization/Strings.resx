@@ -399,4 +399,57 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_PropertiesEmpty" xml:space="preserve"><value>Open a template to view its properties.</value></data>
   <data name="Studio_TemplateName" xml:space="preserve"><value>Template name</value></data>
   <data name="Studio_TemplateDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Studio_NewTemplateName" xml:space="preserve"><value>Untitled template</value></data>
+  <data name="Studio_InputsPending" xml:space="preserve"><value>Apply or discard pending input before selecting another node.</value></data>
+  <data name="Studio_CloseBusy" xml:space="preserve"><value>Wait for the Studio operation to finish before closing.</value></data>
+  <data name="Studio_SaveSucceeded" xml:space="preserve"><value>Template saved.</value></data>
+  <data name="Studio_CopySucceeded" xml:space="preserve"><value>Template copy saved.</value></data>
+  <data name="Studio_Conflict" xml:space="preserve"><value>This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version.</value></data>
+  <data name="Studio_OperationFailed" xml:space="preserve"><value>Operation failed: {0}</value></data>
+  <data name="Studio_SaveAsTitle" xml:space="preserve"><value>Save template as</value></data>
+  <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>Save a template copy</value></data>
+  <data name="Studio_CopyName" xml:space="preserve"><value>{0} copy</value></data>
+  <data name="Studio_InvalidGap" xml:space="preserve"><value>Enter a finite nonnegative spacing value.</value></data>
+  <data name="Studio_InvalidName" xml:space="preserve"><value>Enter a nonempty template name without control characters.</value></data>
+  <data name="Studio_InvalidMetadata" xml:space="preserve"><value>Select a supported metadata field.</value></data>
+  <data name="Studio_UnsupportedBuffer" xml:space="preserve"><value>Some pending input belongs to an unsupported editor. Apply or discard it first.</value></data>
+  <data name="Studio_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Studio_SaveAs" xml:space="preserve"><value>Save as</value></data>
+  <data name="Studio_SaveCopy" xml:space="preserve"><value>Save copy</value></data>
+  <data name="Studio_CloseDraft" xml:space="preserve"><value>Close draft</value></data>
+  <data name="Studio_Library" xml:space="preserve"><value>Template library</value></data>
+  <data name="Studio_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Studio_New" xml:space="preserve"><value>New</value></data>
+  <data name="Studio_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Studio_AddText" xml:space="preserve"><value>+ Text</value></data>
+  <data name="Studio_AddContainer" xml:space="preserve"><value>+ Container</value></data>
+  <data name="Studio_AddSpacer" xml:space="preserve"><value>+ Spacer</value></data>
+  <data name="Studio_AddRule" xml:space="preserve"><value>+ Rule</value></data>
+  <data name="Studio_AddLogo" xml:space="preserve"><value>+ Logo</value></data>
+  <data name="Studio_MoveUp" xml:space="preserve"><value>Up</value></data>
+  <data name="Studio_MoveDown" xml:space="preserve"><value>Down</value></data>
+  <data name="Studio_RemoveNode" xml:space="preserve"><value>Delete</value></data>
+  <data name="Studio_NodeEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Studio_StackDirection" xml:space="preserve"><value>Stack direction</value></data>
+  <data name="Studio_Horizontal" xml:space="preserve"><value>Horizontal</value></data>
+  <data name="Studio_Vertical" xml:space="preserve"><value>Vertical</value></data>
+  <data name="Studio_StackGap" xml:space="preserve"><value>Spacing (du)</value></data>
+  <data name="Studio_TextContent" xml:space="preserve"><value>Text content</value></data>
+  <data name="Studio_Literal" xml:space="preserve"><value>Literal text</value></data>
+  <data name="Studio_Metadata" xml:space="preserve"><value>Metadata binding</value></data>
+  <data name="Studio_ApplyInputs" xml:space="preserve"><value>Apply input</value></data>
+  <data name="Studio_DiscardInputs" xml:space="preserve"><value>Discard input</value></data>
+  <data name="Studio_Saving" xml:space="preserve"><value>Saving template…</value></data>
+  <data name="Studio_ReplaceDraftMessage" xml:space="preserve"><value>This draft has unsaved changes. Go back to save it, or discard the changes and continue.</value></data>
+  <data name="Studio_DiscardDraft" xml:space="preserve"><value>Discard and continue</value></data>
+  <data name="Studio_StartHint" xml:space="preserve"><value>Create a template or open one from the library on the left.</value></data>
+  <data name="Studio_EditHint" xml:space="preserve"><value>Select a node on the left, edit its properties, then save your template.</value></data>
+  <data name="Studio_InfoBar" xml:space="preserve"><value>Info bar</value></data>
+  <data name="Studio_NodeContainer" xml:space="preserve"><value>Container</value></data>
+  <data name="Studio_NodeText" xml:space="preserve"><value>Text</value></data>
+  <data name="Studio_NodeSpacer" xml:space="preserve"><value>Spacer</value></data>
+  <data name="Studio_NodeRule" xml:space="preserve"><value>Rule</value></data>
+  <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Studio_NodeIcon" xml:space="preserve"><value>Icon</value></data>
+  <data name="Studio_ComplexContentHint" xml:space="preserve"><value>This content has multiple segments or formatting. Choosing literal text or a simple binding replaces that content.</value></data>
 </root>

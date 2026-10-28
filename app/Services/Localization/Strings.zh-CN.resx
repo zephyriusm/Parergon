@@ -399,4 +399,57 @@
   <data name="Studio_PropertiesEmpty" xml:space="preserve"><value>打开模板后查看其属性。</value></data>
   <data name="Studio_TemplateName" xml:space="preserve"><value>模板名称</value></data>
   <data name="Studio_TemplateDescription" xml:space="preserve"><value>说明</value></data>
+  <data name="Studio_NewTemplateName" xml:space="preserve"><value>未命名模板</value></data>
+  <data name="Studio_InputsPending" xml:space="preserve"><value>切换节点前请应用或放弃当前输入。</value></data>
+  <data name="Studio_CloseBusy" xml:space="preserve"><value>请等待 Studio 操作完成后再关闭。</value></data>
+  <data name="Studio_SaveSucceeded" xml:space="preserve"><value>模板已保存。</value></data>
+  <data name="Studio_CopySucceeded" xml:space="preserve"><value>模板副本已保存。</value></data>
+  <data name="Studio_Conflict" xml:space="preserve"><value>模板库中的条目已改变，草稿已保留。请另存为新条目，或重新打开最新版本。</value></data>
+  <data name="Studio_OperationFailed" xml:space="preserve"><value>操作失败：{0}</value></data>
+  <data name="Studio_SaveAsTitle" xml:space="preserve"><value>模板另存为</value></data>
+  <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>保存模板副本</value></data>
+  <data name="Studio_CopyName" xml:space="preserve"><value>{0} 副本</value></data>
+  <data name="Studio_InvalidGap" xml:space="preserve"><value>请输入有限且非负的间距。</value></data>
+  <data name="Studio_InvalidName" xml:space="preserve"><value>模板名称不能为空或包含控制字符。</value></data>
+  <data name="Studio_InvalidMetadata" xml:space="preserve"><value>请选择支持的元数据字段。</value></data>
+  <data name="Studio_UnsupportedBuffer" xml:space="preserve"><value>部分输入不属于当前编辑器，请先处理或放弃。</value></data>
+  <data name="Studio_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Studio_SaveAs" xml:space="preserve"><value>另存为</value></data>
+  <data name="Studio_SaveCopy" xml:space="preserve"><value>保存副本</value></data>
+  <data name="Studio_CloseDraft" xml:space="preserve"><value>关闭草稿</value></data>
+  <data name="Studio_Library" xml:space="preserve"><value>模板库</value></data>
+  <data name="Studio_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Studio_New" xml:space="preserve"><value>新建</value></data>
+  <data name="Studio_Open" xml:space="preserve"><value>打开</value></data>
+  <data name="Studio_AddText" xml:space="preserve"><value>+ 文字</value></data>
+  <data name="Studio_AddContainer" xml:space="preserve"><value>+ 容器</value></data>
+  <data name="Studio_AddSpacer" xml:space="preserve"><value>+ 留白</value></data>
+  <data name="Studio_AddRule" xml:space="preserve"><value>+ 线条</value></data>
+  <data name="Studio_AddLogo" xml:space="preserve"><value>+ Logo</value></data>
+  <data name="Studio_MoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="Studio_MoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="Studio_RemoveNode" xml:space="preserve"><value>删除</value></data>
+  <data name="Studio_NodeEnabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Studio_StackDirection" xml:space="preserve"><value>排列方向</value></data>
+  <data name="Studio_Horizontal" xml:space="preserve"><value>横向</value></data>
+  <data name="Studio_Vertical" xml:space="preserve"><value>纵向</value></data>
+  <data name="Studio_StackGap" xml:space="preserve"><value>间距（du）</value></data>
+  <data name="Studio_TextContent" xml:space="preserve"><value>文字内容</value></data>
+  <data name="Studio_Literal" xml:space="preserve"><value>静态文字</value></data>
+  <data name="Studio_Metadata" xml:space="preserve"><value>元数据绑定</value></data>
+  <data name="Studio_ApplyInputs" xml:space="preserve"><value>应用输入</value></data>
+  <data name="Studio_DiscardInputs" xml:space="preserve"><value>放弃输入</value></data>
+  <data name="Studio_Saving" xml:space="preserve"><value>正在保存模板…</value></data>
+  <data name="Studio_ReplaceDraftMessage" xml:space="preserve"><value>当前草稿有未保存的更改。请返回保存，或丢弃更改后继续。</value></data>
+  <data name="Studio_DiscardDraft" xml:space="preserve"><value>丢弃并继续</value></data>
+  <data name="Studio_StartHint" xml:space="preserve"><value>新建模板，或从左侧模板库打开已有模板。</value></data>
+  <data name="Studio_EditHint" xml:space="preserve"><value>在左侧选择节点，编辑右侧属性后保存模板。</value></data>
+  <data name="Studio_InfoBar" xml:space="preserve"><value>信息栏</value></data>
+  <data name="Studio_NodeContainer" xml:space="preserve"><value>容器</value></data>
+  <data name="Studio_NodeText" xml:space="preserve"><value>文字</value></data>
+  <data name="Studio_NodeSpacer" xml:space="preserve"><value>留白</value></data>
+  <data name="Studio_NodeRule" xml:space="preserve"><value>装饰线</value></data>
+  <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Studio_NodeIcon" xml:space="preserve"><value>图标</value></data>
+  <data name="Studio_ComplexContentHint" xml:space="preserve"><value>当前内容包含多个片段或格式设置。选择静态文字或简单绑定将替换这些内容。</value></data>
 </root>

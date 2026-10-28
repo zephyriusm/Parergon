@@ -1,0 +1,147 @@
+using System.Text.Json;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
+
+namespace Parergon.App.ViewModels;
+
+public sealed partial class StudioWorkspaceViewModel {
+    public async Task InitializeAsync(CancellationToken cancellationToken = default) {
+        if (_initialized || IsBusy || IsSaving || _disposed) return;
+        await RefreshLibraryAsync(cancellationToken);
+    }
+
+    private async Task RefreshLibraryAsync(CancellationToken cancellationToken) {
+        if (IsBusy || IsSaving || IsModalOpen || _disposed) return;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        SetBusy(true);
+        try {
+            var selectedId = SelectedLibraryEntry?.TemplateId;
+            var results = await _repository.LoadAllAsync(linked.Token);
+            if (_disposed) return;
+            var entries = results.Where(result => result.IsSuccess).Select(result => result.Document!)
+                .OrderBy(document => document.Name, StringComparer.Ordinal).ThenBy(document => document.TemplateId, StringComparer.Ordinal).ToArray();
+            LibraryEntries.Clear();
+            foreach (var entry in entries) LibraryEntries.Add(new StudioLibraryEntryViewModel(entry));
+            SelectedLibraryEntry = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryEntries.FirstOrDefault();
+            var failures = results.Where(result => !result.IsSuccess)
+                .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message).ToArray();
+            SetError(failures.Length == 0 ? "" : FailureText(string.Join(Environment.NewLine, failures)));
+            _initialized = true;
+        } catch (OperationCanceledException) when (linked.IsCancellationRequested) {
+        } catch (Exception exception) when (IsUserOperationFailure(exception)) {
+            ReportFailure(exception);
+        } finally {
+            SetBusy(false);
+        }
+    }
+
+    private async Task OpenSelectedAsync(CancellationToken cancellationToken) {
+        if (!CanChangeDraft || SelectedLibraryEntry is not { } selected) return;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        SetBusy(true);
+        try {
+            var document = await _repository.LoadAsync(selected.TemplateId, linked.Token);
+            if (_disposed) return;
+            var draft = StudioDraft.FromLibrary(document, _serializer);
+            RequestDraftChange(() => ReplaceDraft(draft));
+        } catch (OperationCanceledException) when (linked.IsCancellationRequested) {
+        } catch (Exception exception) when (IsUserOperationFailure(exception)) {
+            ReportFailure(exception);
+        } finally {
+            SetBusy(false);
+        }
+    }
+
+    private Task SaveAsync(CancellationToken cancellationToken) {
+        if (!CanSave || !TryApplyInputs()) return Task.CompletedTask;
+        if (_activeDraft!.Baseline?.PublishedDocument?.Source == TemplateSourceKind.BuiltIn && _activeDraft.SaveTarget is null) {
+            BeginNaming(StudioSaveOperation.SaveAs);
+            return Task.CompletedTask;
+        }
+        return SaveCoreAsync(StudioSaveOperation.Save, null, cancellationToken);
+    }
+
+    private void BeginNaming(StudioSaveOperation operation) {
+        if (!CanSave || !TryApplyInputs()) return;
+        _namingOperation = operation;
+        SaveName = string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), DraftDisplayName);
+        _isNamingDialogOpen = true;
+        OnPropertyChanged(nameof(NamingDialogTitle));
+        ModalStateChanged();
+    }
+
+    private async Task ConfirmNameAsync(CancellationToken cancellationToken) {
+        if (!IsNamingDialogOpen || IsSaving || !HasDraft) return;
+        if (string.IsNullOrWhiteSpace(SaveName) || SaveName.Any(char.IsControl)) {
+            SetError(Text("Studio_InvalidName", "Enter a nonempty template name without control characters."));
+            return;
+        }
+        var operation = _namingOperation;
+        var name = SaveName.Trim();
+        _isNamingDialogOpen = false;
+        ModalStateChanged();
+        await SaveCoreAsync(operation, name, cancellationToken);
+    }
+
+    private async Task SaveCoreAsync(StudioSaveOperation operation, string? name, CancellationToken cancellationToken) {
+        var draft = _activeDraft;
+        if (draft is null || draft.IsClosed || IsSaving || _disposed) return;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        SetSaving(true);
+        SetError("");
+        SetNotification("");
+        try {
+            var result = operation switch {
+                StudioSaveOperation.Save => await _saveService.SaveAsync(draft, linked.Token),
+                StudioSaveOperation.SaveAs => await _saveService.SaveAsAsync(draft, name!, linked.Token),
+                StudioSaveOperation.SaveCopy => await _saveService.SaveCopyAsync(draft, name!, linked.Token),
+                _ => throw new InvalidOperationException("Unknown Studio save operation."),
+            };
+            // A committed write remains successful even if cancellation arrived after its commit point.
+            if (!_disposed) {
+                UpsertEntry(result.Document);
+                if (ReferenceEquals(_activeDraft, draft)) {
+                    SetNotification(operation == StudioSaveOperation.SaveCopy
+                        ? Text("Studio_CopySucceeded", "Template copy saved.") : Text("Studio_SaveSucceeded", "Template saved."));
+                    _isNamingDialogOpen = false;
+                    ModalStateChanged();
+                    RefreshDraftState();
+                    ValidationErrors.Clear();
+                }
+            }
+        } catch (OperationCanceledException) when (linked.IsCancellationRequested) {
+        } catch (TemplateLibraryConflictException) {
+            SetError(Text("Studio_Conflict", "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."));
+        } catch (Exception exception) when (IsUserOperationFailure(exception)) {
+            ReportFailure(exception);
+        } finally {
+            SetSaving(false);
+        }
+    }
+
+    private void UpsertEntry(TemplateLibraryDocument document) {
+        var old = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == document.TemplateId);
+        var selectWritten = SelectedLibraryEntry is null || SelectedLibraryEntry.TemplateId == document.TemplateId;
+        if (old is not null) LibraryEntries.Remove(old);
+        var entry = new StudioLibraryEntryViewModel(document);
+        var index = 0;
+        while (index < LibraryEntries.Count && StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0) index++;
+        LibraryEntries.Insert(index, entry);
+        if (selectWritten) SelectedLibraryEntry = entry;
+    }
+
+    private static bool IsUserOperationFailure(Exception exception) => exception is IOException or UnauthorizedAccessException
+        or System.Security.SecurityException or JsonException or ArgumentException or InvalidOperationException;
+
+    private string FailureText(string message) => string.Format(_localization.Culture,
+        Text("Studio_OperationFailed", "Operation failed: {0}"), message);
+
+    private void ReportFailure(Exception exception) {
+        if (_disposed) return;
+        SetError(exception is StudioInputException input ? Text(input.ResourceKey, input.Message) : FailureText(exception.Message));
+        ValidationErrors.Clear();
+        if (exception is JsonException json) ValidationErrors.Add((json.Path is { Length: > 0 } path ? path + ": " : "") + json.Message);
+    }
+}

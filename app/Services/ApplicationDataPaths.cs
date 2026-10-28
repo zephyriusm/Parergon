@@ -1,6 +1,6 @@
 namespace Parergon.App.Services;
 
-/// <summary>Current application data and the read-only source used during renaming.</summary>
+/// <summary>Current application data paths and the legacy language preference source.</summary>
 internal sealed class ApplicationDataPaths {
     public ApplicationDataPaths()
         : this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) {
@@ -19,8 +19,6 @@ internal sealed class ApplicationDataPaths {
     internal string LanguagePreferencePath => Path.Combine(RootDirectory, "ui-language.txt");
     internal string TemplateExitPreferencePath => Path.Combine(RootDirectory, "template-exit-preference.json");
     internal string LegacyLanguagePreferencePath => Path.Combine(LegacyRootDirectory, "ui-language.txt");
-    internal string UserTemplatesDirectory => Path.Combine(RootDirectory, "user-templates");
-    internal string LegacyUserTemplatesDirectory => Path.Combine(LegacyRootDirectory, "user-templates");
+    internal string TemplateLibraryDirectory => Path.Combine(RootDirectory, "template-library");
     internal string LanguageMigrationMarkerPath => Path.Combine(RootDirectory, ".legacy-language-migrated-v1");
-    internal string TemplatesMigrationMarkerPath => Path.Combine(RootDirectory, ".legacy-templates-migrated-v1");
 }

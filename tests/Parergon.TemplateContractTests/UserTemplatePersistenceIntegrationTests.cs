@@ -222,6 +222,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton<IUserTemplateRepository>(Repository)
+                .AddSingleton<UserTemplateService>()
                 .BuildServiceProvider();
             ViewModel = _services.GetRequiredService<MainViewModel>();
         }

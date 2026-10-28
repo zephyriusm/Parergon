@@ -204,6 +204,7 @@ public sealed class TemplateExitConfirmationTests {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(_localization)
                 .AddSingleton<IUserTemplateRepository>(Repository)
+                .AddSingleton<UserTemplateService>()
                 .AddSingleton(Preferences)
                 .BuildServiceProvider();
             _loader = _services.GetRequiredService<TemplateLoader>();

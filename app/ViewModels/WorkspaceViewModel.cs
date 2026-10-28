@@ -19,6 +19,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         CancelCloseCommand = new RelayCommand(CancelClose);
         DiscardAndCloseCommand = new RelayCommand(DiscardAndClose);
         Gallery.Session.TemplateBrowser.PropertyChanged += OnBrowserPropertyChanged;
+        Studio.PropertyChanged += OnStudioPropertyChanged;
     }
 
     public event Action? CloseRequested;
@@ -28,13 +29,23 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     public bool IsGalleryActive => _activeWorkspace == ApplicationWorkspace.Gallery;
     public bool IsStudioActive => _activeWorkspace == ApplicationWorkspace.Studio;
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
-    public bool CanSwitchWorkspace => !IsCloseConfirmationOpen && !Gallery.Session.TemplateBrowser.IsDialogOpen;
+    public bool CanSwitchWorkspace => !IsCloseConfirmationOpen && !Gallery.Session.TemplateBrowser.IsDialogOpen
+        && !Studio.IsModalOpen;
     public RelayCommand ShowGalleryCommand { get; }
     public RelayCommand ShowStudioCommand { get; }
     public RelayCommand CancelCloseCommand { get; }
     public RelayCommand DiscardAndCloseCommand { get; }
 
     public bool RequestClose() {
+        if (Studio.IsSaving || Studio.IsBusy) {
+            Studio.ReportCloseBlocked();
+            SetActiveWorkspace(ApplicationWorkspace.Studio);
+            return false;
+        }
+        if (Studio.IsModalOpen) {
+            SetActiveWorkspace(ApplicationWorkspace.Studio);
+            return false;
+        }
         if (!_discardStudioConfirmed && Studio.HasUnsavedChanges) {
             SetCloseConfirmation(true);
             return false;
@@ -80,11 +91,18 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         if (e.PropertyName == nameof(TemplateBrowserViewModel.IsDialogOpen)) RefreshNavigation();
     }
 
+    private void OnStudioPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
+    }
+
     private void RefreshNavigation() {
         OnPropertyChanged(nameof(CanSwitchWorkspace));
         ShowGalleryCommand.NotifyCanExecuteChanged();
         ShowStudioCommand.NotifyCanExecuteChanged();
     }
 
-    public void Dispose() => Gallery.Session.TemplateBrowser.PropertyChanged -= OnBrowserPropertyChanged;
+    public void Dispose() {
+        Gallery.Session.TemplateBrowser.PropertyChanged -= OnBrowserPropertyChanged;
+        Studio.PropertyChanged -= OnStudioPropertyChanged;
+    }
 }

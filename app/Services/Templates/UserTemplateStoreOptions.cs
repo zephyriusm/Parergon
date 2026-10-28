@@ -1,28 +1,9 @@
 namespace Parergon.App.Services.Templates;
 
 /// <summary>
-/// A dedicated storage directory. Merely configuring or reading the store does
-/// not create it.
+/// Explicit storage used by historical schema-1 fixtures. The application uses
+/// TemplateLibraryStoreOptions and does not register this repository.
 /// </summary>
 public sealed class UserTemplateStoreOptions {
-    private string _directoryPath;
-
-    public UserTemplateStoreOptions()
-        : this(new ApplicationDataPaths()) {
-    }
-
-    internal UserTemplateStoreOptions(ApplicationDataPaths paths) {
-        _directoryPath = paths.UserTemplatesDirectory;
-        MigrationPaths = paths;
-    }
-
-    public string DirectoryPath {
-        get => _directoryPath;
-        init {
-            _directoryPath = value;
-            MigrationPaths = null;
-        }
-    }
-
-    internal ApplicationDataPaths? MigrationPaths { get; private set; }
+    public required string DirectoryPath { get; init; }
 }

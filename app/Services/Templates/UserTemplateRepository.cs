@@ -14,7 +14,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
     private readonly string _directoryPath;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Action<string, string, bool> _commitFile;
-    private readonly LegacyApplicationDataMigration? _legacyMigration;
 
     public UserTemplateRepository(
         UserTemplateSerializer serializer,
@@ -31,9 +30,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         ArgumentException.ThrowIfNullOrWhiteSpace(options.DirectoryPath);
         _directoryPath = Path.GetFullPath(options.DirectoryPath);
         _commitFile = commitFile ?? throw new ArgumentNullException(nameof(commitFile));
-        _legacyMigration = options.MigrationPaths is { } paths
-            ? new LegacyApplicationDataMigration(paths)
-            : null;
     }
 
     public async Task<IReadOnlyList<UserTemplateLoadResult>> LoadAllAsync(
@@ -41,14 +37,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
             var results = new List<UserTemplateLoadResult>();
-            try {
-                await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
-                results.Add(new UserTemplateLoadResult(_legacyMigration!.UserTemplatesSourceDirectory,
-                    null, exception));
-            }
-
             cancellationToken.ThrowIfCancellationRequested();
             string[] paths;
             try {
@@ -84,13 +72,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         var path = GetDocumentPath(id);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
-            try {
-                await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException)
-                && File.Exists(path)) {
-                Trace.WriteLine($"Legacy user template migration remains incomplete: {exception.Message}");
-            }
             return await LoadFileAsync(path, cancellationToken).ConfigureAwait(false);
         }
         finally {
@@ -107,7 +88,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         var json = _serializer.Serialize(document);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
-            await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
             await WriteAtomicAsync(path, json, replace: false, cancellationToken).ConfigureAwait(false);
         }
         finally {
@@ -125,7 +105,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         var json = _serializer.Serialize(document);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
-            await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
             var existing = await LoadFileAsync(path, cancellationToken).ConfigureAwait(false);
             if (expectedUpdatedAt is { } expected && existing.UpdatedAt != expected) {
                 throw new InvalidOperationException(
@@ -148,7 +127,6 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
-            await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
             var existing = await LoadFileAsync(path, cancellationToken).ConfigureAwait(false);
             var updatedAt = DateTimeOffset.UtcNow;
             if (updatedAt <= existing.UpdatedAt) {
@@ -169,20 +147,12 @@ public sealed class UserTemplateRepository : IUserTemplateRepository {
         var path = GetDocumentPath(id);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
-            await MigrateLegacyTemplatesAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             File.Delete(path);
         }
         finally {
             _gate.Release();
         }
-    }
-
-    private Task MigrateLegacyTemplatesAsync(CancellationToken cancellationToken) {
-        return _legacyMigration?.MigrateUserTemplatesAsync(_serializer,
-            (document, token) => WriteAtomicAsync(GetDocumentPath(document.Id),
-                _serializer.Serialize(document), replace: false, token), cancellationToken)
-            ?? Task.CompletedTask;
     }
 
     private async Task<UserTemplateDocument> LoadFileAsync(

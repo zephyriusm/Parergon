@@ -551,6 +551,7 @@ public sealed class PhotoCornersTests {
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null));
         if (repository is not null) {
             services.AddSingleton(repository);
+            services.AddSingleton<UserTemplateService>();
         }
         return services.BuildServiceProvider();
     }
