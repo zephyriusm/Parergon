@@ -16,6 +16,7 @@ using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -31,11 +32,10 @@ public sealed class WorkspaceNavigationTests {
         var size = new RasterImageSize(100, 100);
         var photo = new ImageItemViewModel(new ImageProbe("photo.jpg", new ImageFileVersion(1, 1), "photo.jpg",
             ImageFileFormat.Jpeg, size, size, 1), 100);
+        var instance = services.GetRequiredService<GalleryInstanceService>().Apply(StudioTestFixtures.Document(), photo.PhotoId);
+        photo.V8WatermarkInstance = instance;
         gallery.Images.Add(photo);
         gallery.SelectedImage = photo;
-        var template = LoadClassic(services);
-        gallery.SetActiveTemplate(template.Template, template.Capabilities);
-        var instance = photo.WatermarkInstance!;
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.Studio.OpenDraft(draft);
         draft.SetInputBuffer("name", "Pending Studio input");
@@ -47,7 +47,8 @@ public sealed class WorkspaceNavigationTests {
         Assert.Same(gallery, services.GetRequiredService<MainViewModel>());
         Assert.True(workspace.IsGalleryActive);
         Assert.Same(photo, gallery.SelectedImage);
-        Assert.Same(instance, gallery.ActiveWatermarkInstance);
+        Assert.Same(instance, workspace.Gallery.ActiveInstance);
+        Assert.Null(photo.WatermarkInstance);
         Assert.Same(draft, workspace.Studio.ActiveDraft);
         Assert.False(draft.IsClosed);
         Assert.Equal("Pending Studio input", draft.InputBuffers["name"]);
@@ -110,7 +111,7 @@ public sealed class WorkspaceNavigationTests {
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var gallery = workspace.Gallery.Session;
         var template = LoadClassic(services);
-        gallery.SetActiveTemplate(template.Template, template.Capabilities);
+        Assert.Throws<InvalidOperationException>(() => gallery.SetActiveTemplate(template.Template, template.Capabilities));
 
         Assert.Empty(gallery.Images);
         Assert.Null(gallery.ActiveTemplateEntryId);

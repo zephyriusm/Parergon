@@ -11,7 +11,7 @@ namespace Parergon.App.Services.Native;
 
 /// <summary>
 /// Runs the same captured physical composition through oriented Preview and Export.
-/// This validation entry point does not use the legacy EffectiveTemplate builder.
+/// Gallery and Studio use this renderer without the legacy EffectiveTemplate builder.
 /// </summary>
 public sealed class ContainerNativeRenderer(
     NativeRenderContractSerializer serializer,

@@ -1,6 +1,6 @@
 # 通用容器布局验证
 
-本段验证 `model-contract.md` 第 8 节的布局行为。输入是已完成内容/样式求值的布局树，输出是 du 坐标下的盒与有效裁切范围；它不定义新的持久化格式。
+本段记录 `model-contract.md` 第 8 节布局内核的分阶段验收。内核输入是已完成内容/样式求值的布局树，输出是 du 坐标下的盒与有效裁切范围；它不定义持久化格式。当前生产 Gallery 已通过 v8 定义求值器接入该内核，入口和兼容边界见[Gallery 模板流程](gallery-template-flow.md)。下文历史阶段的样例及测试数量不表示当前完整生产链的验收结果。
 
 ## 验证入口
 
@@ -61,10 +61,19 @@ Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资�
 
 本轮构图补充验收：251 项容器测试及 174 项旧流程回归全部通过。除七组旧/新成品，还生成了 portrait 两项独立开关的控制图；跨角表面覆盖与照片内部像素保持均有实际像素回归。
 
-## 仍待推进
+## 当前生产接入与未覆盖边界
 
-当前验证入口尚未替换 Gallery 的生产布局入口，也未迁移随包模板的持久格式。第一、二段样例用于检验统一容器表达；第三段已从现有模板重建验证树，检查同照片的旧/新布局差异，见[随包模板容器验证](bundled-container-validation.md)。现有模板和资源保留。
+生产 Gallery 的调用链为 `GalleryWorkspaceViewModel` → `GalleryTemplateRenderService` → `TemplatePreviewService.BuildPlan` → `TemplateDefinitionEvaluator` → `ContainerNativePlanBuilder` → `ContainerNativeRenderer`。应用与字段事务使用同一计划构建验证真实照片，主预览、照片效果缩略图与导出使用同一套定义求值和物理绘制语义，不经过旧 `EffectiveTemplate` 布局。
 
-仍需接入新版定义/序列化/验证器、文字样式级联、动态绑定与 visibility、图形 Auto/None 和单轴设计盒的自然尺寸，以及生产预算和缓存失效。当前叶节点已求值，尺寸声明的 min/max 使用 du；完整类型化相对上下限留给定义层接入。
+新版序列化/验证器、逐属性文字级联、动态绑定与 visibility、严格字体 face 与显式 fallback、Logo Auto/None、图形自然比例、类型化相对 min/max、自动前景色和 glyph/line 分隔符均已接入。源照片按捕获的 EXIF 方向解释，目标上下文尺寸须与方向应用后的真实照片一致，不再只接受 orientation=1。
 
-真实像素入口目前要求源照片 orientation 为 1，并显式校验其尺寸与捕获上下文一致。输出 PPI 目前参与字号几何，尚未写入导出文件的 PPI 元数据；因此不能把本轮字号像素验证等同于完整的固定磅值文件交付。字体 fallback 声明、自动前景色政策和通用字形分隔符绘制尚未接入。
+正式七套内置设计位于 `templates-v8/`，每套为 `entry.json`、v8 `template.json` 和 v2 `capabilities.json`，与新版用户库共用生产管线。旧 `templates/` 仍供历史测试、成品对照与离线工具使用，不作为运行时格式兼容回退；保留旧目录和资源不表示生产扫描旧用户库。第一、二段样例仍是内核夹具，第三段成品是历史重建对照，详见[随包模板容器验证](bundled-container-validation.md)。
+
+模板 `formatVersion=8`、能力 `formatVersion=2`、库文档 `schemaVersion=2` 与 Native render contract 分别校验。本文第二段内部装饰使用 Native v9 的结论属于该阶段；当前 v8 模板生产链在打开照片前要求 Native render contract 10，以支持独立图形 opacity，不把模板版本号当 Native 协议号。
+
+当前剩余边界如下，不能由早期内核或像素对照结果推断已完成：
+
+- Gallery 目标照片尺寸目前等于方向应用后的原图尺寸，尚无可调输出尺寸流程。PPI 已参与 pt 字号几何，但未写入输出文件元数据；不能宣称完整的固定磅值文件交付。
+- 共用计划构建限制画布为 6400 万像素，该限制也作用于 Gallery 应用与导出；独立生产预算、峰值内存、缓存压力及大图条带化仍需专项验收。大面积内部圆角装饰会建立临时图层，不能由小标签测试推断其预算。
+- 整体 blurredPhoto 背景可用，InfoBar/容器局部 blurredPhoto 尚不支持。普通素材依当前注册表解析，资源版本锁和自动打包不属于首版；完整资源更新缓存失效需另行验证。
+- Gallery 项目/Studio 恢复持久化、显式实例更新及覆盖迁移、Gallery 完整撤销/重做与复杂字段控件仍未完成。领域、界面和文件交付边界见[Gallery 模板流程](gallery-template-flow.md)，容器内核本身不实现这些会话契约。

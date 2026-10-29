@@ -91,6 +91,7 @@ public partial class MainViewModel {
     }
 
     partial void OnSelectedImageChanging(ImageItemViewModel? value) {
+        if (V8Gallery is not null) return;
         LogoEditor.SizeEditor.CommitNow();
         PhotoCornersEditor.Commit();
         StoreActiveTemplateSession();

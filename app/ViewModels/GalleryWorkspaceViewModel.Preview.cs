@@ -21,7 +21,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     public bool HasPreviewError => PreviewError.Length != 0;
 
     internal void RequestPreview(LoadedImage? source) {
-        if (_disposed || _instances is null || _renderer is null || source is null || Session.SelectedImage is not { } photo
+        if (_disposed || source is null || Session.SelectedImage is not { } photo
             || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase)) return;
         _currentSource = source;
         if (photo.V8WatermarkInstance is not { } instance) return;
@@ -45,8 +45,8 @@ public sealed partial class GalleryWorkspaceViewModel {
     private async Task RenderPreviewAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, int edge,
         long generation, CancellationTokenSource cancellation) {
         try {
-            var input = Input(photo, _instances!.Materialize(instance).Snapshot, CapturePpi());
-            var result = await _renderer!.PreviewAsync(input, edge, cancellation.Token);
+            var input = Input(photo, _instances.Materialize(instance).Snapshot, CapturePpi());
+            var result = await _renderer.PreviewAsync(input, edge, cancellation.Token);
             if (_disposed || cancellation.IsCancellationRequested || generation != _previewGeneration || !ReferenceEquals(Session.SelectedImage, photo)
                 || !ReferenceEquals(photo.V8WatermarkInstance, instance) || instance.EditRevision != _requestedRevision) {
                 result.Bitmap.Dispose();
@@ -85,7 +85,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     }
 
     private async Task ApplyFieldAsync(GalleryFieldEditorViewModel field) {
-        if (IsBusy || _instances is null || _renderer is null || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
+        if (IsBusy || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
             || !Fields.Contains(field)) return;
         var context = _contextRevision;
         SetBusy(true);
@@ -112,7 +112,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     }
 
     private async Task ResetFieldAsync(GalleryFieldEditorViewModel field) {
-        if (IsBusy || _instances is null || _renderer is null || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
+        if (IsBusy || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
             || !Fields.Contains(field)) return;
         if (Fields.Any(editor => !ReferenceEquals(editor, field) && editor.IsDirty)) {
             SetError(Text("Gallery_PendingInputs", "Apply or discard the other pending fields before resetting."));

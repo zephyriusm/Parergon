@@ -8,7 +8,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     public Task EffectThumbnailsWork => Task.WhenAll(_effectThumbnails.Values.Select(item => item.Work));
 
     private void QueueEffectThumbnail(ImageItemViewModel photo) {
-        if (_disposed || _renderer is null || _instances is null) return;
+        if (_disposed) return;
         if (photo.V8WatermarkInstance is not { } instance) {
             _effectThumbnails.Remove(photo.PhotoId);
             photo.SetEffectThumbnail(null);
@@ -28,13 +28,13 @@ public sealed partial class GalleryWorkspaceViewModel {
     private async Task RenderEffectThumbnailAsync(ImageItemViewModel photo, string instanceId, long revision,
         long context, ImageMetadataOverride? metadata, CancellationToken cancellationToken) {
         try {
-            var input = Input(photo, _instances!.Materialize(photo.V8WatermarkInstance!).Snapshot, CapturePpi());
+            var input = Input(photo, _instances.Materialize(photo.V8WatermarkInstance!).Snapshot, CapturePpi());
             await _thumbnailSlots.WaitAsync(cancellationToken);
             try {
                 if (_disposed || !Session.Images.Contains(photo) || photo.V8WatermarkInstance?.InstanceId != instanceId
                     || photo.V8WatermarkInstance.EditRevision != revision || _contextRevision != context
                     || !Equals(Session.CaptureMetadataOverride(photo), metadata)) return;
-                var result = await _renderer!.PreviewAsync(input, 192, cancellationToken);
+                var result = await _renderer.PreviewAsync(input, 192, cancellationToken);
                 if (_disposed || !Session.Images.Contains(photo) || photo.V8WatermarkInstance?.InstanceId != instanceId
                     || photo.V8WatermarkInstance.EditRevision != revision || _contextRevision != context
                     || !Equals(Session.CaptureMetadataOverride(photo), metadata)) {

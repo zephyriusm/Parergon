@@ -48,6 +48,8 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 `GalleryView` 复用原照片导入、胶片带、元数据检查器、输出设置和预览视口；`GalleryWorkspaceViewModel.Session` 适配现有 `MainViewModel` 的照片会话，新版模板内容由 Gallery 自己持有。生产界面使用新版模板库和能力字段控件，隐藏旧浏览器及旧水印检查器。Gallery 即使没有照片也不提供模板库保存、另存、重命名或删除；没有目标照片时不会创建隐形实例。隐藏或移除视图会释放预览指针捕获，重新挂载恢复订阅，照片资源仍由 DI 容器释放。
 
+模板仓库、实例服务和 v8 渲染服务是 Gallery 构造的必需依赖，缺失时不回退旧布局。生产会话拒绝旧模板应用，忽略旧库加载失败回调，并在照片切换时跳过旧编辑会话。完整调用链、兼容保证和未覆盖边界见[Gallery 模板流程](gallery-template-flow.md)。
+
 `StudioView` 提供模板库、结构树、属性检查器和样片预览区。`StudioWorkspaceViewModel.OpenDraft` 承载已捕获的独立草稿；已有未关闭会话不能被静默替换。退出检查在任一工作区都会包含 Studio 输入缓冲，取消退出保留草稿，确认关闭才结束会话。
 
 ### 结构分类与统一模板集合

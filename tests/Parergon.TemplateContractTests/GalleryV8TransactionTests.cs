@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
@@ -23,6 +24,55 @@ using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryV8TransactionTests {
+    [Theory]
+    [InlineData(typeof(ITemplateLibraryRepository))]
+    [InlineData(typeof(GalleryInstanceService))]
+    [InlineData(typeof(IGalleryTemplateRenderService))]
+    public Task Missing_v8_services_fail_workspace_creation_instead_of_opening_a_legacy_gallery(Type serviceType) => AvaloniaTestRuntime.RunAsync(() => {
+        var registrations = new ServiceCollection().AddWatermarkApplication();
+        registrations.RemoveAll(serviceType);
+        using var services = registrations.BuildServiceProvider();
+        var error = Assert.Throws<InvalidOperationException>(() => services.GetRequiredService<GalleryWorkspaceViewModel>());
+        Assert.Contains(serviceType.FullName!, error.Message);
+    });
+
+    [Fact]
+    public Task Legacy_template_callbacks_cannot_replace_or_clear_a_v8_photo_preview() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("one");
+        fixture.Session.SelectedImage = photo;
+        var instance = photo.V8WatermarkInstance!;
+        var field = fixture.Gallery.Fields.Single(item => item.IsTextContent);
+        field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
+        field.LiteralText = "An unfinished v8 caption";
+        fixture.Renderer.HoldPreviews = true;
+        fixture.Gallery.RequestPreview(fixture.Source(photo));
+        var preview = fixture.Renderer.Complete(Assert.Single(fixture.Renderer.Previews));
+        await fixture.Gallery.PreviewWork;
+        var canvas = fixture.Session.PreviewCanvasPixelSize;
+        var status = fixture.Session.StatusMessage;
+        var legacy = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+
+        Assert.Throws<InvalidOperationException>(() => fixture.Session.SetActiveTemplate(legacy.Template, legacy.Capabilities));
+        fixture.Session.SetTemplateLoadFailure();
+
+        Assert.Null(photo.WatermarkInstance);
+        Assert.Null(fixture.Session.ActiveWatermarkInstance);
+        Assert.Same(instance, fixture.Gallery.ActiveInstance);
+        Assert.Empty(instance.Overrides);
+        Assert.Equal(0, instance.EditRevision);
+        Assert.Same(field, fixture.Gallery.Fields.Single(item => item.IsTextContent));
+        Assert.True(fixture.Gallery.HasPendingInputs);
+        Assert.Equal("An unfinished v8 caption", field.LiteralText);
+        Assert.Same(preview.Plan, fixture.Gallery.PreviewPlan);
+        Assert.Same(preview.Bitmap, fixture.Session.PreviewBitmap);
+        Assert.Equal(canvas, fixture.Session.PreviewCanvasPixelSize);
+        Assert.Equal(status, fixture.Session.StatusMessage);
+        Assert.False(canvas == default);
+    });
+
     [Fact]
     public Task A_second_photo_validation_failure_keeps_both_previous_instances_and_their_snapshots() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();

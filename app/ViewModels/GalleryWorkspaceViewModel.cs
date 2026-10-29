@@ -18,9 +18,9 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>Owns captured v8 photo instances while reusing the photo collection and viewport.</summary>
 public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposable {
-    private readonly ITemplateLibraryRepository? _repository;
-    private readonly GalleryInstanceService? _instances;
-    private readonly IGalleryTemplateRenderService? _renderer;
+    private readonly ITemplateLibraryRepository _repository;
+    private readonly GalleryInstanceService _instances;
+    private readonly IGalleryTemplateRenderService _renderer;
     private readonly ILocalizationService _localization;
     private readonly LogoRegistry? _logos;
     private readonly TemplatePreviewRegistry? _previews;
@@ -35,13 +35,13 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly Dictionary<string, (long Revision, List<GalleryFieldEditorViewModel> Fields)> _fieldEditors = new(StringComparer.Ordinal);
     private List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>? _lastApply;
 
-    public GalleryWorkspaceViewModel(MainViewModel session, ITemplateLibraryRepository? repository = null,
-        GalleryInstanceService? instances = null, IGalleryTemplateRenderService? renderer = null,
+    public GalleryWorkspaceViewModel(MainViewModel session, ITemplateLibraryRepository repository,
+        GalleryInstanceService instances, IGalleryTemplateRenderService renderer,
         ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null) {
         Session = session ?? throw new ArgumentNullException(nameof(session));
-        _repository = repository;
-        _instances = instances;
-        _renderer = renderer;
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _instances = instances ?? throw new ArgumentNullException(nameof(instances));
+        _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
         _localization = localization ?? LocalizationService.English;
         _logos = logos;
         _previews = previews;
@@ -54,7 +54,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft, () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
         DiscardInputsCommand = new RelayCommand(() => { if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId); RefreshFields(); }, () => HasPendingInputs && !IsBusy);
         RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
-        if (_repository is not null && _instances is not null && _renderer is not null) Session.AttachV8Gallery(this);
+        Session.AttachV8Gallery(this);
         Session.PropertyChanged += OnSessionChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
     }
@@ -71,9 +71,9 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public string Error => _error;
     public bool HasError => Error.Length != 0;
     public bool HasPendingInputs => Fields.Any(editor => editor.IsDirty);
-    public bool CanApplyDraft => !_disposed && !IsBusy && !Session.IsExporting && _instances is not null && _renderer is not null
+    public bool CanApplyDraft => !_disposed && !IsBusy && !Session.IsExporting
         && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
-    public bool CanApplyTemplate => CanApplyDraft && _repository is not null && SelectedTemplate is not null;
+    public bool CanApplyTemplate => CanApplyDraft && SelectedTemplate is not null;
     public bool CanExport => !_disposed && !IsBusy && !HasPendingInputs && !Session.IsExporting && Session.OutputEditor.IsConfigured
         && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.V8WatermarkInstance is not null);
     public AsyncRelayCommand RefreshLibraryCommand { get; }
@@ -104,13 +104,13 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default) {
-        if (_initialized || _disposed || _repository is null) return;
+        if (_initialized || _disposed) return;
         _initialized = true;
         await RefreshLibraryAsync(cancellationToken);
     }
 
     private async Task RefreshLibraryAsync(CancellationToken cancellationToken) {
-        if (_repository is null || _disposed) return;
+        if (_disposed) return;
         SetBusy(true);
         try {
             var selectedId = SelectedTemplate?.TemplateId;
@@ -144,7 +144,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         new(photo.PhotoId, photo.SourcePath, snapshot, Session.CaptureMetadataOverride(photo), ppi);
 
     private async Task ApplyTemplateAsync(CancellationToken cancellationToken) {
-        if (!CanApplyTemplate || _repository is null || _instances is null || _renderer is null) return;
+        if (!CanApplyTemplate) return;
         var templateId = SelectedTemplate!.TemplateId;
         await ApplyCapturedToPhotosAsync(async token => {
             var document = await _repository.LoadAsync(templateId, token);
@@ -153,7 +153,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     public async Task<bool> ApplyDraftAsync(StudioDraft draft, CancellationToken cancellationToken = default) {
-        if (!CanApplyDraft || _instances is null) return false;
+        if (!CanApplyDraft) return false;
         try {
             var capture = _instances.CaptureDraft(draft);
             return await ApplyCapturedToPhotosAsync(_ => Task.FromResult<Func<string, GalleryWatermarkInstance>>(
@@ -178,7 +178,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             var candidates = new List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>();
             foreach (var (photo, previous, revision, metadata) in targets) {
                 var candidate = createInstance(photo.PhotoId);
-                await _renderer!.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi), cancellation.Token);
+                await _renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi), cancellation.Token);
                 candidates.Add((photo, previous, candidate));
             }
             cancellation.Token.ThrowIfCancellationRequested();
@@ -218,7 +218,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     public async Task ExportSelectedAsync() {
-        if (!CanExport || _instances is null || _renderer is null) return;
+        if (!CanExport) return;
         try {
             var ppi = CapturePpi();
             var inputs = Session.Images.Where(photo => photo.IsSelected).Select(photo => Input(photo,
@@ -228,7 +228,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     private void CreateStudioDraft() {
-        if (ActiveInstance is null || _instances is null || HasPendingInputs) return;
+        if (ActiveInstance is null || HasPendingInputs) return;
         try {
             var ppi = CapturePpi();
             var draft = _instances.CreateDraft(ActiveInstance);
@@ -246,7 +246,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private void RefreshFields() {
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
         Fields.Clear();
-        if (_instances is not null && ActiveInstance is { } instance) {
+        if (ActiveInstance is { } instance) {
             if (!_fieldEditors.TryGetValue(instance.InstanceId, out var cached) || cached.Revision != instance.EditRevision) {
                 cached = (instance.EditRevision, _instances.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
                     _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property), ApplyFieldAsync, ResetFieldAsync, _localization, _logos)).ToList());

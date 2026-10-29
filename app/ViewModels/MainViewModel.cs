@@ -507,6 +507,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(resolvedCapabilities);
 
+        if (V8Gallery is not null) {
+            throw new InvalidOperationException("Apply v8 snapshots through the Gallery workspace.");
+        }
         if (SelectedImage is { } photo) {
             ApplyTemplateToPhoto(photo, entryId, presetId, name, template, resolvedCapabilities,
                 savedOverrides, defaultsSnapshot, savedAt);
@@ -578,7 +581,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     public void SetTemplateLoadFailure() {
-        if (_activeGalleryInstance is not null) {
+        if (V8Gallery is not null || _activeGalleryInstance is not null) {
             // Catalog loading cannot invalidate a photo's captured design.
             return;
         }
@@ -1448,7 +1451,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
         _committedPreviewLevel = null;
         RefreshThumbnailRequests();
         HasSourceImage = false;
-        RestorePhotoSession(value);
+        if (V8Gallery is null) RestorePhotoSession(value);
 
         if (value is null) {
             ImageData.Clear();

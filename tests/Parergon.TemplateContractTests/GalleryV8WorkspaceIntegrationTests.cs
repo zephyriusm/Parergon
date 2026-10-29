@@ -4,8 +4,10 @@ using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services;
@@ -25,6 +27,65 @@ namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
 public sealed class GalleryV8WorkspaceIntegrationTests {
+    [Fact]
+    public Task Every_bundled_template_applies_previews_and_exports_through_gallery_without_library_selection_changing_the_photo() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            // Keep the seven-design routing matrix within a bounded pixel budget.
+            // Original-size JPEG/PNG and EXIF remain covered by the photo tests below.
+            var sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera");
+            Assert.NotNull(sample);
+            using var fixture = new Fixture(new SampleMetadataSource(sample.Registration.Metadata));
+            await fixture.InitializeAsync(sample.FilePath);
+            var photo = Assert.Single(fixture.Session.Images);
+            photo.IsSelected = true;
+            var templateIds = fixture.Gallery.LibraryEntries.Where(entry => !entry.IsUserTemplate)
+                .Select(entry => entry.TemplateId).Order(StringComparer.Ordinal).ToArray();
+            Assert.Equal(7, templateIds.Length);
+            Assert.True(fixture.Session.UsesV8Gallery);
+            var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
+            var probes = fixture.Services.GetRequiredService<ImageProbeService>();
+            var instanceIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var templateId in templateIds) {
+                var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
+                fixture.Gallery.SelectedTemplate = published;
+                Assert.True(fixture.Gallery.ApplyTemplateCommand.CanExecute(null));
+                await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+                Assert.False(fixture.Gallery.HasError, templateId + ": " + fixture.Gallery.Error);
+                await fixture.WaitForPreviewAsync();
+                var instance = fixture.Gallery.ActiveInstance!;
+                Assert.True(instanceIds.Add(instance.InstanceId));
+                Assert.Equal(photo.PhotoId, instance.PhotoId);
+                Assert.Equal(published.Document.CurrentRevision.Snapshot.ContentHash, instance.Snapshot.ContentHash);
+                Assert.Empty(instance.Overrides);
+                var snapshot = instance.Snapshot;
+                var previewPlan = fixture.Gallery.PreviewPlan!;
+                var composition = contracts.SerializeCompositionUtf8(previewPlan.Composition);
+                var validated = await fixture.Renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, snapshot),
+                    TestContext.Current.CancellationToken);
+                Assert.Equal(composition, contracts.SerializeCompositionUtf8(validated.Plan.Composition));
+                AssertThumbnail(photo, previewPlan);
+
+                fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.First(entry => entry.TemplateId != templateId);
+                await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
+                Assert.Same(instance, fixture.Gallery.ActiveInstance);
+                Assert.Same(snapshot, instance.Snapshot);
+                Assert.Equal(composition, contracts.SerializeCompositionUtf8(fixture.Gallery.PreviewPlan!.Composition));
+                fixture.Gallery.RefreshPreviewCommand.Execute(null);
+                await fixture.WaitForPreviewAsync();
+                Assert.Equal(composition, contracts.SerializeCompositionUtf8(fixture.Gallery.PreviewPlan!.Composition));
+
+                var output = Path.Combine(fixture.Output, templateId);
+                Directory.CreateDirectory(output);
+                fixture.Session.OutputEditor.DestinationFolder = output;
+                Assert.True(fixture.Session.ExportSelectedCommand.CanExecute(null));
+                await fixture.Session.ExportSelectedCommand.ExecuteAsync(null);
+                var exported = Assert.Single(Directory.GetFiles(output));
+                Assert.Equal(previewPlan.Layout.CanvasPixelSize, probes.Probe(exported).NormalizedPixelSize);
+                Assert.Same(instance, photo.V8WatermarkInstance);
+                Assert.Empty(instance.Overrides);
+            }
+        });
+
     [Fact]
     public Task Published_snapshots_photo_overrides_metadata_preview_export_and_studio_capture_share_the_real_gallery_route() =>
         AvaloniaTestRuntime.RunAsync(async () => {
@@ -228,22 +289,27 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
         if (node is ContainerNode container) foreach (var child in container.Children) foreach (var descendant in Flatten(child.Node)) yield return descendant;
     }
 
+    private sealed class SampleMetadataSource(ImageMetadata metadata) : IImageMetadataSource {
+        public ImageMetadata Read(ImageMetadataReadRequest request) => metadata;
+    }
+
     private sealed class Fixture : IDisposable {
         private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.GalleryV8Workspace"));
         private readonly string _root;
         private readonly MainWindow _window;
-        public Fixture() {
+        public Fixture(IImageMetadataSource? metadata = null) {
             _root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
             Output = Path.Combine(_root, "output");
             Directory.CreateDirectory(Output);
             var localization = new LocalizationService("en-US", preferencePath: null);
             localization.Initialize();
-            Services = new ServiceCollection().AddWatermarkApplication()
+            var registrations = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton(new ApplicationConfigurationService(null, null))
                 .AddSingleton(new TemplateExitPreferences(preferencePath: null))
-                .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") })
-                .BuildServiceProvider();
+                .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") });
+            if (metadata is not null) registrations.AddSingleton(metadata);
+            Services = registrations.BuildServiceProvider();
             Workspace = Services.GetRequiredService<WorkspaceViewModel>();
             _window = new MainWindow(localization) { DataContext = Workspace };
             Arrange();
