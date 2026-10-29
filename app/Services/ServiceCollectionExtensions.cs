@@ -61,6 +61,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<StudioSaveService>();
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
+        services.AddSingleton<StudioCompositionEditor>();
         services.AddSingleton<GalleryInstanceService>();
         services.AddSingleton<EffectiveTemplateBuilder>();
         services.AddSingleton<TemplateThumbnailSettings>();

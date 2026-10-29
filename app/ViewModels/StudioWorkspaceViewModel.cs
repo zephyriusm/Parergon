@@ -35,16 +35,19 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private string _saveName = "";
     private StudioSaveOperation _namingOperation;
     private Action? _pendingDraftChange;
+    private bool _isRebuildingTree;
 
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
-        ILocalizationService localization, ITemplatePreviewService? previewService = null) {
+        ILocalizationService localization, ITemplatePreviewService? previewService = null,
+        StudioCompositionEditor? compositionEditor = null) {
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
         _structureEditor = structureEditor;
         _serializer = serializer;
         _localization = localization;
+        _compositionEditor = compositionEditor ?? new StudioCompositionEditor(serializer);
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
         NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
@@ -64,11 +67,29 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         AddSpacerCommand = AddCommand(StudioNewNodeKind.Spacer);
         AddRuleCommand = AddCommand(StudioNewNodeKind.Rule);
         AddLogoCommand = AddCommand(StudioNewNodeKind.Logo);
+        AddIconCommand = AddCommand(StudioNewNodeKind.Icon);
         RemoveNodeCommand = new RelayCommand(RemoveNode, () => CanStructureEdit && SelectedNode is { IsRoot: false });
         MoveUpCommand = new RelayCommand(() => MoveNode(-1), () => CanMoveNode(-1));
         MoveDownCommand = new RelayCommand(() => MoveNode(1), () => CanMoveNode(1));
         UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => CanUndo);
         RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => CanRedo);
+        AddFramePlacementCommand = new RelayCommand(() => AddPlacement(false), () => CanStructureEdit && IsFrameSideAvailable);
+        AddOverlayPlacementCommand = new RelayCommand(() => AddPlacement(true), () => CanStructureEdit);
+        AddInfoBarCommand = new RelayCommand(() => RunCompositionEdit(() => _compositionEditor.AddInfoBar(
+            _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities)), () => CanStructureEdit);
+        PlaceInfoBarAsFrameCommand = new RelayCommand(() => PlaceSelectedInfoBar(false), () => CanStructureEdit && HasSelectedNode && IsFrameSideAvailable);
+        PlaceInfoBarAsOverlayCommand = new RelayCommand(() => PlaceSelectedInfoBar(true), () => CanStructureEdit && HasSelectedNode);
+        DuplicatePlacementCommand = new RelayCommand(() => CopyPlacement(false), () => CanCopyPlacement);
+        LinkPlacementCommand = new RelayCommand(() => CopyPlacement(true), () => CanCopyPlacement);
+        DetachPlacementCommand = new RelayCommand(DetachPlacement, () => CanStructureEdit && SelectedPlacement is not null && HasSharedInfoBar);
+        RemovePlacementCommand = new RelayCommand(() => RemovePlacement(false), () => CanStructureEdit && SelectedPlacement is not null);
+        RemovePlacementWithDependentsCommand = new RelayCommand(() => RemovePlacement(true), () => CanStructureEdit && SelectedPlacement is not null);
+        RemoveInfoBarCommand = new RelayCommand(RemoveInfoBar, () => CanStructureEdit && SelectedNode is not null
+            && !PlacementOptions.Any(option => option.InfoBarId == SelectedNode.InfoBarId));
+        DuplicateNodeCommand = new RelayCommand(() => TransferNode(true), () => CanStructureEdit && SelectedNode is { IsRoot: false } && MoveDestination is not null);
+        MoveToContainerCommand = new RelayCommand(() => TransferNode(false), () => CanStructureEdit && SelectedNode is { IsRoot: false } && MoveDestination is not null);
+        ConvertToStackCommand = new RelayCommand(() => ConvertLayout(false), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: GridLayout });
+        ConvertToGridCommand = new RelayCommand(() => ConvertLayout(true), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: StackLayout });
         _localization.CultureChanged += OnCultureChanged;
     }
 
@@ -113,6 +134,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public StudioNodeViewModel? SelectedNode {
         get => _selectedNode;
         set {
+            if (_isRebuildingTree) return;
             if (ReferenceEquals(_selectedNode, value)) return;
             if (HasPendingInputs) {
                 SetError(Text("Studio_InputsPending", "Apply or discard pending input before selecting another node."));
@@ -163,6 +185,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public RelayCommand AddSpacerCommand { get; }
     public RelayCommand AddRuleCommand { get; }
     public RelayCommand AddLogoCommand { get; }
+    public RelayCommand AddIconCommand { get; }
     public RelayCommand RemoveNodeCommand { get; }
     public RelayCommand MoveUpCommand { get; }
     public RelayCommand MoveDownCommand { get; }
@@ -175,6 +198,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
         if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
         _activeDraft = draft;
+        _selectedPlacement = null;
         _displayedDefinition = null;
         OnPropertyChanged(nameof(ActiveDraft));
         RebuildTree(null);
@@ -183,6 +207,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     public void RefreshDraftState() {
         if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null)) RebuildTree(_selectedNode?.NodeId);
+        RefreshDesignInspector();
         foreach (var name in new[] { nameof(HasDraft), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
             nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
@@ -190,10 +215,13 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
+    internal void ReportGalleryApplyFailure(string message) => SetError(message);
 
     private void SetSelectedNode(StudioNodeViewModel? node) {
         _selectedNode = node;
+        RefreshCompositionSelection(node);
         _nodeEditor = node is null ? null : new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
+        RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));
         OnPropertyChanged(nameof(HasSelectedNode));
@@ -201,12 +229,19 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     private void RebuildTree(string? selectedId) {
-        RootNodes.Clear();
-        _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-        if (_displayedDefinition is not null) {
-            foreach (var bar in _displayedDefinition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization));
+        _isRebuildingTree = true;
+        try {
+            RootNodes.Clear();
+            _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
+            if (_displayedDefinition is not null) {
+                foreach (var bar in _displayedDefinition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization));
+            }
+            SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId) ?? RootNodes.FirstOrDefault());
+        } finally {
+            _isRebuildingTree = false;
         }
-        SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId) ?? RootNodes.FirstOrDefault());
+        OnPropertyChanged(nameof(SelectedNode));
+        OnPropertyChanged(nameof(SelectedPlacement));
     }
 
     private static IEnumerable<StudioNodeViewModel> Flatten(IEnumerable<StudioNodeViewModel> roots) {
@@ -295,9 +330,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
-            AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand }) command.NotifyCanExecuteChanged();
+            AddRuleCommand, AddLogoCommand, AddIconCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand }) command.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
+        RefreshCompositionCommands();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
     }

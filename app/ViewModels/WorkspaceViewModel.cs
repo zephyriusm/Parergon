@@ -12,6 +12,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     private ApplicationWorkspace _activeWorkspace;
     private bool _isCloseConfirmationOpen;
     private bool _discardStudioConfirmed;
+    private bool _disposed;
+    private readonly CancellationTokenSource _lifetime = new();
 
     public WorkspaceViewModel(GalleryWorkspaceViewModel gallery, StudioWorkspaceViewModel studio) {
         Gallery = gallery ?? throw new ArgumentNullException(nameof(gallery));
@@ -20,7 +22,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         ShowStudioCommand = new RelayCommand(() => Activate(ApplicationWorkspace.Studio), () => CanSwitchWorkspace);
         CancelCloseCommand = new RelayCommand(CancelClose);
         DiscardAndCloseCommand = new RelayCommand(DiscardAndClose);
+        ApplyStudioDraftToGalleryCommand = new AsyncRelayCommand(async token => { await ApplyStudioDraftToGalleryAsync(token); },
+            () => CanApplyStudioDraftToGallery);
+        Studio.ApplyToGalleryCommand = ApplyStudioDraftToGalleryCommand;
         Gallery.Session.TemplateBrowser.PropertyChanged += OnBrowserPropertyChanged;
+        Gallery.PropertyChanged += OnGalleryPropertyChanged;
         Gallery.StudioDraftRequested += OnStudioDraftRequested;
         Studio.PropertyChanged += OnStudioPropertyChanged;
     }
@@ -32,12 +38,34 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     public bool IsGalleryActive => _activeWorkspace == ApplicationWorkspace.Gallery;
     public bool IsStudioActive => _activeWorkspace == ApplicationWorkspace.Studio;
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
-    public bool CanSwitchWorkspace => !IsCloseConfirmationOpen && !Gallery.Session.TemplateBrowser.IsDialogOpen
+    public bool CanSwitchWorkspace => !_disposed && !IsCloseConfirmationOpen && !Gallery.Session.TemplateBrowser.IsDialogOpen
         && !Studio.IsModalOpen;
     public RelayCommand ShowGalleryCommand { get; }
     public RelayCommand ShowStudioCommand { get; }
     public RelayCommand CancelCloseCommand { get; }
     public RelayCommand DiscardAndCloseCommand { get; }
+    public AsyncRelayCommand ApplyStudioDraftToGalleryCommand { get; }
+    public bool CanApplyStudioDraftToGallery => CanSwitchWorkspace && Studio.HasDraft && !Studio.IsBusy
+        && !Studio.IsSaving && Gallery.CanApplyDraft;
+
+    public async Task<bool> ApplyStudioDraftToGalleryAsync(CancellationToken cancellationToken = default) {
+        if (!CanApplyStudioDraftToGallery || !Studio.TryApplyInputs()) return false;
+        var draft = Studio.ActiveDraft!;
+        var editRevision = draft.EditRevision;
+        var bindingGeneration = draft.BindingGeneration;
+        Studio.ReportGalleryApplyFailure("");
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        var applied = await Gallery.ApplyDraftAsync(draft, cancellation.Token);
+        if (_disposed) return applied;
+        // Applying a captured draft must not navigate away from a subsequently opened draft.
+        if (applied) {
+            if (ReferenceEquals(Studio.ActiveDraft, draft) && CanSwitchWorkspace && draft.EditRevision == editRevision
+                && draft.BindingGeneration == bindingGeneration && !Studio.HasPendingInputs) SetActiveWorkspace(ApplicationWorkspace.Gallery);
+        } else if (Gallery.HasError && ReferenceEquals(Studio.ActiveDraft, draft) && !Studio.HasError) {
+            Studio.ReportGalleryApplyFailure(Gallery.Error);
+        }
+        return applied;
+    }
 
     public bool RequestClose() {
         if (Studio.IsSaving || Studio.IsBusy) {
@@ -96,6 +124,17 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
 
     private void OnStudioPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.HasDraft) or nameof(StudioWorkspaceViewModel.IsBusy)
+            or nameof(StudioWorkspaceViewModel.IsSaving) or nameof(StudioWorkspaceViewModel.HasPendingInputs)) RefreshApplyDraft();
+    }
+
+    private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.CanApplyDraft)) RefreshApplyDraft();
+    }
+
+    private void RefreshApplyDraft() {
+        OnPropertyChanged(nameof(CanApplyStudioDraftToGallery));
+        ApplyStudioDraftToGalleryCommand.NotifyCanExecuteChanged();
     }
 
     private void OnStudioDraftRequested(StudioDraft draft, string? samplePath, ImageMetadataOverride? metadataOverride, double? outputPpi) {
@@ -111,11 +150,19 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(CanSwitchWorkspace));
         ShowGalleryCommand.NotifyCanExecuteChanged();
         ShowStudioCommand.NotifyCanExecuteChanged();
+        RefreshApplyDraft();
     }
 
     public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
         Gallery.Session.TemplateBrowser.PropertyChanged -= OnBrowserPropertyChanged;
         Gallery.StudioDraftRequested -= OnStudioDraftRequested;
+        Gallery.PropertyChanged -= OnGalleryPropertyChanged;
         Studio.PropertyChanged -= OnStudioPropertyChanged;
+        if (ReferenceEquals(Studio.ApplyToGalleryCommand, ApplyStudioDraftToGalleryCommand)) Studio.ApplyToGalleryCommand = null;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        RefreshNavigation();
     }
 }

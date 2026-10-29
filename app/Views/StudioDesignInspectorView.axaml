@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             x:Class="Parergon.App.Views.StudioDesignInspectorView"
+             x:DataType="vm:StudioDesignInspectorViewModel">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:StudioPropertyEditorViewModel}" x:DataType="vm:StudioPropertyEditorViewModel">
+            <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0" Padding="8,4,0,4" Margin="0,3">
+                <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="−" Command="{Binding RemoveItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" ToolTip.Tip="Remove item / 移除此项" />
+                    </Grid>
+                    <CheckBox Content="Specify / 指定" IsChecked="{Binding IsPresent, Mode=TwoWay}" IsVisible="{Binding IsOptional}" />
+                    <CheckBox Content="Inherit / 继承" IsChecked="{Binding IsInherited, Mode=TwoWay}" IsVisible="{Binding ShowInherit}" />
+                    <TextBlock Text="{Binding ReadOnlyValue}" IsVisible="{Binding IsReadOnly}" Opacity="0.65" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding TextValue, Mode=TwoWay}" IsVisible="{Binding ShowText}" TextWrapping="Wrap" MinWidth="0" />
+                    <CheckBox IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding ShowBoolean}" />
+                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsVisible="{Binding ShowOptions}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ToggleButton Content="Details / 展开" IsChecked="{Binding IsExpanded, Mode=TwoWay}" IsVisible="{Binding HasChildren}" HorizontalAlignment="Left" />
+                    <ItemsControl ItemsSource="{Binding VisibleChildren}" />
+                    <Button Content="Add item / 添加项目" Command="{Binding AddItemCommand}" IsVisible="{Binding IsArray}" IsEnabled="{Binding IsPresent}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <ItemsControl x:Name="StudioDesignPropertySections" ItemsSource="{Binding Sections}" />
+</UserControl>

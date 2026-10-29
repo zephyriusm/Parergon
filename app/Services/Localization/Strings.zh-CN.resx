@@ -532,4 +532,35 @@
   <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>版权</value></data>
   <data name="Studio_Undo" xml:space="preserve"><value>撤销</value></data>
   <data name="Studio_Redo" xml:space="preserve"><value>重做</value></data>
+  <data name="Studio_Placements" xml:space="preserve"><value>放置与共享内容</value></data>
+  <data name="Studio_TargetSide" xml:space="preserve"><value>目标边框侧</value></data>
+  <data name="Studio_Overlay" xml:space="preserve"><value>叠加放置</value></data>
+  <data name="Studio_AddFramePlacement" xml:space="preserve"><value>添加侧栏</value></data>
+  <data name="Studio_AddOverlayPlacement" xml:space="preserve"><value>添加叠加</value></data>
+  <data name="Studio_CopyPlacement" xml:space="preserve"><value>独立复制</value></data>
+  <data name="Studio_LinkPlacement" xml:space="preserve"><value>关联复制</value></data>
+  <data name="Studio_DetachPlacement" xml:space="preserve"><value>分离共享内容</value></data>
+  <data name="Studio_RemovePlacement" xml:space="preserve"><value>移除放置</value></data>
+  <data name="Studio_RemovePlacementDependents" xml:space="preserve"><value>连同依赖叠加一起移除</value></data>
+  <data name="Studio_RemoveUnusedInfoBar" xml:space="preserve"><value>移除未放置的内容</value></data>
+  <data name="Studio_SharedInfoBar" xml:space="preserve"><value>此内容由 {0} 个放置共享。需要独立编辑时，请先分离当前放置。</value></data>
+  <data name="Studio_LayoutAndCopy" xml:space="preserve"><value>布局、移动与复制</value></data>
+  <data name="Studio_DestinationContainer" xml:space="preserve"><value>目标容器</value></data>
+  <data name="Studio_DestinationIndex" xml:space="preserve"><value>插入位置（从 0 开始；移动按移除原节点后计数）</value></data>
+  <data name="Studio_GridRow" xml:space="preserve"><value>网格行</value></data>
+  <data name="Studio_GridColumn" xml:space="preserve"><value>网格列</value></data>
+  <data name="Studio_MoveToContainer" xml:space="preserve"><value>移动到此处</value></data>
+  <data name="Studio_CopyNode" xml:space="preserve"><value>复制到此处</value></data>
+  <data name="Studio_GridColumns" xml:space="preserve"><value>转换为网格的列数</value></data>
+  <data name="Studio_LayoutConversionHint" xml:space="preserve"><value>网格转换按行依次安放子节点；Stack 转换使用水平排列。请先调整与目标布局不兼容的能力规则。</value></data>
+  <data name="Studio_ConvertStack" xml:space="preserve"><value>转为 Stack</value></data>
+  <data name="Studio_ConvertGrid" xml:space="preserve"><value>转为 Grid</value></data>
+  <data name="Studio_InvalidIndex" xml:space="preserve"><value>请输入非负整数作为位置或网格行列。</value></data>
+  <data name="Studio_InvalidGridColumns" xml:space="preserve"><value>网格列数应介于 1 和 64 之间。</value></data>
+  <data name="Studio_FullDesignInspector" xml:space="preserve"><value>全部设计属性与 Gallery 编辑能力</value></data>
+  <data name="Studio_ApplyToGallery" xml:space="preserve"><value>应用到勾选照片</value></data>
+  <data name="Studio_AddIcon" xml:space="preserve"><value>添加图标</value></data>
+  <data name="Studio_AddInfoBar" xml:space="preserve"><value>新建内容</value></data>
+  <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>将当前内容放置到侧边</value></data>
+  <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>叠加放置当前内容</value></data>
 </root>

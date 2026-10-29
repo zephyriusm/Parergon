@@ -12,8 +12,7 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
     private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
 
     public GalleryWatermarkInstance Apply(TemplateLibraryDocument document, string photoId) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(photoId);
-        if (photoId.Any(char.IsControl)) throw new ArgumentException("A photo identity cannot contain control characters.", nameof(photoId));
+        ValidatePhotoId(photoId);
         var captured = _serializer.Deserialize(_serializer.Serialize(document));
         return new(photoId, captured.CurrentRevision.Snapshot, new TemplateOrigin {
             TemplateId = captured.TemplateId, ContentRevision = captured.CurrentRevision.ContentRevision,

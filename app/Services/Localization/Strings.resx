@@ -532,4 +532,35 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>Copyright</value></data>
   <data name="Studio_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Studio_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Studio_Placements" xml:space="preserve"><value>Placements and sharing</value></data>
+  <data name="Studio_TargetSide" xml:space="preserve"><value>Target frame side</value></data>
+  <data name="Studio_Overlay" xml:space="preserve"><value>Overlay</value></data>
+  <data name="Studio_AddFramePlacement" xml:space="preserve"><value>Add frame bar</value></data>
+  <data name="Studio_AddOverlayPlacement" xml:space="preserve"><value>Add overlay</value></data>
+  <data name="Studio_CopyPlacement" xml:space="preserve"><value>Independent copy</value></data>
+  <data name="Studio_LinkPlacement" xml:space="preserve"><value>Linked copy</value></data>
+  <data name="Studio_DetachPlacement" xml:space="preserve"><value>Detach content</value></data>
+  <data name="Studio_RemovePlacement" xml:space="preserve"><value>Remove placement</value></data>
+  <data name="Studio_RemovePlacementDependents" xml:space="preserve"><value>Remove with dependent overlays</value></data>
+  <data name="Studio_RemoveUnusedInfoBar" xml:space="preserve"><value>Remove unplaced content</value></data>
+  <data name="Studio_SharedInfoBar" xml:space="preserve"><value>This content is shared by {0} placements. Detach a placement to edit it independently.</value></data>
+  <data name="Studio_LayoutAndCopy" xml:space="preserve"><value>Layout, move and copy</value></data>
+  <data name="Studio_DestinationContainer" xml:space="preserve"><value>Destination container</value></data>
+  <data name="Studio_DestinationIndex" xml:space="preserve"><value>Insertion index (zero-based, after removal for a move)</value></data>
+  <data name="Studio_GridRow" xml:space="preserve"><value>Grid row</value></data>
+  <data name="Studio_GridColumn" xml:space="preserve"><value>Grid column</value></data>
+  <data name="Studio_MoveToContainer" xml:space="preserve"><value>Move here</value></data>
+  <data name="Studio_CopyNode" xml:space="preserve"><value>Copy here</value></data>
+  <data name="Studio_GridColumns" xml:space="preserve"><value>Columns for Grid conversion</value></data>
+  <data name="Studio_LayoutConversionHint" xml:space="preserve"><value>Grid conversion places children in row order. Stack conversion uses a horizontal stack. Existing incompatible capability rules must be adjusted first.</value></data>
+  <data name="Studio_ConvertStack" xml:space="preserve"><value>To Stack</value></data>
+  <data name="Studio_ConvertGrid" xml:space="preserve"><value>To Grid</value></data>
+  <data name="Studio_InvalidIndex" xml:space="preserve"><value>Enter a nonnegative whole number for the index or cell.</value></data>
+  <data name="Studio_InvalidGridColumns" xml:space="preserve"><value>Choose between 1 and 64 Grid columns.</value></data>
+  <data name="Studio_FullDesignInspector" xml:space="preserve"><value>Design and Gallery capabilities</value></data>
+  <data name="Studio_ApplyToGallery" xml:space="preserve"><value>Apply to checked photos</value></data>
+  <data name="Studio_AddIcon" xml:space="preserve"><value>Add icon</value></data>
+  <data name="Studio_AddInfoBar" xml:space="preserve"><value>New content</value></data>
+  <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>Place selected content on side</value></data>
+  <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>Overlay selected content</value></data>
 </root>

@@ -11,6 +11,7 @@ public sealed partial class StudioWorkspaceViewModel {
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
+            RestoreCompositionSelection(result.SelectedPlacementId);
             RebuildTree(result.SelectedNodeId);
             RefreshDraftState();
         } catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException) {

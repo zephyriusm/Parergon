@@ -8,7 +8,7 @@ namespace Parergon.App.Models.Templates.Studio;
 public sealed class StudioEditCapture {
     internal StudioEditCapture(StudioDraft owner, long bindingGeneration, long editRevision, long inputRevision,
         TemplateDefinition definition, TemplateCapabilities capabilities, TemplateEntryMetadata metadata,
-        string? selectedNodeId) {
+        string? selectedNodeId, string? selectedPlacementId) {
         Owner = owner;
         BindingGeneration = bindingGeneration;
         EditRevision = editRevision;
@@ -17,19 +17,21 @@ public sealed class StudioEditCapture {
         Capabilities = capabilities;
         Metadata = metadata;
         SelectedNodeId = selectedNodeId;
+        SelectedPlacementId = selectedPlacementId;
     }
 
     internal StudioDraft Owner { get; }
     internal long BindingGeneration { get; }
     internal long InputRevision { get; }
     internal string? SelectedNodeId { get; }
+    internal string? SelectedPlacementId { get; }
     public long EditRevision { get; }
     public TemplateDefinition Definition { get; }
     public TemplateCapabilities Capabilities { get; }
     public TemplateEntryMetadata Metadata { get; }
 }
 
-public sealed record StudioHistoryResult(string? SelectedNodeId);
+public sealed record StudioHistoryResult(string? SelectedNodeId, string? SelectedPlacementId = null);
 
 public sealed partial class StudioDraft {
     private const int HistoryLimit = 100;
@@ -40,23 +42,31 @@ public sealed partial class StudioDraft {
     public bool CanUndo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _undo.Count != 0; } }
     public bool CanRedo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _redo.Count != 0; } }
 
-    public StudioEditCapture CaptureEdit(string? selectedNodeId = null) {
+    public StudioEditCapture CaptureEdit(string? selectedNodeId = null, string? selectedPlacementId = null) {
         lock (_sync) {
             EnsureOpen();
             return new(this, _bindingGeneration, _editRevision, _inputRevision,
-                _definition, _capabilities, _metadata, selectedNodeId);
+                _definition, _capabilities, _metadata, selectedNodeId, selectedPlacementId);
         }
     }
 
     /// <summary>Validates and publishes a whole command. Failure preserves content, inputs and history.</summary>
     public bool CommitEdit(StudioEditCapture capture, TemplateDefinition definition,
-        TemplateCapabilities capabilities, TemplateEntryMetadata metadata, string? selectedNodeId = null) {
+        TemplateCapabilities capabilities, TemplateEntryMetadata metadata, string? selectedNodeId = null,
+        string? selectedPlacementId = null) {
         ArgumentNullException.ThrowIfNull(capture);
         var snapshot = _serializer.CreateSnapshot(definition, capabilities);
         var capturedMetadata = Capture(metadata);
         ValidateEditMetadata(snapshot, capturedMetadata);
         if (selectedNodeId is not null && !ContainsNode(snapshot.Definition, selectedNodeId)) {
             throw new InvalidOperationException("The command selection is not in the resulting design.");
+        }
+        if (selectedPlacementId is not null) {
+            var placement = snapshot.Definition.Placements.FirstOrDefault(item => item.PlacementId == selectedPlacementId)
+                ?? throw new InvalidOperationException("The command placement is not in the resulting design.");
+            if (selectedNodeId is not null && !ContainsNode(snapshot.Definition with {
+                InfoBars = snapshot.Definition.InfoBars.Where(bar => bar.InfoBarId == placement.InfoBarId).ToImmutableArray(),
+            }, selectedNodeId)) throw new InvalidOperationException("The selected node does not belong to the command placement.");
         }
         lock (_sync) {
             EnsureOpen();
@@ -74,7 +84,8 @@ public sealed partial class StudioDraft {
                 var before = CurrentEditState();
                 var after = new StudioEditState(contentChanged ? snapshot.Definition : _definition,
                     contentChanged ? snapshot.Capabilities : _capabilities, capturedMetadata, snapshot.ContentHash);
-                _undo.Add(new(before, after, capture.SelectedNodeId, selectedNodeId));
+                _undo.Add(new(before, after, capture.SelectedNodeId, selectedNodeId,
+                    capture.SelectedPlacementId, selectedPlacementId));
                 if (_undo.Count > HistoryLimit) _undo.RemoveAt(0);
                 _redo.Clear();
                 PublishEditState(after, nextRevision);
@@ -107,7 +118,8 @@ public sealed partial class StudioDraft {
             // Record the actual boundary, including metadata adopted by a save between history operations.
             destination.Add(undo ? entry with { Before = restored, After = current }
                 : entry with { Before = current, After = restored });
-            return new(undo ? entry.BeforeSelectedNodeId : entry.AfterSelectedNodeId);
+            return new(undo ? entry.BeforeSelectedNodeId : entry.AfterSelectedNodeId,
+                undo ? entry.BeforeSelectedPlacementId : entry.AfterSelectedPlacementId);
         }
     }
 
@@ -170,5 +182,6 @@ public sealed partial class StudioDraft {
     private sealed record StudioEditState(TemplateDefinition Definition, TemplateCapabilities Capabilities,
         TemplateEntryMetadata Metadata, string Signature);
     private sealed record StudioHistoryEntry(StudioEditState Before, StudioEditState After,
-        string? BeforeSelectedNodeId, string? AfterSelectedNodeId);
+        string? BeforeSelectedNodeId, string? AfterSelectedNodeId,
+        string? BeforeSelectedPlacementId, string? AfterSelectedPlacementId);
 }

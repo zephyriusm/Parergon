@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views"
              x:Class="Parergon.App.Views.StudioView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <UserControl.Styles>
@@ -54,20 +55,24 @@
                         <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                             <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
                         </Border>
-                        <StackPanel Grid.Row="4" Spacing="6" IsVisible="{Binding HasDraft}">
+                        <ScrollViewer Grid.Row="4" MaxHeight="320" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
+                        <StackPanel Spacing="6">
                             <WrapPanel Orientation="Horizontal">
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddText}" Command="{Binding AddTextCommand}" />
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddContainer}" Command="{Binding AddContainerCommand}" />
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddSpacer}" Command="{Binding AddSpacerCommand}" />
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddRule}" Command="{Binding AddRuleCommand}" />
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddLogo}" Command="{Binding AddLogoCommand}" />
+                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddIcon}" Command="{Binding AddIconCommand}" />
                             </WrapPanel>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
                                 <Button Content="{DynamicResource Studio_MoveUp}" Command="{Binding MoveUpCommand}" />
                                 <Button Grid.Column="1" Content="{DynamicResource Studio_MoveDown}" Command="{Binding MoveDownCommand}" />
                                 <Button Grid.Column="2" Content="{DynamicResource Studio_RemoveNode}" Command="{Binding RemoveNodeCommand}" />
                             </Grid>
+                            <views:StudioCompositionView />
                         </StackPanel>
+                        </ScrollViewer>
                         <TreeView x:Name="StudioStructureTree" Grid.Row="5" ItemsSource="{Binding RootNodes}"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
@@ -87,6 +92,7 @@
                                 <Button x:Name="StudioChoosePreviewPhotoButton" Content="{DynamicResource Studio_ChoosePreviewPhoto}"
                                         IsEnabled="{Binding CanChoosePreviewPhoto}" Click="OnChoosePreviewPhotoClick" />
                                 <Button x:Name="StudioRefreshPreviewButton" Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
+                                <Button x:Name="StudioApplyToGalleryButton" Content="{DynamicResource Studio_ApplyToGallery}" Command="{Binding ApplyToGalleryCommand}" />
                             </StackPanel>
                             <Grid Grid.Row="1" ColumnDefinitions="*,Auto,96" ColumnSpacing="8">
                                 <TextBlock Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Center" />
@@ -125,6 +131,9 @@
                                 <TextBox x:Name="StudioTemplateNameInput" Text="{Binding MetadataName, Mode=TwoWay}" />
                                 <TextBlock Text="{DynamicResource Studio_TemplateDescription}" />
                                 <TextBox x:Name="StudioTemplateDescriptionInput" Text="{Binding MetadataDescription, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="120" />
+                                <Expander Header="{DynamicResource Studio_FullDesignInspector}" HorizontalAlignment="Stretch">
+                                    <views:StudioDesignInspectorView DataContext="{Binding DesignInspector}" />
+                                </Expander>
                                 <Border Height="1" Margin="0,6" Background="{DynamicResource Brush.Divider}" />
                                 <StackPanel Spacing="10" IsVisible="{Binding HasSelectedNode}">
                                     <TextBlock Text="{Binding SelectedNode.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />

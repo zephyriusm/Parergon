@@ -65,7 +65,9 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public string Error => _error;
     public bool HasError => Error.Length != 0;
     public bool HasPendingInputs => Fields.Any(editor => editor.IsDirty);
-    public bool CanApplyTemplate => !_disposed && !IsBusy && !Session.IsExporting && SelectedTemplate is not null && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
+    public bool CanApplyDraft => !_disposed && !IsBusy && !Session.IsExporting && _instances is not null && _renderer is not null
+        && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
+    public bool CanApplyTemplate => CanApplyDraft && _repository is not null && SelectedTemplate is not null;
     public bool CanExport => !_disposed && !IsBusy && !HasPendingInputs && !Session.IsExporting && Session.OutputEditor.IsConfigured
         && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.V8WatermarkInstance is not null);
     public AsyncRelayCommand RefreshLibraryCommand { get; }
@@ -133,19 +135,40 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private async Task ApplyTemplateAsync(CancellationToken cancellationToken) {
         if (!CanApplyTemplate || _repository is null || _instances is null || _renderer is null) return;
-        var selected = SelectedTemplate!;
+        var templateId = SelectedTemplate!.TemplateId;
+        await ApplyCapturedToPhotosAsync(async token => {
+            var document = await _repository.LoadAsync(templateId, token);
+            return photoId => _instances.Apply(document, photoId);
+        }, cancellationToken);
+    }
+
+    public async Task<bool> ApplyDraftAsync(StudioDraft draft, CancellationToken cancellationToken = default) {
+        if (!CanApplyDraft || _instances is null) return false;
+        try {
+            var capture = _instances.CaptureDraft(draft);
+            return await ApplyCapturedToPhotosAsync(_ => Task.FromResult<Func<string, GalleryWatermarkInstance>>(
+                photoId => _instances.ApplyDraft(capture, photoId)), cancellationToken);
+        } catch (Exception exception) {
+            if (!_disposed) SetError(exception.Message);
+            return false;
+        }
+    }
+
+    private async Task<bool> ApplyCapturedToPhotosAsync(
+        Func<CancellationToken, Task<Func<string, GalleryWatermarkInstance>>> captureSource, CancellationToken cancellationToken) {
         var targets = Session.Images.Where(photo => photo.IsSelected).Select(photo => (Photo: photo, Previous: photo.V8WatermarkInstance,
             Revision: photo.V8WatermarkInstance?.EditRevision, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
         var contextRevision = _contextRevision;
+        SetError("");
         SetBusy(true);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         try {
             var ppi = CapturePpi();
-            var document = await _repository.LoadAsync(selected.TemplateId, cancellation.Token);
+            var createInstance = await captureSource(cancellation.Token);
             var candidates = new List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>();
             foreach (var (photo, previous, revision, metadata) in targets) {
-                var candidate = _instances.Apply(document, photo.PhotoId);
-                await _renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi), cancellation.Token);
+                var candidate = createInstance(photo.PhotoId);
+                await _renderer!.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi), cancellation.Token);
                 candidates.Add((photo, previous, candidate));
             }
             cancellation.Token.ThrowIfCancellationRequested();
@@ -161,7 +184,13 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             RefreshFields();
             InvalidatePreview();
             RequestPreview(_currentSource);
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
+            return true;
+        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
+            return false;
+        } catch (Exception exception) {
+            if (!_disposed) SetError(exception.Message);
+            return false;
+        }
         finally { SetBusy(false); }
     }
 
@@ -239,6 +268,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void RefreshCommands() {
         OnPropertyChanged(nameof(CanApplyTemplate));
+        OnPropertyChanged(nameof(CanApplyDraft));
         OnPropertyChanged(nameof(CanExport));
         ApplyTemplateCommand.NotifyCanExecuteChanged();
         UndoApplyCommand.NotifyCanExecuteChanged();

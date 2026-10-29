@@ -24,10 +24,11 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!HasPendingInputs) return true;
         var draft = _activeDraft!;
         try {
-            var capture = draft.CaptureEdit(_selectedNode?.NodeId);
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
             var fields = new HashSet<string>(StringComparer.Ordinal) { "enabled", "direction", "gap", "literal", "metadata", "mode" };
-            if (draft.InputBuffers.Keys.Any(key => key != "studio.name" && key != "studio.description"
+            if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
+                && key != "studio.name" && key != "studio.description"
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
@@ -42,7 +43,13 @@ public sealed partial class StudioWorkspaceViewModel {
                 definition = result.Definition;
                 capabilities = result.Capabilities;
             }
-            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId);
+            if (_designInspector is not null) {
+                var candidate = _designInspector.BuildCandidate(definition, capabilities, metadata);
+                definition = candidate.Definition;
+                capabilities = candidate.Capabilities;
+                metadata = candidate.Metadata;
+            }
+            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.PlacementId);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
@@ -60,6 +67,7 @@ public sealed partial class StudioWorkspaceViewModel {
         ValidationErrors.Clear();
         SetError("");
         SetSelectedNode(_selectedNode);
+        ResetDesignInspector();
         RefreshDraftState();
     }
 
@@ -93,9 +101,10 @@ public sealed partial class StudioWorkspaceViewModel {
     private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit) {
         try {
             var draft = _activeDraft!;
-            var capture = draft.CaptureEdit(_selectedNode?.NodeId);
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
             var result = edit(capture);
-            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId);
+            var placement = result.Definition.Placements.FirstOrDefault(item => item.PlacementId == SelectedPlacement?.PlacementId);
+            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId, placement?.PlacementId);
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
