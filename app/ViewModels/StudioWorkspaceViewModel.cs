@@ -67,6 +67,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RemoveNodeCommand = new RelayCommand(RemoveNode, () => CanStructureEdit && SelectedNode is { IsRoot: false });
         MoveUpCommand = new RelayCommand(() => MoveNode(-1), () => CanMoveNode(-1));
         MoveDownCommand = new RelayCommand(() => MoveNode(1), () => CanMoveNode(1));
+        UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => CanUndo);
+        RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => CanRedo);
         _localization.CultureChanged += OnCultureChanged;
     }
 
@@ -87,6 +89,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private bool CanChangeDraft => !IsBusy && !IsSaving && !IsModalOpen && !_disposed;
     private bool CanSave => HasDraft && CanChangeDraft;
     private bool CanStructureEdit => CanEdit && !IsSaving && !HasPendingInputs;
+    public bool CanUndo => CanStructureEdit && _activeDraft!.CanUndo;
+    public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo;
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
     public ObservableCollection<StudioNodeViewModel> RootNodes { get; } = [];
     public ObservableCollection<string> ValidationErrors { get; } = [];
@@ -162,6 +166,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public RelayCommand RemoveNodeCommand { get; }
     public RelayCommand MoveUpCommand { get; }
     public RelayCommand MoveDownCommand { get; }
+    public RelayCommand UndoCommand { get; }
+    public RelayCommand RedoCommand { get; }
 
     public void OpenDraft(StudioDraft draft) {
         ArgumentNullException.ThrowIfNull(draft);
@@ -289,7 +295,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
-            AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand }) command.NotifyCanExecuteChanged();
+            AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand }) command.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
     }

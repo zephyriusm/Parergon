@@ -11,7 +11,7 @@ public sealed record StudioSaveBaseline(TemplateSnapshot Snapshot, TemplateEntry
     TemplateLibraryDocument? PublishedDocument);
 
 /// <summary>An isolated editing session. Saving captures a candidate rather than sharing working state.</summary>
-public sealed class StudioDraft {
+public sealed partial class StudioDraft {
     private readonly object _sync = new();
     private readonly TemplateDocumentSerializer _serializer;
     private readonly bool _openedBuiltIn;
@@ -90,6 +90,7 @@ public sealed class StudioDraft {
             _capabilities = capturedCapabilities;
             _contentSignature = signature;
             _editRevision = nextRevision;
+            ClearHistory();
         }
     }
 
@@ -99,16 +100,10 @@ public sealed class StudioDraft {
             EnsureOpen();
             if (_metadata.HasSameValues(captured)) return;
             var nextRevision = checked(_editRevision + 1);
-            _metadataRevisions = _metadataRevisions with {
-                Name = _metadata.Name != captured.Name ? nextRevision : _metadataRevisions.Name,
-                Description = _metadata.Description != captured.Description ? nextRevision : _metadataRevisions.Description,
-                Tags = !_metadata.Tags.SequenceEqual(captured.Tags, StringComparer.Ordinal) ? nextRevision : _metadataRevisions.Tags,
-                Category = _metadata.Category != captured.Category ? nextRevision : _metadataRevisions.Category,
-                ThumbnailId = _metadata.ThumbnailId != captured.ThumbnailId ? nextRevision : _metadataRevisions.ThumbnailId,
-                Origin = _metadata.Origin != captured.Origin ? nextRevision : _metadataRevisions.Origin,
-            };
+            TrackMetadataChanges(captured, nextRevision);
             _metadata = captured;
             _editRevision = nextRevision;
+            ClearHistory();
         }
     }
 
@@ -117,7 +112,10 @@ public sealed class StudioDraft {
         ArgumentNullException.ThrowIfNull(text);
         lock (_sync) {
             EnsureOpen();
+            if (_inputBuffers.TryGetValue(key, out var current) && current == text) return;
+            var nextInputRevision = checked(_inputRevision + 1);
             _inputBuffers = _inputBuffers.SetItem(key, text);
+            _inputRevision = nextInputRevision;
         }
     }
 
@@ -125,7 +123,10 @@ public sealed class StudioDraft {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         lock (_sync) {
             EnsureOpen();
+            if (!_inputBuffers.ContainsKey(key)) return;
+            var nextInputRevision = checked(_inputRevision + 1);
             _inputBuffers = _inputBuffers.Remove(key);
+            _inputRevision = nextInputRevision;
         }
     }
 
@@ -148,6 +149,7 @@ public sealed class StudioDraft {
             if (_isClosed) return;
             _bindingGeneration = checked(_bindingGeneration + 1);
             _isClosed = true;
+            ClearHistory();
         }
     }
 

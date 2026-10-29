@@ -102,7 +102,16 @@ public partial class StudioView : UserControl {
         if (e.Key == Key.Escape && _workspace.IsModalOpen) {
             command = _workspace.CancelDialogCommand;
         } else if (!_workspace.IsModalOpen && (e.KeyModifiers & KeyModifiers.Control) != 0) {
+            var isHistoryKey = e.Key is Key.Z or Key.Y;
+            if (isHistoryKey && (_workspace.HasPendingInputs
+                || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)) {
+                base.OnKeyDown(e);
+                return;
+            }
             command = e.Key switch {
+                Key.Z when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.RedoCommand,
+                Key.Z => _workspace.UndoCommand,
+                Key.Y => _workspace.RedoCommand,
                 Key.S when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.SaveAsCommand,
                 Key.S => _workspace.SaveCommand,
                 Key.N => _workspace.NewCommand,

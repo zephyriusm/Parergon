@@ -530,4 +530,6 @@
   <data name="Gallery_Metadata_software_name" xml:space="preserve"><value>编辑软件</value></data>
   <data name="Gallery_Metadata_author_artist" xml:space="preserve"><value>作者</value></data>
   <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>版权</value></data>
+  <data name="Studio_Undo" xml:space="preserve"><value>撤销</value></data>
+  <data name="Studio_Redo" xml:space="preserve"><value>重做</value></data>
 </root>

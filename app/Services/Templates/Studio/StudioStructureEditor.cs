@@ -67,6 +67,74 @@ public sealed class StudioStructureEditor {
         return Complete(candidate, source.Capabilities, nodeId);
     }
 
+    public StudioStructureEditResult UpdateChildLayout(TemplateDefinition definition, TemplateCapabilities capabilities,
+        string parentNodeId, string nodeId, ChildLayout layout) {
+        ArgumentNullException.ThrowIfNull(layout);
+        var source = Capture(definition, capabilities);
+        var parent = Locate(source.Definition, parentNodeId);
+        var child = Locate(source.Definition, nodeId);
+        if (parent.Node is not ContainerNode container || child.Parent?.NodeId != parentNodeId) {
+            throw new InvalidOperationException("The node must belong directly to the selected container.");
+        }
+        var candidate = Replace(source.Definition, parent, container with {
+            Children = container.Children.SetItem(child.ChildIndex,
+                container.Children[child.ChildIndex] with { Layout = layout }),
+        });
+        return Complete(candidate, source.Capabilities, nodeId);
+    }
+
+    /// <summary>Converts a layout only with an explicit replacement slot for every existing child.</summary>
+    public StudioStructureEditResult ConvertLayout(TemplateDefinition definition, TemplateCapabilities capabilities,
+        string containerId, ContainerLayoutSpec layout, IReadOnlyDictionary<string, ChildLayout> childLayouts) {
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(childLayouts);
+        var source = Capture(definition, capabilities);
+        var entry = Locate(source.Definition, containerId);
+        if (entry.Node is not ContainerNode container) {
+            throw new InvalidOperationException("Choose a container before changing its layout.");
+        }
+        var replacements = childLayouts.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        if (replacements.Count != container.Children.Length
+            || container.Children.Any(slot => !replacements.ContainsKey(slot.Node.NodeId))) {
+            throw new InvalidOperationException("Provide exactly one child layout for each existing node.");
+        }
+        var children = container.Children.Select(slot => {
+            var childLayout = replacements[slot.Node.NodeId];
+            ArgumentNullException.ThrowIfNull(childLayout);
+            return slot with { Layout = childLayout };
+        }).ToImmutableArray();
+        var candidate = Replace(source.Definition, entry, container with { Layout = layout, Children = children });
+        return Complete(candidate, source.Capabilities, containerId);
+    }
+
+    /// <summary>The insertion index addresses the destination after removing the source node.</summary>
+    public StudioStructureEditResult MoveNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+        string nodeId, string newParentId, int index, ChildLayout layout) {
+        ArgumentNullException.ThrowIfNull(layout);
+        var source = Capture(definition, capabilities);
+        var entry = Locate(source.Definition, nodeId);
+        if (entry.Parent is null) throw new InvalidOperationException("An InfoBar root cannot be moved.");
+        var destination = Locate(source.Definition, newParentId);
+        if (destination.Node is not ContainerNode target) {
+            throw new InvalidOperationException("Choose a container as the destination.");
+        }
+        if (Descendants(entry.Node).Any(node => node.NodeId == newParentId)) {
+            throw new InvalidOperationException("A node cannot be moved into its own subtree.");
+        }
+        var destinationCount = target.Children.Length - (entry.Parent.NodeId == newParentId ? 1 : 0);
+        if (index < 0 || index > destinationCount) throw new ArgumentOutOfRangeException(nameof(index));
+        var candidate = Replace(source.Definition, Locate(source.Definition, entry.Parent.NodeId), entry.Parent with {
+            Children = entry.Parent.Children.RemoveAt(entry.ChildIndex),
+        });
+        // Re-locate an ancestor destination after removal so it cannot restore the old subtree.
+        destination = Locate(candidate, newParentId);
+        target = (ContainerNode)destination.Node;
+        candidate = Replace(candidate, destination, target with {
+            Children = target.Children.Insert(index, new ChildSlot { Node = entry.Node, Layout = layout }),
+        });
+        return Complete(candidate, source.Capabilities, nodeId);
+    }
+
     public StudioStructureEditResult UpdateNode(TemplateDefinition definition, TemplateCapabilities capabilities,
         DesignNode replacement) {
         ArgumentNullException.ThrowIfNull(replacement);

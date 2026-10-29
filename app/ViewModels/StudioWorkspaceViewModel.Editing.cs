@@ -1,7 +1,7 @@
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
-using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
@@ -24,29 +24,25 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!HasPendingInputs) return true;
         var draft = _activeDraft!;
         try {
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
             var fields = new HashSet<string>(StringComparer.Ordinal) { "enabled", "direction", "gap", "literal", "metadata", "mode" };
             if (draft.InputBuffers.Keys.Any(key => key != "studio.name" && key != "studio.description"
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
-            var metadata = draft.Metadata with { Name = MetadataName, Description = MetadataDescription };
+            var metadata = capture.Metadata with { Name = MetadataName, Description = MetadataDescription };
             if (string.IsNullOrWhiteSpace(metadata.Name) || metadata.Name.Any(char.IsControl)) {
                 throw new StudioInputException("Studio_InvalidName", "Enter a nonempty template name without control characters.");
             }
-            var definition = draft.WorkingDefinition;
-            var capabilities = draft.WorkingCapabilities;
+            var definition = capture.Definition;
+            var capabilities = capture.Capabilities;
             if (_nodeEditor is not null) {
                 var result = _structureEditor.UpdateNode(definition, capabilities, _nodeEditor.BuildCandidate());
                 definition = result.Definition;
                 capabilities = result.Capabilities;
             }
-            // Validate metadata and content together before touching either part of the working draft.
-            var snapshot = _serializer.CreateSnapshot(definition, capabilities);
-            ValidateCandidate(metadata, snapshot);
-            draft.UpdateContent(snapshot.Definition, snapshot.Capabilities);
-            draft.UpdateMetadata(metadata);
-            foreach (var key in draft.InputBuffers.Keys) draft.RemoveInputBuffer(key);
+            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
@@ -56,26 +52,6 @@ public sealed partial class StudioWorkspaceViewModel {
             ReportFailure(exception);
             return false;
         }
-    }
-
-    private void ValidateCandidate(TemplateEntryMetadata metadata, TemplateSnapshot snapshot) {
-        var id = "567ef1520c5c4ec4bc728a2a90a3a020";
-        var now = DateTimeOffset.UnixEpoch.AddDays(1);
-        _serializer.Serialize(new TemplateLibraryDocument {
-            SchemaVersion = TemplateDocumentSerializer.LibrarySchemaVersion,
-            TemplateId = id,
-            Name = metadata.Name,
-            Description = metadata.Description,
-            Tags = metadata.Tags,
-            Category = metadata.Category,
-            ThumbnailId = metadata.ThumbnailId,
-            Origin = metadata.Origin,
-            Source = TemplateSourceKind.User,
-            EntryVersion = 1,
-            CurrentRevision = new TemplateRevision { TemplateId = id, ContentRevision = 1, Snapshot = snapshot },
-            CreatedAt = now,
-            UpdatedAt = now,
-        });
     }
 
     private void DiscardInputs() {
@@ -92,14 +68,14 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void AddNode(StudioNewNodeKind kind) {
         if (!CanStructureEdit || SelectedNode?.Node is not ContainerNode) return;
-        RunStructureEdit(() => _structureEditor.AddNode(_activeDraft!.WorkingDefinition,
-            _activeDraft.WorkingCapabilities, SelectedNode.NodeId, kind));
+        RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition,
+            capture.Capabilities, SelectedNode.NodeId, kind));
     }
 
     private void RemoveNode() {
         if (!CanStructureEdit || SelectedNode is not { IsRoot: false }) return;
-        RunStructureEdit(() => _structureEditor.RemoveNode(_activeDraft!.WorkingDefinition,
-            _activeDraft.WorkingCapabilities, SelectedNode.NodeId));
+        RunStructureEdit(capture => _structureEditor.RemoveNode(capture.Definition,
+            capture.Capabilities, SelectedNode.NodeId));
     }
 
     private bool CanMoveNode(int offset) {
@@ -110,14 +86,16 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void MoveNode(int offset) {
         if (!CanMoveNode(offset)) return;
-        RunStructureEdit(() => _structureEditor.MoveNode(_activeDraft!.WorkingDefinition,
-            _activeDraft.WorkingCapabilities, SelectedNode!.NodeId, offset));
+        RunStructureEdit(capture => _structureEditor.MoveNode(capture.Definition,
+            capture.Capabilities, SelectedNode!.NodeId, offset));
     }
 
-    private void RunStructureEdit(Func<StudioStructureEditResult> edit) {
+    private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit) {
         try {
-            var result = edit();
-            _activeDraft!.UpdateContent(result.Definition, result.Capabilities);
+            var draft = _activeDraft!;
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId);
+            var result = edit(capture);
+            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId);
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
