@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Studio;
@@ -13,6 +14,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     private bool _isCloseConfirmationOpen;
     private bool _discardStudioConfirmed;
     private bool _disposed;
+    private bool _galleryLibraryDirty;
     private readonly CancellationTokenSource _lifetime = new();
 
     public WorkspaceViewModel(GalleryWorkspaceViewModel gallery, StudioWorkspaceViewModel studio) {
@@ -29,6 +31,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         Gallery.PropertyChanged += OnGalleryPropertyChanged;
         Gallery.StudioDraftRequested += OnStudioDraftRequested;
         Studio.PropertyChanged += OnStudioPropertyChanged;
+        Studio.LibraryEntries.CollectionChanged += OnStudioLibraryChanged;
+        Gallery.RefreshLibraryCommand.CanExecuteChanged += OnGalleryRefreshCanExecuteChanged;
     }
 
     public event Action? CloseRequested;
@@ -97,6 +101,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(ActiveWorkspace));
         OnPropertyChanged(nameof(IsGalleryActive));
         OnPropertyChanged(nameof(IsStudioActive));
+        RefreshGalleryLibraryIfNeeded();
     }
 
     private void CancelClose() {
@@ -126,10 +131,26 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.HasDraft) or nameof(StudioWorkspaceViewModel.IsBusy)
             or nameof(StudioWorkspaceViewModel.IsSaving) or nameof(StudioWorkspaceViewModel.HasPendingInputs)) RefreshApplyDraft();
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.IsBusy) or nameof(StudioWorkspaceViewModel.IsSaving)) RefreshGalleryLibraryIfNeeded();
     }
 
     private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.CanApplyDraft)) RefreshApplyDraft();
+        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsBusy)) RefreshGalleryLibraryIfNeeded();
+    }
+
+    private void OnStudioLibraryChanged(object? sender, NotifyCollectionChangedEventArgs e) {
+        _galleryLibraryDirty = true;
+        RefreshGalleryLibraryIfNeeded();
+    }
+
+    private void OnGalleryRefreshCanExecuteChanged(object? sender, EventArgs e) => RefreshGalleryLibraryIfNeeded();
+
+    private void RefreshGalleryLibraryIfNeeded() {
+        if (!_galleryLibraryDirty || _disposed || !IsGalleryActive || Studio.IsBusy || Studio.IsSaving
+            || Gallery.IsBusy || !Gallery.RefreshLibraryCommand.CanExecute(null)) return;
+        _galleryLibraryDirty = false;
+        Gallery.RefreshLibraryCommand.Execute(null);
     }
 
     private void RefreshApplyDraft() {
@@ -160,6 +181,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         Gallery.StudioDraftRequested -= OnStudioDraftRequested;
         Gallery.PropertyChanged -= OnGalleryPropertyChanged;
         Studio.PropertyChanged -= OnStudioPropertyChanged;
+        Studio.LibraryEntries.CollectionChanged -= OnStudioLibraryChanged;
+        Gallery.RefreshLibraryCommand.CanExecuteChanged -= OnGalleryRefreshCanExecuteChanged;
         if (ReferenceEquals(Studio.ApplyToGalleryCommand, ApplyStudioDraftToGalleryCommand)) Studio.ApplyToGalleryCommand = null;
         _lifetime.Cancel();
         _lifetime.Dispose();

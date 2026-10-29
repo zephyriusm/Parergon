@@ -563,4 +563,22 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_AddInfoBar" xml:space="preserve"><value>New content</value></data>
   <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>Place selected content on side</value></data>
   <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>Overlay selected content</value></data>
+  <data name="Library_Search" xml:space="preserve"><value>Search templates</value></data>
+  <data name="Library_SearchHint" xml:space="preserve"><value>Search names, descriptions and tags</value></data>
+  <data name="Library_All" xml:space="preserve"><value>All</value></data>
+  <data name="Library_AllCategories" xml:space="preserve"><value>All categories</value></data>
+  <data name="Library_AllFrames" xml:space="preserve"><value>All Frame templates</value></data>
+  <data name="Library_BorderOnly" xml:space="preserve"><value>Border only</value></data>
+  <data name="Library_AllSources" xml:space="preserve"><value>Built-in and user</value></data>
+  <data name="Library_BuiltIn" xml:space="preserve"><value>Built-in</value></data>
+  <data name="Library_User" xml:space="preserve"><value>User</value></data>
+  <data name="Library_ResultCount" xml:space="preserve"><value>{0} of {1} templates</value></data>
+  <data name="Library_Empty" xml:space="preserve"><value>No templates match these filters.</value></data>
+  <data name="Library_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Library_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Library_DeleteMessage" xml:space="preserve"><value>Delete '{0}' from your library? Open drafts and photos keep their captured design.</value></data>
+  <data name="Library_RenameMessage" xml:space="preserve"><value>Enter the new library name. Open drafts and photos keep their captured name.</value></data>
+  <data name="Library_Deleted" xml:space="preserve"><value>Template deleted from the library.</value></data>
+  <data name="Library_Renamed" xml:space="preserve"><value>Template renamed.</value></data>
+  <data name="Library_Conflict" xml:space="preserve"><value>This library entry changed. Refresh the library before trying again.</value></data>
 </root>

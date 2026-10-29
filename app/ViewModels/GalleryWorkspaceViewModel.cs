@@ -10,6 +10,7 @@ using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
 
@@ -22,6 +23,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly IGalleryTemplateRenderService? _renderer;
     private readonly ILocalizationService _localization;
     private readonly LogoRegistry? _logos;
+    private readonly TemplatePreviewRegistry? _previews;
     private readonly CancellationTokenSource _lifetime = new();
     private bool _initialized;
     private bool _disposed;
@@ -35,13 +37,16 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public GalleryWorkspaceViewModel(MainViewModel session, ITemplateLibraryRepository? repository = null,
         GalleryInstanceService? instances = null, IGalleryTemplateRenderService? renderer = null,
-        ILocalizationService? localization = null, LogoRegistry? logos = null) {
+        ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null) {
         Session = session ?? throw new ArgumentNullException(nameof(session));
         _repository = repository;
         _instances = instances;
         _renderer = renderer;
         _localization = localization ?? LocalizationService.English;
         _logos = logos;
+        _previews = previews;
+        LibraryBrowser = new(LibraryEntries, _localization);
+        LibraryBrowser.SelectionChanged += entry => SelectedTemplate = entry;
         Session.UseGalleryWorkspace();
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
         ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync, () => CanApplyTemplate);
@@ -57,6 +62,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
     public MainViewModel Session { get; }
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
+    public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
     public ObservableCollection<GalleryFieldEditorViewModel> Fields { get; } = [];
     public GalleryWatermarkInstance? ActiveInstance => Session.SelectedImage?.V8WatermarkInstance;
     public string ActiveTemplateName => ActiveInstance?.Metadata.Name ?? Text("Gallery_NoTemplate", "Choose a template");
@@ -79,7 +85,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public StudioLibraryEntryViewModel? SelectedTemplate {
         get => _selectedTemplate;
-        set { if (SetProperty(ref _selectedTemplate, value)) RefreshCommands(); }
+        set {
+            if (!SetProperty(ref _selectedTemplate, value)) return;
+            LibraryBrowser.SelectedEntry = value;
+            RefreshCommands();
+        }
     }
 
     public string OutputPpiText {
@@ -107,8 +117,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             var results = await _repository.LoadAllAsync(cancellationToken);
             if (_disposed) return;
             LibraryEntries.Clear();
-            foreach (var result in results.Where(result => result.Document is not null)) LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!));
-            SelectedTemplate = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryEntries.FirstOrDefault();
+            foreach (var result in results.Where(result => result.Document is not null)) LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!, _previews, _localization));
+            SelectedTemplate = LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryBrowser.VisibleEntries.FirstOrDefault();
             SetError(string.Join(Environment.NewLine, results.Where(result => result.Error is not null).Select(result => result.Error!.Message)));
         } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
         finally { SetBusy(false); }
@@ -292,6 +302,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         _lifetime.Cancel();
         InvalidatePreview();
         _lifetime.Dispose();
+        LibraryBrowser.Dispose();
         Session.PropertyChanged -= OnSessionChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;

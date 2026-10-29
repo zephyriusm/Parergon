@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.TemplateLibraryFiltersView"
+             x:DataType="vm:TemplateLibraryBrowserViewModel">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:TemplateLibraryFilterOption}" x:DataType="vm:TemplateLibraryFilterOption">
+            <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <StackPanel Spacing="6">
+        <TextBox x:Name="LibrarySearchInput" Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+            <ComboBox x:Name="LibraryCategoryFilter" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Library_AllCategories}" />
+            <ComboBox x:Name="LibrarySourceFilter" Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Library_AllSources}" />
+        </Grid>
+        <ComboBox x:Name="LibraryFrameCategoryFilter" ItemsSource="{Binding FrameCategoryOptions}" SelectedItem="{Binding SelectedFrameCategory, Mode=TwoWay}"
+                  IsVisible="{Binding ShowFrameCategories}" HorizontalAlignment="Stretch" Margin="12,0,0,0" />
+        <TextBlock Text="{Binding CountLabel}" FontSize="11" Opacity="0.65" HorizontalAlignment="Left" />
+        <TextBlock Text="{DynamicResource Library_Empty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+    </StackPanel>
+</UserControl>

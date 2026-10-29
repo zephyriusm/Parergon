@@ -23,7 +23,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
         Assert.Equal(8, first.CurrentRevision.Snapshot.Definition.FormatVersion);
         Assert.Equal(2, first.CurrentRevision.Snapshot.Capabilities.FormatVersion);
         Assert.Equal(1, first.CurrentRevision.ContentRevision);
-        Assert.Equal("classic-camera", first.ThumbnailId);
+        Assert.Equal("v8.classic-camera", first.ThumbnailId);
         Assert.Equal(_serializer.Serialize(first), _serializer.Serialize(second));
         Assert.NotSame(first.CurrentRevision.Snapshot.Definition, second.CurrentRevision.Snapshot.Definition);
         Assert.Empty(new TemplateDocumentValidator().Validate(first));
@@ -60,7 +60,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
         Assert.Equal(builtin.CurrentRevision.Snapshot.ContentHash, written.Document.CurrentRevision.Snapshot.ContentHash);
         var reread = await catalog.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(_serializer.Serialize(builtin), _serializer.Serialize(reread));
-        Assert.Equal(2, (await catalog.LoadAllAsync(TestContext.Current.CancellationToken)).Count(result => result.IsSuccess));
+        Assert.Equal(8, (await catalog.LoadAllAsync(TestContext.Current.CancellationToken)).Count(result => result.IsSuccess));
     }
 
     [Fact]

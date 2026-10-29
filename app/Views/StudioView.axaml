@@ -32,30 +32,36 @@
             <Grid Grid.Row="1" ColumnDefinitions="252,*,350">
                 <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
                         Background="{DynamicResource Brush.Background.Panel}" Padding="12">
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="10">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+                        <Expander Header="{DynamicResource Studio_Library}" IsExpanded="{Binding IsLibraryExpanded, Mode=TwoWay}" HorizontalContentAlignment="Stretch">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{DynamicResource Studio_Library}" />
                             <Button Grid.Column="1" Content="{DynamicResource Studio_Refresh}" Command="{Binding RefreshLibraryCommand}" />
                         </Grid>
-                        <ListBox x:Name="StudioLibraryList" Grid.Row="1" MinHeight="72" MaxHeight="160"
-                                 ItemsSource="{Binding LibraryEntries}" SelectedItem="{Binding SelectedLibraryEntry, Mode=TwoWay}">
+                        <views:TemplateLibraryFiltersView Grid.Row="1" DataContext="{Binding LibraryBrowser}" />
+                        <ListBox x:Name="StudioLibraryList" Grid.Row="2" MinHeight="72" MaxHeight="160"
+                                 ItemsSource="{Binding LibraryBrowser.VisibleEntries}" SelectedItem="{Binding SelectedLibraryEntry, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StudioLibraryEntryViewModel">
-                                    <StackPanel Spacing="2" Margin="0,4">
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="panel-subtitle" Text="{Binding VersionLabel}" HorizontalAlignment="Left" />
-                                    </StackPanel>
+                                    <views:TemplateLibraryCardView />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Button x:Name="StudioNewButton" Content="{DynamicResource Studio_New}" Command="{Binding NewCommand}" HorizontalAlignment="Stretch" />
                             <Button x:Name="StudioOpenButton" Grid.Column="1" Content="{DynamicResource Studio_Open}" Command="{Binding OpenSelectedCommand}" HorizontalAlignment="Stretch" />
                         </Grid>
-                        <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button x:Name="StudioRenameLibraryButton" Content="{DynamicResource Library_Rename}" Command="{Binding RenameLibraryEntryCommand}" HorizontalAlignment="Stretch" />
+                            <Button x:Name="StudioDeleteLibraryButton" Grid.Column="1" Content="{DynamicResource Library_Delete}" Command="{Binding DeleteLibraryEntryCommand}" HorizontalAlignment="Stretch" />
+                        </Grid>
+                        </Grid>
+                        </Expander>
+                        <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                             <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
                         </Border>
-                        <ScrollViewer Grid.Row="4" MaxHeight="320" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
+                        <ScrollViewer Grid.Row="2" MaxHeight="200" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
                         <StackPanel Spacing="6">
                             <WrapPanel Orientation="Horizontal">
                                 <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddText}" Command="{Binding AddTextCommand}" />
@@ -73,7 +79,7 @@
                             <views:StudioCompositionView />
                         </StackPanel>
                         </ScrollViewer>
-                        <TreeView x:Name="StudioStructureTree" Grid.Row="5" ItemsSource="{Binding RootNodes}"
+                        <TreeView x:Name="StudioStructureTree" Grid.Row="3" ItemsSource="{Binding RootNodes}"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
                             <TreeView.ItemTemplate>
@@ -204,6 +210,11 @@
                         <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_Unsaved}" />
                         <TextBlock TextWrapping="Wrap" Text="{DynamicResource Studio_ReplaceDraftMessage}" />
                     </StackPanel>
+                    <StackPanel Spacing="12" IsVisible="{Binding IsLibraryDialogOpen}">
+                        <TextBlock Classes="inspector-group-title" Text="{Binding LibraryDialogTitle}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding LibraryDialogMessage}" />
+                        <TextBox x:Name="StudioLibraryNameInput" Text="{Binding LibraryEntryName, Mode=TwoWay}" IsVisible="{Binding IsLibraryRename}" />
+                    </StackPanel>
                     <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button x:Name="StudioCancelDialogButton" Content="{DynamicResource Action_Cancel}" Command="{Binding CancelDialogCommand}" />
@@ -211,6 +222,8 @@
                                 Command="{Binding ConfirmNameCommand}" IsVisible="{Binding IsNamingDialogOpen}" />
                         <Button Classes="primary" Content="{DynamicResource Studio_DiscardDraft}"
                                 Command="{Binding ConfirmDiscardCommand}" IsVisible="{Binding IsDraftChangeConfirmationOpen}" />
+                        <Button x:Name="StudioConfirmLibraryButton" Classes="primary" Content="{Binding LibraryDialogTitle}"
+                                Command="{Binding ConfirmLibraryOperationCommand}" IsVisible="{Binding IsLibraryDialogOpen}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

@@ -79,7 +79,29 @@ public sealed class WorkspaceNavigationTests {
         Assert.True(workspace.IsGalleryActive);
         Assert.False(workspace.Studio.IsSaving);
         Assert.Equal("Published copy", workspace.Studio.DraftDisplayName);
+        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh) await refresh;
+        Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Published copy");
         Assert.True(workspace.RequestClose());
+    });
+
+    [Fact]
+    public Task Returning_to_gallery_refreshes_entries_published_in_studio() => AvaloniaTestRuntime.RunAsync(async () => {
+        var source = StudioTestFixtures.Document();
+        var repository = new ControlledStudioRepository(source);
+        using var services = CreateServices(repository);
+        var workspace = services.GetRequiredService<WorkspaceViewModel>();
+        await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+        workspace.ShowStudioCommand.Execute(null);
+        workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
+        workspace.Studio.SaveAsCommand.Execute(null);
+        workspace.Studio.SaveName = "Studio library copy";
+        await workspace.Studio.ConfirmNameCommand.ExecuteAsync(null);
+        Assert.DoesNotContain(workspace.Gallery.LibraryEntries, entry => entry.Name == "Studio library copy");
+
+        workspace.ShowGalleryCommand.Execute(null);
+        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh) await refresh;
+        Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Studio library copy");
+        Assert.False(workspace.Gallery.HasError, workspace.Gallery.Error);
     });
 
     [Fact]

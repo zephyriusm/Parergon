@@ -47,8 +47,16 @@ set(published_files
         config/defaults.json
         templates/minimal/template.json assets/fonts/fonts.json
         assets/logos/logos.json assets/icons/icons.json assets/template-previews/template-previews.json
+        assets/template-previews/library-previews.json
         tools/exiftool-13.59/win_x64/exiftool.exe
         tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
+file(GLOB bundled_entries RELATIVE "${PARERGON_TEST_SOURCE_DIR}"
+    "${PARERGON_TEST_SOURCE_DIR}/templates-v8/*/entry.json")
+foreach(entry IN LISTS bundled_entries)
+    get_filename_component(template_directory "${entry}" DIRECTORY)
+    list(APPEND published_files "${entry}" "${template_directory}/template.json"
+        "${template_directory}/capabilities.json")
+endforeach()
 foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll)
     get_filename_component(directory "${input}/${path}" DIRECTORY)
     file(MAKE_DIRECTORY "${directory}")
@@ -85,6 +93,30 @@ string(JSON first_preview SET "${first_preview}" sample "${sample}")
 string(JSON second_preview SET "${second_preview}" sample "${sample}")
 set(preview_manifest "{\"version\":1,\"previews\":[${first_preview},${second_preview}]}")
 file(WRITE "${preview_directory}/template-previews.json" "${preview_manifest}")
+file(MAKE_DIRECTORY "${preview_directory}/v8")
+foreach(filename IN ITEMS first.png second.png)
+    file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}"
+        "${preview_directory}/v8/${filename}")
+endforeach()
+string(JSON library_sample REMOVE "${sample}" sha256)
+set(library_preview "{\"id\":\"v8.fixture\",\"file\":\"v8/first.png\",\"size\":[${fixture_width},${fixture_height}],\"sampleId\":\"sample-1\"}")
+string(JSON second_library_preview SET "${library_preview}" id "\"v8.second\"")
+string(JSON second_library_preview SET "${second_library_preview}" file "\"v8/second.png\"")
+set(library_manifest "{\"version\":4,\"samples\":{\"sample-1\":${library_sample}},\"previews\":[${library_preview},${second_library_preview}]}")
+file(WRITE "${preview_directory}/library-previews.json" "${library_manifest}")
+parergon_preview_output_inventory("${preview_directory}" flat_library_hash flat_library_files library-previews.json)
+if(flat_library_hash)
+    message(FATAL_ERROR "Legacy preview inventory must keep rejecting nested card paths without opt-in.")
+endif()
+parergon_preview_output_inventory("${preview_directory}" library_hash library_files library-previews.json allow-nested)
+if(NOT library_hash OR NOT library_files STREQUAL "sample.png;v8/first.png;v8/second.png")
+    message(FATAL_ERROR "Library cards must validate nested PNGs and deduplicate their shared root sample.")
+endif()
+parergon_preview_output_inventory("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews"
+    source_library_hash source_library_files library-previews.json allow-nested)
+if(NOT source_library_hash)
+    message(FATAL_ERROR "The source v8 library card catalog must match its registered PNG dimensions and sample.")
+endif()
 file(WRITE "${input}/obsolete.dll" "old publication artifact\n")
 file(WRITE "${input}/Parergon.runtimeconfig.json"
     "{\"runtimeOptions\":{\"framework\":{\"name\":\"Microsoft.NETCore.App\",\"version\":\"10.0.0\"}}}")
@@ -118,6 +150,46 @@ run_stage("Published template previews are incomplete or invalid")
 file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}"
     "${preview_directory}/sample.png")
 file(WRITE "${preview_directory}/template-previews.json" "${preview_manifest}")
+
+# The v8 card catalog is separate from the flat legacy generator inventory.
+# Reject duplicate identities, escaping paths, PNG sizes and shared sample records.
+foreach(invalid_case IN ITEMS version duplicate_id wrong_size string_size missing_size missing_file unsafe_file absolute_file unsafe_sample missing_sample)
+    set(invalid_library "${library_manifest}")
+    if(invalid_case STREQUAL "version")
+        string(JSON invalid_library SET "${invalid_library}" version 3)
+    elseif(invalid_case STREQUAL "duplicate_id")
+        string(JSON invalid_library SET "${invalid_library}" previews 1 id "\"v8.fixture\"")
+    elseif(invalid_case STREQUAL "wrong_size")
+        string(JSON invalid_library SET "${invalid_library}" previews 0 size "[1,1]")
+    elseif(invalid_case STREQUAL "string_size")
+        string(JSON invalid_library SET "${invalid_library}" previews 0 size "[\"${fixture_width}\",${fixture_height}]")
+    elseif(invalid_case STREQUAL "missing_size")
+        string(JSON invalid_library REMOVE "${invalid_library}" previews 0 size)
+    elseif(invalid_case STREQUAL "missing_file")
+        string(JSON invalid_library SET "${invalid_library}" previews 0 file "\"v8/missing.png\"")
+    elseif(invalid_case STREQUAL "unsafe_file")
+        string(JSON invalid_library SET "${invalid_library}" previews 0 file "\"v8/../generated.png\"")
+    elseif(invalid_case STREQUAL "absolute_file")
+        string(JSON invalid_library SET "${invalid_library}" previews 0 file "\"C:/outside.png\"")
+    elseif(invalid_case STREQUAL "unsafe_sample")
+        string(JSON invalid_library SET "${invalid_library}" samples sample-1 file "\"../sample.png\"")
+    else()
+        string(JSON invalid_library SET "${invalid_library}" previews 0 sampleId "\"missing\"")
+    endif()
+    file(WRITE "${preview_directory}/library-previews.json" "${invalid_library}")
+    run_stage("Published library previews are incomplete or invalid")
+endforeach()
+file(WRITE "${preview_directory}/library-previews.json" "${library_manifest}")
+file(APPEND "${preview_directory}/v8/first.png" "corrupt library card bytes")
+run_stage("Published library previews are incomplete or invalid")
+file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}"
+    "${preview_directory}/v8/first.png")
+set(incomplete_manifest_files ${published_files} Parergon.runtimeconfig.json)
+list(REMOVE_ITEM incomplete_manifest_files assets/template-previews/library-previews.json)
+string(REPLACE ";" "\n" incomplete_manifest "${incomplete_manifest_files}")
+file(WRITE "${test_root}/publish.files" "${incomplete_manifest}\n")
+run_stage("The current publish manifest does not include")
+file(WRITE "${test_root}/publish.files" "${manifest}\n")
 
 # Inputs are content-addressed: relocating a checkout keeps the fingerprint,
 # while replacing either a mapped image or its metadata invalidates the batch.
@@ -243,6 +315,9 @@ foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
         assets/template-previews/generated-second.png
         assets/template-previews/sample.png
         assets/template-previews/template-previews.json
+        assets/template-previews/library-previews.json
+        assets/template-previews/v8/first.png
+        assets/template-previews/v8/second.png
         tools/exiftool-13.59/win_x64/exiftool.exe)
     if(NOT EXISTS "${first_stage}/${path}")
         message(FATAL_ERROR "Required staged file is missing: ${path}")
@@ -558,4 +633,4 @@ check_macos_exiftool_stage()
 if(CMAKE_HOST_APPLE)
     include("${CMAKE_CURRENT_LIST_DIR}/MacOSBundleTests.cmake")
 endif()
-message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, v4 simplified catalog, existing preview reuse, expected template coverage, shared sample integrity, legacy manifests, internal fingerprints, obsolete files, isolation, macOS ExifTool deployment and optional signing.")
+message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, v4 simplified catalog, v8 library cards and shared sample integrity, existing preview reuse, expected template coverage, legacy manifests, internal fingerprints, obsolete files, isolation, macOS ExifTool deployment and optional signing.")

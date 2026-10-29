@@ -40,6 +40,23 @@ public sealed class TemplatePreviewRegistryTests {
     }
 
     [Fact]
+    public void Default_registry_combines_library_cards_and_explicit_manifests_remain_isolated() {
+        var combined = new TemplatePreviewRegistry();
+        using var oldCard = combined.TryLoadFixedPreview("classic-camera");
+        using var libraryCard = combined.TryLoadFixedPreview("v8.classic-camera");
+        Assert.NotNull(oldCard);
+        Assert.NotNull(libraryCard);
+        Assert.Empty(combined.Warnings);
+        var isolated = new TemplatePreviewRegistry(new TemplatePreviewRegistryOptions {
+            ManifestFileName = "library-previews.json",
+        });
+        Assert.Null(isolated.TryLoadFixedPreview("classic-camera"));
+        using var isolatedCard = isolated.TryLoadFixedPreview("v8.classic-camera");
+        Assert.NotNull(isolatedCard);
+        Assert.Empty(isolated.Warnings);
+    }
+
+    [Fact]
     public async Task Application_uses_registered_images_and_keeps_shared_cache_leases_without_text_layout() {
         var measurement = new StubTextMeasurementService();
         using var services = new ServiceCollection().AddWatermarkApplication()

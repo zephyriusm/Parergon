@@ -1,0 +1,245 @@
+{
+    "formatVersion": 8,
+    "canvas": {
+        "photoCornerRadius": 6
+    },
+    "background": {
+        "mode": "solid",
+        "color": "#FFFFFFFF"
+    },
+    "rootTextStyle": {
+        "font": {
+            "familyId": "montserrat",
+            "weight": 400,
+            "slant": "normal",
+            "fallbackFamilyIds": [
+                "source-han-sans-sc",
+                "noto-sans-math"
+            ]
+        },
+        "fontSize": {
+            "value": 16,
+            "unit": "du"
+        },
+        "lineHeight": "natural",
+        "foreground": {
+            "mode": "solid",
+            "color": "#FF111111"
+        }
+    },
+    "textStyles": [],
+    "formatting": {
+        "locale": "invariant",
+        "cameraModelSymbols": true,
+        "onMissing": {
+            "mode": "hideSegment"
+        }
+    },
+    "frame": {
+        "top": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        },
+        "right": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        },
+        "bottom": {
+            "type": "infoBar",
+            "placementId": "journal-bottom"
+        },
+        "left": {
+            "type": "border",
+            "thickness": 24,
+            "color": "#FFFFFFFF"
+        }
+    },
+    "placements": [
+        {
+            "placementId": "journal-bottom",
+            "infoBarId": "journal-footer",
+            "kind": "frame",
+            "thickness": {
+                "mode": "content",
+                "min": 90,
+                "max": 170
+            },
+            "inset": {
+                "top": 20,
+                "right": 20,
+                "bottom": 20,
+                "left": 20
+            },
+            "emptyBehavior": "keep"
+        },
+        {
+            "placementId": "journal-caption",
+            "infoBarId": "journal-caption-info",
+            "kind": "overlay",
+            "width": {
+                "mode": "content",
+                "min": 0,
+                "max": {
+                    "ratio": 0.8,
+                    "reference": "photo.width"
+                }
+            },
+            "height": {
+                "mode": "content",
+                "min": 0,
+                "max": {
+                    "ratio": 0.5,
+                    "reference": "photo.height"
+                }
+            },
+            "reference": {
+                "kind": "photo"
+            },
+            "clip": "reference",
+            "anchor": "topLeft",
+            "offset": {
+                "x": 30,
+                "y": 30
+            },
+            "emptyBehavior": "collapse"
+        }
+    ],
+    "infoBars": [
+        {
+            "infoBarId": "journal-footer",
+            "background": {
+                "mode": "solid",
+                "color": "#FFFFFFFF"
+            },
+            "root": {
+                "nodeId": "journal-footer-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "vertical",
+                    "gap": 8,
+                    "mainAlign": "center",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "journal-title",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "literal",
+                                        "value": "TRAVEL JOURNAL"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            "textStyle": {
+                                "fontSize": {
+                                    "value": 25,
+                                    "unit": "du"
+                                },
+                                "font": {
+                                    "weight": 700,
+                                    "fallbackFamilyIds": [
+                                        "source-han-sans-sc"
+                                    ]
+                                }
+                            }
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "journal-camera",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "metadata",
+                                        "field": "camera.model"
+                                    },
+                                    {
+                                        "type": "metadata",
+                                        "field": "exposure.focalLength",
+                                        "formatter": {
+                                            "type": "number",
+                                            "format": "0.#",
+                                            "unit": "mm"
+                                        }
+                                    }
+                                ],
+                                "separator": "  "
+                            }
+                        },
+                        "layout": {}
+                    }
+                ]
+            }
+        },
+        {
+            "infoBarId": "journal-caption-info",
+            "background": {
+                "mode": "solid",
+                "color": "#00000000"
+            },
+            "root": {
+                "nodeId": "journal-caption-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "horizontal",
+                    "gap": 12,
+                    "mainAlign": "start",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "journal-date",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "metadata",
+                                        "field": "capture.dateTimeOriginal",
+                                        "formatter": {
+                                            "type": "dateTime",
+                                            "format": "yyyy-MM-dd"
+                                        }
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            "textStyle": {
+                                "fontSize": {
+                                    "value": 18,
+                                    "unit": "du"
+                                },
+                                "foreground": {
+                                    "mode": "solid",
+                                    "color": "#FFFFFFFF"
+                                }
+                            }
+                        },
+                        "layout": {}
+                    }
+                ],
+                "padding": {
+                    "top": 10,
+                    "right": 10,
+                    "bottom": 10,
+                    "left": 10
+                },
+                "background": {
+                    "mode": "solid",
+                    "color": "#99000000"
+                },
+                "radius": 4
+            }
+        }
+    ]
+}

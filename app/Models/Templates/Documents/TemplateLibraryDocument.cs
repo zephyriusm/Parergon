@@ -16,7 +16,7 @@ public sealed record TemplateRevision {
 }
 
 public enum TemplateSourceKind { BuiltIn, User }
-public enum TemplateCategory { None, Horizontal, Vertical, Overlay, Composite }
+public enum TemplateCategory { None, Horizontal, Vertical, Overlay, Composite, Frame }
 
 public sealed record TemplateOrigin {
     public string? TemplateId { get; init; }

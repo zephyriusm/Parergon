@@ -35,7 +35,7 @@ public sealed partial class StudioDraft {
         Source = source ?? new TemplateOrigin { DraftId = DraftId };
         _definition = captured.Definition;
         _capabilities = captured.Capabilities;
-        _metadata = Capture(metadata);
+        _metadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(_definition) };
         _contentSignature = captured.ContentHash.ToLowerInvariant();
         if (published is not null) {
             _baseline = new(captured, _metadata, published);
@@ -88,6 +88,9 @@ public sealed partial class StudioDraft {
             var nextRevision = checked(_editRevision + 1);
             _definition = capturedDefinition;
             _capabilities = capturedCapabilities;
+            var metadata = _metadata with { Category = TemplateCategoryClassifier.Classify(capturedDefinition) };
+            TrackMetadataChanges(metadata, nextRevision);
+            _metadata = metadata;
             _contentSignature = signature;
             _editRevision = nextRevision;
             ClearHistory();
@@ -98,6 +101,7 @@ public sealed partial class StudioDraft {
         var captured = Capture(metadata);
         lock (_sync) {
             EnsureOpen();
+            captured = captured with { Category = TemplateCategoryClassifier.Classify(_definition) };
             if (_metadata.HasSameValues(captured)) return;
             var nextRevision = checked(_editRevision + 1);
             TrackMetadataChanges(captured, nextRevision);
@@ -183,7 +187,9 @@ public sealed partial class StudioDraft {
             var writtenMetadata = TemplateEntryMetadata.FromDocument(document);
             var nextGeneration = _saveTarget?.TemplateId == document.TemplateId
                 ? _bindingGeneration : checked(_bindingGeneration + 1);
-            _metadata = MergeMetadata(_metadata, writtenMetadata, _metadataRevisions, capture.MetadataRevisions);
+            _metadata = MergeMetadata(_metadata, writtenMetadata, _metadataRevisions, capture.MetadataRevisions) with {
+                Category = TemplateCategoryClassifier.Classify(_definition),
+            };
             _baseline = new(document.CurrentRevision.Snapshot, writtenMetadata, document);
             _saveTarget = new(document.TemplateId, document.EntryVersion);
             _bindingGeneration = nextGeneration;

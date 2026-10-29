@@ -1,6 +1,6 @@
 # 模板、编辑、存储与浏览器
 
-整理日期：`2026-10-21`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
+整理日期：`2026-10-29`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
 本文前几节记录新版持久化、Studio 和预览入口，后续章节保留旧渲染工具的实现说明。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页旧章节的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则。
 
@@ -50,6 +50,34 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 `StudioView` 提供模板库、结构树、属性检查器和样片预览区。`StudioWorkspaceViewModel.OpenDraft` 承载已捕获的独立草稿；已有未关闭会话不能被静默替换。退出检查在任一工作区都会包含 Studio 输入缓冲，取消退出保留草稿，确认关闭才结束会话。
 
+### 结构分类与统一模板集合
+
+生产内置模板位于 `templates-v8/`，每套由 `entry.json`、`template.json` 与 `capabilities.json` 组成。`BundledTemplateLibraryRepository` 将其与新版用户文件仓库合并为同一集合；两个工作区读取相同的条目和完整快照，内置只读、用户条目可在 Studio 保存和管理。损坏条目单独报告，不阻止其他模板浏览或应用。
+
+分类采用两级关系：`Frame` 下含 `Horizontal` 与 `Vertical`；纯边框直接归 `Frame`，`Overlay` 与 `Composite` 为独立一级分类。持久化仍保存一个分类键，层级用于浏览筛选；分类依据 Frame 和 Placement 结构统一派生，读写文档及 Studio 内容编辑时同步，不按模板名称、照片横竖或内容 Stack 方向判断。
+
+| 定义中的放置结构 | 分类路径 |
+| --- | --- |
+| 没有结构信息栏或 Overlay；仅边框或照片 | Frame |
+| 结构信息栏只占上/下侧，可有多个同轴放置 | Frame / Horizontal |
+| 结构信息栏只占左/右侧，可有多个同轴放置 | Frame / Vertical |
+| 只有 Overlay 放置，没有结构信息栏 | Overlay |
+| 横竖结构信息栏共存，或结构信息栏与 Overlay 共存 | Composite |
+
+未放置的 InfoBar 不影响分类；普通边框不会将 Overlay 变为 Composite。根容器从水平 Stack 改为垂直 Stack 不改变结构分类，移动 Placement 到另一轴或增加 Overlay 才可能改变分类。旧文档中的 `none` 或失真的分类在新版文档边界按实际结构归一化；分类属于条目元信息，不进入 snapshot 内容 hash。
+
+当前七套内置为：Minimal（Frame）、Classic Camera / Card Frame / Blur Frame（Frame / Horizontal）、Impression Frame（Frame / Vertical）、Overlay Frame（Overlay）和 Travel Journal（Composite）。稳定标识、重建语义与后续目录合并边界见 [`templates-v8/README.md`](../templates-v8/README.md)。旧 `templates/` 继续供历史格式测试和离线注册缩略图工具使用，生产模板集合只从 `templates-v8/` 与新版用户库加载，不扫描旧用户库。
+
+### 模板库浏览与管理
+
+Gallery 与 Studio 复用 `TemplateLibraryBrowserViewModel` 的集合筛选：一级为全部、Frame、Overlay、Composite；选择 Frame 后可继续筛选全部边框、纯边框、Horizontal 或 Vertical。来源可选内置与用户、仅内置或仅用户；搜索匹配名称、说明与标签，多个空白分隔词逐项匹配。结果以内置优先、名称排序，显示结果数量和空结果提示。筛选与条目选择只改变库候选，不创建草稿或照片实例。
+
+条目卡片展示名称、说明、标签、来源、分类路径、版本及受控 `thumbnailId` 对应的注册缩略图。v8 卡片由 `assets/template-previews/library-previews.json` 独立登记，使用 `v8.*` 标识与 `v8/*.png` 成品；默认 `TemplatePreviewRegistry` 在原清单之外附加加载此清单。旧 `template-previews.json` 保留给历史模板与离线生成工具。内置和用户条目采用相同展示方式，用户另存沿用设计的受控缩略图引用；卡片不是未保存草稿或每份用户设计的实时渲染。缩略图缺失不妨碍打开或应用模板。Studio 打开草稿后默认收起模板库，为结构树保留空间，仍可随时展开浏览。
+
+Gallery 保留“应用到勾选照片”与撤销入口，没有目标照片时不可应用。Studio 可打开任意有效条目，并为用户条目提供重命名与删除确认；内置条目禁用这两项管理动作。管理命令带捕获的 `entryVersion`，发生并发修改时显示冲突，保留当前工作状态。重命名不改变设计内容修订，删除只移除库条目，不删除素材、不关闭当前独立草稿，也不改变已经应用到照片的快照。
+
+保存、另存、副本及库管理成功后显示对应通知并更新 Studio 集合。`WorkspaceViewModel` 监听该集合变化，将 Gallery 候选库标记为待刷新；返回 Gallery 或在 Gallery 中等待 Studio 操作结束后自动刷新，Gallery 忙碌时延后到空闲。同步只更新库候选，不重新应用照片。其他进程或外部文件修改可通过“刷新”重新读取，当前没有目录文件监视。
+
 ### Studio 最小编辑与保存流程
 
 新版仓库通过 DI 统一使用 `%LOCALAPPDATA%/Parergon/template-library`。旧 `user-templates` 存储已弃用，生产代码不再注册旧仓库、定义旧目录或执行模板迁移，也不读取、改写或删除旧文件。Studio 首次显示时加载新版库；单个损坏条目显示诊断，其他有效条目仍能打开。打开时重新读取所选条目的当前版本，再捕获完整草稿；加载和浏览不会建立空目录。
@@ -94,7 +122,7 @@ Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕�
 
 Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用的结构、内容或能力变化自动产生新请求。样片、PPI、位图和预览诊断不计入草稿脏状态；旧请求、取消和关闭后的回调不能覆盖当前预览。预览失败独立于保存结果，未应用输入不进入预览。
 
-正式模板位于 `templates-v8/classic_camera/`：`entry.json` 提供稳定身份 `builtin.classic-camera-v8` 与 revision 1，`template.json`/`capabilities.json` 是独立重建的 v8/v2 声明。`BundledTemplateLibraryRepository` 合并只读内置目录与用户新版文件仓库，拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开后须另存为新用户条目。此模板包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期，用于真实 JPEG/PNG 的预览、保存重开及同计划导出验收。
+七套正式模板位于 `templates-v8/`，定义与能力分别为 v8/v2 声明；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开后须另存为新用户条目。经典相机包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
 
 ### Gallery 新版实例、覆盖与逐照片导出
 
@@ -111,6 +139,8 @@ Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用�
 “从照片效果创建 Studio 草稿”捕获已提交模板覆盖，不固化照片文字或自动解析品牌。共享 InfoBar 按出现配置分组，配置不同才分离内容树并生成确定性的独立 ID，重写引用、能力并返回 ID 映射；相同配置可继续共享。新草稿没有库保存基线或保存目标，来源记录 instanceId；样片路径、独立元数据覆盖和 PPI 只进入预览上下文。已有 Studio 脏草稿时复用确认流程，取消保留旧草稿，确认后才切换与刷新，不改变原照片实例。
 
 ## 模板定义与版本
+
+本节及后续旧渲染章节保留 `templates/` 的 v5/v6/v7 工具说明；新建生产模板应使用上文的 v8 定义与 v2 能力，不能据此新增旧格式。
 
 模板 `JSON` 描述与渲染器无关的水印意图，不包含界面状态、当前照片元数据值、像素缓冲或物理文件路径。定义与匹配能力声明分别保存在每个模板目录的 `template.json`、`capabilities.json`。
 
@@ -345,11 +375,11 @@ Image Data 编辑相机信息时，匹配到原制造商会保留该制造商字
 
 另存保持源会话工作状态，不重置或标为已保存；新条目只在源仍活动且无更新编辑时自动选中。加载用户快照后，预览、能力解析、参数编辑和各还原路线都采用捕获默认值。
 
-## 浏览器与关闭行为
+## 历史浏览器与关闭行为
 
-生产 Gallery 的 `TemplateBrowserViewModel` 管理随包预设、选择命令、反馈和照片预览。Studio 独立管理新版模板库的加载、编辑及保存。历史测试中显式注入旧服务的两层目录不构成生产兼容入口。
+本节记录旧 `TemplateBrowserViewModel` 的随包预设、选择命令、反馈和照片预览行为，供历史测试和离线缩略图工具使用。生产 Gallery 与 Studio 使用上文统一的 v8 模板集合；历史测试中显式注入旧服务的两层目录不构成生产兼容入口。
 
-窗口打开时只初始化应用目录 `templates/` 下直接子目录中的定义与能力；不加载旧用户条目。坏预设、重复标识与目录错误报告后仍保留可用预设。新版条目目前由 Studio 打开，Gallery 的新版定义渲染接入另行推进。
+旧浏览器初始化应用目录 `templates/` 下直接子目录中的定义与能力；不加载旧用户条目。坏预设、重复标识与目录错误报告后仍保留可用预设。Gallery 的新版定义应用和渲染已接通，不使用该旧浏览器作为生产模板入口。
 
 | 预设顺序 | 稳定标识 |
 | --- | --- |

@@ -60,6 +60,10 @@
               Link="assets\template-previews\template-previews.json"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\template-previews\library-previews.json"
+              Link="assets\template-previews\library-previews.json"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\assets\template-previews\**\*.png"
               Exclude="..\assets\template-previews\_DSC6697.png"
               Link="assets\template-previews\%(RecursiveDir)%(Filename)%(Extension)"

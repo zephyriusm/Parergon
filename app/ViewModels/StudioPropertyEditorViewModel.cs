@@ -324,6 +324,10 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
                     && type != typeof(InfoBarFrameEdge)) continue;
                 if (property.Name is "Children" or "Root") continue;
                 if (type == typeof(SharedTextStyle) && property.Name == nameof(SharedTextStyle.StyleId)) child.IsReadOnly = true;
+                if (type == typeof(TemplateEntryMetadata) && property.Name == nameof(TemplateEntryMetadata.Category)) {
+                    child.IsReadOnly = true;
+                    child._text = child._workingSource?.ToString() ?? "";
+                }
                 child.Options = child.BuildOptions();
                 if (child._valueType == typeof(string) && child.Options.Count != 0) {
                     child._selectedOption = child.Options.FirstOrDefault(option => option.Value == child._text);

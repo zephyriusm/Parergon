@@ -36,6 +36,10 @@ public sealed class TemplatePreviewRegistry {
             }
         }
         LoadManifest(directory, manifestPath);
+        var libraryManifestPath = Path.Combine(directory, "library-previews.json");
+        if (options.ManifestFileName == "template-previews.json" && File.Exists(libraryManifestPath)) {
+            LoadManifest(directory, libraryManifestPath);
+        }
     }
 
     public IReadOnlyList<string> Warnings {
@@ -64,6 +68,18 @@ public sealed class TemplatePreviewRegistry {
             return null;
         }
 
+        return LoadBitmap(resource, request.TargetLongEdge);
+    }
+
+    /// <summary>Loads the developer-selected library card, independently of a design's editable content.</summary>
+    public Bitmap? TryLoadFixedPreview(string thumbnailId, int targetLongEdge = 320) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(thumbnailId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetLongEdge);
+        return _resources.TryGetValue(thumbnailId, out var resource) && resource.FixedPreview
+            ? LoadBitmap(resource, targetLongEdge) : null;
+    }
+
+    private Bitmap? LoadBitmap(PreviewResource resource, int targetLongEdge) {
         Bitmap? bitmap = null;
         try {
             using var stream = File.OpenRead(resource.AbsolutePath);
@@ -81,8 +97,8 @@ public sealed class TemplatePreviewRegistry {
             }
 
             var longEdge = Math.Max(resource.Width, resource.Height);
-            if (longEdge > request.TargetLongEdge) {
-                var scale = request.TargetLongEdge / (double)longEdge;
+            if (longEdge > targetLongEdge) {
+                var scale = targetLongEdge / (double)longEdge;
                 return bitmap.CreateScaledBitmap(new PixelSize(
                     Math.Max(1, (int)Math.Round(resource.Width * scale)),
                     Math.Max(1, (int)Math.Round(resource.Height * scale))),

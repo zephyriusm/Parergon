@@ -563,4 +563,22 @@
   <data name="Studio_AddInfoBar" xml:space="preserve"><value>新建内容</value></data>
   <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>将当前内容放置到侧边</value></data>
   <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>叠加放置当前内容</value></data>
+  <data name="Library_Search" xml:space="preserve"><value>搜索名称、说明、标签</value></data>
+  <data name="Library_SearchHint" xml:space="preserve"><value>搜索模板名称、说明和标签</value></data>
+  <data name="Library_All" xml:space="preserve"><value>全部</value></data>
+  <data name="Library_AllCategories" xml:space="preserve"><value>全部分类</value></data>
+  <data name="Library_AllFrames" xml:space="preserve"><value>全部 Frame 模板</value></data>
+  <data name="Library_BorderOnly" xml:space="preserve"><value>纯边框</value></data>
+  <data name="Library_AllSources" xml:space="preserve"><value>内置与用户</value></data>
+  <data name="Library_BuiltIn" xml:space="preserve"><value>内置</value></data>
+  <data name="Library_User" xml:space="preserve"><value>用户</value></data>
+  <data name="Library_ResultCount" xml:space="preserve"><value>显示 {0} / {1} 个模板</value></data>
+  <data name="Library_Empty" xml:space="preserve"><value>没有符合筛选条件的模板。</value></data>
+  <data name="Library_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="Library_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Library_DeleteMessage" xml:space="preserve"><value>从模板库删除“{0}”？已打开的草稿和照片仍保留捕获的设计。</value></data>
+  <data name="Library_RenameMessage" xml:space="preserve"><value>输入新的模板库名称。已打开的草稿和照片保留捕获的名称。</value></data>
+  <data name="Library_Deleted" xml:space="preserve"><value>已从模板库删除模板。</value></data>
+  <data name="Library_Renamed" xml:space="preserve"><value>模板已重命名。</value></data>
+  <data name="Library_Conflict" xml:space="preserve"><value>此库条目已发生变化，请刷新模板库后重试。</value></data>
 </root>

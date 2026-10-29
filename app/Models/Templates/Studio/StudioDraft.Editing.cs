@@ -56,7 +56,7 @@ public sealed partial class StudioDraft {
         string? selectedPlacementId = null) {
         ArgumentNullException.ThrowIfNull(capture);
         var snapshot = _serializer.CreateSnapshot(definition, capabilities);
-        var capturedMetadata = Capture(metadata);
+        var capturedMetadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(snapshot.Definition) };
         ValidateEditMetadata(snapshot, capturedMetadata);
         if (selectedNodeId is not null && !ContainsNode(snapshot.Definition, selectedNodeId)) {
             throw new InvalidOperationException("The command selection is not in the resulting design.");
@@ -126,10 +126,11 @@ public sealed partial class StudioDraft {
     private StudioEditState CurrentEditState() => new(_definition, _capabilities, _metadata, _contentSignature);
 
     private void PublishEditState(StudioEditState state, long revision) {
-        TrackMetadataChanges(state.Metadata, revision);
+        var metadata = state.Metadata with { Category = TemplateCategoryClassifier.Classify(state.Definition) };
+        TrackMetadataChanges(metadata, revision);
         _definition = state.Definition;
         _capabilities = state.Capabilities;
-        _metadata = state.Metadata;
+        _metadata = metadata;
         _contentSignature = state.Signature;
         _editRevision = revision;
     }

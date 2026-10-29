@@ -5,6 +5,7 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
@@ -18,6 +19,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private readonly StudioStructureEditor _structureEditor;
     private readonly TemplateDocumentSerializer _serializer;
     private readonly ILocalizationService _localization;
+    private readonly TemplatePreviewRegistry? _previews;
     private readonly CancellationTokenSource _lifetime = new();
     private StudioDraft? _activeDraft;
     private TemplateDefinition? _displayedDefinition;
@@ -36,17 +38,21 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private StudioSaveOperation _namingOperation;
     private Action? _pendingDraftChange;
     private bool _isRebuildingTree;
+    private bool _isLibraryExpanded = true;
 
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
-        StudioCompositionEditor? compositionEditor = null) {
+        StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null) {
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
         _structureEditor = structureEditor;
         _serializer = serializer;
         _localization = localization;
+        _previews = previews;
+        LibraryBrowser = new(LibraryEntries, localization);
+        LibraryBrowser.SelectionChanged += entry => SelectedLibraryEntry = entry;
         _compositionEditor = compositionEditor ?? new StudioCompositionEditor(serializer);
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
@@ -61,7 +67,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         SaveCopyCommand = new RelayCommand(() => BeginNaming(StudioSaveOperation.SaveCopy), () => CanSave);
         ConfirmNameCommand = new AsyncRelayCommand(ConfirmNameAsync, () => IsNamingDialogOpen && !IsSaving);
         ConfirmDiscardCommand = new RelayCommand(ConfirmDraftChange, () => IsDraftChangeConfirmationOpen && !IsSaving);
-        CancelDialogCommand = new RelayCommand(CancelDialog, () => IsModalOpen && !IsSaving);
+        CancelDialogCommand = new RelayCommand(CancelDialog, () => IsModalOpen && !IsSaving && !IsBusy);
+        RenameLibraryEntryCommand = new RelayCommand(() => BeginLibraryOperation(false), () => CanManageSelectedEntry);
+        DeleteLibraryEntryCommand = new RelayCommand(() => BeginLibraryOperation(true), () => CanManageSelectedEntry);
+        ConfirmLibraryOperationCommand = new AsyncRelayCommand(ConfirmLibraryOperationAsync, () => IsLibraryDialogOpen && !IsBusy && !IsSaving);
         AddTextCommand = AddCommand(StudioNewNodeKind.Text);
         AddContainerCommand = AddCommand(StudioNewNodeKind.Container);
         AddSpacerCommand = AddCommand(StudioNewNodeKind.Spacer);
@@ -102,7 +111,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public ImmutableArray<InfoBarDefinition> InfoBars => HasDraft ? _activeDraft!.WorkingDefinition.InfoBars : [];
     public bool IsBusy => _isBusy;
     public bool IsSaving => _isSaving;
-    public bool IsModalOpen => IsNamingDialogOpen || IsDraftChangeConfirmationOpen;
+    public bool IsModalOpen => IsNamingDialogOpen || IsDraftChangeConfirmationOpen || IsLibraryDialogOpen;
     public bool IsNamingDialogOpen => _isNamingDialogOpen;
     public bool IsDraftChangeConfirmationOpen => _isDraftChangeConfirmationOpen;
     public bool CanEdit => HasDraft && !IsBusy && !IsModalOpen && !_disposed;
@@ -113,6 +122,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool CanUndo => CanStructureEdit && _activeDraft!.CanUndo;
     public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo;
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
+    public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
+    public bool IsLibraryExpanded { get => _isLibraryExpanded; set => SetProperty(ref _isLibraryExpanded, value); }
     public ObservableCollection<StudioNodeViewModel> RootNodes { get; } = [];
     public ObservableCollection<string> ValidationErrors { get; } = [];
     public StudioNodeEditorViewModel? NodeEditor => _nodeEditor;
@@ -127,7 +138,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public StudioLibraryEntryViewModel? SelectedLibraryEntry {
         get => _selectedLibraryEntry;
         set {
-            if (SetProperty(ref _selectedLibraryEntry, value)) RefreshCommands();
+            if (!SetProperty(ref _selectedLibraryEntry, value)) return;
+            LibraryBrowser.SelectedEntry = value;
+            RefreshCommands();
         }
     }
 
@@ -180,6 +193,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public AsyncRelayCommand ConfirmNameCommand { get; }
     public RelayCommand ConfirmDiscardCommand { get; }
     public RelayCommand CancelDialogCommand { get; }
+    public RelayCommand RenameLibraryEntryCommand { get; }
+    public RelayCommand DeleteLibraryEntryCommand { get; }
+    public AsyncRelayCommand ConfirmLibraryOperationCommand { get; }
     public RelayCommand AddTextCommand { get; }
     public RelayCommand AddContainerCommand { get; }
     public RelayCommand AddSpacerCommand { get; }
@@ -198,6 +214,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
         if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
         _activeDraft = draft;
+        IsLibraryExpanded = false;
         _selectedPlacement = null;
         _displayedDefinition = null;
         OnPropertyChanged(nameof(ActiveDraft));
@@ -299,10 +316,11 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     private void CancelDialog() {
-        if (IsSaving) return;
+        if (IsSaving || IsBusy) return;
         _isNamingDialogOpen = false;
         _isDraftChangeConfirmationOpen = false;
         _pendingDraftChange = null;
+        _libraryOperationEntry = null;
         ClosePendingPhotoEffectDraft();
         ModalStateChanged();
     }
@@ -310,6 +328,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private void ModalStateChanged() {
         OnPropertyChanged(nameof(IsNamingDialogOpen));
         OnPropertyChanged(nameof(IsDraftChangeConfirmationOpen));
+        OnPropertyChanged(nameof(IsLibraryDialogOpen));
         OnPropertyChanged(nameof(IsModalOpen));
         OnPropertyChanged(nameof(CanEdit));
         RefreshCommands();
@@ -322,6 +341,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private void OnCultureChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(NamingDialogTitle));
+        OnPropertyChanged(nameof(LibraryDialogTitle));
+        OnPropertyChanged(nameof(LibraryDialogMessage));
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
     }
@@ -330,7 +351,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
-            AddRuleCommand, AddLogoCommand, AddIconCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand }) command.NotifyCanExecuteChanged();
+            AddRuleCommand, AddLogoCommand, AddIconCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
+            RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand }) command.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
         RefreshCompositionCommands();
@@ -347,5 +369,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _localization.CultureChanged -= OnCultureChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();
+        LibraryBrowser.Dispose();
     }
 }

@@ -23,8 +23,8 @@ public sealed partial class StudioWorkspaceViewModel {
             var entries = results.Where(result => result.IsSuccess).Select(result => result.Document!)
                 .OrderBy(document => document.Name, StringComparer.Ordinal).ThenBy(document => document.TemplateId, StringComparer.Ordinal).ToArray();
             LibraryEntries.Clear();
-            foreach (var entry in entries) LibraryEntries.Add(new StudioLibraryEntryViewModel(entry));
-            SelectedLibraryEntry = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryEntries.FirstOrDefault();
+            foreach (var entry in entries) LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _previews, _localization));
+            SelectedLibraryEntry = LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryBrowser.VisibleEntries.FirstOrDefault();
             var failures = results.Where(result => !result.IsSuccess)
                 .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message).ToArray();
             SetError(failures.Length == 0 ? "" : FailureText(string.Join(Environment.NewLine, failures)));
@@ -125,11 +125,11 @@ public sealed partial class StudioWorkspaceViewModel {
         var old = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == document.TemplateId);
         var selectWritten = SelectedLibraryEntry is null || SelectedLibraryEntry.TemplateId == document.TemplateId;
         if (old is not null) LibraryEntries.Remove(old);
-        var entry = new StudioLibraryEntryViewModel(document);
+        var entry = new StudioLibraryEntryViewModel(document, _previews, _localization);
         var index = 0;
         while (index < LibraryEntries.Count && StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0) index++;
         LibraryEntries.Insert(index, entry);
-        if (selectWritten) SelectedLibraryEntry = entry;
+        if (selectWritten) SelectedLibraryEntry = LibraryBrowser.VisibleEntries.Contains(entry) ? entry : LibraryBrowser.SelectedEntry;
     }
 
     private static bool IsUserOperationFailure(Exception exception) => exception is IOException or UnauthorizedAccessException

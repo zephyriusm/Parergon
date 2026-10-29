@@ -1,0 +1,148 @@
+{
+    "formatVersion": 8,
+    "canvas": {
+        "photoCornerRadius": 4
+    },
+    "background": {
+        "mode": "solid",
+        "color": "#FFFFFFFF"
+    },
+    "rootTextStyle": {
+        "font": {
+            "familyId": "montserrat",
+            "weight": 400,
+            "slant": "normal",
+            "fallbackFamilyIds": [
+                "source-han-sans-sc",
+                "noto-sans-math"
+            ]
+        },
+        "fontSize": {
+            "value": 16,
+            "unit": "du"
+        },
+        "lineHeight": "natural",
+        "foreground": {
+            "mode": "solid",
+            "color": "#FF111111"
+        }
+    },
+    "textStyles": [],
+    "formatting": {
+        "locale": "invariant",
+        "cameraModelSymbols": true,
+        "onMissing": {
+            "mode": "hideSegment"
+        }
+    },
+    "frame": {
+        "top": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        },
+        "right": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        },
+        "bottom": {
+            "type": "infoBar",
+            "placementId": "card-bottom"
+        },
+        "left": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        }
+    },
+    "placements": [
+        {
+            "placementId": "card-bottom",
+            "infoBarId": "card-info",
+            "kind": "frame",
+            "thickness": {
+                "mode": "content",
+                "min": 100,
+                "max": 160
+            },
+            "inset": {
+                "top": 14,
+                "right": 14,
+                "bottom": 14,
+                "left": 14
+            },
+            "emptyBehavior": "keep"
+        }
+    ],
+    "infoBars": [
+        {
+            "infoBarId": "card-info",
+            "background": {
+                "mode": "solid",
+                "color": "#FFFFFFFF"
+            },
+            "root": {
+                "nodeId": "card-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "horizontal",
+                    "gap": 18,
+                    "mainAlign": "center",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "card-logo",
+                            "kind": "logo",
+                            "source": {
+                                "mode": "auto"
+                            },
+                            "size": {
+                                "width": {
+                                    "mode": "fixed",
+                                    "value": 80
+                                },
+                                "height": {
+                                    "mode": "fixed",
+                                    "value": 48
+                                }
+                            }
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "card-camera",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "metadata",
+                                        "field": "camera.make"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            "textStyle": {
+                                "fontSize": {
+                                    "value": 26,
+                                    "unit": "du"
+                                },
+                                "font": {
+                                    "weight": 700,
+                                    "fallbackFamilyIds": [
+                                        "source-han-sans-sc"
+                                    ]
+                                }
+                            }
+                        },
+                        "layout": {}
+                    }
+                ]
+            }
+        }
+    ]
+}

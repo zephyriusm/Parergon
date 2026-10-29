@@ -22,10 +22,21 @@ function(parergon_package_stage output_variable)
     set(required_files
         Parergon.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
+        templates-v8/classic_camera/entry.json
+        templates-v8/classic_camera/template.json
+        templates-v8/classic_camera/capabilities.json
         config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
         assets/template-previews/template-previews.json
+        assets/template-previews/library-previews.json
     )
+    file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"
+        "${PARERGON_PACKAGE_SOURCE}/templates-v8/*/entry.json")
+    foreach(entry IN LISTS bundled_entries)
+        get_filename_component(template_directory "${entry}" DIRECTORY)
+        list(APPEND required_files "${entry}" "${template_directory}/template.json"
+            "${template_directory}/capabilities.json")
+    endforeach()
     if(PARERGON_PACKAGE_RUNTIME STREQUAL "win-x64")
         set(native_files watermark_renderer.dll watermark_text_measurement.dll)
         list(APPEND required_files Parergon.exe ${native_files}
@@ -66,6 +77,14 @@ function(parergon_package_stage output_variable)
         message(FATAL_ERROR "Published template previews are incomplete or invalid. Build parergon_publish first.")
     endif()
     foreach(preview_file IN LISTS preview_files)
+        list(APPEND published_files "assets/template-previews/${preview_file}")
+    endforeach()
+    parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
+        library_preview_hash library_preview_files library-previews.json allow-nested)
+    if(NOT library_preview_hash)
+        message(FATAL_ERROR "Published library previews are incomplete or invalid. Build parergon_publish first.")
+    endif()
+    foreach(preview_file IN LISTS library_preview_files)
         list(APPEND published_files "assets/template-previews/${preview_file}")
     endforeach()
 

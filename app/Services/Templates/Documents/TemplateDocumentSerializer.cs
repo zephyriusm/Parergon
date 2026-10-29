@@ -22,6 +22,7 @@ public sealed class TemplateDocumentSerializer {
         var document = Read<TemplateLibraryDocument>(json);
         RequireValid(_validator.Validate(document));
         return document with {
+            Category = TemplateCategoryClassifier.Classify(document.CurrentRevision.Snapshot.Definition),
             CurrentRevision = document.CurrentRevision with {
                 Snapshot = document.CurrentRevision.Snapshot with {
                     Definition = NormalizeDefinition(document.CurrentRevision.Snapshot.Definition),
