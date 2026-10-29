@@ -67,7 +67,8 @@ public partial class GalleryView : UserControl {
     public async Task InitializeAsync() {
         UpdatePreviewViewportTransform();
         UpdateFilmstripViewport();
-        if (_previewViewModel is not null) await _previewViewModel.TemplateBrowser.InitializeAsync();
+        if (_previewViewModel?.V8Gallery is { } gallery) await gallery.InitializeAsync();
+        else if (_previewViewModel is not null) await _previewViewModel.TemplateBrowser.InitializeAsync();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {

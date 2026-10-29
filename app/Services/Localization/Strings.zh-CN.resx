@@ -460,4 +460,74 @@
   <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>选择样片以预览模板。应用编辑后预览会更新。</value></data>
   <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>请输入有限正数 PPI，或留空。</value></data>
   <data name="Studio_PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
+  <data name="Gallery_ApplyHint" xml:space="preserve"><value>应用到勾选的照片。每张照片独立保留模板与调整。</value></data>
+  <data name="Gallery_ApplyTemplate" xml:space="preserve"><value>为所选照片应用模板</value></data>
+  <data name="Gallery_UndoApply" xml:space="preserve"><value>撤销模板应用</value></data>
+  <data name="Gallery_CreateStudioDraft" xml:space="preserve"><value>从照片效果创建 Studio 草稿</value></data>
+  <data name="Gallery_ResetField" xml:space="preserve"><value>重置字段</value></data>
+  <data name="Gallery_ComplexContent" xml:space="preserve"><value>保留现有格式化内容。明确选择其他内容类型后才会替换。</value></data>
+  <data name="Gallery_FieldUnavailable" xml:space="preserve"><value>当前 Gallery 尚未提供此字段的编辑控件。</value></data>
+  <data name="Gallery_NoTemplate" xml:space="preserve"><value>请选择模板</value></data>
+  <data name="Gallery_StaleOperation" xml:space="preserve"><value>操作捕获的照片或输出上下文已变化，请重新操作。</value></data>
+  <data name="Gallery_PendingInputs" xml:space="preserve"><value>请先应用或放弃其他字段的待提交输入，再重置字段。</value></data>
+  <data name="Gallery_FieldTemplateStyle" xml:space="preserve"><value>使用模板样式</value></data>
+  <data name="Gallery_FieldInherit" xml:space="preserve"><value>继承上级样式</value></data>
+  <data name="Gallery_FieldExplicit" xml:space="preserve"><value>指定值</value></data>
+  <data name="Gallery_FieldAutomatic" xml:space="preserve"><value>自动</value></data>
+  <data name="Gallery_FieldNone" xml:space="preserve"><value>无</value></data>
+  <data name="Gallery_FieldRegistered" xml:space="preserve"><value>选择 Logo</value></data>
+  <data name="Gallery_FieldText" xml:space="preserve"><value>文字</value></data>
+  <data name="Gallery_FieldFontSize" xml:space="preserve"><value>字号</value></data>
+  <data name="Gallery_FieldLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Gallery_FieldEnabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Gallery_FieldOpacity" xml:space="preserve"><value>不透明度</value></data>
+  <data name="Gallery_FieldRadius" xml:space="preserve"><value>圆角半径</value></data>
+  <data name="Gallery_FieldSpacing" xml:space="preserve"><value>间距</value></data>
+  <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>相机型号符号化</value></data>
+  <data name="Gallery_FieldFontFamily" xml:space="preserve"><value>字体族</value></data>
+  <data name="Gallery_FieldGraphic" xml:space="preserve"><value>图形</value></data>
+  <data name="Gallery_FieldLocale" xml:space="preserve"><value>作品文字语言</value></data>
+  <data name="Gallery_FieldTemplate" xml:space="preserve"><value>模板字段</value></data>
+  <data name="Gallery_FieldReadonly" xml:space="preserve"><value>此字段不可编辑。</value></data>
+  <data name="Gallery_FieldUnsupported" xml:space="preserve"><value>此字段暂未提供编辑控件。</value></data>
+  <data name="Gallery_FieldOutOfRange" xml:space="preserve"><value>输入值超出此模板允许的范围。</value></data>
+  <data name="Gallery_FieldLiteral" xml:space="preserve"><value>自定义文字</value></data>
+  <data name="Gallery_FieldMetadata" xml:space="preserve"><value>照片元数据</value></data>
+  <data name="Gallery_FieldKeepContent" xml:space="preserve"><value>保留模板内容</value></data>
+  <data name="Gallery_TargetWatermark" xml:space="preserve"><value>照片水印</value></data>
+  <data name="Gallery_TargetInfoBar" xml:space="preserve"><value>信息栏</value></data>
+  <data name="Gallery_TargetPlacement" xml:space="preserve"><value>放置区域</value></data>
+  <data name="Gallery_TargetElement" xml:space="preserve"><value>元素</value></data>
+  <data name="Gallery_InvalidFontUnit" xml:space="preserve"><value>请选择此模板允许的字号单位。</value></data>
+  <data name="Gallery_InvalidLogo" xml:space="preserve"><value>请选择可用的 Logo。</value></data>
+  <data name="Gallery_InvalidFontSize" xml:space="preserve"><value>请输入有限且大于零的字号。</value></data>
+  <data name="Gallery_InvalidMetadata" xml:space="preserve"><value>请选择支持的元数据字段。</value></data>
+  <data name="Gallery_InvalidNumber" xml:space="preserve"><value>请输入有限数值。</value></data>
+  <data name="Gallery_Metadata_camera_make" xml:space="preserve"><value>相机厂商</value></data>
+  <data name="Gallery_Metadata_camera_model" xml:space="preserve"><value>相机型号</value></data>
+  <data name="Gallery_Metadata_lens_make" xml:space="preserve"><value>镜头厂商</value></data>
+  <data name="Gallery_Metadata_lens_model" xml:space="preserve"><value>镜头型号</value></data>
+  <data name="Gallery_Metadata_exposure_focalLength" xml:space="preserve"><value>焦距</value></data>
+  <data name="Gallery_Metadata_exposure_focalLength35mm" xml:space="preserve"><value>35 mm 等效焦距</value></data>
+  <data name="Gallery_Metadata_exposure_aperture" xml:space="preserve"><value>光圈</value></data>
+  <data name="Gallery_Metadata_exposure_shutterSpeed" xml:space="preserve"><value>快门速度</value></data>
+  <data name="Gallery_Metadata_exposure_iso" xml:space="preserve"><value>ISO</value></data>
+  <data name="Gallery_Metadata_exposure_compensation" xml:space="preserve"><value>曝光补偿</value></data>
+  <data name="Gallery_Metadata_exposure_mode" xml:space="preserve"><value>曝光模式</value></data>
+  <data name="Gallery_Metadata_exposure_program" xml:space="preserve"><value>曝光程序</value></data>
+  <data name="Gallery_Metadata_exposure_meteringMode" xml:space="preserve"><value>测光模式</value></data>
+  <data name="Gallery_Metadata_exposure_flash" xml:space="preserve"><value>闪光灯</value></data>
+  <data name="Gallery_Metadata_color_whiteBalance" xml:space="preserve"><value>白平衡</value></data>
+  <data name="Gallery_Metadata_color_colorSpace" xml:space="preserve"><value>色彩空间</value></data>
+  <data name="Gallery_Metadata_capture_dateTimeOriginal" xml:space="preserve"><value>拍摄时间</value></data>
+  <data name="Gallery_Metadata_capture_offsetTimeOriginal" xml:space="preserve"><value>拍摄时区偏移</value></data>
+  <data name="Gallery_Metadata_capture_subSecTimeOriginal" xml:space="preserve"><value>拍摄时间小数秒</value></data>
+  <data name="Gallery_Metadata_gps_latitude" xml:space="preserve"><value>GPS 纬度</value></data>
+  <data name="Gallery_Metadata_gps_longitude" xml:space="preserve"><value>GPS 经度</value></data>
+  <data name="Gallery_Metadata_gps_altitude" xml:space="preserve"><value>GPS 海拔</value></data>
+  <data name="Gallery_Metadata_gps_direction" xml:space="preserve"><value>GPS 方向</value></data>
+  <data name="Gallery_Metadata_image_orientation" xml:space="preserve"><value>图像方向</value></data>
+  <data name="Gallery_Metadata_software_name" xml:space="preserve"><value>编辑软件</value></data>
+  <data name="Gallery_Metadata_author_artist" xml:space="preserve"><value>作者</value></data>
+  <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>版权</value></data>
 </root>

@@ -460,4 +460,74 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>Choose a sample photo to preview this template. Applied edits update the preview.</value></data>
   <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>Enter a positive finite PPI, or leave it empty.</value></data>
   <data name="Studio_PreviewFailed" xml:space="preserve"><value>Preview failed: {0}</value></data>
+  <data name="Gallery_ApplyHint" xml:space="preserve"><value>Apply to the selected photos. Each photo keeps its own copy and adjustments.</value></data>
+  <data name="Gallery_ApplyTemplate" xml:space="preserve"><value>Apply template to selected photos</value></data>
+  <data name="Gallery_UndoApply" xml:space="preserve"><value>Undo template application</value></data>
+  <data name="Gallery_CreateStudioDraft" xml:space="preserve"><value>Create Studio draft from photo effect</value></data>
+  <data name="Gallery_ResetField" xml:space="preserve"><value>Reset field</value></data>
+  <data name="Gallery_ComplexContent" xml:space="preserve"><value>The existing formatted content is preserved. Choose a new content type to replace it.</value></data>
+  <data name="Gallery_FieldUnavailable" xml:space="preserve"><value>This field has no control in the current Gallery editor.</value></data>
+  <data name="Gallery_NoTemplate" xml:space="preserve"><value>Choose a template</value></data>
+  <data name="Gallery_StaleOperation" xml:space="preserve"><value>The captured photos or output context changed. Try again.</value></data>
+  <data name="Gallery_PendingInputs" xml:space="preserve"><value>Apply or discard the other pending fields before resetting.</value></data>
+  <data name="Gallery_FieldTemplateStyle" xml:space="preserve"><value>Use template style</value></data>
+  <data name="Gallery_FieldInherit" xml:space="preserve"><value>Inherit from parent</value></data>
+  <data name="Gallery_FieldExplicit" xml:space="preserve"><value>Specify</value></data>
+  <data name="Gallery_FieldAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Gallery_FieldNone" xml:space="preserve"><value>None</value></data>
+  <data name="Gallery_FieldRegistered" xml:space="preserve"><value>Choose logo</value></data>
+  <data name="Gallery_FieldText" xml:space="preserve"><value>Text</value></data>
+  <data name="Gallery_FieldFontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="Gallery_FieldLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Gallery_FieldEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Gallery_FieldOpacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="Gallery_FieldRadius" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="Gallery_FieldSpacing" xml:space="preserve"><value>Spacing</value></data>
+  <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>Camera model symbols</value></data>
+  <data name="Gallery_FieldFontFamily" xml:space="preserve"><value>Font family</value></data>
+  <data name="Gallery_FieldGraphic" xml:space="preserve"><value>Graphic</value></data>
+  <data name="Gallery_FieldLocale" xml:space="preserve"><value>Formatting language</value></data>
+  <data name="Gallery_FieldTemplate" xml:space="preserve"><value>Template field</value></data>
+  <data name="Gallery_FieldReadonly" xml:space="preserve"><value>This field cannot be edited.</value></data>
+  <data name="Gallery_FieldUnsupported" xml:space="preserve"><value>This field has no editor yet.</value></data>
+  <data name="Gallery_FieldOutOfRange" xml:space="preserve"><value>The value is outside this template's allowed range.</value></data>
+  <data name="Gallery_FieldLiteral" xml:space="preserve"><value>Custom text</value></data>
+  <data name="Gallery_FieldMetadata" xml:space="preserve"><value>Photo metadata</value></data>
+  <data name="Gallery_FieldKeepContent" xml:space="preserve"><value>Keep template content</value></data>
+  <data name="Gallery_TargetWatermark" xml:space="preserve"><value>Photo watermark</value></data>
+  <data name="Gallery_TargetInfoBar" xml:space="preserve"><value>Information bar</value></data>
+  <data name="Gallery_TargetPlacement" xml:space="preserve"><value>Placement</value></data>
+  <data name="Gallery_TargetElement" xml:space="preserve"><value>Element</value></data>
+  <data name="Gallery_InvalidFontUnit" xml:space="preserve"><value>Choose an allowed font size unit.</value></data>
+  <data name="Gallery_InvalidLogo" xml:space="preserve"><value>Choose an available logo.</value></data>
+  <data name="Gallery_InvalidFontSize" xml:space="preserve"><value>Enter a positive finite font size.</value></data>
+  <data name="Gallery_InvalidMetadata" xml:space="preserve"><value>Choose a supported metadata field.</value></data>
+  <data name="Gallery_InvalidNumber" xml:space="preserve"><value>Enter a finite number.</value></data>
+  <data name="Gallery_Metadata_camera_make" xml:space="preserve"><value>Camera make</value></data>
+  <data name="Gallery_Metadata_camera_model" xml:space="preserve"><value>Camera model</value></data>
+  <data name="Gallery_Metadata_lens_make" xml:space="preserve"><value>Lens make</value></data>
+  <data name="Gallery_Metadata_lens_model" xml:space="preserve"><value>Lens model</value></data>
+  <data name="Gallery_Metadata_exposure_focalLength" xml:space="preserve"><value>Focal length</value></data>
+  <data name="Gallery_Metadata_exposure_focalLength35mm" xml:space="preserve"><value>35 mm equivalent focal length</value></data>
+  <data name="Gallery_Metadata_exposure_aperture" xml:space="preserve"><value>Aperture</value></data>
+  <data name="Gallery_Metadata_exposure_shutterSpeed" xml:space="preserve"><value>Shutter speed</value></data>
+  <data name="Gallery_Metadata_exposure_iso" xml:space="preserve"><value>ISO</value></data>
+  <data name="Gallery_Metadata_exposure_compensation" xml:space="preserve"><value>Exposure compensation</value></data>
+  <data name="Gallery_Metadata_exposure_mode" xml:space="preserve"><value>Exposure mode</value></data>
+  <data name="Gallery_Metadata_exposure_program" xml:space="preserve"><value>Exposure program</value></data>
+  <data name="Gallery_Metadata_exposure_meteringMode" xml:space="preserve"><value>Metering mode</value></data>
+  <data name="Gallery_Metadata_exposure_flash" xml:space="preserve"><value>Flash</value></data>
+  <data name="Gallery_Metadata_color_whiteBalance" xml:space="preserve"><value>White balance</value></data>
+  <data name="Gallery_Metadata_color_colorSpace" xml:space="preserve"><value>Color space</value></data>
+  <data name="Gallery_Metadata_capture_dateTimeOriginal" xml:space="preserve"><value>Capture time</value></data>
+  <data name="Gallery_Metadata_capture_offsetTimeOriginal" xml:space="preserve"><value>Capture time zone offset</value></data>
+  <data name="Gallery_Metadata_capture_subSecTimeOriginal" xml:space="preserve"><value>Capture time subsecond</value></data>
+  <data name="Gallery_Metadata_gps_latitude" xml:space="preserve"><value>GPS latitude</value></data>
+  <data name="Gallery_Metadata_gps_longitude" xml:space="preserve"><value>GPS longitude</value></data>
+  <data name="Gallery_Metadata_gps_altitude" xml:space="preserve"><value>GPS altitude</value></data>
+  <data name="Gallery_Metadata_gps_direction" xml:space="preserve"><value>GPS direction</value></data>
+  <data name="Gallery_Metadata_image_orientation" xml:space="preserve"><value>Image orientation</value></data>
+  <data name="Gallery_Metadata_software_name" xml:space="preserve"><value>Editing software</value></data>
+  <data name="Gallery_Metadata_author_artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>Copyright</value></data>
 </root>

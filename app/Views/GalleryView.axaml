@@ -18,8 +18,12 @@
                   ColumnDefinitions="232,*,350">
                 <Border Grid.Column="0" Classes="template-browser">
                     <Grid RowDefinitions="Auto,*">
-                        <views:TemplateBrowserView Grid.Row="0" Grid.RowSpan="2"
-                                                   DataContext="{Binding TemplateBrowser}" />
+                        <ContentControl Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding !UsesV8Gallery}">
+                            <views:TemplateBrowserView DataContext="{Binding TemplateBrowser}" />
+                        </ContentControl>
+                        <ContentControl Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding UsesV8Gallery}">
+                            <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding V8Gallery}" />
+                        </ContentControl>
 
                     </Grid>
                 </Border>
@@ -94,7 +98,11 @@
                             </StackPanel>
 
                             <Border Classes="metadata inspector-card">
-                                <Expander Classes="inspector-section"
+                                <Grid>
+                                <ContentControl IsVisible="{Binding UsesV8Gallery}" Margin="16,0">
+                                    <views:GalleryV8InspectorView x:Name="GalleryV8Inspector" DataContext="{Binding V8Gallery}" />
+                                </ContentControl>
+                                <Expander Classes="inspector-section" IsVisible="{Binding !UsesV8Gallery}"
                                           IsExpanded="{Binding IsWatermarkExpanded, Mode=TwoWay}">
                                     <Expander.Header>
                                         <Border Classes="inspector-section-header">
@@ -494,6 +502,7 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </Expander>
+                                </Grid>
                             </Border>
 
                             <Border Classes="metadata inspector-card" IsVisible="{Binding ContentEditor.IsVisible}">
@@ -1388,7 +1397,7 @@
                                                                        Converter={StaticResource EnumEqualsConverter},
                                                                        ConverterParameter={x:Static models:ThumbnailState.Failed}}"
                                                                    Data="{StaticResource Geometry.Warning}" />
-                                                        <Image Source="{Binding ThumbnailBitmap}"
+                                                        <Image Source="{Binding DisplayThumbnail}"
                                                                Stretch="Uniform" />
                                                         <Border Classes="filmstrip-selection-indicator"
                                                                 HorizontalAlignment="Right"

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Parergon.App.Models.Images;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Rendering.Containers;
@@ -17,6 +18,7 @@ public sealed partial class StudioWorkspaceViewModel {
     private WriteableBitmap? _previewBitmap;
     private ContainerNativePlan? _previewPlan;
     private string _previewPhotoPath = "";
+    private ImageMetadataOverride? _previewMetadataOverride;
     private string _previewPpiText = "";
     private string _previewError = "";
     private bool _isPreviewBusy;
@@ -51,10 +53,11 @@ public sealed partial class StudioWorkspaceViewModel {
         }
     }
 
-    public Task SetPreviewPhotoAsync(string path, CancellationToken cancellationToken = default) {
+    public Task SetPreviewPhotoAsync(string path, CancellationToken cancellationToken = default, ImageMetadataOverride? metadataOverride = null) {
         if (_disposed) return Task.CompletedTask;
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _previewPhotoPath = Path.GetFullPath(path);
+        _previewMetadataOverride = metadataOverride is null ? null : metadataOverride with { };
         OnPropertyChanged(nameof(PreviewPhotoPath));
         OnPropertyChanged(nameof(PreviewPhotoName));
         RefreshPreviewCommand.NotifyCanExecuteChanged();
@@ -91,16 +94,17 @@ public sealed partial class StudioWorkspaceViewModel {
         var generation = _previewGeneration;
         var photoPath = _previewPhotoPath;
         var ppiText = _previewPpiText;
+        var metadataOverride = _previewMetadataOverride;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
         PreviewWork = RenderPreviewAsync(draft.DraftId, draft.WorkingDefinition, draft.WorkingCapabilities,
-            photoPath, ppiText, generation, cancellation);
+            photoPath, ppiText, metadataOverride, generation, cancellation);
         return PreviewWork;
     }
 
     private async Task RenderPreviewAsync(string draftId, TemplateDefinition definition, TemplateCapabilities capabilities,
-        string photoPath, string ppiText, long generation, CancellationTokenSource cancellation) {
+        string photoPath, string ppiText, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation) {
         try {
             double? ppi = null;
             if (!string.IsNullOrWhiteSpace(ppiText)) {
@@ -111,7 +115,9 @@ public sealed partial class StudioWorkspaceViewModel {
                 ppi = parsed;
             }
             var snapshot = _serializer.CreateSnapshot(definition, capabilities);
-            var result = await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token);
+            var result = metadataOverride is null
+                ? await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
+                : await _previewService!.RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, ppi, 1280, cancellation.Token);
             if (!IsCurrentPreview(draftId, generation) || cancellation.IsCancellationRequested) {
                 result.Bitmap.Dispose();
                 return;

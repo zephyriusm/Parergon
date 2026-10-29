@@ -429,7 +429,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             if (!HasSelectedImages) {
                 return _localizationService.Get("Status_NoImagesSelected", "No images selected");
             }
-            if (Images.Any(static image => image.IsSelected && image.WatermarkInstance is null)) {
+            if (Images.Any(image => image.IsSelected && (V8Gallery is null ? image.WatermarkInstance is null : image.V8WatermarkInstance is null))) {
                 return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
             }
 
@@ -1112,6 +1112,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
 
     [RelayCommand(CanExecute = nameof(CanExportSelected))]
     private async Task ExportSelectedAsync() {
+        if (V8Gallery is not null) {
+            await V8Gallery.ExportSelectedAsync();
+            return;
+        }
         if (!CanExportSelected() || _imageExportService is null) {
             return;
         }
@@ -1234,6 +1238,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private bool CanExportSelected() {
+        if (V8Gallery is not null) return V8Gallery.CanExport;
         return _imageExportService is not null
             && !IsExporting
             && HasSelectedImages
@@ -1430,6 +1435,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     partial void OnSelectedImageChanged(ImageItemViewModel? value) {
+        V8Gallery?.OnPhotoChanged();
         RemoveSelectedImageCommand.NotifyCanExecuteChanged();
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
@@ -1778,6 +1784,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
             && TemplateGeometryResolver.RequiresContentMeasurement(_effectiveTemplate));
 
     private void RefreshFullCanvasPixelSize() {
+        if (V8Gallery is not null) return;
         if (_effectiveTemplate is null || _loadedImage is null) {
             _fullCanvasPixelSize = default;
             return;
@@ -1797,6 +1804,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable {
     }
 
     private void QueuePreview(bool templateChanged, PreviewTimingOperation? timings = null) {
+        if (V8Gallery is not null) {
+            V8Gallery.RequestPreview(_loadedImage);
+            return;
+        }
         if (_loadedImage is null
             || _effectiveTemplate is null
             || _previewViewportInput is null

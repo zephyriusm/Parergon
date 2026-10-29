@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
 
@@ -19,6 +21,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         CancelCloseCommand = new RelayCommand(CancelClose);
         DiscardAndCloseCommand = new RelayCommand(DiscardAndClose);
         Gallery.Session.TemplateBrowser.PropertyChanged += OnBrowserPropertyChanged;
+        Gallery.StudioDraftRequested += OnStudioDraftRequested;
         Studio.PropertyChanged += OnStudioPropertyChanged;
     }
 
@@ -95,6 +98,15 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
     }
 
+    private void OnStudioDraftRequested(StudioDraft draft, string? samplePath, ImageMetadataOverride? metadataOverride, double? outputPpi) {
+        SetActiveWorkspace(ApplicationWorkspace.Studio);
+        if (IsCloseConfirmationOpen) {
+            draft.Close();
+            return;
+        }
+        Studio.RequestOpenDraft(draft, samplePath, metadataOverride, outputPpi);
+    }
+
     private void RefreshNavigation() {
         OnPropertyChanged(nameof(CanSwitchWorkspace));
         ShowGalleryCommand.NotifyCanExecuteChanged();
@@ -103,6 +115,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
 
     public void Dispose() {
         Gallery.Session.TemplateBrowser.PropertyChanged -= OnBrowserPropertyChanged;
+        Gallery.StudioDraftRequested -= OnStudioDraftRequested;
         Studio.PropertyChanged -= OnStudioPropertyChanged;
     }
 }

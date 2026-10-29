@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryV8LibraryView"
+             x:DataType="vm:GalleryWorkspaceViewModel">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{DynamicResource Studio_Library}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="{DynamicResource Studio_Refresh}" Command="{Binding RefreshLibraryCommand}" />
+        </Grid>
+        <ListBox x:Name="GalleryV8LibraryList" Grid.Row="1" ItemsSource="{Binding LibraryEntries}" SelectedItem="{Binding SelectedTemplate}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:StudioLibraryEntryViewModel">
+                    <StackPanel Margin="4,8" Spacing="4">
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding VersionLabel}" Opacity="0.6" FontSize="11" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="2" Spacing="8">
+            <TextBlock Text="{DynamicResource Gallery_ApplyHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            <Button x:Name="GalleryV8ApplyTemplateButton" Content="{DynamicResource Gallery_ApplyTemplate}" Command="{Binding ApplyTemplateCommand}" HorizontalAlignment="Stretch" />
+            <Button Content="{DynamicResource Gallery_UndoApply}" Command="{Binding UndoApplyCommand}" HorizontalAlignment="Stretch" />
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

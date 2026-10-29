@@ -262,6 +262,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _isNamingDialogOpen = false;
         _isDraftChangeConfirmationOpen = false;
         _pendingDraftChange = null;
+        ClosePendingPhotoEffectDraft();
         ModalStateChanged();
     }
 
@@ -296,6 +297,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        _pendingDraftChange = null;
+        ClosePendingPhotoEffectDraft();
         ClearPreview();
         _localization.CultureChanged -= OnCultureChanged;
         _lifetime.Cancel();

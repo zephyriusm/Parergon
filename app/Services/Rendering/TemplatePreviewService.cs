@@ -13,6 +13,10 @@ public sealed record TemplatePreviewResult(WriteableBitmap Bitmap, ContainerNati
 public interface ITemplatePreviewService {
     Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
         int previewLongEdge = 1280, CancellationToken cancellationToken = default);
+    Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
+        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
+        metadataOverride.IsEmpty ? RenderAsync(snapshot, photoPath, outputPpi, previewLongEdge, cancellationToken)
+            : throw new NotSupportedException("This preview producer cannot apply a photo metadata override.");
 }
 
 /// <summary>Captures full output geometry before producing a smaller display bitmap.</summary>
@@ -29,7 +33,17 @@ public sealed class TemplatePreviewService(
     private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
 
     public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
-        int previewLongEdge = 1280, CancellationToken cancellationToken = default) {
+        int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
+        RenderCapturedAsync(snapshot, photoPath, null, outputPpi, previewLongEdge, cancellationToken);
+
+    public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
+        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(metadataOverride);
+        return RenderCapturedAsync(snapshot, photoPath, metadataOverride with { }, outputPpi, previewLongEdge, cancellationToken);
+    }
+
+    private Task<TemplatePreviewResult> RenderCapturedAsync(TemplateSnapshot snapshot, string photoPath, ImageMetadataOverride? metadataOverride,
+        double? outputPpi, int previewLongEdge, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentException.ThrowIfNullOrWhiteSpace(photoPath);
         if (previewLongEdge is < 1 or > 8192) throw new ArgumentOutOfRangeException(nameof(previewLongEdge));
@@ -39,6 +53,7 @@ public sealed class TemplatePreviewService(
             cancellationToken.ThrowIfCancellationRequested();
             ContainerNativeRenderer.EnsureTemplateNativeContract();
             var source = _images.Open(capturedPath);
+            if (metadataOverride is not null) source = source.WithMetadata(metadataOverride.ApplyTo(source.Metadata));
             if (!string.IsNullOrWhiteSpace(source.Metadata.ReadError)) {
                 throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
             }

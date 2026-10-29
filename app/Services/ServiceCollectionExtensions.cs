@@ -13,6 +13,7 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.Services.Templates.Capabilities;
 using Parergon.App.Services.WatermarkEditing;
 using Parergon.App.ViewModels;
@@ -60,6 +61,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<StudioSaveService>();
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
+        services.AddSingleton<GalleryInstanceService>();
         services.AddSingleton<EffectiveTemplateBuilder>();
         services.AddSingleton<TemplateThumbnailSettings>();
         services.AddSingleton<TemplateThumbnailRequestFactory>();
@@ -118,6 +120,8 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<ContainerNativeRenderer>();
         services.AddSingleton<TemplateDefinitionEvaluator>();
         services.AddSingleton<TemplatePreviewService>();
+        services.AddSingleton<GalleryTemplateRenderService>();
+        services.AddSingleton<IGalleryTemplateRenderService>(provider => provider.GetRequiredService<GalleryTemplateRenderService>());
         services.AddSingleton<ITemplatePreviewService>(provider => provider.GetRequiredService<TemplatePreviewService>());
         services.AddSingleton<MinimalTemplateRenderer>();
         services.AddSingleton<MinimalImageRenderPipeline>();

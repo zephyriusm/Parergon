@@ -1,12 +1,269 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering.Containers;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Gallery;
+using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Gallery;
+
 namespace Parergon.App.ViewModels;
 
-/// <summary>Owns the Gallery boundary while the existing photo pipeline is reused.</summary>
-public sealed class GalleryWorkspaceViewModel {
-    public GalleryWorkspaceViewModel(MainViewModel session) {
+/// <summary>Owns captured v8 photo instances while reusing the photo collection and viewport.</summary>
+public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposable {
+    private readonly ITemplateLibraryRepository? _repository;
+    private readonly GalleryInstanceService? _instances;
+    private readonly IGalleryTemplateRenderService? _renderer;
+    private readonly ILocalizationService _localization;
+    private readonly LogoRegistry? _logos;
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _initialized;
+    private bool _disposed;
+    private bool _isBusy;
+    private string _error = "";
+    private string _outputPpiText = "";
+    private long _contextRevision;
+    private StudioLibraryEntryViewModel? _selectedTemplate;
+    private readonly Dictionary<string, (long Revision, List<GalleryFieldEditorViewModel> Fields)> _fieldEditors = new(StringComparer.Ordinal);
+    private List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>? _lastApply;
+
+    public GalleryWorkspaceViewModel(MainViewModel session, ITemplateLibraryRepository? repository = null,
+        GalleryInstanceService? instances = null, IGalleryTemplateRenderService? renderer = null,
+        ILocalizationService? localization = null, LogoRegistry? logos = null) {
         Session = session ?? throw new ArgumentNullException(nameof(session));
+        _repository = repository;
+        _instances = instances;
+        _renderer = renderer;
+        _localization = localization ?? LocalizationService.English;
+        _logos = logos;
         Session.UseGalleryWorkspace();
+        RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
+        ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync, () => CanApplyTemplate);
+        UndoApplyCommand = new RelayCommand(UndoApply, () => !IsBusy && !Session.IsExporting && _lastApply is not null);
+        CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft, () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
+        DiscardInputsCommand = new RelayCommand(() => { if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId); RefreshFields(); }, () => HasPendingInputs && !IsBusy);
+        RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
+        if (_repository is not null && _instances is not null && _renderer is not null) Session.AttachV8Gallery(this);
+        Session.PropertyChanged += OnSessionChanged;
+        Session.Images.CollectionChanged += OnPhotosChanged;
     }
 
-    // The DI container owns this session and its rendering resources.
+    public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
     public MainViewModel Session { get; }
+    public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
+    public ObservableCollection<GalleryFieldEditorViewModel> Fields { get; } = [];
+    public GalleryWatermarkInstance? ActiveInstance => Session.SelectedImage?.V8WatermarkInstance;
+    public string ActiveTemplateName => ActiveInstance?.Metadata.Name ?? Text("Gallery_NoTemplate", "Choose a template");
+    public bool HasInstance => ActiveInstance is not null;
+    public bool IsBusy => _isBusy;
+    public string Error => _error;
+    public bool HasError => Error.Length != 0;
+    public bool HasPendingInputs => Fields.Any(editor => editor.IsDirty);
+    public bool CanApplyTemplate => !_disposed && !IsBusy && !Session.IsExporting && SelectedTemplate is not null && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
+    public bool CanExport => !_disposed && !IsBusy && !HasPendingInputs && !Session.IsExporting && Session.OutputEditor.IsConfigured
+        && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.V8WatermarkInstance is not null);
+    public AsyncRelayCommand RefreshLibraryCommand { get; }
+    public AsyncRelayCommand ApplyTemplateCommand { get; }
+    public RelayCommand UndoApplyCommand { get; }
+    public RelayCommand CreateStudioDraftCommand { get; }
+    public RelayCommand DiscardInputsCommand { get; }
+    public RelayCommand RefreshPreviewCommand { get; }
+
+    public StudioLibraryEntryViewModel? SelectedTemplate {
+        get => _selectedTemplate;
+        set { if (SetProperty(ref _selectedTemplate, value)) RefreshCommands(); }
+    }
+
+    public string OutputPpiText {
+        get => _outputPpiText;
+        set {
+            if (!SetProperty(ref _outputPpiText, value)) return;
+            _contextRevision = checked(_contextRevision + 1);
+            InvalidatePreview();
+            RequestPreview(_currentSource);
+            foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
+        }
+    }
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default) {
+        if (_initialized || _disposed || _repository is null) return;
+        _initialized = true;
+        await RefreshLibraryAsync(cancellationToken);
+    }
+
+    private async Task RefreshLibraryAsync(CancellationToken cancellationToken) {
+        if (_repository is null || _disposed) return;
+        SetBusy(true);
+        try {
+            var selectedId = SelectedTemplate?.TemplateId;
+            var results = await _repository.LoadAllAsync(cancellationToken);
+            if (_disposed) return;
+            LibraryEntries.Clear();
+            foreach (var result in results.Where(result => result.Document is not null)) LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!));
+            SelectedTemplate = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryEntries.FirstOrDefault();
+            SetError(string.Join(Environment.NewLine, results.Where(result => result.Error is not null).Select(result => result.Error!.Message)));
+        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
+        finally { SetBusy(false); }
+    }
+
+    private double? CapturePpi() {
+        if (string.IsNullOrWhiteSpace(OutputPpiText)) return null;
+        if (!double.TryParse(OutputPpiText, NumberStyles.Float, CultureInfo.InvariantCulture, out var ppi) || !double.IsFinite(ppi) || ppi <= 0) {
+            throw new InvalidOperationException(Text("Studio_InvalidPreviewPpi", "Enter a positive finite PPI, or leave it empty."));
+        }
+        return ppi;
+    }
+
+    private void RefreshPreview() {
+        _contextRevision = checked(_contextRevision + 1);
+        InvalidatePreview();
+        _effectThumbnails.Clear();
+        RequestPreview(_currentSource);
+        foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
+    }
+
+    private GalleryPhotoRenderInput Input(ImageItemViewModel photo, TemplateSnapshot snapshot, double? ppi) =>
+        new(photo.PhotoId, photo.SourcePath, snapshot, Session.CaptureMetadataOverride(photo), ppi);
+
+    private async Task ApplyTemplateAsync(CancellationToken cancellationToken) {
+        if (!CanApplyTemplate || _repository is null || _instances is null || _renderer is null) return;
+        var selected = SelectedTemplate!;
+        var targets = Session.Images.Where(photo => photo.IsSelected).Select(photo => (Photo: photo, Previous: photo.V8WatermarkInstance,
+            Revision: photo.V8WatermarkInstance?.EditRevision, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
+        var contextRevision = _contextRevision;
+        SetBusy(true);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        try {
+            var ppi = CapturePpi();
+            var document = await _repository.LoadAsync(selected.TemplateId, cancellation.Token);
+            var candidates = new List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>();
+            foreach (var (photo, previous, revision, metadata) in targets) {
+                var candidate = _instances.Apply(document, photo.PhotoId);
+                await _renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi), cancellation.Token);
+                candidates.Add((photo, previous, candidate));
+            }
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (_disposed || contextRevision != _contextRevision || targets.Any(item => !Session.Images.Contains(item.Photo)
+                || !ReferenceEquals(item.Photo.V8WatermarkInstance, item.Previous) || item.Photo.V8WatermarkInstance?.EditRevision != item.Revision
+                || !Equals(Session.CaptureMetadataOverride(item.Photo), item.Metadata))) {
+                throw new InvalidOperationException(Text("Gallery_StaleOperation", "The captured photos or output context changed. Try again."));
+            }
+            foreach (var candidate in candidates) candidate.Photo.V8WatermarkInstance = candidate.Applied;
+            foreach (var candidate in candidates) QueueEffectThumbnail(candidate.Photo);
+            _lastApply = candidates;
+            SetError("");
+            RefreshFields();
+            InvalidatePreview();
+            RequestPreview(_currentSource);
+        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
+        finally { SetBusy(false); }
+    }
+
+    private void UndoApply() {
+        if (_lastApply is null || IsBusy || Session.IsExporting) return;
+        if (_lastApply.Any(item => !Session.Images.Contains(item.Photo) || !ReferenceEquals(item.Photo.V8WatermarkInstance, item.Applied))) {
+            SetError(Text("Gallery_StaleOperation", "The captured photos changed. Try again."));
+            return;
+        }
+        foreach (var item in _lastApply) { item.Photo.V8WatermarkInstance = item.Previous; QueueEffectThumbnail(item.Photo); }
+        _lastApply = null;
+        RefreshFields();
+        InvalidatePreview();
+        RequestPreview(_currentSource);
+    }
+
+    public async Task ExportSelectedAsync() {
+        if (!CanExport || _instances is null || _renderer is null) return;
+        try {
+            var ppi = CapturePpi();
+            var inputs = Session.Images.Where(photo => photo.IsSelected).Select(photo => Input(photo,
+                _instances.Materialize(photo.V8WatermarkInstance!).Snapshot, ppi)).ToArray();
+            await Session.RunV8ExportAsync(inputs, _renderer);
+        } catch (Exception exception) { SetError(exception.Message); }
+    }
+
+    private void CreateStudioDraft() {
+        if (ActiveInstance is null || _instances is null || HasPendingInputs) return;
+        try {
+            var ppi = CapturePpi();
+            var draft = _instances.CreateDraft(ActiveInstance);
+            if (StudioDraftRequested is null) { draft.Close(); return; }
+            var photo = Session.SelectedImage!;
+            StudioDraftRequested.Invoke(draft, photo.SourcePath, Session.CaptureMetadataOverride(photo), ppi);
+        } catch (Exception exception) { SetError(exception.Message); }
+    }
+
+    internal void OnPhotoChanged() {
+        InvalidatePreview();
+        RefreshFields();
+    }
+
+    private void RefreshFields() {
+        foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
+        Fields.Clear();
+        if (_instances is not null && ActiveInstance is { } instance) {
+            if (!_fieldEditors.TryGetValue(instance.InstanceId, out var cached) || cached.Revision != instance.EditRevision) {
+                cached = (instance.EditRevision, _instances.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
+                    _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property), ApplyFieldAsync, ResetFieldAsync, _localization, _logos)).ToList());
+                _fieldEditors[instance.InstanceId] = cached;
+            }
+            foreach (var editor in cached.Fields) {
+                editor.PropertyChanged += OnFieldChanged;
+                Fields.Add(editor);
+            }
+        }
+        foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs) }) OnPropertyChanged(name);
+        RefreshCommands();
+    }
+
+    private void ForgetFields(string instanceId) => _fieldEditors.Remove(instanceId);
+
+    private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsDirty)) {
+            OnPropertyChanged(nameof(HasPendingInputs));
+            RefreshCommands();
+        }
+    }
+
+    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName is nameof(MainViewModel.SelectedImageCount) or nameof(MainViewModel.IsExporting)) RefreshCommands();
+    }
+
+    private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => RefreshCommands();
+
+    private void RefreshCommands() {
+        OnPropertyChanged(nameof(CanApplyTemplate));
+        OnPropertyChanged(nameof(CanExport));
+        ApplyTemplateCommand.NotifyCanExecuteChanged();
+        UndoApplyCommand.NotifyCanExecuteChanged();
+        CreateStudioDraftCommand.NotifyCanExecuteChanged();
+        DiscardInputsCommand.NotifyCanExecuteChanged();
+        RefreshPreviewCommand.NotifyCanExecuteChanged();
+        Session.RefreshV8Commands();
+    }
+
+    private void SetBusy(bool value) {
+        SetProperty(ref _isBusy, value, nameof(IsBusy));
+        RefreshCommands();
+        RefreshLibraryCommand.NotifyCanExecuteChanged();
+    }
+    private void SetError(string value) { SetProperty(ref _error, value, nameof(Error)); OnPropertyChanged(nameof(HasError)); }
+    private string Text(string key, string fallback) => _localization.Get(key, fallback);
+
+    public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
+        _lifetime.Cancel();
+        InvalidatePreview();
+        _lifetime.Dispose();
+        Session.PropertyChanged -= OnSessionChanged;
+        Session.Images.CollectionChanged -= OnPhotosChanged;
+        foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
+    }
 }

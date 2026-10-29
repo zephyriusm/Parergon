@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryV8InspectorView"
+             x:DataType="vm:GalleryWorkspaceViewModel">
+    <StackPanel Spacing="12" Margin="0,12">
+        <TextBlock Classes="inspector-section-title" Text="{DynamicResource Inspector_Watermark}" HorizontalAlignment="Left" />
+        <TextBlock Text="{Binding ActiveTemplateName}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <Button Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
+        <Grid ColumnDefinitions="*,96" ColumnSpacing="8">
+            <TextBlock Text="{DynamicResource Studio_PreviewPpi}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <TextBox x:Name="GalleryV8PpiInput" Grid.Column="1" Text="{Binding OutputPpiText}" PlaceholderText="{DynamicResource Studio_OptionalPpi}" />
+        </Grid>
+        <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <ItemsControl x:Name="GalleryV8Fields" ItemsSource="{Binding Fields}" IsEnabled="{Binding !IsBusy}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GalleryFieldEditorViewModel">
+                    <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,12" Margin="0,4">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding Label}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding TargetLabel}" Opacity="0.6" FontSize="11" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                            <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
+                                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" IsVisible="{Binding HasModeOptions}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Text="{Binding LiteralText}" IsVisible="{Binding IsLiteralText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" />
+                                <ComboBox ItemsSource="{Binding MetadataOptions}" SelectedItem="{Binding SelectedMetadata}" IsVisible="{Binding IsMetadataText}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="{DynamicResource Gallery_ComplexContent}" IsVisible="{Binding IsComplexText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                <Grid ColumnDefinitions="*,80" ColumnSpacing="8" IsVisible="{Binding IsExplicitFontSize}">
+                                    <TextBox Text="{Binding FontSizeText}" />
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding FontUnitOptions}" SelectedItem="{Binding SelectedFontUnit}">
+                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <ComboBox ItemsSource="{Binding AssetOptions}" SelectedItem="{Binding SelectedAsset}" IsVisible="{Binding IsRegisteredGraphic}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <CheckBox IsChecked="{Binding BooleanValue}" IsVisible="{Binding IsBoolean}" />
+                                <TextBox Text="{Binding NumberText}" IsVisible="{Binding IsNumber}" />
+                                <TextBox Text="{Binding StringValue}" IsVisible="{Binding IsString}" />
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Gallery_FieldUnavailable}" IsVisible="{Binding !IsSupported}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditable}">
+                                <Button Content="{DynamicResource Studio_ApplyInputs}" Command="{Binding ApplyCommand}" />
+                                <Button Content="{DynamicResource Gallery_ResetField}" Command="{Binding ResetCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="{DynamicResource Studio_DiscardInputs}" Command="{Binding DiscardInputsCommand}" IsVisible="{Binding HasPendingInputs}" />
+        <Button x:Name="GalleryV8CreateStudioDraftButton" Content="{DynamicResource Gallery_CreateStudioDraft}" Command="{Binding CreateStudioDraftCommand}" HorizontalAlignment="Stretch" />
+    </StackPanel>
+</UserControl>
