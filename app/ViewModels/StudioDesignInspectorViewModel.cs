@@ -1,11 +1,16 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.Text.RegularExpressions;
+using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
 
 public sealed record StudioDesignInspectorCandidate(TemplateDefinition Definition,
     TemplateCapabilities Capabilities, TemplateEntryMetadata Metadata);
+
+public sealed record StudioInspectorGroup(string Key, string Label, IReadOnlyList<StudioPropertyEditorViewModel> Editors);
 
 /// <summary>Scopes typed property groups to the current selection and merges only buffered changes.</summary>
 public sealed class StudioDesignInspectorViewModel : ViewModelBase {
@@ -14,10 +19,16 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     private readonly string? _placementId;
     private readonly string? _infoBarId;
     private readonly Dictionary<string, StudioPropertyEditorViewModel> _editors = new(StringComparer.Ordinal);
+    private readonly TemplateDefinition _definition;
+    private StudioInspectorGroup? _selectedGroup;
+    private string _searchText = "";
+    private StudioPropertyEditorViewModel? _focusedEditor;
 
     public StudioDesignInspectorViewModel(TemplateDefinition definition, TemplateCapabilities capabilities,
         TemplateEntryMetadata metadata, string? selectedNodeId, string? selectedPlacementId,
-        Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs = null) {
+        Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs = null,
+        ILocalizationService? localization = null) {
+        _definition = definition;
         _nodeId = selectedNodeId;
         _placementId = selectedPlacementId;
         var context = new StudioPropertyContext(definition);
@@ -46,6 +57,35 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
             property => property.Name is not (nameof(InfoBarPlacement.PlacementId) or nameof(InfoBarPlacement.InfoBarId)), fixedKind: true);
         Add("capabilities", "Gallery editing policy / Gallery 编辑能力", typeof(TemplateCapabilities), capabilities,
             property => property.Name != nameof(TemplateCapabilities.FormatVersion));
+        var language = localization ?? LocalizationService.English;
+        var nodeEditor = _editors.GetValueOrDefault("node." + _nodeId);
+        var barEditor = _editors.GetValueOrDefault("infoBar." + _infoBarId);
+        var templateEditor = _editors["template"];
+        Group("common", "Studio_InspectorCommon", "Common",
+            Properties(nodeEditor, "Enabled", "Content", "TextStyle", "Source", "AssetId", "Tint", "Opacity", "Layout")
+                .Concat(nodeEditor is null ? Properties(templateEditor, "Canvas", "Background", "Frame") : []));
+        Group("layout", "Studio_InspectorLayout", "Layout",
+            Properties(nodeEditor, "Size", "Layout", "Padding", "Radius", "Border", "Background")
+                .Concat(Section("childLayout." + _nodeId)).Concat(Section("placement." + _placementId)));
+        Group("text", "Studio_InspectorText", "Text styles",
+            Properties(nodeEditor, "TextStyle", "StyleId").Concat(Properties(barEditor, "TextStyle", "StyleId"))
+                .Concat(Properties(templateEditor, "RootTextStyle", "TextStyles")));
+        Group("template", "Studio_InspectorTemplate", "Template", templateEditor.Children);
+        Group("metadata", "Studio_InspectorMetadata", "Library details", _editors["metadata"].Children);
+        Group("capabilities", "Studio_InspectorCapabilities", "Gallery policy", _editors["capabilities"].Children);
+        Group("all", "Studio_InspectorAll", "All properties", Sections);
+        _selectedGroup = Groups.FirstOrDefault();
+        ShowGroupCommand = new RelayCommand<string>(key => {
+            SearchText = "";
+            SelectedGroup = Groups.FirstOrDefault(group => group.Key == key) ?? SelectedGroup;
+        }, key => Groups.Any(group => group.Key == key));
+        ClearSearchCommand = new RelayCommand(() => SearchText = "");
+
+        IEnumerable<StudioPropertyEditorViewModel> Section(string key) => _editors.TryGetValue(key, out var editor) ? [editor] : [];
+        void Group(string key, string resourceKey, string fallback, IEnumerable<StudioPropertyEditorViewModel> editors) {
+            var captured = editors.Distinct().ToArray();
+            if (captured.Length != 0) Groups.Add(new(key, language.Get(resourceKey, fallback), captured));
+        }
 
         void Add(string key, string label, Type type, object value, Func<System.Reflection.PropertyInfo, bool>? include = null, bool fixedKind = false) {
             StudioPropertyEditorViewModel? editor = null;
@@ -58,8 +98,152 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     }
 
     public ObservableCollection<StudioPropertyEditorViewModel> Sections { get; } = [];
+    public ObservableCollection<StudioInspectorGroup> Groups { get; } = [];
+    public RelayCommand<string> ShowGroupCommand { get; }
+    public RelayCommand ClearSearchCommand { get; }
+    public StudioPropertyEditorViewModel? FocusedEditor => _focusedEditor;
+    public StudioInspectorGroup? SelectedGroup {
+        get => _selectedGroup;
+        set {
+            if (value is not null && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) RefreshVisibleSections();
+        }
+    }
+    public string SearchText {
+        get => _searchText;
+        set {
+            if (!SetProperty(ref _searchText, value ?? "")) return;
+            if (HasSearchText) {
+                var terms = SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var branch in VisibleSections) {
+                    branch.IsExpanded = true;
+                    foreach (var match in Descendants(branch).Where(editor => terms.Any(term => Matches(editor, term)))) {
+                        foreach (var ancestor in FindPath(branch, match)!) ancestor.IsExpanded = true;
+                    }
+                }
+            }
+            RefreshVisibleSections();
+        }
+    }
+    public bool HasSearchText => !string.IsNullOrWhiteSpace(SearchText);
+    public IReadOnlyList<StudioPropertyEditorViewModel> VisibleSections {
+        get {
+            if (!HasSearchText) return SelectedGroup?.Editors ?? [];
+            var terms = SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            // Keep each top-level branch intact: optional and inherit switches must
+            // remain above their payload even when a nested field matches a search.
+            return Sections.SelectMany(section => section.Children).Where(branch => terms.All(term =>
+                branch.Breadcrumb.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || Descendants(branch).Any(editor => Matches(editor, term)))).ToArray();
+        }
+    }
+    public bool HasNoVisibleSections => VisibleSections.Count == 0;
     public bool HasChanges => Sections.Any(section => section.HasChanges);
     public StudioPropertyEditorViewModel? FindSection(string key) => _editors.GetValueOrDefault(key);
+
+    public bool RevealEditor(StudioPropertyEditorViewModel editor, string message) {
+        var path = Sections.Select(section => FindPath(section, editor)).FirstOrDefault(path => path is not null);
+        if (path is null) return false;
+        ClearErrors();
+        SearchText = "";
+        if (SelectedGroup is null || !SelectedGroup.Editors.Any(root => FindPath(root, editor) is not null)) {
+            SelectedGroup = Groups.FirstOrDefault(group => group.Editors.Any(root => FindPath(root, editor) is not null));
+        }
+        foreach (var ancestor in path) ancestor.IsExpanded = true;
+        editor.SetError(message);
+        _focusedEditor = editor;
+        // Repeated navigation to the same error is an explicit focus request.
+        OnPropertyChanged(nameof(FocusedEditor));
+        return true;
+    }
+
+    public void ClearErrors() {
+        foreach (var editor in AllEditors().Where(editor => editor.HasError)) editor.SetError("");
+        _focusedEditor = null;
+        OnPropertyChanged(nameof(FocusedEditor));
+    }
+
+    public bool TryRevealPath(string path, string message = "") {
+        var names = Regex.Matches(path, @"[A-Za-z_][A-Za-z_0-9]*|\d+").Select(match => match.Value).ToList();
+        var definitionIndex = names.FindIndex(name => name.Equals("definition", StringComparison.OrdinalIgnoreCase));
+        if (definitionIndex >= 0) names = names.Skip(definitionIndex + 1).ToList();
+        StudioPropertyEditorViewModel? editor;
+        if (names.Count == 0) return false;
+        if (names[0].Equals("capabilities", StringComparison.OrdinalIgnoreCase)) {
+            editor = _editors["capabilities"];
+            names.RemoveAt(0);
+        } else if (names[0].Equals("metadata", StringComparison.OrdinalIgnoreCase)) {
+            editor = _editors["metadata"];
+            names.RemoveAt(0);
+        } else if (names[0].Equals("infoBars", StringComparison.OrdinalIgnoreCase)) {
+            if (names.Count < 2 || !int.TryParse(names[1], out var index) || index >= _definition.InfoBars.Length) return false;
+            var bar = _definition.InfoBars[index];
+            names.RemoveRange(0, 2);
+            editor = _editors.GetValueOrDefault("infoBar." + bar.InfoBarId);
+            if (names.FirstOrDefault()?.Equals("root", StringComparison.OrdinalIgnoreCase) == true) {
+                DesignNode node = bar.Root;
+                names.RemoveAt(0);
+                var slot = false;
+                while (names.Count >= 3 && names[0].Equals("children", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(names[1], out var childIndex)) {
+                    if (node is not ContainerNode container || childIndex >= container.Children.Length) return false;
+                    node = container.Children[childIndex].Node;
+                    if (names[2].Equals("layout", StringComparison.OrdinalIgnoreCase)) {
+                        editor = _editors.GetValueOrDefault("childLayout." + node.NodeId);
+                        names.RemoveRange(0, 3);
+                        slot = true;
+                        break;
+                    }
+                    if (!names[2].Equals("node", StringComparison.OrdinalIgnoreCase)) return false;
+                    names.RemoveRange(0, 3);
+                }
+                if (!slot) editor = _editors.GetValueOrDefault("node." + node.NodeId);
+            }
+        } else if (names[0].Equals("placements", StringComparison.OrdinalIgnoreCase)) {
+            if (names.Count < 2 || !int.TryParse(names[1], out var index) || index >= _definition.Placements.Length) return false;
+            editor = _editors.GetValueOrDefault("placement." + _definition.Placements[index].PlacementId);
+            names.RemoveRange(0, 2);
+        } else {
+            editor = names[0].Equals("name", StringComparison.OrdinalIgnoreCase) || names[0].Equals("description", StringComparison.OrdinalIgnoreCase)
+                ? _editors["metadata"] : _editors["template"];
+        }
+        foreach (var name in names) {
+            if (editor is null) return false;
+            // StyleValue<T> is a declaration wrapper in the editor tree, while
+            // its explicit JSON payload is written directly at the same path.
+            while (editor.IsStyle && editor.Children.FirstOrDefault() is { } payload) editor = payload;
+            var child = int.TryParse(name, out var index) ? editor.Children.ElementAtOrDefault(index)
+                : editor.Children.FirstOrDefault(child => child.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (child is null) {
+                if (name.Equals("mode", StringComparison.OrdinalIgnoreCase) || name.Equals("type", StringComparison.OrdinalIgnoreCase)) break;
+                return false;
+            }
+            editor = child;
+        }
+        return editor is not null && RevealEditor(editor, message);
+    }
+
+    private void RefreshVisibleSections() {
+        OnPropertyChanged(nameof(VisibleSections));
+        OnPropertyChanged(nameof(HasSearchText));
+        OnPropertyChanged(nameof(HasNoVisibleSections));
+    }
+
+    private IEnumerable<StudioPropertyEditorViewModel> AllEditors() => Sections.SelectMany(Descendants);
+    private static bool Matches(StudioPropertyEditorViewModel editor, string term) =>
+        editor.Name.Contains(term, StringComparison.OrdinalIgnoreCase) || editor.Label.Contains(term, StringComparison.OrdinalIgnoreCase);
+    private static IEnumerable<StudioPropertyEditorViewModel> Descendants(StudioPropertyEditorViewModel editor) {
+        yield return editor;
+        foreach (var child in editor.Children) foreach (var descendant in Descendants(child)) yield return descendant;
+    }
+    private static IReadOnlyList<StudioPropertyEditorViewModel>? FindPath(StudioPropertyEditorViewModel root, StudioPropertyEditorViewModel target) {
+        if (ReferenceEquals(root, target)) return [root];
+        foreach (var child in root.Children) {
+            if (FindPath(child, target) is { } path) return new[] { root }.Concat(path).ToArray();
+        }
+        return null;
+    }
+    private static IEnumerable<StudioPropertyEditorViewModel> Properties(StudioPropertyEditorViewModel? editor, params string[] names) =>
+        names.Select(name => editor?.Find(name)).OfType<StudioPropertyEditorViewModel>();
 
     public StudioDesignInspectorCandidate BuildCandidate(TemplateDefinition definition,
         TemplateCapabilities capabilities, TemplateEntryMetadata metadata) {

@@ -1,0 +1,108 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector=".gallery-workspace TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.template-browser, .gallery-workspace Border.inspector">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector=".gallery-workspace GridSplitter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector=".gallery-workspace GridSplitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip">
+        <Setter Property="Height" Value="100" />
+        <Setter Property="Padding" Value="8,8,8,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-item">
+        <Setter Property="Width" Value="88" />
+        <Setter Property="Height" Value="76" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.import-item">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="76" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.bottom-bar">
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-canvas">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-workspace">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.metadata">
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0,0,0,12" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.panel-subtitle">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.gallery-preview-notice">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector=".gallery-workspace Button.gallery-template:pointerover /template/ ContentPresenter#PART_ContentPresenter, .gallery-workspace Button.gallery-template:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+    </Style>
+        <Style Selector=".gallery-workspace Button.gallery-template">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="70" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector=".gallery-workspace Button.gallery-template:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        </Style>
+        <Style Selector=".gallery-workspace Button.gallery-template.selected">
+            <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+        </Style>
+        <Style Selector=".gallery-workspace Expander.gallery-category">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector=".gallery-workspace Expander.gallery-inspector-section">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Transparent}" />
+        </Style>
+        <Style Selector=".gallery-workspace Expander.gallery-inspector-section /template/ ToggleButton#ExpanderHeader">
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector=".gallery-workspace Expander.gallery-inspector-section /template/ Border#ExpanderContent">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector=".gallery-workspace .gallery-field-editor ComboBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector=".gallery-workspace Button.field-action">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+</Styles>

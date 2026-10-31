@@ -53,7 +53,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         UndoApplyCommand = new RelayCommand(UndoApply, () => !IsBusy && !Session.IsExporting && _lastApply is not null);
         CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft, () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
         DiscardInputsCommand = new RelayCommand(() => { if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId); RefreshFields(); }, () => HasPendingInputs && !IsBusy);
-        RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
+        RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => (HasInstance || IsCandidatePreview) && !_disposed);
         Session.AttachV8Gallery(this);
         Session.PropertyChanged += OnSessionChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
@@ -88,6 +88,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         set {
             if (!SetProperty(ref _selectedTemplate, value)) return;
             LibraryBrowser.SelectedEntry = value;
+            OnTemplateSelectionChanged(value);
             RefreshCommands();
         }
     }
@@ -97,7 +98,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         set {
             if (!SetProperty(ref _outputPpiText, value)) return;
             _contextRevision = checked(_contextRevision + 1);
-            InvalidatePreview();
+            InvalidatePreview(clearCandidate: false);
             RequestPreview(_currentSource);
             foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
         }
@@ -134,7 +135,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void RefreshPreview() {
         _contextRevision = checked(_contextRevision + 1);
-        InvalidatePreview();
+        InvalidatePreview(clearCandidate: false);
         _effectThumbnails.Clear();
         RequestPreview(_currentSource);
         foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
@@ -239,6 +240,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     internal void OnPhotoChanged() {
+        _currentSource = null;
         InvalidatePreview();
         RefreshFields();
     }
@@ -257,6 +259,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
                 Fields.Add(editor);
             }
         }
+        RefreshInspectorGroups();
         foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs) }) OnPropertyChanged(name);
         RefreshCommands();
     }
@@ -265,16 +268,21 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsDirty)) {
+            if (sender is GalleryFieldEditorViewModel { IsDirty: true }) ShowAppliedPreview();
             OnPropertyChanged(nameof(HasPendingInputs));
             RefreshCommands();
         }
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(MainViewModel.SelectedImage)) OnPropertyChanged(nameof(CurrentPhotoPosition));
         if (e.PropertyName is nameof(MainViewModel.SelectedImageCount) or nameof(MainViewModel.IsExporting)) RefreshCommands();
     }
 
-    private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => RefreshCommands();
+    private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
+        OnPropertyChanged(nameof(CurrentPhotoPosition));
+        RefreshCommands();
+    }
 
     private void RefreshCommands() {
         OnPropertyChanged(nameof(CanApplyTemplate));
@@ -302,6 +310,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         _lifetime.Cancel();
         InvalidatePreview();
         _lifetime.Dispose();
+        DisposeGalleryLibrary();
         LibraryBrowser.Dispose();
         Session.PropertyChanged -= OnSessionChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;

@@ -15,6 +15,11 @@ namespace Parergon.App.ViewModels;
 
 public sealed record StudioPropertyOption(string Value, string Label);
 
+public sealed class StudioPropertyInputException(StudioPropertyEditorViewModel editor, Exception innerException)
+    : InvalidOperationException(innerException.Message, innerException) {
+    public StudioPropertyEditorViewModel Editor { get; } = editor;
+}
+
 /// <summary>A typed record editor. Its buffered text is independent of the published design.</summary>
 public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     private readonly Type _declaredType;
@@ -35,6 +40,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     private string _originalState = "";
     private string _itemToken = "";
     private StudioPropertyEditorViewModel? _parent;
+    private string _errorMessage = "";
 
     internal StudioPropertyEditorViewModel(string name, string label, Type type, object? source,
         StudioPropertyContext context, Action changed, bool optional = false, bool fixedKind = false,
@@ -80,6 +86,9 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
 
     public string Name { get; }
     public string Label { get; }
+    public string Breadcrumb => _parent is null ? Label : _parent.Breadcrumb + " / " + Label;
+    public string ErrorMessage => _errorMessage;
+    public bool HasError => ErrorMessage.Length != 0;
     public string OriginalState => _originalState;
     public ObservableCollection<StudioPropertyEditorViewModel> Children { get; } = [];
     public IReadOnlyList<StudioPropertyOption> Options { get; private set; }
@@ -149,6 +158,21 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     }
 
     internal object? BuildValue(object? current) {
+        try {
+            return BuildValueCore(current);
+        } catch (StudioPropertyInputException) {
+            throw;
+        } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or FormatException or OverflowException) {
+            throw new StudioPropertyInputException(this, exception);
+        }
+    }
+
+    internal void SetError(string message) {
+        SetProperty(ref _errorMessage, message, nameof(ErrorMessage));
+        OnPropertyChanged(nameof(HasError));
+    }
+
+    private object? BuildValueCore(object? current) {
         if (IsReadOnly) return current;
         if (!HasChanges) return current;
         if (ReplacesWholeValue(current)) {
@@ -303,7 +327,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
             var type = _valueType.GenericTypeArguments[0];
             var source = (_inherited ? null : _workingSource!.GetType().GetProperty("Value")!.GetValue(_workingSource))
                 ?? StudioPropertySchema.Default(type, Name, _context);
-            Children.Add(new("Value", "Value / 值", type, source, _context, Changed));
+            Children.Add(new("Value", "Value / 值", type, source, _context, Changed) { _parent = this });
         } else if (IsArray) {
             var items = _workingSource is IEnumerable values ? values.Cast<object?>().ToArray() : [];
             for (var index = 0; index < items.Length; index++) Children.Add(CreateItem(items[index], "original:" + index));

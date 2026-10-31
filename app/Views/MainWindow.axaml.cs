@@ -105,7 +105,7 @@ public partial class MainWindow : Window {
             || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent()) {
             if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock
-                or ListBoxItem or ScrollBar or Slider or SliderValueEditor) return;
+                or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter) return;
         }
         BeginMoveDrag(e);
     }

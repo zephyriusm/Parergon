@@ -86,7 +86,7 @@ public sealed class StudioDesignInspectorTests {
         Assert.Single(buffers);
         var rebound = Create(snapshot, Set, buffers);
         Assert.Equal("NaN", rebound.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!.TextValue);
-        Assert.Throws<InvalidOperationException>(() => rebound.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        Assert.ThrowsAny<InvalidOperationException>(() => rebound.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document)));
         Assert.Equal(document.CurrentRevision.Snapshot.ContentHash, _serializer.ComputeContentHash(snapshot.Definition, snapshot.Capabilities));
         Assert.Single(buffers);
     }
@@ -106,7 +106,7 @@ public sealed class StudioDesignInspectorTests {
         var basic = WithText(source.Definition, text with { Content = text.Content with {
             Segments = [new LiteralSegment { Value = "Basic replacement" }],
         } });
-        var error = Assert.Throws<InvalidOperationException>(() => inspector.BuildCandidate(basic, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(basic, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
         Assert.Contains("both editors", error.Message);
         Assert.Single(buffers);
         Assert.Equal(source.ContentHash, _serializer.ComputeContentHash(source.Definition, source.Capabilities));
@@ -136,7 +136,7 @@ public sealed class StudioDesignInspectorTests {
             inspector.FindSection("node.camera-root")!.Find("Layout", "Gap")!.TextValue = "12";
             definition = WithGap(definition, 16);
         }
-        var error = Assert.Throws<InvalidOperationException>(() => inspector.BuildCandidate(definition, source.Capabilities, metadata));
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(definition, source.Capabilities, metadata));
         Assert.Contains("both editors", error.Message);
     }
 
@@ -177,12 +177,12 @@ public sealed class StudioDesignInspectorTests {
         var external = WithText(source.Definition, text with { TextStyle = text.TextStyle! with {
             FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 30, Unit = FontSizeUnit.Du }),
         } });
-        Assert.Throws<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
 
         inspector = Create(source);
         Select(inspector.FindSection("node.camera-model")!.Find("Visibility")!, nameof(MetadataPresentVisibility));
         external = WithText(source.Definition, text with { Visibility = new MetadataPresentVisibility("lens.model") });
-        Assert.Throws<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
     }
 
     [Fact]
@@ -333,6 +333,7 @@ public sealed class StudioDesignInspectorTests {
     [Fact]
     public Task Typed_inspector_materializes_nested_controls_only_when_the_group_is_expanded() => AvaloniaTestRuntime.RunAsync(() => {
         var inspector = Create(StudioTestFixtures.Document().CurrentRevision.Snapshot);
+        inspector.ShowGroupCommand.Execute("all");
         Assert.All(inspector.Sections, section => Assert.Empty(section.VisibleChildren));
         var view = new StudioDesignInspectorView { DataContext = inspector };
         var window = new Window { Content = new ScrollViewer { Content = view }, Width = 400, Height = 800, ShowInTaskbar = false };

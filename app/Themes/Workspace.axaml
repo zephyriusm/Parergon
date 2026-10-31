@@ -1,0 +1,54 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Grid.workspace-header">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab">
+        <Setter Property="Height" Value="56" />
+        <Setter Property="MinWidth" Value="132" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab TextBlock">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab:focus-visible">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Focus}" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Grid.workspace-header Border.window-chrome">
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Grid.workspace-header Button.window-control">
+        <Setter Property="Height" Value="56" />
+    </Style>
+    <Style Selector="Border.workspace-toolbar">
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,1" />
+    </Style>
+    <Style Selector="Border.workspace-toolbar Button, Border.workspace-toolbar ToggleButton">
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+</Styles>

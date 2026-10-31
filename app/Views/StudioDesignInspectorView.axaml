@@ -3,12 +3,21 @@
              xmlns:vm="using:Parergon.App.ViewModels"
              x:Class="Parergon.App.Views.StudioDesignInspectorView"
              x:DataType="vm:StudioDesignInspectorViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.studio-property">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        </Style>
+        <Style Selector="Border.studio-property.error">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+    </UserControl.Styles>
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:StudioPropertyEditorViewModel}" x:DataType="vm:StudioPropertyEditorViewModel">
-            <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0" Padding="8,4,0,4" Margin="0,3">
+            <Border Classes="studio-property" Classes.error="{Binding HasError}" Focusable="True"
+                    BorderThickness="1,0,0,0" Padding="8,4,0,4" Margin="0,3">
                 <StackPanel Spacing="6">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Breadcrumb}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="−" Command="{Binding RemoveItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" ToolTip.Tip="Remove item / 移除此项" />
                     </Grid>
                     <CheckBox Content="Specify / 指定" IsChecked="{Binding IsPresent, Mode=TwoWay}" IsVisible="{Binding IsOptional}" />
@@ -22,9 +31,41 @@
                     <ToggleButton Content="Details / 展开" IsChecked="{Binding IsExpanded, Mode=TwoWay}" IsVisible="{Binding HasChildren}" HorizontalAlignment="Left" />
                     <ItemsControl ItemsSource="{Binding VisibleChildren}" />
                     <Button Content="Add item / 添加项目" Command="{Binding AddItemCommand}" IsVisible="{Binding IsArray}" IsEnabled="{Binding IsPresent}" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Brush.Status.Error}" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
         </DataTemplate>
     </UserControl.DataTemplates>
-    <ItemsControl x:Name="StudioDesignPropertySections" ItemsSource="{Binding Sections}" />
+    <StackPanel Spacing="10">
+        <ComboBox x:Name="StudioInspectorGroupSelector" ItemsSource="{Binding Groups}"
+                  SelectedItem="{Binding SelectedGroup, Mode=TwoWay}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:StudioInspectorGroup"><TextBlock Text="{Binding Label}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <WrapPanel>
+            <Button Content="{DynamicResource Studio_InspectorCommon}" Command="{Binding ShowGroupCommand}" CommandParameter="common" Margin="0,0,4,4" />
+            <Button Content="{DynamicResource Studio_InspectorText}" Command="{Binding ShowGroupCommand}" CommandParameter="text" Margin="0,0,4,4" />
+            <Button Content="{DynamicResource Studio_InspectorLayout}" Command="{Binding ShowGroupCommand}" CommandParameter="layout" Margin="0,0,4,4" />
+        </WrapPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox x:Name="StudioInspectorSearchInput" Text="{Binding SearchText, Mode=TwoWay}"
+                     PlaceholderText="{DynamicResource Studio_InspectorSearch}" />
+            <Button Grid.Column="1" Content="×" Command="{Binding ClearSearchCommand}" IsVisible="{Binding HasSearchText}"
+                    ToolTip.Tip="{DynamicResource Studio_InspectorClearSearch}" />
+        </Grid>
+        <TextBlock Text="{DynamicResource Studio_InspectorNoResults}" IsVisible="{Binding HasNoVisibleSections}"
+                   TextWrapping="Wrap" Classes="panel-subtitle" />
+        <ItemsControl x:Name="StudioDesignPropertySections" ItemsSource="{Binding VisibleSections}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StudioPropertyEditorViewModel">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Breadcrumb}" Classes="panel-subtitle" TextWrapping="Wrap" />
+                        <ContentControl Content="{Binding}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
 </UserControl>

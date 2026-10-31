@@ -310,7 +310,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="FilePicker_Images" xml:space="preserve"><value>Images</value></data>
   <data name="FilePicker_NoLocalPaths" xml:space="preserve"><value>The selected images do not have local paths.</value></data>
 
-  <data name="Status_Ready" xml:space="preserve"><value>Choose a source in a later phase; this canvas is ready for your composition.</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Import photos, then choose a template to preview its effect.</value></data>
   <data name="Status_TemplateLoaded" xml:space="preserve"><value>Loaded template: {0}. Choose an image to render its preview.</value></data>
   <data name="TemplateBrowser_Current" xml:space="preserve"><value>Current template</value></data>
   <data name="Status_TemplateLoadFailed" xml:space="preserve"><value>The default template could not be loaded. See diagnostic output for details.</value></data>
@@ -581,4 +581,51 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Library_Deleted" xml:space="preserve"><value>Template deleted from the library.</value></data>
   <data name="Library_Renamed" xml:space="preserve"><value>Template renamed.</value></data>
   <data name="Library_Conflict" xml:space="preserve"><value>This library entry changed. Refresh the library before trying again.</value></data>
+  <data name="Studio_MoreActions" xml:space="preserve"><value>More</value></data>
+  <data name="Studio_QuickEdit" xml:space="preserve"><value>Quick edit</value></data>
+  <data name="Studio_TemplateDetails" xml:space="preserve"><value>Template details</value></data>
+  <data name="Studio_LocateError" xml:space="preserve"><value>Go to field</value></data>
+  <data name="Studio_PendingPreviewHint" xml:space="preserve"><value>Apply input to update the preview. Saving also applies valid input.</value></data>
+  <data name="Studio_InspectorCommon" xml:space="preserve"><value>Common</value></data>
+  <data name="Studio_InspectorLayout" xml:space="preserve"><value>Layout</value></data>
+  <data name="Studio_InspectorText" xml:space="preserve"><value>Text styles</value></data>
+  <data name="Studio_InspectorTemplate" xml:space="preserve"><value>Template</value></data>
+  <data name="Studio_InspectorMetadata" xml:space="preserve"><value>Library details</value></data>
+  <data name="Studio_InspectorCapabilities" xml:space="preserve"><value>Gallery policy</value></data>
+  <data name="Studio_InspectorAll" xml:space="preserve"><value>All properties</value></data>
+  <data name="Studio_InspectorSearch" xml:space="preserve"><value>Search properties</value></data>
+  <data name="Studio_InspectorClearSearch" xml:space="preserve"><value>Clear search</value></data>
+  <data name="Studio_InspectorNoResults" xml:space="preserve"><value>No matching properties.</value></data>
+  <data name="Studio_StateNoDraft" xml:space="preserve"><value>No template open</value></data>
+  <data name="Studio_StateSaving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Studio_StatePending" xml:space="preserve"><value>Input awaiting Apply</value></data>
+  <data name="Studio_StateUnsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="Studio_StateBuiltIn" xml:space="preserve"><value>Built-in template</value></data>
+  <data name="Studio_StateSaved" xml:space="preserve"><value>All changes saved</value></data>
+  <data name="Studio_StateNoDraftHint" xml:space="preserve"><value>Create a template or open one from the library.</value></data>
+  <data name="Studio_StateSavingPendingHint" xml:space="preserve"><value>Saving the captured design. New input will remain pending after saving.</value></data>
+  <data name="Studio_StateSavingHint" xml:space="preserve"><value>Saving the applied design to the template library.</value></data>
+  <data name="Studio_StatePendingHint" xml:space="preserve"><value>Apply or discard the pending input. The preview still shows the last applied design; Save applies valid input first.</value></data>
+  <data name="Studio_StateBuiltInHint" xml:space="preserve"><value>Save creates a personal copy; the built-in template remains unchanged.</value></data>
+  <data name="Studio_StateNewHint" xml:space="preserve"><value>This draft has not been saved to the library. Save creates a new user template.</value></data>
+  <data name="Studio_StateUnsavedHint" xml:space="preserve"><value>The preview includes applied edits. Save to update the library template.</value></data>
+  <data name="Studio_StateSavedHint" xml:space="preserve"><value>The current design matches its saved version. Preview settings do not change the template.</value></data>
+  <data name="Gallery_CurrentTemplate" xml:space="preserve"><value>Current template: </value></data>
+  <data name="Gallery_EditInStudio" xml:space="preserve"><value>Edit in Studio</value></data>
+  <data name="Gallery_ApplyAction" xml:space="preserve"><value>Apply template</value></data>
+  <data name="Gallery_ShowApplied" xml:space="preserve"><value>Show applied</value></data>
+  <data name="Gallery_SelectedTemplate" xml:space="preserve"><value>Selected template</value></data>
+  <data name="Gallery_CategoryHorizontal" xml:space="preserve"><value>Top and bottom information bars</value></data>
+  <data name="Gallery_CategoryVertical" xml:space="preserve"><value>Left and right information bars</value></data>
+  <data name="Gallery_CategoryOverlay" xml:space="preserve"><value>Information over the photo</value></data>
+  <data name="Gallery_CategoryComposite" xml:space="preserve"><value>Combined layouts</value></data>
+  <data name="Gallery_CategoryFrame" xml:space="preserve"><value>Photo borders</value></data>
+  <data name="Gallery_TemplateCount" xml:space="preserve"><value>{0} templates</value></data>
+  <data name="Gallery_SearchEmpty" xml:space="preserve"><value>No matching templates</value></data>
+  <data name="Gallery_LibraryHint" xml:space="preserve"><value>Preview a template, then apply it to selected photos.</value></data>
+  <data name="Gallery_InspectorFont" xml:space="preserve"><value>Font</value></data>
+  <data name="Gallery_InspectorAdvanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Gallery_InspectorNoInstance" xml:space="preserve"><value>Apply a template to edit this photo.</value></data>
+  <data name="Gallery_CandidatePreview" xml:space="preserve"><value>Not applied · Previewing {0}</value></data>
+  <data name="Gallery_ExportSettings" xml:space="preserve"><value>Export settings</value></data>
 </root>

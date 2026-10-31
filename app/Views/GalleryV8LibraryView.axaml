@@ -1,25 +1,78 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views" x:Class="Parergon.App.Views.GalleryV8LibraryView"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryV8LibraryView"
              x:DataType="vm:GalleryWorkspaceViewModel">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="12">
-        <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{DynamicResource Studio_Library}" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Content="{DynamicResource Studio_Refresh}" Command="{Binding RefreshLibraryCommand}" />
-        </Grid>
-        <views:TemplateLibraryFiltersView Grid.Row="1" DataContext="{Binding LibraryBrowser}" />
-        <ListBox x:Name="GalleryV8LibraryList" Grid.Row="2" ItemsSource="{Binding LibraryBrowser.VisibleEntries}" SelectedItem="{Binding SelectedTemplate, Mode=TwoWay}">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:StudioLibraryEntryViewModel">
-                    <views:TemplateLibraryCardView />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-        <StackPanel Grid.Row="3" Spacing="8">
-            <TextBlock Text="{DynamicResource Gallery_ApplyHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-            <Button x:Name="GalleryV8ApplyTemplateButton" Content="{DynamicResource Gallery_ApplyTemplate}" Command="{Binding ApplyTemplateCommand}" HorizontalAlignment="Stretch" />
-            <Button Content="{DynamicResource Gallery_UndoApply}" Command="{Binding UndoApplyCommand}" HorizontalAlignment="Stretch" />
-            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-            <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="14">
+        <TextBox x:Name="GalleryLibrarySearch" Text="{Binding GalleryLibrary.SearchText, Mode=TwoWay}"
+                 PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <ItemsControl x:Name="GalleryV8LibraryList" ItemsSource="{Binding GalleryLibrary.Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GalleryTemplateGroupViewModel">
+                            <Expander Classes="gallery-category" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                <Expander.Header>
+                                    <Grid ColumnDefinitions="36,*" ColumnSpacing="10" MinHeight="48" HorizontalAlignment="Stretch">
+                                        <Border Width="36" Height="36" CornerRadius="7" Background="{DynamicResource Brush.Accent.Soft}">
+                                            <PathIcon Width="22" Height="22" Data="{Binding Icon}" Foreground="{DynamicResource Brush.Accent.Default}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Expander.Header>
+                                <ItemsControl ItemsSource="{Binding Entries}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:GalleryTemplateCardViewModel">
+                                            <Button Classes="gallery-template" Classes.selected="{Binding IsSelected}"
+                                                    Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Entry.Description}">
+                                                <Button.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{DynamicResource Gallery_EditInStudio}"
+                                                                  Command="{Binding EditInStudioCommand}"
+                                                                  CommandParameter="{Binding Entry}" />
+                                                    </ContextMenu>
+                                                </Button.ContextMenu>
+                                                <Grid ColumnDefinitions="76,*,16" ColumnSpacing="10">
+                                                    <Border Height="50" CornerRadius="3" ClipToBounds="True"
+                                                            Background="{DynamicResource Brush.Background.Workspace}">
+                                                        <Image Source="{Binding Entry.Thumbnail}" Stretch="Uniform" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Entry.Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding Entry.Name}" />
+                                                        <TextBlock Text="{Binding Entry.Description}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="2" Width="16" Height="16" CornerRadius="8" IsVisible="{Binding IsSelected}"
+                                                            Background="{DynamicResource Brush.Accent.Default}" VerticalAlignment="Top" Margin="0,3,0,0">
+                                                        <PathIcon Width="10" Height="10" Data="{StaticResource Geometry.Check}"
+                                                                  Foreground="{DynamicResource SemiColorWhite}" />
+                                                    </Border>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{DynamicResource Gallery_SearchEmpty}" IsVisible="{Binding GalleryLibrary.IsEmpty}"
+                           TextWrapping="Wrap" Margin="8,12" Foreground="{DynamicResource Brush.Text.Secondary}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" Padding="12" CornerRadius="6" Background="{DynamicResource Brush.Accent.Soft}">
+            <StackPanel Spacing="5">
+                <TextBlock Text="{DynamicResource Gallery_SelectedTemplate}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                <TextBlock Text="{Binding GalleryLibrary.SelectedEntry.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding GalleryLibrary.SelectedEntry.Description}" FontSize="11" TextWrapping="Wrap"
+                           MaxHeight="34" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                <TextBlock Text="{DynamicResource Gallery_LibraryHint}" IsVisible="{Binding !GalleryLibrary.HasSelection}"
+                           FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsBusy}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

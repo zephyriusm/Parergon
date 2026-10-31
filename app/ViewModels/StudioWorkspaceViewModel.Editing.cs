@@ -11,12 +11,14 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void SetInput(string key, string value, string original) {
         if (!CanEdit) return;
+        ClearErrorLocation();
         if (value == original && !IsSaving) _activeDraft!.RemoveInputBuffer(key);
         else _activeDraft!.SetInputBuffer(key, value);
         OnPropertyChanged(nameof(HasPendingInputs));
         OnPropertyChanged(nameof(HasUnsavedChanges));
         SetNotification("");
         RefreshCommands();
+        RefreshFeedback();
     }
 
     public bool TryApplyInputs() {

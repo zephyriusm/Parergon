@@ -130,6 +130,10 @@ public sealed partial class StudioWorkspaceViewModel {
                 var message = exception is StudioInputException input ? Text(input.ResourceKey, input.Message)
                     : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"), exception.Message);
                 SetPreviewError(message);
+                _previewPpiError = exception is StudioInputException { ResourceKey: "Studio_InvalidPreviewPpi" }
+                    || exception is ContainerLayoutException layout && (layout.Path.Contains("ppi", StringComparison.OrdinalIgnoreCase)
+                        || string.IsNullOrWhiteSpace(ppiText) && layout.Message.Contains("requires an explicit output PPI", StringComparison.Ordinal));
+                RefreshErrorCommands();
             }
         } finally {
             if (IsCurrentPreview(draftId, generation)) SetPreviewBusy(false);
@@ -166,7 +170,9 @@ public sealed partial class StudioWorkspaceViewModel {
     private void SetPreviewBusy(bool value) => SetProperty(ref _isPreviewBusy, value, nameof(IsPreviewBusy));
 
     private void SetPreviewError(string value) {
+        _previewPpiError = false;
         SetProperty(ref _previewError, value, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
+        RefreshErrorCommands();
     }
 }

@@ -12,7 +12,11 @@ namespace Parergon.App.Services.Rendering;
 
 /// <summary>The materialized template and photo-level metadata captured for one photo.</summary>
 public sealed record GalleryPhotoRenderInput(string PhotoId, string SourcePath, TemplateSnapshot Snapshot,
-    ImageMetadataOverride? MetadataOverride = null, double? OutputPpi = null);
+    ImageMetadataOverride? MetadataOverride = null, double? OutputPpi = null) {
+    // A viewport may borrow its already loaded source. Validation and export always read their own source.
+    public LoadedImage? PreviewSource { get; init; }
+    public ImageFileVersion? PreviewSourceVersion { get; init; }
+}
 
 public sealed record GalleryPhotoValidationResult(ContainerNativePlan Plan, LoadedImage Source);
 
@@ -47,7 +51,7 @@ public sealed class GalleryTemplateRenderService(
         if (previewLongEdge is < 1 or > 8192) throw new ArgumentOutOfRangeException(nameof(previewLongEdge));
         var captured = Capture(input);
         return Task.Run(() => {
-            var evaluated = Validate(captured, cancellationToken);
+            var evaluated = Validate(captured, cancellationToken, ReusablePreviewSource(captured));
             var bitmap = _renderer.RenderPreview(evaluated.Plan, evaluated.Source, previewLongEdge, cancellationToken);
             if (cancellationToken.IsCancellationRequested) {
                 bitmap.Dispose();
@@ -82,10 +86,19 @@ public sealed class GalleryTemplateRenderService(
         };
     }
 
-    private GalleryPhotoValidationResult Validate(GalleryPhotoRenderInput input, CancellationToken cancellationToken) {
+    private static LoadedImage? ReusablePreviewSource(GalleryPhotoRenderInput input) {
+        if (input.PreviewSource is not { } source || input.PreviewSourceVersion is not { } version
+            || !string.Equals(source.SourcePath, input.SourcePath, StringComparison.OrdinalIgnoreCase)) return null;
+        var file = new FileInfo(input.SourcePath);
+        return file.Exists && file.Length == version.Length && file.LastWriteTimeUtc.Ticks == version.LastWriteUtcTicks
+            ? source : null;
+    }
+
+    private GalleryPhotoValidationResult Validate(GalleryPhotoRenderInput input, CancellationToken cancellationToken,
+        LoadedImage? previewSource = null) {
         cancellationToken.ThrowIfCancellationRequested();
         ContainerNativeRenderer.EnsureTemplateNativeContract();
-        var source = _images.Open(input.SourcePath);
+        var source = previewSource ?? _images.Open(input.SourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         if (input.MetadataOverride is { } metadata) source = source.WithMetadata(metadata.ApplyTo(source.Metadata));
         if (!string.IsNullOrWhiteSpace(source.Metadata.ReadError)) {

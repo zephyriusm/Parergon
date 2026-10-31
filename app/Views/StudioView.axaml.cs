@@ -3,8 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.ViewModels;
 
@@ -12,7 +14,9 @@ namespace Parergon.App.Views;
 
 public partial class StudioView : UserControl {
     private StudioWorkspaceViewModel? _workspace;
+    private StudioDesignInspectorViewModel? _inspector;
     private IInputElement? _returnFocus;
+    private long _focusRequest;
 
     public StudioView() {
         InitializeComponent();
@@ -32,12 +36,22 @@ public partial class StudioView : UserControl {
     private void OnDataContextChanged(object? sender, EventArgs e) {
         DetachWorkspace();
         _workspace = DataContext as StudioWorkspaceViewModel;
-        if (_workspace is not null) _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+        if (_workspace is not null) {
+            _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+            _workspace.ErrorFocusRequested += OnErrorFocusRequested;
+        }
+        ObserveInspector();
         InitializeWhenVisible();
     }
 
     private void DetachWorkspace() {
-        if (_workspace is not null) _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
+        _focusRequest++;
+        if (_workspace is not null) {
+            _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
+            _workspace.ErrorFocusRequested -= OnErrorFocusRequested;
+        }
+        if (_inspector is not null) _inspector.PropertyChanged -= OnInspectorFocusChanged;
+        _inspector = null;
         _workspace = null;
         _returnFocus = null;
     }
@@ -55,6 +69,7 @@ public partial class StudioView : UserControl {
     }
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.DesignInspector)) ObserveInspector();
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen)) return;
         if (_workspace?.IsModalOpen == true) {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -71,6 +86,46 @@ public partial class StudioView : UserControl {
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
         }
+    }
+
+    private void ObserveInspector() {
+        if (_inspector is not null) _inspector.PropertyChanged -= OnInspectorFocusChanged;
+        _inspector = _workspace?.DesignInspector;
+        if (_inspector is not null) _inspector.PropertyChanged += OnInspectorFocusChanged;
+    }
+
+    private void OnInspectorFocusChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(StudioDesignInspectorViewModel.FocusedEditor) && _inspector?.FocusedEditor is not null) {
+            _focusRequest++;
+            StudioFullInspector.SetCurrentValue(Expander.IsExpandedProperty, true);
+        }
+    }
+
+    private void OnErrorFocusRequested(string controlName) {
+        var workspace = _workspace;
+        var draft = workspace?.ActiveDraft;
+        var inputs = draft?.InputBuffers;
+        var revision = draft?.EditRevision;
+        var request = ++_focusRequest;
+        var isPreview = controlName == "StudioPreviewPpiInput";
+        var message = isPreview ? workspace?.PreviewError : workspace?.ErrorMessage;
+        bool IsCurrent() => request == _focusRequest && ReferenceEquals(_workspace, workspace)
+            && ReferenceEquals(workspace?.ActiveDraft, draft) && draft is { IsClosed: false }
+            && ReferenceEquals(draft.InputBuffers, inputs) && draft.EditRevision == revision
+            && (isPreview ? workspace!.CanLocatePreviewError && workspace.PreviewError == message
+                : workspace!.CanLocateError && workspace.ErrorMessage == message);
+        Dispatcher.UIThread.Post(() => {
+            if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control) return;
+            foreach (var expander in control.GetLogicalAncestors().OfType<Expander>()) {
+                expander.SetCurrentValue(Expander.IsExpandedProperty, true);
+            }
+            Dispatcher.UIThread.Post(() => {
+                if (!IsCurrent() || !control.IsEffectivelyVisible) return;
+                control.BringIntoView();
+                control.Focus();
+                if (control is TextBox input) input.SelectAll();
+            }, DispatcherPriority.Loaded);
+        }, DispatcherPriority.Loaded);
     }
 
     private async void OnChoosePreviewPhotoClick(object? sender, RoutedEventArgs e) {

@@ -56,6 +56,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _compositionEditor = compositionEditor ?? new StudioCompositionEditor(serializer);
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
+        LocateErrorCommand = new RelayCommand(LocateError, () => CanLocateError);
+        LocatePreviewErrorCommand = new RelayCommand(LocatePreviewError, () => CanLocatePreviewError);
         NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
         OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
@@ -214,6 +216,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
         if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
         _activeDraft = draft;
+        ClearErrorLocation();
         IsLibraryExpanded = false;
         _selectedPlacement = null;
         _displayedDefinition = null;
@@ -229,12 +232,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
         UpdatePreviewForDraft();
+        RefreshFeedback();
     }
 
     public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
     internal void ReportGalleryApplyFailure(string message) => SetError(message);
 
     private void SetSelectedNode(StudioNodeViewModel? node) {
+        ClearErrorLocation();
         _selectedNode = node;
         RefreshCompositionSelection(node);
         _nodeEditor = node is null ? null : new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
@@ -336,15 +341,21 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); RefreshDraftState(); }
     private void SetSaving(bool value) { SetProperty(ref _isSaving, value, nameof(IsSaving)); RefreshDraftState(); }
-    private void SetError(string value) { SetProperty(ref _errorMessage, value, nameof(ErrorMessage)); OnPropertyChanged(nameof(HasError)); }
+    private void SetError(string value) {
+        ClearErrorLocation();
+        SetProperty(ref _errorMessage, value, nameof(ErrorMessage));
+        OnPropertyChanged(nameof(HasError));
+    }
     private void SetNotification(string value) { SetProperty(ref _notificationMessage, value, nameof(NotificationMessage)); OnPropertyChanged(nameof(HasNotification)); }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private void OnCultureChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(NamingDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogMessage));
+        _inspectedDefinition = null;
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
+        RefreshFeedback();
     }
 
     private void RefreshCommands() {
@@ -358,6 +369,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshCompositionCommands();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
+        RefreshErrorCommands();
     }
 
     public void Dispose() {

@@ -22,6 +22,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         Studio = studio ?? throw new ArgumentNullException(nameof(studio));
         ShowGalleryCommand = new RelayCommand(() => Activate(ApplicationWorkspace.Gallery), () => CanSwitchWorkspace);
         ShowStudioCommand = new RelayCommand(() => Activate(ApplicationWorkspace.Studio), () => CanSwitchWorkspace);
+        OpenSelectedTemplateInStudioCommand = new RelayCommand<StudioLibraryEntryViewModel?>(OpenSelectedTemplateInStudio,
+            CanOpenSelectedTemplateInStudio);
+        Gallery.LibraryEditInStudioCommand = OpenSelectedTemplateInStudioCommand;
         CancelCloseCommand = new RelayCommand(CancelClose);
         DiscardAndCloseCommand = new RelayCommand(DiscardAndClose);
         ApplyStudioDraftToGalleryCommand = new AsyncRelayCommand(async token => { await ApplyStudioDraftToGalleryAsync(token); },
@@ -46,6 +49,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         && !Studio.IsModalOpen;
     public RelayCommand ShowGalleryCommand { get; }
     public RelayCommand ShowStudioCommand { get; }
+    public RelayCommand<StudioLibraryEntryViewModel?> OpenSelectedTemplateInStudioCommand { get; }
     public RelayCommand CancelCloseCommand { get; }
     public RelayCommand DiscardAndCloseCommand { get; }
     public AsyncRelayCommand ApplyStudioDraftToGalleryCommand { get; }
@@ -93,6 +97,17 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         SetActiveWorkspace(workspace);
     }
 
+    private bool CanOpenSelectedTemplateInStudio(StudioLibraryEntryViewModel? entry) => CanSwitchWorkspace
+        && !Studio.IsBusy && !Studio.IsSaving && !Gallery.IsBusy
+        && (entry ?? Gallery.SelectedTemplate) is { } selected && Gallery.LibraryEntries.Contains(selected);
+
+    private void OpenSelectedTemplateInStudio(StudioLibraryEntryViewModel? entry) {
+        if (!CanOpenSelectedTemplateInStudio(entry)) return;
+        var selected = entry ?? Gallery.SelectedTemplate!;
+        var draft = StudioDraft.FromLibrary(selected.Document);
+        if (Studio.RequestOpenDraft(draft)) SetActiveWorkspace(ApplicationWorkspace.Studio);
+    }
+
     internal void RevealGalleryForClose() => SetActiveWorkspace(ApplicationWorkspace.Gallery);
 
     private void SetActiveWorkspace(ApplicationWorkspace workspace) {
@@ -132,11 +147,15 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.HasDraft) or nameof(StudioWorkspaceViewModel.IsBusy)
             or nameof(StudioWorkspaceViewModel.IsSaving) or nameof(StudioWorkspaceViewModel.HasPendingInputs)) RefreshApplyDraft();
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.IsBusy) or nameof(StudioWorkspaceViewModel.IsSaving)) RefreshGalleryLibraryIfNeeded();
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.IsBusy) or nameof(StudioWorkspaceViewModel.IsSaving))
+            OpenSelectedTemplateInStudioCommand.NotifyCanExecuteChanged();
     }
 
     private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.CanApplyDraft)) RefreshApplyDraft();
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsBusy)) RefreshGalleryLibraryIfNeeded();
+        if (e.PropertyName is nameof(GalleryWorkspaceViewModel.SelectedTemplate) or nameof(GalleryWorkspaceViewModel.IsBusy))
+            OpenSelectedTemplateInStudioCommand.NotifyCanExecuteChanged();
     }
 
     private void OnStudioLibraryChanged(object? sender, NotifyCollectionChangedEventArgs e) {
@@ -171,12 +190,14 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(CanSwitchWorkspace));
         ShowGalleryCommand.NotifyCanExecuteChanged();
         ShowStudioCommand.NotifyCanExecuteChanged();
+        OpenSelectedTemplateInStudioCommand.NotifyCanExecuteChanged();
         RefreshApplyDraft();
     }
 
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        if (ReferenceEquals(Gallery.LibraryEditInStudioCommand, OpenSelectedTemplateInStudioCommand)) Gallery.LibraryEditInStudioCommand = null;
         Gallery.Session.TemplateBrowser.PropertyChanged -= OnBrowserPropertyChanged;
         Gallery.StudioDraftRequested -= OnStudioDraftRequested;
         Gallery.PropertyChanged -= OnGalleryPropertyChanged;

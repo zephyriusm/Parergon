@@ -174,6 +174,9 @@ public sealed class StudioEditingHistoryTests {
             Assert.Equal(2, Root(workspace.ActiveDraft!).Children.Length);
 
             var input = view.FindControl<TextBox>("StudioTemplateNameInput")!;
+            view.FindControl<Expander>("StudioTemplateDetails")!.IsExpanded = true;
+            window.UpdateLayout();
+            input.BringIntoView();
             Assert.True(input.Focus());
             var revision = workspace.ActiveDraft!.EditRevision;
             view.RaiseEvent(HistoryKey(Key.Z));

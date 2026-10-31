@@ -35,6 +35,7 @@ public sealed class StudioCompleteEditorViewTests {
             var inspector = Assert.Single(view.GetLogicalDescendants().OfType<StudioDesignInspectorView>());
             var fullInspector = inspector.GetLogicalAncestors().OfType<Expander>().First();
             fullInspector.IsExpanded = true;
+            workspace.DesignInspector!.ShowGroupCommand.Execute("all");
             var template = workspace.DesignInspector!.FindSection("template")!;
             template.IsExpanded = true;
             template.Find(nameof(TemplateDefinition.Canvas))!.IsExpanded = true;
@@ -46,7 +47,7 @@ public sealed class StudioCompleteEditorViewTests {
             var selector = composition.FindControl<ComboBox>("StudioPlacementSelector")!;
             Assert.Equal(workspace.SelectedPlacement, selector.SelectedItem);
             var sections = inspector.FindControl<ItemsControl>("StudioDesignPropertySections")!;
-            Assert.Same(workspace.DesignInspector.Sections, sections.ItemsSource);
+            Assert.Same(workspace.DesignInspector.VisibleSections, sections.ItemsSource);
             Assert.True(view.FindControl<TreeView>("StudioStructureTree")!.Bounds.Height > 0);
             var leftScroll = composition.GetVisualAncestors().OfType<ScrollViewer>().First();
             Assert.True(leftScroll.Extent.Height > leftScroll.Viewport.Height);

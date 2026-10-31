@@ -109,7 +109,7 @@ public partial class GalleryView : UserControl {
 
     private bool IsInteractivePointerSource(Visual? source) {
         for (var visual = source; visual is not null; visual = visual.GetVisualParent()) {
-            if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock or ListBoxItem or ScrollBar or Slider or SliderValueEditor) {
+            if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter) {
                 return true;
             }
         }

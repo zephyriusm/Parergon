@@ -96,6 +96,29 @@ Gallery 保留“应用到勾选照片”与撤销入口，没有目标照片时
 
 结构和完整属性编辑、保存重开、真实样片预览与草稿应用到照片已接通同一 v8 链路。
 
+### Studio 属性浏览与编辑反馈
+
+常驻工具栏提供新建、打开当前库候选、模板库展开开关、撤销/重做与保存；另存、保存副本和关闭收进“更多”。模板库收起后仍可执行高频命令，打开按钮的提示显示当前库候选名称。右侧先呈现所选节点的常用编辑，再展示分组检查器；模板名称与说明保留在可展开的模板信息区。
+
+检查器提供常用、布局、文字样式、模板设计、模板信息、Gallery 能力与全部属性分组，以及跨组属性搜索。分组和搜索复用原属性编辑器，不创建另一份输入或改写 buffer key；同草稿重建保留浏览分组和搜索，切换草稿重置。搜索展示匹配字段所在的原始属性分支并展开匹配路径，保留可选声明和继承门控，不让搜索结果绕过“指定”或“继承”。
+
+属性解析错误携带具体字段，联合 schema 校验错误尝试映射到当前检查器；可定位时切到对应分组、清除搜索、展开路径并标记字段，视图滚动并聚焦输入。基本名称、Stack 间距和元数据字段错误也可定位；底部提供重复定位入口。输入变化、丢弃或草稿更换后清除旧定位。无法映射的错误仍显示完整诊断，不猜测目标或改变节点选择；预览诊断与编辑错误分离，PPI 错误有独立定位入口。
+
+标题状态区分未打开、保存中、输入待应用、修改未保存、内置模板与已保存；提示说明当前保存目的地及预览是否仍为上次应用版本。待应用区明确说明保存会先应用有效输入。保存期间新增输入继续显示待应用，保存副本也不会把来源草稿标成已保存。这些提示不改变草稿基线、修订或事务规则。
+
+当前预览仍是已求值图片展示，本轮未加入画布直接选中、拖动、缩放/平移或吸附；持久恢复与实例迁移等边界仍见[Gallery 模板流程](gallery-template-flow.md)。
+
+`2026-10-30` 在 Windows Debug 下构建通过；Studio、工作区及 Gallery v8 相关回归共 **210 项通过，0 失败、0 跳过**。包含属性搜索的输入/继承门控、字段与 schema 路径定位、折叠后重新聚焦、切换草稿后的过期定位隔离、保存中新输入保留，以及真实照片预览、保存重开、草稿应用和导出。已检查 1280×780 的实际控件截图；报告与截图是本地构建产物，不作为跨平台实机验收结论。构建仅有 NuGet 审计网络不可用的 `NU1900` 警告。
+
+在已准备匹配 Native DLL、ExifTool 和实拍数据后，可按以下命令复跑：
+
+```powershell
+dotnet build tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj --no-restore --nologo
+$env:PATH = (Resolve-Path 'build/cmake/debug-tests/native/watermark_core/Debug').Path + [IO.Path]::PathSeparator + $env:PATH
+$env:PARERGON_STUDIO_REVIEW_DIRECTORY = Join-Path (Get-Location).Path 'build/studio-interaction-review'
+& '.\build\bin\Parergon.TemplateContractTests\debug\Parergon.TemplateContractTests.exe' -class '*Studio*' -class '*WorkspaceNavigationTests' -class '*WorkspaceLibraryRefreshTests' -class '*GalleryV8*' -noLogo -xml 'build/studio-interaction-final-results.xml'
+```
+
 ### Studio 编辑事务与历史
 
 `StudioDraft.CaptureEdit` 同步捕获当前 Definition、Capabilities、Metadata、编辑修订及输入/保存绑定代次；`CommitEdit` 联合校验完整内容和条目元信息后一次提交，一次增加 editRevision 并清除该次捕获的输入。校验失败、草稿不符、已关闭、编辑或保存绑定过期、期间输入改变（包括改后恢复）时，内容、输入和历史均不变。Studio 可提交完整设计及 Gallery 能力政策，不受 readonly/hidden 的实例编辑权限限制；实际资源解析及照片上下文诊断仍由预览负责。

@@ -9,6 +9,7 @@ public sealed partial class StudioWorkspaceViewModel {
     private TemplateEntryMetadata? _inspectedMetadata;
     private string? _inspectedNodeId;
     private string? _inspectedPlacementId;
+    private string? _inspectedDraftId;
 
     public StudioDesignInspectorViewModel? DesignInspector => _designInspector;
 
@@ -20,13 +21,21 @@ public sealed partial class StudioWorkspaceViewModel {
         var placementId = SelectedPlacement?.PlacementId;
         if (ReferenceEquals(definition, _inspectedDefinition) && ReferenceEquals(capabilities, _inspectedCapabilities)
             && ReferenceEquals(metadata, _inspectedMetadata) && nodeId == _inspectedNodeId && placementId == _inspectedPlacementId) return;
+        var previous = _designInspector;
+        var sameDraft = HasDraft && _inspectedDraftId == _activeDraft!.DraftId;
+        _inspectedDraftId = HasDraft ? _activeDraft!.DraftId : null;
         _inspectedDefinition = definition;
         _inspectedCapabilities = capabilities;
         _inspectedMetadata = metadata;
         _inspectedNodeId = nodeId;
         _inspectedPlacementId = placementId;
         _designInspector = definition is null ? null : new StudioDesignInspectorViewModel(definition, capabilities!, metadata!,
-            nodeId, placementId, SetInput, _activeDraft!.InputBuffers);
+            nodeId, placementId, SetInput, _activeDraft!.InputBuffers, _localization);
+        if (sameDraft && previous is not null && _designInspector is not null) {
+            _designInspector.SearchText = previous.SearchText;
+            _designInspector.SelectedGroup = _designInspector.Groups.FirstOrDefault(group => group.Key == previous.SelectedGroup?.Key)
+                ?? _designInspector.SelectedGroup;
+        }
         OnPropertyChanged(nameof(DesignInspector));
     }
 

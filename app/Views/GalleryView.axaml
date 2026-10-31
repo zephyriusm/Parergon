@@ -7,16 +7,51 @@
         xmlns:views="using:Parergon.App.Views"
         xmlns:converters="using:Avalonia.Data.Converters"
         x:Class="Parergon.App.Views.GalleryView"
+        Classes="gallery-workspace"
         x:DataType="vm:MainViewModel"
         d:DesignWidth="1280" d:DesignHeight="740">
+        <UserControl.Resources>
+            <x:Double x:Key="Filmstrip.Height">100</x:Double>
+            <x:Double x:Key="FilmstripItem.Width">88</x:Double>
+            <x:Double x:Key="FilmstripItem.Height">76</x:Double>
+        </UserControl.Resources>
         <Grid>
-        <Grid RowDefinitions="*,Auto,Auto"
-              ColumnDefinitions="232,*,350"
+        <Grid RowDefinitions="52,*,Auto"
               IsEnabled="{Binding !TemplateBrowser.IsDialogOpen}">
-            <Grid Grid.Row="0"
-                  Grid.ColumnSpan="3"
-                  ColumnDefinitions="232,*,350">
-                <Border Grid.Column="0" Classes="template-browser">
+            <Border Grid.Row="0" Classes="workspace-toolbar" x:Name="GalleryContextToolbar">
+                <Grid ColumnDefinitions="Auto,1,*,Auto" ColumnSpacing="20" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <PathIcon Width="18" Height="18" Foreground="{DynamicResource Brush.Accent.Default}"
+                                  Data="{StaticResource Geometry.Workspaces}" />
+                        <TextBlock FontWeight="SemiBold" Text="{DynamicResource Studio_Library}" VerticalAlignment="Center" />
+                        <Button Classes="ghost" Width="28" Padding="4"
+                                Command="{Binding V8Gallery.RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
+                            <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
+                        </Button>
+                    </StackPanel>
+                    <Border Grid.Column="1" Height="20" Background="{DynamicResource Brush.Divider}" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding V8Gallery.SelectedTemplate.Name}">
+                        <Run Text="{DynamicResource Gallery_CurrentTemplate}" />
+                        <Run Text="{Binding V8Gallery.SelectedTemplate.Name}" />
+                    </TextBlock>
+                    <Button Grid.Column="3" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Edit}" />
+                            <TextBlock Text="{DynamicResource Gallery_EditInStudio}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+            <Grid x:Name="GalleryWorkspaceGrid" Grid.Row="1" RowDefinitions="*,100" Margin="4,4,4,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280" MinWidth="200" MaxWidth="420" />
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" MinWidth="240" />
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="300" MinWidth="260" MaxWidth="420" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Grid.RowSpan="2" Classes="template-browser">
                     <Grid RowDefinitions="Auto,*">
                         <ContentControl Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding !UsesV8Gallery}">
                             <views:TemplateBrowserView DataContext="{Binding TemplateBrowser}" />
@@ -28,7 +63,9 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Column="1" Classes="preview-pane preview-workspace">
+                <GridSplitter Grid.Column="1" Grid.RowSpan="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <Border Grid.Column="2" Classes="preview-pane preview-workspace">
                     <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
                         <Grid x:Name="PreviewViewport"
                               Background="{DynamicResource Brush.Transparent}"
@@ -77,29 +114,38 @@
                                     </Image.RenderTransform>
                                 </Image>
                             </Canvas>
-
+                            <Border Classes="gallery-preview-notice" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                    Margin="0,8" IsVisible="{Binding V8Gallery.IsCandidatePreview}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="{Binding V8Gallery.PreviewStatus}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding V8Gallery.PreviewStatus}" />
+                                    <Button Grid.Column="1" Classes="ghost" Content="{DynamicResource Gallery_ShowApplied}"
+                                            Command="{Binding V8Gallery.ShowAppliedPreviewCommand}" />
+                                </Grid>
+                            </Border>
                         </Grid>
                     </Border>
                 </Border>
 
-                <Border Grid.Column="2" Classes="inspector">
+                <GridSplitter Grid.Column="3" Grid.RowSpan="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <Border Grid.Column="4" Grid.RowSpan="2" Classes="inspector">
                     <ScrollViewer Classes="inspector-scroll-view"
                                   HorizontalScrollBarVisibility="Disabled"
                                   HorizontalContentAlignment="Stretch"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel Classes="inspector-content"
-                                    Margin="{DynamicResource Padding.Inspector}"
+                                    Margin="16"
                                     Spacing="{DynamicResource Spacing.L}">
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Width="18" Height="18" Data="{StaticResource Geometry.Inspector}" />
                                 <TextBlock Classes="panel-title"
                                            Text="{DynamicResource Inspector_Title}" />
-                                <TextBlock Classes="panel-subtitle"
-                                           Text="{DynamicResource Inspector_Subtitle}" />
                             </StackPanel>
 
                             <Border Classes="metadata inspector-card">
                                 <Grid>
-                                <ContentControl IsVisible="{Binding UsesV8Gallery}" Margin="16,0">
+                                <ContentControl IsVisible="{Binding UsesV8Gallery}">
                                     <views:GalleryV8InspectorView x:Name="GalleryV8Inspector" DataContext="{Binding V8Gallery}" />
                                 </ContentControl>
                                 <Expander Classes="inspector-section" IsVisible="{Binding !UsesV8Gallery}"
@@ -1063,7 +1109,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto"
                                                   ColumnSpacing="{DynamicResource Spacing.S}">
                                                 <TextBlock Classes="inspector-section-title"
-                                                           Text="{DynamicResource Inspector_Output}" />
+                                                           Text="{DynamicResource Gallery_ExportSettings}" />
                                                 <TextBlock Grid.Column="1"
                                                            Classes="inspector-section-summary"
                                                            Text="{Binding OutputEditor.HeaderSummary}"
@@ -1326,12 +1372,10 @@
                     </ScrollViewer>
                 </Border>
 
-            </Grid>
-
-                <Border Grid.Row="1" Grid.ColumnSpan="3" Classes="filmstrip image-collection">
+                <Border Grid.Row="1" Grid.Column="2" Classes="filmstrip image-collection">
                     <Grid x:Name="FilmstripRow"
                               Classes="filmstrip-row"
-                              ColumnDefinitions="Auto,*">
+                              ColumnDefinitions="Auto,*,Auto">
                             <Button Grid.Column="0"
                                     Classes="import-item"
                                     IsEnabled="{Binding IsNotExporting}"
@@ -1420,11 +1464,14 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                            <TextBlock Grid.Column="2" Text="{Binding V8Gallery.CurrentPhotoPosition}" Margin="12,0,8,8"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                       ToolTip.Tip="{Binding SelectedImage.DisplayName}" />
                     </Grid>
                 </Border>
-
-                <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="bottom-bar">
-                    <Grid Classes="bottom-bar-content" ColumnDefinitions="Auto,*,Auto">
+            </Grid>
+                <Border Grid.Row="2" Classes="bottom-bar">
+                    <Grid Classes="bottom-bar-content" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                         <StackPanel Classes="collection-context">
                             <TextBlock Classes="status collection-status">
                                 <Run Text="{Binding Images.Count}" />
@@ -1447,22 +1494,42 @@
                             <TextBlock Classes="export-summary"
                                        Text="{Binding ExportSummary}"
                                        ToolTip.Tip="{Binding ExportSummaryToolTip}" />
+                            <TextBlock Text="{Binding V8Gallery.Error}" IsVisible="{Binding V8Gallery.HasError}"
+                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.Status.Error}"
+                                       ToolTip.Tip="{Binding V8Gallery.Error}" />
                             <ProgressBar Minimum="0"
                                          Maximum="{Binding ExportProgressMaximum}"
                                          Value="{Binding ExportProgressValue}"
                                          IsVisible="{Binding IsExporting}" />
                         </StackPanel>
                         <Button Grid.Column="2"
-                                Classes="primary export-button"
-                                Content="{DynamicResource Action_Export}"
+                                Classes="secondary export-button"
                                 Command="{Binding ExportSelectedCommand}"
                                 IsVisible="{Binding IsNotExporting}"
-                                ToolTip.Tip="{Binding ExportDisabledReason}" />
+                                ToolTip.Tip="{Binding ExportDisabledReason}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Export}" />
+                                <TextBlock Text="{DynamicResource Action_Export}" />
+                            </StackPanel>
+                        </Button>
                         <Button Grid.Column="2"
                                 Classes="secondary export-button"
                                 Content="{DynamicResource Action_Cancel}"
                                 Command="{Binding CancelExportCommand}"
                                 IsVisible="{Binding IsExporting}" />
+                        <Button Grid.Column="3" Classes="ghost" Width="32" Padding="6"
+                                Command="{Binding V8Gallery.UndoApplyCommand}" ToolTip.Tip="{DynamicResource Gallery_UndoApply}"
+                                IsVisible="{Binding UsesV8Gallery}">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Undo}" />
+                        </Button>
+                        <Button x:Name="GalleryV8ApplyTemplateButton" Grid.Column="4" Classes="primary export-button"
+                                Command="{Binding V8Gallery.ApplyTemplateCommand}" IsVisible="{Binding UsesV8Gallery}"
+                                ToolTip.Tip="{DynamicResource Gallery_ApplyHint}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Check}" />
+                                <TextBlock Text="{DynamicResource Gallery_ApplyAction}" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
                 </Border>
         </Grid>

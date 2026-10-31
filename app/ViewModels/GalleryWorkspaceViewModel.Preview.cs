@@ -24,6 +24,10 @@ public sealed partial class GalleryWorkspaceViewModel {
         if (_disposed || source is null || Session.SelectedImage is not { } photo
             || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase)) return;
         _currentSource = source;
+        if (_candidateTemplate is { } candidate && _candidatePhotoId == photo.PhotoId) {
+            RequestCandidatePreview(photo, candidate, source);
+            return;
+        }
         if (photo.V8WatermarkInstance is not { } instance) return;
         QueueEffectThumbnail(photo);
         var edge = Session.CaptureV8DisplayLongEdge(source);
@@ -45,7 +49,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     private async Task RenderPreviewAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, int edge,
         long generation, CancellationTokenSource cancellation) {
         try {
-            var input = Input(photo, _instances.Materialize(instance).Snapshot, CapturePpi());
+            var input = PreviewInput(photo, _instances.Materialize(instance).Snapshot);
             var result = await _renderer.PreviewAsync(input, edge, cancellation.Token);
             if (_disposed || cancellation.IsCancellationRequested || generation != _previewGeneration || !ReferenceEquals(Session.SelectedImage, photo)
                 || !ReferenceEquals(photo.V8WatermarkInstance, instance) || instance.EditRevision != _requestedRevision) {
@@ -64,13 +68,14 @@ public sealed partial class GalleryWorkspaceViewModel {
         }
     }
 
-    private void InvalidatePreview(bool clearBitmap = true) {
+    private void InvalidatePreview(bool clearBitmap = true, bool clearCandidate = true) {
         _previewGeneration = checked(_previewGeneration + 1);
         var cancellation = _previewCancellation;
         _previewCancellation = null;
         cancellation?.Cancel();
         _requestedSource = null;
         _requestedInstance = null;
+        if (clearCandidate) ClearCandidatePreview();
         if (clearBitmap) {
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));
