@@ -133,7 +133,7 @@
                         Background="{DynamicResource Brush.Background.Surface}" BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                     <StackPanel Spacing="16">
                         <TextBlock Classes="inspector-group-title" Text="{DynamicResource Workspace_ExitTitle}" />
-                        <TextBlock TextWrapping="Wrap" Text="{DynamicResource Workspace_ExitMessage}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding CloseConfirmationMessage}" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button x:Name="KeepWorkingButton" Classes="secondary" Content="{DynamicResource Workspace_KeepWorking}"
                                     Command="{Binding CancelCloseCommand}" />

@@ -384,8 +384,12 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Inspector_SliderResetTooltip" xml:space="preserve"><value>Double-click the slider to reset to its default value.</value></data>
   <data name="Workspace_Gallery" xml:space="preserve"><value>Gallery</value></data>
   <data name="Workspace_Studio" xml:space="preserve"><value>Studio</value></data>
-  <data name="Workspace_ExitTitle" xml:space="preserve"><value>Unsaved Studio draft</value></data>
+  <data name="Workspace_ExitTitle" xml:space="preserve"><value>Pending changes</value></data>
   <data name="Workspace_ExitMessage" xml:space="preserve"><value>The Studio draft has unsaved changes. Discard them and close Parergon?</value></data>
+  <data name="Workspace_ExitGalleryMessage" xml:space="preserve"><value>Gallery has unapplied input. Discard it and close Parergon?</value></data>
+  <data name="Workspace_ExitBothMessage" xml:space="preserve"><value>Gallery has unapplied input and the Studio draft has unsaved changes. Discard them and close Parergon?</value></data>
+  <data name="Gallery_CloseExporting" xml:space="preserve"><value>Wait for export to finish, or cancel it before closing.</value></data>
+  <data name="Gallery_CloseBusy" xml:space="preserve"><value>Wait for the Gallery operation to finish before closing.</value></data>
   <data name="Workspace_KeepWorking" xml:space="preserve"><value>Keep working</value></data>
   <data name="Workspace_DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
   <data name="Studio_Title" xml:space="preserve"><value>Template Studio</value></data>

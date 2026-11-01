@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-01",
+  "baseCommit": "92ef7bd22e50fc20c56f6c651d7ef2ccb0e7d02a",
+  "environment": {
+    "platform": "Windows x64",
+    "dotnetSdk": "10.0.302",
+    "cmake": "4.4.0"
+  },
+  "execution": {
+    "appBuildExitCode": 0,
+    "testBuildExitCode": 0
+  },
+  "managedSuites": [
+    {
+      "name": "lifecycle",
+      "total": 74,
+      "passed": 74,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationSeconds": 12.534,
+      "report": "build/legacy-retirement-phase2/lifecycle-final-results.xml",
+      "reportSha256": "eb83c803f70513ef9e790c7c51ac0d6470f5145fe618d58fae0077e58902ee0f",
+      "classFilters": [
+        "*WorkspaceLifecycleTests",
+        "*WorkspaceNavigationTests",
+        "*WorkspaceLibraryRefreshTests",
+        "*CameraModelSymbolsSettingsTests",
+        "*LocalizationTests",
+        "*SliderValueEditorTests",
+        "*SliderResetBehaviorTests"
+      ],
+      "methodFilter": null
+    },
+    {
+      "name": "workspace",
+      "total": 181,
+      "passed": 181,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationSeconds": 514.583,
+      "report": "build/legacy-retirement-phase2/workspace-results.xml",
+      "reportSha256": "6b7f6911eec808ca8516682c3f310468a76c3cbaed013f9f52724ca39c460be8",
+      "classFilters": [
+        "*GalleryWorkspaceLayoutTests",
+        "*GalleryInspectorGroupingTests",
+        "*GalleryTemplateLibraryTests",
+        "*GalleryCandidatePreviewTests",
+        "*GalleryV8TransactionTests",
+        "*TemplateLibraryBrowserTests",
+        "*PreviewViewportInteractionTests",
+        "*ImageDataEditorTests",
+        "*ImageDataTests",
+        "*ImageImportSelectionTests",
+        "*OutputExportTests",
+        "*StudioApplyDraftTests",
+        "*StudioPhotoEffectOpenTests",
+        "*StudioViewFlowTests",
+        "*StudioFeedbackTests",
+        "*StudioInteractionViewTests",
+        "*StudioWorkspaceTests"
+      ],
+      "methodFilter": null
+    },
+    {
+      "name": "bundled-gallery",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationSeconds": 75.843,
+      "report": "build/legacy-retirement-phase2/bundled-gallery-results.xml",
+      "reportSha256": "76122a9b7f516f7ee8d6435dc4df3eb0796ce8c4d797dffd72e53a7c2da69260",
+      "classFilters": [],
+      "methodFilter": "*Every_bundled_template_applies_previews_and_exports_through_gallery_without_library_selection_changing_the_photo"
+    }
+  ],
+  "finalTotals": {
+    "total": 256,
+    "passed": 256,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "uniqueReportedCases": 256,
+  "workspaceScreenshots": {
+    "freshCurrentRunImages": 12,
+    "identicalToPhaseOneBaseline": 12,
+    "sizes": [
+      [
+        1280,
+        800
+      ],
+      [
+        980,
+        620
+      ]
+    ],
+    "cultures": [
+      "en-US",
+      "zh-CN"
+    ]
+  },
+  "staticChecks": {
+    "checks": {
+      "retiredViewFilesAbsent": true,
+      "noRetiredTemplateUiOrVisibilityBranches": true,
+      "noRetiredLifecycleEntry": true,
+      "PreviewViewportSubtreePreserved": true,
+      "FilmstripRowSubtreePreserved": true,
+      "ImageDataSectionSubtreePreserved": true,
+      "SharedOutputSubtreePreserved": true,
+      "LocalizationKeysMatch": true,
+      "OnlyAuthorizedViewFilesDeleted": true
+    },
+    "deletedPaths": [
+      "app/Views/TemplateBrowserView.axaml",
+      "app/Views/TemplateBrowserView.axaml.cs",
+      "app/Views/TemplateDialogView.axaml",
+      "app/Views/TemplateDialogView.axaml.cs",
+      "app/Views/TemplateThumbnailView.axaml",
+      "app/Views/TemplateThumbnailView.axaml.cs"
+    ],
+    "galleryXamlLinesBefore": 1539,
+    "galleryXamlLinesAfter": 572
+  },
+  "artifacts": [
+    {
+      "path": "build/legacy-retirement-phase2/app-build.log",
+      "sha256": "a1ac4fdd8c76035512cbd6147d6107054820496e5cfd4451950a0219f2bb1ac3",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-phase2/tests-build-final.log",
+      "sha256": "0a3157d90fce8f940aaf8d8efd6f1621dbd1e1127fe95800bec2837d5b760d4d",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-phase2/static-checks.json",
+      "sha256": "21849a6524f783e92e4b881d45ce49da6512d469742918c849d3f56193a33a5b",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-phase2/source-inventory.json",
+      "sha256": "aec0d983ff5dc6aae72d4bdd3cf2de688f916a596f73df205252d0283800081f",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-phase2/screenshot-comparison.json",
+      "sha256": "2154de7510fd9654cb01bfce0c1ce8ff2bd8d4dc17632a241548c4d505fcc863",
+      "tracked": false
+    }
+  ],
+  "limitations": [
+    "Filtered managed regression, not full managed or Native suites",
+    "Offscreen layout rendering, not complete desktop interaction",
+    "No new Release/self-contained packaging or installation run",
+    "No cross-platform runtime certification"
+  ],
+  "implementationUncommittedAtVerification": true
+}

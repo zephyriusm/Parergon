@@ -57,6 +57,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         Session.AttachV8Gallery(this);
         Session.PropertyChanged += OnSessionChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
+        Session.ImageData.PropertyChanged += OnImageDataCloseStateChanged;
     }
 
     public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
@@ -260,7 +261,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             }
         }
         RefreshInspectorGroups();
-        foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs), nameof(HasClosePendingInputs) }) OnPropertyChanged(name);
         RefreshCommands();
     }
 
@@ -270,6 +271,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsDirty)) {
             if (sender is GalleryFieldEditorViewModel { IsDirty: true }) ShowAppliedPreview();
             OnPropertyChanged(nameof(HasPendingInputs));
+            OnPropertyChanged(nameof(HasClosePendingInputs));
             RefreshCommands();
         }
     }
@@ -281,6 +283,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
         OnPropertyChanged(nameof(CurrentPhotoPosition));
+        OnPropertyChanged(nameof(HasClosePendingInputs));
         RefreshCommands();
     }
 
@@ -314,6 +317,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         LibraryBrowser.Dispose();
         Session.PropertyChanged -= OnSessionChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;
+        Session.ImageData.PropertyChanged -= OnImageDataCloseStateChanged;
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
     }
 }

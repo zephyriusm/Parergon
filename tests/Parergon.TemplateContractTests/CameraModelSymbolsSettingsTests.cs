@@ -2,8 +2,13 @@ using System.Globalization;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Templates;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
@@ -115,66 +120,56 @@ public sealed class CameraModelSymbolsSettingsTests {
         });
 
     [Theory]
-    [InlineData("en-US", "Symbols", "Corners")]
-    [InlineData("zh-CN", "型号符号化", "圆角")]
-    public Task Real_controls_share_one_row_and_the_global_switch_survives_hidden_corner_controls(
-        string culture, string symbolLabel, string cornerLabel) => AvaloniaTestRuntime.RunAsync(() => {
-        var previousCulture = CultureInfo.CurrentUICulture;
-        var previousDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
-        var localization = new LocalizationService(culture, preferencePath: null);
-        localization.Initialize();
-        using var services = CreateServices(new ApplicationConfigurationService(null, null), localization);
-        var host = services.GetRequiredService<MainViewModel>();
-        var loaded = Load(services, "minimal");
-        host.SetActiveTemplate(loaded.Template, loaded.Capabilities);
-        var gallery = new GalleryView(localization) { DataContext = host };
-        var window = new Window { Content = gallery };
-        try {
-            window.Measure(new Size(1280, 1000));
-            window.Arrange(new Rect(0, 0, 1280, 1000));
-            var row = gallery.FindControl<Grid>("CameraModelSymbolsRow")!;
-            var symbols = gallery.FindControl<ToggleSwitch>("CameraModelSymbolsToggle")!;
-            var corners = gallery.FindControl<ToggleSwitch>("PhotoCornersToggle")!;
-            var radius = gallery.FindControl<TextBox>("PhotoCornerSizeInput")!;
-            var labels = row.Children.OfType<TextBlock>().ToArray();
+    [InlineData("en-US")]
+    [InlineData("zh-CN")]
+    public Task Gallery_uses_published_instance_fields_and_photo_corner_design_belongs_to_studio(string culture) =>
+        AvaloniaTestRuntime.RunAsync(() => {
+            var previousCulture = CultureInfo.CurrentUICulture;
+            var previousDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
+            var localization = new LocalizationService(culture, preferencePath: null);
+            localization.Initialize();
+            using var services = CreateServices(new ApplicationConfigurationService(null, null), localization);
+            var workspace = services.GetRequiredService<WorkspaceViewModel>();
+            var document = StudioTestFixtures.Document();
+            var size = new RasterImageSize(100, 100);
+            var photo = new ImageItemViewModel(new ImageProbe("unavailable-corner-test.jpg", new ImageFileVersion(1, 1),
+                "unavailable-corner-test.jpg", ImageFileFormat.Jpeg, size, size, 1), 100);
+            photo.V8WatermarkInstance = services.GetRequiredService<GalleryInstanceService>().Apply(document, photo.PhotoId);
+            workspace.Gallery.Session.Images.Add(photo);
+            workspace.Gallery.Session.SelectedImage = photo;
+            var originalInstance = photo.V8WatermarkInstance;
+            var originalHash = originalInstance.Snapshot.ContentHash;
+            var window = new MainWindow(localization) { DataContext = workspace };
+            try {
+                window.Measure(new Size(1280, 800));
+                window.Arrange(new Rect(0, 0, 1280, 800));
+                window.UpdateLayout();
+                var gallery = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+                Assert.Null(gallery.FindControl<Control>("CameraModelSymbolsRow"));
+                Assert.Null(gallery.FindControl<Control>("CameraModelSymbolsToggle"));
+                Assert.Null(gallery.FindControl<Control>("PhotoCornersToggle"));
+                Assert.Null(gallery.FindControl<Control>("PhotoCornerSizeInput"));
+                Assert.Single(gallery.GetVisualDescendants().OfType<GalleryV8InspectorView>());
+                Assert.NotEmpty(workspace.Gallery.Fields);
 
-            Assert.Equal([symbolLabel, cornerLabel], labels.Select(label => label.Text));
-            Assert.Equal(0, Grid.GetRow(symbols));
-            Assert.Equal(0, Grid.GetRow(corners));
-            Assert.Equal(0, Grid.GetRow(radius));
-            Assert.True(symbols.Bounds.Right <= labels[1].Bounds.Left);
-            Assert.True(corners.Bounds.Right <= radius.Bounds.Left,
-                $"Corners end at {corners.Bounds.Right}; radius starts at {radius.Bounds.Left}; row width {row.Bounds.Width}.");
-            Assert.True(radius.Bounds.Width >= 36d);
-            Assert.True(radius.Bounds.Right <= row.Bounds.Width + 0.1d);
-            Assert.NotNull(ToolTip.GetTip(symbols));
-
-            symbols.IsChecked = true;
-
-            Assert.True(host.CameraModelSymbolsEnabled);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
-
-            typeof(MainViewModel).GetProperty(nameof(MainViewModel.IsExporting))!.SetValue(host, true);
-            Assert.False(symbols.IsEnabled);
-            host.CameraModelSymbolsEnabled = false;
-            Assert.True(host.CameraModelSymbolsEnabled);
-            typeof(MainViewModel).GetProperty(nameof(MainViewModel.IsExporting))!.SetValue(host, false);
-            Assert.True(symbols.IsEnabled);
-
-            host.PhotoCornersEditor.Configure(null);
-            Assert.True(row.IsVisible);
-            Assert.True(symbols.IsVisible);
-            Assert.False(corners.IsVisible);
-            Assert.False(radius.IsVisible);
-        }
-        finally {
-            gallery.DataContext = null;
-            window.Close();
-            new LocalizationService(previousCulture.Name, preferencePath: null).Initialize();
-            CultureInfo.CurrentUICulture = previousCulture;
-            CultureInfo.DefaultThreadCurrentUICulture = previousDefaultCulture;
-        }
-    });
+                workspace.Studio.OpenDraft(StudioDraft.FromLibrary(document));
+                var radius = workspace.Studio.DesignInspector!.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
+                Assert.NotNull(radius);
+                radius.TextValue = "12";
+                Assert.True(workspace.Studio.TryApplyInputs());
+                Assert.Equal(12, workspace.Studio.ActiveDraft!.WorkingDefinition.Canvas.PhotoCornerRadius);
+                Assert.Same(originalInstance, photo.V8WatermarkInstance);
+                Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
+                Assert.Empty(originalInstance.Overrides);
+                Assert.Equal(0, originalInstance.EditRevision);
+            } finally {
+                window.DataContext = null;
+                window.Close();
+                new LocalizationService(previousCulture.Name, preferencePath: null).Initialize();
+                CultureInfo.CurrentUICulture = previousCulture;
+                CultureInfo.DefaultThreadCurrentUICulture = previousDefaultCulture;
+            }
+        });
 
     private static long PreviewRevision(MainViewModel host) =>
         (long)typeof(MainViewModel).GetField("_effectiveTemplateRevision", BindingFlags.Instance | BindingFlags.NonPublic)!

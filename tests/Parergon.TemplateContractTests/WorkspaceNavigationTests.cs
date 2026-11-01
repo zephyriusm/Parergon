@@ -171,23 +171,26 @@ public sealed class WorkspaceNavigationTests {
     });
 
     [Fact]
-    public Task Exit_guard_reveals_a_gallery_dialog_even_when_it_locks_navigation() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Retired_gallery_dialog_state_does_not_lock_workspace_navigation_or_window_close() => AvaloniaTestRuntime.RunAsync(() => {
         using var services = CreateServices();
         var gallery = services.GetRequiredService<MainViewModel>();
         var template = LoadClassic(services);
         gallery.SetActiveTemplate(template.Template, template.Capabilities);
         gallery.ApplyPropertyEdit(new PropertyEditCommand(new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black)));
         Assert.True(gallery.HasAnyUnsavedTemplateChanges);
+        Assert.False(gallery.TemplateBrowser.RequestClose());
+        Assert.True(gallery.TemplateBrowser.IsDialogOpen);
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var window = new MainWindow { DataContext = workspace };
         try {
+            Assert.True(workspace.CanSwitchWorkspace);
             workspace.ShowStudioCommand.Execute(null);
+            Assert.True(workspace.IsStudioActive);
+            Assert.True(workspace.RequestClose());
+            Assert.False(workspace.IsCloseConfirmationOpen);
             window.Close();
             Assert.True(gallery.TemplateBrowser.IsDialogOpen);
-            Assert.True(workspace.IsGalleryActive);
-            Assert.False(workspace.CanSwitchWorkspace);
-            gallery.TemplateBrowser.CancelCommand.Execute(null);
-            Assert.True(workspace.CanSwitchWorkspace);
+            Assert.True(workspace.IsStudioActive);
         } finally {
             window.DataContext = null;
             window.Close();

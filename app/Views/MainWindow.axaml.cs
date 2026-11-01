@@ -16,7 +16,6 @@ public partial class MainWindow : Window {
     private WorkspaceViewModel? _workspace;
     private AboutWindow? _aboutWindow;
     private IInputElement? _returnFocus;
-    private bool _galleryCloseConfirmed;
 
     public MainWindow() : this(null) { }
 
@@ -33,18 +32,15 @@ public partial class MainWindow : Window {
     private void OnDataContextChanged(object? sender, EventArgs e) {
         DetachWorkspace();
         _workspace = DataContext as WorkspaceViewModel;
-        _galleryCloseConfirmed = false;
         if (_workspace is null) return;
         _workspace.CloseRequested += OnCloseRequested;
         _workspace.PropertyChanged += OnWorkspacePropertyChanged;
-        _workspace.Gallery.Session.TemplateBrowser.CloseConfirmed += OnGalleryCloseConfirmed;
     }
 
     private void DetachWorkspace() {
         if (_workspace is null) return;
         _workspace.CloseRequested -= OnCloseRequested;
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
-        _workspace.Gallery.Session.TemplateBrowser.CloseConfirmed -= OnGalleryCloseConfirmed;
         _workspace = null;
     }
 
@@ -65,30 +61,13 @@ public partial class MainWindow : Window {
     private async void OnOpened(object? sender, EventArgs e) => await GalleryWorkspaceView.InitializeAsync();
 
     private void OnClosing(object? sender, WindowClosingEventArgs e) {
-        if (_workspace is null) return;
-        if (!_workspace.RequestClose()) {
-            _galleryCloseConfirmed = false;
-            e.Cancel = true;
-            return;
-        }
-        var gallery = _workspace.Gallery.Session;
-        gallery.LogoEditor.SizeEditor.CommitNow();
-        gallery.PhotoCornersEditor.Commit();
-        if (!_galleryCloseConfirmed && !gallery.TemplateBrowser.RequestClose()) {
-            _workspace.RevealGalleryForClose();
-            e.Cancel = true;
-        }
+        if (_workspace is not null && !_workspace.RequestClose()) e.Cancel = true;
     }
 
     private void OnCloseRequested() => Close();
 
-    private void OnGalleryCloseConfirmed() {
-        _galleryCloseConfirmed = true;
-        Close();
-    }
-
     private void OnClosed(object? sender, EventArgs e) {
-        _workspace?.Studio.ActiveDraft?.Close();
+        _workspace?.CompleteClose();
         DetachWorkspace();
     }
 

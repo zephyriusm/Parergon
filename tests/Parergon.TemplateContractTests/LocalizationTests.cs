@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Resources;
 using System.Text;
 using Parergon.App.Services.Localization;
-using Parergon.App.Views;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -111,18 +110,6 @@ public sealed class LocalizationTests {
             CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
             CultureInfo.CurrentUICulture = originalCurrentUiCulture;
         }
-    }
-
-    [Fact]
-    public void Template_directory_mapping_uses_stable_template_ids() {
-        Assert.Equal("minimal", GalleryView.GetTemplateDirectoryName("minimal"));
-        Assert.Equal(
-            "classic_camera",
-            GalleryView.GetTemplateDirectoryName("classic-camera"));
-        Assert.Null(GalleryView.GetTemplateDirectoryName(null));
-        Assert.Null(GalleryView.GetTemplateDirectoryName("Minimal"));
-        Assert.Null(GalleryView.GetTemplateDirectoryName("Classic Camera"));
-        Assert.Null(GalleryView.GetTemplateDirectoryName("经典相机"));
     }
 
     private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture) {

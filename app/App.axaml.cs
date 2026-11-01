@@ -25,7 +25,6 @@ public partial class App : Application {
             var localizationService = _serviceProvider.GetRequiredService<ILocalizationService>();
             localizationService.Initialize();
             var workspace = _serviceProvider.GetRequiredService<WorkspaceViewModel>();
-            workspace.Gallery.Session.EnableLiveContentEditing();
             desktop.MainWindow = new MainWindow(localizationService) {
                 DataContext = workspace,
             };

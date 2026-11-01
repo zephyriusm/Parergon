@@ -8,11 +8,9 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Native;
-using Parergon.App.Models.Templates;
-using Parergon.App.Models.Templates.Capabilities;
 using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
-using Parergon.App.Services.Templates;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -69,23 +67,13 @@ public sealed class SliderResetBehaviorTests {
     });
 
     [Fact]
-    public Task Every_current_slider_resets_through_its_real_view_binding() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Output_quality_slider_resets_through_its_real_binding_without_changing_format_or_destination() => AvaloniaTestRuntime.RunAsync(() => {
         using var services = new ServiceCollection()
             .AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
+            .AddSingleton(new ApplicationConfigurationService(null, null))
             .BuildServiceProvider();
-        var loaded = services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "card_frame", "template.json"));
-        var host = services.GetRequiredService<MainViewModel>();
-        host.SetActiveTemplateEntry("slider-view", loaded.Template.Id, "Slider view", loaded.Template, loaded.Capabilities,
-            new RuntimeTemplateOverrides {
-                InfoBars = [new InfoBarRuntimeOverride { InfoBarId = "bottom-info", LogoScalePercent = 42m }],
-                InfoBarSize = new InfoBarSizeRuntimeOverride { InfoBarId = "bottom-info", Percent = 18m },
-                SidebarWidth = new SidebarWidthRuntimeOverride { Percent = 6m },
-                BackgroundModeOverride = BackgroundMode.Blurry,
-                BackgroundBlurOverride = NormalizedIntensity.FromPercent(80m),
-                BackgroundShadowOverride = NormalizedIntensity.FromPercent(70m),
-            });
+        var host = services.GetRequiredService<WorkspaceViewModel>().Gallery.Session;
         host.IsOutputExpanded = true;
         host.OutputEditor.DestinationFolder = "C:\\Export";
         host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
@@ -95,30 +83,18 @@ public sealed class SliderResetBehaviorTests {
         try {
             window.Measure(new Size(1280, 780));
             window.Arrange(new Rect(0, 0, 1280, 780));
-            var sliders = window.GetVisualDescendants().OfType<Slider>().ToArray();
-            Assert.Equal(6, sliders.Length);
-            var baseline = services.GetRequiredService<EffectiveTemplateBuilder>().Build(loaded.Template);
-            foreach (var slider in sliders) {
-                var command = SliderResetBehavior.GetCommand(slider);
-                Assert.NotNull(command);
-                Assert.True(command.CanExecute(null));
-                var press = Press(slider, slider, 2);
-                slider.RaiseEvent(press);
-                Assert.True(press.Handled);
-            }
+            var slider = Assert.Single(window.GetVisualDescendants().OfType<Slider>());
+            Assert.Equal(60d, slider.Value);
+            var command = SliderResetBehavior.GetCommand(slider);
+            Assert.NotNull(command);
+            Assert.True(command.CanExecute(null));
+            var press = Press(slider, slider, 2);
+            slider.RaiseEvent(press);
+            Assert.True(press.Handled);
 
-            Assert.Equal((double)baseline.Frame.Bottom.Percent,
-                host.SpacingEditor.Editors.Single(editor => editor.PropertyKey is InfoBarSizeKey).Value);
-            Assert.Equal((double)baseline.Frame.Top.Percent,
-                host.SpacingEditor.Editors.Single(editor => editor.PropertyKey is SidebarWidthKey).Value);
-            Assert.Equal((double)baseline.Background.Blur.Percent, host.BackgroundEditor.BlurEditor!.Value);
-            Assert.Equal((double)baseline.Background.Shadow.Percent, host.BackgroundEditor.ShadowEditor!.Value);
             Assert.Equal(NativeRenderContract.DefaultJpegQuality, host.OutputEditor.JpegQuality);
-            Assert.Equal(0d, host.LogoEditor.SizeEditor.Value);
             Assert.Equal("C:\\Export", host.OutputEditor.DestinationFolder);
             Assert.Equal(OutputFormatMode.Jpeg, host.OutputEditor.FormatMode);
-            Assert.Equal(BackgroundMode.Blurry,
-                Assert.Single(host.BackgroundEditor.ModeOptions, option => option.IsSelected).Value);
         }
         finally {
             gallery.DataContext = null;

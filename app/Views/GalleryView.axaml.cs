@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -65,10 +64,11 @@ public partial class GalleryView : UserControl {
         _localizationService = localizationService;
 
     public async Task InitializeAsync() {
+        var gallery = _previewViewModel?.V8Gallery
+            ?? throw new InvalidOperationException("GalleryView requires an attached Gallery workspace.");
         UpdatePreviewViewportTransform();
         UpdateFilmstripViewport();
-        if (_previewViewModel?.V8Gallery is { } gallery) await gallery.InitializeAsync();
-        else if (_previewViewModel is not null) await _previewViewModel.TemplateBrowser.InitializeAsync();
+        await gallery.InitializeAsync();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
@@ -105,67 +105,6 @@ public partial class GalleryView : UserControl {
                 UpdateFilmstripViewport();
             }, DispatcherPriority.Loaded);
         }
-    }
-
-    private bool IsInteractivePointerSource(Visual? source) {
-        for (var visual = source; visual is not null; visual = visual.GetVisualParent()) {
-            if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void OnContentTokenPickerButtonClick(object? sender, RoutedEventArgs e) {
-        if (sender is not Control { DataContext: ContentSlotEditorViewModel slot }
-            || DataContext is not MainViewModel viewModel) {
-            return;
-        }
-
-        viewModel.ContentEditor.SelectContentTarget(slot.Target);
-    }
-
-    private void OnContentSlotPointerPressed(object? sender, PointerPressedEventArgs e) {
-        if (e.Handled
-            || sender is not Control { DataContext: ContentSlotEditorViewModel slot }
-            || !e.GetCurrentPoint(sender as Visual ?? this).Properties.IsLeftButtonPressed
-            || IsInteractivePointerSource(e.Source as Visual)
-            || DataContext is not MainViewModel viewModel) {
-            return;
-        }
-
-        viewModel.ContentEditor.SelectContentTarget(slot.Target);
-        e.Handled = true;
-    }
-
-    private void OnContentSlotGotFocus(object? sender, FocusChangedEventArgs e) {
-        if (sender is Control { DataContext: ContentSlotEditorViewModel slot }
-            && DataContext is MainViewModel viewModel) {
-            viewModel.ContentEditor.SelectContentTarget(slot.Target);
-        }
-    }
-
-    private void OnFontSizeComboBoxLostFocus(object? sender, RoutedEventArgs e) {
-        if (sender is Control { DataContext: ContentSlotEditorViewModel slot }) {
-            slot.TextStyleEditor?.SizeEditor?.Commit();
-        } else if (DataContext is MainViewModel viewModel) {
-            viewModel.TypographyEditor.CurrentTarget?.SizeEditor?.Commit();
-        }
-    }
-
-    private void OnFontSizeComboBoxKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key != Key.Enter) {
-            return;
-        }
-
-        if (sender is Control { DataContext: ContentSlotEditorViewModel slot }) {
-            slot.TextStyleEditor?.SizeEditor?.Commit();
-        } else if (DataContext is MainViewModel viewModel) {
-            viewModel.TypographyEditor.CurrentTarget?.SizeEditor?.Commit();
-        }
-
-        e.Handled = true;
     }
 
     private async void OnImageDataCopyClick(object? sender, RoutedEventArgs e) {
@@ -210,41 +149,6 @@ public partial class GalleryView : UserControl {
     private void OnImageDataCopyStatusTimerTick(object? sender, EventArgs e) {
         _imageDataCopyStatusTimer.Stop();
         ImageDataCopyStatus.IsVisible = false;
-    }
-
-    private void OnPhotoCornerSizeLostFocus(object? sender, RoutedEventArgs e) {
-        if (DataContext is MainViewModel viewModel) {
-            viewModel.PhotoCornersEditor.Commit();
-        }
-    }
-
-    private void OnPhotoCornerSizeKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key == Key.Enter && DataContext is MainViewModel viewModel) {
-            viewModel.PhotoCornersEditor.Commit();
-            e.Handled = true;
-        }
-    }
-
-    private void OnSpacingSliderPointerReleased(object? sender, PointerReleasedEventArgs e) {
-        if (sender is Slider { DataContext: PercentagePropertyEditorViewModel editor }) {
-            editor.CommitNow();
-        }
-    }
-
-    private void OnSpacingSliderLostFocus(object? sender, RoutedEventArgs e) {
-        if (sender is Slider { DataContext: PercentagePropertyEditorViewModel editor }) {
-            editor.CommitNow();
-        }
-    }
-
-    private void OnSliderValueCommitted(object? sender, RoutedEventArgs e) {
-        if (sender is not SliderValueEditor control) {
-            return;
-        }
-
-        var editor = control.DataContext as PercentagePropertyEditorViewModel
-            ?? control.Tag as PercentagePropertyEditorViewModel;
-        editor?.CommitNow();
     }
 
     private void OnPreviewViewportSizeChanged(object? sender, SizeChangedEventArgs e) {
@@ -343,14 +247,6 @@ public partial class GalleryView : UserControl {
         image.IsSelected = true;
         viewModel.SelectedImage = image;
         e.Handled = true;
-    }
-
-    internal static string? GetTemplateDirectoryName(string? templateId) {
-        return templateId switch {
-            "minimal" => "minimal",
-            "classic-camera" => "classic_camera",
-            _ => null,
-        };
     }
 
     private void ResetPreviewViewportToFit() {
