@@ -17,6 +17,8 @@ Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only
 
 模板库、Gallery 实例与 Studio 草稿的完整目标规范见[模型契约](docs/model-contract.md)，讨论结论见[评审决策记录](docs/model-contract-review.md)；升级前的当前实现见[模板系统](docs/template.md)。
 
+旧单页面实现的退役范围、功能承接、逐文件动作及当前验证基线见[迁移边界与基线](docs/legacy-retirement-plan.md)。
+
 ## 环境要求
 
 - .NET SDK 10

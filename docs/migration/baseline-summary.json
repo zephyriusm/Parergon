@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-01",
+  "sourceRevision": "1c4bfcbb5c964fc06e76aeb6a84ffa53b3cb7e50",
+  "environment": {
+    "platform": "Windows x64",
+    "dotnetSdk": "10.0.302",
+    "cmake": "4.4.0",
+    "sourcePhotoFileCount": 6
+  },
+  "execution": {
+    "appBuildExitCode": 0,
+    "testBuildExitCode": 0,
+    "packageStagingExitCode": 0,
+    "managedRunnerExitCode": 0
+  },
+  "managedTests": {
+    "total": 587,
+    "passed": 586,
+    "failed": 0,
+    "skipped": 1,
+    "errors": 0,
+    "durationSeconds": 728.231,
+    "classFilterPatterns": [
+      "*Gallery*",
+      "*Studio*",
+      "*Workspace*",
+      "*V8*",
+      "*TemplateLibrary*",
+      "*TemplateDocument*",
+      "*TemplateDefinitionEvaluatorTests",
+      "*TemplateDirectoryUnificationTests",
+      "*TemplateCategoryClassifierTests",
+      "*ImageImportSelectionTests",
+      "*ImageMetadataOverrideTests",
+      "*ImageDataEditorTests",
+      "*OutputExportTests",
+      "*PreviewViewportInteractionTests",
+      "*PreviewCancellationTests",
+      "*RenderCommandOptionsTests",
+      "*NativeReviewRequestCommandOptionsTests",
+      "*LegacyApplicationDataMigrationTests"
+    ],
+    "skippedCases": [
+      "Parergon.TemplateContractTests.TemplateLibraryProcessWorkerTests.Run_isolated_store_operation"
+    ]
+  },
+  "inventory": {
+    "conditionalDeletionCandidates": 195,
+    "byScope": {
+      "ui-session": 30,
+      "P-D1": 44,
+      "P-D2": 39,
+      "P-D3": 28,
+      "P-D4": 9,
+      "legacy-preview-asset": 7,
+      "legacy-template-fixture": 13,
+      "legacy-test-contract": 25
+    },
+    "testSourceFiles": 193,
+    "testDisposition": {
+      "S": 30,
+      "M": 56,
+      "P": 7,
+      "H": 15,
+      "V": 60,
+      "L": 25
+    },
+    "plannedMoves": 0
+  },
+  "artifacts": [
+    {
+      "path": "build/legacy-retirement-baseline/app-build.log",
+      "sha256": "f434433db28994dacf066c2f3cd2be70e6437c79f2ead4329b4be4bcce3e6e0b",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/tests-build.log",
+      "sha256": "73c179c34dc87316a908ce8e9ee7e2764cabb8d4c9c5a127d1e6fc6278ad86c8",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/managed-results.xml",
+      "sha256": "9a458a6ddda7119dc48860ea56c57392de33fdb3e7bd91cd4245a580918f2854",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/managed-tests.log",
+      "sha256": "1e0896be0c9b33cb47147bdf9e0dcd71834aad7f4b59b72e824a5ad823b50b11",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/class-filters.json",
+      "sha256": "e569eaec99a044841a89bd8e5c3be82a041696866b1a5d72dcaad3aa1b6825fb",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/packaging.log",
+      "sha256": "08f3298a988eb1cf1b7b4a004982453d3d46008e0b441ac3c860f9c11f97ce83",
+      "tracked": false
+    },
+    {
+      "path": "build/legacy-retirement-baseline/inventory.json",
+      "sha256": "51dadb51d9450d2950a890914fc64f91ea1842fd17a75a1e43603b66a690f3e5",
+      "tracked": false
+    }
+  ],
+  "limitations": [
+    "Filtered managed suite, not all managed tests",
+    "No full Native/Python suite rerun",
+    "No Release/self-contained installer build or install",
+    "Offscreen screenshot inspection, not complete desktop interaction",
+    "No cross-platform runtime certification"
+  ]
+}
