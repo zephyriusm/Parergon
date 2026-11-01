@@ -1,0 +1,104 @@
+{
+  "formatVersion": 7,
+  "id": "bury-frame",
+  "name": "Blur Frame",
+  "description": "A blurred camera frame with two centered information rows.",
+  "tags": ["camera", "blur", "info-bar"],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge",
+    "photoCornerRadiusLogical": 12
+  },
+  "background": {
+    "mode": "blurry"
+  },
+  "frame": {
+    "top": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
+    "right": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
+    "bottom": { "type": "infoBar", "percent": 12, "infoBarId": "bottom-info" },
+    "left": { "type": "border", "percent": 4, "color": "#FFFFFFFF" }
+  },
+  "infoBars": [
+    {
+      "id": "bottom-info",
+      "backgroundColor": "#FFFFFFFF",
+      "autoForeground": true,
+      "defaultFontId": "font.montserrat.regular",
+      "itemGapLogical": 18,
+      "logoScalePercent": 0,
+      "items": [
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 100,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false
+        },
+        {
+          "type": "connector",
+          "id": "logo-connector",
+          "order": 200,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false,
+          "symbol": "×",
+          "visualScale": 0.70
+        },
+        {
+          "type": "logo",
+          "id": "secondary-logo",
+          "order": 300,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "optional": true,
+          "active": false
+        },
+        {
+          "type": "text",
+          "id": "camera-model",
+          "order": 400,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "center",
+          "content": {
+            "segments": [
+              { "type": "metadata", "source": "camera.model", "priority": 500 }
+            ]
+          },
+          "font": {
+            "fontId": "bold",
+            "fontSizePt": 14
+          }
+        },
+        {
+          "type": "text",
+          "id": "shooting-params",
+          "order": 100,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "center",
+          "content": {
+            "separator": " ",
+            "segments": [
+              { "type": "metadata", "source": "exposure.focalLength", "priority": 400 },
+              { "type": "metadata", "source": "exposure.aperture", "priority": 300 },
+              { "type": "metadata", "source": "exposure.shutterSpeed", "priority": 200 },
+              { "type": "metadata", "source": "exposure.iso", "priority": 100, "onMissing": "hide" }
+            ]
+          },
+          "font": {
+            "fontId": "regular",
+            "fontSizePt": 12
+          }
+        }
+      ]
+    }
+  ],
+  "overlays": []
+}

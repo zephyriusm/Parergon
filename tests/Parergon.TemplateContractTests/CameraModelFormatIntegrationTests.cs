@@ -275,7 +275,7 @@ public sealed class CameraModelFormatIntegrationTests {
             new TemplateGeometryResolver(), new VisualScaleResolver(), configuration);
         var effectiveBuilder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
         var preset = new TemplateLoader(new TemplateJsonSerializer(configuration), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var factory = new TemplateThumbnailRequestFactory(new UserTemplateSerializer(), effectiveBuilder,
             new TemplateThumbnailSettings(), configuration);
         var effective = effectiveBuilder.Build(preset.Template);
@@ -301,7 +301,7 @@ public sealed class CameraModelFormatIntegrationTests {
 
     private static WatermarkTemplate LoadCameraTemplate(bool legacyStyle = false) {
         var root = JsonNode.Parse(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "templates", "classic_camera", "template.json")))!;
+            AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json")))!;
         var camera = root["infoBars"]![0]!["items"]!.AsArray()
             .Single(item => item!["id"]!.GetValue<string>() == "camera-model")!;
         if (legacyStyle) {

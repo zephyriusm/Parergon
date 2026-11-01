@@ -43,7 +43,7 @@ public sealed class TemplateLoaderTests {
 
     [Fact]
     public void Load_missing_template_reports_the_resolved_path() {
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "missing", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "missing", "template.json");
 
         var exception = Assert.Throws<TemplateLoadException>(() => _loader.Load(templatePath));
 
@@ -52,6 +52,6 @@ public sealed class TemplateLoaderTests {
     }
 
     private static string GetTemplatePath(string templateDirectory) {
-        return Path.Combine(AppContext.BaseDirectory, "templates", templateDirectory, "template.json");
+        return Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateDirectory, "template.json");
     }
 }

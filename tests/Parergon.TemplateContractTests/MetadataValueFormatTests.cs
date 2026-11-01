@@ -189,7 +189,7 @@ public sealed class MetadataValueFormatTests {
     public void Unsupported_value_formats_are_rejected_by_both_validator_and_runtime(string source, string valueFormat) {
         var serializer = new TemplateJsonSerializer();
         var root = JsonNode.Parse(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "templates", "classic_camera", "template.json")))!;
+            AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json")))!;
         var segment = root["infoBars"]![0]!["items"]![0]!["content"]!["segments"]![0]!;
         segment["source"] = source;
         segment["valueFormat"] = valueFormat;

@@ -16,7 +16,7 @@ public sealed class PhotoTemplateExportTests {
     public async Task Missing_photo_template_fails_without_using_the_shared_template(bool includeFileNameOnly) {
         using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
         var template = services.GetRequiredService<TemplateLoader>().Load(
-            Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
         var effective = services.GetRequiredService<EffectiveTemplateBuilder>().Build(template);
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var templates = new Dictionary<string, EffectiveTemplate>(StringComparer.OrdinalIgnoreCase);

@@ -266,7 +266,7 @@ public sealed class DualLogoLayoutTests {
 
     private static WatermarkTemplate Load(ServiceProvider services, string templateName) =>
         services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", templateName, "template.json")).Template;
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateName, "template.json")).Template;
 
     private static ServiceProvider CreateServices() => new ServiceCollection().AddWatermarkApplication()
         .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null)).BuildServiceProvider();

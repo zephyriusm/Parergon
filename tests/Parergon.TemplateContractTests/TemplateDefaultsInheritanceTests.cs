@@ -185,5 +185,5 @@ public sealed class TemplateDefaultsInheritanceTests {
     }
 
     private static JsonObject LoadRoot(string directory) => JsonNode.Parse(File.ReadAllText(Path.Combine(
-        AppContext.BaseDirectory, "templates", directory, "template.json")))!.AsObject();
+        AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json")))!.AsObject();
 }

@@ -31,7 +31,7 @@ public sealed class OutputExportTests {
         var templateLoader = serviceProvider.GetRequiredService<TemplateLoader>();
         var templateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var exportService = serviceProvider.GetRequiredService<IImageExportService>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var outputDirectory = Directory.CreateTempSubdirectory("WatermarkOutputTests-");
 

@@ -3,13 +3,14 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
+using Parergon.App.Models.Native;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Templates;
 
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>
-/// Composes a source image with a Minimal frame and writes an opaque JPEG result.
+/// Renders a v8 template, or an explicitly supplied historical Minimal fixture, to JPEG.
 /// </summary>
 public sealed class MinimalImageRenderPipeline {
     private static readonly ArgbColor OpaqueWhite = new(255, 255, 255, 255);
@@ -17,15 +18,18 @@ public sealed class MinimalImageRenderPipeline {
     private readonly ImageService _imageService;
     private readonly MinimalTemplateRenderer _minimalTemplateRenderer;
     private readonly TemplateLoader _templateLoader;
+    private readonly V8TemplateFileRenderService? _v8Templates;
 
     public MinimalImageRenderPipeline(
         ImageService imageService,
         TemplateLoader templateLoader,
-        MinimalTemplateRenderer minimalTemplateRenderer) {
+        MinimalTemplateRenderer minimalTemplateRenderer,
+        V8TemplateFileRenderService? v8Templates = null) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _templateLoader = templateLoader ?? throw new ArgumentNullException(nameof(templateLoader));
         _minimalTemplateRenderer = minimalTemplateRenderer
             ?? throw new ArgumentNullException(nameof(minimalTemplateRenderer));
+        _v8Templates = v8Templates;
     }
 
     public MinimalRenderResult Render(MinimalRenderRequest request) {
@@ -35,8 +39,21 @@ public sealed class MinimalImageRenderPipeline {
         var templatePath = GetExistingTemplatePath(request.TemplatePath);
         var outputPath = GetAvailableJpegOutputPath(request.OutputPath, inputPath);
         ValidateJpegQuality(request.JpegQuality);
+        if (request.OutputPpi is { } ppi && (!double.IsFinite(ppi) || ppi <= 0)) {
+            throw new ArgumentOutOfRangeException(nameof(request), "Output PPI must be positive and finite.");
+        }
 
         var sourceImage = _imageService.Open(inputPath);
+        if (V8TemplateFileRenderService.IsV8(templatePath)) {
+            var renderer = _v8Templates ?? throw new InvalidOperationException("The v8 template rendering service is required.");
+            var plan = renderer.BuildPlan(templatePath, sourceImage, request.OutputPpi);
+            renderer.Export(plan, sourceImage, new NativeOutputImage(outputPath, NativeImageFormat.Jpeg, request.JpegQuality));
+            var layout = plan.Composition.Layout;
+            var photo = layout.ImageBounds;
+            return new MinimalRenderResult(inputPath, templatePath, outputPath, plan.OutputContext.OrientedSourceSize,
+                layout.CanvasSize, new FrameThickness(photo.Y, layout.CanvasSize.Width - photo.X - photo.Width,
+                    layout.CanvasSize.Height - photo.Y - photo.Height, photo.X));
+        }
         var template = _templateLoader.Load(templatePath);
 
         using var inputStream = File.OpenRead(inputPath);
@@ -152,7 +169,7 @@ public sealed class MinimalImageRenderPipeline {
         var fullOutputPath = Path.GetFullPath(outputPath);
         if (!string.Equals(Path.GetExtension(fullOutputPath), ".jpg", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(Path.GetExtension(fullOutputPath), ".jpeg", StringComparison.OrdinalIgnoreCase)) {
-            throw new ArgumentException("Phase 7 output must use a .jpg or .jpeg extension.", nameof(outputPath));
+            throw new ArgumentException("Render output must use a .jpg or .jpeg extension.", nameof(outputPath));
         }
 
         if (string.Equals(fullOutputPath, inputPath, StringComparison.OrdinalIgnoreCase)) {

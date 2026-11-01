@@ -1,104 +1,212 @@
 {
-  "formatVersion": 7,
-  "id": "bury-frame",
-  "name": "Blur Frame",
-  "description": "A blurred camera frame with two centered information rows.",
-  "tags": ["camera", "blur", "info-bar"],
-  "canvas": {
-    "coordinateSystem": "percent",
-    "visualReference": "longEdge",
-    "photoCornerRadiusLogical": 12
-  },
-  "background": {
-    "mode": "blurry"
-  },
-  "frame": {
-    "top": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
-    "right": { "type": "border", "percent": 4, "color": "#FFFFFFFF" },
-    "bottom": { "type": "infoBar", "percent": 12, "infoBarId": "bottom-info" },
-    "left": { "type": "border", "percent": 4, "color": "#FFFFFFFF" }
-  },
-  "infoBars": [
-    {
-      "id": "bottom-info",
-      "backgroundColor": "#FFFFFFFF",
-      "autoForeground": true,
-      "defaultFontId": "font.montserrat.regular",
-      "itemGapLogical": 18,
-      "logoScalePercent": 0,
-      "items": [
-        {
-          "type": "logo",
-          "id": "primary-logo",
-          "order": 100,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "optional": true,
-          "active": false
-        },
-        {
-          "type": "connector",
-          "id": "logo-connector",
-          "order": 200,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "optional": true,
-          "active": false,
-          "symbol": "×",
-          "visualScale": 0.70
-        },
-        {
-          "type": "logo",
-          "id": "secondary-logo",
-          "order": 300,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "optional": true,
-          "active": false
-        },
-        {
-          "type": "text",
-          "id": "camera-model",
-          "order": 400,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "content": {
-            "segments": [
-              { "type": "metadata", "source": "camera.model", "priority": 500 }
+    "formatVersion": 8,
+    "canvas": {
+        "photoCornerRadius": 12
+    },
+    "background": {
+        "mode": "blurredPhoto",
+        "blur": 50
+    },
+    "rootTextStyle": {
+        "font": {
+            "familyId": "montserrat",
+            "weight": 400,
+            "slant": "normal",
+            "fallbackFamilyIds": [
+                "source-han-sans-sc",
+                "noto-sans-math"
             ]
-          },
-          "font": {
-            "fontId": "bold",
-            "fontSizePt": 14
-          }
         },
-        {
-          "type": "text",
-          "id": "shooting-params",
-          "order": 100,
-          "row": 1,
-          "rowSpan": 1,
-          "column": "center",
-          "content": {
-            "separator": " ",
-            "segments": [
-              { "type": "metadata", "source": "exposure.focalLength", "priority": 400 },
-              { "type": "metadata", "source": "exposure.aperture", "priority": 300 },
-              { "type": "metadata", "source": "exposure.shutterSpeed", "priority": 200 },
-              { "type": "metadata", "source": "exposure.iso", "priority": 100, "onMissing": "hide" }
-            ]
-          },
-          "font": {
-            "fontId": "regular",
-            "fontSizePt": 12
-          }
+        "fontSize": {
+            "value": 16,
+            "unit": "du"
+        },
+        "lineHeight": "natural",
+        "foreground": {
+            "mode": "autoContrast",
+            "reference": "placementBackground"
         }
-      ]
-    }
-  ],
-  "overlays": []
+    },
+    "textStyles": [],
+    "formatting": {
+        "locale": "invariant",
+        "cameraModelSymbols": true,
+        "onMissing": {
+            "mode": "hideSegment"
+        }
+    },
+    "frame": {
+        "top": {
+            "type": "border",
+            "thickness": 40,
+            "color": "#00000000"
+        },
+        "right": {
+            "type": "border",
+            "thickness": 40,
+            "color": "#00000000"
+        },
+        "bottom": {
+            "type": "infoBar",
+            "placementId": "blur-bottom"
+        },
+        "left": {
+            "type": "border",
+            "thickness": 40,
+            "color": "#00000000"
+        }
+    },
+    "placements": [
+        {
+            "placementId": "blur-bottom",
+            "infoBarId": "blur-info",
+            "kind": "frame",
+            "thickness": {
+                "mode": "content",
+                "min": 120,
+                "max": 200
+            },
+            "inset": {
+                "top": 20,
+                "right": 20,
+                "bottom": 20,
+                "left": 20
+            },
+            "emptyBehavior": "keep"
+        }
+    ],
+    "infoBars": [
+        {
+            "infoBarId": "blur-info",
+            "background": {
+                "mode": "solid",
+                "color": "#00000000"
+            },
+            "root": {
+                "nodeId": "blur-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "vertical",
+                    "gap": 10,
+                    "mainAlign": "center",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "blur-identity",
+                            "kind": "container",
+                            "layout": {
+                                "type": "stack",
+                                "direction": "horizontal",
+                                "gap": 14,
+                                "mainAlign": "center",
+                                "crossAlign": "center"
+                            },
+                            "children": [
+                                {
+                                    "node": {
+                                        "nodeId": "blur-logo",
+                                        "kind": "logo",
+                                        "source": {
+                                            "mode": "none"
+                                        },
+                                        "size": {
+                                            "width": {
+                                                "mode": "fixed",
+                                                "value": 64
+                                            },
+                                            "height": {
+                                                "mode": "fixed",
+                                                "value": 36
+                                            }
+                                        }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "blur-camera",
+                                        "kind": "text",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "camera.make"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        },
+                                        "textStyle": {
+                                            "fontSize": {
+                                                "value": 20,
+                                                "unit": "du"
+                                            },
+                                            "font": {
+                                                "weight": 700,
+                                                "fallbackFamilyIds": [
+                                                    "source-han-sans-sc"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "layout": {}
+                                }
+                            ]
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "blur-exposure",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "metadata",
+                                        "field": "exposure.focalLength",
+                                        "formatter": {
+                                            "type": "number",
+                                            "format": "0.#",
+                                            "unit": "mm"
+                                        }
+                                    },
+                                    {
+                                        "type": "metadata",
+                                        "field": "exposure.aperture",
+                                        "formatter": {
+                                            "type": "number",
+                                            "format": "0.#"
+                                        },
+                                        "prefix": "f/"
+                                    },
+                                    {
+                                        "type": "metadata",
+                                        "field": "exposure.shutterSpeed",
+                                        "formatter": {
+                                            "type": "shutterSpeed",
+                                            "precision": 2
+                                        },
+                                        "suffix": "s"
+                                    },
+                                    {
+                                        "type": "metadata",
+                                        "field": "exposure.iso",
+                                        "formatter": {
+                                            "type": "number",
+                                            "format": "0.#"
+                                        },
+                                        "prefix": "ISO "
+                                    }
+                                ],
+                                "separator": "  "
+                            }
+                        },
+                        "layout": {}
+                    }
+                ]
+            }
+        }
+    ]
 }

@@ -422,7 +422,7 @@ public sealed class TemplateThumbnailRendererTests {
         public TemplateThumbnailRenderer Renderer { get; }
 
         public EffectiveTemplate Build(string presetDirectory, RuntimeTemplateOverrides? overrides = null) {
-            var path = Path.Combine(AppContext.BaseDirectory, "templates", presetDirectory, "template.json");
+            var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", presetDirectory, "template.json");
             var definition = _services.GetRequiredService<TemplateLoader>().Load(path);
             return _services.GetRequiredService<EffectiveTemplateBuilder>().Build(definition, overrides);
         }

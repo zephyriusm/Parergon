@@ -197,7 +197,7 @@ public sealed class TemplateThumbnailEntryTests {
                 .BuildServiceProvider();
             var host = _services.GetRequiredService<MainViewModel>();
             var loaded = _services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
             Document = _services.GetRequiredService<UserTemplateSerializer>().Create(
                 Guid.NewGuid().ToString("N"), "Landscape", loaded.Template.Id,
                 loaded.Template, loaded.Capabilities, BuiltInTemplateDefaults.Standard,

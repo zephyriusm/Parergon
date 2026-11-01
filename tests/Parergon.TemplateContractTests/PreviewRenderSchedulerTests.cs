@@ -101,7 +101,7 @@ public sealed class PreviewRenderSchedulerTests {
                 ImageDimensionReader.Read(stream, ImageFileFormat.Png), null,
                 new ImageMetadata { Orientation = 1, Iso = 100 });
             var template = _services.GetRequiredService<TemplateLoader>().Load(
-                Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
             Request = new PreviewRenderRequest(sourcePath, 1, 1, 1, source,
                 _services.GetRequiredService<EffectiveTemplateBuilder>().Build(template),
                 PreviewProxyLevel.LongEdge1024, NativePreviewColorConfiguration.SourceIccToSrgb);

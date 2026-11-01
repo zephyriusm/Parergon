@@ -1,15 +1,17 @@
 namespace Parergon.App.Models.Native;
 
 /// <summary>
-/// Inputs for the developer-only Phase 8.6.6 command that materializes a
-/// managed v8 request for the standalone Native rasterization review entry.
+/// Inputs for the command that materializes a current Native request
+/// for the standalone rasterization review entry.
 /// The command writes no image itself.
 /// </summary>
 public sealed record NativeReviewRequestCommand(
     string InputPath,
     string TemplatePath,
     string OutputPath,
-    string RequestPath);
+    string RequestPath) {
+    public double? OutputPpi { get; init; }
+}
 
 public sealed record NativeReviewRequestGenerationResult(
     string InputPath,

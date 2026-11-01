@@ -67,7 +67,7 @@ Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资�
 
 新版序列化/验证器、逐属性文字级联、动态绑定与 visibility、严格字体 face 与显式 fallback、Logo Auto/None、图形自然比例、类型化相对 min/max、自动前景色和 glyph/line 分隔符均已接入。源照片按捕获的 EXIF 方向解释，目标上下文尺寸须与方向应用后的真实照片一致，不再只接受 orientation=1。
 
-正式七套内置设计位于 `templates-v8/`，每套为 `entry.json`、v8 `template.json` 和 v2 `capabilities.json`，与新版用户库共用生产管线。旧 `templates/` 仍供历史测试、成品对照与离线工具使用，不作为运行时格式兼容回退；保留旧目录和资源不表示生产扫描旧用户库。第一、二段样例仍是内核夹具，第三段成品是历史重建对照，详见[随包模板容器验证](bundled-container-validation.md)。
+正式七套内置设计位于 `templates/`，每套为 `entry.json`、v8 `template.json` 和 v2 `capabilities.json`，与新版用户库共用生产管线。旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 仍供历史测试、成品对照与离线工具使用，不作为运行时格式兼容回退；保留旧目录和资源不表示生产扫描旧用户库。第一、二段样例仍是内核夹具，第三段成品是历史重建对照，详见[随包模板容器验证](bundled-container-validation.md)。
 
 模板 `formatVersion=8`、能力 `formatVersion=2`、库文档 `schemaVersion=2` 与 Native render contract 分别校验。本文第二段内部装饰使用 Native v9 的结论属于该阶段；当前 v8 模板生产链在打开照片前要求 Native render contract 10，以支持独立图形 opacity，不把模板版本号当 Native 协议号。
 

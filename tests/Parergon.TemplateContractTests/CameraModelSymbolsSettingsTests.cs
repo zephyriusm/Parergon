@@ -185,7 +185,7 @@ public sealed class CameraModelSymbolsSettingsTests {
 
     private static TemplateLoadResult Load(ServiceProvider services, string directory) =>
         services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
 
     private static ServiceProvider CreateServices(
         ApplicationConfigurationService configuration,

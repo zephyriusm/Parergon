@@ -247,7 +247,7 @@ public sealed class WorkspaceNavigationTests {
     }
 
     private static TemplateLoadResult LoadClassic(IServiceProvider services) => services.GetRequiredService<TemplateLoader>()
-        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
     private static void Arrange(Window window) {
         window.Measure(new Size(1280, 780));

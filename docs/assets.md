@@ -11,7 +11,7 @@
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
 | `assets/icons/` | `icons.json`，版本 `2` | 固定模板图标与参数外框 |
 | `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
-| `assets/template-previews/` | `template-previews.json`，版本 `4` | 样图、拍摄元数据与模板预览登记 |
+| `assets/template-previews/` | `library-previews.json`，版本 `4` | v8 样图、拍摄元数据与受控模板卡片；旧清单仅供历史工具 |
 
 目录名仅组织文件，不自动注册资源。模板存储 `fontId` 或 `assetId`，不存物理路径、格式或伪造的素材尺寸。托管注册表负责解析和校验，原生接收已解析绝对路径。
 
@@ -173,7 +173,7 @@ F/S/ISO 标签及其基本框线属于新模型的内部 Text + 容器背景/内
 
 ## 模板预览资产
 
-唯一配置是 `assets/template-previews/template-previews.json`，使用版本 `4`，只包含 `version`、`samples` 和 `previews`。直接将样图放在同一资产目录，在 `samples` 中登记，各模板预览通过 `sampleId` 引用。当前六个父模板共用 `sample.png`，以后可以在此目录添加其他样图，再分别引用。
+生产配置是 `assets/template-previews/library-previews.json`，使用版本 `4`，只包含 `version`、`samples` 和 `previews`。七套 v8 条目通过稳定的 `thumbnailId` 引用卡片；各预览通过 `sampleId` 引用共用 `sample.png` 及其登记元数据。原 `template-previews.json` 保留给显式历史夹具工具，不再作为默认再生成输入。
 
 样图文件路径相对配置文件目录解析。示例：
 
@@ -195,7 +195,7 @@ F/S/ISO 标签及其基本框线属于新模型的内部 Text + 容器背景/内
     }
   },
   "previews": [
-    { "id": "classic-camera", "file": "classic_camera.png", "size": [768, 553], "sampleId": "sample-1" }
+    { "id": "v8.classic-camera", "file": "v8/classic_camera.png", "size": [768, 574], "sampleId": "sample-1" }
   ]
 }
 ```
@@ -203,7 +203,7 @@ F/S/ISO 标签及其基本框线属于新模型的内部 Text + 容器背景/内
 `previews` 每项只包含四个字段，`size` 是 `[宽, 高]`，单位为像素：
 
 ```json
-{ "id": "classic-camera", "file": "classic_camera.png", "size": [768, 553], "sampleId": "sample-1" }
+{ "id": "v8.classic-camera", "file": "v8/classic_camera.png", "size": [768, 574], "sampleId": "sample-1" }
 ```
 
 `samples` 按样图 ID 集中保存文件、尺寸、布局参考尺寸与拍摄元数据，不保存 `sha256`。当前样图是长边 `1536` 像素、方向已应用到像素的 sRGB PNG，登记方向为 `1`；成品预览长边为 `768` 像素。布局参考尺寸用于保持静态图与保存版本的边框和字号比例一致。PNG 往往不携带相机 EXIF，`metadata` 继续保存模板文字需要的相机、镜头、曝光及拍摄时间等信息，生成时直接使用这些值。
@@ -229,7 +229,7 @@ cmake --build --preset release
 
 ```powershell
 dotnet .\build\release\Parergon.dll generate-template-previews `
-    --source-map .\assets\template-previews\template-previews.json `
+    --source-map .\assets\template-previews\library-previews.json `
     --templates .\templates `
     --output .\assets\template-previews `
     --force
@@ -241,9 +241,9 @@ dotnet .\build\release\Parergon.dll generate-template-previews `
 
 ### 运行时与部署
 
-内置父模板按标识使用固定静态图，不随运行时相机型号显示设置改变。保存版本始终沿用父模板的小样图及元数据，按保存参数动态绘制；即使参数尚未修改，也使用独立缓存键，避免取得父模板的固定静态图。动态缓存键在程序内部计算。
+生产库条目按 `thumbnailId` 使用受控静态图，不随运行时照片或字段调整重绘；Studio 保存副本保留来源的缩略图标识。Gallery 主预览、照片效果缩略图和 Studio 样片仍通过 v8 管线动态渲染，与库卡片相互独立。历史生成器及动态卡片缓存仅服务旧格式测试。
 
-浏览器将完整画框等比显示至长边最多 `384` 像素。PNG 格式、尺寸、样图引用与路径继续校验；无效资源产生诊断并回退绘制。安装包包含统一 JSON、成品预览与样图；同一份样图同时用于构建生成和保存版本的运行时绘制。注册表只在应用启动时加载，部署后需重启。运行时缓存与请求刷新见[缩略图行为](template.md#缩略图与缓存)。
+浏览器等比显示完整卡片画框，按需加载和缓存位图。PNG 格式、尺寸、样图引用与受控相对路径继续校验；库清单允许 `v8/*.png` 子目录并拒绝越界路径。安装包包含库清单、成品预览与样图，模板定义只来自根 `templates/`。注册表在应用启动时加载，部署后需重启。
 
 ## 资产更新原则
 

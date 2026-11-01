@@ -187,7 +187,7 @@ public sealed class LogoScaleContractTests {
     private static JsonNode Root(WatermarkTemplate template) => JsonNode.Parse(new TemplateJsonSerializer().Serialize(template))!;
 
     private static TemplateLoadResult Load(ServiceProvider services) => services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-        Path.Combine(AppContext.BaseDirectory, "templates", "card_frame", "template.json"));
+        Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "card_frame", "template.json"));
 
     private static ServiceProvider CreateServices() => new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 }

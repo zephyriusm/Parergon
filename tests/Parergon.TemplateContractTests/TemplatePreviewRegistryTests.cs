@@ -190,7 +190,7 @@ public sealed class TemplatePreviewRegistryTests {
         return services.GetRequiredService<TemplateThumbnailRequestFactory>().CreateForPreset(preset);
     }
 
-    private static string TemplatePath(string directory) => Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json");
+    private static string TemplatePath(string directory) => Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json");
 
     private static TemplatePreviewRegistry CreateRegistry(string directory) => new(new TemplatePreviewRegistryOptions { DirectoryPath = directory });
 

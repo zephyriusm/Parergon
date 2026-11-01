@@ -11,6 +11,7 @@ using Parergon.App.Models.Templates;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates;
 
@@ -27,28 +28,38 @@ public sealed record TemplatePreviewGenerationResult(
     IReadOnlyList<string> Warnings);
 
 /// <summary>Offline generation only; the template browser never decodes the full master photo.</summary>
-public sealed class TemplatePreviewGenerationService {
+public sealed partial class TemplatePreviewGenerationService {
     public const int PreviewLongEdge = 768;
     private readonly ImageService _images;
     private readonly TemplateLoader _templates;
     private readonly TemplateThumbnailRequestFactory _requests;
     private readonly NativePreviewBitmapRenderer _renderer;
+    private readonly TemplateDocumentSerializer? _documents;
+    private readonly TemplatePreviewService? _v8Previews;
+    private readonly ContainerNativeRenderer? _v8Renderer;
 
     public TemplatePreviewGenerationService(
         ImageService images,
         TemplateLoader templates,
         TemplateThumbnailRequestFactory requests,
-        NativePreviewBitmapRenderer renderer) {
+        NativePreviewBitmapRenderer renderer,
+        TemplateDocumentSerializer? documents = null,
+        TemplatePreviewService? v8Previews = null,
+        ContainerNativeRenderer? v8Renderer = null) {
         _images = images;
         _templates = templates;
         _requests = requests;
         _renderer = renderer;
+        _documents = documents;
+        _v8Previews = v8Previews;
+        _v8Renderer = v8Renderer;
     }
 
     public TemplatePreviewGenerationResult Generate(TemplatePreviewGenerationCommand command) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.TemplatesDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.OutputDirectory);
+        if (UsesV8Templates(command.TemplatesDirectory)) return GenerateV8(command);
         var sourcePath = command.SourcePath is null ? null : Path.GetFullPath(command.SourcePath);
         var templatesDirectory = Path.GetFullPath(command.TemplatesDirectory);
         var outputDirectory = Path.GetFullPath(command.OutputDirectory);

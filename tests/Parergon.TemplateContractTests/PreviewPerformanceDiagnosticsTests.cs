@@ -131,9 +131,9 @@ public sealed class PreviewPerformanceDiagnosticsTests {
             host.UpdatePreviewViewport(new PreviewViewportState(), new Size(800, 600), 1d);
             var loader = services.GetRequiredService<TemplateLoader>();
             var minimal = loader.LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory,
-                "templates", "minimal", "template.json"));
+                "fixtures", "legacy_templates", "minimal", "template.json"));
             var classic = loader.LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory,
-                "templates", "classic_camera", "template.json"));
+                "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
             host.SetActiveTemplate(minimal.Template, minimal.Capabilities);
             var first = await WaitForReportAsync(diagnostics, 1);
@@ -197,7 +197,7 @@ public sealed class PreviewPerformanceDiagnosticsTests {
                 CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
             });
         var template = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()).Load(
-            Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
         return new PreviewRenderRequest(sourcePath, 1, 1, 1, source,
             new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template),
             PreviewProxyLevel.LongEdge1024, NativePreviewColorConfiguration.SourceIccToSrgb);

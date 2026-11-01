@@ -12,8 +12,9 @@ set(PARERGON_TEMPLATE_PREVIEW_SOURCE ""
     CACHE FILEPATH "Optional common master photo for legacy preview catalogs")
 set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST ""
     CACHE FILEPATH "Optional metadata snapshot for the legacy common master photo")
-set(parergon_preview_catalog "${CMAKE_SOURCE_DIR}/assets/template-previews/template-previews.json")
-if(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/sources.json")
+set(parergon_preview_catalog "${CMAKE_SOURCE_DIR}/assets/template-previews/library-previews.json")
+if(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/sources.json"
+        OR PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/template-previews.json")
     set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP "${parergon_preview_catalog}" CACHE FILEPATH
         "Template preview photo catalog and generated assets" FORCE)
 endif()
@@ -193,6 +194,8 @@ add_custom_target(parergon ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_APP_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_OUTPUT_DIR}" "${PARERGON_APP_OUTPUT_DIR}"
+    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${PARERGON_APP_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
@@ -209,6 +212,8 @@ add_custom_target(parergon_publish
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_PUBLISH_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_PUBLISH_OUTPUT_DIR}" "${PARERGON_PUBLISH_OUTPUT_DIR}"
+    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${PARERGON_PUBLISH_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"

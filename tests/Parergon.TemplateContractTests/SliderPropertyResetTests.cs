@@ -179,7 +179,7 @@ public sealed class SliderPropertyResetTests {
             new SliderDefaultValue());
 
     private static TemplateLoadResult Load(ServiceProvider services) => services.GetRequiredService<TemplateLoader>()
-        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
     private static ServiceProvider CreateServices() => new ServiceCollection()
         .AddWatermarkApplication()

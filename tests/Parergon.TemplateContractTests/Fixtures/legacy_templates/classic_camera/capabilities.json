@@ -1,0 +1,272 @@
+{
+  "formatVersion": 1,
+  "properties": [
+    {
+      "key": "infoBar.position",
+      "mode": "editable",
+      "allowedValues": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "key": "infoBar.size",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 30,
+      "step": 1
+    },
+    {
+      "key": "sidebar.width",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 10,
+      "step": 1
+    },
+    {
+      "key": "logo.1.source",
+      "mode": "editable",
+      "allowAuto": true,
+      "allowNone": true
+    },
+    {
+      "key": "logo.2.source",
+      "mode": "editable",
+      "allowAuto": false,
+      "allowNone": true
+    },
+    {
+      "key": "background.mode",
+      "mode": "editable",
+      "allowedValues": ["white", "black"]
+    },
+    {
+      "key": "background.blur",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    },
+    {
+      "key": "background.shadow",
+      "mode": "editable",
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "lens-model",
+      "displayName": "Primary"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "lens-model",
+      "displayName": "Primary",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "camera-model",
+      "displayName": "Secondary"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "camera-model",
+      "displayName": "Secondary",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shooting-params",
+      "displayName": "Details"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shooting-params",
+      "displayName": "Details",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shoot-time",
+      "displayName": "Caption"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shoot-time",
+      "displayName": "Caption",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "lens-model",
+      "displayName": "Primary"
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "camera-model",
+      "displayName": "Secondary"
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shooting-params",
+      "displayName": "Details"
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shoot-time",
+      "displayName": "Caption"
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "lens-model",
+      "displayName": "Primary",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": [
+        "camera.model",
+        "lens.model",
+        "exposure.focalLength",
+        "exposure.focalLength35mm",
+        "exposure.aperture",
+        "exposure.shutterSpeed",
+        "exposure.iso",
+        "exposure.compensation",
+        "capture.dateTimeOriginal",
+        "exposure.mode",
+        "exposure.meteringMode",
+        "color.whiteBalance"
+      ],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": true,
+      "allowCustomTemplate": true,
+      "allowDisable": false
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetItemId": "camera-model",
+      "displayName": "Secondary",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": [
+        "camera.model",
+        "lens.model",
+        "exposure.focalLength",
+        "exposure.focalLength35mm",
+        "exposure.aperture",
+        "exposure.shutterSpeed",
+        "exposure.iso",
+        "exposure.compensation",
+        "capture.dateTimeOriginal",
+        "exposure.mode",
+        "exposure.meteringMode",
+        "color.whiteBalance"
+      ],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": true,
+      "allowCustomTemplate": true,
+      "allowDisable": false
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shooting-params",
+      "displayName": "Details",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": [
+        "camera.model",
+        "lens.model",
+        "exposure.focalLength",
+        "exposure.focalLength35mm",
+        "exposure.aperture",
+        "exposure.shutterSpeed",
+        "exposure.iso",
+        "exposure.compensation",
+        "capture.dateTimeOriginal",
+        "exposure.mode",
+        "exposure.meteringMode",
+        "color.whiteBalance"
+      ],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": true,
+      "allowCustomTemplate": true,
+      "allowDisable": false
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "bottom-info",
+      "targetCombinationItemId": "shooting-metadata",
+      "targetLeafId": "shoot-time",
+      "displayName": "Caption",
+      "allowedSources": ["metadata", "text"],
+      "allowedMetadataFields": [
+        "camera.model",
+        "lens.model",
+        "exposure.focalLength",
+        "exposure.focalLength35mm",
+        "exposure.aperture",
+        "exposure.shutterSpeed",
+        "exposure.iso",
+        "exposure.compensation",
+        "capture.dateTimeOriginal",
+        "exposure.mode",
+        "exposure.meteringMode",
+        "color.whiteBalance"
+      ],
+      "allowMetadataField": true,
+      "allowLiteralText": true,
+      "allowPreset": true,
+      "allowCustomTemplate": true,
+      "allowDisable": false
+    }
+  ]
+}

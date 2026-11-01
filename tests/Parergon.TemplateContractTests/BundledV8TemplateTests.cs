@@ -106,7 +106,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
     }
 
     private string UserDirectory => Path.Combine(_root, "user");
-    private static string BundledDirectory => Path.Combine(AppContext.BaseDirectory, "templates-v8");
+    private static string BundledDirectory => Path.Combine(AppContext.BaseDirectory, "templates");
 
     private TemplateLibraryRepository CreateUserStore() => new(_serializer, new TemplateLibraryStoreOptions { DirectoryPath = UserDirectory });
 

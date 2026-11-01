@@ -654,7 +654,7 @@ public sealed class ImpressionFrameTests {
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .BuildServiceProvider();
             Loaded = Services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", "impression_frame", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "impression_frame", "template.json"));
             Template = Services.GetRequiredService<EffectiveTemplateBuilder>().Build(Loaded.Template);
         }
 

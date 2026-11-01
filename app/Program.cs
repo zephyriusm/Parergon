@@ -41,20 +41,20 @@ internal static class Program {
             .LogToTrace();
     }
 
+    private static void InitializeCommandRendering() {
+        // Command rendering uses real Skia codecs without creating a desktop window.
+        AppBuilder.Configure<Application>()
+            .With(new FontManagerOptions { DefaultFamilyName = UiFontFamilyName })
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .UseSkia()
+            .LogToTrace()
+            .SetupWithoutStarting();
+    }
+
     private static int RunTemplatePreviewGenerationCommand(string[] args) {
         try {
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
-            // Use real Skia bitmap codecs with an in-memory windowing platform.
-            AppBuilder.Configure<Application>()
-                .With(new FontManagerOptions {
-                    DefaultFamilyName = UiFontFamilyName,
-                })
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions {
-                    UseHeadlessDrawing = false,
-                })
-                .UseSkia()
-                .LogToTrace()
-                .SetupWithoutStarting();
+            InitializeCommandRendering();
             var registrations = new ServiceCollection().AddWatermarkApplication();
             registrations.AddSingleton(new ApplicationConfigurationService(
                 Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
@@ -84,7 +84,7 @@ internal static class Program {
         try {
             var request = RenderCommandOptions.Parse(args);
 
-            BuildAvaloniaApp().SetupWithoutStarting();
+            InitializeCommandRendering();
 
             using var serviceProvider = new ServiceCollection()
                 .AddWatermarkApplication()
@@ -111,6 +111,7 @@ internal static class Program {
     private static int RunNativeReviewRequestCommand(string[] args) {
         try {
             var command = NativeReviewRequestCommandOptions.Parse(args);
+            InitializeCommandRendering();
             using var serviceProvider = new ServiceCollection()
                 .AddWatermarkApplication()
                 .BuildServiceProvider();
@@ -118,7 +119,7 @@ internal static class Program {
             var result = generator.Generate(command);
 
             Console.WriteLine(
-                $"Generated Native v8 review request '{result.RequestPath}' for '{result.InputPath}'.");
+                $"Generated Native review request '{result.RequestPath}' for '{result.InputPath}'.");
             Console.WriteLine($"Native output path: '{result.OutputPath}'.");
             foreach (var warning in result.MetadataWarnings.Concat(result.FontWarnings)) {
                 Console.Error.WriteLine($"Review request warning: {warning}");

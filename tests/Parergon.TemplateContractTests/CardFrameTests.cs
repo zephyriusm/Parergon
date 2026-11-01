@@ -280,7 +280,7 @@ public sealed class CardFrameTests {
     private static double CenterY(ContentPixelRect bounds) => bounds.Y + bounds.Height / 2d;
 
     private static string TemplatePath(string folder) =>
-        Path.Combine(AppContext.BaseDirectory, "templates", folder, "template.json");
+        Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", folder, "template.json");
 
     private sealed record CardPlan(IReadOnlyList<ResolvedInfoBarItem> Items, PixelRect Bounds);
 }

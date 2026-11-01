@@ -39,7 +39,7 @@ public sealed class LayeredPreviewRenderingTests {
         using var proxy = full.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
         var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
         var template = services.GetRequiredService<TemplateLoader>()
-            .Load(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
+            .Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"));
         var effective = services.GetRequiredService<EffectiveTemplateBuilder>().Build(template);
         var expected = Render(full, effective, image, proxy);
         var cold = Render(layered, effective, image, proxy);

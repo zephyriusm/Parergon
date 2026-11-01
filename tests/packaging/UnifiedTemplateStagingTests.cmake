@@ -1,0 +1,155 @@
+cmake_minimum_required(VERSION 3.25)
+
+if(NOT PARERGON_TEST_SOURCE_DIR OR NOT PARERGON_TEST_BINARY_DIR)
+    message(FATAL_ERROR "PARERGON_TEST_SOURCE_DIR and PARERGON_TEST_BINARY_DIR are required.")
+endif()
+include("${PARERGON_TEST_SOURCE_DIR}/cmake/TemplatePreviewCache.cmake")
+
+string(RANDOM LENGTH 10 ALPHABET 0123456789abcdef batch)
+set(test_root "${PARERGON_TEST_BINARY_DIR}/unified-template-staging-${batch}")
+set(source "${test_root}/preview source")
+set(destination "${test_root}/preview stage")
+set(PARERGON_PREVIEW_SOURCE_MAP "${source}/library-previews.json")
+set(PARERGON_PREVIEW_TEMPLATES_DIR "${PARERGON_TEST_SOURCE_DIR}/templates")
+file(MAKE_DIRECTORY "${source}")
+
+# Select the production library catalog even if an old flat manifest exists.
+parergon_preview_output_inventory("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews"
+    original_hash original_files library-previews.json)
+if(NOT original_hash)
+    message(FATAL_ERROR "The production library catalog is not valid.")
+endif()
+foreach(path IN LISTS original_files ITEMS library-previews.json)
+    get_filename_component(parent "${source}/${path}" DIRECTORY)
+    file(MAKE_DIRECTORY "${parent}")
+    file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${path}" "${source}/${path}")
+endforeach()
+file(WRITE "${source}/template-previews.json" "obsolete flat catalog")
+parergon_preview_manifest_name("${source}" selected_manifest)
+if(NOT selected_manifest STREQUAL "library-previews.json")
+    message(FATAL_ERROR "The configured production library manifest was not selected.")
+endif()
+parergon_preview_ready_inventory("${source}" ready_hash ready_files)
+if(NOT ready_hash OR NOT ready_files STREQUAL original_files)
+    message(FATAL_ERROR "All seven v8 templates must be covered by their nested library cards.")
+endif()
+
+parergon_preview_asset_hash(unchanged_assets)
+set(changed_nested_asset "")
+foreach(path IN LISTS original_files)
+    if(path MATCHES "/")
+        set(changed_nested_asset "${path}")
+        break()
+    endif()
+endforeach()
+if(NOT changed_nested_asset)
+    message(FATAL_ERROR "The production catalog fixture requires a nested card PNG.")
+endif()
+file(APPEND "${source}/${changed_nested_asset}" "changed card pixels")
+parergon_preview_asset_hash(changed_assets)
+if(unchanged_assets STREQUAL changed_assets)
+    message(FATAL_ERROR "A nested v8 card change did not invalidate the asset fingerprint.")
+endif()
+parergon_preview_ready_inventory("${source}" damaged_hash damaged_files)
+if(damaged_hash)
+    message(FATAL_ERROR "A damaged nested card was accepted for reuse.")
+endif()
+file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${changed_nested_asset}"
+    "${source}/${changed_nested_asset}")
+parergon_preview_asset_hash(restored_assets)
+if(NOT unchanged_assets STREQUAL restored_assets)
+    message(FATAL_ERROR "Restoring a nested card did not restore its asset fingerprint.")
+endif()
+
+set(preview_config "${test_root}/preview.cmake")
+file(WRITE "${preview_config}"
+    "set(PARERGON_PREVIEW_SOURCE_MAP [==[${PARERGON_PREVIEW_SOURCE_MAP}]==])\n"
+    "set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${PARERGON_PREVIEW_TEMPLATES_DIR}]==])\n"
+    "set(PARERGON_PREVIEW_CACHE_ROOT [==[${test_root}/empty cache]==])\n"
+    "set(PARERGON_PREVIEW_SCRIPTS_DIR [==[${PARERGON_TEST_SOURCE_DIR}/cmake]==])\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/GenerateTemplatePreviews.cmake"
+    RESULT_VARIABLE generation_result OUTPUT_VARIABLE generation_output ERROR_VARIABLE generation_error)
+if(NOT generation_result STREQUAL "0" OR NOT generation_output MATCHES "Using existing template previews")
+    message(FATAL_ERROR "A complete v8 library catalog must reuse its registered cards: ${generation_output}${generation_error}")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
+    "-DPARERGON_PREVIEW_DESTINATION=${destination}"
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
+    RESULT_VARIABLE stage_result OUTPUT_VARIABLE stage_output ERROR_VARIABLE stage_error)
+if(NOT stage_result STREQUAL "0" OR NOT EXISTS "${destination}/library-previews.json"
+        OR EXISTS "${destination}/template-previews.json")
+    message(FATAL_ERROR "V8 staging did not retain the library manifest identity: ${stage_output}${stage_error}")
+endif()
+foreach(path IN LISTS original_files ITEMS library-previews.json)
+    file(SHA256 "${source}/${path}" source_hash)
+    file(SHA256 "${destination}/${path}" staged_hash)
+    if(NOT source_hash STREQUAL staged_hash)
+        message(FATAL_ERROR "Staging changed a library manifest or nested PNG: ${path}")
+    endif()
+endforeach()
+
+set(application_output "${test_root}/application output")
+file(MAKE_DIRECTORY "${application_output}/templates/classic_camera" "${application_output}/templates-v8/minimal")
+file(WRITE "${application_output}/templates/classic_camera/template.json" "current v8 template")
+file(WRITE "${application_output}/templates-v8/minimal/template.json" "retired output")
+file(WRITE "${application_output}/Parergon.dll" "application")
+file(SHA256 "${application_output}/templates/classic_camera/template.json" template_before)
+file(SHA256 "${application_output}/Parergon.dll" application_before)
+foreach(attempt RANGE 1 2)
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${application_output}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+        RESULT_VARIABLE retirement_result OUTPUT_VARIABLE retirement_output ERROR_VARIABLE retirement_error)
+    if(NOT retirement_result STREQUAL "0" OR EXISTS "${application_output}/templates-v8")
+        message(FATAL_ERROR "Retired output cleanup failed or was not idempotent: ${retirement_output}${retirement_error}")
+    endif()
+endforeach()
+file(SHA256 "${application_output}/templates/classic_camera/template.json" template_after)
+file(SHA256 "${application_output}/Parergon.dll" application_after)
+if(NOT template_before STREQUAL template_after OR NOT application_before STREQUAL application_after)
+    message(FATAL_ERROR "Retired output cleanup changed current templates or application files.")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${test_root}/absent output"
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+    RESULT_VARIABLE absent_result OUTPUT_VARIABLE absent_output ERROR_VARIABLE absent_error)
+if(absent_result STREQUAL "0" OR NOT "${absent_output}${absent_error}" MATCHES "existing application output")
+    message(FATAL_ERROR "Retired output cleanup must reject a missing application root.")
+endif()
+
+set(outside "${test_root}/outside application output")
+file(MAKE_DIRECTORY "${outside}")
+file(WRITE "${outside}/keep.txt" "outside data")
+file(SHA256 "${outside}/keep.txt" outside_before)
+file(CREATE_LINK "${outside}" "${application_output}/templates-v8" SYMBOLIC RESULT link_result)
+if(link_result STREQUAL "0")
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${application_output}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+        RESULT_VARIABLE escape_result OUTPUT_VARIABLE escape_output ERROR_VARIABLE escape_error)
+    string(REGEX REPLACE "[ \t\r\n]+" " " escape_message "${escape_output}${escape_error}")
+    if(escape_result STREQUAL "0" OR NOT escape_message MATCHES "symbolic link|resolves outside"
+            OR NOT IS_SYMLINK "${application_output}/templates-v8" OR NOT EXISTS "${outside}/keep.txt")
+        message(FATAL_ERROR "Retired output cleanup must preserve an escaping symbolic-link target.")
+    endif()
+    set(nested_output "${test_root}/nested link output")
+    file(MAKE_DIRECTORY "${nested_output}/templates-v8/keep")
+    file(WRITE "${nested_output}/templates-v8/keep/template.json" "unchanged retired file")
+    file(CREATE_LINK "${outside}" "${nested_output}/templates-v8/linked" SYMBOLIC RESULT nested_link_result)
+    if(NOT nested_link_result STREQUAL "0")
+        message(FATAL_ERROR "Could not create the nested directory link fixture: ${nested_link_result}")
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${nested_output}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+        RESULT_VARIABLE nested_result OUTPUT_VARIABLE nested_stdout ERROR_VARIABLE nested_stderr)
+    string(REGEX REPLACE "[ \t\r\n]+" " " nested_message "${nested_stdout}${nested_stderr}")
+    if(nested_result STREQUAL "0" OR NOT nested_message MATCHES "contains a symbolic link"
+            OR NOT EXISTS "${nested_output}/templates-v8/keep/template.json" OR NOT EXISTS "${outside}/keep.txt")
+        message(FATAL_ERROR "Retired output cleanup must reject nested links before deleting any files.")
+    endif()
+    file(SHA256 "${outside}/keep.txt" outside_after)
+    if(NOT outside_before STREQUAL outside_after)
+        message(FATAL_ERROR "Retired output cleanup changed data outside its target directory.")
+    endif()
+else()
+    message(STATUS "Symbolic-link cleanup guard fixture is unavailable on this host: ${link_result}")
+endif()
+message(STATUS "Unified template staging checks passed: v8 identities, nested asset fingerprints, staging, cleanup and path boundaries.")

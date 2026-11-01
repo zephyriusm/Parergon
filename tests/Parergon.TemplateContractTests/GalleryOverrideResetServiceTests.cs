@@ -198,7 +198,7 @@ public sealed class GalleryOverrideResetServiceTests {
 
     private static GalleryWatermarkInstance CreateInstance(RuntimeTemplateOverrides saved) {
         var definition = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()).Load(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var capabilities = new ResolvedCapabilitySet([new ResolvedCapability {
             PropertyKey = new InfoBarSizeKey(),
             Mode = CapabilityMode.Editable,

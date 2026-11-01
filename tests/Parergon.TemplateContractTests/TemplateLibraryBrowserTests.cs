@@ -27,7 +27,7 @@ public sealed class TemplateLibraryBrowserTests {
         var serializer = new TemplateDocumentSerializer();
         var bundled = new BundledTemplateLibraryRepository(new TemplateLibraryRepository(serializer,
             new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(Path.GetTempPath(), "Parergon-browser-nonexistent-" + Guid.NewGuid().ToString("N")) }),
-            serializer, new BundledTemplateLibraryOptions { DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates-v8") });
+            serializer, new BundledTemplateLibraryOptions { DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates") });
         var documents = (await bundled.LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.IsSuccess).Select(result => result.Document!).ToArray();
         var classic = documents.Single(document => document.TemplateId == "builtin.classic-camera-v8");
         var userId = Guid.NewGuid().ToString("N");

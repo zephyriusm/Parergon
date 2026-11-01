@@ -240,7 +240,7 @@ public sealed class TemplateGeometryResolverTests {
     private WatermarkTemplate LoadClassic() {
         return _serializer.Deserialize(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera",
             "template.json")));
     }

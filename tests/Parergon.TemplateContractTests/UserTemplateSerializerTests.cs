@@ -117,7 +117,7 @@ public sealed class UserTemplateSerializerTests {
     [InlineData("minimal")]
     public void Capability_snapshot_resolves_to_the_same_editor_surface(string templateDirectory) {
         var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", templateDirectory, "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateDirectory, "template.json"));
         var document = CreateDocument(loaded: loaded);
         var capabilities = _serializer.ResolveCapabilities(_serializer.Deserialize(_serializer.Serialize(document)));
 
@@ -433,7 +433,7 @@ public sealed class UserTemplateSerializerTests {
 
     private static TemplateLoadResult LoadClassic() {
         return new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
     }
 
     private static RuntimeTemplateOverrides CreateRichOverrides() {

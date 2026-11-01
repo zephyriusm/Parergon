@@ -181,5 +181,5 @@ public sealed class ContentSizedTemplateContractTests {
 
     private static JsonNode LoadPresetNode() => JsonNode.Parse(File.ReadAllText(PresetPath()))!;
 
-    private static string PresetPath() => Path.Combine(AppContext.BaseDirectory, "templates", "impression_frame", "template.json");
+    private static string PresetPath() => Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "impression_frame", "template.json");
 }

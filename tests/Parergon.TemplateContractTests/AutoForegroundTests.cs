@@ -339,7 +339,7 @@ public sealed class AutoForegroundTests {
             Directory.CreateDirectory(_directory);
             Services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
             Loaded = Services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", preset, "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", preset, "template.json"));
             var input = Path.Combine(_directory, "source.png");
             const int width = 360;
             const int height = 240;

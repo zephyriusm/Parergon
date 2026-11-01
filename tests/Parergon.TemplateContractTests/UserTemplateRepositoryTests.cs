@@ -396,7 +396,7 @@ public sealed class UserTemplateRepositoryTests : IDisposable {
 
     private UserTemplateDocument CreateDocument(string? id = null, BuiltInTemplateDefaults? defaults = null) {
         var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var now = new DateTimeOffset(2026, 9, 17, 1, 2, 3, TimeSpan.Zero);
         return _serializer.Create(
             id ?? Guid.NewGuid().ToString("N"),

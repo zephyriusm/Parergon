@@ -663,7 +663,7 @@ public sealed class TypographyBatchEditorTests {
 
     private static Fixture CreateFixture(string firstFont, string secondFont,
         decimal firstSize = 12m, decimal secondSize = 12m) {
-        var path = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
         var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
             .LoadWithCapabilities(path);
         var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(loaded.Template,

@@ -1,80 +1,148 @@
 {
-  "formatVersion": 7,
-  "id": "card-frame",
-  "name": "Card Frame",
-  "description": "An equal-width card frame with a centered camera brand information bar.",
-  "tags": ["card", "camera", "info-bar"],
-  "canvas": {
-    "coordinateSystem": "percent",
-    "visualReference": "longEdge",
-    "infoBarSizeReference": "longEdge"
-  },
-  "background": {},
-  "frame": {
-    "top": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
-    "right": { "type": "border", "percent": 3, "color": "#FFFFFFFF" },
-    "bottom": { "type": "infoBar", "percent": 8, "infoBarId": "bottom-info" },
-    "left": { "type": "border", "percent": 3, "color": "#FFFFFFFF" }
-  },
-  "infoBars": [
-    {
-      "id": "bottom-info",
-      "backgroundColor": "#FFFFFFFF",
-      "autoForeground": true,
-      "defaultFontId": "font.montserrat.regular",
-      "itemGapLogical": 12,
-      "logoScalePercent": 0,
-      "items": [
-        {
-          "type": "logo",
-          "id": "primary-logo",
-          "order": 100,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "assetId": "brand.nikon"
-        },
-        {
-          "type": "connector",
-          "id": "logo-connector",
-          "order": 200,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "optional": true,
-          "active": false,
-          "symbol": "×",
-          "visualScale": 0.70
-        },
-        {
-          "type": "logo",
-          "id": "secondary-logo",
-          "order": 300,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "optional": true,
-          "active": false
-        },
-        {
-          "type": "text",
-          "id": "camera-model",
-          "order": 400,
-          "row": 0,
-          "rowSpan": 1,
-          "column": "center",
-          "content": {
-            "segments": [
-              { "type": "metadata", "source": "camera.model", "priority": 500 }
+    "formatVersion": 8,
+    "canvas": {
+        "photoCornerRadius": 4
+    },
+    "background": {
+        "mode": "solid",
+        "color": "#FFFFFFFF"
+    },
+    "rootTextStyle": {
+        "font": {
+            "familyId": "montserrat",
+            "weight": 400,
+            "slant": "normal",
+            "fallbackFamilyIds": [
+                "source-han-sans-sc",
+                "noto-sans-math"
             ]
-          },
-          "font": {
-            "fontId": "regular",
-            "fontSizePt": 20
-          }
+        },
+        "fontSize": {
+            "value": 16,
+            "unit": "du"
+        },
+        "lineHeight": "natural",
+        "foreground": {
+            "mode": "solid",
+            "color": "#FF111111"
         }
-      ]
-    }
-  ],
-  "overlays": []
+    },
+    "textStyles": [],
+    "formatting": {
+        "locale": "invariant",
+        "cameraModelSymbols": true,
+        "onMissing": {
+            "mode": "hideSegment"
+        }
+    },
+    "frame": {
+        "top": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        },
+        "right": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        },
+        "bottom": {
+            "type": "infoBar",
+            "placementId": "card-bottom"
+        },
+        "left": {
+            "type": "border",
+            "thickness": 20,
+            "color": "#FFFFFFFF"
+        }
+    },
+    "placements": [
+        {
+            "placementId": "card-bottom",
+            "infoBarId": "card-info",
+            "kind": "frame",
+            "thickness": {
+                "mode": "content",
+                "min": 100,
+                "max": 160
+            },
+            "inset": {
+                "top": 14,
+                "right": 14,
+                "bottom": 14,
+                "left": 14
+            },
+            "emptyBehavior": "keep"
+        }
+    ],
+    "infoBars": [
+        {
+            "infoBarId": "card-info",
+            "background": {
+                "mode": "solid",
+                "color": "#FFFFFFFF"
+            },
+            "root": {
+                "nodeId": "card-root",
+                "kind": "container",
+                "layout": {
+                    "type": "stack",
+                    "direction": "horizontal",
+                    "gap": 18,
+                    "mainAlign": "center",
+                    "crossAlign": "center"
+                },
+                "children": [
+                    {
+                        "node": {
+                            "nodeId": "card-logo",
+                            "kind": "logo",
+                            "source": {
+                                "mode": "auto"
+                            },
+                            "size": {
+                                "width": {
+                                    "mode": "fixed",
+                                    "value": 80
+                                },
+                                "height": {
+                                    "mode": "fixed",
+                                    "value": 48
+                                }
+                            }
+                        },
+                        "layout": {}
+                    },
+                    {
+                        "node": {
+                            "nodeId": "card-camera",
+                            "kind": "text",
+                            "content": {
+                                "segments": [
+                                    {
+                                        "type": "metadata",
+                                        "field": "camera.make"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            "textStyle": {
+                                "fontSize": {
+                                    "value": 26,
+                                    "unit": "du"
+                                },
+                                "font": {
+                                    "weight": 700,
+                                    "fallbackFamilyIds": [
+                                        "source-han-sans-sc"
+                                    ]
+                                }
+                            }
+                        },
+                        "layout": {}
+                    }
+                ]
+            }
+        }
+    ]
 }

@@ -219,7 +219,7 @@ public sealed class TemplateExitConfirmationTests {
 
         public void SelectPreset(string folder) {
             var loaded = _loader.LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", folder, "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", folder, "template.json"));
             Host.SetActiveTemplate(loaded.Template, loaded.Capabilities);
         }
 

@@ -219,7 +219,7 @@ public sealed class GalleryTemplateFlowTests {
     }
 
     private static TemplateLoadResult LoadClassic(IServiceProvider services) => services.GetRequiredService<TemplateLoader>()
-        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
     private static ImageItemViewModel AddPhoto(MainViewModel host, string name) {
         var path = Path.Combine(AppContext.BaseDirectory, name + ".jpg");

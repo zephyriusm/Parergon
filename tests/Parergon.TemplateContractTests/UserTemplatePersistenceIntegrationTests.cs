@@ -163,7 +163,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
 
         if (laterAction == "selection") {
             var other = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-                .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+                .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
             fixture.ViewModel.SetActiveTemplate(other.Template, other.Capabilities);
         }
         else if (laterAction == "parameters") {
@@ -233,7 +233,7 @@ public sealed class UserTemplatePersistenceIntegrationTests {
 
         public void OpenClassic(bool allowBlurry = false) {
             var loaded = _services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
             // Save/restore races need a third distinct state. Persist this explicit
             // fixture capability with the document without changing the built-in preset.
             var capabilities = allowBlurry

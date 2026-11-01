@@ -131,5 +131,5 @@ public sealed class TemplateFontInheritanceTests {
 
     private static TemplateLoader CreateLoader() => new(new TemplateJsonSerializer(), new WatermarkTemplateValidator());
 
-    private static string TemplatePath(string directory) => Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json");
+    private static string TemplatePath(string directory) => Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json");
 }

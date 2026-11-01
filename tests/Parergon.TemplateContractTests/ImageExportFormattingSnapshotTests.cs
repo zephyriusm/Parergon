@@ -33,7 +33,7 @@ public sealed class ImageExportFormattingSnapshotTests {
         var exporter = new ImageExportService(images, builder,
             new NativeImageExportWriter(new NativeRenderContractSerializer()), new OutputPathPlanner());
         var template = new TemplateJsonSerializer(configuration).Deserialize(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
+            AppContext.BaseDirectory, "fixtures", "legacy_templates", "card_frame", "template.json")));
         var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
         var source = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var directory = Directory.CreateTempSubdirectory("ParergonExportSnapshot-").FullName;

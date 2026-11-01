@@ -318,7 +318,7 @@ public sealed class NativeRenderRequestBuilderTests
     {
         return _serializer.Deserialize(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             templateDirectory,
             "template.json")));
     }

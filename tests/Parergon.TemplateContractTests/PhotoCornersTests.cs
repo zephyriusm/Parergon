@@ -538,7 +538,7 @@ public sealed class PhotoCornersTests {
 
     private static TemplateLoadResult Load(string directory) {
         return new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
     }
 
     private static EffectiveTemplate Build(WatermarkTemplate template, PhotoCornersRuntimeOverride? corners = null) {

@@ -4,15 +4,15 @@
 
 ## 模板入口与格式
 
-`BundledTemplateLibraryRepository` 合并 `templates-v8/` 与新版用户模板库。七套内置为 Minimal、Classic Camera、Card Frame、Blur Frame、Impression Frame、Overlay Frame 和 Travel Journal；每套包含三份 UTF-8 JSON：
+`BundledTemplateLibraryRepository` 合并 `templates/` 与新版用户模板库。七套内置为 Minimal、Classic Camera、Card Frame、Blur Frame、Impression Frame、Overlay Frame 和 Travel Journal；每套包含三份 UTF-8 JSON：
 
 - `entry.json`：稳定 `builtin.` 身份、显示元信息、受控缩略图引用和发布修订。
 - `template.json`：`formatVersion=8` 的 `TemplateDefinition`，包含 Frame、Placement、InfoBar 与容器树。
 - `capabilities.json`：`formatVersion=2` 的 Gallery 字段政策。
 
-仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates-v8/README.md`](../templates-v8/README.md)。
+仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates/README.md`](../templates/README.md)。
 
-旧 `templates/` 继续供历史测试、容器成品对照和离线缩略图工具使用，不是生产库回退目录。旧 `WatermarkTemplate`、`GalleryTemplateSnapshot` 与 `RuntimeTemplateOverrides` 不会被解释成 v8 snapshot；旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，容器验证工具仍保留较早协议的专项测试。
+旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 继续供历史测试、容器成品对照和离线缩略图工具使用，不是生产库回退目录。旧 `WatermarkTemplate`、`GalleryTemplateSnapshot` 与 `RuntimeTemplateOverrides` 不会被解释成 v8 snapshot；旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，容器验证工具仍保留较早协议的专项测试。
 
 ## 照片所有权与提交行为
 

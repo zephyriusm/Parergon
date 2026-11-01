@@ -54,7 +54,7 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 ### 结构分类与统一模板集合
 
-生产内置模板位于 `templates-v8/`，每套由 `entry.json`、`template.json` 与 `capabilities.json` 组成。`BundledTemplateLibraryRepository` 将其与新版用户文件仓库合并为同一集合；两个工作区读取相同的条目和完整快照，内置只读、用户条目可在 Studio 保存和管理。损坏条目单独报告，不阻止其他模板浏览或应用。
+生产内置模板位于 `templates/`，每套由 `entry.json`、`template.json` 与 `capabilities.json` 组成。`BundledTemplateLibraryRepository` 将其与新版用户文件仓库合并为同一集合；两个工作区读取相同的条目和完整快照，内置只读、用户条目可在 Studio 保存和管理。损坏条目单独报告，不阻止其他模板浏览或应用。
 
 分类采用两级关系：`Frame` 下含 `Horizontal` 与 `Vertical`；纯边框直接归 `Frame`，`Overlay` 与 `Composite` 为独立一级分类。持久化仍保存一个分类键，层级用于浏览筛选；分类依据 Frame 和 Placement 结构统一派生，读写文档及 Studio 内容编辑时同步，不按模板名称、照片横竖或内容 Stack 方向判断。
 
@@ -68,7 +68,7 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 未放置的 InfoBar 不影响分类；普通边框不会将 Overlay 变为 Composite。根容器从水平 Stack 改为垂直 Stack 不改变结构分类，移动 Placement 到另一轴或增加 Overlay 才可能改变分类。旧文档中的 `none` 或失真的分类在新版文档边界按实际结构归一化；分类属于条目元信息，不进入 snapshot 内容 hash。
 
-当前七套内置为：Minimal（Frame）、Classic Camera / Card Frame / Blur Frame（Frame / Horizontal）、Impression Frame（Frame / Vertical）、Overlay Frame（Overlay）和 Travel Journal（Composite）。稳定标识、重建语义与后续目录合并边界见 [`templates-v8/README.md`](../templates-v8/README.md)。旧 `templates/` 继续供历史格式测试和离线注册缩略图工具使用，生产模板集合只从 `templates-v8/` 与新版用户库加载，不扫描旧用户库。
+当前七套内置为：Minimal（Frame）、Classic Camera / Card Frame / Blur Frame（Frame / Horizontal）、Impression Frame（Frame / Vertical）、Overlay Frame（Overlay）和 Travel Journal（Composite）。稳定标识、重建语义与目录统一说明见 [`templates/README.md`](../templates/README.md)。旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 继续供历史格式测试和离线注册缩略图工具使用，生产模板集合只从 `templates/` 与新版用户库加载，不扫描旧用户库。
 
 ### 模板库浏览与管理
 
@@ -147,7 +147,7 @@ Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕�
 
 Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用的结构、内容或能力变化自动产生新请求。样片、PPI、位图和预览诊断不计入草稿脏状态；旧请求、取消和关闭后的回调不能覆盖当前预览。预览失败独立于保存结果，未应用输入不进入预览。
 
-七套正式模板位于 `templates-v8/`，定义与能力分别为 v8/v2 声明；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开后须另存为新用户条目。经典相机包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
+七套正式模板位于 `templates/`，定义与能力分别为 v8/v2 声明；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开后须另存为新用户条目。经典相机包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
 
 ### Gallery 新版实例、覆盖与逐照片导出
 
@@ -165,7 +165,7 @@ Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用�
 
 ## 模板定义与版本
 
-本节及后续旧渲染章节保留 `templates/` 的 v5/v6/v7 工具说明；新建生产模板应使用上文的 v8 定义与 v2 能力，不能据此新增旧格式。
+本节及后续旧渲染章节保留 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 的 v5/v6/v7 历史说明；新建生产模板应使用根 `templates/` 中的 v8 定义与 v2 能力。
 
 模板 `JSON` 描述与渲染器无关的水印意图，不包含界面状态、当前照片元数据值、像素缓冲或物理文件路径。定义与匹配能力声明分别保存在每个模板目录的 `template.json`、`capabilities.json`。
 
@@ -404,7 +404,7 @@ Image Data 编辑相机信息时，匹配到原制造商会保留该制造商字
 
 本节记录旧 `TemplateBrowserViewModel` 的随包预设、选择命令、反馈和照片预览行为，供历史测试和离线缩略图工具使用。生产 Gallery 与 Studio 使用上文统一的 v8 模板集合；历史测试中显式注入旧服务的两层目录不构成生产兼容入口。
 
-旧浏览器初始化应用目录 `templates/` 下直接子目录中的定义与能力；不加载旧用户条目。坏预设、重复标识与目录错误报告后仍保留可用预设。Gallery 的新版定义应用和渲染已接通，不使用该旧浏览器作为生产模板入口。
+旧浏览器仅供隔离的历史测试，默认读取测试输出中的 `fixtures/legacy_templates/`，也接受显式测试目录；生产应用不复制此目录，也不通过旧浏览器读取根 `templates/`。坏预设、重复标识与目录错误仍由历史测试覆盖；Gallery 与 Studio 统一通过新版仓库加载生产 v8 定义。
 
 | 预设顺序 | 稳定标识 |
 | --- | --- |

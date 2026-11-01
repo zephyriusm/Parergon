@@ -10,7 +10,7 @@ Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only
 
 - `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入；由模块内的 CMake 调用 .NET SDK。
 - `native/`：C++ 模块入口；`watermark_core/` 定义不依赖 UI 的 C++20 水印核心库。
-- `templates/`：水印模板定义与可编辑能力声明；现有模板将在模型升级时按新契约重建。
+- `templates/`：唯一生产模板库，包含七套 v8 定义、v2 编辑能力和稳定条目信息；旧格式数据仅保存在测试夹具中。
 - `assets/`：共享字体、图标与厂商品牌素材的源文件，不默认全量打包进应用。
 - `branding/`：应用自身的品牌标识。
 - `docs/`：架构与开发文档。
@@ -55,9 +55,9 @@ Windows 启动桌面应用：
 
 Linux/macOS 使用 `./build/debug/Parergon`。直接执行 `dotnet build` 仅构建 C# 模块，完整应用统一从 CMake 构建。
 
-## Minimal JPEG 渲染
+## 模板 JPEG 渲染
 
-桌面程序也提供无窗口的首个渲染命令。它读取 JPEG 或 PNG 源图，使用 Minimal 模板计算四边框，并生成 JPEG：
+桌面程序提供无窗口的渲染命令。它读取 JPEG 或 PNG 源图，使用生产 v8 模板的同一求值与原生渲染管线生成 JPEG：
 
 ```powershell
 & .\build\debug\Parergon.exe render `
@@ -66,4 +66,6 @@ Linux/macOS 使用 `./build/debug/Parergon`。直接执行 `dotnet build` 仅构
     --output "<output picture file path>"
 ```
 
-输出尺寸等于源图尺寸加上四边框厚度；边框百分比继续由模板的 `canvas.reference` 决定。当前固定 JPEG 质量为 95，输出路径必须是新的 `.jpg` 或 `.jpeg` 文件，避免覆盖现有文件。此阶段只导出合成后的像素，不复制源图的 EXIF 或 ICC 数据。
+输出尺寸由模板布局和应用 EXIF 方向后的照片尺寸决定。模板使用真实 pt 时，可加 `--ppi 300` 提供输出 PPI；相对 du 不需要此参数。JPEG 质量默认为 95，输出路径必须是新的 `.jpg` 或 `.jpeg` 文件，避免覆盖现有文件。当前生成合成像素，不复制源图的 EXIF 元数据。
+
+`native-review-request` 同样接受 v8 定义及可选 `--ppi`，只生成供独立原生审阅工具使用的请求 JSON。该审阅工具要求照片方向已归一化（EXIF Orientation 为 `1` 或未声明）；需要应用 EXIF 旋转的照片使用 `render` 导出，避免生成审阅工具无法执行的请求。

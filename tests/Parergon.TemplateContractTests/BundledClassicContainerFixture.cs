@@ -30,7 +30,7 @@ internal static class BundledClassicContainerFixture {
         string? secondaryLogoAssetId = null,
         bool showPrimaryLogo = true,
         string? primaryLogoAssetId = null) {
-        var path = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
         var definition = new TemplateJsonSerializer().Deserialize(File.ReadAllText(path));
         var infoBar = definition.InfoBars.Single();
         var fonts = new FontRegistry();

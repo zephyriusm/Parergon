@@ -362,7 +362,7 @@ public sealed class LogoBaseScaleTests {
 
     private static TemplateLoadResult Load(ServiceProvider services, string templateName) =>
         services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", templateName, "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateName, "template.json"));
 
     private static ServiceProvider CreateServices() => new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 }

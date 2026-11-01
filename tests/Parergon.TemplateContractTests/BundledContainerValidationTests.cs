@@ -495,7 +495,7 @@ public sealed class BundledContainerValidationTests {
             Services.GetRequiredService<NativeImageExportWriter>());
         public EffectiveTemplate Template(string name) {
             var directory = name switch { "classic" => "classic_camera", "impression" => "impression_frame", _ => "overlay_frame" };
-            var definition = Services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+            var definition = Services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
             return Services.GetRequiredService<EffectiveTemplateBuilder>().Build(definition);
         }
         public void Dispose() => Services.Dispose();

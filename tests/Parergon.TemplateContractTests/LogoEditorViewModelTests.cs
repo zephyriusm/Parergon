@@ -185,7 +185,7 @@ public sealed class LogoEditorViewModelTests {
         var loadResult = templateLoader.LoadWithCapabilities(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "templates",
+                "fixtures", "legacy_templates",
                 "classic_camera",
                 "template.json"));
         var effectiveTemplate = new EffectiveTemplateBuilder(
@@ -291,6 +291,6 @@ public sealed class LogoEditorViewModelTests {
 
     private static TemplateLoadResult Load(string templateDirectory) {
         return new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", templateDirectory, "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateDirectory, "template.json"));
     }
 }

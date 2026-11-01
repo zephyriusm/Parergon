@@ -2,7 +2,7 @@
 
 本轮以 `classic_camera`、`impression_frame`、`overlay_frame` 的现有 JSON、内容解析、注册资源与实际旧引擎成品为基线。三个 `Bundled*ContainerFixture` 仅读取设计和照片元数据，构造普通 Stack/Grid 与 Placement；不复制旧引擎求出的子项坐标，不新增生产模板专用布局分支。这些夹具不是新持久化格式或正式导入器。
 
-本文保留 `2026-10-27` 容器验证的历史方案与结果。至 `2026-10-29`，v8 定义/能力序列化、求值、Studio 编辑保存、Gallery 实例应用与预览导出已经接通；正式内置集合在 `templates-v8/` 重建，生产统一仓库加载内置与新版用户条目。下面的旧模板夹具和对照图继续作为布局迁移参考，其历史通过数量不代表新增 v8 集合的本轮验收数量。当前集合与后续破坏性合并边界见 [`templates-v8/README.md`](../templates-v8/README.md)。
+本文保留 `2026-10-27` 容器验证的历史方案与结果。至 `2026-10-29`，v8 定义/能力序列化、求值、Studio 编辑保存、Gallery 实例应用与预览导出已经接通；正式内置集合在 `templates/` 重建，生产统一仓库加载内置与新版用户条目。下面的旧模板夹具和对照图继续作为布局迁移参考，其历史通过数量不代表新增 v8 集合的本轮验收数量。当前集合与目录统一说明见 [`templates/README.md`](../templates/README.md)。
 
 ## 已确定的迁移边界
 
@@ -76,7 +76,7 @@ $env:PARERGON_BUNDLED_CONTAINER_ARTIFACT_DIR = Join-Path (Get-Location).Path 'bu
 - Logo 采用显式设计盒内 contain；不复用旧 artwork 重心修正、防碰撞缩放或逐像素夹边。模板若需要不同的独立设计盒，应在正式重建时显式指定。
 - 本轮前景色是已求值的明确颜色。旧 autoForeground 的采样区与新契约整张 photo 的 autoContrast 政策不同；自动选色、图形 tint/opacity 与 fallback 声明不在这些对照图的验收范围。
 - Overlay 的真实 Oxanium 斜体尚未登记；不静默合成，也不把正体验证当成斜体完成。
-- 后续已接通新版定义/序列化/能力、文字级联、动态 visibility 及 Gallery 生产入口；正式模板在 `templates-v8/` 独立重建，旧 `templates/` 尚未做破坏性合并。资源预算/缓存和输出文件 PPI 元数据仍按当前生产实现及对应测试单独验收，不能从本文的历史像素对照推断其完成情况。
+- 后续已接通新版定义/序列化/能力、文字级联、动态 visibility 及 Gallery 生产入口；正式模板在 `templates/` 独立重建，旧定义现已移入 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/`，不再进入生产目录。资源预算/缓存和输出文件 PPI 元数据仍按当前生产实现及对应测试单独验收，不能从本文的历史像素对照推断其完成情况。
 - 内部圆角形状目前为裁切 ROI 建立 RGBA16 临时层；本次小标签已覆盖，大面积圆角背景仍需后续预算/条带化验证。
 
 现有文件足以确定旧设计的内容、顺序、字号和间距。正式 v8 经典相机使用持久化的独立 Logo 设计盒，不保留旧字体测量到图形尺寸的隐式联动；Overlay 使用已登记的 Oxanium 正体，真实斜体仍须补充资源后再显式选择。新旧成品的自然行盒和图形比例差异应按重建语义审核。

@@ -302,7 +302,7 @@ public sealed class ParameterIconLabelTests {
 
         public Fixture() {
             Loaded = _services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", "impression_frame", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "impression_frame", "template.json"));
         }
 
         public WatermarkTemplate Definition(bool sourceSize) {

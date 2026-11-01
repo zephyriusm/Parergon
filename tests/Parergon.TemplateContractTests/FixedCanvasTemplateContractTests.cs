@@ -119,7 +119,7 @@ public sealed class LabelValueTemplateContractTests {
     [InlineData("classic_camera")]
     public void Old_v5_user_documents_keep_their_original_baseline_hash_and_version(string directory) {
         var loaded = new TemplateLoader(_serializer, _validator).LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
         // Keep this a v5 fixture even when the bundled preset adopts newer defaults.
         var legacyRoot = JsonNode.Parse(_serializer.Serialize(loaded.Template))!;
         legacyRoot["formatVersion"] = 5;

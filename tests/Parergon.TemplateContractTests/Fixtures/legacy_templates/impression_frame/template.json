@@ -1,0 +1,198 @@
+{
+  "formatVersion": 7,
+  "id": "impression-frame",
+  "name": "Impression Frame",
+  "description": "A landscape frame around the full-size photo, with readable camera details over a blurred or solid background.",
+  "tags": [
+    "impression",
+    "source-size",
+    "landscape",
+    "portrait",
+    "camera"
+  ],
+  "canvas": {
+    "coordinateSystem": "percent",
+    "visualReference": "longEdge",
+    "photoCornerRadiusLogical": 12,
+    "minimumAspectRatio": 1.05
+  },
+  "background": {
+    "mode": "blurry"
+  },
+  "frame": {
+    "top": {
+      "type": "border",
+      "percent": 5.8,
+      "color": "#00000000"
+    },
+    "right": {
+      "type": "border",
+      "percent": 7,
+      "color": "#00000000"
+    },
+    "bottom": {
+      "type": "border",
+      "percent": 5.8,
+      "color": "#00000000"
+    },
+    "left": {
+      "type": "infoBar",
+      "percent": 28,
+      "sizing": "content",
+      "infoBarId": "left-info"
+    }
+  },
+  "infoBars": [
+    {
+      "id": "left-info",
+      "backgroundColor": "#00000000",
+      "defaultFontId": "font.montserrat.regular",
+      "rowGapLogical": 40,
+      "logoBaseScale": 1.5,
+      "logoScalePercent": 0,
+      "items": [
+        {
+          "type": "logo",
+          "id": "primary-logo",
+          "order": 0,
+          "row": 0,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "brand.sony.alpha"
+        },
+        {
+          "type": "icon",
+          "id": "aperture-icon",
+          "order": 0,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "F",
+            "fontSourceItemId": "aperture-value",
+            "fontSizeScale": 0.8
+          }
+        },
+        {
+          "type": "text",
+          "id": "aperture-value",
+          "order": 1,
+          "row": 1,
+          "rowSpan": 1,
+          "column": "right",
+          "content": {
+            "segments": [
+              {
+                "type": "metadata",
+                "source": "exposure.aperture",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
+            ]
+          },
+          "font": {
+            "fontId": "regular",
+            "fontSizePt": 26,
+            "italic": true
+          }
+        },
+        {
+          "type": "icon",
+          "id": "shutter-icon",
+          "order": 0,
+          "row": 2,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "S",
+            "fontSourceItemId": "shutter-value",
+            "fontSizeScale": 0.8
+          }
+        },
+        {
+          "type": "text",
+          "id": "shutter-value",
+          "order": 1,
+          "row": 2,
+          "rowSpan": 1,
+          "column": "right",
+          "content": {
+            "segments": [
+              {
+                "type": "metadata",
+                "source": "exposure.shutterSpeed",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
+            ]
+          },
+          "font": {
+            "fontId": "regular",
+            "fontSizePt": 26,
+            "italic": true
+          }
+        },
+        {
+          "type": "icon",
+          "id": "iso-icon",
+          "order": 0,
+          "row": 3,
+          "rowSpan": 1,
+          "column": "left",
+          "assetId": "icon.camera.parameter-frame",
+          "heightLogical": 54,
+          "label": {
+            "text": "ISO",
+            "fontSourceItemId": "iso-value",
+            "fontSizeScale": 0.8
+          }
+        },
+        {
+          "type": "text",
+          "id": "iso-value",
+          "order": 1,
+          "row": 3,
+          "rowSpan": 1,
+          "column": "right",
+          "content": {
+            "segments": [
+              {
+                "type": "metadata",
+                "source": "exposure.iso",
+                "valueFormat": "valueOnly",
+                "onMissing": "fallback",
+                "fallback": "—",
+                "priority": 500
+              }
+            ]
+          },
+          "font": {
+            "fontId": "regular",
+            "fontSizePt": 26,
+            "italic": true
+          }
+        }
+      ],
+      "autoForeground": true,
+      "layout": {
+        "type": "labelValue",
+        "headerItemId": "primary-logo",
+        "paddingLogical": 40,
+        "headerGapLogical": 70,
+        "headerAlignment": "center",
+        "labelAlignment": "start",
+        "valueAlignment": "center"
+      },
+      "itemGapLogical": 40
+    }
+  ],
+  "overlays": []
+}

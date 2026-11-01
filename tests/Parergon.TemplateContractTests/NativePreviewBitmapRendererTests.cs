@@ -25,7 +25,7 @@ public sealed class NativePreviewBitmapRendererTests
         var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
         var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
 
         var template = templateLoader.Load(templatePath);
@@ -50,7 +50,7 @@ public sealed class NativePreviewBitmapRendererTests
         var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
         var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
         var effectiveTemplate = effectiveTemplateBuilder.Build(templateLoader.Load(templatePath));
         var sourceImage = imageService.Open(imagePath);
@@ -71,7 +71,7 @@ public sealed class NativePreviewBitmapRendererTests
         var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
         var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
         var effectiveTemplate = effectiveTemplateBuilder.Build(templateLoader.Load(templatePath));
         var sourceImage = imageService.Open(imagePath);

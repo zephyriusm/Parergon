@@ -1851,7 +1851,7 @@ public sealed class ContentEditingTests {
     private static WatermarkTemplate LoadClassic() {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera",
             "template.json");
         return new TemplateJsonSerializer().Deserialize(File.ReadAllText(path));
@@ -1861,7 +1861,7 @@ public sealed class ContentEditingTests {
         LoadClassicWithCapabilities() {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera",
             "template.json");
         var result = new TemplateLoader(

@@ -61,7 +61,7 @@ public sealed class TemplatePreviewGenerationTests {
         using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
         var output = Path.Combine(Path.GetTempPath(), "watermark-preview-tests", Guid.NewGuid().ToString("N"));
         var command = new TemplatePreviewGenerationCommand(
-            Path.Combine(output, "classic_camera.png"), Path.Combine(AppContext.BaseDirectory, "templates"), output);
+            Path.Combine(output, "classic_camera.png"), Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), output);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
@@ -88,7 +88,7 @@ public sealed class TemplatePreviewGenerationTests {
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ImageService(metadataSource)).BuildServiceProvider();
         var command = new TemplatePreviewGenerationCommand(fixture.SourcePath,
-            Path.Combine(AppContext.BaseDirectory, "templates"), fixture.OutputDirectory, fixture.ManifestPath);
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), fixture.OutputDirectory, fixture.ManifestPath);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
@@ -270,7 +270,7 @@ public sealed class TemplatePreviewGenerationTests {
         var entries = root.GetProperty("previews").EnumerateArray().ToArray();
         var ids = entries.Select(entry => entry.GetProperty("id").GetString()).ToArray();
         var loader = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator());
-        var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "templates"),
+        var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"),
             "template.json", SearchOption.AllDirectories).Select(file => loader.Load(file).Id).Order().ToArray();
         Assert.Equal(expected, ids.Order().ToArray());
         foreach (var entry in entries) {

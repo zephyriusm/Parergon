@@ -75,7 +75,7 @@ public sealed class SliderResetBehaviorTests {
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
             .BuildServiceProvider();
         var loaded = services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", "card_frame", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "card_frame", "template.json"));
         var host = services.GetRequiredService<MainViewModel>();
         host.SetActiveTemplateEntry("slider-view", loaded.Template.Id, "Slider view", loaded.Template, loaded.Capabilities,
             new RuntimeTemplateOverrides {

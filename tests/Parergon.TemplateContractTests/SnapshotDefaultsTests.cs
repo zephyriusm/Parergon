@@ -55,7 +55,7 @@ public sealed class SnapshotDefaultsTests {
 
     [Fact]
     public void Template_values_and_runtime_values_keep_precedence_over_saved_defaults() {
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
         var template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(templatePath));
         var defaults = CreateSavedDefaults();
         var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
@@ -207,7 +207,7 @@ public sealed class SnapshotDefaultsTests {
     }
 
     private static WatermarkTemplate LoadTemplateWithoutOptionalDefaults(decimal? explicitTopPercent = null) {
-        var path = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
         var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         json.Remove("background");
         foreach (var property in json["frame"]!.AsObject()) {
@@ -228,7 +228,7 @@ public sealed class SnapshotDefaultsTests {
     private static ResolvedCapabilitySet ResolveCapabilities(
         WatermarkTemplate template,
         BuiltInTemplateDefaults defaults) {
-        var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
+        var directory = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera");
         var loaded = new CapabilityLoader().Load(directory);
         Assert.Equal(CapabilityLoadStatus.Success, loaded.Status);
         // This synthetic template omits its background and exercises a saved

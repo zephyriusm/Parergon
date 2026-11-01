@@ -53,7 +53,7 @@ public sealed class GalleryV8TransactionTests {
         var canvas = fixture.Session.PreviewCanvasPixelSize;
         var status = fixture.Session.StatusMessage;
         var legacy = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
         Assert.Throws<InvalidOperationException>(() => fixture.Session.SetActiveTemplate(legacy.Template, legacy.Capabilities));
         fixture.Session.SetTemplateLoadFailure();

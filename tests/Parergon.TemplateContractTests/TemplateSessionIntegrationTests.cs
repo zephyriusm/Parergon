@@ -314,7 +314,7 @@ public sealed class TemplateSessionIntegrationTests {
 
     private static TemplateLoadResult LoadClassic(ServiceProvider services) {
         return services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
     }
 
     private static TemplateLoadResult LoadClassicWithAllBackgroundModes(ServiceProvider services) {

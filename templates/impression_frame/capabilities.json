@@ -1,162 +1,103 @@
 {
-  "formatVersion": 1,
-  "properties": [
-    {
-      "key": "logo.1.source",
-      "mode": "editable",
-      "allowAuto": true,
-      "allowNone": false
-    },
-    {
-      "key": "background.mode",
-      "mode": "editable",
-      "allowedValues": [
-        "white",
-        "blurry"
-      ]
-    },
-    {
-      "key": "background.blur",
-      "mode": "editable",
-      "minimum": 0,
-      "maximum": 100,
-      "step": 1
-    },
-    {
-      "key": "background.shadow",
-      "mode": "editable",
-      "minimum": 0,
-      "maximum": 100,
-      "step": 1
-    },
-    {
-      "key": "content.source",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "aperture-value",
-      "displayName": "Aperture",
-      "allowedSources": [
-        "metadata",
-        "text"
-      ],
-      "allowedMetadataFields": [
-        "exposure.aperture"
-      ],
-      "allowMetadataField": true,
-      "allowLiteralText": true,
-      "allowPreset": false,
-      "allowCustomTemplate": false,
-      "allowDisable": false
-    },
-    {
-      "key": "content.source",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "shutter-value",
-      "displayName": "Shutter",
-      "allowedSources": [
-        "metadata",
-        "text"
-      ],
-      "allowedMetadataFields": [
-        "exposure.shutterSpeed"
-      ],
-      "allowMetadataField": true,
-      "allowLiteralText": true,
-      "allowPreset": false,
-      "allowCustomTemplate": false,
-      "allowDisable": false
-    },
-    {
-      "key": "content.source",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "iso-value",
-      "displayName": "ISO",
-      "allowedSources": [
-        "metadata",
-        "text"
-      ],
-      "allowedMetadataFields": [
-        "exposure.iso"
-      ],
-      "allowMetadataField": true,
-      "allowLiteralText": true,
-      "allowPreset": false,
-      "allowCustomTemplate": false,
-      "allowDisable": false
-    },
-    {
-      "key": "typography.font",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "aperture-value",
-      "displayName": "Aperture"
-    },
-    {
-      "key": "typography.fontSize",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "aperture-value",
-      "displayName": "Aperture",
-      "minimum": 6,
-      "maximum": 72,
-      "step": 1
-    },
-    {
-      "key": "color.text",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "aperture-value",
-      "displayName": "Aperture"
-    },
-    {
-      "key": "typography.font",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "shutter-value",
-      "displayName": "Shutter"
-    },
-    {
-      "key": "typography.fontSize",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "shutter-value",
-      "displayName": "Shutter",
-      "minimum": 6,
-      "maximum": 72,
-      "step": 1
-    },
-    {
-      "key": "color.text",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "shutter-value",
-      "displayName": "Shutter"
-    },
-    {
-      "key": "typography.font",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "iso-value",
-      "displayName": "ISO"
-    },
-    {
-      "key": "typography.fontSize",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "iso-value",
-      "displayName": "ISO",
-      "minimum": 6,
-      "maximum": 72,
-      "step": 1
-    },
-    {
-      "key": "color.text",
-      "mode": "editable",
-      "targetInfoBarId": "left-info",
-      "targetItemId": "iso-value",
-      "displayName": "ISO"
-    }
-  ]
+    "formatVersion": 2,
+    "rules": [
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "du": {
+                    "min": 8,
+                    "max": 60
+                },
+                "pt": {
+                    "min": 6,
+                    "max": 45
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "du": {
+                    "min": 8,
+                    "max": 60
+                },
+                "pt": {
+                    "min": 6,
+                    "max": 45
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "du": {
+                    "min": 8,
+                    "max": 60
+                },
+                "pt": {
+                    "min": 6,
+                    "max": 45
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-logo"
+            },
+            "property": "graphic.source",
+            "mode": "editable"
+        }
+    ]
 }

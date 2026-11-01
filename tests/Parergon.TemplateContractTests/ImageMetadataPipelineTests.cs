@@ -130,7 +130,7 @@ public sealed class ImageMetadataPipelineTests {
 
     private static Parergon.App.Models.Templates.EffectiveTemplate LoadTemplate(ServiceProvider services) {
         var template = services.GetRequiredService<TemplateLoader>().Load(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         return services.GetRequiredService<EffectiveTemplateBuilder>().Build(template);
     }
 

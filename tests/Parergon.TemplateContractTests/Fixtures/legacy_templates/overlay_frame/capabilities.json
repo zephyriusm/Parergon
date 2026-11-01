@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "properties": [
+    {
+      "key": "overlay.position",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "allowedValues": [
+        "topLeft",
+        "topCenter",
+        "topRight",
+        "centerLeft",
+        "center",
+        "centerRight",
+        "bottomLeft",
+        "bottomCenter",
+        "bottomRight"
+      ]
+    },
+    {
+      "key": "typography.font",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "targetItemId": "shooting-params",
+      "displayName": "Parameters"
+    },
+    {
+      "key": "typography.fontSize",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "targetItemId": "shooting-params",
+      "displayName": "Parameters",
+      "minimum": 6,
+      "maximum": 72,
+      "step": 1
+    },
+    {
+      "key": "color.text",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "targetItemId": "shooting-params",
+      "displayName": "Parameters"
+    },
+    {
+      "key": "content.source",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "targetItemId": "shooting-params",
+      "displayName": "Parameters",
+      "allowedSources": ["metadata"],
+      "allowedMetadataFields": [
+        "camera.make",
+        "camera.model",
+        "lens.model",
+        "exposure.focalLength",
+        "exposure.focalLength35mm",
+        "exposure.aperture",
+        "exposure.shutterSpeed",
+        "exposure.iso",
+        "exposure.compensation",
+        "capture.dateTimeOriginal",
+        "exposure.mode",
+        "exposure.meteringMode",
+        "color.whiteBalance"
+      ],
+      "allowMetadataField": true,
+      "allowLiteralText": false,
+      "allowPreset": false,
+      "allowCustomTemplate": false,
+      "allowDisable": true
+    },
+    {
+      "key": "content.enabled",
+      "mode": "editable",
+      "targetInfoBarId": "overlay-info",
+      "targetItemId": "shooting-params",
+      "displayName": "Parameters"
+    }
+  ]
+}

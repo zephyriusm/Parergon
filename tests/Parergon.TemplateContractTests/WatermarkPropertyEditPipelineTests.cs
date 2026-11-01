@@ -869,7 +869,7 @@ public sealed class WatermarkPropertyEditPipelineTests
     {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera",
             "template.json");
         return new TemplateJsonSerializer().Deserialize(File.ReadAllText(path));

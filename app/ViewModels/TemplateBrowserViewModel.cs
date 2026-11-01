@@ -42,7 +42,7 @@ public sealed partial class TemplateBrowserViewModel : ObservableObject, IDispos
         _thumbnailService = thumbnailService;
         _thumbnailFactory = thumbnailFactory;
         _exitPreferences = exitPreferences ?? new TemplateExitPreferences(preferencePath: null);
-        _templatesDirectory = templatesDirectory ?? Path.Combine(AppContext.BaseDirectory, "templates");
+        _templatesDirectory = templatesDirectory ?? Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates");
         SaveAsCommand = new RelayCommand(BeginSaveAs, () => CanInteract && CanManageTemplateLibrary && HasActiveTemplate && _service is not null);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanInteract && CanManageTemplateLibrary && IsActiveUserTemplate && HasUnsavedChanges && _service is not null);
         RestoreCommand = new RelayCommand(() => _host.RestoreSavedTemplateCommand.Execute(null),

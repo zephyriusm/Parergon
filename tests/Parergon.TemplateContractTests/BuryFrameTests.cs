@@ -241,7 +241,7 @@ public sealed class BuryFrameTests {
     }
 
     private static string TemplatePath(string folder) =>
-        Path.Combine(AppContext.BaseDirectory, "templates", folder, "template.json");
+        Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", folder, "template.json");
 
     private sealed record BuryPlan(IReadOnlyList<ResolvedInfoBarItem> Items, PixelRect Bounds);
 }

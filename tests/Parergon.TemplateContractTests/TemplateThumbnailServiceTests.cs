@@ -279,7 +279,7 @@ public sealed class TemplateThumbnailServiceTests {
 
     private static TemplateThumbnailRequest CreateRequest(string key) {
         var template = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .Load(Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json"));
+            .Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
         var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
             .Build(template, new RuntimeTemplateOverrides());
         return new TemplateThumbnailRequest(key, effective, 384);

@@ -61,7 +61,7 @@ public sealed class NativePreviewDiagnosticsTests {
         using var proxy = renderer.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
         var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
         var template = services.GetRequiredService<EffectiveTemplateBuilder>().Build(
-            services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "templates", "bury_frame", "template.json")));
+            services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "bury_frame", "template.json")));
         var full = new NativePreviewBitmapRenderer(services.GetRequiredService<NativeRenderRequestBuilder>(),
             services.GetRequiredService<NativeRenderContractSerializer>(), false);
         using var reference = full.Render(template, image, proxy, cancellationToken: TestContext.Current.CancellationToken);

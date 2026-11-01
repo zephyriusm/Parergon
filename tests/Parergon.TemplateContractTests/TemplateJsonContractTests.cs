@@ -251,6 +251,6 @@ public sealed class TemplateJsonContractTests
 
     private static string GetTemplatePath(string templateDirectory)
     {
-        return Path.Combine(AppContext.BaseDirectory, "templates", templateDirectory, "template.json");
+        return Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", templateDirectory, "template.json");
     }
 }

@@ -55,7 +55,7 @@ public static class ServiceCollectionExtensions {
         });
         services.AddSingleton<TemplateLibraryRepository>();
         services.AddSingleton(new BundledTemplateLibraryOptions {
-            DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates-v8"),
+            DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates"),
         });
         services.AddSingleton<ITemplateLibraryRepository, BundledTemplateLibraryRepository>();
         services.AddSingleton<StudioSaveService>();
@@ -125,6 +125,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<IGalleryTemplateRenderService>(provider => provider.GetRequiredService<GalleryTemplateRenderService>());
         services.AddSingleton<ITemplatePreviewService>(provider => provider.GetRequiredService<TemplatePreviewService>());
         services.AddSingleton<MinimalTemplateRenderer>();
+        services.AddSingleton<V8TemplateFileRenderService>();
         services.AddSingleton<MinimalImageRenderPipeline>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<GalleryWorkspaceViewModel>();

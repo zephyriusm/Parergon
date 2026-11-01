@@ -224,7 +224,7 @@ public sealed class TemplateThumbnailRequestFactoryTests {
     private sealed class Fixture {
         public Fixture(bool legacyLogoHeights = false) {
             Preset = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-                .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+                .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
             if (legacyLogoHeights) {
                 Preset = Preset with {
                     Template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(

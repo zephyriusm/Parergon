@@ -508,7 +508,7 @@ public sealed class TemplateBrowserTests {
                 presetFolders = presetFolders.Append("overlay_frame").ToArray();
             }
             foreach (var presetFolder in presetFolders) {
-                var sourceDirectory = Path.Combine(AppContext.BaseDirectory, "templates", presetFolder);
+                var sourceDirectory = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", presetFolder);
                 var targetDirectory = Directory.CreateDirectory(Path.Combine(_templatesDirectory, presetFolder)).FullName;
                 foreach (var file in Directory.EnumerateFiles(sourceDirectory, "*.json")) {
                     File.Copy(file, Path.Combine(targetDirectory, Path.GetFileName(file)));

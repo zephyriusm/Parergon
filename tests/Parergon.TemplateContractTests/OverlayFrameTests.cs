@@ -409,7 +409,7 @@ public sealed class OverlayFrameTests {
     }
 
     private TemplateLoadResult LoadOverlay() => new TemplateLoader(_serializer, _validator)
-        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "overlay_frame", "template.json"));
+        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "overlay_frame", "template.json"));
 
     private EffectiveTemplate BuildEffective(RuntimeTemplateOverrides? overrides = null) =>
         new EffectiveTemplateBuilder(_validator).Build(LoadOverlay().Template, overrides);

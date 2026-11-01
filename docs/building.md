@@ -255,7 +255,7 @@ python -m unittest discover -s tests/release -v
 
 | 配置项 | 默认输入 |
 | --- | --- |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP` | `assets/template-previews/template-previews.json` |
+| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP` | `assets/template-previews/library-previews.json` |
 
 该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。版本 `4` 的统一文件只包含 `version`、`samples` 和 `previews`；预览条目仅有 `id`、`file`、`size: [宽, 高]` 和 `sampleId`，样图不登记 `sha256`。`samples` 直接引用资产目录中的样图，并保存尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
 
@@ -273,9 +273,9 @@ cmake --build --preset release
 
 `parergon_template_previews_regenerate` 使用已登记的样图重新绘制所有成品预览，写回统一配置所在资产目录，保留样图及其拍摄元数据。普通补图只写缓存批次；`parergon` 或 `parergon_publish` 把经过校验的资产部署到最终目录。补图缓存只用于避免重复生成，不将哈希写入资产配置。生成仅使用随包默认配置，忽略用户 `settings.json`。
 
-部署包含长边 `768` 的成品预览、已登记的样图，以及版本 `4` 的 `template-previews.json`。当前共用样图为 `assets/template-previews/sample.png`，同一文件既用于构建生成，也随应用部署。内置父模板使用固定静态预览；保存版本沿用父模板样图及元数据并按保存参数动态绘制，二者使用独立内部缓存键。资源替换后需重启应用。
+部署包含七套 v8 定义、长边 `768` 的成品卡片、已登记样图和版本 `4` 的 `library-previews.json`。唯一生产模板目录是 `templates/`，每套包含 entry、定义和能力三个 JSON；历史定义仅复制到测试项目的 `fixtures/legacy_templates/`，不会进入应用或安装包。内置和用户条目的卡片由 `thumbnailId` 引用，主预览及照片效果仍动态渲染。资源替换后需重启应用。
 
-旧版来源配置、公共母版及 ExifTool 导入入口保留兼容，不用于当前直接样图流程。旧默认 `sources.json` 缓存路径会迁移到统一文件，自定义路径保持原值。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
+旧版来源配置、公共母版及 ExifTool 导入入口保留历史工具兼容。旧默认 `sources.json` 和 `template-previews.json` 的 CMake 缓存输入会切换为库清单，自定义目录保持原值。普通与发布构建清理应用输出中退休的 `templates-v8/`，打包拒绝其进入当前发布清单。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
 
 ## 测试入口与数据条件
 

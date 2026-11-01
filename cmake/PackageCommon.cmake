@@ -22,16 +22,16 @@ function(parergon_package_stage output_variable)
     set(required_files
         Parergon.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
-        templates-v8/classic_camera/entry.json
-        templates-v8/classic_camera/template.json
-        templates-v8/classic_camera/capabilities.json
+        templates/classic_camera/entry.json
+        templates/classic_camera/template.json
+        templates/classic_camera/capabilities.json
         config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
         assets/template-previews/template-previews.json
         assets/template-previews/library-previews.json
     )
     file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"
-        "${PARERGON_PACKAGE_SOURCE}/templates-v8/*/entry.json")
+        "${PARERGON_PACKAGE_SOURCE}/templates/*/entry.json")
     foreach(entry IN LISTS bundled_entries)
         get_filename_component(template_directory "${entry}" DIRECTORY)
         list(APPEND required_files "${entry}" "${template_directory}/template.json"
@@ -70,6 +70,13 @@ function(parergon_package_stage output_variable)
         message(FATAL_ERROR "The current .NET publish manifest is missing. Build parergon_publish first.")
     endif()
     file(STRINGS "${PARERGON_PACKAGE_MANIFEST}" published_files ENCODING UTF-8)
+    foreach(path IN LISTS published_files)
+        string(REPLACE "\\" "/" retired_path "${path}")
+        string(TOLOWER "${retired_path}" retired_path)
+        if(retired_path MATCHES "^templates-v8/|^fixtures/legacy_templates/")
+            message(FATAL_ERROR "The publication contains retired template data: ${path}")
+        endif()
+    endforeach()
     list(APPEND published_files ${native_files} assets/template-previews/template-previews.json)
     parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
         preview_hash preview_files)

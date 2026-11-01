@@ -128,7 +128,7 @@ public sealed class ContentToolbarBatchIntegrationTests {
 
     private static MainViewModel OpenClassic(ServiceProvider services, RuntimeTemplateOverrides? savedOverrides = null) {
         var loaded = services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var viewModel = services.GetRequiredService<MainViewModel>();
         viewModel.SetActiveTemplateEntry("toolbar-batch", loaded.Template.Id, "Toolbar Batch",
             loaded.Template, loaded.Capabilities, savedOverrides);

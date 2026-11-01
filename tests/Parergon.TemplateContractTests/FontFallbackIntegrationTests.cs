@@ -24,7 +24,7 @@ public sealed class FontFallbackIntegrationTests {
                 new LogoBrandResolver(logos), new InfoBarGridResolver(), measurement),
             new TemplateGeometryResolver(), new VisualScaleResolver());
         var template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "templates", "classic_camera", "template.json")));
+            AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json")));
         var overrides = new RuntimeTemplateOverrides {
             InfoBars = [new InfoBarRuntimeOverride {
                 InfoBarId = "bottom-info",

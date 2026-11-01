@@ -1,12 +1,13 @@
+using System.Globalization;
 using Parergon.App.Models.Rendering;
 
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>
-/// Parses the small command surface exposed by the desktop application's first render pipeline.
+/// Parses the no-window template rendering command.
 /// </summary>
 internal static class RenderCommandOptions {
-    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <template.json> --output <output.jpg>";
+    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <template.json> --output <output.jpg> [--ppi <positive-number>]";
 
     public static bool IsRenderCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -25,6 +26,7 @@ internal static class RenderCommandOptions {
         string? inputPath = null;
         string? templatePath = null;
         string? outputPath = null;
+        string? ppiText = null;
 
         for (var index = 1; index < arguments.Count; index++) {
             var option = arguments[index];
@@ -43,6 +45,9 @@ internal static class RenderCommandOptions {
                 case "--output":
                     SetValue(ref outputPath, option, value);
                     break;
+                case "--ppi":
+                    SetValue(ref ppiText, option, value);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown render option '{option}'.", nameof(arguments));
             }
@@ -56,7 +61,15 @@ internal static class RenderCommandOptions {
                 nameof(arguments));
         }
 
-        return new MinimalRenderRequest(inputPath, templatePath, outputPath);
+        double? ppi = null;
+        if (ppiText is not null) {
+            if (!double.TryParse(ppiText, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                || !double.IsFinite(value) || value <= 0) {
+                throw new ArgumentException("Output PPI must be positive and finite.", nameof(arguments));
+            }
+            ppi = value;
+        }
+        return new MinimalRenderRequest(inputPath, templatePath, outputPath) { OutputPpi = ppi };
     }
 
     private static void SetValue(ref string? destination, string option, string value) {

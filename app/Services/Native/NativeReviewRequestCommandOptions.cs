@@ -1,14 +1,14 @@
+using System.Globalization;
 using Parergon.App.Models.Native;
 
 namespace Parergon.App.Services.Native;
 
 /// <summary>
-/// Parses the small no-GUI command surface used to prepare a real ExifTool
-/// metadata request for the Native Phase 8.6.6 visual-review executable.
+/// Parses the no-window command used to prepare a physical Native review request.
 /// </summary>
 internal static class NativeReviewRequestCommandOptions
 {
-    public const string Usage = "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json>";
+    public const string Usage = "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json> [--ppi <positive-number>]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {
@@ -32,6 +32,7 @@ internal static class NativeReviewRequestCommandOptions
         string? templatePath = null;
         string? outputPath = null;
         string? requestPath = null;
+        string? ppiText = null;
         for (var index = 1; index < arguments.Count; index++)
         {
             var option = arguments[index];
@@ -55,6 +56,9 @@ internal static class NativeReviewRequestCommandOptions
                 case "--request":
                     SetValue(ref requestPath, option, value);
                     break;
+                case "--ppi":
+                    SetValue(ref ppiText, option, value);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown native review request option '{option}'.", nameof(arguments));
             }
@@ -70,7 +74,17 @@ internal static class NativeReviewRequestCommandOptions
                 nameof(arguments));
         }
 
-        return new NativeReviewRequestCommand(inputPath, templatePath, outputPath, requestPath);
+        double? ppi = null;
+        if (ppiText is not null)
+        {
+            if (!double.TryParse(ppiText, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                || !double.IsFinite(value) || value <= 0)
+            {
+                throw new ArgumentException("Output PPI must be positive and finite.", nameof(arguments));
+            }
+            ppi = value;
+        }
+        return new NativeReviewRequestCommand(inputPath, templatePath, outputPath, requestPath) { OutputPpi = ppi };
     }
 
     private static void SetValue(ref string? destination, string option, string value)

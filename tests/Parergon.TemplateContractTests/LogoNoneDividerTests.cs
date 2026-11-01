@@ -155,7 +155,7 @@ public sealed class LogoNoneDividerTests {
 
     private static WatermarkTemplate Load(ServiceProvider services) =>
         services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json")).Template;
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json")).Template;
 
     private static ServiceProvider CreateServices() =>
         new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();

@@ -16,7 +16,7 @@ public sealed class SpacingEditorViewModelTests {
         var loadResult = loader.LoadWithCapabilities(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "templates",
+                "fixtures", "legacy_templates",
                 "classic_camera",
                 "template.json"));
         var effective = new EffectiveTemplateBuilder(
@@ -57,7 +57,7 @@ public sealed class SpacingEditorViewModelTests {
         var loadResult = loader.LoadWithCapabilities(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "templates",
+                "fixtures", "legacy_templates",
                 "minimal",
                 "template.json"));
         var effective = new EffectiveTemplateBuilder(
@@ -87,7 +87,7 @@ public sealed class SpacingEditorViewModelTests {
         var loadResult = loader.LoadWithCapabilities(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "templates",
+                "fixtures", "legacy_templates",
                 "classic_camera",
                 "template.json"));
         var effective = new EffectiveTemplateBuilder(
@@ -112,7 +112,7 @@ public sealed class SpacingEditorViewModelTests {
         var template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "templates",
+                "fixtures", "legacy_templates",
                 "classic_camera",
                 "template.json")));
         template = new WatermarkTemplate {
@@ -180,7 +180,7 @@ public sealed class SpacingEditorViewModelTests {
         var loadResult = new TemplateLoader(
             new TemplateJsonSerializer(),
             new WatermarkTemplateValidator()).LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
             .Build(loadResult.Template);
         var commands = new List<PropertyEditCommand>();

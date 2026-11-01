@@ -226,7 +226,7 @@ public sealed class WatermarkResetTests {
     private static TemplateLoadResult LoadClassicWithCapabilities() {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera",
             "template.json");
         return new TemplateLoader(

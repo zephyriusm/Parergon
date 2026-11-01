@@ -456,7 +456,7 @@ public sealed class TemplatePreviewSampleTests {
         var original = sourceMap.ToJsonString();
         File.WriteAllText(path, original);
         var command = new TemplatePreviewGenerationCommand(fixture.DefaultSource.Path,
-            Path.Combine(AppContext.BaseDirectory, "templates"), fixture.DirectoryPath,
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), fixture.DirectoryPath,
             fixture.DefaultSource.ManifestPath, path);
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -1031,19 +1031,19 @@ public sealed class TemplatePreviewSampleTests {
         public TemplatePreviewGenerationResult Generate() =>
             Services.GetRequiredService<TemplatePreviewGenerationService>().Generate(
                 new TemplatePreviewGenerationCommand(DefaultSource.Path,
-                    Path.Combine(AppContext.BaseDirectory, "templates"), OutputDirectory,
+                    Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), OutputDirectory,
                     DefaultSource.ManifestPath, MapPath));
 
         public TemplatePreviewGenerationResult GenerateMapOnly(string? sourceMapPath = null, string? outputDirectory = null,
             bool force = false) =>
             Services.GetRequiredService<TemplatePreviewGenerationService>().Generate(
                 new TemplatePreviewGenerationCommand(null,
-                    Path.Combine(AppContext.BaseDirectory, "templates"), outputDirectory ?? OutputDirectory,
+                    Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), outputDirectory ?? OutputDirectory,
                     SourceMapPath: sourceMapPath ?? MapPath, Force: force));
 
         public TemplateLoadResult Preset(string directory) =>
             Services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", directory, "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
 
         public TemplatePreviewRegistry Registry(string? directory = null) =>
             new(new TemplatePreviewRegistryOptions { DirectoryPath = directory ?? OutputDirectory });

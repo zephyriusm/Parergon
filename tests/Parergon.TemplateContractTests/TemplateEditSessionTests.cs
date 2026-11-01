@@ -181,7 +181,7 @@ public sealed class TemplateEditSessionTests {
     }
 
     private static WatermarkTemplate LoadClassic() {
-        var path = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
         return new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()).Load(path);
     }
 }

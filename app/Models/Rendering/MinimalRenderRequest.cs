@@ -1,7 +1,7 @@
 namespace Parergon.App.Models.Rendering;
 
 /// <summary>
-/// Input and output locations for the first Minimal raster render operation.
+/// Input and output locations for the JPEG rendering command.
 /// </summary>
 public sealed record MinimalRenderRequest(
     string InputPath,
@@ -12,4 +12,6 @@ public sealed record MinimalRenderRequest(
     /// JPEG quality from 0 (lowest) to 100 (highest).
     /// </summary>
     public int JpegQuality { get; init; } = 95;
+
+    public double? OutputPpi { get; init; }
 }

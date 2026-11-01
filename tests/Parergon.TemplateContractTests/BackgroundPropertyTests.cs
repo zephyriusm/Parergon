@@ -32,7 +32,7 @@ public sealed class BackgroundPropertyTests {
     public void Capability_loader_and_resolver_expose_background_as_a_typed_surface() {
         var templateDirectory = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             "classic_camera");
         var loadResult = new CapabilityLoader().Load(templateDirectory);
 
@@ -65,7 +65,7 @@ public sealed class BackgroundPropertyTests {
     [Fact]
     public void Shipped_classic_rejects_blurry_without_exposing_or_mutating_a_candidate() {
         var loaded = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
         var current = new RuntimeTemplateOverrides {
             BackgroundModeOverride = BackgroundMode.Black,
             BackgroundBlurOverride = NormalizedIntensity.FromPercent(35m),
@@ -288,7 +288,7 @@ public sealed class BackgroundPropertyTests {
     private static WatermarkTemplate LoadTemplate(string templateDirectory) {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             templateDirectory,
             "template.json");
         return new TemplateJsonSerializer().Deserialize(File.ReadAllText(path));

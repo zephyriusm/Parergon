@@ -154,6 +154,6 @@ public sealed class SyntheticBoldEditingTests {
 
     private static TemplateLoadResult LoadClassic() {
         return new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()).LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
     }
 }

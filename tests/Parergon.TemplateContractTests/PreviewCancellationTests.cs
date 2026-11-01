@@ -247,7 +247,7 @@ public sealed class PreviewCancellationTests {
                     CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100, Orientation = 1,
                 });
             var template = _services.GetRequiredService<TemplateLoader>().Load(
-                Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json"));
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
             Request = new PreviewRenderRequest(sourcePath, 1, 1, 1, source,
                 _services.GetRequiredService<EffectiveTemplateBuilder>().Build(template),
                 PreviewProxyLevel.LongEdge1024, NativePreviewColorConfiguration.SourceIccToSrgb);

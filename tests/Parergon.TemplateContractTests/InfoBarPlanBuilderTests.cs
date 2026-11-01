@@ -343,7 +343,7 @@ public sealed class InfoBarPlanBuilderTests
     {
         return _serializer.Deserialize(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory,
-            "templates",
+            "fixtures", "legacy_templates",
             templateDirectory,
             "template.json")));
     }

@@ -51,7 +51,7 @@ set(published_files
         tools/exiftool-13.59/win_x64/exiftool.exe
         tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
 file(GLOB bundled_entries RELATIVE "${PARERGON_TEST_SOURCE_DIR}"
-    "${PARERGON_TEST_SOURCE_DIR}/templates-v8/*/entry.json")
+    "${PARERGON_TEST_SOURCE_DIR}/templates/*/entry.json")
 foreach(entry IN LISTS bundled_entries)
     get_filename_component(template_directory "${entry}" DIRECTORY)
     list(APPEND published_files "${entry}" "${template_directory}/template.json"
@@ -105,8 +105,8 @@ string(JSON second_library_preview SET "${second_library_preview}" file "\"v8/se
 set(library_manifest "{\"version\":4,\"samples\":{\"sample-1\":${library_sample}},\"previews\":[${library_preview},${second_library_preview}]}")
 file(WRITE "${preview_directory}/library-previews.json" "${library_manifest}")
 parergon_preview_output_inventory("${preview_directory}" flat_library_hash flat_library_files library-previews.json)
-if(flat_library_hash)
-    message(FATAL_ERROR "Legacy preview inventory must keep rejecting nested card paths without opt-in.")
+if(NOT flat_library_hash OR NOT flat_library_files STREQUAL "sample.png;v8/first.png;v8/second.png")
+    message(FATAL_ERROR "The library manifest must select its nested card paths by default.")
 endif()
 parergon_preview_output_inventory("${preview_directory}" library_hash library_files library-previews.json allow-nested)
 if(NOT library_hash OR NOT library_files STREQUAL "sample.png;v8/first.png;v8/second.png")
@@ -190,6 +190,23 @@ string(REPLACE ";" "\n" incomplete_manifest "${incomplete_manifest_files}")
 file(WRITE "${test_root}/publish.files" "${incomplete_manifest}\n")
 run_stage("The current publish manifest does not include")
 file(WRITE "${test_root}/publish.files" "${manifest}\n")
+
+# Both current and Windows-style manifest paths must reject retired template
+# directories even when stale files remain in an incremental publication.
+foreach(retired_path IN ITEMS
+        "templates-v8/classic_camera/template.json"
+        "fixtures/legacy_templates/minimal/template.json"
+        "templates-v8\\classic_camera\\template.json"
+        "fixtures\\legacy_templates\\minimal\\template.json")
+    string(REPLACE "\\" "/" normalized_retired_path "${retired_path}")
+    get_filename_component(retired_parent "${input}/${normalized_retired_path}" DIRECTORY)
+    file(MAKE_DIRECTORY "${retired_parent}")
+    file(WRITE "${input}/${normalized_retired_path}" "retired fixture\n")
+    file(WRITE "${test_root}/publish.files" "${manifest}\n${retired_path}\n")
+    run_stage("The publication contains retired template data")
+endforeach()
+file(WRITE "${test_root}/publish.files" "${manifest}\n")
+run_stage("")
 
 # Inputs are content-addressed: relocating a checkout keeps the fingerprint,
 # while replacing either a mapped image or its metadata invalidates the batch.
@@ -629,6 +646,15 @@ function(check_macos_exiftool_stage)
     endforeach()
 endfunction()
 check_macos_exiftool_stage()
+
+execute_process(COMMAND "${CMAKE_COMMAND}"
+    "-DPARERGON_TEST_SOURCE_DIR=${PARERGON_TEST_SOURCE_DIR}"
+    "-DPARERGON_TEST_BINARY_DIR=${test_root}"
+    -P "${CMAKE_CURRENT_LIST_DIR}/UnifiedTemplateStagingTests.cmake"
+    RESULT_VARIABLE unified_template_result)
+if(NOT unified_template_result STREQUAL "0")
+    message(FATAL_ERROR "Unified template staging regression failed: ${unified_template_result}.")
+endif()
 
 if(CMAKE_HOST_APPLE)
     include("${CMAKE_CURRENT_LIST_DIR}/MacOSBundleTests.cmake")

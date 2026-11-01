@@ -58,7 +58,7 @@ public sealed class LayeredPreviewPerformanceTests {
             for (var round = 0; round < rounds; round++) {
                 foreach (var name in new[] { "minimal", "classic_camera", "bury_frame", "card_frame", "impression_frame", "overlay_frame" }) {
                     var template = activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                        Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
+                        Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"));
                     var previousId = diagnostics.RecentReports.LastOrDefault()?.OperationId ?? 0;
                     var cpuStarted = process.TotalProcessorTime;
                     await Dispatcher.UIThread.InvokeAsync(() => host!.SetActiveTemplate(template.Template, template.Capabilities));
@@ -123,7 +123,7 @@ public sealed class LayeredPreviewPerformanceTests {
             var sequence = new[] { "bury_frame", "impression_frame", "classic_camera" };
             const int switchIntervalMilliseconds = 120;
             var templates = sequence.Select(name => activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"))).ToArray();
+                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"))).ToArray();
             using var process = Process.GetCurrentProcess();
             var cpuStarted = process.TotalProcessorTime;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -182,7 +182,7 @@ public sealed class LayeredPreviewPerformanceTests {
             using var proxy = full.CreateProxy(source, PreviewProxyLevel.LongEdge1536);
             var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
             var definition = services.GetRequiredService<TemplateLoader>()
-                .Load(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
+                .Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"));
             var templateBuilder = services.GetRequiredService<EffectiveTemplateBuilder>();
             var initial = templateBuilder.Build(definition);
             var largerFont = ChangeFontSize(initial);
