@@ -54,10 +54,10 @@ internal sealed class PreviewTimingOperation(
         }
     }
 
-    public void SetRequest(PreviewRenderRequest request) {
-        _sourceWidth = request.SourceImage.PixelSize.Width;
-        _sourceHeight = request.SourceImage.PixelSize.Height;
-        _proxyLevel = request.ProxyLevel.ToString();
+    public void SetSource(RasterImageSize sourceSize, PreviewProxyLevel proxyLevel) {
+        _sourceWidth = sourceSize.Width;
+        _sourceHeight = sourceSize.Height;
+        _proxyLevel = proxyLevel.ToString();
     }
 
     public void SetProxyReused(bool reused) => _proxyReused = reused;

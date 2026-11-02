@@ -1,17 +1,17 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Configuration;
-using Parergon.App.Services.Exporting;
-using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Images;
-using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
-using Parergon.App.Services.Templates;
+using Parergon.App.Services;
+using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -20,51 +20,64 @@ public sealed class ImageExportFormattingSnapshotTests {
     [Theory]
     [InlineData("NIKON Zf")]
     [InlineData("NIKON Z50_2")]
-    public async Task Batch_keeps_the_initial_symbol_setting_when_the_setting_changes_after_the_first_image(string model) {
+    public Task Batch_keeps_the_captured_formatting_policy_when_preferences_change_after_the_first_image(string model) => AvaloniaTestRuntime.RunAsync(async () => {
         var configuration = new ApplicationConfigurationService(null, null);
         configuration.SetCameraModelSymbols(true);
-        var images = new ImageService(new CameraMetadataSource(model));
-        var fonts = new FontRegistry();
-        var logos = new LogoRegistry();
-        var builder = new NativeRenderRequestBuilder(
-            new InfoBarPlanBuilder(new MetadataTextResolver(), fonts, logos,
-                new LogoBrandResolver(logos), new InfoBarGridResolver(), new NativeTextMeasurementService()),
-            new TemplateGeometryResolver(), new VisualScaleResolver(), configuration);
-        var exporter = new ImageExportService(images, builder,
-            new NativeImageExportWriter(new NativeRenderContractSerializer()), new OutputPathPlanner());
-        var template = new TemplateJsonSerializer(configuration).Deserialize(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "fixtures", "legacy_templates", "card_frame", "template.json")));
-        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(configuration).AddSingleton<IImageMetadataSource>(new CameraMetadataSource(model))
+            .BuildServiceProvider();
+        var images = services.GetRequiredService<ImageService>();
+        var exporter = services.GetRequiredService<IGalleryTemplateRenderService>();
+        var serializer = services.GetRequiredService<TemplateDocumentSerializer>();
+        var snapshot = V8PipelineTestFixtures.Snapshot(new DesignTextContent {
+            Segments = [new MetadataBinding { Field = "camera.model" }],
+        });
+        var enabledSnapshot = serializer.CreateSnapshot(snapshot.Definition with {
+            Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = configuration.Configuration.Global.CameraModelSymbols },
+        }, snapshot.Capabilities);
         var source = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var directory = Directory.CreateTempSubdirectory("ParergonExportSnapshot-").FullName;
         var enabledDirectory = Directory.CreateDirectory(Path.Combine(directory, "enabled")).FullName;
         var batchDirectory = Directory.CreateDirectory(Path.Combine(directory, "batch")).FullName;
         var disabledDirectory = Directory.CreateDirectory(Path.Combine(directory, "disabled")).FullName;
-        var job = new ExportJob([source], effective, enabledDirectory, OutputFormatMode.Png,
-            NativeRenderContract.DefaultJpegQuality);
-
-        var enabled = await exporter.ExportAsync(job, null, CancellationToken.None);
+        var input = new GalleryPhotoRenderInput("photo", source, enabledSnapshot);
+        var enabledPlan = await exporter.ValidateAsync(input);
+        var expectedSymbol = model == "NIKON Zf" ? "NIKON ℤ ƒ" : "NIKON ℤ 50Ⅱ";
+        Assert.Equal(expectedSymbol, Assert.Single(enabledPlan.Plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+            .OfType<NativeTextInfoBarItem>()).Text);
+        var enabled = await exporter.ExportAsync([input], enabledDirectory, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
         Assert.Empty(enabled.Failures);
         Assert.Equal(1, enabled.Succeeded);
         var reported = new List<int>();
+        var inputs = new List<GalleryPhotoRenderInput> { input, input with { PhotoId = "second" } };
         var progress = new SynchronousProgress(value => {
             reported.Add(value.Completed);
             if (value.Completed == 1) {
                 configuration.SetCameraModelSymbols(false);
+                // Only a separately captured design adopts new preferences. An in-flight
+                // batch has already captured both its inputs and their published formatting.
+                var changed = serializer.CreateSnapshot(snapshot.Definition with {
+                    Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = false },
+                }, snapshot.Capabilities);
+                inputs[1] = inputs[1] with { Snapshot = changed };
             }
         });
-        var batch = await exporter.ExportAsync(job with {
-            SourcePaths = [source, source], DestinationFolder = batchDirectory,
-        }, progress, CancellationToken.None);
+        var batch = await exporter.ExportAsync(inputs, batchDirectory, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, progress, CancellationToken.None);
 
         Assert.Empty(batch.Failures);
         Assert.Equal(2, batch.Succeeded);
         Assert.False(batch.Cancelled);
         Assert.Equal([1, 2], reported);
         Assert.False(configuration.Configuration.Global.CameraModelSymbols);
-        var disabled = await exporter.ExportAsync(job with {
-            DestinationFolder = disabledDirectory,
-        }, null, CancellationToken.None);
+        Assert.True(enabledSnapshot.Definition.Formatting.CameraModelSymbols);
+        Assert.False(inputs[1].Snapshot.Definition.Formatting.CameraModelSymbols);
+        var disabledPlan = await exporter.ValidateAsync(inputs[1]);
+        Assert.Equal(model, Assert.Single(disabledPlan.Plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+            .OfType<NativeTextInfoBarItem>()).Text);
+        var disabled = await exporter.ExportAsync([inputs[1]], disabledDirectory, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
         Assert.Empty(disabled.Failures);
         Assert.Equal(1, disabled.Succeeded);
 
@@ -72,7 +85,7 @@ public sealed class ImageExportFormattingSnapshotTests {
         Assert.Equal(baseline, DecodePixelHash(Path.Combine(batchDirectory, "nikon_watermarked.png"), images));
         Assert.Equal(baseline, DecodePixelHash(Path.Combine(batchDirectory, "nikon_watermarked_01.png"), images));
         Assert.NotEqual(baseline, DecodePixelHash(Path.Combine(disabledDirectory, "nikon_watermarked.png"), images));
-    }
+    });
 
     private static string DecodePixelHash(string path, ImageService images) {
         var image = images.Open(path);

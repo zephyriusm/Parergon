@@ -4,10 +4,10 @@ using Parergon.App.Models.Rendering;
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>
-/// Parses the no-window template rendering command.
+/// Parses the no-window v8 template rendering command.
 /// </summary>
 internal static class RenderCommandOptions {
-    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <template.json> --output <output.jpg> [--ppi <positive-number>]";
+    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <v8-template.json> --output <output.jpg> [--ppi <positive-number>]";
 
     public static bool IsRenderCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);

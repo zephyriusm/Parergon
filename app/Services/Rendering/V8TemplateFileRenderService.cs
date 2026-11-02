@@ -19,27 +19,31 @@ public sealed class V8TemplateFileRenderService(
     private readonly TemplatePreviewService _previews = previews ?? throw new ArgumentNullException(nameof(previews));
     private readonly ContainerNativeRenderer _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
 
-    public static bool IsV8(string templatePath) {
-        try {
-            // This probe chooses a loader; the chosen loader owns format/read diagnostics.
-            // A valid v8 candidate is read again with strict UTF-8 in LoadSnapshot.
-            using var document = JsonDocument.Parse(File.ReadAllText(templatePath));
-            return document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty("formatVersion", out var version)
-                && version.ValueKind == JsonValueKind.Number
-                && version.TryGetInt32(out var value)
-                && value == TemplateDocumentSerializer.DefinitionFormatVersion;
-        } catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException) {
-            return false;
-        }
-    }
-
     public TemplateSnapshot LoadSnapshot(string templatePath) {
         var path = Path.GetFullPath(templatePath);
         var directory = Path.GetDirectoryName(path)!;
-        var definition = _serializer.DeserializeDefinition(File.ReadAllText(path, StrictUtf8));
-        var capabilities = _serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json"), StrictUtf8));
-        return _serializer.CreateSnapshot(definition, capabilities);
+        var capabilityPath = Path.Combine(directory, "capabilities.json");
+        var definition = ReadDocument(path, _serializer.DeserializeDefinition);
+        var capabilities = ReadDocument(capabilityPath, _serializer.DeserializeCapabilities);
+        try {
+            return _serializer.CreateSnapshot(definition, capabilities);
+        } catch (JsonException exception) {
+            throw new JsonException($"Template snapshot '{path}' with capabilities '{capabilityPath}' is invalid: {exception.Message}", exception);
+        }
+    }
+
+    private static T ReadDocument<T>(string path, Func<string, T> deserialize) {
+        try {
+            return deserialize(File.ReadAllText(path, StrictUtf8));
+        } catch (JsonException exception) {
+            throw new JsonException($"Template document '{path}' is invalid: {exception.Message}", exception);
+        } catch (DecoderFallbackException exception) {
+            throw new JsonException($"Template document '{path}' is not valid UTF-8.", exception);
+        } catch (FileNotFoundException) {
+            throw;
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            throw new IOException($"Unable to read template file '{path}'.", exception);
+        }
     }
 
     public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null) {

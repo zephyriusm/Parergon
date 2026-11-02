@@ -196,7 +196,7 @@ public sealed class StudioViewFlowTests {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = _store })
                 .BuildServiceProvider();
             Workspace = _services.GetRequiredService<WorkspaceViewModel>();

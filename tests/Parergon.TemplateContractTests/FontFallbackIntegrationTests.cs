@@ -3,7 +3,9 @@ using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Documents;
+using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Services;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
@@ -18,43 +20,31 @@ public sealed class FontFallbackIntegrationTests {
     public void Measurement_preview_and_export_receive_the_same_ordered_bundled_fallback_faces() {
         var registry = new FontRegistry();
         var measurement = new StubTextMeasurementService();
-        var logos = new LogoRegistry();
-        var builder = new NativeRenderRequestBuilder(
-            new InfoBarPlanBuilder(new MetadataTextResolver(), registry, logos,
-                new LogoBrandResolver(logos), new InfoBarGridResolver(), measurement),
-            new TemplateGeometryResolver(), new VisualScaleResolver());
-        var template = new TemplateJsonSerializer().Deserialize(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json")));
-        var overrides = new RuntimeTemplateOverrides {
-            InfoBars = [new InfoBarRuntimeOverride {
-                InfoBarId = "bottom-info",
-                Items = [new InfoBarItemRuntimeOverride {
-                    ItemId = "lens-model",
-                    FontId = "font.montserrat.regular",
-                    ContentMode = ContentMode.Custom,
-                    ContentOverride = new TextContent {
-                        Segments = [new LiteralText { Value = "Photo 照片", Priority = 500 }],
-                    },
-                }],
-            }],
-        };
-        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template, overrides);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton<ITextMeasurementService>(measurement).BuildServiceProvider();
+        var snapshot = V8PipelineTestFixtures.Snapshot(new DesignTextContent { Segments = [new LiteralSegment { Value = "Photo 照片" }] });
+        snapshot = new Parergon.App.Services.Templates.Documents.TemplateDocumentSerializer().CreateSnapshot(
+            snapshot.Definition with { RootTextStyle = snapshot.Definition.RootTextStyle with { Font = snapshot.Definition.RootTextStyle.Font! with {
+                FallbackFamilyIds = StyleValue<System.Collections.Immutable.ImmutableArray<string>>.Explicit(
+                    ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc", "noto-sans-math"]),
+            } } }, snapshot.Capabilities);
         var source = new LoadedImage("source.png", ImageFileFormat.Png,
             new RasterImageSize(1000, 500), null, new ImageMetadata());
-
-        var export = builder.Create(effective, source, new NativeOutputImage("output.png", NativeImageFormat.Png));
-        var preview = builder.CreatePreviewCompositionWithDiagnostics(effective, source).Composition;
-        var exportText = GetText(export.Composition, "lens-model");
-        var previewText = GetText(preview, "lens-model");
+        var plan = V8PipelineTestFixtures.Plan(services, source, snapshot);
+        var export = services.GetRequiredService<ContainerNativeRenderer>().CreateExportRequest(plan, source,
+            new NativeOutputImage("output.png", NativeImageFormat.Png));
+        var preview = plan.Composition;
+        var exportText = Assert.Single(export.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>());
+        var previewText = Assert.Single(preview.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>());
         var fallbacks = Assert.IsType<NativeFontFallbacks>(exportText.FontFallbacks);
         var sourceHan = registry.ResolveRequired("font.source-han-sans-sc.regular");
         var montserrat = registry.ResolveRequired("font.montserrat.regular");
 
         Assert.Equal(montserrat.AbsolutePath, exportText.FontPath);
         Assert.Equal(montserrat.FreeTypeFaceIndex, exportText.FontFaceIndex);
-        Assert.Equal(["Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC"],
+        Assert.Equal(["Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC", "Noto Sans Math"],
             Families(fallbacks.Chinese));
-        Assert.Equal(["Montserrat", "Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC", "Noto Sans Math"],
+        Assert.Equal(["Source Han Sans SC", "PingFang SC", "Alibaba PuHuiTi 3.0", "Source Han Serif SC", "Noto Sans Math"],
             Families(fallbacks.Latin));
         Assert.Equal((4 << 16) | 2, fallbacks.Chinese[0].FontFaceIndex);
         Assert.Equal(sourceHan.AbsolutePath, fallbacks.Chinese[0].FontPath);
@@ -70,10 +60,10 @@ public sealed class FontFallbackIntegrationTests {
         Assert.Equal(serializer.SerializeCompositionUtf8(export.Composition), serializer.SerializeCompositionUtf8(preview));
         using var document = JsonDocument.Parse(serializer.SerializeUtf8(export));
         var jsonText = document.RootElement.GetProperty("composition").GetProperty("infoBarPlacements")[0]
-            .GetProperty("items").EnumerateArray().Single(item => item.GetProperty("id").GetString() == "lens-model");
+            .GetProperty("items").EnumerateArray().Single(item => item.GetProperty("id").GetString() == exportText.Id);
         Assert.Equal(sourceHan.AbsolutePath, jsonText.GetProperty("fontFallbacks").GetProperty("chinese")[0]
             .GetProperty("fontPath").GetString());
-        var restored = GetText(serializer.Deserialize(serializer.SerializeUtf8(export)).Composition, "lens-model");
+        var restored = GetText(serializer.Deserialize(serializer.SerializeUtf8(export)).Composition, exportText.Id);
         Assert.Equal(fallbacks.Chinese, restored.FontFallbacks!.Chinese);
         Assert.Equal(fallbacks.Latin, restored.FontFallbacks.Latin);
 

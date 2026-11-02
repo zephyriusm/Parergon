@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 
@@ -13,21 +12,6 @@ public sealed class FontFallbackHintService(
     FontRegistry fontRegistry,
     IFontFallbackDiagnosticsService diagnosticsService,
     ILocalizationService localizationService) : IFontFallbackHintService {
-    public Task<string?> GetHintAsync(FontSpec font, string text,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(font);
-        ArgumentNullException.ThrowIfNull(text);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(text)) {
-            return Task.FromResult<string?>(null);
-        }
-
-        return Task.Run(() => {
-            using var timingContext = PreviewTimingOperation.EnterCurrent("font_hint");
-            return GetHint(font, text, cancellationToken);
-        }, cancellationToken);
-    }
-
     public Task<string?> GetResolvedHintAsync(FontFallbackHintRequest request,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
@@ -43,15 +27,6 @@ public sealed class FontFallbackHintService(
             return Diagnose(() => Describe(request, request.Font.DisplayName, cancellationToken), cancellationToken);
         }, cancellationToken);
     }
-
-    private string? GetHint(FontSpec font, string text, CancellationToken cancellationToken) => Diagnose(() => {
-        var primary = fontRegistry.ResolveForText(font.FontId, text).Resource;
-        var queues = fontRegistry.ResolveGlyphFallbacks(primary, font.Bold, font.Italic);
-        var selectedName = fontRegistry.Resources.FirstOrDefault(resource => resource.Id == font.FontId)?.DisplayName ?? font.FontId;
-        return Describe(new FontFallbackHintRequest(primary, (double)font.FontSizePt * 96d / 72d, queues, text,
-            font.Italic && !FontStyleSelector.IsItalic(primary), font.Bold && !FontStyleSelector.IsBold(primary)),
-            selectedName, cancellationToken);
-    }, cancellationToken);
 
     private string? Describe(FontFallbackHintRequest request, string selectedName, CancellationToken cancellationToken) {
         if (request.Fallbacks is null) return null;

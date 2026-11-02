@@ -306,7 +306,7 @@ public sealed class PreviewViewportInteractionTests {
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly ServiceProvider _services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
-            .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
             .BuildServiceProvider();
 
         public Fixture() {

@@ -1,40 +1,25 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Services.Images;
-using Parergon.App.Services.Templates;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Services.Native;
 
 /// <summary>
-/// Produces a physical Native request from a v8 template or an explicit legacy
-/// fixture. The standalone review executable consumes the written JSON.
+/// Produces a physical Native request from a published v8 template.
+/// The standalone review executable consumes the written JSON.
 /// </summary>
 public sealed class NativeReviewRequestService
 {
-    private readonly EffectiveTemplateBuilder _effectiveTemplateBuilder;
     private readonly ImageService _imageService;
     private readonly NativeRenderContractSerializer _contractSerializer;
-    private readonly NativeRenderRequestBuilder _requestBuilder;
-    private readonly TemplateLoader _templateLoader;
-    private readonly V8TemplateFileRenderService? _v8Templates;
+    private readonly V8TemplateFileRenderService _templates;
 
-    public NativeReviewRequestService(
-        ImageService imageService,
-        TemplateLoader templateLoader,
-        EffectiveTemplateBuilder effectiveTemplateBuilder,
-        NativeRenderRequestBuilder requestBuilder,
-        NativeRenderContractSerializer contractSerializer,
-        V8TemplateFileRenderService? v8Templates = null)
-    {
+    public NativeReviewRequestService(ImageService imageService,
+        NativeRenderContractSerializer contractSerializer, V8TemplateFileRenderService templates) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
-        _templateLoader = templateLoader ?? throw new ArgumentNullException(nameof(templateLoader));
-        _effectiveTemplateBuilder = effectiveTemplateBuilder
-            ?? throw new ArgumentNullException(nameof(effectiveTemplateBuilder));
-        _requestBuilder = requestBuilder ?? throw new ArgumentNullException(nameof(requestBuilder));
-        _contractSerializer = contractSerializer
-            ?? throw new ArgumentNullException(nameof(contractSerializer));
-        _v8Templates = v8Templates;
+        _contractSerializer = contractSerializer ?? throw new ArgumentNullException(nameof(contractSerializer));
+        _templates = templates ?? throw new ArgumentNullException(nameof(templates));
     }
 
     public NativeReviewRequestGenerationResult Generate(NativeReviewRequestCommand command)
@@ -53,45 +38,28 @@ public sealed class NativeReviewRequestService
         var sourceImage = _imageService.Open(inputPath);
         var output = new NativeOutputImage(outputPath, MapOutputFormat(outputPath),
             IsJpegPath(outputPath) ? NativeRenderContract.DefaultJpegQuality : null);
-        NativeRenderRequest renderRequest;
-        string[] fontWarnings;
-        if (V8TemplateFileRenderService.IsV8(templatePath))
-        {
-            // The standalone review executable decodes raw pixels and has no orientation transport.
-            if (sourceImage.Metadata.Orientation is not (null or 1))
-            {
-                throw new NotSupportedException(
-                    "The standalone native review tool cannot apply EXIF orientation. Use the render command to export oriented v8 photos.");
-            }
-            var renderer = _v8Templates ?? throw new InvalidOperationException("The v8 template rendering service is required.");
-            var plan = renderer.BuildPlan(templatePath, sourceImage, command.OutputPpi);
-            renderRequest = renderer.CreateExportRequest(plan, sourceImage, output);
-            fontWarnings = [];
+        // The standalone review executable decodes raw pixels and has no orientation transport.
+        if (sourceImage.Metadata.Orientation is not (null or 1)) {
+            throw new NotSupportedException(
+                "The standalone native review tool cannot apply EXIF orientation. Use the render command to export oriented v8 photos.");
         }
-        else
-        {
-            var template = _templateLoader.Load(templatePath);
-            var effectiveTemplate = _effectiveTemplateBuilder.Build(template);
-            var buildResult = _requestBuilder.CreateWithDiagnostics(effectiveTemplate, sourceImage, output);
-            renderRequest = buildResult.Request;
-            fontWarnings = buildResult.Warnings.Select(warning => warning.Message).ToArray();
-        }
-
+        var plan = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi);
+        var renderRequest = _templates.CreateExportRequest(plan, sourceImage, output);
         var json = _contractSerializer.SerializeUtf8(renderRequest);
-        try
-        {
-            using var stream = new FileStream(
-                requestPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None);
-            stream.Write(json);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new IOException(
-                $"Unable to create native review request '{requestPath}'.",
-                exception);
+        var temporaryPath = Path.Combine(Path.GetDirectoryName(requestPath)!, $".{Guid.NewGuid():N}.tmp");
+        try {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                stream.Write(json);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, requestPath, overwrite: false);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            throw new IOException($"Unable to create native review request '{requestPath}'.", exception);
+        } finally {
+            try { File.Delete(temporaryPath); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                // An orphan temporary file is never advertised as a review request.
+            }
         }
 
         return new NativeReviewRequestGenerationResult(
@@ -99,7 +67,7 @@ public sealed class NativeReviewRequestService
             outputPath,
             requestPath,
             sourceImage.Metadata.Warnings,
-            fontWarnings);
+            []);
     }
 
     private static string GetExistingFilePath(string path, string description)

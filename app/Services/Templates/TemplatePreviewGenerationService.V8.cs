@@ -15,28 +15,7 @@ namespace Parergon.App.Services.Templates;
 public sealed partial class TemplatePreviewGenerationService {
     private const string V8ManifestName = "library-previews.json";
 
-    private static bool UsesV8Templates(string directory) {
-        foreach (var child in Directory.EnumerateDirectories(Path.GetFullPath(directory))) {
-            if (File.Exists(Path.Combine(child, "entry.json"))) return true;
-            var definition = Path.Combine(child, "template.json");
-            if (!File.Exists(definition)) continue;
-            try {
-                using var document = JsonDocument.Parse(File.ReadAllBytes(definition));
-                if (document.RootElement.ValueKind == JsonValueKind.Object
-                    && document.RootElement.TryGetProperty("formatVersion", out var version)
-                    && version.ValueKind == JsonValueKind.Number
-                    && version.TryGetInt32(out var number) && number == 8) return true;
-            } catch (JsonException) {
-                // The legacy loader retains its established diagnostics for old fixtures.
-            }
-        }
-        return false;
-    }
-
     private TemplatePreviewGenerationResult GenerateV8(TemplatePreviewGenerationCommand command) {
-        if (_documents is null || _v8Previews is null || _v8Renderer is null) {
-            throw new InvalidOperationException("V8 preview generation requires the document serializer and container render services.");
-        }
         var templatesDirectory = Path.GetFullPath(command.TemplatesDirectory);
         var outputDirectory = Path.GetFullPath(command.OutputDirectory);
         var manifestPath = Path.Combine(outputDirectory, V8ManifestName);
@@ -47,6 +26,9 @@ public sealed partial class TemplatePreviewGenerationService {
         var ids = presets.Select(preset => preset.ThumbnailId).ToHashSet(StringComparer.Ordinal);
         if (ids.Count != presets.Length) throw new ArgumentException("Bundled templates must have distinct thumbnail IDs for preview generation.");
         var sourceConfiguration = TemplatePreviewSourceMap.Read(command.SourceMapPath, ids);
+        if (configurationPath is not null && PathsEqual(configurationPath, manifestPath) && sourceConfiguration.Document is null) {
+            throw new ArgumentException("A version 1 source map must be separate from the generated output catalog. Choose a different output directory.", nameof(command));
+        }
         var defaultSource = command.SourcePath is { } sourcePath
             ? new TemplatePreviewSourceMap.Selection(Path.GetFullPath(sourcePath), command.SourceManifestPath is { } sourceManifest
                 ? Path.GetFullPath(sourceManifest) : null)
@@ -180,7 +162,6 @@ public sealed partial class TemplatePreviewGenerationService {
     }
 
     private V8PreviewPreset[] ReadV8Presets(string directory) {
-        var documents = _documents ?? throw new InvalidOperationException("The v8 document serializer is required.");
         var templates = new List<V8PreviewPreset>();
         var identities = new HashSet<string>(StringComparer.Ordinal);
         var encoding = new UTF8Encoding(false, true);
@@ -199,8 +180,8 @@ public sealed partial class TemplatePreviewGenerationService {
                 throw new ArgumentException("A bundled template must have a distinct builtin. identity.");
             }
             if (string.IsNullOrWhiteSpace(thumbnail)) throw new ArgumentException("A bundled thumbnail ID is required.");
-            var snapshot = documents.CreateSnapshot(documents.DeserializeDefinition(File.ReadAllText(definitionPath, encoding)),
-                documents.DeserializeCapabilities(File.ReadAllText(capabilityPath, encoding)));
+            var snapshot = _documents.CreateSnapshot(_documents.DeserializeDefinition(File.ReadAllText(definitionPath, encoding)),
+                _documents.DeserializeCapabilities(File.ReadAllText(capabilityPath, encoding)));
             templates.Add(new(id, thumbnail, snapshot, "v8/" + Path.GetFileName(child) + ".png", definitionPath, entryPath, capabilityPath));
         }
         return templates.ToArray();

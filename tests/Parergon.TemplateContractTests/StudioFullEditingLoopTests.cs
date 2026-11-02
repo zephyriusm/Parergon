@@ -28,7 +28,7 @@ public sealed class StudioFullEditingLoopTests {
             using var services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(root, "library") })
                 .BuildServiceProvider();
             var workspace = services.GetRequiredService<WorkspaceViewModel>();

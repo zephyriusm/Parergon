@@ -3,9 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Native;
 using Parergon.App.Services;
-using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Native;
-using Parergon.App.Services.Templates;
+using Parergon.App.Services.Rendering;
 using Parergon.App.ViewModels;
 using Xunit;
 
@@ -24,31 +23,25 @@ public sealed class OutputExportTests {
     }
 
     [Fact]
-    public async Task Auto_export_preserves_png_and_never_overwrites() {
+    public Task Auto_export_preserves_png_and_never_overwrites() => AvaloniaTestRuntime.RunAsync(async () => {
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
-        var templateLoader = serviceProvider.GetRequiredService<TemplateLoader>();
-        var templateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
-        var exportService = serviceProvider.GetRequiredService<IImageExportService>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
+        var exportService = serviceProvider.GetRequiredService<IGalleryTemplateRenderService>();
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+        var snapshot = serviceProvider.GetRequiredService<V8TemplateFileRenderService>().LoadSnapshot(templatePath);
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var outputDirectory = Directory.CreateTempSubdirectory("WatermarkOutputTests-");
 
         try {
-            var job = new ExportJob(
-                Array.AsReadOnly([sourcePath]),
-                templateBuilder.Build(templateLoader.Load(templatePath)),
-                outputDirectory.FullName,
-                OutputFormatMode.Auto,
-                NativeRenderContract.DefaultJpegQuality);
-
-            var first = await exportService.ExportAsync(job, null, CancellationToken.None);
-            var second = await exportService.ExportAsync(job, null, CancellationToken.None);
-            var jpeg = await exportService.ExportAsync(
-                job with { FormatMode = OutputFormatMode.Jpeg },
-                null,
-                CancellationToken.None);
+            GalleryPhotoRenderInput[] inputs = [new("photo", sourcePath, snapshot)];
+            var first = await exportService.ExportAsync(inputs, outputDirectory.FullName, OutputFormatMode.Auto,
+                NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
+            var original = File.ReadAllBytes(Path.Combine(outputDirectory.FullName, "nikon_watermarked.png"));
+            var second = await exportService.ExportAsync(inputs, outputDirectory.FullName, OutputFormatMode.Auto,
+                NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
+            var jpeg = await exportService.ExportAsync(inputs, outputDirectory.FullName, OutputFormatMode.Jpeg,
+                NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
 
             Assert.Equal(1, first.Succeeded);
             Assert.Equal(0, first.Failed);
@@ -62,6 +55,7 @@ public sealed class OutputExportTests {
             Assert.True(File.Exists(firstPath));
             Assert.True(File.Exists(secondPath));
             Assert.True(File.Exists(jpegPath));
+            Assert.Equal(original, File.ReadAllBytes(firstPath));
             Assert.Equal(
                 new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 },
                 File.ReadAllBytes(firstPath)[..8]);
@@ -72,7 +66,7 @@ public sealed class OutputExportTests {
         finally {
             outputDirectory.Delete(recursive: true);
         }
-    }
+    });
 
     [Fact]
     public void Output_editor_shows_jpeg_quality_only_when_the_batch_can_emit_jpeg() {

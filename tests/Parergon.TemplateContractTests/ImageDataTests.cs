@@ -1,9 +1,7 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
-using Parergon.App.Services.Rendering;
 using Parergon.App.ViewModels;
 using Xunit;
 
@@ -134,7 +132,7 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Shooting_panel_and_clipboard_share_numeric_rules_with_watermarks_without_changing_metadata() {
+    public void Shooting_panel_and_clipboard_keep_numeric_rules_without_changing_metadata() {
         var metadata = new ImageMetadata {
             FocalLengthMillimeters = 69.5,
             Aperture = 7.95,
@@ -143,18 +141,16 @@ public sealed class ImageDataTests {
         };
         var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
             "rounded.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
-        var watermarkFormatter = new MetadataFormatter();
-        var expectedFromWatermark = string.Join(" · ", [
-            watermarkFormatter.Format(MetadataFieldNames.ExposureFocalLength, metadata),
-            watermarkFormatter.Format(MetadataFieldNames.ExposureAperture, metadata),
-            watermarkFormatter.Format(MetadataFieldNames.ExposureShutterSpeed, metadata),
-            watermarkFormatter.Format(MetadataFieldNames.ExposureIso, metadata,
-                valueFormat: MetadataValueFormats.LabelWithSpace),
+        var expectedFromSharedFormatter = string.Join(" · ", [
+            ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLengthMillimeters) + "mm",
+            "f/" + ShootingParameterValueFormatter.FormatAperture(metadata.Aperture),
+            ShootingParameterValueFormatter.FormatShutterSpeed(metadata.ShutterSpeedSeconds) + "s",
+            "ISO " + ShootingParameterValueFormatter.FormatIso(metadata.Iso),
         ]);
 
         var shooting = GetField(presentation, "Shooting");
         Assert.Equal("70mm · f/8.0 · 1/125s · ISO 50", shooting.Value);
-        Assert.Equal(expectedFromWatermark, shooting.Value);
+        Assert.Equal(expectedFromSharedFormatter, shooting.Value);
         Assert.Equal("70mm · f/8.0", shooting.PrimaryValue);
         Assert.Equal("1/125s · ISO 50", shooting.SecondaryValue);
         Assert.Contains($"Shooting     {shooting.Value}", presentation.ClipboardText);
@@ -176,7 +172,7 @@ public sealed class ImageDataTests {
         Assert.Equal(expected, GetValue(presentation, "Shooting"));
         Assert.Equal(expected, GetField(presentation, "Shooting").SecondaryValue);
         Assert.Contains($"Shooting     {expected}", presentation.ClipboardText);
-        Assert.Equal(expected, new MetadataFormatter().Format(MetadataFieldNames.ExposureShutterSpeed, metadata));
+        Assert.Equal(expected, ShootingParameterValueFormatter.FormatShutterSpeed(metadata.ShutterSpeedSeconds) + "s");
     }
 
     [Fact]

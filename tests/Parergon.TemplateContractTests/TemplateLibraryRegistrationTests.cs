@@ -18,12 +18,10 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
     [Fact]
     public void Application_registration_only_provides_the_new_template_store() {
         var services = new ServiceCollection().AddWatermarkApplication();
-        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(UserTemplateStoreOptions));
-        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(IUserTemplateRepository));
-        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(UserTemplateService));
+        string[] retired = ["UserTemplateStoreOptions", "IUserTemplateRepository", "UserTemplateService", "UserTemplateSerializer"];
+        Assert.DoesNotContain(services, descriptor => retired.Contains(descriptor.ServiceType.Name));
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(ITemplateLibraryRepository));
-        // Preset thumbnails still use the detached, in-memory snapshot codec.
-        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(UserTemplateSerializer));
+        Assert.All(retired, name => Assert.Null(typeof(WorkspaceViewModel).Assembly.GetType("Parergon.App.Services.Templates." + name)));
     }
 
     [Fact]
@@ -42,12 +40,10 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
             .AddSingleton(new ApplicationConfigurationService(null, null))
-            .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
             .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = paths.TemplateLibraryDirectory })
             .BuildServiceProvider();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        Assert.Null(services.GetService<IUserTemplateRepository>());
-        Assert.Null(services.GetService<UserTemplateService>());
         await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         await workspace.Studio.InitializeAsync(TestContext.Current.CancellationToken);
         Assert.NotEmpty(workspace.Gallery.LibraryEntries);

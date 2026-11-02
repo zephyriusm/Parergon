@@ -1,15 +1,14 @@
-using System.Collections.ObjectModel;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services;
-using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
-using Parergon.App.Services.Templates;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Templates.Documents;
 using SkiaSharp;
 using Xunit;
 
@@ -41,7 +40,7 @@ public sealed class ImageMetadataPipelineTests {
     }
 
     [Fact]
-    public void Preview_and_export_resolve_the_same_confirmed_metadata_text() {
+    public Task Preview_and_export_resolve_the_same_confirmed_metadata_text() => AvaloniaTestRuntime.RunAsync(async () => {
         using var services = CreateServices();
         var source = services.GetRequiredService<ImageService>().Open(SourcePath);
         var patch = new ImageMetadataOverride {
@@ -58,16 +57,15 @@ public sealed class ImageMetadataPipelineTests {
             HasCaptured = true,
             DateTimeOriginal = new DateTime(2026, 5, 2, 19, 17, 17),
         };
-        var effectiveSource = PreviewImageGeometry.CreateOrientedVariant(
-            source.WithMetadata(patch.ApplyTo(source.Metadata)));
-        var template = LoadTemplate(services);
-        var builder = services.GetRequiredService<NativeRenderRequestBuilder>();
-
-        var preview = builder.CreatePreviewCompositionWithDiagnostics(template, effectiveSource).Composition;
-        var export = builder.Create(template, effectiveSource,
+        var input = new GalleryPhotoRenderInput("photo", SourcePath, LoadTemplate(services), patch);
+        var renderer = services.GetRequiredService<IGalleryTemplateRenderService>();
+        var preview = await renderer.PreviewAsync(input, 768);
+        using var previewBitmap = preview.Bitmap;
+        var exportPlan = await renderer.ValidateAsync(input);
+        var export = services.GetRequiredService<ContainerNativeRenderer>().CreateExportRequest(exportPlan.Plan, exportPlan.Source,
             new NativeOutputImage(Path.Combine(Path.GetTempPath(), "metadata-preview-export.png"), NativeImageFormat.Png));
 
-        var previewText = Text(preview);
+        var previewText = Text(preview.Plan.Composition);
         Assert.Equal(previewText, Text(export.Composition));
         Assert.Contains("Session lens", previewText);
         Assert.Contains("135mm f/4.0 1/500s ISO800", previewText);
@@ -75,28 +73,24 @@ public sealed class ImageMetadataPipelineTests {
         Assert.Null(source.Metadata.LensModel);
         Assert.Null(source.Metadata.FocalLengthMillimeters);
         Assert.Null(source.Metadata.DateTimeOriginal);
-    }
+    });
 
     [Fact]
-    public async Task Export_applies_only_job_metadata_overrides_without_changing_source_files_or_later_jobs() {
+    public Task Export_applies_only_job_metadata_overrides_without_changing_source_files_or_later_jobs() => AvaloniaTestRuntime.RunAsync(async () => {
         using var services = CreateServices();
-        var exporter = services.GetRequiredService<IImageExportService>();
+        var exporter = services.GetRequiredService<IGalleryTemplateRenderService>();
         var sourceBytes = File.ReadAllBytes(SourcePath);
         var sourceWriteTime = File.GetLastWriteTimeUtc(SourcePath);
         var outputDirectory = Directory.CreateTempSubdirectory("ParergonMetadataExport-");
-        var job = new ExportJob(Array.AsReadOnly([SourcePath]), LoadTemplate(services),
-            outputDirectory.FullName, OutputFormatMode.Png, NativeRenderContract.DefaultJpegQuality);
+        var input = new GalleryPhotoRenderInput("photo", SourcePath, LoadTemplate(services));
         var patch = new ImageMetadataOverride { HasLens = true, LensModel = "Session lens" };
-        var patchedJob = job with {
-            MetadataOverrides = new ReadOnlyDictionary<string, ImageMetadataOverride>(
-                new Dictionary<string, ImageMetadataOverride>(StringComparer.OrdinalIgnoreCase) {
-                    [Path.GetFullPath(SourcePath)] = patch,
-                }),
-        };
-
-        var before = await exporter.ExportAsync(job, null, CancellationToken.None);
-        var edited = await exporter.ExportAsync(patchedJob, null, CancellationToken.None);
-        var after = await exporter.ExportAsync(job, null, CancellationToken.None);
+        var patchedInput = input with { MetadataOverride = patch };
+        var before = await exporter.ExportAsync([input], outputDirectory.FullName, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
+        var edited = await exporter.ExportAsync([patchedInput], outputDirectory.FullName, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
+        var after = await exporter.ExportAsync([input], outputDirectory.FullName, OutputFormatMode.Png,
+            NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
 
         Assert.Equal(1, before.Succeeded);
         Assert.Equal(1, edited.Succeeded);
@@ -112,7 +106,7 @@ public sealed class ImageMetadataPipelineTests {
         Assert.Equal(sourceBytes, File.ReadAllBytes(SourcePath));
         Assert.Equal(sourceWriteTime, File.GetLastWriteTimeUtc(SourcePath));
         Assert.Null(services.GetRequiredService<ImageService>().Open(SourcePath).Metadata.LensModel);
-    }
+    });
 
     private static string SourcePath => Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
 
@@ -128,10 +122,30 @@ public sealed class ImageMetadataPipelineTests {
             .BuildServiceProvider();
     }
 
-    private static Parergon.App.Models.Templates.EffectiveTemplate LoadTemplate(ServiceProvider services) {
-        var template = services.GetRequiredService<TemplateLoader>().Load(
-            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
-        return services.GetRequiredService<EffectiveTemplateBuilder>().Build(template);
+    private static TemplateSnapshot LoadTemplate(ServiceProvider services) {
+        var serializer = services.GetRequiredService<TemplateDocumentSerializer>();
+        var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
+        var bar = snapshot.Definition.InfoBars[0];
+        var root = (ContainerNode)bar.Root;
+        var slot = root.Children[0];
+        var text = (TextNode)slot.Node;
+        var lens = text with { Content = new DesignTextContent {
+            Segments = [new MetadataBinding { Field = "lens.model" }],
+        } };
+        var details = text with { NodeId = "metadata-details", Content = new DesignTextContent {
+            Separator = " ", Segments = [
+                new MetadataBinding { Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
+                new MetadataBinding { Field = "exposure.aperture", Formatter = new NumberFormatter { Format = "0.0" }, Prefix = "f/" },
+                new MetadataBinding { Field = "exposure.shutterSpeed", Formatter = new ShutterSpeedFormatter { Precision = 0 }, Suffix = "s" },
+                new MetadataBinding { Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO" },
+            ],
+        } };
+        var captured = text with { NodeId = "metadata-captured", Content = new DesignTextContent {
+            Segments = [new MetadataBinding { Field = "capture.dateTimeOriginal", Formatter = new DateTimeFormatter { Format = "yyyy-MM-dd HH:mm" } }],
+        } };
+        return serializer.CreateSnapshot(snapshot.Definition with { InfoBars = [bar with { Root = root with {
+            Children = [slot with { Node = lens }, slot with { Node = details }, slot with { Node = captured }],
+        } }] }, new TemplateCapabilities { FormatVersion = 2, Rules = [] });
     }
 
     private static string[] Text(NativeCompositionPlan composition) {

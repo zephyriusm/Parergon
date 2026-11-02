@@ -110,7 +110,7 @@ public sealed class V8StudioPreviewViewTests {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") })
                 .BuildServiceProvider();
             Workspace = _services.GetRequiredService<WorkspaceViewModel>();

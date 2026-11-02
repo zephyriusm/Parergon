@@ -171,14 +171,14 @@ public sealed class LogoRegistryTests
               ] }] }
             """);
         var registry = new LogoRegistry(new LogoRegistryOptions(directory));
-        var resolver = new LogoSourceResolver(registry);
-
         Assert.Empty(registry.Warnings);
-        Assert.True(resolver.TryResolve(LogoSource.Auto, "TEST CAMERA", out var automatic));
-        Assert.Equal("shape.first-color", automatic!.AssetId);
+        var automaticId = registry.TryResolveAssetIdByMake("TEST CAMERA");
+        Assert.Equal("shape.first-color", automaticId);
+        var automatic = registry.ResolveRequired(automaticId!);
+        Assert.Equal("shape.first-color", automatic.AssetId);
         Assert.True(automatic.PreserveColor);
-        Assert.True(resolver.TryResolve(LogoSource.Registered("shape.mono"), "TEST CAMERA", out var manual));
-        Assert.Equal("shape.mono", manual!.AssetId);
+        var manual = registry.ResolveRequired("shape.mono");
+        Assert.Equal("shape.mono", manual.AssetId);
         Assert.False(manual.PreserveColor);
         Assert.EndsWith("black.svg", manual.BlackVariant!.AbsolutePath, StringComparison.Ordinal);
         Assert.EndsWith("white.svg", manual.WhiteVariant!.AbsolutePath, StringComparison.Ordinal);

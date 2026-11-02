@@ -155,7 +155,7 @@ public sealed class GalleryMigrationBehaviorTests {
                 .AddSingleton<IFontFallbackHintService>(Hints)
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .BuildServiceProvider();
             Gallery = _services.GetRequiredService<GalleryWorkspaceViewModel>();
             _instances = _services.GetRequiredService<GalleryInstanceService>();
@@ -194,8 +194,6 @@ public sealed class GalleryMigrationBehaviorTests {
             return call.Completion.Task;
         }
 
-        public Task<string?> GetHintAsync(Parergon.App.Models.Templates.FontSpec font, string text,
-            CancellationToken cancellationToken = default) => throw new InvalidOperationException("Gallery hints must use the resolved preview plan.");
     }
 
     private sealed record HintCall(FontFallbackHintRequest Request, CancellationToken Cancellation) {

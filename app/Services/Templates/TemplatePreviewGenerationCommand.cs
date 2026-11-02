@@ -10,7 +10,7 @@ public sealed record TemplatePreviewGenerationCommand(
     bool Force = false);
 
 internal static class TemplatePreviewGenerationCommandOptions {
-    public const string Usage = "Usage: Parergon generate-template-previews --source-map <template-previews.json> --templates <templates-directory> --output <preview-directory> [--source <photo.png|photo.jpg>] [--source-manifest <source.json>] [--exiftool <exiftool.exe>] [--force]";
+    public const string Usage = "Usage: Parergon generate-template-previews --source-map <library-previews.json> --templates <templates-directory> --output <preview-directory> [--source <photo.png|photo.jpg>] [--source-manifest <source.json>] [--exiftool <exiftool.exe>] [--force]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments) {
         ArgumentNullException.ThrowIfNull(arguments);

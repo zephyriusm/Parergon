@@ -1,6 +1,6 @@
 # Gallery 照片模板实例与 v8 生产渲染
 
-当前生产入口是 `WorkspaceViewModel.Gallery`。`GalleryWorkspaceViewModel` 必须注入新版模板库、实例服务和渲染服务，缺少任一服务时构造失败，不回退旧布局；独立的 `GalleryPhotoSessionViewModel` 持有照片集合、元数据编辑、胶片带、预览视口及输出状态，复用已有图像、缩略图、配置和输出服务。旧 `MainViewModel`、浏览器与属性编辑 VM 已退出编译；旧领域执行链的后续退役见[迁移计划](legacy-retirement-plan.md)及[第三阶段结果](migration/phase-three-results.md)。领域语义以[模型契约](model-contract.md)为准，完整模板实现见[模板系统](template.md)。
+当前生产入口是 `WorkspaceViewModel.Gallery`。`GalleryWorkspaceViewModel` 必须注入新版模板库、实例服务和渲染服务，缺少任一服务时构造失败，不回退旧布局；独立的 `GalleryPhotoSessionViewModel` 持有照片集合、元数据编辑、胶片带、预览视口及输出状态，复用已有图像、缩略图、配置和输出服务。旧宿主、编辑 VM 和旧模板执行链已退出编译；应用及离线工具统一使用 v8 容器计划，见[第三阶段结果](migration/phase-three-results.md)和[第四阶段结果](migration/phase-four-results.md)。领域语义以[模型契约](model-contract.md)为准，完整模板实现见[模板系统](template.md)。
 
 ## 模板入口与格式
 
@@ -12,7 +12,7 @@
 
 仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates/README.md`](../templates/README.md)。
 
-旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 继续供历史测试、容器成品对照和离线缩略图工具使用，不是生产库回退目录。旧 `WatermarkTemplate`、`GalleryTemplateSnapshot` 与 `RuntimeTemplateOverrides` 不会被解释成 v8 snapshot；旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，容器验证工具仍保留较早协议的专项测试。
+历史夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 尚待第五阶段按用途清理，不是生产库回退目录；旧模型、加载器、布局器与运行旧引擎的对照测试已经退役，离线工具明确拒绝旧格式。旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，Native 仍保留物理协议专项测试。
 
 ## 照片所有权与提交行为
 
@@ -24,7 +24,7 @@
 - 覆盖保留显式值与 inherit 意图；Reset 移除对应覆盖，恢复固定快照声明，不读取当前应用默认或库最新版本。未提交字段缓冲按实例保存，切换照片后恢复。
 - 复杂文字、字体样式、颜色、Insets、轴尺寸和 Overlay 等值使用与 Studio 共用的 typed 属性编辑树；界面操作受快照能力约束。同照片批量编辑捕获选中的同属性目标，验证全部候选后只提交一次；字段组与整实例 Reset 保留实例身份、快照和来源，并保留其他未受影响字段的输入缓冲。
 - 库刷新、重命名或删除不改变已捕获实例。需要固化照片调整时，先物化 snapshot 与已提交覆盖，再在 Studio 创建隔离草稿；不绑定库保存目标，也不把照片元数据绑定冻结为当前文字。
-- Gallery 不提供库保存、另存、重命名、删除或结构编辑。视图直接绑定 Gallery，通过 `Session` 访问共享照片状态；没有旧模板应用入口、旧编辑会话缓存或两套引擎间的转发。历史工具仍使用的旧领域加载、覆盖和布局服务留待第四阶段退役，不构成 Gallery 的备用路径。
+- Gallery 不提供库保存、另存、重命名、删除或结构编辑。视图直接绑定 Gallery，通过 `Session` 访问共享照片状态；没有旧模板应用入口、旧编辑会话缓存或两套引擎间的转发。工具也通过正式 serializer 和同一容器计划执行，没有旧加载、覆盖或布局备用路径。
 
 ## 统一渲染链路
 

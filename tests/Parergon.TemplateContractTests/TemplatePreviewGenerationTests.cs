@@ -58,16 +58,50 @@ public sealed class TemplatePreviewGenerationTests {
 
     [Fact]
     public void Generation_rejects_a_master_path_that_would_be_overwritten_before_any_file_write() {
-        using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
+        var metadata = new StubMetadataSource(failIfCalled: true);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ImageService(metadata)).BuildServiceProvider();
         var output = Path.Combine(Path.GetTempPath(), "watermark-preview-tests", Guid.NewGuid().ToString("N"));
-        var command = new TemplatePreviewGenerationCommand(
-            Path.Combine(output, "classic_camera.png"), Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), output);
+        var nested = Directory.CreateDirectory(Path.Combine(output, "v8")).FullName;
+        var source = Path.Combine(nested, "classic_camera.png");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "sample.png"), source);
+        var original = File.ReadAllBytes(source);
+        var originalTime = File.GetLastWriteTimeUtc(source);
+        var command = new TemplatePreviewGenerationCommand(source, Path.Combine(AppContext.BaseDirectory, "templates"), output);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
 
         Assert.Contains("must not overwrite", exception.Message);
-        Assert.False(Directory.Exists(output));
+        Assert.Contains("classic_camera.png", exception.Message);
+        Assert.Equal(0, metadata.Calls);
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(originalTime, File.GetLastWriteTimeUtc(source));
+        Assert.Single(Directory.GetFiles(output, "*", SearchOption.AllDirectories));
+        Assert.False(File.Exists(Path.Combine(output, "library-previews.json")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Missing_or_locked_source_reports_the_input_path_without_creating_outputs(bool lockedSource) {
+        var fixture = new SourceFixture();
+        var metadata = new StubMetadataSource(failIfCalled: true);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ImageService(metadata)).BuildServiceProvider();
+        var sourcePath = lockedSource ? fixture.SourcePath : Path.Combine(fixture.DirectoryPath, "missing.png");
+        using var guard = lockedSource ? new FileStream(sourcePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        var command = new TemplatePreviewGenerationCommand(sourcePath,
+            Path.Combine(AppContext.BaseDirectory, "templates"), fixture.OutputDirectory);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+            services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
+
+        Assert.Equal(Path.GetFullPath(sourcePath), exception.SourcePath);
+        Assert.Contains(Path.GetFullPath(sourcePath), exception.Message);
+        Assert.IsAssignableFrom<IOException>(exception.InnerException);
+        Assert.Equal(0, metadata.Calls);
+        Assert.False(Directory.Exists(fixture.OutputDirectory));
     }
 
     [Theory]
@@ -88,7 +122,7 @@ public sealed class TemplatePreviewGenerationTests {
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ImageService(metadataSource)).BuildServiceProvider();
         var command = new TemplatePreviewGenerationCommand(fixture.SourcePath,
-            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"), fixture.OutputDirectory, fixture.ManifestPath);
+            Path.Combine(AppContext.BaseDirectory, "templates"), fixture.OutputDirectory, fixture.ManifestPath);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
@@ -234,7 +268,7 @@ public sealed class TemplatePreviewGenerationTests {
 
     [Fact]
     public void Shipped_unified_configuration_uses_one_local_sample_without_an_original_photo_mapping() {
-        var path = Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "template-previews.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "library-previews.json");
         using var manifest = JsonDocument.Parse(File.ReadAllText(path));
         var root = manifest.RootElement;
         Assert.Equal(4, root.GetProperty("version").GetInt32());
@@ -269,9 +303,8 @@ public sealed class TemplatePreviewGenerationTests {
 
         var entries = root.GetProperty("previews").EnumerateArray().ToArray();
         var ids = entries.Select(entry => entry.GetProperty("id").GetString()).ToArray();
-        var loader = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator());
-        var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates"),
-            "template.json", SearchOption.AllDirectories).Select(file => loader.Load(file).Id).Order().ToArray();
+        var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "templates"),
+            "entry.json", SearchOption.AllDirectories).Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("thumbnailId").GetString()).Order().ToArray();
         Assert.Equal(expected, ids.Order().ToArray());
         foreach (var entry in entries) {
             Assert.Equal(new[] { "file", "id", "sampleId", "size" },

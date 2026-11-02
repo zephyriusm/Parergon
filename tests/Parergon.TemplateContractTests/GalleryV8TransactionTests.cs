@@ -304,7 +304,7 @@ public sealed class GalleryV8TransactionTests {
                 .AddSingleton<IGalleryTemplateRenderService>(Renderer)
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .BuildServiceProvider();
             Gallery = _services.GetRequiredService<GalleryWorkspaceViewModel>();
             Instances = _services.GetRequiredService<GalleryInstanceService>();

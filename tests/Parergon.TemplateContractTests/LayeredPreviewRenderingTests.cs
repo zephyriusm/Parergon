@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
+using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
@@ -31,19 +31,12 @@ public sealed class LayeredPreviewRenderingTests {
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-        var builder = services.GetRequiredService<NativeRenderRequestBuilder>();
-        var serializer = services.GetRequiredService<NativeRenderContractSerializer>();
-        var full = new NativePreviewBitmapRenderer(builder, serializer, useLayeredPreview: false);
-        var layered = new NativePreviewBitmapRenderer(builder, serializer, useLayeredPreview: true);
         var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
-        using var proxy = full.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
-        var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
-        var template = services.GetRequiredService<TemplateLoader>()
-            .Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"));
-        var effective = services.GetRequiredService<EffectiveTemplateBuilder>().Build(template);
-        var expected = Render(full, effective, image, proxy);
-        var cold = Render(layered, effective, image, proxy);
-        var warm = Render(layered, effective, image, proxy);
+        using var proxy = V8PipelineTestFixtures.Proxy(source);
+        var plan = V8PipelineTestFixtures.Plan(services, source, name);
+        var expected = Render(services, plan, proxy, layers: false);
+        var cold = Render(services, plan, proxy, layers: true);
+        var warm = Render(services, plan, proxy, layers: true);
         Assert.Equal(expected.Pixels, cold.Pixels);
         Assert.Equal(expected.Pixels, warm.Pixels);
         Assert.Null(expected.Layers);
@@ -52,22 +45,23 @@ public sealed class LayeredPreviewRenderingTests {
         Assert.InRange(warm.Layers.CachedPixelBytes, 1UL, 128UL * 1024 * 1024);
         Assert.Equal(1U, warm.Layers.CachedBases);
 
-        var edited = image.WithMetadata(new ImageMetadata {
+        var edited = source.WithMetadata(new ImageMetadata {
             CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z fc", Iso = 800,
             FocalLengthMillimeters = 50, Aperture = 8, ShutterSpeedSeconds = 0.008m,
         });
-        var editedFull = Render(full, effective, edited, proxy);
-        var editedLayered = Render(layered, effective, edited, proxy);
+        var editedPlan = V8PipelineTestFixtures.Plan(services, edited, name);
+        var editedFull = Render(services, editedPlan, proxy, layers: false);
+        var editedLayered = Render(services, editedPlan, proxy, layers: true);
         Assert.Equal(editedFull.Pixels, editedLayered.Pixels);
-        Assert.Equal("NIKON Z50_2", image.Metadata.CameraModel);
+        Assert.Equal("NIKON Z50_2", source.Metadata.CameraModel);
         if (name == "classic_camera") {
             Assert.True(editedLayered.Layers!.BaseReused);
             Assert.NotEqual(expected.Pixels, editedLayered.Pixels);
         }
 
         // A newly created proxy cannot see another source owner's cached base.
-        using var freshProxy = full.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
-        Assert.False(Render(layered, effective, image, freshProxy).Layers!.BaseReused);
+        using var freshProxy = V8PipelineTestFixtures.Proxy(source);
+        Assert.False(Render(services, plan, freshProxy, layers: true).Layers!.BaseReused);
     }
 
     [Fact]
@@ -100,14 +94,12 @@ public sealed class LayeredPreviewRenderingTests {
     }
 
     private static (byte[] Pixels, PreviewLayerTiming? Layers) Render(
-        NativePreviewBitmapRenderer renderer, EffectiveTemplate template, LoadedImage image, ManagedNativePreviewProxy proxy) {
-        using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        using var operation = diagnostics.Start("layer-test", template.Definition.Id)!;
-        using var context = operation.Enter("worker");
-        using var bitmap = renderer.Render(template, image, proxy, new MetadataFormattingOptions(true));
-        var pixels = ReadPixels(bitmap);
-        operation.Complete("committed");
-        return (pixels, Assert.Single(diagnostics.RecentReports).Layers);
+        IServiceProvider services, ContainerNativePlan plan, ManagedNativePreviewProxy proxy, bool layers) {
+        var rendered = V8PipelineTestFixtures.Render(services, plan, proxy, layers);
+        using var bitmap = rendered.Bitmap;
+        var stats = rendered.Layers;
+        return (ReadPixels(bitmap), layers ? new PreviewLayerTiming(stats.BaseReused != 0, stats.CachedPixelBytes,
+            stats.CachedBases, stats.BaseRenderMicroseconds / 1000d, stats.ContentRenderMicroseconds / 1000d) : null);
     }
 
     private static byte[] ReadPixels(Bitmap bitmap) {

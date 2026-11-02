@@ -27,7 +27,7 @@ public sealed class GalleryTemplateLibraryTests {
             .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(original))
             .AddSingleton<ILocalizationService>(localization)
             .AddSingleton(new ApplicationConfigurationService(null, null))
-            .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
             .BuildServiceProvider();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var window = new MainWindow(localization) { DataContext = workspace, ShowInTaskbar = false };

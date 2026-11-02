@@ -74,7 +74,7 @@ public sealed class PreviewPerformanceDiagnosticsTests {
         var path = ArtifactPath();
         using var diagnostics = new PreviewPerformanceDiagnostics(true, path);
         using var operation = diagnostics.Start("preview", "minimal")!;
-        operation.SetRequest(CreateRequest());
+        operation.SetSource(new RasterImageSize(1920, 1080), PreviewProxyLevel.LongEdge1024);
         operation.SetProxyReused(true);
         operation.Complete("failed", new IOException("Secret photo path and EXIF"));
 
@@ -120,45 +120,30 @@ public sealed class PreviewPerformanceDiagnosticsTests {
     }
 
     [Fact]
-    public Task Superseded_wait_and_failed_render_have_separate_outcomes() => AvaloniaTestRuntime.RunAsync(async () => {
+    public void Canceled_and_failed_operations_keep_separate_outcomes_without_recording_private_values() {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        using var services = CreateServices(diagnostics);
-        var scheduler = services.GetRequiredService<PreviewRenderScheduler>();
-        var request = CreateRequest();
-        scheduler.Request(request, TimeSpan.FromSeconds(2), (_, bitmap) => { bitmap.Dispose(); return true; });
-        scheduler.Request(request with {
-            ImageVersion = 2,
-            SourceImage = new LoadedImage(Path.Combine(AppContext.BaseDirectory, "nonexistent-private.png"),
-                ImageFileFormat.Png, request.SourceImage.PixelSize, null, new ImageMetadata()),
-        }, TimeSpan.Zero, (_, bitmap) => { bitmap.Dispose(); return true; });
-
-        await WaitForReportAsync(diagnostics, 2);
-
-        Assert.Contains(diagnostics.RecentReports, report => report.Outcome == "canceled"
-            && report.Stages.Any(stage => stage.Stage == "debounce"));
-        Assert.Contains(diagnostics.RecentReports, report => report.Outcome == "failed"
-            && report.FailureType is not null);
+        using (var canceled = diagnostics.Start("source-load", "captured")!) {
+            canceled.Checkpoint("source_load");
+            canceled.Complete("canceled");
+        }
+        using (var failed = diagnostics.Start("source-load", "captured")!) {
+            failed.Complete("failed", new IOException("private-source-path"));
+        }
+        Assert.Equal(2, diagnostics.RecentReports.Count);
+        var first = diagnostics.RecentReports[0];
+        Assert.Equal("canceled", first.Outcome);
+        Assert.Null(first.FailureType);
+        Assert.Single(first.Stages, stage => stage.Stage == "source_load");
+        var second = diagnostics.RecentReports[1];
+        Assert.Equal("failed", second.Outcome);
+        Assert.Equal("IOException", second.FailureType);
         Assert.DoesNotContain(diagnostics.RecentReports, report => report.Outcome == "committed");
-    });
+    }
 
     private static ServiceProvider CreateServices(PreviewPerformanceDiagnostics diagnostics) =>
         new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(diagnostics).BuildServiceProvider();
-
-    private static PreviewRenderRequest CreateRequest() {
-        var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
-        using var stream = File.OpenRead(sourcePath);
-        var source = new LoadedImage(sourcePath, ImageFileFormat.Png,
-            ImageDimensionReader.Read(stream, ImageFileFormat.Png), null, new ImageMetadata {
-                CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
-            });
-        var template = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator()).Load(
-            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json"));
-        return new PreviewRenderRequest(sourcePath, 1, 1, 1, source,
-            new EffectiveTemplateBuilder(new WatermarkTemplateValidator()).Build(template),
-            PreviewProxyLevel.LongEdge1024, NativePreviewColorConfiguration.SourceIccToSrgb);
-    }
 
     private static async Task<PreviewTimingReport> WaitForReportAsync(PreviewPerformanceDiagnostics diagnostics, int count) {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

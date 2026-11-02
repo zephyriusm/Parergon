@@ -36,7 +36,7 @@ public sealed class TemplateLibraryBrowserTests {
         var repository = new ViewLibrary([.. documents, user]);
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(localization).AddSingleton<ITemplateLibraryRepository>(repository)
-            .AddSingleton(new ApplicationConfigurationService(null, null)).AddSingleton(new TemplateExitPreferences(null))
+            .AddSingleton(new ApplicationConfigurationService(null, null))
             .BuildServiceProvider();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var window = new MainWindow(localization) { DataContext = workspace, ShowInTaskbar = false };

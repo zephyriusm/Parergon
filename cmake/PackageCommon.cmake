@@ -79,7 +79,7 @@ function(parergon_package_stage output_variable)
     endforeach()
     list(APPEND published_files ${native_files} assets/template-previews/template-previews.json)
     parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
-        preview_hash preview_files)
+        preview_hash preview_files template-previews.json)
     if(NOT preview_hash)
         message(FATAL_ERROR "Published template previews are incomplete or invalid. Build parergon_publish first.")
     endif()

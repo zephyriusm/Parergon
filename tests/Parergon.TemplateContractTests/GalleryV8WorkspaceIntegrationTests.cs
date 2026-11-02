@@ -304,7 +304,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var registrations = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") });
             if (metadata is not null) registrations.AddSingleton(metadata);
             Services = registrations.BuildServiceProvider();

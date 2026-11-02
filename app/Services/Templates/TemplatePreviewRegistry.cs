@@ -9,8 +9,8 @@ using Parergon.App.Services.Images;
 namespace Parergon.App.Services.Templates;
 
 /// <summary>
-/// Resolves fixed built-in previews by template ID. Legacy registries also
-/// match the saved-content key. Missing assets leave the renderer available.
+/// Resolves caller-owned fixed library previews by thumbnail ID from the
+/// published v4 catalog. Missing assets are reported without dynamic rendering.
 /// </summary>
 public sealed class TemplatePreviewRegistry {
     private static readonly JsonSerializerOptions JsonOptions = new() {
@@ -29,17 +29,7 @@ public sealed class TemplatePreviewRegistry {
         if (manifestPath is null) {
             throw new ArgumentException("The preview manifest must be inside its registry directory.", nameof(options));
         }
-        if (options.ManifestFileName == "template-previews.json" && !File.Exists(manifestPath)) {
-            var legacyPath = Path.Combine(directory, "previews.json");
-            if (File.Exists(legacyPath)) {
-                manifestPath = legacyPath;
-            }
-        }
         LoadManifest(directory, manifestPath);
-        var libraryManifestPath = Path.Combine(directory, "library-previews.json");
-        if (options.ManifestFileName == "template-previews.json" && File.Exists(libraryManifestPath)) {
-            LoadManifest(directory, libraryManifestPath);
-        }
     }
 
     public IReadOnlyList<string> Warnings {
@@ -53,29 +43,11 @@ public sealed class TemplatePreviewRegistry {
     public TemplatePreviewSample? TryGetSample(string presetId) =>
         _resources.TryGetValue(presetId, out var resource) ? resource.Sample : null;
 
-    /// <summary>
-    /// Returns a caller-owned bitmap for a built-in request. It never enlarges
-    /// a smaller registered image.
-    /// </summary>
-    public Bitmap? TryLoad(TemplateThumbnailRequest request) {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(request.Template);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.TargetLongEdge);
-        if (!request.UseRegisteredPreview
-            || !_resources.TryGetValue(request.Template.Definition.Id, out var resource)
-            || (!resource.FixedPreview && !string.Equals(resource.ThumbnailKey, request.Key, StringComparison.Ordinal))
-            || Math.Max(resource.Width, resource.Height) < request.TargetLongEdge) {
-            return null;
-        }
-
-        return LoadBitmap(resource, request.TargetLongEdge);
-    }
-
     /// <summary>Loads the developer-selected library card, independently of a design's editable content.</summary>
     public Bitmap? TryLoadFixedPreview(string thumbnailId, int targetLongEdge = 320) {
         ArgumentException.ThrowIfNullOrWhiteSpace(thumbnailId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetLongEdge);
-        return _resources.TryGetValue(thumbnailId, out var resource) && resource.FixedPreview
+        return _resources.TryGetValue(thumbnailId, out var resource)
             ? LoadBitmap(resource, targetLongEdge) : null;
     }
 
@@ -129,24 +101,15 @@ public sealed class TemplatePreviewRegistry {
             AddWarning($"Template preview registry '{manifestPath}' could not be loaded: {exception.Message}");
             return;
         }
-        if (manifest is null || manifest.Version is not (1 or 2 or 3 or 4) || manifest.Previews is null) {
-            AddWarning("Template preview registry must declare version 1, 2, 3 or 4 and a previews array.");
+        if (manifest is null || manifest.Version != 4 || manifest.Previews is null
+            || manifest.Samples.ValueKind != JsonValueKind.Object) {
+            AddWarning("The library preview registry must declare version 4, a samples object and a previews array.");
             return;
         }
-        if (manifest.Version >= 2 && manifest.Samples.ValueKind != JsonValueKind.Object) {
-            AddWarning("Template preview registry version 2, 3 or 4 requires a samples object.");
-            return;
-        }
-        var samples = manifest.Version >= 2
-            ? LoadSamples(directory, manifest.Samples, requireHash: manifest.Version < 4)
-            : new Dictionary<string, TemplatePreviewSample>(StringComparer.Ordinal);
+        var samples = LoadSamples(directory, manifest.Samples);
         foreach (var entry in manifest.Previews) {
-            var width = manifest.Version == 4 && entry?.Size is { Length: 2 } size ? size[0] : entry?.Width ?? 0;
-            var height = manifest.Version == 4 && entry?.Size is { Length: 2 } sizeValue ? sizeValue[1] : entry?.Height ?? 0;
             if (entry is null || string.IsNullOrWhiteSpace(entry.Id)
-                || (manifest.Version < 4 && string.IsNullOrWhiteSpace(entry.ThumbnailKey))
-                || (manifest.Version == 4 && entry.Size is not { Length: 2 })
-                || width <= 0 || height <= 0) {
+                || entry.Size is not { Length: 2 } size || size[0] <= 0 || size[1] <= 0) {
                 AddWarning("Template preview registry contains an incomplete entry; it was ignored.");
                 continue;
             }
@@ -155,28 +118,18 @@ public sealed class TemplatePreviewRegistry {
                 AddWarning($"Template preview '{entry.Id}' must name a PNG inside the registry directory.");
                 continue;
             }
-            TemplatePreviewSample? sample = null;
-            if (manifest.Version >= 2) {
-                if (string.IsNullOrWhiteSpace(entry.SampleId) || !samples.TryGetValue(entry.SampleId, out sample)) {
-                    AddWarning($"Template preview '{entry.Id}' must reference a valid sampleId.");
-                    continue;
-                }
+            if (string.IsNullOrWhiteSpace(entry.SampleId) || !samples.TryGetValue(entry.SampleId, out var sample)) {
+                AddWarning($"Template preview '{entry.Id}' must reference a valid sampleId.");
+                continue;
             }
-            else if (entry.Sample is { } registration) {
-                sample = LoadSample(directory, entry.Id, registration, requireHash: true);
-                if (sample is null) {
-                    continue;
-                }
-            }
-            if (!_resources.TryAdd(entry.Id, new PreviewResource(
-                entry.Id, path, entry.ThumbnailKey, width, height, sample, manifest.Version == 4))) {
+            if (!_resources.TryAdd(entry.Id, new PreviewResource(entry.Id, path, size[0], size[1], sample))) {
                 AddWarning($"Template preview registry contains duplicate id '{entry.Id}'; the later entry was ignored.");
             }
         }
     }
 
     private Dictionary<string, TemplatePreviewSample> LoadSamples(
-        string directory, JsonElement registrations, bool requireHash) {
+        string directory, JsonElement registrations) {
         var samples = new Dictionary<string, TemplatePreviewSample>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in registrations.EnumerateObject()) {
@@ -187,7 +140,7 @@ public sealed class TemplatePreviewRegistry {
             }
             try {
                 var registration = item.Value.Deserialize<TemplatePreviewSampleRegistration>(JsonOptions);
-                var sample = LoadSample(directory, item.Name, registration, requireHash);
+                var sample = LoadSample(directory, item.Name, registration);
                 if (sample is not null) {
                     samples.Add(item.Name, sample);
                 }
@@ -200,11 +153,7 @@ public sealed class TemplatePreviewRegistry {
     }
 
     private TemplatePreviewSample? LoadSample(
-        string directory, string id, TemplatePreviewSampleRegistration? registration, bool requireHash) {
-        if (requireHash && registration?.Sha256 is null) {
-            AddWarning($"Template preview sample '{id}' requires a SHA-256 hash in this registry version.");
-            return null;
-        }
+        string directory, string id, TemplatePreviewSampleRegistration? registration) {
         var samplePath = ResolveContainedPath(directory, registration?.File);
         if (samplePath is null || !string.Equals(Path.GetExtension(samplePath), ".png", StringComparison.OrdinalIgnoreCase)) {
             AddWarning($"Template preview sample '{id}' must name a PNG inside the registry directory.");
@@ -248,8 +197,7 @@ public sealed class TemplatePreviewRegistry {
         }
     }
 
-    private sealed record PreviewResource(string Id, string AbsolutePath, string? ThumbnailKey,
-        int Width, int Height, TemplatePreviewSample? Sample, bool FixedPreview);
+    private sealed record PreviewResource(string Id, string AbsolutePath, int Width, int Height, TemplatePreviewSample Sample);
 
     private sealed class PreviewManifest {
         public int Version { get; init; }
@@ -260,11 +208,7 @@ public sealed class TemplatePreviewRegistry {
     private sealed class PreviewEntry {
         public string? Id { get; init; }
         public string? File { get; init; }
-        public string? ThumbnailKey { get; init; }
         public int[]? Size { get; init; }
-        public int Width { get; init; }
-        public int Height { get; init; }
         public string? SampleId { get; init; }
-        public TemplatePreviewSampleRegistration? Sample { get; init; }
     }
 }

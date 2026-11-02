@@ -26,7 +26,7 @@ public sealed class WorkspaceLibraryRefreshTests {
             using var services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton<ITemplateLibraryRepository>(repository)
                 .BuildServiceProvider();
             var workspace = services.GetRequiredService<WorkspaceViewModel>();

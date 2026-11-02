@@ -177,7 +177,7 @@ public sealed class GalleryWorkspaceLayoutTests {
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton<IImageMetadataSource>(new SampleMetadataSource(Sample.Registration.Metadata))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_directory, "absent-library-" + Guid.NewGuid().ToString("N")) })
                 .BuildServiceProvider();
             Workspace = _services.GetRequiredService<WorkspaceViewModel>();

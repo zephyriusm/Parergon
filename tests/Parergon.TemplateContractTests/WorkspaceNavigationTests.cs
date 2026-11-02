@@ -9,8 +9,6 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Models.Templates;
-using Parergon.App.Models.Templates.Capabilities;
-using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
@@ -216,7 +214,7 @@ public sealed class WorkspaceNavigationTests {
         var registrations = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
             .AddSingleton(new ApplicationConfigurationService(null, null))
-            .AddSingleton(new TemplateExitPreferences(preferencePath: null));
+            ;
         if (repository is not null) registrations.AddSingleton(repository);
         return registrations.BuildServiceProvider();
     }

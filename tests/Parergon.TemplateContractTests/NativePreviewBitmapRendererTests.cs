@@ -21,22 +21,19 @@ public sealed class NativePreviewBitmapRendererTests
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
-        var templateLoader = serviceProvider.GetRequiredService<TemplateLoader>();
-        var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
-        var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
+        var renderer = serviceProvider.GetRequiredService<ContainerNativeRenderer>();
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
 
-        var template = templateLoader.Load(templatePath);
-        var effectiveTemplate = effectiveTemplateBuilder.Build(template);
         var sourceImage = imageService.Open(imagePath);
 
-        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        using var previewBitmap = renderer.RenderPreview(plan, sourceImage, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(previewBitmap.PixelSize.Width > sourceImage.PixelSize.Width);
+        Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);
         Assert.True(previewBitmap.PixelSize.Height > sourceImage.PixelSize.Height);
+        Assert.Equal(new PixelSize(plan.Layout.CanvasPixelSize.Width, plan.Layout.CanvasPixelSize.Height), previewBitmap.PixelSize);
         Assert.NotEqual(default(PixelSize), previewBitmap.PixelSize);
     }
 
@@ -46,19 +43,18 @@ public sealed class NativePreviewBitmapRendererTests
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
-        var templateLoader = serviceProvider.GetRequiredService<TemplateLoader>();
-        var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
-        var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "minimal", "template.json");
+        var renderer = serviceProvider.GetRequiredService<ContainerNativeRenderer>();
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
-        var effectiveTemplate = effectiveTemplateBuilder.Build(templateLoader.Load(templatePath));
         var sourceImage = imageService.Open(imagePath);
 
-        using var previewBitmap = await Task.Run(() => renderer.Render(effectiveTemplate, sourceImage));
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        using var previewBitmap = await Task.Run(() => renderer.RenderPreview(plan, sourceImage));
 
-        Assert.True(previewBitmap.PixelSize.Width > sourceImage.PixelSize.Width);
+        Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);
         Assert.True(previewBitmap.PixelSize.Height > sourceImage.PixelSize.Height);
+        Assert.Equal(new PixelSize(plan.Layout.CanvasPixelSize.Width, plan.Layout.CanvasPixelSize.Height), previewBitmap.PixelSize);
     }
 
     [Fact]
@@ -67,19 +63,17 @@ public sealed class NativePreviewBitmapRendererTests
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
-        var templateLoader = serviceProvider.GetRequiredService<TemplateLoader>();
-        var effectiveTemplateBuilder = serviceProvider.GetRequiredService<EffectiveTemplateBuilder>();
         var imageService = serviceProvider.GetRequiredService<ImageService>();
-        var renderer = serviceProvider.GetRequiredService<NativePreviewBitmapRenderer>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json");
+        var renderer = serviceProvider.GetRequiredService<ContainerNativeRenderer>();
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
-        var effectiveTemplate = effectiveTemplateBuilder.Build(templateLoader.Load(templatePath));
         var sourceImage = imageService.Open(imagePath);
 
-        using var previewBitmap = renderer.Render(effectiveTemplate, sourceImage,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        using var previewBitmap = renderer.RenderPreview(plan, sourceImage, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(previewBitmap.PixelSize.Width > sourceImage.PixelSize.Width);
+        Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);
         Assert.True(previewBitmap.PixelSize.Height > sourceImage.PixelSize.Height);
+        Assert.Equal(new PixelSize(plan.Layout.CanvasPixelSize.Width, plan.Layout.CanvasPixelSize.Height), previewBitmap.PixelSize);
     }
 }

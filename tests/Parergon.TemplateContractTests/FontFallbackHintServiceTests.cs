@@ -1,6 +1,5 @@
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -16,7 +15,7 @@ public sealed class FontFallbackHintServiceTests {
         var diagnostics = new FakeDiagnosticsService(_ => throw new InvalidOperationException());
         var service = CreateService(diagnostics);
 
-        var hint = await service.GetHintAsync(Font(), text, TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request(text), TestContext.Current.CancellationToken);
 
         Assert.Null(hint);
         Assert.Empty(diagnostics.Calls);
@@ -27,8 +26,8 @@ public sealed class FontFallbackHintServiceTests {
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = CreateService(diagnostics);
 
-        Assert.Throws<ArgumentNullException>(() => { _ = service.GetHintAsync(null!, "Photo", TestContext.Current.CancellationToken); });
-        Assert.Throws<ArgumentNullException>(() => { _ = service.GetHintAsync(Font(), null!, TestContext.Current.CancellationToken); });
+        Assert.Throws<ArgumentNullException>(() => { _ = service.GetResolvedHintAsync(null!, TestContext.Current.CancellationToken); });
+        Assert.Throws<ArgumentNullException>(() => { _ = service.GetResolvedHintAsync(Request(null!), TestContext.Current.CancellationToken); });
         Assert.Empty(diagnostics.Calls);
     }
 
@@ -37,7 +36,7 @@ public sealed class FontFallbackHintServiceTests {
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = CreateService(diagnostics);
 
-        var hint = await service.GetHintAsync(Font(), "Photo", TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request("Photo"), TestContext.Current.CancellationToken);
 
         Assert.Null(hint);
         Assert.Equal("Photo", Assert.Single(diagnostics.Calls).Text);
@@ -55,7 +54,7 @@ public sealed class FontFallbackHintServiceTests {
             [new FontFallbackUsage("照片", fallback.AbsolutePath, fallback.FreeTypeFaceIndex)]));
         var service = new FontFallbackHintService(registry, diagnostics, Localization(culture));
 
-        var hint = await service.GetHintAsync(Font(), "Photo 照片", TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request("Photo 照片"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(hint);
         Assert.StartsWith(prefix, hint);
@@ -82,7 +81,7 @@ public sealed class FontFallbackHintServiceTests {
                    new FontFallbackUsage("字", serif.AbsolutePath, serif.FreeTypeFaceIndex)]));
         var service = new FontFallbackHintService(registry, diagnostics, Localization());
 
-        var hint = await service.GetHintAsync(Font(), "照\r\n \r片字", TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request("照\r\n \r片字"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(hint);
         Assert.Equal(["照", "片字"], diagnostics.Calls.Select(call => call.Text));
@@ -100,7 +99,7 @@ public sealed class FontFallbackHintServiceTests {
             [new FontFallbackUsage(text, fallback.AbsolutePath, fallback.FreeTypeFaceIndex)]));
         var service = new FontFallbackHintService(registry, diagnostics, Localization());
 
-        var hint = await service.GetHintAsync(Font(), text, TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request(text), TestContext.Current.CancellationToken);
 
         Assert.NotNull(hint);
         Assert.Contains(string.Concat(Enumerable.Repeat("𠀀", 32)) + "…", hint);
@@ -113,11 +112,11 @@ public sealed class FontFallbackHintServiceTests {
         var registry = new FontRegistry();
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = new FontFallbackHintService(registry, diagnostics, Localization());
-        var font = new FontSpec {
-            FontId = "font.montserrat.regular", FontSizePt = 24, Bold = true, Italic = true,
-        };
+        var selected = registry.ResolveRequired("font.montserrat.regular");
+        var request = new FontFallbackHintRequest(selected, 32,
+            registry.ResolveGlyphFallbacks(selected, bold: true, italic: true), "照片", SyntheticBold: true, SyntheticItalic: true);
 
-        await service.GetHintAsync(font, "照片", TestContext.Current.CancellationToken);
+        await service.GetResolvedHintAsync(request, TestContext.Current.CancellationToken);
 
         var call = Assert.Single(diagnostics.Calls);
         Assert.True(call.SyntheticBold);
@@ -136,7 +135,7 @@ public sealed class FontFallbackHintServiceTests {
         var diagnostics = new FakeDiagnosticsService(_ => throw new InvalidOperationException(failure));
         var service = CreateService(diagnostics);
 
-        var hint = await service.GetHintAsync(Font(), "照片", TestContext.Current.CancellationToken);
+        var hint = await service.GetResolvedHintAsync(Request("照片"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(hint);
         Assert.StartsWith(expectedHint, hint);
@@ -151,7 +150,7 @@ public sealed class FontFallbackHintServiceTests {
         var service = CreateService(diagnostics);
 
         Assert.ThrowsAny<OperationCanceledException>(() => {
-            _ = service.GetHintAsync(Font(), "照片", cancellation.Token);
+            _ = service.GetResolvedHintAsync(Request("照片"), cancellation.Token);
         });
         Assert.Empty(diagnostics.Calls);
     }
@@ -166,12 +165,16 @@ public sealed class FontFallbackHintServiceTests {
         var service = CreateService(diagnostics);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            service.GetHintAsync(Font(), "照片\nPhoto", cancellation.Token));
+            service.GetResolvedHintAsync(Request("照片\nPhoto"), cancellation.Token));
 
         Assert.Single(diagnostics.Calls);
     }
 
-    private static FontSpec Font() => new() { FontId = "font.montserrat.regular", FontSizePt = 24 };
+    private static FontFallbackHintRequest Request(string text) {
+        var registry = new FontRegistry();
+        var selected = registry.ResolveRequired("font.montserrat.regular");
+        return new(selected, 32, registry.ResolveGlyphFallbacks(selected), text);
+    }
 
     private static LocalizationService Localization(string culture = LocalizationService.ChineseCultureName)
         => new(culture, preferencePath: null);

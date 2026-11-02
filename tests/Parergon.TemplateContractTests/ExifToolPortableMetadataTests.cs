@@ -4,7 +4,9 @@ using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Rendering.Containers;
+using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Rendering;
@@ -32,21 +34,31 @@ public sealed class ExifToolPortableMetadataTests {
         using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 
         var image = services.GetRequiredService<ImageService>().Open(path);
-        var text = services.GetRequiredService<MetadataTextResolver>().Resolve(new TextContent {
-            Separator = " · ",
-            Segments = [
-                new MetadataField { Source = "camera.make" },
-                new MetadataField { Source = "camera.model" },
-                new MetadataField { Source = "exposure.focalLength" },
-                new MetadataField { Source = "exposure.aperture" },
-                new MetadataField { Source = "exposure.shutterSpeed" },
-                new MetadataField { Source = "exposure.iso" },
+        var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
+        var bar = snapshot.Definition.InfoBars[0];
+        var root = (ContainerNode)bar.Root;
+        var slot = root.Children[0];
+        var node = (TextNode)slot.Node;
+        var content = new DesignTextContent {
+            Separator = " · ", Segments = [
+                new MetadataBinding { Field = "camera.make" },
+                new MetadataBinding { Field = "camera.model" },
+                new MetadataBinding { Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
+                new MetadataBinding { Field = "exposure.aperture", Formatter = new NumberFormatter { Format = "0.#" }, Prefix = "f/" },
+                new MetadataBinding { Field = "exposure.shutterSpeed", Formatter = new ShutterSpeedFormatter { Precision = 0 }, Suffix = "s" },
+                new MetadataBinding { Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO" },
             ],
-        }, image.Metadata, new MetadataDefaults());
+        };
+        snapshot = services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with {
+            InfoBars = [bar with { Root = root with { Children = [slot with { Node = node with { Content = content } }] } }],
+        }, snapshot.Capabilities);
+        var evaluated = services.GetRequiredService<TemplateDefinitionEvaluator>().Evaluate(snapshot, image.Metadata,
+            new ContainerOutputContext(image.PixelSize, image.PixelSize));
+        var text = Assert.IsType<ContainerTextPaint>(Assert.Single(evaluated.Document.Leaves).Value);
 
         AssertCameraMetadata(image.Metadata);
         Assert.Equal("ACME · ModelX · 50mm · f/2.8 · 1/125s · ISO400", text.Text);
-        Assert.Equal(6, text.Segments.Count);
+        Assert.Equal(6, text.Text.Split(" · ", StringSplitOptions.None).Length);
     }
 
     [Theory]

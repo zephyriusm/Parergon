@@ -55,21 +55,21 @@ public sealed class NativePreviewDiagnosticsTests {
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-        var renderer = new NativePreviewBitmapRenderer(services.GetRequiredService<NativeRenderRequestBuilder>(),
-            services.GetRequiredService<NativeRenderContractSerializer>(), useLayers);
         var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
-        using var proxy = renderer.CreateProxy(source, PreviewProxyLevel.LongEdge1024);
-        var image = NativePreviewBitmapRenderer.CreateProxyImage(source, proxy);
-        var template = services.GetRequiredService<EffectiveTemplateBuilder>().Build(
-            services.GetRequiredService<TemplateLoader>().Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "bury_frame", "template.json")));
-        var full = new NativePreviewBitmapRenderer(services.GetRequiredService<NativeRenderRequestBuilder>(),
-            services.GetRequiredService<NativeRenderContractSerializer>(), false);
-        using var reference = full.Render(template, image, proxy, cancellationToken: TestContext.Current.CancellationToken);
+        using var proxy = V8PipelineTestFixtures.Proxy(source);
+        var plan = V8PipelineTestFixtures.Plan(services, source, "bury_frame");
+        var full = V8PipelineTestFixtures.Render(services, plan, proxy, layers: false);
+        using var reference = full.Bitmap;
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
         for (var round = 0; round < 2; round++) {
-            using var operation = diagnostics.Start("native-detail", template.Definition.Id)!;
+            using var operation = diagnostics.Start("native-detail", "builtin.bury-frame")!;
             using var context = operation.Enter("worker");
-            using var measured = renderer.Render(template, image, proxy, cancellationToken: TestContext.Current.CancellationToken);
+            var result = V8PipelineTestFixtures.RenderDiagnostic(services, plan, proxy, useLayers);
+            using var measured = result.Bitmap;
+            PreviewTimingOperation.RecordCurrentNative(result.Diagnostics.ToTiming());
+            var layers = result.Diagnostics.Preview.Layers;
+            if (useLayers) PreviewTimingOperation.RecordCurrentLayers(new PreviewLayerTiming(layers.BaseReused != 0,
+                layers.CachedPixelBytes, layers.CachedBases, layers.BaseRenderMicroseconds / 1000d, layers.ContentRenderMicroseconds / 1000d));
             operation.Complete("completed");
             Assert.Equal(ReadPixels(reference), ReadPixels(measured));
             var report = diagnostics.RecentReports[^1];

@@ -28,7 +28,7 @@ public sealed class BundledV8CatalogTests {
             using var services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-                .AddSingleton(new TemplateExitPreferences(preferencePath: null))
+
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(temporaryRoot, "library") })
                 .BuildServiceProvider();
             var repository = services.GetRequiredService<ITemplateLibraryRepository>();

@@ -3,9 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using Avalonia;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Images;
@@ -27,222 +25,27 @@ public sealed record TemplatePreviewGenerationResult(
     IReadOnlyList<GeneratedTemplatePreview> Previews,
     IReadOnlyList<string> Warnings);
 
-/// <summary>Offline generation only; the template browser never decodes the full master photo.</summary>
+/// <summary>Offline generation only; runtime library cards never decode the full master photo.</summary>
 public sealed partial class TemplatePreviewGenerationService {
     public const int PreviewLongEdge = 768;
     private readonly ImageService _images;
-    private readonly TemplateLoader _templates;
-    private readonly TemplateThumbnailRequestFactory _requests;
-    private readonly NativePreviewBitmapRenderer _renderer;
-    private readonly TemplateDocumentSerializer? _documents;
-    private readonly TemplatePreviewService? _v8Previews;
-    private readonly ContainerNativeRenderer? _v8Renderer;
+    private readonly TemplateDocumentSerializer _documents;
+    private readonly TemplatePreviewService _v8Previews;
+    private readonly ContainerNativeRenderer _v8Renderer;
 
-    public TemplatePreviewGenerationService(
-        ImageService images,
-        TemplateLoader templates,
-        TemplateThumbnailRequestFactory requests,
-        NativePreviewBitmapRenderer renderer,
-        TemplateDocumentSerializer? documents = null,
-        TemplatePreviewService? v8Previews = null,
-        ContainerNativeRenderer? v8Renderer = null) {
-        _images = images;
-        _templates = templates;
-        _requests = requests;
-        _renderer = renderer;
-        _documents = documents;
-        _v8Previews = v8Previews;
-        _v8Renderer = v8Renderer;
+    public TemplatePreviewGenerationService(ImageService images, TemplateDocumentSerializer documents,
+        TemplatePreviewService previews, ContainerNativeRenderer renderer) {
+        _images = images ?? throw new ArgumentNullException(nameof(images));
+        _documents = documents ?? throw new ArgumentNullException(nameof(documents));
+        _v8Previews = previews ?? throw new ArgumentNullException(nameof(previews));
+        _v8Renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
     public TemplatePreviewGenerationResult Generate(TemplatePreviewGenerationCommand command) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.TemplatesDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.OutputDirectory);
-        if (UsesV8Templates(command.TemplatesDirectory)) return GenerateV8(command);
-        var sourcePath = command.SourcePath is null ? null : Path.GetFullPath(command.SourcePath);
-        var templatesDirectory = Path.GetFullPath(command.TemplatesDirectory);
-        var outputDirectory = Path.GetFullPath(command.OutputDirectory);
-        var manifestPath = Path.Combine(outputDirectory, "template-previews.json");
-        var sourceManifestPath = command.SourceManifestPath is null ? null : Path.GetFullPath(command.SourceManifestPath);
-
-        // Validate the complete batch before replacing any generated assets.
-        var presets = Directory.EnumerateDirectories(templatesDirectory)
-            .Order(StringComparer.Ordinal)
-            .Select(directory => Path.Combine(directory, "template.json"))
-            .Where(File.Exists)
-            .Select(path => (Preset: _templates.LoadWithCapabilities(path),
-                File: Path.GetFileName(Path.GetDirectoryName(path)) + ".png"))
-            .ToArray();
-        if (presets.Length == 0) {
-            throw new ArgumentException("The templates directory contains no template.json files.");
-        }
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        var outputNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "template-previews.json" };
-        foreach (var (preset, file) in presets) {
-            if (!ids.Add(preset.Template.Id)) {
-                throw new ArgumentException($"Duplicate template id '{preset.Template.Id}'.");
-            }
-            AddOutputName(outputNames, file);
-        }
-        var sourceConfiguration = TemplatePreviewSourceMap.Read(command.SourceMapPath, ids);
-        var sourceMap = sourceConfiguration.Templates;
-        if (sourceManifestPath is not null && sourcePath is null) {
-            throw new ArgumentException("A source manifest requires an explicit source image.");
-        }
-        var defaultSource = sourcePath is not null
-            ? new TemplatePreviewSourceMap.Selection(sourcePath, sourceManifestPath)
-            : sourceConfiguration.DefaultImage
-                ?? throw new ArgumentException("A preview configuration with defaultImage or an explicit --source is required.");
-        var inputPaths = new List<string>();
-        foreach (var selection in sourceConfiguration.Images.Append(defaultSource)) {
-            inputPaths.Add(selection.FilePath);
-            if (selection.ManifestPath is { } selectedManifest) {
-                inputPaths.Add(selectedManifest);
-            }
-        }
-        var configurationPath = command.SourceMapPath is null ? null : Path.GetFullPath(command.SourceMapPath);
-        var updatesConfiguration = configurationPath is not null && PathsEqual(configurationPath, manifestPath)
-            && sourceConfiguration.Document?.GetProperty("version").GetInt32() >= 3;
-        if (configurationPath is not null && !updatesConfiguration) {
-            inputPaths.Add(configurationPath);
-        }
-        var configurationHash = updatesConfiguration ? SHA256.HashData(File.ReadAllBytes(configurationPath!)) : null;
-        ValidateOutputPaths(outputNames, inputPaths, outputDirectory);
-
-        var defaultSelection = (File: defaultSource.FilePath, Manifest: defaultSource.ManifestPath, defaultSource.SampleId);
-        var sourceChoices = sourceConfiguration.Images.Append(defaultSource)
-            .Distinct().ToDictionary(choice => (File: choice.FilePath, Manifest: choice.ManifestPath, choice.SampleId));
-        var selections = presets.ToDictionary(item => item.Preset.Template.Id,
-            item => sourceMap.TryGetValue(item.Preset.Template.Id, out var selected)
-                ? (File: selected.FilePath, Manifest: selected.ManifestPath, selected.SampleId)
-                : defaultSelection, StringComparer.Ordinal);
-        var configured = ReadExistingPreviews(sourceConfiguration.Document,
-            configurationPath is null ? outputDirectory : Path.GetDirectoryName(configurationPath)!);
-        var output = ReadExistingPreviews(ReadExistingDocument(manifestPath), outputDirectory);
-        var existing = presets.ToDictionary(item => item.Preset.Template.Id, item => {
-            var id = item.Preset.Template.Id;
-            var definition = configured.GetValueOrDefault(id) ?? output.GetValueOrDefault(id)
-                ?? new ExistingPreview(item.File, 0, 0, null, null, outputDirectory);
-            ValidateAssetName(definition.File);
-            return definition;
-        }, StringComparer.Ordinal);
-
-        outputNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "template-previews.json" };
-        foreach (var definition in existing.Values) {
-            AddOutputName(outputNames, definition.File);
-        }
-        var reusableSamples = new Dictionary<string, NormalizedSample>(StringComparer.Ordinal);
-        if (!command.Force) {
-            foreach (var (id, definition) in existing) {
-                var sample = TryReadSample(definition);
-                if (sample is null && output.TryGetValue(id, out var outputDefinition)) {
-                    sample = TryReadSample(outputDefinition);
-                }
-                if (sample is not null) {
-                    reusableSamples.Add(id, sample);
-                }
-            }
-        }
-        var normalized = new Dictionary<(string File, string? Manifest, string? SampleId), NormalizedSample>();
-        foreach (var (id, sample) in reusableSamples) {
-            normalized.TryAdd(selections[id], sample);
-        }
-        var warnings = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var selection in selections.Values.Distinct()) {
-            if (!normalized.ContainsKey(selection)) {
-                if (sourceChoices[selection].PreparedSample is { } preparedSample) {
-                    TemplatePreviewSourceLoader.OpenSample(preparedSample);
-                    var bytes = File.ReadAllBytes(preparedSample.FilePath);
-                    normalized.Add(selection, new NormalizedSample(preparedSample.Registration with {
-                        Sha256 = Convert.ToHexString(SHA256.HashData(bytes)),
-                    }, bytes));
-                }
-                else {
-                    var source = TemplatePreviewSourceLoader.Open(selection.File, selection.Manifest, _images).Source;
-                    normalized.Add(selection, Normalize(source));
-                    warnings.UnionWith(source.Metadata.Warnings);
-                }
-            }
-        }
-
-        var samples = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var sample in normalized.Values.Concat(reusableSamples.Values)) {
-            if (samples.TryGetValue(sample.Registration.File, out var other)) {
-                if (!other.AsSpan().SequenceEqual(sample.Png)) {
-                    throw new ArgumentException($"Sample filename '{sample.Registration.File}' refers to different images.");
-                }
-            }
-            else {
-                ValidateAssetName(sample.Registration.File);
-                samples.Add(sample.Registration.File, sample.Png);
-                AddOutputName(outputNames, sample.Registration.File);
-            }
-        }
-        var preparedInputPaths = sourceChoices.Values.Where(choice => choice.PreparedSample is not null)
-            .Select(choice => choice.FilePath).ToHashSet(OperatingSystem.IsWindows()
-                ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        // Preview outputs were checked against every input before sample files
-        // were added. A prepared sample itself is copied without changing bytes.
-        ValidateOutputPaths(outputNames, inputPaths.Where(path => !preparedInputPaths.Contains(path)), outputDirectory);
-
-        // Reused samples and newly normalized samples follow the same rendering path.
-        string? temporaryDirectory = null;
-        var entries = new List<GeneratedTemplatePreview>();
-        var images = new List<(string File, byte[] Png)>();
-        foreach (var (preset, _) in presets) {
-            var id = preset.Template.Id;
-            var definition = existing[id];
-            var normalizedSample = reusableSamples.GetValueOrDefault(id) ?? normalized[selections[id]];
-            var registration = normalizedSample.Registration;
-            var sample = new TemplatePreviewSample(string.Empty, registration);
-            var request = TemplateThumbnailRequestFactory.AttachSample(
-                _requests.CreateForPreset(preset, useRegisteredSample: false), sample);
-            var reused = command.Force ? null : TryReadPreview(definition, outputDirectory);
-            if (reused is { } preview) {
-                images.Add((definition.File, preview.Png));
-                entries.Add(new GeneratedTemplatePreview(id, definition.File, request.Key,
-                    preview.Width, preview.Height) { Sample = registration, SampleId = sourceChoices[selections[id]].SampleId });
-                continue;
-            }
-            if (temporaryDirectory is null) {
-                temporaryDirectory = Path.Combine(Path.GetTempPath(), "Parergon.PreviewInputs", Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(temporaryDirectory);
-                foreach (var (file, samplePng) in samples) {
-                    File.WriteAllBytes(Path.Combine(temporaryDirectory, file), samplePng);
-                }
-            }
-            sample = sample with { FilePath = Path.Combine(temporaryDirectory, registration.File) };
-            var sampleImage = TemplatePreviewSourceLoader.OpenSample(sample);
-            using var rendered = _renderer.Render(request.Template, sampleImage, request.FormattingOptions);
-            using var bitmap = Resize(rendered);
-            using var png = new MemoryStream();
-            bitmap.Save(png, PngBitmapEncoderOptions.Default);
-            images.Add((definition.File, png.ToArray()));
-            entries.Add(new GeneratedTemplatePreview(id, definition.File, request.Key,
-                bitmap.PixelSize.Width, bitmap.PixelSize.Height) { Sample = registration, SampleId = sourceChoices[selections[id]].SampleId });
-        }
-
-        var preparedSamples = sourceChoices.Values.Where(choice => choice.PreparedSample is not null)
-            .ToDictionary(choice => choice.SampleId!, choice => choice.PreparedSample!.Registration, StringComparer.Ordinal);
-        var manifestJson = SerializeManifest(entries, sourceConfiguration.Document, preparedSamples);
-
-        if (configurationHash is not null
-            && !configurationHash.AsSpan().SequenceEqual(SHA256.HashData(File.ReadAllBytes(configurationPath!)))) {
-            throw new InvalidOperationException("The preview configuration changed during generation; generate again to preserve the edits.");
-        }
-
-        // Finish rendering and serializing the whole batch before replacing existing previews.
-        Directory.CreateDirectory(outputDirectory);
-        foreach (var (file, png) in samples) {
-            WriteIfChanged(Path.Combine(outputDirectory, file), png);
-        }
-        foreach (var (file, png) in images) {
-            WriteIfChanged(Path.Combine(outputDirectory, file), png);
-        }
-        // Commit the registry last so a failed generation is never advertised as complete.
-        WriteIfChanged(manifestPath, Encoding.UTF8.GetBytes(manifestJson));
-        return new TemplatePreviewGenerationResult(manifestPath, entries, warnings.ToArray());
+        return GenerateV8(command);
     }
 
     private static JsonElement? ReadExistingDocument(string path) {
@@ -365,8 +168,19 @@ public sealed partial class TemplatePreviewGenerationService {
     }
 
     private static void WriteIfChanged(string path, byte[] bytes) {
-        if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) {
-            File.WriteAllBytes(path, bytes);
+        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return;
+        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
+        try {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, path, overwrite: true);
+        } finally {
+            try { File.Delete(temporaryPath); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                // An orphan temporary file is never included in the generated catalog.
+            }
         }
     }
 
@@ -453,30 +267,13 @@ public sealed partial class TemplatePreviewGenerationService {
         return new NormalizedSample(registration, bytes);
     }
 
-    private static Bitmap Resize(WriteableBitmap rendered) {
-        using var pixels = rendered.Lock();
-        var bitmap = new Bitmap(pixels.Format, AlphaFormat.Premul,
-            pixels.Address, pixels.Size, rendered.Dpi, pixels.RowBytes);
-        var longEdge = Math.Max(bitmap.PixelSize.Width, bitmap.PixelSize.Height);
-        if (longEdge <= PreviewLongEdge) {
-            return bitmap;
-        }
-        using (bitmap) {
-            var scale = PreviewLongEdge / (double)longEdge;
-            return bitmap.CreateScaledBitmap(new PixelSize(
-                Math.Max(1, (int)Math.Round(bitmap.PixelSize.Width * scale)),
-                Math.Max(1, (int)Math.Round(bitmap.PixelSize.Height * scale))),
-                BitmapInterpolationMode.HighQuality);
-        }
-    }
-
     private static void EnsureDifferentPath(string sourcePath, string destinationPath) {
         if (PathsEqual(sourcePath, destinationPath)) {
             throw new ArgumentException($"A generated preview must not overwrite a source image, manifest, or source map: '{destinationPath}'.");
         }
     }
 
-    private static bool PathsEqual(string first, string second) => string.Equals(first, second,
+    private static bool PathsEqual(string first, string second) => string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     private static void ValidateOutputPaths(
