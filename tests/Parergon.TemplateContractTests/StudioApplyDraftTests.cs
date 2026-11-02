@@ -69,9 +69,9 @@ public sealed class StudioApplyDraftTests {
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
         var third = fixture.AddPhoto("three", selected: false);
-        var oldFirst = first.V8WatermarkInstance;
-        var oldSecond = second.V8WatermarkInstance;
-        var oldThird = third.V8WatermarkInstance;
+        var oldFirst = first.WatermarkInstance;
+        var oldSecond = second.WatermarkInstance;
+        var oldThird = third.WatermarkInstance;
         fixture.Gallery.SelectedTemplate = null;
         fixture.Gallery.OutputPpiText = "300";
         fixture.Studio.MetadataDescription = "Applied draft description";
@@ -91,17 +91,17 @@ public sealed class StudioApplyDraftTests {
         Assert.True(fixture.Draft.HasUnsavedChanges);
         Assert.Equal(0, fixture.Repository.Calls);
         Assert.All(new[] { first, second }, photo => {
-            Assert.Equal(fixture.Draft.DraftId, photo.V8WatermarkInstance!.Source.DraftId);
-            Assert.Null(photo.V8WatermarkInstance.Source.TemplateId);
-            Assert.Equal("Applied draft description", photo.V8WatermarkInstance.Metadata.Description);
+            Assert.Equal(fixture.Draft.DraftId, photo.WatermarkInstance!.Source.DraftId);
+            Assert.Null(photo.WatermarkInstance.Source.TemplateId);
+            Assert.Equal("Applied draft description", photo.WatermarkInstance.Metadata.Description);
         });
-        Assert.Same(oldThird, third.V8WatermarkInstance);
+        Assert.Same(oldThird, third.WatermarkInstance);
         Assert.Equal(2, fixture.Renderer.Validations.Count);
         Assert.All(fixture.Renderer.Validations, input => Assert.Equal(300d, input.OutputPpi));
         fixture.Gallery.UndoApplyCommand.Execute(null);
-        Assert.Same(oldFirst, first.V8WatermarkInstance);
-        Assert.Same(oldSecond, second.V8WatermarkInstance);
-        Assert.Same(oldThird, third.V8WatermarkInstance);
+        Assert.Same(oldFirst, first.WatermarkInstance);
+        Assert.Same(oldSecond, second.WatermarkInstance);
+        Assert.Same(oldThird, third.WatermarkInstance);
     });
 
     [Fact]
@@ -109,8 +109,8 @@ public sealed class StudioApplyDraftTests {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
-        var oldFirst = first.V8WatermarkInstance;
-        var oldSecond = second.V8WatermarkInstance;
+        var oldFirst = first.WatermarkInstance;
+        var oldSecond = second.WatermarkInstance;
         fixture.Renderer.Validation = (input, _) => input.PhotoId == second.PhotoId
             ? Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("The second photo needs a resource."))
             : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -119,8 +119,8 @@ public sealed class StudioApplyDraftTests {
 
         Assert.True(fixture.Workspace.IsStudioActive);
         Assert.Contains("second photo", fixture.Studio.ErrorMessage);
-        Assert.Same(oldFirst, first.V8WatermarkInstance);
-        Assert.Same(oldSecond, second.V8WatermarkInstance);
+        Assert.Same(oldFirst, first.WatermarkInstance);
+        Assert.Same(oldSecond, second.WatermarkInstance);
         Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
     });
 
@@ -130,7 +130,7 @@ public sealed class StudioApplyDraftTests {
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
         var third = fixture.AddPhoto("three", selected: false);
-        var oldThird = third.V8WatermarkInstance;
+        var oldThird = third.WatermarkInstance;
         var originalHash = fixture.Draft.Baseline!.Snapshot.ContentHash;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
@@ -148,11 +148,11 @@ public sealed class StudioApplyDraftTests {
         release.SetResult(null!);
 
         Assert.True(await applying);
-        Assert.Equal(originalHash, first.V8WatermarkInstance!.Snapshot.ContentHash);
-        Assert.Equal(originalHash, second.V8WatermarkInstance!.Snapshot.ContentHash);
-        Assert.Equal("Camera", first.V8WatermarkInstance.Metadata.Name);
+        Assert.Equal(originalHash, first.WatermarkInstance!.Snapshot.ContentHash);
+        Assert.Equal(originalHash, second.WatermarkInstance!.Snapshot.ContentHash);
+        Assert.Equal("Camera", first.WatermarkInstance.Metadata.Name);
         Assert.Equal("Edited while applying", fixture.Draft.Metadata.Name);
-        Assert.Same(oldThird, third.V8WatermarkInstance);
+        Assert.Same(oldThird, third.WatermarkInstance);
         Assert.Equal(new[] { first.PhotoId, second.PhotoId }, fixture.Renderer.Validations.Select(input => input.PhotoId));
         Assert.True(fixture.Workspace.IsStudioActive);
     });
@@ -163,7 +163,7 @@ public sealed class StudioApplyDraftTests {
     public Task A_later_Studio_input_error_is_preserved_when_an_apply_succeeds_or_fails(bool failApply) => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
-        var previous = photo.V8WatermarkInstance;
+        var previous = photo.WatermarkInstance;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (_, _) => release.Task;
         fixture.Studio.ReportGalleryApplyFailure("An earlier operation failed.");
@@ -179,8 +179,8 @@ public sealed class StudioApplyDraftTests {
         Assert.Equal(newerError, fixture.Studio.ErrorMessage);
         Assert.True(fixture.Studio.HasPendingInputs);
         Assert.True(fixture.Workspace.IsStudioActive);
-        if (failApply) Assert.Same(previous, photo.V8WatermarkInstance);
-        else Assert.NotSame(previous, photo.V8WatermarkInstance);
+        if (failApply) Assert.Same(previous, photo.WatermarkInstance);
+        else Assert.NotSame(previous, photo.WatermarkInstance);
     });
 
     [Fact]
@@ -198,9 +198,9 @@ public sealed class StudioApplyDraftTests {
 
         Assert.True(await applying);
         Assert.True(fixture.Workspace.IsStudioActive);
-        Assert.Equal("Camera", photo.V8WatermarkInstance!.Metadata.Name);
-        Assert.Equal(fixture.Draft.DraftId, photo.V8WatermarkInstance.Source.DraftId);
-        Assert.Null(photo.V8WatermarkInstance.Source.TemplateId);
+        Assert.Equal("Camera", photo.WatermarkInstance!.Metadata.Name);
+        Assert.Equal(fixture.Draft.DraftId, photo.WatermarkInstance.Source.DraftId);
+        Assert.Null(photo.WatermarkInstance.Source.TemplateId);
         Assert.Equal("Saved while applying", fixture.Draft.Metadata.Name);
     });
 
@@ -211,8 +211,8 @@ public sealed class StudioApplyDraftTests {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
-        var oldFirst = first.V8WatermarkInstance;
-        var oldSecond = second.V8WatermarkInstance;
+        var oldFirst = first.WatermarkInstance;
+        var oldSecond = second.WatermarkInstance;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -222,8 +222,8 @@ public sealed class StudioApplyDraftTests {
         release.SetResult(null!);
 
         Assert.False(await applying);
-        Assert.Same(oldFirst, first.V8WatermarkInstance);
-        Assert.Same(oldSecond, second.V8WatermarkInstance);
+        Assert.Same(oldFirst, first.WatermarkInstance);
+        Assert.Same(oldSecond, second.WatermarkInstance);
         Assert.True(fixture.Workspace.IsStudioActive);
         Assert.Contains("changed", fixture.Studio.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     });
@@ -232,12 +232,12 @@ public sealed class StudioApplyDraftTests {
     public Task Cancellation_and_invalid_Studio_input_never_replace_photo_instances() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
-        var previous = photo.V8WatermarkInstance;
+        var previous = photo.WatermarkInstance;
         fixture.Studio.MetadataName = "";
         Assert.False(await fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken));
         Assert.True(fixture.Studio.HasPendingInputs);
         Assert.Empty(fixture.Renderer.Validations);
-        Assert.Same(previous, photo.V8WatermarkInstance);
+        Assert.Same(previous, photo.WatermarkInstance);
         fixture.Studio.DiscardInputsCommand.Execute(null);
         using var cancellation = new CancellationTokenSource();
         fixture.Renderer.Validation = async (_, token) => {
@@ -247,7 +247,7 @@ public sealed class StudioApplyDraftTests {
         var applying = fixture.Workspace.ApplyStudioDraftToGalleryAsync(cancellation.Token);
         cancellation.Cancel();
         Assert.False(await applying);
-        Assert.Same(previous, photo.V8WatermarkInstance);
+        Assert.Same(previous, photo.WatermarkInstance);
         Assert.False(fixture.Gallery.IsBusy);
         Assert.True(fixture.Workspace.IsStudioActive);
     });
@@ -266,7 +266,7 @@ public sealed class StudioApplyDraftTests {
         release.SetResult(null!);
 
         Assert.True(await applying);
-        Assert.Equal(draftId, photo.V8WatermarkInstance!.Source.DraftId);
+        Assert.Equal(draftId, photo.WatermarkInstance!.Source.DraftId);
         Assert.Same(replacement, fixture.Studio.ActiveDraft);
         Assert.True(fixture.Workspace.IsStudioActive);
     });
@@ -275,7 +275,7 @@ public sealed class StudioApplyDraftTests {
     public Task Disposing_the_coordinator_cancels_its_in_flight_apply_and_disables_future_application() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
-        var previous = photo.V8WatermarkInstance;
+        var previous = photo.WatermarkInstance;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken capturedToken = default;
         fixture.Renderer.Validation = (_, token) => { capturedToken = token; return release.Task; };
@@ -287,7 +287,7 @@ public sealed class StudioApplyDraftTests {
         Assert.False(await fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken));
         release.SetResult(null!);
         Assert.False(await applying);
-        Assert.Same(previous, photo.V8WatermarkInstance);
+        Assert.Same(previous, photo.WatermarkInstance);
         Assert.True(fixture.Workspace.IsStudioActive);
     });
 
@@ -316,7 +316,7 @@ public sealed class StudioApplyDraftTests {
         public WorkspaceViewModel Workspace { get; }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
         public StudioWorkspaceViewModel Studio => Workspace.Studio;
-        public MainViewModel Session => Gallery.Session;
+        public GalleryPhotoSessionViewModel Session => Gallery.Session;
         public GalleryInstanceService Instances { get; }
         public StudioDraft Draft { get; }
 
@@ -325,7 +325,7 @@ public sealed class StudioApplyDraftTests {
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
                 ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = selected };
-            photo.V8WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
+            photo.WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }

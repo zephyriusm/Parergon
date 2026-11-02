@@ -5,82 +5,11 @@ using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Capabilities;
 using Parergon.App.Services.WatermarkEditing;
 using Parergon.App.Services.Fonts;
-using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
 public sealed class TypographyTests {
-    [Fact]
-    public void Typography_editor_contains_only_the_selected_real_text_target() {
-        var loaded = LoadClassicWithCapabilities();
-        var effective = new EffectiveTemplateBuilder(new WatermarkTemplateValidator())
-            .Build(loaded.Template, new RuntimeTemplateOverrides());
-        using var editor = new TypographyEditorViewModel(
-            new FontRegistry(),
-            static _ => { });
-
-        editor.Configure(effective, loaded.Capabilities);
-
-        var primary = Assert.Single(editor.Targets);
-        Assert.Equal(new WatermarkPropertyTarget("bottom-info", "lens-model"), primary.Target);
-
-        var captionTarget = new WatermarkPropertyTarget(
-            "bottom-info",
-            CombinationItemId: "shooting-metadata",
-            LeafId: "shoot-time");
-        editor.Configure(effective, loaded.Capabilities, captionTarget);
-
-        var caption = Assert.Single(editor.Targets);
-        Assert.Equal(captionTarget, caption.Target);
-        Assert.True(caption.IsColorVisible);
-        Assert.NotNull(caption.ColorEditor);
-    }
-
-    [Fact]
-    public void Font_size_editor_rejects_values_that_do_not_match_capability_step() {
-        PropertyEditCommand? submitted = null;
-        var target = new WatermarkPropertyTarget("bottom-info", "lens-model");
-        using var editor = new FontSizeEditorViewModel(command => submitted = command);
-        editor.Configure(
-            new ResolvedCapability {
-                PropertyKey = new TypographyFontSizeKey(),
-                Mode = CapabilityMode.Editable,
-                Target = new WatermarkCapabilityTarget {
-                    Kind = CapabilityTargetKind.InfoBarItem,
-                    ItemKind = CapabilityItemKind.Text,
-                    InfoBarId = "bottom-info",
-                    ItemId = "lens-model",
-                    DefaultContent = new TextContent {
-                        Segments = [new LiteralText { Value = "default" }],
-                    },
-                    DefaultFontId = "font.montserrat.bold",
-                    DefaultFontSizePt = 12m,
-                },
-                Minimum = 6m,
-                Maximum = 72m,
-                Step = 1m,
-            },
-            12m,
-            target);
-
-        editor.Text = "12.5 pt";
-        editor.Commit();
-        Assert.Null(submitted);
-        Assert.Contains("step", editor.Error!, StringComparison.OrdinalIgnoreCase);
-
-        editor.Text = "13 pt";
-        editor.Commit();
-        Assert.Equal(13m, Assert.IsType<FontSizePtValue>(submitted!.Value).FontSizePt);
-    }
-
-    [Fact]
-    public void Font_size_option_uses_the_point_label_when_rendered_as_combo_box_text() {
-        var option = new FontSizeOptionViewModel(12m);
-
-        Assert.Equal("12 pt", option.ToString());
-    }
-
     [Fact]
     public void Classic_capabilities_resolve_typography_for_each_text_target() {
         var result = LoadClassicWithCapabilities();

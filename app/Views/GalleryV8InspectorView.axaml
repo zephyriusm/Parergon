@@ -31,6 +31,7 @@
                         </DataTemplate>
                     </Button.ContentTemplate>
                 </Button>
+                <Button Content="{DynamicResource Gallery_ResetInstance}" Command="{Binding ResetAllFieldsCommand}" HorizontalAlignment="Right" />
                 <ItemsControl ItemsSource="{Binding WatermarkFields}" IsVisible="{Binding HasWatermarkFields}"
                               IsEnabled="{Binding !IsBusy}" />
             </StackPanel>
@@ -47,20 +48,44 @@
         </Expander>
         <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}"
                    Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+        <Expander Header="{DynamicResource Gallery_BatchFields}" IsVisible="{Binding HasInstance}" IsExpanded="False" Classes="inspector-section gallery-inspector-section">
+            <StackPanel Spacing="8" Margin="0,8">
+                <TextBlock Text="{DynamicResource Gallery_BatchFieldsHint}" TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding BatchSourceFields}" SelectedItem="{Binding BatchSourceField}">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldEditorViewModel"><TextBlock><Run Text="{Binding TargetLabel}" /><Run Text=" · " /><Run Text="{Binding Label}" /></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock><Run Text="{DynamicResource Gallery_SelectedFields}" /><Run Text="{Binding SelectedFieldCount}" /></TextBlock>
+                <WrapPanel>
+                    <Button Content="{DynamicResource Gallery_SelectSameProperty}" Command="{Binding SelectMatchingFieldsCommand}" Margin="0,0,6,6" />
+                    <Button Content="{DynamicResource Gallery_ClearFieldSelection}" Command="{Binding ClearFieldSelectionCommand}" Margin="0,0,6,6" />
+                    <Button Content="{DynamicResource Gallery_ApplySelectedFields}" Command="{Binding ApplySelectedFieldsCommand}" Margin="0,0,6,6" />
+                </WrapPanel>
+            </StackPanel>
+        </Expander>
         <Expander x:Name="GalleryTextSection" Classes="inspector-section gallery-inspector-section"
                   Header="{DynamicResource Gallery_FieldText}" IsVisible="{Binding HasTextFields}"
                   IsExpanded="{Binding IsTextSectionExpanded, Mode=TwoWay}">
-            <ItemsControl x:Name="GalleryV8Fields" ItemsSource="{Binding TextFields}" IsEnabled="{Binding !IsBusy}" />
+            <StackPanel Spacing="8">
+                <ItemsControl x:Name="GalleryV8Fields" ItemsSource="{Binding TextFields}" IsEnabled="{Binding !IsBusy}" />
+                <Button Content="{DynamicResource Gallery_ResetGroup}" Command="{Binding ResetFieldGroupCommand}" CommandParameter="text" HorizontalAlignment="Right" />
+            </StackPanel>
         </Expander>
         <Expander x:Name="GalleryFontSection" Classes="inspector-section gallery-inspector-section"
                   Header="{DynamicResource Gallery_InspectorFont}" IsVisible="{Binding HasFontFields}"
                   IsExpanded="{Binding IsFontSectionExpanded, Mode=TwoWay}">
-            <ItemsControl ItemsSource="{Binding FontFields}" IsEnabled="{Binding !IsBusy}" />
+            <StackPanel Spacing="8">
+                <ItemsControl ItemsSource="{Binding FontFields}" IsEnabled="{Binding !IsBusy}" />
+                <TextBlock Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                <Button Content="{DynamicResource Gallery_ResetGroup}" Command="{Binding ResetFieldGroupCommand}" CommandParameter="font" HorizontalAlignment="Right" />
+            </StackPanel>
         </Expander>
         <Expander x:Name="GalleryAdvancedSection" Classes="inspector-section gallery-inspector-section"
                   Header="{DynamicResource Gallery_InspectorAdvanced}" IsVisible="{Binding HasAdvancedFields}"
                   IsExpanded="{Binding IsAdvancedSectionExpanded, Mode=TwoWay}">
-            <ItemsControl ItemsSource="{Binding AdvancedFields}" IsEnabled="{Binding !IsBusy}" />
+            <StackPanel Spacing="8">
+                <ItemsControl ItemsSource="{Binding AdvancedFields}" IsEnabled="{Binding !IsBusy}" />
+                <Button Content="{DynamicResource Gallery_ResetGroup}" Command="{Binding ResetFieldGroupCommand}" CommandParameter="advanced" HorizontalAlignment="Right" />
+            </StackPanel>
         </Expander>
         <Button Content="{DynamicResource Studio_DiscardInputs}" Command="{Binding DiscardInputsCommand}"
                 IsVisible="{Binding HasPendingInputs}" HorizontalAlignment="Stretch" />

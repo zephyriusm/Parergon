@@ -4,7 +4,7 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryWorkspaceViewModel {
     public bool HasClosePendingInputs => Session.ImageData.IsEditing || Session.Images.Any(photo =>
-        photo.V8WatermarkInstance is { } instance
+        photo.WatermarkInstance is { } instance
         && _fieldEditors.TryGetValue(instance.InstanceId, out var cached)
         && cached.Revision == instance.EditRevision
         && cached.Fields.Any(editor => editor.IsDirty));

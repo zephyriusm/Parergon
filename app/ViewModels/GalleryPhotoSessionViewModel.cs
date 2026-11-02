@@ -1,0 +1,319 @@
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Images;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+
+namespace Parergon.App.ViewModels;
+
+/// <summary>Owns photos, metadata, viewport and output state, independently of template editing.</summary>
+public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable {
+    private readonly ImageService _imageService;
+    private readonly ImageDataFormatter _imageDataFormatter;
+    private readonly ImageProbeService _imageProbeService;
+    private readonly PreviewResolutionEvaluator _previewResolutionEvaluator;
+    private readonly ThumbnailCache _thumbnailCache;
+    private readonly ThumbnailScheduler _thumbnailScheduler;
+    private readonly ThumbnailSettings _thumbnailSettings;
+    private readonly ILocalizationService _localizationService;
+    private readonly ApplicationConfigurationService _applicationConfiguration;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly HashSet<ImageItemViewModel> _trackedImages = [];
+    private readonly Dictionary<string, ImageMetadataEditSession> _imageMetadataEdits = new(StringComparer.OrdinalIgnoreCase);
+    private bool _cameraModelSymbolsEnabled;
+    private bool _isDisposed;
+    private LoadedImage? _originalLoadedImage;
+    private LoadedImage? _loadedImage;
+    private WriteableBitmap? _previewBitmap;
+    private PixelSize _fullCanvasPixelSize;
+    private PreviewViewportInput? _previewViewportInput;
+    private CancellationTokenSource? _selectedImageLoadCancellation;
+    private CancellationTokenSource? _exportCancellation;
+    private Func<Task>? _export;
+    private Func<bool>? _canExport;
+    private HashSet<ThumbnailKey> _thumbnailInterest = [];
+    private int _visibleFilmstripStart;
+    private int _visibleFilmstripCount;
+    private int _selectedImageCount;
+    private bool _areAllImagesSelected;
+    private bool _isExporting;
+    private bool _isCancellingExport;
+    private int _exportProgressValue;
+    private int _exportProgressMaximum = 1;
+    private string _exportProgressText = string.Empty;
+    private ExportResultPresentation? _exportResult;
+    private string _statusResourceKey = "Status_Ready";
+    private string _statusFallback = "Choose photos and a template to begin.";
+    private Func<object?[]> _statusArgumentsFactory = static () => [];
+
+    public GalleryPhotoSessionViewModel(ImageService imageService, ImageDataFormatter imageDataFormatter,
+        ImageProbeService imageProbeService, PreviewResolutionEvaluator previewResolutionEvaluator,
+        ThumbnailCache thumbnailCache, ThumbnailScheduler thumbnailScheduler, ThumbnailSettings thumbnailSettings,
+        ILocalizationService localizationService, ApplicationConfigurationService applicationConfiguration) {
+        _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
+        _imageDataFormatter = imageDataFormatter ?? throw new ArgumentNullException(nameof(imageDataFormatter));
+        _imageProbeService = imageProbeService ?? throw new ArgumentNullException(nameof(imageProbeService));
+        _previewResolutionEvaluator = previewResolutionEvaluator ?? throw new ArgumentNullException(nameof(previewResolutionEvaluator));
+        _thumbnailCache = thumbnailCache ?? throw new ArgumentNullException(nameof(thumbnailCache));
+        _thumbnailScheduler = thumbnailScheduler ?? throw new ArgumentNullException(nameof(thumbnailScheduler));
+        _thumbnailSettings = thumbnailSettings ?? throw new ArgumentNullException(nameof(thumbnailSettings));
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        _applicationConfiguration = applicationConfiguration ?? throw new ArgumentNullException(nameof(applicationConfiguration));
+        _cameraModelSymbolsEnabled = _applicationConfiguration.Configuration.Global.CameraModelSymbols;
+        ImageData = new ImageDataViewModel(_localizationService, ApplyImageMetadataOverride);
+        OutputEditor = new OutputEditorViewModel(_localizationService);
+        ChangeLanguageCommand = new RelayCommand<string?>(ChangeLanguage);
+        OutputEditor.PropertyChanged += OnOutputEditorPropertyChanged;
+        Images.CollectionChanged += OnImagesChanged;
+        _localizationService.CultureChanged += OnCultureChanged;
+        _applicationConfiguration.Changed += OnApplicationConfigurationChanged;
+        RefreshLocalizedState();
+    }
+
+    public event Action? PhotoChanged;
+    public event Action<LoadedImage?>? PreviewRequested;
+    public ObservableCollection<ImageItemViewModel> Images { get; } = [];
+    public ImageDataViewModel ImageData { get; }
+    public OutputEditorViewModel OutputEditor { get; }
+    public IRelayCommand<string?> ChangeLanguageCommand { get; }
+    public bool IsChineseLanguage => _localizationService.IsChinese;
+    public bool IsEnglishLanguage => _localizationService.IsEnglish;
+
+    internal void ConnectExport(Func<Task> export, Func<bool> canExport) {
+        ArgumentNullException.ThrowIfNull(export);
+        ArgumentNullException.ThrowIfNull(canExport);
+        if (_export is not null) throw new InvalidOperationException("The photo session already has an export coordinator.");
+        _export = export;
+        _canExport = canExport;
+        RefreshExportCommands();
+    }
+
+    internal void DisconnectExport() {
+        _export = null;
+        _canExport = null;
+        RefreshExportCommands();
+    }
+
+    internal ImageMetadataOverride? CaptureMetadataOverride(ImageItemViewModel photo) =>
+        _imageMetadataEdits.TryGetValue(photo.Identity, out var edits) && edits.Version == photo.Version ? edits.MetadataOverride : null;
+
+    public bool CameraModelSymbolsEnabled {
+        get => _cameraModelSymbolsEnabled;
+        set {
+            if (_cameraModelSymbolsEnabled == value) {
+                return;
+            }
+
+            if (IsExporting) {
+                OnPropertyChanged();
+                return;
+            }
+
+            try {
+                _applicationConfiguration.SetCameraModelSymbols(value);
+            } catch (Exception exception) when (exception is IOException
+                or UnauthorizedAccessException or System.Security.SecurityException) {
+                OnPropertyChanged();
+                SetStatus("Status_ConfigurationSaveFailed", "Unable to save application settings: {0}",
+                    exception.GetBaseException().Message);
+            }
+        }
+    }
+
+    public int SelectedImageCount {
+        get => _selectedImageCount;
+        private set {
+            if (_selectedImageCount == value) {
+                return;
+            }
+
+            _selectedImageCount = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasSelectedImages));
+            OnPropertyChanged(nameof(SelectAllButtonLabel));
+        }
+    }
+
+    public bool AreAllImagesSelected {
+        get => _areAllImagesSelected;
+        private set {
+            if (_areAllImagesSelected == value) {
+                return;
+            }
+
+            _areAllImagesSelected = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectAllButtonLabel));
+        }
+    }
+
+    public bool HasSelectedImages => SelectedImageCount > 0;
+
+    public bool CanImportFromPreview => !_isDisposed && !IsExporting && Images.Count == 0;
+
+    public string SelectAllButtonLabel => AreAllImagesSelected
+        ? _localizationService.Get("Images_DeselectAll", "Deselect All")
+        : _localizationService.Get("Images_SelectAll", "Select All");
+
+    [ObservableProperty]
+    public partial string ApplicationTitle { get; set; } = "Parergon";
+
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = "Choose photos and a template to begin.";
+
+    [ObservableProperty]
+    public partial bool IsOutputExpanded { get; set; }
+    [ObservableProperty]
+    public partial bool HasSourceImage { get; set; }
+    [ObservableProperty]
+    public partial bool IsPreviewEmpty { get; set; } = true;
+    [ObservableProperty]
+    public partial ImageItemViewModel? SelectedImage { get; set; }
+    public WriteableBitmap? PreviewBitmap => _previewBitmap;
+    public PixelSize PreviewCanvasPixelSize { get; private set; }
+    public bool HasPreviewBitmap => _previewBitmap is not null;
+
+    public bool IsExporting {
+        get => _isExporting;
+        private set {
+            if (!SetProperty(ref _isExporting, value)) {
+                return;
+            }
+
+            OnPropertyChanged(nameof(IsNotExporting));
+            OnPropertyChanged(nameof(CanResetOutput));
+            OnPropertyChanged(nameof(CanImportFromPreview));
+            OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportSummaryToolTip));
+            OnPropertyChanged(nameof(ExportDisabledReason));
+            ExportSelectedCommand.NotifyCanExecuteChanged();
+            CancelExportCommand.NotifyCanExecuteChanged();
+            NotifyCollectionCommands();
+        }
+    }
+
+    public bool IsNotExporting => !IsExporting;
+
+    public bool CanResetOutput => IsNotExporting && OutputEditor.CanReset;
+
+    public bool IsCancellingExport {
+        get => _isCancellingExport;
+        private set {
+            if (!SetProperty(ref _isCancellingExport, value)) {
+                return;
+            }
+
+            CancelExportCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ExportSummary));
+            OnPropertyChanged(nameof(ExportSummaryToolTip));
+        }
+    }
+
+    public int ExportProgressValue {
+        get => _exportProgressValue;
+        private set => SetProperty(ref _exportProgressValue, value);
+    }
+
+    public int ExportProgressMaximum {
+        get => _exportProgressMaximum;
+        private set => SetProperty(ref _exportProgressMaximum, Math.Max(1, value));
+    }
+
+    public string ExportProgressText {
+        get => _exportProgressText;
+        private set {
+            if (SetProperty(ref _exportProgressText, value)) {
+                OnPropertyChanged(nameof(ExportSummary));
+                OnPropertyChanged(nameof(ExportSummaryToolTip));
+            }
+        }
+    }
+
+    public string ExportSummary => IsExporting
+        ? IsCancellingExport
+            ? _localizationService.Get("Status_ExportCancelling", "Cancelling export…")
+            : ExportProgressText
+        : _exportResult is not null ? FormatExportResult(detail: false) : OutputEditor.ExportSummary;
+
+    public string ExportSummaryToolTip => IsExporting || _exportResult is not null
+        ? $"{(IsExporting ? ExportSummary : FormatExportResult(detail: true))}{Environment.NewLine}{OutputEditor.ExportSummaryToolTip}"
+        : OutputEditor.ExportSummaryToolTip;
+
+    public string ExportDisabledReason {
+        get {
+            if (!OutputEditor.IsConfigured) {
+                return _localizationService.Get("Status_ChooseOutputFolder", "Choose an output folder");
+            }
+            if (!HasSelectedImages) {
+                return _localizationService.Get("Status_NoImagesSelected", "No images selected");
+            }
+            if (Images.Any(image => image.IsSelected && image.WatermarkInstance is null)) {
+                return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
+            }
+
+            return _localizationService.Get("Action_Export", "Export");
+        }
+    }
+
+    public void Dispose() {
+        if (_isDisposed) return;
+        _isDisposed = true;
+        _lifetime.Cancel();
+        _applicationConfiguration.Changed -= OnApplicationConfigurationChanged;
+        _localizationService.CultureChanged -= OnCultureChanged;
+        OutputEditor.PropertyChanged -= OnOutputEditorPropertyChanged;
+        Images.CollectionChanged -= OnImagesChanged;
+        _exportCancellation?.Cancel();
+        _exportCancellation = null;
+        _isExporting = false;
+        _isCancellingExport = false;
+        _selectedImageLoadCancellation?.Cancel();
+        _selectedImageLoadCancellation?.Dispose();
+        _selectedImageLoadCancellation = null;
+        foreach (var image in Images) { UntrackImage(image); image.Dispose(); }
+        Images.Clear();
+        SelectedImage = null;
+        HasSourceImage = false;
+        ImageData.Clear();
+        _imageMetadataEdits.Clear();
+        _thumbnailInterest = [];
+        _thumbnailScheduler.CancelExcept(_thumbnailInterest);
+        SetLoadedImage(null);
+        _originalLoadedImage = null;
+        SetPreviewBitmap(null);
+        _export = null;
+        _canExport = null;
+        PhotoChanged = null;
+        PreviewRequested = null;
+        _lifetime.Dispose();
+    }
+
+    private readonly record struct PreviewViewportInput(
+        PreviewZoomMode Mode,
+        double CustomZoom,
+        double OffsetX,
+        double OffsetY,
+        Size LogicalSize,
+        double RenderScaling);
+
+    private sealed record ExportResultPresentation(
+        string SummaryResourceKey,
+        string SummaryFallback,
+        string DetailResourceKey,
+        string DetailFallback,
+        object?[] Arguments);
+
+    private sealed record ImageMetadataEditSession(
+        ImageFileVersion Version,
+        ImageMetadataOverride MetadataOverride);
+}

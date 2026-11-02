@@ -6,6 +6,7 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
+using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
@@ -13,7 +14,7 @@ namespace Parergon.App.ViewModels;
 public sealed record GalleryFieldOption(string Value, string Label);
 
 /// <summary>Buffers one exposed field's declared intent until the Gallery transaction accepts it.</summary>
-public sealed class GalleryFieldEditorViewModel : ViewModelBase {
+public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     private readonly GalleryOverrideValue _original;
     private readonly string _originalSignature;
     private readonly ILocalizationService _localization;
@@ -32,7 +33,8 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
 
     public GalleryFieldEditorViewModel(GalleryEditableField field, GalleryOverrideValue current,
         Func<GalleryFieldEditorViewModel, Task> apply, Func<GalleryFieldEditorViewModel, Task> reset,
-        ILocalizationService localization, LogoRegistry? logos = null) {
+        ILocalizationService localization, LogoRegistry? logos = null, TemplateDefinition? definition = null,
+        FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null) {
         Field = field ?? throw new ArgumentNullException(nameof(field));
         _original = current ?? throw new ArgumentNullException(nameof(current));
         ArgumentNullException.ThrowIfNull(apply);
@@ -72,6 +74,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
             .OrderBy(option => option.Label, StringComparer.Ordinal).ToArray() ?? [];
         ApplyCommand = new AsyncRelayCommand(() => apply(this), () => IsEditable && IsDirty);
         ResetCommand = new AsyncRelayCommand(() => reset(this), () => IsEditable);
+        InitializeTypedEditor(definition, fonts);
     }
 
     public GalleryEditableField Field { get; }
@@ -81,14 +84,12 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
     public bool IsBoolean => _original is GalleryValue<bool>;
     public bool IsNumber => _original is GalleryValue<double>;
     public bool IsString => _original is GalleryValue<string>;
-    public bool IsSupported => IsTextContent && _textContent is not null
-        || IsFontSize && (_original is GalleryMissingValue or GalleryInheritValue or GalleryValue<DesignFontSize>)
-        || IsGraphicSource && _original is GalleryValue<LogoSourceSpec>
-        || IsBoolean || IsNumber || IsString;
+    public bool IsSupported => StudioPropertySchema.Properties.ContainsKey(Field.Rule.Property);
     public bool IsEditable => IsSupported && Field.Rule.Mode == CapabilityMode.Editable;
     public bool IsLiteralText => IsTextContent && SelectedMode.Value == "literal";
     public bool IsMetadataText => IsTextContent && SelectedMode.Value == "metadata";
     public bool IsComplexText => IsTextContent && SelectedMode.Value == "original";
+    public bool ShowComplexTextEditor => IsComplexText;
     public bool IsExplicitFontSize => IsFontSize && SelectedMode.Value == "explicit";
     public bool IsRegisteredGraphic => IsGraphicSource && SelectedMode.Value == "registered";
     public IReadOnlyList<GalleryFieldOption> ModeOptions { get; }
@@ -117,7 +118,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
         "graphic.assetId" => Text("Gallery_FieldGraphic", "Graphic"),
         "formatting.locale" => Text("Gallery_FieldLocale", "Formatting language"),
-        _ => Text("Gallery_FieldTemplate", "Template field"),
+        _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) + Field.Rule.Property.Split('.').Last()[1..]),
     };
 
     public string TargetLabel => !string.IsNullOrWhiteSpace(Field.Rule.DisplayGroup) ? Field.Rule.DisplayGroup : Field.Target switch {
@@ -145,7 +146,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
         set {
             if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
             if (!SetProperty(ref _selectedMode, option)) return;
-            foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic) }) OnPropertyChanged(name);
+            foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowComplexTextEditor), nameof(ShowTypedEditor) }) OnPropertyChanged(name);
             Changed();
         }
     }
@@ -199,7 +200,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
 
     public string StringValue {
         get => _stringValue;
-        set { if (IsEditable && SetProperty(ref _stringValue, value ?? "")) Changed(); }
+        set { if (IsEditable && SetProperty(ref _stringValue, value ?? "")) { OnPropertyChanged(nameof(SelectedFontFamily)); Changed(); } }
     }
 
     public GalleryFieldOverride Capture() {
@@ -213,6 +214,8 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
             CheckRange(font.Value.Value, font.Value.Unit == FontSizeUnit.Du ? Field.Rule.Ranges?.Du : Field.Rule.Ranges?.Pt);
         }
         if (value is GalleryValue<double> number) CheckRange(number.Value, Field.Rule.Range);
+        if (value is GalleryValue<int> integer) CheckRange(integer.Value, Field.Rule.Range);
+        CheckAllowed(value);
         if (value is GalleryValue<LogoSourceSpec> { Value: RegisteredLogoSource registered }
             && _logos is not null && !AssetOptions.Any(option => option.Value == registered.AssetId)) {
             throw new InvalidOperationException(Text("Gallery_InvalidLogo", "Choose an available logo."));
@@ -221,6 +224,8 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
     }
 
     private GalleryOverrideValue CandidateValue() {
+        if (IsSimpleStyle && SimpleStyleInherit) return new GalleryInheritValue();
+        if (UsesTypedEditor) return TypedCandidate();
         if (IsTextContent) return new GalleryValue<DesignTextContent>(TextCandidate());
         if (IsFontSize) {
             if (SelectedMode.Value == "template") return _original;
@@ -244,7 +249,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
 
     private DesignTextContent TextCandidate() {
         var original = _textContent ?? throw new InvalidOperationException(Text("Gallery_FieldUnsupported", "This field has no editor yet."));
-        if (SelectedMode.Value == "original") return original;
+        if (SelectedMode.Value == "original") return TypedEditor.HasChanges ? (DesignTextContent)BuildTypedPayload()! : original;
         if (SelectedMode.Value == "literal") return original with { Segments = [new LiteralSegment { Value = LiteralText }] };
         if (!MetadataFieldNames.IsSupported(MetadataField)) {
             throw new InvalidOperationException(Text("Gallery_InvalidMetadata", "Choose a supported metadata field."));
@@ -277,7 +282,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
         var modes = new List<GalleryFieldOption> {
             Option("literal", "Gallery_FieldLiteral", "Custom text"), Option("metadata", "Gallery_FieldMetadata", "Photo metadata"),
         };
-        if (_originalTextMode == "original") modes.Insert(0, Option("original", "Gallery_FieldKeepContent", "Keep template content"));
+        modes.Insert(0, Option("original", "Gallery_FieldStructuredContent", "Structured text"));
         return modes;
     }
 
@@ -287,6 +292,7 @@ public sealed class GalleryFieldEditorViewModel : ViewModelBase {
     private static string ReadableName(string identity, string fallback) => Guid.TryParse(identity, out _) ? fallback : identity.Replace('-', ' ').Replace('_', ' ');
 
     private void Changed() {
+        InputRevision = checked(InputRevision + 1);
         OnPropertyChanged(nameof(IsDirty));
         ApplyCommand.NotifyCanExecuteChanged();
     }

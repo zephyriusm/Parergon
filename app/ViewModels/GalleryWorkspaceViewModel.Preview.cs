@@ -28,9 +28,9 @@ public sealed partial class GalleryWorkspaceViewModel {
             RequestCandidatePreview(photo, candidate, source);
             return;
         }
-        if (photo.V8WatermarkInstance is not { } instance) return;
+        if (photo.WatermarkInstance is not { } instance) return;
         QueueEffectThumbnail(photo);
-        var edge = Session.CaptureV8DisplayLongEdge(source);
+        var edge = Session.CaptureDisplayLongEdge(source);
         var sameContent = ReferenceEquals(source, _requestedSource) && _requestedInstance == instance.InstanceId && _requestedRevision == instance.EditRevision
             && _requestedContext == _contextRevision;
         if (sameContent && _requestedLongEdge == edge) return;
@@ -52,13 +52,14 @@ public sealed partial class GalleryWorkspaceViewModel {
             var input = PreviewInput(photo, _instances.Materialize(instance).Snapshot);
             var result = await _renderer.PreviewAsync(input, edge, cancellation.Token);
             if (_disposed || cancellation.IsCancellationRequested || generation != _previewGeneration || !ReferenceEquals(Session.SelectedImage, photo)
-                || !ReferenceEquals(photo.V8WatermarkInstance, instance) || instance.EditRevision != _requestedRevision) {
+                || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != _requestedRevision) {
                 result.Bitmap.Dispose();
                 return;
             }
             _previewPlan = result.Plan;
             OnPropertyChanged(nameof(PreviewPlan));
-            Session.CommitV8Preview(result);
+            Session.CommitPreview(result, PreviewTemplateName);
+            _ = RefreshFontFallbackHintsAsync(result.Plan);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
         } catch (Exception exception) {
             if (!_disposed && generation == _previewGeneration) SetPreviewError(exception.Message);
@@ -79,8 +80,9 @@ public sealed partial class GalleryWorkspaceViewModel {
         if (clearBitmap) {
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));
-            Session.ClearV8Preview();
+            Session.ClearPreview();
         }
+        ClearFontFallbackHints();
         SetPreviewError("");
     }
 
@@ -89,58 +91,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         OnPropertyChanged(nameof(HasPreviewError));
     }
 
-    private async Task ApplyFieldAsync(GalleryFieldEditorViewModel field) {
-        if (IsBusy || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
-            || !Fields.Contains(field)) return;
-        var context = _contextRevision;
-        SetBusy(true);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        try {
-            var edits = Fields.Where(editor => editor.IsDirty).Select(editor => editor.Capture()).ToArray();
-            if (edits.Length == 0) return;
-            var candidate = _instances.CaptureCandidate(instance, edits);
-            var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
-            await _renderer.ValidateAsync(input, cancellation.Token);
-            if (_disposed || context != _contextRevision || !Session.Images.Contains(photo) || !ReferenceEquals(photo.V8WatermarkInstance, instance)
-                || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)) {
-                throw new InvalidOperationException(Text("Gallery_StaleOperation", "The captured photos or output context changed. Try again."));
-            }
-            _instances.Commit(instance, candidate);
-            QueueEffectThumbnail(photo);
-            SetError("");
-            ForgetFields(instance.InstanceId);
-            RefreshFields();
-            InvalidatePreview();
-            RequestPreview(_currentSource);
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
-        finally { SetBusy(false); }
-    }
+    private Task ApplyFieldAsync(GalleryFieldEditorViewModel field) => ApplyBufferedFieldsAsync(field);
 
-    private async Task ResetFieldAsync(GalleryFieldEditorViewModel field) {
-        if (IsBusy || Session.SelectedImage is not { V8WatermarkInstance: { } instance } photo
-            || !Fields.Contains(field)) return;
-        if (Fields.Any(editor => !ReferenceEquals(editor, field) && editor.IsDirty)) {
-            SetError(Text("Gallery_PendingInputs", "Apply or discard the other pending fields before resetting."));
-            return;
-        }
-        var context = _contextRevision;
-        SetBusy(true);
-        try {
-            var candidate = _instances.CaptureCandidate(instance, [], [new(field.Field.Target, field.Field.Rule.Property)]);
-            var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
-            await _renderer.ValidateAsync(input, _lifetime.Token);
-            if (_disposed || context != _contextRevision || !Session.Images.Contains(photo) || !ReferenceEquals(photo.V8WatermarkInstance, instance)
-                || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)) {
-                throw new InvalidOperationException(Text("Gallery_StaleOperation", "The captured photos or output context changed. Try again."));
-            }
-            _instances.Commit(instance, candidate);
-            QueueEffectThumbnail(photo);
-            ForgetFields(instance.InstanceId);
-            SetError("");
-            RefreshFields();
-            InvalidatePreview();
-            RequestPreview(_currentSource);
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
-        finally { SetBusy(false); }
-    }
+    private Task ResetFieldAsync(GalleryFieldEditorViewModel field) => ResetSingleFieldAsync(field);
 }

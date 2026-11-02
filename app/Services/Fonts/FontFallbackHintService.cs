@@ -28,40 +28,53 @@ public sealed class FontFallbackHintService(
         }, cancellationToken);
     }
 
-    private string? GetHint(FontSpec font, string text, CancellationToken cancellationToken) {
-        try {
-            var primary = fontRegistry.ResolveForText(font.FontId, text).Resource;
-            var queues = fontRegistry.ResolveGlyphFallbacks(primary, font.Bold, font.Italic);
-            if (queues is null) {
-                return null;
-            }
+    public Task<string?> GetResolvedHintAsync(FontFallbackHintRequest request,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Font);
+        ArgumentNullException.ThrowIfNull(request.Text);
+        if (!double.IsFinite(request.FontSizePixels) || request.FontSizePixels <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(request), "The resolved font size must be positive and finite.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(request.Text)) return Task.FromResult<string?>(null);
+        return Task.Run(() => {
+            using var timingContext = PreviewTimingOperation.EnterCurrent("font_hint");
+            return Diagnose(() => Describe(request, request.Font.DisplayName, cancellationToken), cancellationToken);
+        }, cancellationToken);
+    }
 
-            var usages = new List<FontFallbackUsage>();
-            foreach (var line in text.Replace("\r\n", "\n", StringComparison.Ordinal)
-                .Replace('\r', '\n').Split('\n')) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (string.IsNullOrWhiteSpace(line)) {
-                    continue;
-                }
-                var result = diagnosticsService.MeasureWithFallbackDiagnostics(
-                    primary.AbsolutePath, line, (double)font.FontSizePt * 96d / 72d,
-                    primary.FreeTypeFaceIndex,
-                    font.Italic && !FontStyleSelector.IsItalic(primary),
-                    font.Bold && !FontStyleSelector.IsBold(primary), queues);
-                usages.AddRange(result.Fallbacks);
-            }
+    private string? GetHint(FontSpec font, string text, CancellationToken cancellationToken) => Diagnose(() => {
+        var primary = fontRegistry.ResolveForText(font.FontId, text).Resource;
+        var queues = fontRegistry.ResolveGlyphFallbacks(primary, font.Bold, font.Italic);
+        var selectedName = fontRegistry.Resources.FirstOrDefault(resource => resource.Id == font.FontId)?.DisplayName ?? font.FontId;
+        return Describe(new FontFallbackHintRequest(primary, (double)font.FontSizePt * 96d / 72d, queues, text,
+            font.Italic && !FontStyleSelector.IsItalic(primary), font.Bold && !FontStyleSelector.IsBold(primary)),
+            selectedName, cancellationToken);
+    }, cancellationToken);
+
+    private string? Describe(FontFallbackHintRequest request, string selectedName, CancellationToken cancellationToken) {
+        if (request.Fallbacks is null) return null;
+        var usages = new List<FontFallbackUsage>();
+        foreach (var line in request.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (usages.Count == 0) {
-                return null;
-            }
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var result = diagnosticsService.MeasureWithFallbackDiagnostics(request.Font.AbsolutePath, line, request.FontSizePixels,
+                request.Font.FreeTypeFaceIndex, request.SyntheticItalic, request.SyntheticBold, request.Fallbacks);
+            usages.AddRange(result.Fallbacks);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (usages.Count == 0) return null;
+        var entries = usages.GroupBy(usage => (usage.FontPath, usage.FontFaceIndex))
+            .Select(group => localizationService.Format("Content_FontFallbackEntryFormat", selectedName,
+                FindFontName(group.Key.FontPath, group.Key.FontFaceIndex),
+                PreviewText(string.Concat(group.Select(usage => usage.Text)))));
+        return localizationService.Format("Content_FontFallbackHintFormat", string.Join("; ", entries));
+    }
 
-            var selectedName = fontRegistry.Resources.FirstOrDefault(resource => resource.Id == font.FontId)
-                ?.DisplayName ?? font.FontId;
-            var entries = usages.GroupBy(usage => (usage.FontPath, usage.FontFaceIndex))
-                .Select(group => localizationService.Format("Content_FontFallbackEntryFormat",
-                    selectedName, FindFontName(group.Key.FontPath, group.Key.FontFaceIndex),
-                    PreviewText(string.Concat(group.Select(usage => usage.Text)))));
-            return localizationService.Format("Content_FontFallbackHintFormat", string.Join("; ", entries));
+    private string? Diagnose(Func<string?> diagnostic, CancellationToken cancellationToken) {
+        try {
+            return diagnostic();
         } catch (FontResolutionException) {
             cancellationToken.ThrowIfCancellationRequested();
             return localizationService.Get("Content_FontFallbackFailed");

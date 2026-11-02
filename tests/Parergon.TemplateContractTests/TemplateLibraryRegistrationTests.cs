@@ -48,11 +48,12 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         Assert.Null(services.GetService<IUserTemplateRepository>());
         Assert.Null(services.GetService<UserTemplateService>());
-        await workspace.Gallery.Session.TemplateBrowser.InitializeAsync(TestContext.Current.CancellationToken);
+        await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         await workspace.Studio.InitializeAsync(TestContext.Current.CancellationToken);
-        Assert.NotEmpty(workspace.Gallery.Session.TemplateBrowser.Groups);
-        Assert.All(workspace.Gallery.Session.TemplateBrowser.Groups, group => Assert.Empty(group.Children));
-        Assert.False(workspace.Gallery.Session.TemplateBrowser.HasError);
+        Assert.NotEmpty(workspace.Gallery.LibraryEntries);
+        Assert.All(workspace.Gallery.LibraryEntries, entry => Assert.Equal(
+            Parergon.App.Models.Templates.Documents.TemplateSourceKind.BuiltIn, entry.Document.Source));
+        Assert.False(workspace.Gallery.HasError);
         Assert.All(workspace.Studio.LibraryEntries, entry => Assert.Equal(
             Parergon.App.Models.Templates.Documents.TemplateSourceKind.BuiltIn, entry.Document.Source));
         Assert.False(workspace.Studio.HasError);

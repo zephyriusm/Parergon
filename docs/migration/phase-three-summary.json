@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-02",
+  "baseCommit": "dd9706614074625742465a6dc4bd3b8677ee4617",
+  "phaseTwoCommit": "dd9706614074625742465a6dc4bd3b8677ee4617",
+  "phaseThreeCommitted": false,
+  "environment": {
+    "platform": "Windows x64",
+    "dotnetSdk": "10.0.302",
+    "cmake": "4.4.0",
+    "timezone": "Asia/Shanghai"
+  },
+  "execution": {
+    "appBuildExitCode": 0,
+    "testBuildExitCode": 0,
+    "appBuildWarnings": [
+      "CS1668: 2 compiler warnings about a missing LIB environment search path"
+    ],
+    "testBuildWarnings": [
+      "NU1900: 2 warnings; vulnerability audit source unavailable"
+    ]
+  },
+  "scope": {
+    "retiredOldVmSourceFiles": 24,
+    "retiredOldUiTestFiles": 15,
+    "retiredOldUiTestDeclarations": 133,
+    "retainedOrMigratedTestFiles": 34,
+    "retainedTestDeclarations": 221,
+    "retainedDomainDeclarationsInFiveMixedFiles": 32
+  },
+  "finalFocusedSuite": {
+    "total": 76,
+    "passed": 76,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "not-run": 0,
+    "durationSeconds": 3.962,
+    "report": "build/legacy-retirement-phase3/focus-complete-results.xml",
+    "reportSha256": "1e1dbb27dd1a4f9ec4a845acb601034fbaea2564819470b4def12093a867b86d",
+    "classFilters": [
+      "*GalleryEditing*",
+      "*GallerySessionArchitectureTests",
+      "*GalleryFontHintTests",
+      "*GalleryMigrationBehaviorTests",
+      "*WorkspaceLifecycleTests",
+      "*WorkspaceNavigationTests",
+      "*FontFallbackHintServiceTests",
+      "*GalleryMissingFieldTests",
+      "*GalleryInspectorGroupingTests"
+    ]
+  },
+  "fullManagedScan": {
+    "total": 2680,
+    "passed": 2617,
+    "failed": 59,
+    "skipped": 1,
+    "errors": 0,
+    "not-run": 3,
+    "durationSeconds": 840.9,
+    "report": "build/legacy-retirement-phase3/full-results.xml",
+    "reportSha256": "67485fea268ce12650d33c51a18d5e47b3787aedd9fe42d489d9f9c3c486486c"
+  },
+  "fullManagedScanSourceState": "Before final selector notifications/new selector test and typed-support assertion migration; not a whole-suite green result.",
+  "baselineReproduction": {
+    "baseCommit": "dd9706614074625742465a6dc4bd3b8677ee4617",
+    "batches": [
+      {
+        "report": "build/legacy-retirement-phase3/baseline-repro/dd97066-results.xml",
+        "sha256": "cc52d5de55180c42554008985b73f3bc39296e8de558e99a5ffb804133f3b19f",
+        "total": 159,
+        "passed": 105,
+        "failed": 54,
+        "skipped": 0,
+        "durationSeconds": 20.635
+      },
+      {
+        "report": "build/legacy-retirement-phase3/baseline-repro/dd97066-font-inheritance-results.xml",
+        "sha256": "f936e22195382626f18a207da52f3a471a4dd261441dc669f9c5a3bf7e46eb78",
+        "total": 9,
+        "passed": 7,
+        "failed": 2,
+        "skipped": 0,
+        "durationSeconds": 0.382
+      }
+    ],
+    "totals": {
+      "total": 168,
+      "passed": 112,
+      "failed": 56,
+      "skipped": 0,
+      "errors": 0
+    },
+    "classification": {
+      "sameNamedBaselineFailure": 55,
+      "exactSameFailureMessage": 55,
+      "baselinePassedCurrentFailed": 4,
+      "unmatched": 0
+    },
+    "baselineOnlyFailures": [
+      "Parergon.TemplateContractTests.CardFrameTests.ContentPickerExposesTheManufacturerAsAnEditableNamedField"
+    ],
+    "finalCorrectedCases": [
+      {
+        "initialCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"container.background\\\")",
+        "finalCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"container.background\\\")",
+        "finalResult": "Pass"
+      },
+      {
+        "initialCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"container.border\\\")",
+        "finalCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"container.border\\\")",
+        "finalResult": "Pass"
+      },
+      {
+        "initialCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"stack.separator\\\")",
+        "finalCase": "Parergon.TemplateContractTests.GalleryMissingFieldTests.Optional_absent_declarations_can_be_displayed_overridden_and_reset(property: \\\"stack.separator\\\")",
+        "finalResult": "Pass"
+      },
+      {
+        "initialCase": "Parergon.TemplateContractTests.GalleryInspectorGroupingTests.Grouping_never_exposes_hidden_fields_or_enables_readonly_and_unsupported_editors",
+        "finalCase": "Parergon.TemplateContractTests.GalleryInspectorGroupingTests.Grouping_preserves_hidden_and_readonly_permissions_while_complex_typed_fields_remain_editable",
+        "finalResult": "Pass"
+      }
+    ]
+  },
+  "staticChecks": {
+    "total": 11,
+    "passed": 11,
+    "report": "build/legacy-retirement-phase3/static-checks.json"
+  },
+  "screenshots": {
+    "count": 12,
+    "languages": [
+      "en-US",
+      "zh-CN"
+    ],
+    "sizes": [
+      [
+        1280,
+        800
+      ],
+      [
+        980,
+        620
+      ]
+    ],
+    "surfaces": [
+      "gallery",
+      "gallery-trial",
+      "studio"
+    ],
+    "report": "build/legacy-retirement-phase3/screenshots.json",
+    "method": "Actual controls rendered offscreen; manual inspection of representative screenshots, automated bounds assertions for all cases."
+  },
+  "artifacts": [
+    {
+      "path": "build/legacy-retirement-phase3/source-inventory.json",
+      "sha256": "fd7fc2ea4b505399ae324beea7344d34c3fcf415c6184de061b9b6df9cb7d756"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/static-checks.json",
+      "sha256": "b4c738ff546551c0a43bbcbe9f5cff4f4e9f4841d0beead901f2360a706f52fe"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/screenshots.json",
+      "sha256": "4bac7c177eadd62a185b0b3403fe409d7e2488b17c5b0e7e9f87b7066fd01207"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/app-build-complete.log",
+      "sha256": "beb6a76d8bf51c1f1c666f94c62bd34e862bdaf1ec0c5808977670187683ffc5"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/tests-build-complete.log",
+      "sha256": "e61cfa0cd8eb7caebbf3ea535326437112eadc659ac4ff23f1c9021758694d75"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/baseline-repro/failure-comparison.json",
+      "sha256": "acab4bebfc30349a292918f49b7738fe902d33e4349608d771053f842027bb2c"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/baseline-repro/failure-comparison.csv",
+      "sha256": "e280404fb1b76d29e491b081ebabb3e43a5f56e2276f43035649756c656fd6c5"
+    },
+    {
+      "path": "build/legacy-retirement-phase3/baseline-repro/snapshot-integrity.json",
+      "sha256": "b43a8663272bbafb587a5d67c51c1977ab156224592f3cabbfe0b48437ec0739"
+    }
+  ],
+  "remainingScope": [
+    "Phase 4: old domain loaders, overrides, layout/scheduler/CLI and DI registrations",
+    "Phase 5: remaining historical tests, fixtures, assets and documentation",
+    "Phase 6: release/package, real desktop interaction and comprehensive acceptance"
+  ]
+}

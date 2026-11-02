@@ -7,7 +7,7 @@
         xmlns:views="using:Parergon.App.Views"
         x:Class="Parergon.App.Views.GalleryView"
         Classes="gallery-workspace"
-        x:DataType="vm:MainViewModel"
+        x:DataType="vm:GalleryWorkspaceViewModel"
         d:DesignWidth="1280" d:DesignHeight="740">
         <UserControl.Resources>
             <x:Double x:Key="Filmstrip.Height">100</x:Double>
@@ -23,15 +23,15 @@
                                   Data="{StaticResource Geometry.Workspaces}" />
                         <TextBlock FontWeight="SemiBold" Text="{DynamicResource Studio_Library}" VerticalAlignment="Center" />
                         <Button Classes="ghost" Width="28" Padding="4"
-                                Command="{Binding V8Gallery.RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
+                                Command="{Binding RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
                             <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
                         </Button>
                     </StackPanel>
                     <Border Grid.Column="1" Height="20" Background="{DynamicResource Brush.Divider}" />
                     <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="{Binding V8Gallery.SelectedTemplate.Name}">
+                               ToolTip.Tip="{Binding SelectedTemplate.Name}">
                         <Run Text="{DynamicResource Gallery_CurrentTemplate}" />
-                        <Run Text="{Binding V8Gallery.SelectedTemplate.Name}" />
+                        <Run Text="{Binding SelectedTemplate.Name}" />
                     </TextBlock>
                     <Button Grid.Column="3" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -50,7 +50,7 @@
                     <ColumnDefinition Width="300" MinWidth="260" MaxWidth="420" />
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Grid.RowSpan="2" Classes="template-browser">
-                    <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding V8Gallery}" />
+                    <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding}" />
                 </Border>
 
                 <GridSplitter Grid.Column="1" Grid.RowSpan="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
@@ -69,8 +69,8 @@
                             <Button Classes="preview-empty-import"
                                     Click="OnChooseImageClick"
                                     HorizontalAlignment="Stretch"
-                                    IsEnabled="{Binding CanImportFromPreview}"
-                                    IsVisible="{Binding IsPreviewEmpty}"
+                                    IsEnabled="{Binding Session.CanImportFromPreview}"
+                                    IsVisible="{Binding Session.IsPreviewEmpty}"
                                     VerticalAlignment="Stretch">
                                 <StackPanel HorizontalAlignment="Center"
                                             Spacing="{DynamicResource Spacing.L}"
@@ -85,7 +85,7 @@
                                     <TextBlock Width="280"
                                                HorizontalAlignment="Center"
                                                Classes="preview-empty-caption"
-                                               Text="{Binding StatusMessage}"
+                                               Text="{Binding Session.StatusMessage}"
                                                TextAlignment="Center"
                                                TextWrapping="Wrap" />
                                 </StackPanel>
@@ -95,9 +95,9 @@
                                 <Image x:Name="PreviewSurface"
                                        HorizontalAlignment="Left"
                                        VerticalAlignment="Top"
-                                       IsVisible="{Binding HasPreviewBitmap}"
+                                       IsVisible="{Binding Session.HasPreviewBitmap}"
                                        RenderTransformOrigin="0,0"
-                                       Source="{Binding PreviewBitmap}"
+                                       Source="{Binding Session.PreviewBitmap}"
                                        Stretch="Fill">
                                     <Image.RenderTransform>
                                         <MatrixTransform />
@@ -105,12 +105,12 @@
                                 </Image>
                             </Canvas>
                             <Border Classes="gallery-preview-notice" HorizontalAlignment="Stretch" VerticalAlignment="Top"
-                                    Margin="0,8" IsVisible="{Binding V8Gallery.IsCandidatePreview}">
+                                    Margin="0,8" IsVisible="{Binding IsCandidatePreview}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding V8Gallery.PreviewStatus}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding V8Gallery.PreviewStatus}" />
+                                    <TextBlock Text="{Binding PreviewStatus}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewStatus}" />
                                     <Button Grid.Column="1" Classes="ghost" Content="{DynamicResource Gallery_ShowApplied}"
-                                            Command="{Binding V8Gallery.ShowAppliedPreviewCommand}" />
+                                            Command="{Binding ShowAppliedPreviewCommand}" />
                                 </Grid>
                             </Border>
                         </Grid>
@@ -134,12 +134,12 @@
                             </StackPanel>
 
                             <Border Classes="metadata inspector-card">
-                                <views:GalleryV8InspectorView x:Name="GalleryV8Inspector" DataContext="{Binding V8Gallery}" />
+                                <views:GalleryV8InspectorView x:Name="GalleryV8Inspector" DataContext="{Binding}" />
                             </Border>
 
                             <Border Classes="metadata inspector-card">
                                 <Expander Classes="inspector-section"
-                                          IsExpanded="{Binding IsOutputExpanded, Mode=TwoWay}">
+                                          IsExpanded="{Binding Session.IsOutputExpanded, Mode=TwoWay}">
                                     <Expander.Header>
                                         <Border Classes="inspector-section-header">
                                             <Grid ColumnDefinitions="Auto,*,Auto"
@@ -148,13 +148,13 @@
                                                            Text="{DynamicResource Gallery_ExportSettings}" />
                                                 <TextBlock Grid.Column="1"
                                                            Classes="inspector-section-summary"
-                                                           Text="{Binding OutputEditor.HeaderSummary}"
-                                                           ToolTip.Tip="{Binding OutputEditor.HeaderSummary}" />
+                                                           Text="{Binding Session.OutputEditor.HeaderSummary}"
+                                                           ToolTip.Tip="{Binding Session.OutputEditor.HeaderSummary}" />
                                                 <Button Grid.Column="2"
                                                         Classes="ghost content-section-discard"
                                                         ToolTip.Tip="{DynamicResource Inspector_ResetOutputTooltip}"
-                                                        Command="{Binding OutputEditor.ResetCommand}"
-                                                        IsEnabled="{Binding CanResetOutput}">
+                                                        Command="{Binding Session.OutputEditor.ResetCommand}"
+                                                        IsEnabled="{Binding Session.CanResetOutput}">
                                                     <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Refresh}" />
                                                 </Button>
                                             </Grid>
@@ -162,15 +162,15 @@
                                     </Expander.Header>
                                     <StackPanel Classes="inspector-section-content"
                                                 HorizontalAlignment="Stretch"
-                                                IsEnabled="{Binding IsNotExporting}">
+                                                IsEnabled="{Binding Session.IsNotExporting}">
                                         <TextBlock Classes="inspector-label"
                                                    Text="{DynamicResource Output_Folder}" />
                                         <Grid ColumnDefinitions="*,Auto"
                                               ColumnSpacing="{DynamicResource Spacing.S}">
                                             <TextBox Classes="inspector-control"
                                                      IsReadOnly="True"
-                                                     Text="{Binding OutputEditor.DestinationDisplay}"
-                                                     ToolTip.Tip="{Binding OutputEditor.DestinationFolder}" />
+                                                     Text="{Binding Session.OutputEditor.DestinationDisplay}"
+                                                     ToolTip.Tip="{Binding Session.OutputEditor.DestinationFolder}" />
                                             <Button Grid.Column="1"
                                                     Classes="secondary"
                                                     Content="{DynamicResource Action_Browse}"
@@ -180,7 +180,7 @@
                                         <TextBlock Classes="inspector-label"
                                                    Text="{DynamicResource Output_Format}" />
                                         <ItemsControl Classes="inspector-segmented"
-                                                      ItemsSource="{Binding OutputEditor.FormatOptions}">
+                                                      ItemsSource="{Binding Session.OutputEditor.FormatOptions}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <UniformGrid Rows="1" />
@@ -197,33 +197,33 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Classes="inspector-help"
-                                                   Text="{Binding OutputEditor.FormatDescription}"
+                                                   Text="{Binding Session.OutputEditor.FormatDescription}"
                                                    TextWrapping="Wrap" />
 
                                         <StackPanel Classes="inspector-property-editor"
-                                                    IsVisible="{Binding OutputEditor.IsJpegQualityVisible}">
+                                                    IsVisible="{Binding Session.OutputEditor.IsJpegQualityVisible}">
                                             <Grid Classes="inspector-field-row"
                                                   ColumnDefinitions="Auto,*,Auto">
                                                 <TextBlock Classes="inspector-label"
                                                            Text="{DynamicResource Output_JpegQuality}" />
                                                 <Slider Grid.Column="1"
                                                         Classes="inspector-control"
-                                                        views:SliderResetBehavior.Command="{Binding OutputEditor.ResetJpegQualityCommand}"
+                                                        views:SliderResetBehavior.Command="{Binding Session.OutputEditor.ResetJpegQualityCommand}"
                                                         ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
                                                         Minimum="0"
                                                         Maximum="100"
                                                         TickFrequency="1"
                                                         IsSnapToTickEnabled="True"
-                                                        Value="{Binding OutputEditor.JpegQuality, Mode=TwoWay}" />
+                                                        Value="{Binding Session.OutputEditor.JpegQuality, Mode=TwoWay}" />
                                                 <views:SliderValueEditor Grid.Column="2"
-                                                                         Value="{Binding OutputEditor.JpegQuality, Mode=TwoWay}"
+                                                                         Value="{Binding Session.OutputEditor.JpegQuality, Mode=TwoWay}"
                                                                          Minimum="0"
                                                                          Maximum="100"
-                                                                         DisplayText="{Binding OutputEditor.JpegQualityDisplay}"
+                                                                         DisplayText="{Binding Session.OutputEditor.JpegQualityDisplay}"
                                                                          AutomationProperties.Name="{DynamicResource Output_JpegQuality}" />
                                             </Grid>
                                             <TextBlock Classes="inspector-help"
-                                                       Text="{Binding OutputEditor.JpegQualityDescription}"
+                                                       Text="{Binding Session.OutputEditor.JpegQualityDescription}"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
 
@@ -233,9 +233,9 @@
                                                        Text="{DynamicResource Output_FileName}" />
                                             <TextBlock Grid.Column="1"
                                                        Classes="inspector-value"
-                                                       Text="{Binding OutputEditor.FileNameExample}"
+                                                       Text="{Binding Session.OutputEditor.FileNameExample}"
                                                        TextTrimming="CharacterEllipsis"
-                                                       ToolTip.Tip="{Binding OutputEditor.FileNameExample}" />
+                                                       ToolTip.Tip="{Binding Session.OutputEditor.FileNameExample}" />
                                         </Grid>
                                         <TextBlock Classes="inspector-help"
                                                    Text="{DynamicResource Output_NamingDescription}"
@@ -292,7 +292,7 @@
                                             <Button x:Name="ImageDataCopyButton"
                                                     Grid.Column="2"
                                                     Classes="ghost image-data-action"
-                                                    IsEnabled="{Binding ImageData.CanCopy}"
+                                                    IsEnabled="{Binding Session.ImageData.CanCopy}"
                                                     Click="OnImageDataCopyClick"
                                                     ToolTip.Tip="{DynamicResource ImageData_CopyAllTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_CopyAllTooltip}">
@@ -301,9 +301,9 @@
                                             <Button x:Name="ImageDataEditButton"
                                                     Grid.Column="3"
                                                     Classes="ghost image-data-action"
-                                                    IsVisible="{Binding !ImageData.IsEditing}"
-                                                    IsEnabled="{Binding ImageData.CanEdit}"
-                                                    Command="{Binding ImageData.BeginEditCommand}"
+                                                    IsVisible="{Binding !Session.ImageData.IsEditing}"
+                                                    IsEnabled="{Binding Session.ImageData.CanEdit}"
+                                                    Command="{Binding Session.ImageData.BeginEditCommand}"
                                                     ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
                                                 <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Edit}" />
@@ -311,8 +311,8 @@
                                             <Button x:Name="ImageDataCompleteButton"
                                                     Grid.Column="3"
                                                     Classes="ghost image-data-action"
-                                                    IsVisible="{Binding ImageData.IsEditing}"
-                                                    Command="{Binding ImageData.CompleteEditCommand}"
+                                                    IsVisible="{Binding Session.ImageData.IsEditing}"
+                                                    Command="{Binding Session.ImageData.CompleteEditCommand}"
                                                     ToolTip.Tip="{DynamicResource ImageData_CompleteTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_CompleteTooltip}">
                                                 <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Check}" />
@@ -322,9 +322,9 @@
                                     <StackPanel Grid.Row="1"
                                                 Classes="inspector-section-content"
                                                 HorizontalAlignment="Stretch">
-                                        <ItemsControl ItemsSource="{Binding ImageData.Fields}"
+                                        <ItemsControl ItemsSource="{Binding Session.ImageData.Fields}"
                                                       ItemTemplate="{StaticResource ImageDataFieldTemplate}"
-                                                      IsVisible="{Binding ImageData.IsViewing}">
+                                                      IsVisible="{Binding Session.ImageData.IsViewing}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <StackPanel Spacing="{DynamicResource Spacing.XS}" />
@@ -333,9 +333,9 @@
                                         </ItemsControl>
                                         <StackPanel x:Name="ImageDataEditor"
                                                     Classes="image-data-editor"
-                                                    IsVisible="{Binding ImageData.IsEditing}"
+                                                    IsVisible="{Binding Session.ImageData.IsEditing}"
                                                     Spacing="{DynamicResource Spacing.M}">
-                                            <ItemsControl ItemsSource="{Binding ImageData.ReadOnlyFields}"
+                                            <ItemsControl ItemsSource="{Binding Session.ImageData.ReadOnlyFields}"
                                                           ItemTemplate="{StaticResource ImageDataFieldTemplate}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -347,7 +347,7 @@
                                                 <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_Editing}" />
                                                 <TextBlock Grid.Column="1" Classes="image-data-edit-note" Text="{DynamicResource ImageData_SessionOnly}" />
                                             </Grid>
-                                            <StackPanel DataContext="{Binding ImageData.Draft}"
+                                            <StackPanel DataContext="{Binding Session.ImageData.Draft}"
                                                         x:DataType="vm:ImageDataEditDraftViewModel"
                                                         Spacing="{DynamicResource Spacing.S}">
                                                 <StackPanel Spacing="{DynamicResource Spacing.XS}">
@@ -392,15 +392,15 @@
                                                 </StackPanel>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
-                                                <Button Command="{Binding ImageData.CancelEditCommand}" Content="{DynamicResource Action_Cancel}" />
-                                                <Button Classes="image-data-done" Command="{Binding ImageData.CompleteEditCommand}" Content="{DynamicResource ImageData_Done}" />
+                                                <Button Command="{Binding Session.ImageData.CancelEditCommand}" Content="{DynamicResource Action_Cancel}" />
+                                                <Button Classes="image-data-done" Command="{Binding Session.ImageData.CompleteEditCommand}" Content="{DynamicResource ImageData_Done}" />
                                             </StackPanel>
                                         </StackPanel>
                                         <TextBlock Classes="inspector-placeholder"
                                                    TextAlignment="Center"
                                                    VerticalAlignment="Center"
-                                                   IsVisible="{Binding ImageData.IsPlaceholderVisible}"
-                                                   Text="{Binding ImageData.Placeholder}" />
+                                                   IsVisible="{Binding Session.ImageData.IsPlaceholderVisible}"
+                                                   Text="{Binding Session.ImageData.Placeholder}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -414,7 +414,7 @@
                               ColumnDefinitions="Auto,*,Auto">
                             <Button Grid.Column="0"
                                     Classes="import-item"
-                                    IsEnabled="{Binding IsNotExporting}"
+                                    IsEnabled="{Binding Session.IsNotExporting}"
                                     Click="OnChooseImageClick"
                                     Margin="{DynamicResource Margin.FilmstripItem}">
                                 <StackPanel HorizontalAlignment="Center"
@@ -432,7 +432,7 @@
                                      x:Name="FilmstripList"
                                      Background="Transparent"
                                      BorderThickness="0"
-                                     ItemsSource="{Binding Images}"
+                                     ItemsSource="{Binding Session.Images}"
                                      SelectionMode="Multiple"
                                      Padding="{DynamicResource Padding.FilmstripViewport}"
                                      SizeChanged="OnFilmstripSizeChanged"
@@ -500,9 +500,9 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <TextBlock Grid.Column="2" Text="{Binding V8Gallery.CurrentPhotoPosition}" Margin="12,0,8,8"
+                            <TextBlock Grid.Column="2" Text="{Binding CurrentPhotoPosition}" Margin="12,0,8,8"
                                        VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Secondary}"
-                                       ToolTip.Tip="{Binding SelectedImage.DisplayName}" />
+                                       ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
                     </Grid>
                 </Border>
             </Grid>
@@ -510,39 +510,39 @@
                     <Grid Classes="bottom-bar-content" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                         <StackPanel Classes="collection-context">
                             <TextBlock Classes="status collection-status">
-                                <Run Text="{Binding Images.Count}" />
+                                <Run Text="{Binding Session.Images.Count}" />
                                 <Run Text="{DynamicResource Filmstrip_ImagesSeparator}" />
-                                <Run Text="{Binding SelectedImageCount}" />
+                                <Run Text="{Binding Session.SelectedImageCount}" />
                                 <Run Text="{DynamicResource Filmstrip_SelectedSuffix}" />
                             </TextBlock>
                             <Button Classes="collection-command"
-                                    IsEnabled="{Binding IsNotExporting}"
-                                    Command="{Binding ToggleSelectAllImagesCommand}"
-                                    Content="{Binding SelectAllButtonLabel}" />
+                                    IsEnabled="{Binding Session.IsNotExporting}"
+                                    Command="{Binding Session.ToggleSelectAllImagesCommand}"
+                                    Content="{Binding Session.SelectAllButtonLabel}" />
                             <Button Classes="collection-command"
-                                    IsEnabled="{Binding IsNotExporting}"
-                                    Command="{Binding RemoveSelectedImagesCommand}"
+                                    IsEnabled="{Binding Session.IsNotExporting}"
+                                    Command="{Binding Session.RemoveSelectedImagesCommand}"
                                     Content="{DynamicResource Action_ClearSelected}"
                                     ToolTip.Tip="{DynamicResource Images_RemoveSelectedToolTip}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1"
                                     Classes="export-status">
                             <TextBlock Classes="export-summary"
-                                       Text="{Binding ExportSummary}"
-                                       ToolTip.Tip="{Binding ExportSummaryToolTip}" />
-                            <TextBlock Text="{Binding V8Gallery.Error}" IsVisible="{Binding V8Gallery.HasError}"
+                                       Text="{Binding Session.ExportSummary}"
+                                       ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
                                        TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.Status.Error}"
-                                       ToolTip.Tip="{Binding V8Gallery.Error}" />
+                                       ToolTip.Tip="{Binding Error}" />
                             <ProgressBar Minimum="0"
-                                         Maximum="{Binding ExportProgressMaximum}"
-                                         Value="{Binding ExportProgressValue}"
-                                         IsVisible="{Binding IsExporting}" />
+                                         Maximum="{Binding Session.ExportProgressMaximum}"
+                                         Value="{Binding Session.ExportProgressValue}"
+                                         IsVisible="{Binding Session.IsExporting}" />
                         </StackPanel>
                         <Button Grid.Column="2"
                                 Classes="secondary export-button"
-                                Command="{Binding ExportSelectedCommand}"
-                                IsVisible="{Binding IsNotExporting}"
-                                ToolTip.Tip="{Binding ExportDisabledReason}">
+                                Command="{Binding Session.ExportSelectedCommand}"
+                                IsVisible="{Binding Session.IsNotExporting}"
+                                ToolTip.Tip="{Binding Session.ExportDisabledReason}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Export}" />
                                 <TextBlock Text="{DynamicResource Action_Export}" />
@@ -551,14 +551,14 @@
                         <Button Grid.Column="2"
                                 Classes="secondary export-button"
                                 Content="{DynamicResource Action_Cancel}"
-                                Command="{Binding CancelExportCommand}"
-                                IsVisible="{Binding IsExporting}" />
+                                Command="{Binding Session.CancelExportCommand}"
+                                IsVisible="{Binding Session.IsExporting}" />
                         <Button Grid.Column="3" Classes="ghost" Width="32" Padding="6"
-                                Command="{Binding V8Gallery.UndoApplyCommand}" ToolTip.Tip="{DynamicResource Gallery_UndoApply}">
+                                Command="{Binding UndoApplyCommand}" ToolTip.Tip="{DynamicResource Gallery_UndoApply}">
                             <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Undo}" />
                         </Button>
                         <Button x:Name="GalleryV8ApplyTemplateButton" Grid.Column="4" Classes="primary export-button"
-                                Command="{Binding V8Gallery.ApplyTemplateCommand}"
+                                Command="{Binding ApplyTemplateCommand}"
                                 ToolTip.Tip="{DynamicResource Gallery_ApplyHint}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Check}" />

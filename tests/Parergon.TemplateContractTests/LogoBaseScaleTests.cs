@@ -141,46 +141,6 @@ public sealed class LogoBaseScaleTests {
         AssertSameGeometry(Assert.Single(before.InfoBarPlacements).Items, Assert.Single(after.InfoBarPlacements).Items);
     }
 
-    [Theory]
-    [InlineData("impression_frame", 1.5)]
-    [InlineData("classic_camera", 1.0)]
-    public Task Slider_reset_restores_zero_and_keeps_the_template_base(string templateName, double expectedBase) =>
-        AvaloniaTestRuntime.RunAsync(() => {
-            using var services = CreateServices();
-            var loaded = Load(services, templateName);
-            var infoBarId = Assert.Single(loaded.Template.InfoBars).Id;
-            var current = new RuntimeTemplateOverrides {
-                InfoBars = [new InfoBarRuntimeOverride { InfoBarId = infoBarId, LogoScalePercent = 25m }],
-            };
-            var builder = services.GetRequiredService<EffectiveTemplateBuilder>();
-            var effective = builder.Build(loaded.Template, current);
-            var edits = services.GetRequiredService<WatermarkPropertyEditService>();
-            long revision = 0;
-            LogoEditorViewModel? editor = null;
-            editor = new LogoEditorViewModel(new LogoRegistry(), (_, _) => { }, submitSize: command => {
-                var result = edits.Apply(loaded.Template, current, loaded.Capabilities, revision, command);
-                Assert.Equal(PropertyEditStatus.Committed, result.Status);
-                current = result.CandidateOverrides!;
-                effective = result.CandidateEffectiveTemplate!;
-                revision = result.Revision!.Value;
-                editor!.Configure(effective, loaded.Capabilities);
-            });
-            using (editor) {
-                editor.Configure(effective, loaded.Capabilities);
-                Assert.Equal(25d, editor.SizeEditor.Value);
-                editor.SizeEditor.Value = 50d;
-
-                // The double-tap behavior invokes this same reset command.
-                editor.SizeEditor.ResetCommand.Execute(null);
-                editor.SizeEditor.CommitNow();
-
-                Assert.Equal(0d, editor.SizeEditor.Value);
-                Assert.Equal(0m, Assert.Single(effective.InfoBars).LogoScalePercent);
-                Assert.Equal((decimal)expectedBase, Assert.Single(effective.InfoBars).LogoBaseScale);
-                Assert.DoesNotContain(current.InfoBars, bar => bar.LogoScalePercent is not null);
-            }
-        });
-
     [Fact]
     public void Presets_keep_classic_at_the_standard_base_and_store_impressions_larger_base_separately() {
         using var services = CreateServices();

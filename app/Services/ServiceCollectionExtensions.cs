@@ -127,7 +127,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<MinimalTemplateRenderer>();
         services.AddSingleton<V8TemplateFileRenderService>();
         services.AddSingleton<MinimalImageRenderPipeline>();
-        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<GalleryPhotoSessionViewModel>();
         services.AddSingleton<GalleryWorkspaceViewModel>();
         services.AddSingleton<StudioWorkspaceViewModel>();
         services.AddSingleton<WorkspaceViewModel>();

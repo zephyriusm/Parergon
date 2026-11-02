@@ -632,4 +632,16 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_InspectorNoInstance" xml:space="preserve"><value>Apply a template to edit this photo.</value></data>
   <data name="Gallery_CandidatePreview" xml:space="preserve"><value>Not applied · Previewing {0}</value></data>
   <data name="Gallery_ExportSettings" xml:space="preserve"><value>Export settings</value></data>
+  <data name="Gallery_SelectField" xml:space="preserve"><value>Select this field as a batch target</value></data>
+  <data name="Gallery_FieldSpecify" xml:space="preserve"><value>Specify value</value></data>
+  <data name="Gallery_FieldStructuredContent" xml:space="preserve"><value>Edit text segments</value></data>
+  <data name="Gallery_FieldAllowedValues" xml:space="preserve"><value>Choose a value allowed by this template.</value></data>
+  <data name="Gallery_BatchFields" xml:space="preserve"><value>Edit matching fields</value></data>
+  <data name="Gallery_BatchFieldsHint" xml:space="preserve"><value>Choose a source field, edit its value, then apply it to selected fields of the same property in this photo.</value></data>
+  <data name="Gallery_SelectedFields" xml:space="preserve"><value>Selected fields: </value></data>
+  <data name="Gallery_SelectSameProperty" xml:space="preserve"><value>Select matching fields</value></data>
+  <data name="Gallery_ClearFieldSelection" xml:space="preserve"><value>Clear selection</value></data>
+  <data name="Gallery_ApplySelectedFields" xml:space="preserve"><value>Apply source to selected</value></data>
+  <data name="Gallery_ResetInstance" xml:space="preserve"><value>Reset instance adjustments</value></data>
+  <data name="Gallery_ResetGroup" xml:space="preserve"><value>Reset this group</value></data>
 </root>

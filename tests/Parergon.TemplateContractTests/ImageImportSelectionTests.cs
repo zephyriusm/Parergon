@@ -20,7 +20,7 @@ public sealed class ImageImportSelectionTests {
         using var services = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
-        var viewModel = services.GetRequiredService<MainViewModel>();
+        var viewModel = services.GetRequiredService<GalleryPhotoSessionViewModel>();
         var firstPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var secondPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "DJI.jpg");
         var thirdPath = Path.Combine(AppContext.BaseDirectory, "fixtures", "raster-logos", "apple.png");

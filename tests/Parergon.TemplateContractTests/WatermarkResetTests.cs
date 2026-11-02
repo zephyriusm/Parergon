@@ -89,58 +89,6 @@ public sealed class WatermarkResetTests {
             CreateService().ResetWatermark(template, current, 3).Status);
     }
 
-    [Fact]
-    public void Reset_rebuild_discards_draft_and_preserves_selected_slot_state() {
-        var loaded = LoadClassicWithCapabilities();
-        var current = new RuntimeTemplateOverrides {
-            BackgroundModeOverride = BackgroundMode.Black,
-        };
-        var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
-        var effective = builder.Build(loaded.Template, current);
-        using var contentEditor = new ContentSectionEditorViewModel(
-            static _ => ContentSectionEditResult.NoChange(),
-            static () => { });
-        using var typographyEditor = new TypographyEditorViewModel(
-            new FontRegistry(),
-            static _ => { });
-        contentEditor.Configure(
-            loaded.Template,
-            effective,
-            current,
-            loaded.Capabilities);
-
-        var selectedTarget = contentEditor.SelectedContentTarget;
-        Assert.NotNull(selectedTarget);
-        typographyEditor.Configure(effective, loaded.Capabilities, selectedTarget);
-        contentEditor.SetTextStyleEditor(typographyEditor.CurrentTarget);
-        contentEditor.OpenTextStyleEditor(selectedTarget);
-        var selectedSlot = contentEditor.InfoBars
-            .SelectMany(static infoBar => infoBar.Slots)
-            .Single(slot => slot.Target == selectedTarget);
-        Assert.True(selectedSlot.IsTextStyleEditorOpen);
-        selectedSlot.ClearAllCommand.Execute(null);
-        Assert.True(contentEditor.IsDirty);
-
-        var defaults = builder.Build(loaded.Template, new RuntimeTemplateOverrides());
-        contentEditor.Configure(
-            loaded.Template,
-            defaults,
-            new RuntimeTemplateOverrides(),
-            loaded.Capabilities);
-        typographyEditor.Configure(
-            defaults,
-            loaded.Capabilities,
-            contentEditor.SelectedContentTarget);
-        contentEditor.SetTextStyleEditor(typographyEditor.CurrentTarget);
-
-        Assert.False(contentEditor.IsDirty);
-        Assert.Equal(selectedTarget, contentEditor.SelectedContentTarget);
-        var rebuiltSlot = contentEditor.InfoBars
-            .SelectMany(static infoBar => infoBar.Slots)
-            .Single(slot => slot.Target == selectedTarget);
-        Assert.True(rebuiltSlot.IsTextStyleEditorOpen);
-    }
-
     private static RuntimeTemplateOverrides CreateCompleteOverrides() {
         var customContent = new TextContent {
             Segments = [new LiteralText {

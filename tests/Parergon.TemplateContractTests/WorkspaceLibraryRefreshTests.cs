@@ -36,7 +36,7 @@ public sealed class WorkspaceLibraryRefreshTests {
             var photo = new ImageItemViewModel(new ImageProbe("photo.jpg", new ImageFileVersion(1, 1), "photo.jpg",
                 ImageFileFormat.Jpeg, size, size, 1), 100);
             var instance = services.GetRequiredService<GalleryInstanceService>().Apply(source, photo.PhotoId);
-            photo.V8WatermarkInstance = instance;
+            photo.WatermarkInstance = instance;
             workspace.Gallery.Session.Images.Add(photo);
             workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
 
@@ -70,7 +70,7 @@ public sealed class WorkspaceLibraryRefreshTests {
                 Assert.False(workspace.Gallery.HasError, workspace.Gallery.Error);
                 Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.TemplateId == repository.Latest.TemplateId
                     && entry.Name == "Published during a Gallery read");
-                Assert.Same(instance, photo.V8WatermarkInstance);
+                Assert.Same(instance, photo.WatermarkInstance);
                 Assert.Equal(source.CurrentRevision.Snapshot.ContentHash, instance.Snapshot.ContentHash);
                 Assert.Equal(source.Name, instance.Metadata.Name);
                 Assert.Equal(source.TemplateId, instance.Source.TemplateId);

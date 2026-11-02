@@ -7,7 +7,6 @@ using Parergon.App.Services;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.WatermarkEditing;
-using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -120,19 +119,20 @@ public sealed class SliderPropertyResetTests {
                 BackgroundShadowOverride = NormalizedIntensity.FromPercent(70m),
             }, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
         document = serializer.Deserialize(serializer.Serialize(document));
-        var host = services.GetRequiredService<MainViewModel>();
-        host.SetActiveTemplateEntry(document.Id, document.PresetId, document.Name,
-            document.BaseTemplateSnapshot, loaded.Capabilities, document.SavedOverrides, document.DefaultsSnapshot);
-
-        host.SpacingEditor.Editors.Single(editor => editor.PropertyKey is InfoBarSizeKey).ResetCommand.Execute(null);
-        host.BackgroundEditor.BlurEditor!.ResetCommand.Execute(null);
-        host.BackgroundEditor.ShadowEditor!.ResetCommand.Execute(null);
-
-        Assert.Equal(10.5d, host.SpacingEditor.Editors.Single(editor => editor.PropertyKey is InfoBarSizeKey).Value);
-        Assert.Equal(37d, host.BackgroundEditor.BlurEditor!.Value);
-        Assert.Equal(23d, host.BackgroundEditor.ShadowEditor!.Value);
-        Assert.False(host.CanResetWatermark);
-        Assert.True(host.HasUnsavedTemplateChanges);
+        var current = document.SavedOverrides;
+        var service = services.GetRequiredService<WatermarkPropertyEditService>();
+        foreach (var key in new[] { "infoBar.size", "background.blur", "background.shadow" }) {
+            var reset = service.Apply(document.BaseTemplateSnapshot, current, loaded.Capabilities, 0,
+                ResetCommand(loaded, key), document.DefaultsSnapshot);
+            Assert.Equal(PropertyEditStatus.Committed, reset.Status);
+            current = reset.CandidateOverrides!;
+        }
+        var effective = services.GetRequiredService<EffectiveTemplateBuilder>()
+            .Build(document.BaseTemplateSnapshot, current, document.DefaultsSnapshot);
+        Assert.Equal(10.5m, effective.Frame.Bottom.Percent);
+        Assert.Equal(37m, effective.Background.Blur.Percent);
+        Assert.Equal(23m, effective.Background.Shadow.Percent);
+        Assert.False(WatermarkResetService.HasWatermarkOverrides(current));
     }
 
     [Theory]
@@ -152,27 +152,6 @@ public sealed class SliderPropertyResetTests {
         Assert.Null(result.Revision);
         Assert.Equal(6m, current.SidebarWidth.Percent);
     }
-
-    [Fact]
-    public Task Reset_discards_pending_pointer_input_and_keeps_content_drafts() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var services = CreateServices();
-        var loaded = Load(services);
-        var host = services.GetRequiredService<MainViewModel>();
-        host.SetActiveTemplate(loaded.Template, loaded.Capabilities);
-        var slot = host.ContentEditor.InfoBars.SelectMany(bar => bar.Slots).First();
-        slot.ApplyOption(slot.PickerOptions.Single(option => option.Kind == ContentPickerItemKind.CustomText));
-        slot.SimpleCustomText = "Unfinished text";
-        var editor = host.SpacingEditor.Editors.Single(editor => editor.PropertyKey is SidebarWidthKey);
-        editor.Value = 7d;
-
-        editor.ResetCommand.Execute(null);
-        editor.CommitNow();
-        await Task.Delay(PercentagePropertyEditorViewModel.CommitDebounce + TimeSpan.FromMilliseconds(30));
-
-        Assert.Equal(3d, editor.Value);
-        Assert.True(host.ContentEditor.IsDirty);
-        Assert.Equal("Unfinished text", slot.SimpleCustomText);
-    });
 
     private static PropertyEditCommand ResetCommand(TemplateLoadResult loaded, string name) =>
         new(loaded.Capabilities.Single(capability => capability.PropertyKey.CanonicalName == name).PropertyKey,

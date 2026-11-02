@@ -73,7 +73,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         };
 
     private void RequestCandidatePreview(ImageItemViewModel photo, TemplateLibraryDocument candidate, LoadedImage source) {
-        var edge = Session.CaptureV8DisplayLongEdge(source);
+        var edge = Session.CaptureDisplayLongEdge(source);
         var identity = "library:" + candidate.TemplateId + ":" + candidate.CurrentRevision.Snapshot.ContentHash;
         var revision = candidate.CurrentRevision.ContentRevision;
         var sameContent = ReferenceEquals(source, _requestedSource) && _requestedInstance == identity
@@ -104,7 +104,8 @@ public sealed partial class GalleryWorkspaceViewModel {
             }
             _previewPlan = result.Plan;
             OnPropertyChanged(nameof(PreviewPlan));
-            Session.CommitV8Preview(result);
+            Session.CommitPreview(result, PreviewTemplateName);
+            _ = RefreshFontFallbackHintsAsync(result.Plan);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
         } catch (Exception exception) {
             if (!_disposed && generation == _previewGeneration) SetPreviewError(exception.Message);

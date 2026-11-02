@@ -298,39 +298,6 @@ public sealed class ImpressionFrameTests {
         Assert.Equal(original.Photo, expanded.Photo);
     }
 
-    [Fact]
-    public void Background_editor_exposes_configured_modes_and_default_foreground_follows_background() {
-        using var fixture = new Fixture();
-        var capability = Assert.Single(fixture.Loaded.Capabilities,
-            item => item.PropertyKey is BackgroundModeKey);
-        Assert.Equal(CapabilityMode.Editable, capability.Mode);
-        Assert.Equal([BackgroundMode.White, BackgroundMode.Blurry],
-            capability.AllowedBackgroundModes);
-
-        foreach (var mode in new[] { BackgroundMode.White, BackgroundMode.Blurry, BackgroundMode.Black }) {
-            var effective = fixture.Services.GetRequiredService<EffectiveTemplateBuilder>().Build(
-                fixture.Loaded.Template, new RuntimeTemplateOverrides { BackgroundModeOverride = mode });
-            var composition = fixture.Builder.CreatePreviewCompositionWithDiagnostics(
-                effective, Source(2400, 1600)).Composition;
-            AssertSourceSizeAndContentFit(composition, 2400, 1600);
-            Assert.Equal(mode == BackgroundMode.Blurry ? NativeBackgroundMode.Image : NativeBackgroundMode.Solid,
-                composition.Background.Mode);
-            Assert.Equal(mode switch {
-                BackgroundMode.White => new ArgbColor(255, 255, 255, 255),
-                BackgroundMode.Black => new ArgbColor(255, 0, 0, 0),
-                _ => (ArgbColor?)null,
-            }, composition.Background.SolidColor);
-            var expectedForeground = mode == BackgroundMode.White
-                ? new ArgbColor(255, 0, 0, 0)
-                : new ArgbColor(255, 255, 255, 255);
-            var items = Assert.Single(composition.InfoBarPlacements).Items;
-            Assert.All(items.OfType<NativeTextInfoBarItem>(), item => Assert.Equal(expectedForeground, item.Color));
-            Assert.All(items.OfType<NativeLogoInfoBarItem>().Where(item => item.Id != "primary-logo"),
-                item => Assert.Equal(expectedForeground, item.Logo.TintColor));
-            Assert.Null(Assert.IsType<NativeLogoInfoBarItem>(items.Single(item => item.Id == "primary-logo")).Logo.TintColor);
-        }
-    }
-
     [Theory]
     [InlineData("brand.xiaomi", BackgroundMode.Blurry)]
     [InlineData("brand.xiaomi", BackgroundMode.White)]
@@ -461,38 +428,6 @@ public sealed class ImpressionFrameTests {
             item => item.Logo.AssetId == "brand.nikon");
     }
 
-    [Fact]
-    public async Task Browser_lists_the_new_preset_and_saves_a_child_with_the_same_layout() {
-        using var fixture = new Fixture();
-        var host = fixture.Services.GetRequiredService<MainViewModel>();
-        var browser = host.TemplateBrowser;
-        await browser.InitializeAsync(TestContext.Current.CancellationToken);
-        Assert.Contains(browser.Groups, group => group.PresetId == "classic-camera");
-        var group = Assert.Single(browser.Groups, group => group.PresetId == "impression-frame");
-        group.Preset!.SelectCommand.Execute(null);
-        Assert.Equal("impression-frame", host.ActiveTemplateEntryId);
-        Assert.False(group.IsExpanded);
-        browser.SaveAsCommand.Execute(null);
-        browser.NameInput = "My impression frame";
-        await browser.ConfirmCommand.ExecuteAsync(null);
-
-        Assert.False(browser.HasDialogError);
-        Assert.False(browser.IsDialogOpen);
-        var child = Assert.Single(group.Children);
-        Assert.Equal("impression-frame", child.PresetId);
-        Assert.Equal("My impression frame", child.Name);
-        Assert.Equal(child.Id, host.ActiveTemplateEntryId);
-        var stored = await fixture.Services.GetRequiredService<IUserTemplateRepository>()
-            .LoadAsync(child.Id, TestContext.Current.CancellationToken);
-        Assert.Equal(7, stored.BaseTemplateSnapshot.FormatVersion);
-        Assert.Equal(fixture.Template.Canvas.PhotoCornerRadiusLogical, stored.BaseTemplateSnapshot.Canvas.PhotoCornerRadiusLogical);
-        Assert.Equal(fixture.Template.Canvas.MinimumAspectRatio, stored.BaseTemplateSnapshot.Canvas.MinimumAspectRatio);
-        Assert.Equal(FrameSizing.Content, stored.BaseTemplateSnapshot.Frame.Left.Sizing);
-        Assert.Equal(JsonSerializer.Serialize(fixture.Template.InfoBars[0].Layout),
-            JsonSerializer.Serialize(stored.BaseTemplateSnapshot.InfoBars[0].Layout));
-        Assert.Equal(3, stored.BaseTemplateSnapshot.InfoBars.SelectMany(bar => bar.Items).OfType<IconInfoBarItem>().Count());
-    }
-
     [Theory]
     [InlineData(360, 240, false)]
     [InlineData(240, 360, false)]
@@ -563,16 +498,6 @@ public sealed class ImpressionFrameTests {
                 }
             }
         }
-    }
-
-    [Fact]
-    public void Content_editors_preserve_value_only_format_when_rebuilding_tokens() {
-        var field = new MetadataField { Source = "exposure.iso", ValueFormat = "valueOnly" };
-        using var draft = new ContentDraftTokenViewModel(field, _ => { }, (_, _) => { }, () => { });
-        using var token = new ContentTokenEditorViewModel(field, _ => { }, (_, _) => { }, () => { });
-
-        Assert.Equal("valueOnly", Assert.IsType<MetadataField>(draft.BuildSegment()).ValueFormat);
-        Assert.Equal("valueOnly", Assert.IsType<MetadataField>(token.BuildSegment()).ValueFormat);
     }
 
     private static EffectiveTemplate WithConfiguration(Fixture fixture, Action<JsonNode> change) {

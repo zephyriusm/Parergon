@@ -29,7 +29,7 @@ public partial class GalleryView : UserControl {
     private readonly DispatcherTimer _imageDataCopyStatusTimer;
     private ILocalizationService _localizationService;
     private TopLevel? _topLevel;
-    private MainViewModel? _previewViewModel;
+    private GalleryPhotoSessionViewModel? _previewViewModel;
     private IPointer? _previewPanPointer;
     private bool _isPanning;
     private Point _panStartPosition;
@@ -64,8 +64,8 @@ public partial class GalleryView : UserControl {
         _localizationService = localizationService;
 
     public async Task InitializeAsync() {
-        var gallery = _previewViewModel?.V8Gallery
-            ?? throw new InvalidOperationException("GalleryView requires an attached Gallery workspace.");
+        var gallery = DataContext as GalleryWorkspaceViewModel
+            ?? throw new InvalidOperationException("GalleryView requires a Gallery workspace.");
         UpdatePreviewViewportTransform();
         UpdateFilmstripViewport();
         await gallery.InitializeAsync();
@@ -108,7 +108,7 @@ public partial class GalleryView : UserControl {
     }
 
     private async void OnImageDataCopyClick(object? sender, RoutedEventArgs e) {
-        if (DataContext is MainViewModel { ImageData.CanCopy: true } viewModel) {
+        if (DataContext is GalleryWorkspaceViewModel { Session: { ImageData.CanCopy: true } viewModel }) {
             await TryCopyImageDataAsync(viewModel.ImageData.ClipboardText);
         }
         e.Handled = true;
@@ -162,7 +162,7 @@ public partial class GalleryView : UserControl {
             _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
         }
 
-        _previewViewModel = DataContext as MainViewModel;
+        _previewViewModel = (DataContext as GalleryWorkspaceViewModel)?.Session;
         if (_previewViewModel is not null) {
             _previewViewModel.PropertyChanged += OnPreviewViewModelPropertyChanged;
         }
@@ -171,12 +171,12 @@ public partial class GalleryView : UserControl {
     }
 
     private void OnPreviewViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(MainViewModel.SelectedImage)) {
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SelectedImage)) {
             ResetPreviewViewportToFit();
             return;
         }
 
-        if (e.PropertyName == nameof(MainViewModel.PreviewBitmap)) {
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.PreviewBitmap)) {
             if (_previewViewModel?.PreviewBitmap is null) {
                 EndPreviewPan();
             }
@@ -233,14 +233,14 @@ public partial class GalleryView : UserControl {
 
     private void OnFilmstripItemTapped(object? sender, TappedEventArgs e) {
         if (sender is Border { DataContext: ImageItemViewModel image }
-            && DataContext is MainViewModel viewModel) {
+            && DataContext is GalleryWorkspaceViewModel { Session: var viewModel }) {
             viewModel.SelectedImage = image;
         }
     }
 
     private void OnFilmstripItemDoubleTapped(object? sender, TappedEventArgs e) {
         if (sender is not Border { DataContext: ImageItemViewModel image }
-            || DataContext is not MainViewModel viewModel) {
+            || DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }) {
             return;
         }
 
@@ -445,7 +445,7 @@ public partial class GalleryView : UserControl {
     }
 
     private async void OnChooseImageClick(object? sender, RoutedEventArgs e) {
-        if (DataContext is not MainViewModel viewModel
+        if (DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }
             || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider) {
             return;
         }
@@ -484,7 +484,7 @@ public partial class GalleryView : UserControl {
     }
 
     private async void OnChooseOutputFolderClick(object? sender, RoutedEventArgs e) {
-        if (DataContext is not MainViewModel viewModel
+        if (DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }
             || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider) {
             return;
         }

@@ -34,26 +34,6 @@ public sealed class CardFrameTests {
         Assert.Equal(FrameSideType.InfoBar, loaded.Template.Frame.Bottom.Type);
     }
 
-    [Fact]
-    public void ContentPickerExposesTheManufacturerAsAnEditableNamedField() {
-        var loaded = LoadCard();
-        var overrides = new RuntimeTemplateOverrides();
-        var effective = new EffectiveTemplateBuilder(_validator).Build(loaded.Template, overrides);
-        using var editor = new ContentSectionEditorViewModel(
-            _ => ContentSectionEditResult.NoChange(), static () => { });
-        editor.Configure(loaded.Template, effective, overrides, loaded.Capabilities);
-        var slot = Assert.Single(Assert.Single(editor.InfoBars).Slots);
-        var option = Assert.Single(slot.PickerOptions,
-            candidate => candidate.Key == MetadataFieldNames.CameraMake);
-
-        Assert.Equal("Camera Manufacturer", option.DisplayName);
-        Assert.Equal("Camera Manufacturer", Assert.Single(slot.Tokens).DisplayName);
-        option.ToggleFieldCommand.Execute(null);
-        Assert.Empty(slot.Tokens);
-        option.ToggleFieldCommand.Execute(null);
-        Assert.Equal(MetadataFieldNames.CameraMake, Assert.Single(slot.Tokens).Source);
-    }
-
     [Theory]
     [InlineData(2000, 1000, 60, 160)]
     [InlineData(1000, 2000, 60, 160)]

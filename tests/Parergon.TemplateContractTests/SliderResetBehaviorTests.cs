@@ -73,12 +73,13 @@ public sealed class SliderResetBehaviorTests {
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .BuildServiceProvider();
-        var host = services.GetRequiredService<WorkspaceViewModel>().Gallery.Session;
+        var workspace = services.GetRequiredService<WorkspaceViewModel>();
+        var host = workspace.Gallery.Session;
         host.IsOutputExpanded = true;
         host.OutputEditor.DestinationFolder = "C:\\Export";
         host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
         host.OutputEditor.JpegQuality = 60;
-        var gallery = new GalleryView { DataContext = host };
+        var gallery = new GalleryView { DataContext = workspace.Gallery };
         var window = new Window { Content = gallery };
         try {
             window.Measure(new Size(1280, 780));

@@ -81,6 +81,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         BuildChildren();
         AddItemCommand = new RelayCommand(AddItem, () => IsArray && _present);
         RemoveItemCommand = new RelayCommand(() => _parent?.RemoveItem(this), () => _parent?.IsArray == true);
+        MoveUpItemCommand = new RelayCommand(() => _parent?.MoveItem(this, -1), () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) > 0);
+        MoveDownItemCommand = new RelayCommand(() => _parent?.MoveItem(this, 1), () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) < parent.Children.Count - 1);
         _originalState = SerializeState();
     }
 
@@ -113,6 +115,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     public bool HasChanges => SerializeState() != _originalState;
     public RelayCommand AddItemCommand { get; }
     public RelayCommand RemoveItemCommand { get; }
+    public RelayCommand MoveUpItemCommand { get; }
+    public RelayCommand MoveDownItemCommand { get; }
 
     public bool IsExpanded {
         get => _isExpanded;
@@ -265,12 +269,22 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         return candidate;
     }
 
+    internal object? BuildBufferedValue() => BuildEditedValue(_source);
+
     internal string SerializeState() => JsonSerializer.Serialize(State());
 
     internal void RestoreState(string text) {
         var state = JsonSerializer.Deserialize<StudioPropertyBuffer>(text)
             ?? throw new InvalidOperationException("The buffered property input cannot be empty.");
         Restore(state);
+        NotifyRestoredState();
+    }
+
+    private void NotifyRestoredState() {
+        foreach (var child in Children) child.NotifyRestoredState();
+        foreach (var property in new[] { nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
+            nameof(SelectedOption), nameof(HasChanges) }) OnPropertyChanged(property);
+        NotifyShape();
     }
 
     private StudioPropertyBuffer State() => new(_text, _boolean, _present, _inherited, _selectedOption?.Value,
@@ -312,6 +326,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
             .Select(type => new StudioPropertyOption(type.Name, StudioPropertySchema.TypeLabel(type))).ToArray();
         if (_valueType.IsEnum) return Enum.GetNames(_valueType).Select(value => new StudioPropertyOption(value, StudioPropertySchema.Label(value))).ToArray();
         if (_valueType != typeof(string)) return [];
+        if (_capabilityProperty == "text.font.fallbackFamilyIds") return _context.FontFamilies.Select(value => new StudioPropertyOption(value, value)).ToArray();
         return _context.Choices(Name, _parent?._valueType).Select(value => new StudioPropertyOption(value, value)).ToArray();
     }
 
@@ -396,10 +411,22 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         Changed();
     }
 
+    private void MoveItem(StudioPropertyEditorViewModel child, int offset) {
+        var index = Children.IndexOf(child);
+        var destination = index + offset;
+        if (index < 0 || destination < 0 || destination >= Children.Count) return;
+        Children.Move(index, destination);
+        Changed();
+    }
+
     private void Changed() {
         if (Name == "Property" && _parent?._valueType == typeof(CapabilityRule)) {
             var values = _parent.Children.FirstOrDefault(child => child.Name == "AllowedValues");
             if (values is not null) { values.Children.Clear(); values.NotifyShape(); }
+        }
+        foreach (var child in Children) {
+            child.MoveUpItemCommand.NotifyCanExecuteChanged();
+            child.MoveDownItemCommand.NotifyCanExecuteChanged();
         }
         _changed();
         OnPropertyChanged(nameof(HasChanges));
@@ -413,16 +440,18 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         string? Option, string Token, StudioPropertyBuffer[] Children);
 }
 
-internal sealed class StudioPropertyContext(TemplateDefinition definition) {
-    public TemplateDefinition Definition { get; } = definition;
+internal sealed class StudioPropertyContext(TemplateDefinition? definition, IReadOnlyList<string>? fontFamilies = null) {
+    public TemplateDefinition? Definition { get; } = definition;
+    public IReadOnlyList<string> FontFamilies { get; } = fontFamilies ?? [];
     public IEnumerable<string> Choices(string name, Type? owner) => name switch {
         "Property" when owner == typeof(CapabilityRule) => StudioPropertySchema.Properties.Keys,
         "Field" => MetadataFieldNames.All,
-        "NodeId" => Definition.InfoBars.SelectMany(bar => Nodes(bar.Root)).Select(node => node.NodeId),
-        "InfoBarId" => Definition.InfoBars.Select(bar => bar.InfoBarId),
-        "PlacementId" when owner == typeof(InfoBarFrameEdge) || owner == typeof(FramePlacementOverlayReference) => Definition.Placements.OfType<FramePlacement>().Select(placement => placement.PlacementId),
-        "PlacementId" => Definition.Placements.Select(placement => placement.PlacementId),
-        "StyleId" when owner != typeof(SharedTextStyle) => Definition.TextStyles.Select(style => style.StyleId),
+        "FamilyId" => FontFamilies,
+        "NodeId" => Definition?.InfoBars.SelectMany(bar => Nodes(bar.Root)).Select(node => node.NodeId) ?? [],
+        "InfoBarId" => Definition?.InfoBars.Select(bar => bar.InfoBarId) ?? [],
+        "PlacementId" when owner == typeof(InfoBarFrameEdge) || owner == typeof(FramePlacementOverlayReference) => Definition?.Placements.OfType<FramePlacement>().Select(placement => placement.PlacementId) ?? [],
+        "PlacementId" => Definition?.Placements.Select(placement => placement.PlacementId) ?? [],
+        "StyleId" when owner != typeof(SharedTextStyle) => Definition?.TextStyles.Select(style => style.StyleId) ?? [],
         _ => [],
     };
 
@@ -468,8 +497,8 @@ internal static class StudioPropertySchema {
         if (type == typeof(string)) return name switch {
             "Color" => "#FF111111", "Locale" => "en-US", "Format" => "G", "Unit" => "none", "Field" => MetadataFieldNames.CameraModel,
             "Property" => "formatting.cameraModelSymbols", "StyleId" => Guid.NewGuid().ToString("N"),
-            "NodeId" => context.Definition.InfoBars.FirstOrDefault()?.Root.NodeId ?? "", "InfoBarId" => context.Definition.InfoBars.FirstOrDefault()?.InfoBarId ?? "",
-            "PlacementId" => context.Definition.Placements.FirstOrDefault()?.PlacementId ?? "", "FamilyId" => "montserrat", _ => "",
+            "NodeId" => context.Definition?.InfoBars.FirstOrDefault()?.Root.NodeId ?? "", "InfoBarId" => context.Definition?.InfoBars.FirstOrDefault()?.InfoBarId ?? "",
+            "PlacementId" => context.Definition?.Placements.FirstOrDefault()?.PlacementId ?? "", "FamilyId" => "montserrat", _ => "",
         };
         if (type == typeof(bool)) return false;
         if (type.IsEnum) return Activator.CreateInstance(type);

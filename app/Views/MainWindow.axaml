@@ -121,7 +121,7 @@
 
                 </Grid>
                 <Grid Grid.Row="1">
-                    <views:GalleryView x:Name="GalleryWorkspaceView" DataContext="{Binding Gallery.Session}"
+                    <views:GalleryView x:Name="GalleryWorkspaceView" DataContext="{Binding Gallery}"
                                        IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).IsGalleryActive}" />
                     <views:StudioView x:Name="StudioWorkspaceView" DataContext="{Binding Studio}"
                                       IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).IsStudioActive}" />

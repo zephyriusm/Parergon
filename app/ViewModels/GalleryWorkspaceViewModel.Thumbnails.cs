@@ -9,7 +9,7 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void QueueEffectThumbnail(ImageItemViewModel photo) {
         if (_disposed) return;
-        if (photo.V8WatermarkInstance is not { } instance) {
+        if (photo.WatermarkInstance is not { } instance) {
             _effectThumbnails.Remove(photo.PhotoId);
             photo.SetEffectThumbnail(null);
             return;
@@ -28,15 +28,15 @@ public sealed partial class GalleryWorkspaceViewModel {
     private async Task RenderEffectThumbnailAsync(ImageItemViewModel photo, string instanceId, long revision,
         long context, ImageMetadataOverride? metadata, CancellationToken cancellationToken) {
         try {
-            var input = Input(photo, _instances.Materialize(photo.V8WatermarkInstance!).Snapshot, CapturePpi());
+            var input = Input(photo, _instances.Materialize(photo.WatermarkInstance!).Snapshot, CapturePpi());
             await _thumbnailSlots.WaitAsync(cancellationToken);
             try {
-                if (_disposed || !Session.Images.Contains(photo) || photo.V8WatermarkInstance?.InstanceId != instanceId
-                    || photo.V8WatermarkInstance.EditRevision != revision || _contextRevision != context
+                if (_disposed || !Session.Images.Contains(photo) || photo.WatermarkInstance?.InstanceId != instanceId
+                    || photo.WatermarkInstance.EditRevision != revision || _contextRevision != context
                     || !Equals(Session.CaptureMetadataOverride(photo), metadata)) return;
                 var result = await _renderer.PreviewAsync(input, 192, cancellationToken);
-                if (_disposed || !Session.Images.Contains(photo) || photo.V8WatermarkInstance?.InstanceId != instanceId
-                    || photo.V8WatermarkInstance.EditRevision != revision || _contextRevision != context
+                if (_disposed || !Session.Images.Contains(photo) || photo.WatermarkInstance?.InstanceId != instanceId
+                    || photo.WatermarkInstance.EditRevision != revision || _contextRevision != context
                     || !Equals(Session.CaptureMetadataOverride(photo), metadata)) {
                     result.Bitmap.Dispose();
                     return;

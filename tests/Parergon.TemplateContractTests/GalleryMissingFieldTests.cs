@@ -13,7 +13,7 @@ public sealed class GalleryMissingFieldTests {
     [InlineData("container.background")]
     [InlineData("container.border")]
     [InlineData("stack.separator")]
-    public void Optional_absent_declarations_can_be_displayed_overridden_and_reset(string property) {
+    public async Task Optional_absent_declarations_can_be_displayed_overridden_and_reset(string property) {
         var serializer = new TemplateDocumentSerializer();
         var document = StudioTestFixtures.Document();
         var snapshot = document.CurrentRevision.Snapshot;
@@ -30,28 +30,78 @@ public sealed class GalleryMissingFieldTests {
         document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
         var service = new GalleryInstanceService(serializer);
         var instance = service.Apply(document, "photo");
+        var instanceId = instance.InstanceId;
+        var capturedSnapshot = instance.Snapshot;
+        var source = instance.Source;
         var field = Assert.Single(service.GetFields(instance));
 
         var missing = service.GetDeclaredValue(instance, field.Target, property);
         Assert.IsType<GalleryMissingValue>(missing);
-        var editor = new GalleryFieldEditorViewModel(field, missing, _ => Task.CompletedTask,
-            _ => Task.CompletedTask, LocalizationService.English);
-        Assert.False(editor.IsSupported);
+        GalleryFieldEditorViewModel CreateEditor() => new(field, service.GetDeclaredValue(instance, field.Target, property),
+            input => { service.Commit(instance, service.CaptureCandidate(instance, [input.Capture()])); return Task.CompletedTask; },
+            _ => { service.Commit(instance, service.CaptureCandidate(instance, [], [new(field.Target, property)])); return Task.CompletedTask; },
+            LocalizationService.English, definition: instance.Snapshot.Definition);
+        var editor = CreateEditor();
+        Assert.True(editor.IsSupported);
+        Assert.True(editor.IsEditable);
+        Assert.True(editor.UsesTypedEditor);
+        Assert.True(editor.HasMissingDeclaration);
+        Assert.False(editor.UseTypedValue);
+        Assert.False(editor.CanEditTypedValue);
         Assert.False(editor.IsDirty);
         Assert.False(editor.ApplyCommand.CanExecute(null));
+        Assert.Throws<InvalidOperationException>(() => editor.Capture());
+        Assert.Empty(instance.Overrides);
 
-        GalleryOverrideValue value = property switch {
-            "container.background" => new GalleryValue<BackgroundSpec>(new SolidBackground { Color = "#FFFFFFFF" }),
-            "container.border" => new GalleryValue<ContainerBorder>(new ContainerBorder { Width = 1, Color = "#FF000000" }),
-            _ => new GalleryValue<SeparatorSpec>(new GlyphSeparator { Text = "|" }),
-        };
-        service.Commit(instance, service.CaptureCandidate(instance, [new(field.Target, property, value)]));
-        Assert.IsNotType<GalleryMissingValue>(service.GetDeclaredValue(instance, field.Target, property));
+        editor.UseTypedValue = true;
+        Assert.True(editor.CanEditTypedValue);
+        switch (property) {
+            case "container.background":
+                editor.TypedEditor.SelectedOption = editor.TypedEditor.Options.Single(option => option.Value == nameof(SolidBackground));
+                editor.TypedEditor.Find("Color")!.TextValue = "#FFFFFFFF";
+                break;
+            case "container.border":
+                editor.TypedEditor.Find("Width")!.TextValue = "1";
+                editor.TypedEditor.Find("Color")!.TextValue = "#FF000000";
+                break;
+            default:
+                editor.TypedEditor.SelectedOption = editor.TypedEditor.Options.Single(option => option.Value == nameof(GlyphSeparator));
+                editor.TypedEditor.Find("Text")!.TextValue = "|";
+                break;
+        }
+        Assert.True(editor.IsDirty);
+        Assert.True(editor.ApplyCommand.CanExecute(null));
+        await editor.ApplyCommand.ExecuteAsync(null);
+        var committed = service.GetDeclaredValue(instance, field.Target, property);
+        switch (property) {
+            case "container.background":
+                Assert.Equal("#FFFFFFFF", Assert.IsType<SolidBackground>(Assert.IsType<GalleryValue<BackgroundSpec>>(committed).Value).Color);
+                break;
+            case "container.border":
+                var border = Assert.IsType<GalleryValue<ContainerBorder>>(committed).Value;
+                Assert.Equal(1, border.Width);
+                Assert.Equal("#FF000000", border.Color);
+                break;
+            default:
+                Assert.Equal("|", Assert.IsType<GlyphSeparator>(Assert.IsType<GalleryValue<SeparatorSpec>>(committed).Value).Text);
+                break;
+        }
         Assert.Single(instance.Overrides);
+        Assert.Equal(1, instance.EditRevision);
 
-        service.Commit(instance, service.CaptureCandidate(instance, [], [new(field.Target, property)]));
+        var applied = CreateEditor();
+        Assert.False(applied.HasMissingDeclaration);
+        Assert.False(applied.IsDirty);
+        Assert.True(applied.ResetCommand.CanExecute(null));
+        await applied.ResetCommand.ExecuteAsync(null);
         Assert.IsType<GalleryMissingValue>(service.GetDeclaredValue(instance, field.Target, property));
         Assert.Empty(instance.Overrides);
+        Assert.Equal(2, instance.EditRevision);
+        Assert.Equal(instanceId, instance.InstanceId);
+        Assert.Same(capturedSnapshot, instance.Snapshot);
+        Assert.Same(source, instance.Source);
         Assert.Equal(instance.Snapshot.ContentHash, service.Materialize(instance).Snapshot.ContentHash);
+        Assert.False(CreateEditor().IsDirty);
+        Assert.Throws<InvalidOperationException>(() => CreateEditor().Capture());
     }
 }

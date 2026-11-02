@@ -29,65 +29,43 @@ public sealed class LayeredPreviewPerformanceTests {
         throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
 #else
         await AvaloniaTestRuntime.InitializeAsync();
-        using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        ServiceProvider? services = null;
-        MainViewModel? host = null;
-        try {
-            await Dispatcher.UIThread.InvokeAsync(() => {
-                services = new ServiceCollection().AddWatermarkApplication()
-                    .AddSingleton(diagnostics)
-                    .AddSingleton(new ApplicationConfigurationService(null, null))
-                    .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-                host = services.GetRequiredService<MainViewModel>();
-                host.UpdatePreviewViewport(new PreviewViewportState(), new Size(1100, 800), 1);
-            });
-            var path = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
-                ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
-            var activeServices = services ?? throw new InvalidOperationException("The measurement services did not initialize.");
-            var source = activeServices.GetRequiredService<ImageService>().Open(path);
-            await Dispatcher.UIThread.InvokeAsync(() => {
-                typeof(MainViewModel).GetMethod("SetLoadedImage", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(host, [source]);
-                typeof(MainViewModel).GetField("_imageVersion", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(host, 1L);
-            });
-            using var process = Process.GetCurrentProcess();
-            var results = new List<object>();
-            var coldOnly = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_COLD_ONLY") == "1";
-            var rounds = coldOnly ? 1 : 6;
-            for (var round = 0; round < rounds; round++) {
-                foreach (var name in new[] { "minimal", "classic_camera", "bury_frame", "card_frame", "impression_frame", "overlay_frame" }) {
-                    var template = activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                        Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"));
-                    var previousId = diagnostics.RecentReports.LastOrDefault()?.OperationId ?? 0;
-                    var cpuStarted = process.TotalProcessorTime;
-                    await Dispatcher.UIThread.InvokeAsync(() => host!.SetActiveTemplate(template.Template, template.Capabilities));
-                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-                    timeout.CancelAfter(TimeSpan.FromSeconds(60));
-                    PreviewTimingReport? report;
-                    while ((report = diagnostics.RecentReports.LastOrDefault(item => item.OperationId > previousId
-                        && item.Kind == "template-switch" && item.TemplateId == template.Template.Id)) is null) {
-                        await Task.Delay(10, timeout.Token);
-                    }
-                    Assert.Equal("committed", report.Outcome);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ApplicationConfigurationService(null, null))
+            .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
+        var renderer = services.GetRequiredService<IGalleryTemplateRenderService>();
+        var documents = (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
+            .LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.Document is not null)
+            .Select(result => result.Document!).ToArray();
+        Assert.NotEmpty(documents);
+        var path = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
+            ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
+        var source = services.GetRequiredService<ImageService>().Open(path);
+        var file = new FileInfo(path);
+        var coldOnly = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_COLD_ONLY") == "1";
+        var results = new List<object>();
+        using var process = Process.GetCurrentProcess();
+        for (var round = 0; round < (coldOnly ? 1 : 6); round++) {
+            foreach (var document in documents) {
+                var input = new GalleryPhotoRenderInput("measurement", path, document.CurrentRevision.Snapshot) {
+                    PreviewSource = source, PreviewSourceVersion = new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
+                };
+                var cpuStarted = process.TotalProcessorTime;
+                var started = Stopwatch.GetTimestamp();
+                var preview = await renderer.PreviewAsync(input, cancellationToken: TestContext.Current.CancellationToken);
+                using (preview.Bitmap) {
                     process.Refresh();
-                    results.Add(new {
-                        Round = round, Report = report, CpuMilliseconds = (process.TotalProcessorTime - cpuStarted).TotalMilliseconds,
-                        PrivateBytes = process.PrivateMemorySize64, WorkingSetBytes = process.WorkingSet64,
-                    });
+                    results.Add(new { Round = round, document.TemplateId,
+                        Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                        CpuMilliseconds = (process.TotalProcessorTime - cpuStarted).TotalMilliseconds,
+                        PrivateBytes = process.PrivateMemorySize64, WorkingSetBytes = process.WorkingSet64 });
                 }
             }
-            Save("template-switch", new {
-                Runtime = Environment.Version.ToString(), Build = "Release", ViewportWidth = 1100, ViewportHeight = 800,
-                ColdOnly = coldOnly, Rounds = rounds,
-                LayersEnabled = Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS") == "1",
-                SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height, Results = results,
-                AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
-                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")),
-            });
-        } finally {
-            await Dispatcher.UIThread.InvokeAsync(() => services?.Dispose());
         }
+        Save("template-switch", new { Runtime = Environment.Version.ToString(), ColdOnly = coldOnly,
+            MeasurementBoundary = "v8 physical-plan preview with a captured source, not the retired UI scheduler",
+            SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height, Results = results,
+            AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
+            RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")) });
 #endif
     }
 
@@ -98,64 +76,53 @@ public sealed class LayeredPreviewPerformanceTests {
         throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
 #else
         await AvaloniaTestRuntime.InitializeAsync();
-        using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        ServiceProvider? services = null;
-        MainViewModel? host = null;
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton(new ApplicationConfigurationService(null, null))
+            .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
+        var renderer = services.GetRequiredService<IGalleryTemplateRenderService>();
+        var documents = (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
+            .LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.Document is not null)
+            .Select(result => result.Document!).Take(3).ToArray();
+        Assert.NotEmpty(documents);
+        var path = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
+            ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
+        var source = services.GetRequiredService<ImageService>().Open(path);
+        var file = new FileInfo(path);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+        var pending = new List<(CancellationTokenSource Cancellation, Task<TemplatePreviewResult> Work)>();
+        var started = Stopwatch.GetTimestamp();
+        var completed = 0;
+        var cancelled = 0;
         try {
-            await Dispatcher.UIThread.InvokeAsync(() => {
-                services = new ServiceCollection().AddWatermarkApplication()
-                    .AddSingleton(diagnostics)
-                    .AddSingleton(new ApplicationConfigurationService(null, null))
-                    .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-                host = services.GetRequiredService<MainViewModel>();
-                host.UpdatePreviewViewport(new PreviewViewportState(), new Size(1100, 800), 1);
-            });
-            var path = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
-                ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
-            var activeServices = services ?? throw new InvalidOperationException("The measurement services did not initialize.");
-            var source = activeServices.GetRequiredService<ImageService>().Open(path);
-            await Dispatcher.UIThread.InvokeAsync(() => {
-                typeof(MainViewModel).GetMethod("SetLoadedImage", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(host, [source]);
-                typeof(MainViewModel).GetField("_imageVersion", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(host, 1L);
-            });
-            var sequence = new[] { "bury_frame", "impression_frame", "classic_camera" };
-            const int switchIntervalMilliseconds = 120;
-            var templates = sequence.Select(name => activeServices.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-                Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", name, "template.json"))).ToArray();
-            using var process = Process.GetCurrentProcess();
-            var cpuStarted = process.TotalProcessorTime;
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(60));
-            var previousId = diagnostics.RecentReports.LastOrDefault()?.OperationId ?? 0;
-            for (var index = 0; index < templates.Length; index++) {
-                var template = templates[index];
-                await Dispatcher.UIThread.InvokeAsync(() => host!.SetActiveTemplate(template.Template, template.Capabilities));
-                if (index < templates.Length - 1) {
-                    await Task.Delay(switchIntervalMilliseconds, timeout.Token);
-                }
+            foreach (var document in documents) {
+                if (pending.Count != 0) pending[^1].Cancellation.Cancel();
+                var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+                var input = new GalleryPhotoRenderInput("measurement", path, document.CurrentRevision.Snapshot) {
+                    PreviewSource = source, PreviewSourceVersion = new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
+                };
+                pending.Add((cancellation, renderer.PreviewAsync(input, cancellationToken: cancellation.Token)));
+                await Task.Delay(120, timeout.Token);
             }
-            PreviewTimingReport? committed;
-            while ((committed = diagnostics.RecentReports.LastOrDefault(item => item.OperationId > previousId
-                && item.Kind == "template-switch" && item.TemplateId == templates[^1].Template.Id
-                && item.Outcome == "committed")) is null) {
-                await Task.Delay(10, timeout.Token);
+            foreach (var request in pending) {
+                try {
+                    await request.Work;
+                    completed++;
+                } catch (OperationCanceledException) when (request.Cancellation.IsCancellationRequested) { cancelled++; }
             }
-            process.Refresh();
-            Save("rapid-template-switch", new {
-                Runtime = Environment.Version.ToString(), Build = "Release", ViewportWidth = 1100, ViewportHeight = 800,
-                LayersEnabled = Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS") == "1",
-                SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height,
-                SwitchIntervalMilliseconds = switchIntervalMilliseconds, TemplateSequence = sequence,
-                CpuMilliseconds = (process.TotalProcessorTime - cpuStarted).TotalMilliseconds,
-                PrivateBytes = process.PrivateMemorySize64, WorkingSetBytes = process.WorkingSet64,
+            Assert.True(pending[^1].Work.IsCompletedSuccessfully);
+            Save("rapid-template-switch", new { Runtime = Environment.Version.ToString(),
+                MeasurementBoundary = "v8 preview producer cancellation, not the retired UI scheduler",
+                TemplateSequence = documents.Select(document => document.TemplateId).ToArray(),
+                Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds, Completed = completed, Cancelled = cancelled,
                 AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
-                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")),
-                CommittedReport = committed, Reports = diagnostics.RecentReports.ToArray(),
-            });
+                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")) });
         } finally {
-            await Dispatcher.UIThread.InvokeAsync(() => services?.Dispose());
+            foreach (var request in pending) {
+                request.Cancellation.Cancel();
+                try { var preview = await request.Work; preview.Bitmap.Dispose(); } catch (OperationCanceledException) { }
+                request.Cancellation.Dispose();
+            }
         }
 #endif
     }

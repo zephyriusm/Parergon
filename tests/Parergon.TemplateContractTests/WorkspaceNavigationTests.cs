@@ -33,7 +33,7 @@ public sealed class WorkspaceNavigationTests {
         var photo = new ImageItemViewModel(new ImageProbe("photo.jpg", new ImageFileVersion(1, 1), "photo.jpg",
             ImageFileFormat.Jpeg, size, size, 1), 100);
         var instance = services.GetRequiredService<GalleryInstanceService>().Apply(StudioTestFixtures.Document(), photo.PhotoId);
-        photo.V8WatermarkInstance = instance;
+        photo.WatermarkInstance = instance;
         gallery.Images.Add(photo);
         gallery.SelectedImage = photo;
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -44,11 +44,11 @@ public sealed class WorkspaceNavigationTests {
         workspace.ShowGalleryCommand.Execute(null);
 
         Assert.Same(workspace, services.GetRequiredService<WorkspaceViewModel>());
-        Assert.Same(gallery, services.GetRequiredService<MainViewModel>());
+        Assert.Same(gallery, services.GetRequiredService<GalleryPhotoSessionViewModel>());
         Assert.True(workspace.IsGalleryActive);
         Assert.Same(photo, gallery.SelectedImage);
         Assert.Same(instance, workspace.Gallery.ActiveInstance);
-        Assert.Null(photo.WatermarkInstance);
+        Assert.Same(instance, photo.WatermarkInstance);
         Assert.Same(draft, workspace.Studio.ActiveDraft);
         Assert.False(draft.IsClosed);
         Assert.Equal("Pending Studio input", draft.InputBuffers["name"]);
@@ -110,16 +110,15 @@ public sealed class WorkspaceNavigationTests {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var gallery = workspace.Gallery.Session;
-        var template = LoadClassic(services);
-        Assert.Throws<InvalidOperationException>(() => gallery.SetActiveTemplate(template.Template, template.Capabilities));
-
         Assert.Empty(gallery.Images);
-        Assert.Null(gallery.ActiveTemplateEntryId);
-        Assert.Null(gallery.ActiveWatermarkInstance);
-        Assert.False(gallery.CanManageTemplateLibrary);
-        Assert.False(gallery.TemplateBrowser.SaveCommand.CanExecute(null));
-        Assert.False(gallery.TemplateBrowser.SaveAsCommand.CanExecute(null));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => gallery.SaveActiveTemplateAsAsync("Forbidden", TestContext.Current.CancellationToken));
+        Assert.Null(workspace.Gallery.ActiveInstance);
+        Assert.False(workspace.Gallery.CanApplyTemplate);
+        Assert.False(workspace.Gallery.CreateStudioDraftCommand.CanExecute(null));
+        await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+        Assert.NotEmpty(workspace.Gallery.LibraryEntries);
+        Assert.Empty(gallery.Images);
+        Assert.Null(workspace.Gallery.ActiveInstance);
+        Assert.False(workspace.Gallery.CanApplyTemplate);
     });
 
     [Theory]
@@ -171,33 +170,6 @@ public sealed class WorkspaceNavigationTests {
     });
 
     [Fact]
-    public Task Retired_gallery_dialog_state_does_not_lock_workspace_navigation_or_window_close() => AvaloniaTestRuntime.RunAsync(() => {
-        using var services = CreateServices();
-        var gallery = services.GetRequiredService<MainViewModel>();
-        var template = LoadClassic(services);
-        gallery.SetActiveTemplate(template.Template, template.Capabilities);
-        gallery.ApplyPropertyEdit(new PropertyEditCommand(new BackgroundModeKey(), new BackgroundModeValue(BackgroundMode.Black)));
-        Assert.True(gallery.HasAnyUnsavedTemplateChanges);
-        Assert.False(gallery.TemplateBrowser.RequestClose());
-        Assert.True(gallery.TemplateBrowser.IsDialogOpen);
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        var window = new MainWindow { DataContext = workspace };
-        try {
-            Assert.True(workspace.CanSwitchWorkspace);
-            workspace.ShowStudioCommand.Execute(null);
-            Assert.True(workspace.IsStudioActive);
-            Assert.True(workspace.RequestClose());
-            Assert.False(workspace.IsCloseConfirmationOpen);
-            window.Close();
-            Assert.True(gallery.TemplateBrowser.IsDialogOpen);
-            Assert.True(workspace.IsStudioActive);
-        } finally {
-            window.DataContext = null;
-            window.Close();
-        }
-    });
-
-    [Fact]
     public Task Shell_tabs_keep_both_views_alive_and_close_confirmation_is_global() => AvaloniaTestRuntime.RunAsync(() => {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
@@ -210,7 +182,7 @@ public sealed class WorkspaceNavigationTests {
             var studioTab = window.FindControl<RadioButton>("StudioWorkspaceTab")!;
             Assert.True(gallery.IsVisible);
             Assert.False(studio.IsVisible);
-            Assert.Same(workspace.Gallery.Session, gallery.DataContext);
+            Assert.Same(workspace.Gallery, gallery.DataContext);
             Assert.Same(workspace.Studio, studio.DataContext);
             Capture(window, "gallery");
 
@@ -248,9 +220,6 @@ public sealed class WorkspaceNavigationTests {
         if (repository is not null) registrations.AddSingleton(repository);
         return registrations.BuildServiceProvider();
     }
-
-    private static TemplateLoadResult LoadClassic(IServiceProvider services) => services.GetRequiredService<TemplateLoader>()
-        .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
 
     private static void Arrange(Window window) {
         window.Measure(new Size(1280, 780));

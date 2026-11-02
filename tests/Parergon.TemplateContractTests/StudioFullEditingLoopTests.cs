@@ -73,7 +73,7 @@ public sealed class StudioFullEditingLoopTests {
             workspace.Gallery.OutputPpiText = "300";
             Assert.True(await workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken), studio.ErrorMessage);
             Assert.True(workspace.IsGalleryActive);
-            var instance = photo.V8WatermarkInstance!;
+            var instance = photo.WatermarkInstance!;
             Assert.Equal(studio.ActiveDraft.DraftId, instance.Source.DraftId);
             Assert.Null(instance.Source.TemplateId);
             Assert.Equal(saved.CurrentRevision.Snapshot.ContentHash, instance.Snapshot.ContentHash);

@@ -30,16 +30,16 @@ public sealed class WorkspaceLifecycleTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(new TemplateExitPreferences(preferencePath: null)).BuildServiceProvider();
         using (detachedHost) {
-            var host = detachedHost.GetRequiredService<MainViewModel>();
+            var host = detachedHost.GetRequiredService<GalleryPhotoSessionViewModel>();
             var detachedView = new GalleryView { DataContext = host };
             await Assert.ThrowsAsync<InvalidOperationException>(() => detachedView.InitializeAsync());
-            Assert.Empty(host.TemplateBrowser.Groups);
+            Assert.Empty(host.Images);
         }
 
-        var view = new GalleryView { DataContext = fixture.Session };
+        var view = new GalleryView { DataContext = fixture.Gallery };
         await view.InitializeAsync();
         Assert.Single(fixture.Gallery.LibraryEntries);
-        Assert.Empty(fixture.Session.TemplateBrowser.Groups);
+        Assert.Empty(fixture.Session.Images);
         view.DataContext = null;
     });
 
@@ -72,7 +72,7 @@ public sealed class WorkspaceLifecycleTests {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("first");
         var field = fixture.EditCaption(first, "Unapplied first caption");
-        var instance = first.V8WatermarkInstance!;
+        var instance = first.WatermarkInstance!;
         var second = fixture.AddPhoto("second");
         fixture.Session.SelectedImage = second;
         Assert.False(fixture.Gallery.HasPendingInputs);
@@ -91,7 +91,7 @@ public sealed class WorkspaceLifecycleTests {
             fixture.Session.SelectedImage = first;
             Assert.Same(field, fixture.Gallery.Fields.Single(editor => editor.IsTextContent));
             Assert.Equal("Unapplied first caption", field.LiteralText);
-            Assert.Same(instance, first.V8WatermarkInstance);
+            Assert.Same(instance, first.WatermarkInstance);
             Assert.Empty(instance.Overrides);
             Assert.Equal(0, instance.EditRevision);
         } finally {
@@ -105,7 +105,7 @@ public sealed class WorkspaceLifecycleTests {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("discard");
         fixture.EditCaption(photo, "Do not apply this");
-        var instance = photo.V8WatermarkInstance!;
+        var instance = photo.WatermarkInstance!;
         var snapshot = instance.Snapshot.ContentHash;
         var draft = StudioDraft.FromLibrary(fixture.Document);
         fixture.Workspace.Studio.OpenDraft(draft);
@@ -124,7 +124,7 @@ public sealed class WorkspaceLifecycleTests {
         Assert.True(draft.IsClosed);
         Assert.False(fixture.Gallery.HasClosePendingInputs);
         Assert.Empty(fixture.Gallery.Fields);
-        Assert.Same(instance, photo.V8WatermarkInstance);
+        Assert.Same(instance, photo.WatermarkInstance);
         Assert.Equal(snapshot, instance.Snapshot.ContentHash);
         Assert.Empty(instance.Overrides);
         Assert.Equal(0, instance.EditRevision);
@@ -171,9 +171,9 @@ public sealed class WorkspaceLifecycleTests {
         var other = fixture.AddPhoto("current");
         fixture.Session.SelectedImage = other;
         Assert.True(fixture.Gallery.HasClosePendingInputs);
-        if (change == "replaced") photo.V8WatermarkInstance = fixture.Instances.Apply(fixture.Document, photo.PhotoId);
+        if (change == "replaced") photo.WatermarkInstance = fixture.Instances.Apply(fixture.Document, photo.PhotoId);
         else if (change == "revision") {
-            var instance = photo.V8WatermarkInstance!;
+            var instance = photo.WatermarkInstance!;
             fixture.Instances.Commit(instance, fixture.Instances.CaptureCandidate(instance, [field.Capture()]));
         } else fixture.Session.Images.Remove(photo);
 
@@ -267,7 +267,7 @@ public sealed class WorkspaceLifecycleTests {
             fixture.Renderer.ValidationGate!.TrySetResult(null!);
             await applying;
             Assert.False(fixture.Gallery.IsBusy);
-            Assert.NotNull(photo.V8WatermarkInstance);
+            Assert.NotNull(photo.WatermarkInstance);
             window.Close();
         }
         Assert.True(closed);
@@ -323,7 +323,7 @@ public sealed class WorkspaceLifecycleTests {
         public ControlledRenderer Renderer { get; } = new();
         public WorkspaceViewModel Workspace { get; }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
-        public MainViewModel Session => Gallery.Session;
+        public GalleryPhotoSessionViewModel Session => Gallery.Session;
         public GalleryInstanceService Instances { get; }
         public ImageItemViewModel AddPhoto(string name) {
             var size = new RasterImageSize(100, 100);
@@ -331,7 +331,7 @@ public sealed class WorkspaceLifecycleTests {
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path, ImageFileFormat.Jpeg, size, size, 1), 100) {
                 IsSelected = true,
             };
-            photo.V8WatermarkInstance = Instances.Apply(Document, photo.PhotoId);
+            photo.WatermarkInstance = Instances.Apply(Document, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }

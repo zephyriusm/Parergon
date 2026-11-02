@@ -632,4 +632,16 @@
   <data name="Gallery_InspectorNoInstance" xml:space="preserve"><value>应用模板后可调整当前照片。</value></data>
   <data name="Gallery_CandidatePreview" xml:space="preserve"><value>尚未应用 · 正在预览 {0}</value></data>
   <data name="Gallery_ExportSettings" xml:space="preserve"><value>导出设置</value></data>
+  <data name="Gallery_SelectField" xml:space="preserve"><value>选择此字段作为批量目标</value></data>
+  <data name="Gallery_FieldSpecify" xml:space="preserve"><value>指定值</value></data>
+  <data name="Gallery_FieldStructuredContent" xml:space="preserve"><value>编辑文字片段</value></data>
+  <data name="Gallery_FieldAllowedValues" xml:space="preserve"><value>请选择模板允许的值。</value></data>
+  <data name="Gallery_BatchFields" xml:space="preserve"><value>批量编辑同类字段</value></data>
+  <data name="Gallery_BatchFieldsHint" xml:space="preserve"><value>选择来源字段并编辑其值，再应用到当前照片中勾选的同属性字段。</value></data>
+  <data name="Gallery_SelectedFields" xml:space="preserve"><value>已选字段：</value></data>
+  <data name="Gallery_SelectSameProperty" xml:space="preserve"><value>选择同类字段</value></data>
+  <data name="Gallery_ClearFieldSelection" xml:space="preserve"><value>清除字段选择</value></data>
+  <data name="Gallery_ApplySelectedFields" xml:space="preserve"><value>应用来源值到所选</value></data>
+  <data name="Gallery_ResetInstance" xml:space="preserve"><value>重置实例调整</value></data>
+  <data name="Gallery_ResetGroup" xml:space="preserve"><value>重置此组</value></data>
 </root>

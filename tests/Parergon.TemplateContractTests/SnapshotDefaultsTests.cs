@@ -142,18 +142,24 @@ public sealed class SnapshotDefaultsTests {
         var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
         var current = new RuntimeTemplateOverrides();
         var effective = builder.Build(template, current, defaults);
-        using var editor = new ContentSectionEditorViewModel(
-            static _ => ContentSectionEditResult.NoChange(),
-            static () => { });
-        editor.Configure(template, effective, current, capabilities);
+        var sourceCapabilities = capabilities.Where(capability => capability.PropertyKey is ContentSourceKey
+            && capability.Mode != CapabilityMode.Hidden && capability.Target is not null).ToArray();
         var draft = new ContentSectionDraft {
-            InfoBars = editor.InfoBars.Select(infoBar => {
-                var original = infoBar.BuildDraft();
+            InfoBars = sourceCapabilities.GroupBy(capability => capability.Target!.InfoBarId).Select(group => {
+                var infoBar = template.InfoBars.Single(bar => bar.Id == group.Key);
                 return new ContentInfoBarDraft {
-                    InfoBarId = original.InfoBarId,
-                    DisplayName = original.DisplayName,
+                    InfoBarId = group.Key!, DisplayName = group.Key!,
                     DefaultSeparator = new SeparatorOverride(SeparatorOverrideMode.Explicit, " ~ "),
-                    Slots = original.Slots,
+                    Slots = group.Select(capability => {
+                        var target = capability.Target!;
+                        var resolved = EffectiveTextTargetLookup.Find(effective, target)!.Value;
+                        return new ContentSlotDraft {
+                            Target = new WatermarkPropertyTarget(target.InfoBarId, target.ItemId, target.CombinationItemId, target.LeafId),
+                            Content = TextContentUtilities.Clone(resolved.Content), Mode = ContentMode.Standard,
+                            Separator = ContentSeparatorPolicyResolver.ResolveSlotPolicyForInspector(infoBar, target.DefaultContent!, null, null),
+                            IsActive = resolved.IsActive,
+                        };
+                    }).ToList(),
                 };
             }).ToList(),
         };

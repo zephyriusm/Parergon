@@ -128,12 +128,6 @@ public sealed class CameraModelFormatIntegrationTests {
             new ImageMetadata { CameraMake = "NIKON", CameraModel = "NIKON Z fc" },
             restored.MetadataDefaults).Text);
 
-        using var token = new ContentTokenEditorViewModel(selected, static _ => { },
-            static (_, _) => { }, static () => { });
-        using var draft = new ContentDraftTokenViewModel(selected, static _ => { },
-            static (_, _) => { }, static () => { });
-        Assert.Equal(MetadataValueFormats.Stylized, Assert.IsType<MetadataField>(token.BuildSegment()).ValueFormat);
-        Assert.Equal(MetadataValueFormats.Stylized, Assert.IsType<MetadataField>(draft.BuildSegment()).ValueFormat);
         Assert.Equal(MetadataValueFormats.Stylized,
             Assert.IsType<MetadataField>(Assert.Single(TextContentUtilities.Clone(merged).Segments)).ValueFormat);
     }

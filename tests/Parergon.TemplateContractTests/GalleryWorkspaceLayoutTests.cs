@@ -34,7 +34,7 @@ public sealed class GalleryWorkspaceLayoutTests {
             AssertGalleryLayout(fixture);
 
             var originalPhoto = fixture.Workspace.Gallery.Session.SelectedImage!;
-            var originalInstance = originalPhoto.V8WatermarkInstance;
+            var originalInstance = originalPhoto.WatermarkInstance;
             if (culture == "zh-CN" && width == 1280) {
                 var destination = fixture.Workspace.Gallery.Session.OutputEditor.DestinationFolder;
                 var previousFiles = Directory.GetFiles(destination, "sample_watermarked*.png");
@@ -43,7 +43,7 @@ public sealed class GalleryWorkspaceLayoutTests {
                 using var exported = new Bitmap(exportedPath);
                 var size = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
                 Assert.Equal(new PixelSize(size.Width, size.Height), exported.PixelSize);
-                Assert.Same(originalInstance, originalPhoto.V8WatermarkInstance);
+                Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
             }
             fixture.Workspace.Gallery.SelectTemplateForPreview(fixture.Workspace.Gallery.SelectedTemplate!);
             await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
@@ -55,7 +55,7 @@ public sealed class GalleryWorkspaceLayoutTests {
                 border => border.Classes.Contains("gallery-preview-notice"));
             AssertInside(trialNotice, previewViewport);
             foreach (var child in trialNotice.GetVisualDescendants().OfType<Button>()) AssertInside(child, trialNotice);
-            Assert.Same(originalInstance, originalPhoto.V8WatermarkInstance);
+            Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
             fixture.Capture("gallery-trial");
             fixture.Workspace.Gallery.ShowAppliedPreviewCommand.Execute(null);
             await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
@@ -84,7 +84,7 @@ public sealed class GalleryWorkspaceLayoutTests {
             fixture.Arrange();
             Assert.True(fixture.Workspace.IsGalleryActive);
             Assert.Same(originalPhoto, fixture.Workspace.Gallery.Session.SelectedImage);
-            Assert.Same(originalInstance, originalPhoto.V8WatermarkInstance);
+            Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
             Assert.NotNull(fixture.Workspace.Studio.ActiveDraft);
             AssertGalleryLayout(fixture);
         });

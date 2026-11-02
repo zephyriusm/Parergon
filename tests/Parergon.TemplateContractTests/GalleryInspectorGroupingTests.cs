@@ -26,7 +26,7 @@ public sealed class GalleryInspectorGroupingTests {
         fixture.Gallery.Session.SelectedImage = first;
         var text = fixture.Gallery.Fields.Single(field => field.IsTextContent);
         var font = fixture.Gallery.Fields.Single(field => field.IsFontSize);
-        var originalInstance = first.V8WatermarkInstance!;
+        var originalInstance = first.WatermarkInstance!;
         var originalHash = originalInstance.Snapshot.ContentHash;
 
         AssertExactProjection(fixture.Gallery);
@@ -58,14 +58,14 @@ public sealed class GalleryInspectorGroupingTests {
         Assert.False(fixture.Gallery.IsTextSectionExpanded);
         Assert.False(fixture.Gallery.IsFontSectionExpanded);
         Assert.True(fixture.Gallery.IsAdvancedSectionExpanded);
-        Assert.Same(originalInstance, first.V8WatermarkInstance);
+        Assert.Same(originalInstance, first.WatermarkInstance);
         Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
         Assert.Equal(0, originalInstance.EditRevision);
         Assert.Empty(originalInstance.Overrides);
     });
 
     [Fact]
-    public Task Grouping_never_exposes_hidden_fields_or_enables_readonly_and_unsupported_editors() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Grouping_preserves_hidden_and_readonly_permissions_while_complex_typed_fields_remain_editable() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         fixture.Gallery.Session.SelectedImage = fixture.AddPhoto("permissions");
@@ -81,14 +81,49 @@ public sealed class GalleryInspectorGroupingTests {
         Assert.False(readOnly.IsDirty);
         Assert.False(readOnly.ApplyCommand.CanExecute(null));
         Assert.False(readOnly.ResetCommand.CanExecute(null));
+        readOnly.IsSelected = true;
+        Assert.False(readOnly.IsSelected);
+        Assert.Throws<InvalidOperationException>(() => readOnly.Capture());
 
-        var unsupported = Assert.Single(fields, field => !field.IsSupported);
-        Assert.Equal(CapabilityMode.Editable, unsupported.Field.Rule.Mode);
-        Assert.False(unsupported.IsEditable);
-        Assert.False(unsupported.ApplyCommand.CanExecute(null));
-        Assert.False(unsupported.ResetCommand.CanExecute(null));
+        Assert.All(fields, field => Assert.True(field.IsSupported));
+        var instance = fixture.Gallery.ActiveInstance!;
+        var snapshot = instance.Snapshot;
+        var originalPadding = Assert.IsType<ContainerNode>(snapshot.Definition.InfoBars[0].Root).Padding;
+        var padding = Assert.Single(fields, field => field.Field.Rule.Property == "container.padding");
+        Assert.Equal(CapabilityMode.Editable, padding.Field.Rule.Mode);
+        Assert.True(padding.IsEditable);
+        Assert.True(padding.UsesTypedEditor);
+        Assert.False(padding.IsDirty);
+        Assert.False(padding.ApplyCommand.CanExecute(null));
+        Assert.True(padding.ResetCommand.CanExecute(null));
+        padding.TypedEditor.Find("Left")!.TextValue = (originalPadding.Left + 9).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var candidate = Assert.IsType<GalleryValue<Insets>>(padding.Capture().Value).Value;
+        Assert.Equal(originalPadding.Left + 9, candidate.Left);
+        Assert.Equal(originalPadding.Top, candidate.Top);
+        Assert.Equal(originalPadding.Right, candidate.Right);
+        Assert.Equal(originalPadding.Bottom, candidate.Bottom);
+        Assert.True(padding.IsDirty);
+        Assert.True(padding.ApplyCommand.CanExecute(null));
+        Assert.True(fixture.Gallery.HasPendingInputs);
+        fixture.Gallery.IsAdvancedSectionExpanded = false;
+        fixture.Gallery.IsAdvancedSectionExpanded = true;
+        AssertExactProjection(fixture.Gallery);
+        Assert.Same(padding, fixture.Gallery.AdvancedFields.Single(field => field.Field.Rule.Property == "container.padding"));
+        Assert.Empty(instance.Overrides);
+        Assert.Equal(0, instance.EditRevision);
+        Assert.Same(snapshot, instance.Snapshot);
+        Assert.Equal(originalPadding, Assert.IsType<ContainerNode>(instance.Snapshot.Definition.InfoBars[0].Root).Padding);
+
+        fixture.Gallery.DiscardInputsCommand.Execute(null);
         Assert.False(fixture.Gallery.HasPendingInputs);
-        Assert.Empty(fixture.Gallery.ActiveInstance!.Overrides);
+        AssertExactProjection(fixture.Gallery);
+        var restored = fixture.Gallery.Fields.Single(field => field.Field.Rule.Property == "container.padding");
+        Assert.False(restored.IsDirty);
+        Assert.Equal(originalPadding, Assert.IsType<GalleryValue<Insets>>(restored.Capture().Value).Value);
+        Assert.Same(instance, fixture.Gallery.ActiveInstance);
+        Assert.Same(snapshot, instance.Snapshot);
+        Assert.Equal(0, instance.EditRevision);
+        Assert.Empty(instance.Overrides);
     });
 
     private static GalleryFieldEditorViewModel[] GroupedFields(GalleryWorkspaceViewModel gallery) =>
@@ -142,7 +177,7 @@ public sealed class GalleryInspectorGroupingTests {
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
                 ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = true };
-            photo.V8WatermarkInstance = _instances.Apply(_document, photo.PhotoId);
+            photo.WatermarkInstance = _instances.Apply(_document, photo.PhotoId);
             Gallery.Session.Images.Add(photo);
             return photo;
         }

@@ -37,12 +37,12 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Legacy_template_callbacks_cannot_replace_or_clear_a_v8_photo_preview() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Refreshing_the_library_keeps_the_photo_instance_and_unapplied_input() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var photo = fixture.AddPhoto("one");
         fixture.Session.SelectedImage = photo;
-        var instance = photo.V8WatermarkInstance!;
+        var instance = photo.WatermarkInstance!;
         var field = fixture.Gallery.Fields.Single(item => item.IsTextContent);
         field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
         field.LiteralText = "An unfinished v8 caption";
@@ -52,14 +52,9 @@ public sealed class GalleryV8TransactionTests {
         await fixture.Gallery.PreviewWork;
         var canvas = fixture.Session.PreviewCanvasPixelSize;
         var status = fixture.Session.StatusMessage;
-        var legacy = new TemplateLoader(new TemplateJsonSerializer(), new WatermarkTemplateValidator())
-            .LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", "classic_camera", "template.json"));
+        await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
 
-        Assert.Throws<InvalidOperationException>(() => fixture.Session.SetActiveTemplate(legacy.Template, legacy.Capabilities));
-        fixture.Session.SetTemplateLoadFailure();
-
-        Assert.Null(photo.WatermarkInstance);
-        Assert.Null(fixture.Session.ActiveWatermarkInstance);
+        Assert.Same(instance, photo.WatermarkInstance);
         Assert.Same(instance, fixture.Gallery.ActiveInstance);
         Assert.Empty(instance.Overrides);
         Assert.Equal(0, instance.EditRevision);
@@ -79,8 +74,8 @@ public sealed class GalleryV8TransactionTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
-        var firstOld = first.V8WatermarkInstance!;
-        var secondOld = second.V8WatermarkInstance!;
+        var firstOld = first.WatermarkInstance!;
+        var secondOld = second.WatermarkInstance!;
         fixture.Renderer.Validation = (input, _) => input.PhotoId == second.PhotoId
             ? Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("The second photo is invalid."))
             : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -89,8 +84,8 @@ public sealed class GalleryV8TransactionTests {
 
         Assert.True(fixture.Gallery.HasError);
         Assert.Contains("second photo", fixture.Gallery.Error);
-        Assert.Same(firstOld, first.V8WatermarkInstance);
-        Assert.Same(secondOld, second.V8WatermarkInstance);
+        Assert.Same(firstOld, first.WatermarkInstance);
+        Assert.Same(secondOld, second.WatermarkInstance);
         Assert.Equal(0, firstOld.EditRevision);
         Assert.Equal(0, secondOld.EditRevision);
         Assert.Empty(firstOld.Overrides);
@@ -105,8 +100,8 @@ public sealed class GalleryV8TransactionTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
-        var firstOld = first.V8WatermarkInstance!;
-        var secondOld = second.V8WatermarkInstance!;
+        var firstOld = first.WatermarkInstance!;
+        var secondOld = second.WatermarkInstance!;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (input, _) => input.PhotoId == second.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -123,8 +118,8 @@ public sealed class GalleryV8TransactionTests {
 
         Assert.True(fixture.Gallery.HasError);
         Assert.Contains("changed", fixture.Gallery.Error, StringComparison.OrdinalIgnoreCase);
-        Assert.Same(firstOld, first.V8WatermarkInstance);
-        Assert.Same(secondOld, second.V8WatermarkInstance);
+        Assert.Same(firstOld, first.WatermarkInstance);
+        Assert.Same(secondOld, second.WatermarkInstance);
         Assert.Equal(1, firstOld.EditRevision);
         Assert.Equal(0, secondOld.EditRevision);
         Assert.Single(firstOld.Overrides);
@@ -140,9 +135,9 @@ public sealed class GalleryV8TransactionTests {
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
         var third = fixture.AddPhoto("three", selected: false);
-        var firstOld = first.V8WatermarkInstance;
-        var secondOld = second.V8WatermarkInstance;
-        var thirdOld = third.V8WatermarkInstance;
+        var firstOld = first.WatermarkInstance;
+        var secondOld = second.WatermarkInstance;
+        var thirdOld = third.WatermarkInstance;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -157,9 +152,9 @@ public sealed class GalleryV8TransactionTests {
         await applying;
 
         Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        Assert.NotSame(firstOld, first.V8WatermarkInstance);
-        Assert.NotSame(secondOld, second.V8WatermarkInstance);
-        Assert.Same(thirdOld, third.V8WatermarkInstance);
+        Assert.NotSame(firstOld, first.WatermarkInstance);
+        Assert.NotSame(secondOld, second.WatermarkInstance);
+        Assert.Same(thirdOld, third.WatermarkInstance);
         Assert.Same(third, fixture.Session.SelectedImage);
         Assert.Equal(new[] { first.PhotoId, second.PhotoId }, fixture.Renderer.Validations.Select(input => input.PhotoId));
     });
@@ -170,8 +165,8 @@ public sealed class GalleryV8TransactionTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
-        var firstOld = first.V8WatermarkInstance;
-        var secondOld = second.V8WatermarkInstance;
+        var firstOld = first.WatermarkInstance;
+        var secondOld = second.WatermarkInstance;
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -182,8 +177,8 @@ public sealed class GalleryV8TransactionTests {
         await applying;
 
         Assert.True(fixture.Gallery.HasError);
-        Assert.Same(firstOld, first.V8WatermarkInstance);
-        Assert.Same(secondOld, second.V8WatermarkInstance);
+        Assert.Same(firstOld, first.WatermarkInstance);
+        Assert.Same(secondOld, second.WatermarkInstance);
         Assert.All(fixture.Renderer.Validations, input => Assert.Null(input.OutputPpi));
     });
 
@@ -193,7 +188,7 @@ public sealed class GalleryV8TransactionTests {
         await fixture.InitializeAsync();
         var photo = fixture.AddPhoto("one");
         fixture.Session.SelectedImage = photo;
-        var instance = photo.V8WatermarkInstance!;
+        var instance = photo.WatermarkInstance!;
         var snapshot = instance.Snapshot;
         var editor = fixture.Gallery.Fields.Single(item => item.IsFontSize);
         editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "explicit");
@@ -225,7 +220,7 @@ public sealed class GalleryV8TransactionTests {
         fixture.Gallery.OutputPpiText = "300";
         await editor.ApplyCommand.ExecuteAsync(null);
         Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        Assert.Same(instance, photo.V8WatermarkInstance);
+        Assert.Same(instance, photo.WatermarkInstance);
         Assert.Same(snapshot, instance.Snapshot);
         Assert.Single(instance.Overrides);
         Assert.Equal(1, instance.EditRevision);
@@ -258,10 +253,10 @@ public sealed class GalleryV8TransactionTests {
         fixture.Session.SelectedImage = second;
         Assert.Same(secondEditor, fixture.Gallery.Fields.Single(item => item.IsTextContent));
         Assert.Equal("Uncommitted second-photo caption", secondEditor.LiteralText);
-        Assert.Empty(first.V8WatermarkInstance!.Overrides);
-        Assert.Empty(second.V8WatermarkInstance!.Overrides);
-        Assert.Equal(0, first.V8WatermarkInstance.EditRevision);
-        Assert.Equal(0, second.V8WatermarkInstance.EditRevision);
+        Assert.Empty(first.WatermarkInstance!.Overrides);
+        Assert.Empty(second.WatermarkInstance!.Overrides);
+        Assert.Equal(0, first.WatermarkInstance.EditRevision);
+        Assert.Equal(0, second.WatermarkInstance.EditRevision);
     });
 
     [Fact]
@@ -316,7 +311,7 @@ public sealed class GalleryV8TransactionTests {
         }
         public ControlledRenderer Renderer { get; } = new();
         public GalleryWorkspaceViewModel Gallery { get; }
-        public MainViewModel Session => Gallery.Session;
+        public GalleryPhotoSessionViewModel Session => Gallery.Session;
         public GalleryInstanceService Instances { get; }
         public Task InitializeAsync() => Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         public ImageItemViewModel AddPhoto(string name, bool selected = true) {
@@ -324,7 +319,7 @@ public sealed class GalleryV8TransactionTests {
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
                 ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = selected };
-            photo.V8WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
+            photo.WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }

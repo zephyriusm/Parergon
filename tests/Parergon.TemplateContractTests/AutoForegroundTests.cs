@@ -109,39 +109,6 @@ public sealed class AutoForegroundTests {
         }, requirePixelEquality: true);
     }
 
-    [Fact]
-    public void Color_editor_shows_auto_and_restores_it_after_a_manual_color() {
-        using var fixture = new Fixture("impression_frame");
-        var target = new WatermarkPropertyTarget("left-info", "iso-value");
-        var manual = fixture.Services.GetRequiredService<WatermarkPropertyEditService>().Apply(
-            fixture.Loaded.Template, new RuntimeTemplateOverrides(), fixture.Loaded.Capabilities, 0,
-            new PropertyEditCommand(new TextColorKey(), new ColorValue(ArgbColor.Parse("#FFFF0080")), target));
-        Assert.Equal(PropertyEditStatus.Committed, manual.Status);
-        using var typography = new TypographyEditorViewModel(
-            fixture.Services.GetRequiredService<Parergon.App.Services.Fonts.FontRegistry>(), _ => { },
-            new LocalizationService("zh-CN", preferencePath: null));
-        var selected = fixture.Loaded.Capabilities.First(capability => capability.PropertyKey is TextColorKey
-            && capability.Target?.ItemId == "iso-value").Target!;
-        Assert.True(selected.DefaultAutoForeground);
-        typography.Configure(manual.CandidateEffectiveTemplate!, fixture.Loaded.Capabilities, target);
-        var editor = typography.CurrentTarget!.ColorEditor!;
-        Assert.False(editor.IsAutomatic);
-        Assert.True(editor.IsTemplateDefaultAutomatic);
-        Assert.Equal("自动", editor.TemplateDefaultLabel);
-        var reset = fixture.Services.GetRequiredService<WatermarkPropertyEditService>().Apply(
-            fixture.Loaded.Template, manual.CandidateOverrides!, fixture.Loaded.Capabilities, manual.Revision!.Value,
-            new PropertyEditCommand(new TextColorKey(), new ColorDefaultValue(), target));
-        Assert.Equal(PropertyEditStatus.Committed, reset.Status);
-        typography.Configure(reset.CandidateEffectiveTemplate!, fixture.Loaded.Capabilities, target);
-        Assert.True(typography.CurrentTarget!.ColorEditor!.IsAutomatic);
-        Assert.Empty(typography.CurrentTarget.ColorEditor.HexText);
-        var items = fixture.Builder.CreatePreviewCompositionWithDiagnostics(reset.CandidateEffectiveTemplate!,
-            fixture.Source).Composition.InfoBarPlacements.Single().Items;
-        Assert.True(Assert.IsType<NativeTextInfoBarItem>(items.Single(item => item.Id == "iso-value")).AutoForeground);
-        Assert.True(Assert.IsType<NativeTextInfoBarItem>(items.Single(item => item.Id == "iso-icon.label")).AutoForeground);
-        Assert.True(Assert.IsType<NativeLogoInfoBarItem>(items.Single(item => item.Id == "iso-icon")).Logo.AutoForeground);
-    }
-
     [Theory]
     [InlineData("impression_frame", BackgroundMode.Blurry, false)]
     [InlineData("impression_frame", BackgroundMode.Blurry, true)]

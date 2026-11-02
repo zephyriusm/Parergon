@@ -41,7 +41,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var templateIds = fixture.Gallery.LibraryEntries.Where(entry => !entry.IsUserTemplate)
                 .Select(entry => entry.TemplateId).Order(StringComparer.Ordinal).ToArray();
             Assert.Equal(7, templateIds.Length);
-            Assert.True(fixture.Session.UsesV8Gallery);
             var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
             var probes = fixture.Services.GetRequiredService<ImageProbeService>();
             var instanceIds = new HashSet<string>(StringComparer.Ordinal);
@@ -81,7 +80,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
                 await fixture.Session.ExportSelectedCommand.ExecuteAsync(null);
                 var exported = Assert.Single(Directory.GetFiles(output));
                 Assert.Equal(previewPlan.Layout.CanvasPixelSize, probes.Probe(exported).NormalizedPixelSize);
-                Assert.Same(instance, photo.V8WatermarkInstance);
+                Assert.Same(instance, photo.WatermarkInstance);
                 Assert.Empty(instance.Overrides);
             }
         });
@@ -96,15 +95,14 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             fixture.Gallery.SelectedTemplate = published;
             fixture.Gallery.OutputPpiText = "300";
-            Assert.All(fixture.Session.Images, photo => Assert.Null(photo.V8WatermarkInstance));
-            Assert.True(fixture.Session.UsesV8Gallery);
+            Assert.All(fixture.Session.Images, photo => Assert.Null(photo.WatermarkInstance));
             foreach (var photo in fixture.Session.Images) photo.IsSelected = true;
             Assert.True(fixture.Gallery.ApplyTemplateCommand.CanExecute(null));
             await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.SelectAsync(first);
-            var firstInstance = first.V8WatermarkInstance!;
-            var secondInstance = second.V8WatermarkInstance!;
+            var firstInstance = first.WatermarkInstance!;
+            var secondInstance = second.WatermarkInstance!;
             Assert.NotEqual(firstInstance.InstanceId, secondInstance.InstanceId);
             Assert.NotSame(firstInstance.Snapshot, secondInstance.Snapshot);
             Assert.Equal(published.Document.CurrentRevision.Snapshot.ContentHash, firstInstance.Snapshot.ContentHash);
@@ -317,7 +315,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
         public ServiceProvider Services { get; }
         public WorkspaceViewModel Workspace { get; }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
-        public MainViewModel Session => Gallery.Session;
+        public GalleryPhotoSessionViewModel Session => Gallery.Session;
         public ITemplateLibraryRepository Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
         public GalleryInstanceService Instances => Services.GetRequiredService<GalleryInstanceService>();
         public GalleryTemplateRenderService Renderer => Services.GetRequiredService<GalleryTemplateRenderService>();
@@ -328,7 +326,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             await Session.AddImagesAsync(names.Select(name => Path.Combine(AppContext.BaseDirectory, "photos", name)));
             Assert.Equal(names.Length, Session.Images.Count);
             await WaitForSourceAsync(Session.SelectedImage!);
-            Assert.All(Session.Images, photo => Assert.Null(photo.V8WatermarkInstance));
+            Assert.All(Session.Images, photo => Assert.Null(photo.WatermarkInstance));
         }
 
         public async Task SelectAsync(ImageItemViewModel photo) {

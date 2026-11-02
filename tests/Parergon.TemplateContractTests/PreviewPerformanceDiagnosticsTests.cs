@@ -120,49 +120,6 @@ public sealed class PreviewPerformanceDiagnosticsTests {
     }
 
     [Fact]
-    public Task Template_switch_report_includes_ui_and_render_stages_and_proxy_reuse() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
-            using var diagnostics = new PreviewPerformanceDiagnostics(true);
-            using var services = CreateServices(diagnostics);
-            var host = services.GetRequiredService<MainViewModel>();
-            var source = CreateRequest().SourceImage;
-            typeof(MainViewModel).GetMethod("SetLoadedImage", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(host, [source]);
-            host.UpdatePreviewViewport(new PreviewViewportState(), new Size(800, 600), 1d);
-            var loader = services.GetRequiredService<TemplateLoader>();
-            var minimal = loader.LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory,
-                "fixtures", "legacy_templates", "minimal", "template.json"));
-            var classic = loader.LoadWithCapabilities(Path.Combine(AppContext.BaseDirectory,
-                "fixtures", "legacy_templates", "classic_camera", "template.json"));
-
-            host.SetActiveTemplate(minimal.Template, minimal.Capabilities);
-            var first = await WaitForReportAsync(diagnostics, 1);
-            host.SetActiveTemplate(classic.Template, classic.Capabilities);
-            var second = await WaitForReportAsync(diagnostics, 2);
-            host.SetActiveTemplate(minimal.Template, minimal.Capabilities);
-            var third = await WaitForReportAsync(diagnostics, 3);
-
-            Assert.All(new[] { first, second, third }, report => {
-                Assert.Equal("template-switch", report.Kind);
-                Assert.Equal("committed", report.Outcome);
-                Assert.Contains(report.Stages, stage => stage.Stage == "ui.refresh_editors");
-                Assert.Contains(report.Stages, stage => stage.Stage == "ui.canvas_geometry");
-                Assert.Contains(report.Stages, stage => stage.Stage == "worker.composition");
-                Assert.Contains(report.Stages, stage => stage.Stage == "worker.native_render");
-                Assert.Contains(report.Stages, stage => stage.Stage == "worker.bitmap_copy");
-                Assert.Contains(report.Stages, stage => stage.Stage == "ui.commit");
-                Assert.True(report.TotalMilliseconds >= 0);
-            });
-            Assert.False(first.ProxyReused);
-            Assert.Contains(second.Stages, stage => stage.Stage == "worker.text_measurement");
-            Assert.True(second.ProxyReused);
-            Assert.True(third.ProxyReused);
-            Assert.False(first.ResumedSession);
-            Assert.False(second.ResumedSession);
-            Assert.True(third.ResumedSession);
-        });
-
-    [Fact]
     public Task Superseded_wait_and_failed_render_have_separate_outcomes() => AvaloniaTestRuntime.RunAsync(async () => {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
         using var services = CreateServices(diagnostics);

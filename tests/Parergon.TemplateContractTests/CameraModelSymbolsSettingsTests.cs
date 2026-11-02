@@ -22,18 +22,15 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class CameraModelSymbolsSettingsTests {
     [Fact]
-    public Task Global_switch_persists_and_invalidates_preview_without_dirtying_template_sessions() =>
+    public Task Global_switch_persists_and_requests_preview_once() =>
         AvaloniaTestRuntime.RunAsync(() => {
             var directory = CreateArtifactDirectory();
             var settingsPath = Path.Combine(directory, "settings.json");
             var configuration = new ApplicationConfigurationService(null, settingsPath);
             using var services = CreateServices(configuration);
-            var host = services.GetRequiredService<MainViewModel>();
-            var first = Load(services, "minimal");
-            var second = Load(services, "classic_camera");
-            host.SetActiveTemplate(first.Template, first.Capabilities);
-            var entryId = host.ActiveTemplateEntryId;
-            var revision = PreviewRevision(host);
+            var host = services.GetRequiredService<GalleryPhotoSessionViewModel>();
+            var previews = 0;
+            host.PreviewRequested += _ => previews++;
             var changes = 0;
             configuration.Changed += (_, _) => changes++;
 
@@ -43,26 +40,17 @@ public sealed class CameraModelSymbolsSettingsTests {
             Assert.True(configuration.Configuration.Global.CameraModelSymbols);
             Assert.True(new ApplicationConfigurationService(null, settingsPath).Configuration.Global.CameraModelSymbols);
             Assert.Equal(1, changes);
-            Assert.True(PreviewRevision(host) > revision);
-            Assert.Equal(entryId, host.ActiveTemplateEntryId);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
+            Assert.Equal(1, previews);
 
             host.CameraModelSymbolsEnabled = true;
             Assert.Equal(1, changes);
-            host.SetActiveTemplate(second.Template, second.Capabilities);
-            Assert.True(host.CameraModelSymbolsEnabled);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
-            host.SetActiveTemplate(first.Template, first.Capabilities);
-            Assert.True(host.CameraModelSymbolsEnabled);
-            host.ResetWatermarkCommand.Execute(null);
-            Assert.True(host.CameraModelSymbolsEnabled);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
+            Assert.Equal(1, previews);
 
             host.CameraModelSymbolsEnabled = false;
 
             Assert.False(new ApplicationConfigurationService(null, settingsPath).Configuration.Global.CameraModelSymbols);
             Assert.Equal(2, changes);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
+            Assert.Equal(2, previews);
         });
 
     [Fact]
@@ -70,10 +58,10 @@ public sealed class CameraModelSymbolsSettingsTests {
         AvaloniaTestRuntime.RunAsync(() => {
             var configuration = new ApplicationConfigurationService(null, null);
             using var services = CreateServices(configuration);
-            var host = services.GetRequiredService<MainViewModel>();
+            var host = services.GetRequiredService<GalleryPhotoSessionViewModel>();
             var changes = 0;
             host.PropertyChanged += (_, args) => {
-                if (args.PropertyName == nameof(MainViewModel.CameraModelSymbolsEnabled)) {
+                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled)) {
                     changes++;
                 }
             };
@@ -83,7 +71,6 @@ public sealed class CameraModelSymbolsSettingsTests {
 
             Assert.True(host.CameraModelSymbolsEnabled);
             Assert.Equal(1, changes);
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
             host.Dispose();
 
             configuration.SetCameraModelSymbols(false);
@@ -98,13 +85,12 @@ public sealed class CameraModelSymbolsSettingsTests {
             var directory = CreateArtifactDirectory();
             var configuration = new ApplicationConfigurationService(null, directory);
             using var services = CreateServices(configuration);
-            var host = services.GetRequiredService<MainViewModel>();
-            var loaded = Load(services, "minimal");
-            host.SetActiveTemplate(loaded.Template, loaded.Capabilities);
-            var revision = PreviewRevision(host);
+            var host = services.GetRequiredService<GalleryPhotoSessionViewModel>();
+            var previews = 0;
+            host.PreviewRequested += _ => previews++;
             var restoredBindings = 0;
             host.PropertyChanged += (_, args) => {
-                if (args.PropertyName == nameof(MainViewModel.CameraModelSymbolsEnabled)) {
+                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled)) {
                     restoredBindings++;
                 }
             };
@@ -115,8 +101,7 @@ public sealed class CameraModelSymbolsSettingsTests {
             Assert.False(configuration.Configuration.Global.CameraModelSymbols);
             Assert.Contains("Unable to save application settings:", host.StatusMessage);
             Assert.Equal(1, restoredBindings);
-            Assert.Equal(revision, PreviewRevision(host));
-            Assert.False(host.HasAnyUnsavedTemplateChanges);
+            Assert.Equal(0, previews);
         });
 
     [Theory]
@@ -134,10 +119,10 @@ public sealed class CameraModelSymbolsSettingsTests {
             var size = new RasterImageSize(100, 100);
             var photo = new ImageItemViewModel(new ImageProbe("unavailable-corner-test.jpg", new ImageFileVersion(1, 1),
                 "unavailable-corner-test.jpg", ImageFileFormat.Jpeg, size, size, 1), 100);
-            photo.V8WatermarkInstance = services.GetRequiredService<GalleryInstanceService>().Apply(document, photo.PhotoId);
+            photo.WatermarkInstance = services.GetRequiredService<GalleryInstanceService>().Apply(document, photo.PhotoId);
             workspace.Gallery.Session.Images.Add(photo);
             workspace.Gallery.Session.SelectedImage = photo;
-            var originalInstance = photo.V8WatermarkInstance;
+            var originalInstance = photo.WatermarkInstance;
             var originalHash = originalInstance.Snapshot.ContentHash;
             var window = new MainWindow(localization) { DataContext = workspace };
             try {
@@ -158,7 +143,7 @@ public sealed class CameraModelSymbolsSettingsTests {
                 radius.TextValue = "12";
                 Assert.True(workspace.Studio.TryApplyInputs());
                 Assert.Equal(12, workspace.Studio.ActiveDraft!.WorkingDefinition.Canvas.PhotoCornerRadius);
-                Assert.Same(originalInstance, photo.V8WatermarkInstance);
+                Assert.Same(originalInstance, photo.WatermarkInstance);
                 Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
                 Assert.Empty(originalInstance.Overrides);
                 Assert.Equal(0, originalInstance.EditRevision);
@@ -171,16 +156,8 @@ public sealed class CameraModelSymbolsSettingsTests {
             }
         });
 
-    private static long PreviewRevision(MainViewModel host) =>
-        (long)typeof(MainViewModel).GetField("_effectiveTemplateRevision", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(host)!;
-
     private static string CreateArtifactDirectory() => Directory.CreateDirectory(Path.Combine(
         AppContext.BaseDirectory, "test-artifacts", "model-symbol-settings", Guid.NewGuid().ToString("N"))).FullName;
-
-    private static TemplateLoadResult Load(ServiceProvider services, string directory) =>
-        services.GetRequiredService<TemplateLoader>().LoadWithCapabilities(
-            Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates", directory, "template.json"));
 
     private static ServiceProvider CreateServices(
         ApplicationConfigurationService configuration,

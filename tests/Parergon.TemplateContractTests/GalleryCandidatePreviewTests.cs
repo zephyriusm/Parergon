@@ -40,16 +40,16 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.True(fixture.Gallery.IsCandidatePreview);
         Assert.Same(source, request.Input.PreviewSource);
         Assert.Same(rendered.Bitmap, fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(photo.V8WatermarkInstance);
+        Assert.Null(photo.WatermarkInstance);
         Assert.Empty(fixture.Gallery.Fields);
         Assert.False(fixture.Gallery.CanExport);
         Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
 
         await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
-        Assert.NotNull(photo.V8WatermarkInstance);
+        Assert.NotNull(photo.WatermarkInstance);
         Assert.False(fixture.Gallery.IsCandidatePreview);
         fixture.Gallery.UndoApplyCommand.Execute(null);
-        Assert.Null(photo.V8WatermarkInstance);
+        Assert.Null(photo.WatermarkInstance);
         Assert.False(fixture.Gallery.IsCandidatePreview);
     });
 
@@ -93,8 +93,8 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Renderer.Complete(pendingRequest);
         await pendingWork;
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(first.V8WatermarkInstance);
-        Assert.Null(second.V8WatermarkInstance);
+        Assert.Null(first.WatermarkInstance);
+        Assert.Null(second.WatermarkInstance);
     });
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class GalleryCandidatePreviewTests {
         var refreshed = fixture.Renderer.Complete(refreshRequest);
         await refreshWork;
         Assert.Same(refreshed.Bitmap, fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(photo.V8WatermarkInstance);
+        Assert.Null(photo.WatermarkInstance);
     });
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
         Assert.Single(fixture.Renderer.Requests);
         Assert.False(fixture.Gallery.RefreshPreviewCommand.CanExecute(null));
-        Assert.Null(photo.V8WatermarkInstance);
+        Assert.Null(photo.WatermarkInstance);
     });
 
     [Fact]

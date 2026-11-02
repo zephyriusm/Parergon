@@ -100,7 +100,7 @@ public sealed class PreviewViewportInteractionTests {
         using var fixture = new Fixture();
         var snapshots = new List<PixelSize>();
         fixture.Host.PropertyChanged += (_, args) => {
-            if (args.PropertyName == nameof(MainViewModel.PreviewBitmap)) {
+            if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.PreviewBitmap)) {
                 snapshots.Add(fixture.Host.PreviewCanvasPixelSize);
             }
         };
@@ -310,8 +310,9 @@ public sealed class PreviewViewportInteractionTests {
             .BuildServiceProvider();
 
         public Fixture() {
-            Host = _services.GetRequiredService<MainViewModel>();
-            Gallery = new GalleryView { DataContext = Host };
+            var workspace = _services.GetRequiredService<GalleryWorkspaceViewModel>();
+            Host = workspace.Session;
+            Gallery = new GalleryView { DataContext = workspace };
             Window = new Window { Content = Gallery, Width = 1440, Height = 940 };
             Window.Measure(new Size(1440, 940));
             Window.Arrange(new Rect(0, 0, 1440, 940));
@@ -322,7 +323,7 @@ public sealed class PreviewViewportInteractionTests {
             Window.UpdateLayout();
         }
 
-        public MainViewModel Host { get; }
+        public GalleryPhotoSessionViewModel Host { get; }
         public GalleryView Gallery { get; }
         public Window Window { get; }
         public Grid Viewport { get; }
@@ -336,7 +337,7 @@ public sealed class PreviewViewportInteractionTests {
         // Supply renderer output directly so input/placement regressions do not
         // depend on image decoding, native rendering speed or asynchronous timing.
         public void SetPendingCanvasSize(PixelSize size) =>
-            typeof(MainViewModel).GetField("_fullCanvasPixelSize", PrivateInstance)!.SetValue(Host, size);
+            typeof(GalleryPhotoSessionViewModel).GetField("_fullCanvasPixelSize", PrivateInstance)!.SetValue(Host, size);
 
         public void SetFrame(PixelSize size, bool updateCanvas = true) {
             if (updateCanvas) {
@@ -348,7 +349,7 @@ public sealed class PreviewViewportInteractionTests {
         public void ClearFrame() => SetFrameCore(null);
 
         private void SetFrameCore(WriteableBitmap? bitmap) =>
-            typeof(MainViewModel).GetMethod("SetPreviewBitmap", PrivateInstance)!.Invoke(Host, [bitmap]);
+            typeof(GalleryPhotoSessionViewModel).GetMethod("SetPreviewBitmap", PrivateInstance)!.Invoke(Host, [bitmap]);
 
         public Point CanvasPoint(Point position) => new(
             (position.X - Transform.M31) / Transform.M11,

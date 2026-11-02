@@ -8,6 +8,7 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
@@ -35,9 +36,10 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly Dictionary<string, (long Revision, List<GalleryFieldEditorViewModel> Fields)> _fieldEditors = new(StringComparer.Ordinal);
     private List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied)>? _lastApply;
 
-    public GalleryWorkspaceViewModel(MainViewModel session, ITemplateLibraryRepository repository,
+    public GalleryWorkspaceViewModel(GalleryPhotoSessionViewModel session, ITemplateLibraryRepository repository,
         GalleryInstanceService instances, IGalleryTemplateRenderService renderer,
-        ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null) {
+        ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null,
+        FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null) {
         Session = session ?? throw new ArgumentNullException(nameof(session));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _instances = instances ?? throw new ArgumentNullException(nameof(instances));
@@ -47,25 +49,27 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         _previews = previews;
         LibraryBrowser = new(LibraryEntries, _localization);
         LibraryBrowser.SelectionChanged += entry => SelectedTemplate = entry;
-        Session.UseGalleryWorkspace();
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
         ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync, () => CanApplyTemplate);
         UndoApplyCommand = new RelayCommand(UndoApply, () => !IsBusy && !Session.IsExporting && _lastApply is not null);
         CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft, () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
         DiscardInputsCommand = new RelayCommand(() => { if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId); RefreshFields(); }, () => HasPendingInputs && !IsBusy);
         RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => (HasInstance || IsCandidatePreview) && !_disposed);
-        Session.AttachV8Gallery(this);
+        Session.ConnectExport(ExportSelectedAsync, () => CanExport);
+        Session.PhotoChanged += OnPhotoChanged;
+        Session.PreviewRequested += RequestPreview;
         Session.PropertyChanged += OnSessionChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
         Session.ImageData.PropertyChanged += OnImageDataCloseStateChanged;
+        InitializeInstanceEditing(fonts, fontHints);
     }
 
     public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
-    public MainViewModel Session { get; }
+    public GalleryPhotoSessionViewModel Session { get; }
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
     public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
     public ObservableCollection<GalleryFieldEditorViewModel> Fields { get; } = [];
-    public GalleryWatermarkInstance? ActiveInstance => Session.SelectedImage?.V8WatermarkInstance;
+    public GalleryWatermarkInstance? ActiveInstance => Session.SelectedImage?.WatermarkInstance;
     public string ActiveTemplateName => ActiveInstance?.Metadata.Name ?? Text("Gallery_NoTemplate", "Choose a template");
     public bool HasInstance => ActiveInstance is not null;
     public bool IsBusy => _isBusy;
@@ -76,7 +80,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
     public bool CanApplyTemplate => CanApplyDraft && SelectedTemplate is not null;
     public bool CanExport => !_disposed && !IsBusy && !HasPendingInputs && !Session.IsExporting && Session.OutputEditor.IsConfigured
-        && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.V8WatermarkInstance is not null);
+        && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.WatermarkInstance is not null);
     public AsyncRelayCommand RefreshLibraryCommand { get; }
     public AsyncRelayCommand ApplyTemplateCommand { get; }
     public RelayCommand UndoApplyCommand { get; }
@@ -168,8 +172,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private async Task<bool> ApplyCapturedToPhotosAsync(
         Func<CancellationToken, Task<Func<string, GalleryWatermarkInstance>>> captureSource, CancellationToken cancellationToken) {
-        var targets = Session.Images.Where(photo => photo.IsSelected).Select(photo => (Photo: photo, Previous: photo.V8WatermarkInstance,
-            Revision: photo.V8WatermarkInstance?.EditRevision, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
+        var targets = Session.Images.Where(photo => photo.IsSelected).Select(photo => (Photo: photo, Previous: photo.WatermarkInstance,
+            Revision: photo.WatermarkInstance?.EditRevision, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
         var contextRevision = _contextRevision;
         SetError("");
         SetBusy(true);
@@ -185,11 +189,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             }
             cancellation.Token.ThrowIfCancellationRequested();
             if (_disposed || contextRevision != _contextRevision || targets.Any(item => !Session.Images.Contains(item.Photo)
-                || !ReferenceEquals(item.Photo.V8WatermarkInstance, item.Previous) || item.Photo.V8WatermarkInstance?.EditRevision != item.Revision
+                || !ReferenceEquals(item.Photo.WatermarkInstance, item.Previous) || item.Photo.WatermarkInstance?.EditRevision != item.Revision
                 || !Equals(Session.CaptureMetadataOverride(item.Photo), item.Metadata))) {
                 throw new InvalidOperationException(Text("Gallery_StaleOperation", "The captured photos or output context changed. Try again."));
             }
-            foreach (var candidate in candidates) candidate.Photo.V8WatermarkInstance = candidate.Applied;
+            foreach (var candidate in candidates) candidate.Photo.WatermarkInstance = candidate.Applied;
             foreach (var candidate in candidates) QueueEffectThumbnail(candidate.Photo);
             _lastApply = candidates;
             SetError("");
@@ -208,11 +212,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void UndoApply() {
         if (_lastApply is null || IsBusy || Session.IsExporting) return;
-        if (_lastApply.Any(item => !Session.Images.Contains(item.Photo) || !ReferenceEquals(item.Photo.V8WatermarkInstance, item.Applied))) {
+        if (_lastApply.Any(item => !Session.Images.Contains(item.Photo) || !ReferenceEquals(item.Photo.WatermarkInstance, item.Applied))) {
             SetError(Text("Gallery_StaleOperation", "The captured photos changed. Try again."));
             return;
         }
-        foreach (var item in _lastApply) { item.Photo.V8WatermarkInstance = item.Previous; QueueEffectThumbnail(item.Photo); }
+        foreach (var item in _lastApply) { item.Photo.WatermarkInstance = item.Previous; QueueEffectThumbnail(item.Photo); }
         _lastApply = null;
         RefreshFields();
         InvalidatePreview();
@@ -224,8 +228,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         try {
             var ppi = CapturePpi();
             var inputs = Session.Images.Where(photo => photo.IsSelected).Select(photo => Input(photo,
-                _instances.Materialize(photo.V8WatermarkInstance!).Snapshot, ppi)).ToArray();
-            await Session.RunV8ExportAsync(inputs, _renderer);
+                _instances.Materialize(photo.WatermarkInstance!).Snapshot, ppi)).ToArray();
+            await Session.RunExportAsync(inputs, _renderer);
         } catch (Exception exception) { SetError(exception.Message); }
     }
 
@@ -252,7 +256,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         if (ActiveInstance is { } instance) {
             if (!_fieldEditors.TryGetValue(instance.InstanceId, out var cached) || cached.Revision != instance.EditRevision) {
                 cached = (instance.EditRevision, _instances.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
-                    _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property), ApplyFieldAsync, ResetFieldAsync, _localization, _logos)).ToList());
+                    _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property), ApplyFieldAsync, ResetFieldAsync, _localization, _logos, instance.Snapshot.Definition, _fieldFonts, _fieldFontHints)).ToList());
                 _fieldEditors[instance.InstanceId] = cached;
             }
             foreach (var editor in cached.Fields) {
@@ -261,6 +265,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             }
         }
         RefreshInspectorGroups();
+        RefreshInstanceEditingState();
         foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs), nameof(HasClosePendingInputs) }) OnPropertyChanged(name);
         RefreshCommands();
     }
@@ -268,6 +273,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private void ForgetFields(string instanceId) => _fieldEditors.Remove(instanceId);
 
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsSelected)) RefreshInstanceEditingState();
         if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsDirty)) {
             if (sender is GalleryFieldEditorViewModel { IsDirty: true }) ShowAppliedPreview();
             OnPropertyChanged(nameof(HasPendingInputs));
@@ -277,8 +283,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(MainViewModel.SelectedImage)) OnPropertyChanged(nameof(CurrentPhotoPosition));
-        if (e.PropertyName is nameof(MainViewModel.SelectedImageCount) or nameof(MainViewModel.IsExporting)) RefreshCommands();
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SelectedImage)) OnPropertyChanged(nameof(CurrentPhotoPosition));
+        if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectedImageCount) or nameof(GalleryPhotoSessionViewModel.IsExporting)) RefreshCommands();
     }
 
     private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
@@ -296,7 +302,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         CreateStudioDraftCommand.NotifyCanExecuteChanged();
         DiscardInputsCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
-        Session.RefreshV8Commands();
+        Session.RefreshExportCommands();
+        RefreshInstanceEditingState();
     }
 
     private void SetBusy(bool value) {
@@ -315,6 +322,9 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         _lifetime.Dispose();
         DisposeGalleryLibrary();
         LibraryBrowser.Dispose();
+        Session.DisconnectExport();
+        Session.PhotoChanged -= OnPhotoChanged;
+        Session.PreviewRequested -= RequestPreview;
         Session.PropertyChanged -= OnSessionChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;
         Session.ImageData.PropertyChanged -= OnImageDataCloseStateChanged;

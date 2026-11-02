@@ -2,35 +2,11 @@ using Parergon.App.Models.Templates;
 using Parergon.App.Models.WatermarkEditing;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.WatermarkEditing;
-using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryContentResetTests {
-    [Fact]
-    public void Published_content_is_the_slot_reset_baseline_and_is_initially_clean() {
-        var loaded = LoadClassic();
-        var builder = new EffectiveTemplateBuilder(new WatermarkTemplateValidator());
-        var baseline = CreateOverrides("Published signature");
-        using var editor = new ContentSectionEditorViewModel(
-            static _ => ContentSectionEditResult.NoChange(), static () => { }, resetSection: static () => { });
-        var effective = builder.Build(loaded.Template, baseline);
-        editor.Configure(loaded.Template, effective, baseline, loaded.Capabilities,
-            resetBaseline: effective, baselineOverrides: baseline);
-
-        var slot = editor.InfoBars.Single().Slots.Single(item => item.Target.ItemId == "lens-model");
-        Assert.False(editor.CanReset);
-        Assert.False(slot.CanReset);
-        slot.SimpleCustomText = "Photo adjustment";
-        Assert.True(slot.CanReset);
-        slot.ResetCommand.Execute(null);
-
-        Assert.Equal("Published signature", slot.SimpleCustomText);
-        Assert.False(slot.CanReset);
-        Assert.Equal(new SeparatorOverride(SeparatorOverrideMode.None), slot.BuildDraft().Separator);
-    }
-
     [Fact]
     public void Section_reset_restores_published_content_without_changing_other_photo_adjustments() {
         var loaded = LoadClassic();
