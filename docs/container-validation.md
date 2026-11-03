@@ -1,6 +1,6 @@
 # 通用容器布局验证
 
-本段记录 `model-contract.md` 第 8 节布局内核的分阶段验收。内核输入是已完成内容/样式求值的布局树，输出是 du 坐标下的盒与有效裁切范围；它不定义持久化格式。当前生产 Gallery 已通过 v8 定义求值器接入该内核，入口和兼容边界见[Gallery 模板流程](gallery-template-flow.md)。下文历史阶段的样例及测试数量不表示当前完整生产链的验收结果。
+本段记录 `model-contract.md` 第 8 节布局内核的分阶段验收。内核输入是已完成内容/样式求值的布局树，输出是 du 坐标下的盒与有效裁切范围；它不定义持久化格式。当前生产 Gallery 已通过 v8 定义求值器接入该内核，入口和兼容边界见[Gallery 模板流程](gallery-template-flow.md)。下文历史阶段的样例及测试数量不表示当前完整生产链的验收结果；运行旧引擎的对照 fixture 已退役，文档只保留设计推导和既往证据。
 
 ## 验证入口
 
@@ -39,7 +39,7 @@
 - `ContainerNativePlanBuilder.Build` 复用字体/Logo 注册表和原生文字测量，生成 Native 的物理绘制命令；本轮内部装饰扩展使用 v9，并保留无装饰的 v7/v8 读取。Native 仅接收一层按 Placement 和容器树顺序展开的命令；语义 Placement 和节点盒另保留在 `ContainerNativePlan.Layout`。
 - `ContainerNativeRenderer` 将同一份 `NativeCompositionPlan` 用于文件预览和 PNG/JPEG 导出，不经过旧 `EffectiveTemplate` 布局。
 
-Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资源自然像素大小变化。文字的测量和绘制使用同一字体、字号及明确的空 fallback 政策；当前输入尚未声明 fallback，缺字必须携带节点路径失败，不输出 `.notdef` 方框或借用全局队列。
+Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资源自然像素大小变化。当时的夹具使用明确的空 fallback 政策，测量和绘制保持同一字体、字号；缺字必须携带节点路径失败，不输出 `.notdef` 方框或借用全局队列。当前 v8 另外支持模板显式声明的有序 fallback，见下文生产接入范围。
 
 矩形背景、内描边与圆角现在使用 Native 内部形状绘制。保留原始分数盒与有效 clip，以面积覆盖处理亚像素边缘和细条；内外 mask 的差形成内描边，半透明描边在角落不重复叠色。参数标签不依赖外部 SVG。旧 Divider 未携带 decoration 时保留原有整数绘制路径。
 
@@ -67,7 +67,7 @@ Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资�
 
 新版序列化/验证器、逐属性文字级联、动态绑定与 visibility、严格字体 face 与显式 fallback、Logo Auto/None、图形自然比例、类型化相对 min/max、自动前景色和 glyph/line 分隔符均已接入。源照片按捕获的 EXIF 方向解释，目标上下文尺寸须与方向应用后的真实照片一致，不再只接受 orientation=1。
 
-正式七套内置设计位于 `templates/`，每套为 `entry.json`、v8 `template.json` 和 v2 `capabilities.json`，与新版用户库共用生产管线。旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 仍供历史测试、成品对照与离线工具使用，不作为运行时格式兼容回退；保留旧目录和资源不表示生产扫描旧用户库。第一、二段样例仍是内核夹具，第三段成品是历史重建对照，详见[随包模板容器验证](bundled-container-validation.md)。
+正式七套内置设计位于 `templates/`，每套为 `entry.json`、v8 `template.json` 和 v2 `capabilities.json`，与新版用户库共用生产管线。旧模板解释器、整套历史模板夹具及实时旧引擎对照均已退役。普通 Node/Placement 测试、v8 内置设计和 Native 物理绘制专项仍验证有效几何与像素不变量；生产不扫描旧用户库。第一、二段样例仍是内核夹具，第三段成品是历史重建对照，详见[随包模板容器验证](bundled-container-validation.md)。
 
 模板 `formatVersion=8`、能力 `formatVersion=2`、库文档 `schemaVersion=2` 与 Native render contract 分别校验。本文第二段内部装饰使用 Native v9 的结论属于该阶段；当前 v8 模板生产链在打开照片前要求 Native render contract 10，以支持独立图形 opacity，不把模板版本号当 Native 协议号。
 
@@ -76,4 +76,4 @@ Logo 在 Managed 按注册资源真实比例居中 contain，设计盒不随资�
 - Gallery 目标照片尺寸目前等于方向应用后的原图尺寸，尚无可调输出尺寸流程。PPI 已参与 pt 字号几何，但未写入输出文件元数据；不能宣称完整的固定磅值文件交付。
 - 共用计划构建限制画布为 6400 万像素，该限制也作用于 Gallery 应用与导出；独立生产预算、峰值内存、缓存压力及大图条带化仍需专项验收。大面积内部圆角装饰会建立临时图层，不能由小标签测试推断其预算。
 - 整体 blurredPhoto 背景可用，InfoBar/容器局部 blurredPhoto 尚不支持。普通素材依当前注册表解析，资源版本锁和自动打包不属于首版；完整资源更新缓存失效需另行验证。
-- Gallery 项目/Studio 恢复持久化、显式实例更新及覆盖迁移、Gallery 完整撤销/重做与复杂字段控件仍未完成。领域、界面和文件交付边界见[Gallery 模板流程](gallery-template-flow.md)，容器内核本身不实现这些会话契约。
+- Gallery 项目/Studio 恢复持久化、显式实例更新及覆盖迁移、Gallery 完整字段撤销/重做仍未完成。固定能力目录中的复杂值已有共用 typed 控件；跨照片字段 UI 和保持视觉尺寸的 du/pt 换算仍是独立边界。领域、界面和文件交付边界见[Gallery 模板流程](gallery-template-flow.md)，容器内核本身不实现这些会话契约。

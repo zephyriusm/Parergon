@@ -11,7 +11,7 @@ using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Xunit;
-using Legacy = Parergon.App.Models.Templates;
+using Shared = Parergon.App.Models.Templates;
 
 namespace Parergon.TemplateContractTests;
 
@@ -67,7 +67,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         var result = Evaluate(definition, new ImageMetadata { CameraModel = "Camera" });
         var paint = Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
         Assert.Equal(40, paint.FontSize.Value);
-        Assert.Equal(new Legacy.ArgbColor(255, 0, 0, 255), paint.Color);
+        Assert.Equal(new Shared.ArgbColor(255, 0, 0, 255), paint.Color);
         Assert.Equal(700, paint.ResolvedFont!.Weight);
         Assert.False(FontStyleSelector.IsItalic(paint.ResolvedFont));
     }
@@ -195,7 +195,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         var graphic = Assert.IsType<ContainerGraphicPaint>(Assert.Single(result.Document.Leaves).Value);
         Assert.Equal("icon.camera.aperture", graphic.ResolvedResource!.AssetId);
         Assert.Equal(0.5, graphic.Opacity);
-        Assert.Equal(new Legacy.ArgbColor(255, 17, 34, 51), graphic.TintColor);
+        Assert.Equal(new Shared.ArgbColor(255, 17, 34, 51), graphic.TintColor);
         var evaluated = result.Document.Layout.InfoBars[0].Root;
         Assert.False(evaluated.Children[0].Node.Visible);
         Assert.NotNull(Assert.IsType<LayoutLeaf>(evaluated.Children[1].Node).IntrinsicAspectRatio);
@@ -224,7 +224,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         Assert.Equal(LayoutLengthReference.ParentHeight, mapped.Separator!.CrossLength!.Reference);
         Assert.Equal(0.5, mapped.Separator.CrossLength.Value);
         Assert.Equal(ContrastReference.PlacementBackground, result.AutomaticForegrounds[mapped.Id].Reference);
-        Assert.Equal(new Legacy.ArgbColor(255, 18, 52, 86), result.Document.FrameColors[Legacy.CanvasSide.Top]);
+        Assert.Equal(new Shared.ArgbColor(255, 18, 52, 86), result.Document.FrameColors[Shared.CanvasSide.Top]);
     }
 
     [Fact]

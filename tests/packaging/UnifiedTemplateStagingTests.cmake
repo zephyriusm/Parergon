@@ -15,7 +15,7 @@ file(MAKE_DIRECTORY "${source}")
 
 # Select the production library catalog even if an old flat manifest exists.
 parergon_preview_output_inventory("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews"
-    original_hash original_files library-previews.json)
+    original_hash original_files)
 if(NOT original_hash)
     message(FATAL_ERROR "The production library catalog is not valid.")
 endif()

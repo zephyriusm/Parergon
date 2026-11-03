@@ -10,14 +10,14 @@ Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only
 
 - `app/`：Avalonia/.NET 10 桌面应用，采用 MVVM 与依赖注入；由模块内的 CMake 调用 .NET SDK。
 - `native/`：C++ 模块入口；`watermark_core/` 定义不依赖 UI 的 C++20 水印核心库。
-- `templates/`：唯一生产模板库，包含七套 v8 定义、v2 编辑能力和稳定条目信息；旧格式数据仅保存在测试夹具中。
-- `assets/`：共享字体、图标与厂商品牌素材的源文件，不默认全量打包进应用。
+- `templates/`：唯一生产模板库，包含七套 v8 定义、v2 编辑能力和稳定条目信息；旧格式解释器和整套历史模板目录已退役，测试仅保留一个真实旧文档用于拒绝验证。
+- `assets/`：共享字体、图标、厂商品牌素材及受控模板预览，发布边界见[资产管理](docs/assets.md)。
 - `branding/`：应用自身的品牌标识。
 - `docs/`：架构与开发文档。
 
-模板库、Gallery 实例与 Studio 草稿的完整目标规范见[模型契约](docs/model-contract.md)，讨论结论见[评审决策记录](docs/model-contract-review.md)；升级前的当前实现见[模板系统](docs/template.md)。
+模板库、Gallery 实例与 Studio 草稿的完整目标规范见[模型契约](docs/model-contract.md)，讨论结论见[评审决策记录](docs/model-contract-review.md)；当前生产实现见[模板系统](docs/template.md)。
 
-旧单页面实现的退役范围、功能承接、逐文件动作及当前验证基线见[迁移边界与基线](docs/legacy-retirement-plan.md)。
+旧单页面实现的退役进度、功能承接及验证记录见[迁移记录](docs/migration/README.md)；最初调查的逐文件动作与冻结基线见[迁移边界与基线](docs/legacy-retirement-plan.md)。
 
 ## 环境要求
 

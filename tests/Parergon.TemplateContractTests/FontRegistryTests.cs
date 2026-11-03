@@ -666,7 +666,7 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Absent_glyph_fallback_configuration_retains_legacy_resolution() {
+    public void Absent_glyph_fallback_queues_use_the_declared_font_resolution_contract() {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);

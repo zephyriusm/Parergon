@@ -9,7 +9,7 @@ internal static class AvaloniaTestRuntime {
     public static Task InitializeAsync() => Shared.Value.Ready;
 
     public static void EnsureInitialized() {
-        // Assembly startup has already awaited this task. Legacy static test
+        // Assembly startup has already awaited this task. Synchronous static test
         // constructors must never initialize a second AppBuilder on their worker.
         InitializeAsync().GetAwaiter().GetResult();
     }

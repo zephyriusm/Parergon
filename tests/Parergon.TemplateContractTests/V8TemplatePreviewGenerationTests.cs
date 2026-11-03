@@ -89,10 +89,58 @@ public sealed class V8TemplatePreviewGenerationTests {
         Assert.Single(Directory.GetFiles(fixture.OutputDirectory));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task Retired_output_catalogs_are_rebuilt_instead_of_reusing_their_real_cached_images(int version) =>
+        AvaloniaTestRuntime.RunAsync(() => {
+            using var fixture = new Fixture("minimal");
+            var legacySample = fixture.Catalog["samples"]!["sample-1"]!.DeepClone();
+            legacySample["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(fixture.SamplePath)));
+            var preview = new JsonObject {
+                ["id"] = "v8.minimal", ["file"] = "v8/minimal.png", ["thumbnailKey"] = new string('a', 64),
+                ["width"] = 1, ["height"] = 1,
+            };
+            var old = new JsonObject { ["version"] = version, ["previews"] = new JsonArray(preview) };
+            if (version == 1) preview["sample"] = legacySample;
+            else {
+                preview["sampleId"] = "sample-1";
+                old["samples"] = new JsonObject { ["sample-1"] = legacySample };
+            }
+            Directory.CreateDirectory(Path.Combine(fixture.OutputDirectory, "v8"));
+            File.Copy(Path.Combine(Path.GetDirectoryName(fixture.CatalogPath)!, "v8", "minimal.png"),
+                Path.Combine(fixture.OutputDirectory, "v8", "minimal.png"));
+            File.Copy(fixture.SamplePath, Path.Combine(fixture.OutputDirectory, "sample.png"));
+            File.WriteAllText(Path.Combine(fixture.OutputDirectory, "library-previews.json"), old.ToJsonString());
+            // A valid v4 source configuration supplies the photo, without a reusable card.
+            fixture.Catalog["previews"] = new JsonArray();
+            fixture.WriteCatalog();
+            var original = File.ReadAllBytes(fixture.SamplePath);
+
+            var generated = fixture.Service.Generate(fixture.Command());
+
+            var rebuilt = Assert.Single(generated.Previews);
+            Assert.Equal("v8.minimal", rebuilt.Id);
+            Assert.Equal("v8/minimal.png", rebuilt.File);
+            Assert.Equal(768, Math.Max(rebuilt.Width, rebuilt.Height));
+            using var bitmap = new Bitmap(Path.Combine(fixture.OutputDirectory, rebuilt.File));
+            Assert.Equal(new PixelSize(rebuilt.Width, rebuilt.Height), bitmap.PixelSize);
+            var current = JsonNode.Parse(File.ReadAllText(generated.ManifestPath))!;
+            Assert.Equal(4, current["version"]!.GetValue<int>());
+            var row = Assert.Single(current["previews"]!.AsArray())!;
+            Assert.NotNull(row["size"]);
+            Assert.Null(row["width"]);
+            Assert.Null(row["thumbnailKey"]);
+            Assert.Null(row["sample"]);
+            Assert.Equal(original, File.ReadAllBytes(fixture.SamplePath));
+            Assert.Equal(0, fixture.Metadata.Reads);
+        });
+
     private sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;
 
-        public Fixture() {
+        public Fixture(string? onlyTemplate = null) {
             Root = Directory.CreateTempSubdirectory("Parergon.V8Previews-").FullName;
             TemplatesDirectory = Path.Combine(Root, "templates");
             OutputDirectory = Path.Combine(Root, "output");
@@ -112,6 +160,7 @@ public sealed class V8TemplatePreviewGenerationTests {
             }
             WriteCatalog();
             foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories)) {
+                if (onlyTemplate is not null && Path.GetFileName(Path.GetDirectoryName(file)) != onlyTemplate) continue;
                 var destination = Path.Combine(TemplatesDirectory, Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "templates"), file));
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 File.Copy(file, destination);

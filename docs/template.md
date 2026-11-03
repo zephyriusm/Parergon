@@ -1,8 +1,8 @@
-# 模板、编辑、存储与浏览器
+# 模板、照片实例与 Studio 草稿
 
-整理日期：`2026-10-29`。本稿整合模板生命周期和预设差异。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
+整理日期：`2026-11-02`。本稿说明当前唯一生产模板生命周期。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
-本文前几节记录新版持久化、Studio 和预览入口，后续章节保留旧渲染工具的实现说明。Gallery/Studio 职责、数据结构、样式与内容解析、布局、保存及持久化统一以[完整模型契约](model-contract.md)为准；新契约允许破坏性升级，不要求保留本页旧章节的 v5/v6/v7 兼容、默认快照、全局格式开关、单位和交互规则。
+Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以[完整模型契约](model-contract.md)为准。当前实现只接受 v8 定义、v2 能力和 schema 2 库文档；旧单页面执行链已经退役，历史材料不构成兼容要求。
 
 ## 新版持久模型与文档校验
 
@@ -68,13 +68,13 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 未放置的 InfoBar 不影响分类；普通边框不会将 Overlay 变为 Composite。根容器从水平 Stack 改为垂直 Stack 不改变结构分类，移动 Placement 到另一轴或增加 Overlay 才可能改变分类。旧文档中的 `none` 或失真的分类在新版文档边界按实际结构归一化；分类属于条目元信息，不进入 snapshot 内容 hash。
 
-当前七套内置为：Minimal（Frame）、Classic Camera / Card Frame / Blur Frame（Frame / Horizontal）、Impression Frame（Frame / Vertical）、Overlay Frame（Overlay）和 Travel Journal（Composite）。稳定标识、重建语义与目录统一说明见 [`templates/README.md`](../templates/README.md)。旧测试夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 继续供历史格式测试和离线注册缩略图工具使用，生产模板集合只从 `templates/` 与新版用户库加载，不扫描旧用户库。
+当前七套内置为：Minimal（Frame）、Classic Camera / Card Frame / Blur Frame（Frame / Horizontal）、Impression Frame（Frame / Vertical）、Overlay Frame（Overlay）和 Travel Journal（Composite）。稳定标识、重建语义与目录统一说明见 [`templates/README.md`](../templates/README.md)。生产模板集合只从 `templates/` 与新版用户库加载，不扫描旧用户库。旧加载器、布局器和会话模型已经退役；迁移记录只保留历史证据，不要求应用编译旧引擎。
 
 ### 模板库浏览与管理
 
 Gallery 与 Studio 复用 `TemplateLibraryBrowserViewModel` 的集合筛选：一级为全部、Frame、Overlay、Composite；选择 Frame 后可继续筛选全部边框、纯边框、Horizontal 或 Vertical。来源可选内置与用户、仅内置或仅用户；搜索匹配名称、说明与标签，多个空白分隔词逐项匹配。结果以内置优先、名称排序，显示结果数量和空结果提示。筛选与条目选择只改变库候选，不创建草稿或照片实例。
 
-条目卡片展示名称、说明、标签、来源、分类路径、版本及受控 `thumbnailId` 对应的注册缩略图。v8 卡片由 `assets/template-previews/library-previews.json` 独立登记，使用 `v8.*` 标识与 `v8/*.png` 成品；默认 `TemplatePreviewRegistry` 在原清单之外附加加载此清单。旧 `template-previews.json` 保留给历史模板与离线生成工具。内置和用户条目采用相同展示方式，用户另存沿用设计的受控缩略图引用；卡片不是未保存草稿或每份用户设计的实时渲染。缩略图缺失不妨碍打开或应用模板。Studio 打开草稿后默认收起模板库，为结构树保留空间，仍可随时展开浏览。
+条目卡片展示名称、说明、标签、来源、分类路径、版本及受控 `thumbnailId` 对应的注册缩略图。v8 卡片由 `assets/template-previews/library-previews.json` 独立登记，使用 `v8.*` 标识与 `v8/*.png` 成品；`TemplatePreviewRegistry` 只读取这份正式 v4 清单，不合并旧 flat catalog。内置和用户条目采用相同展示方式，用户另存沿用设计的受控缩略图引用；卡片不是未保存草稿或每份用户设计的实时渲染。缩略图缺失不妨碍打开或应用模板。Studio 打开草稿后默认收起模板库，为结构树保留空间，仍可随时展开浏览。
 
 Gallery 保留“应用到勾选照片”与撤销入口，没有目标照片时不可应用。Studio 可打开任意有效条目，并为用户条目提供重命名与删除确认；内置条目禁用这两项管理动作。管理命令带捕获的 `entryVersion`，发生并发修改时显示冲突，保留当前工作状态。重命名不改变设计内容修订，删除只移除库条目，不删除素材、不关闭当前独立草稿，也不改变已经应用到照片的快照。
 
@@ -84,7 +84,7 @@ Gallery 保留“应用到勾选照片”与撤销入口，没有目标照片时
 
 新版仓库通过 DI 统一使用 `%LOCALAPPDATA%/Parergon/template-library`。旧 `user-templates` 存储已弃用，生产代码不再注册旧仓库、定义旧目录或执行模板迁移，也不读取、改写或删除旧文件。Studio 首次显示时加载新版库；单个损坏条目显示诊断，其他有效条目仍能打开。打开时重新读取所选条目的当前版本，再捕获完整草稿；加载和浏览不会建立空目录。
 
-新建使用 `StudioDraftFactory`，生成一个底部 Placement、一个根 Stack 和一个静态文字节点，全部局部身份使用新 GUID。根文字样式显式为 Montserrat/400/normal、24du、natural 和黑色，能力规则为空，缩略图使用已有 `minimal` 标识。背景、未被底栏占用的三侧边框和型号符号化从新建时的应用偏好捕获一次；边框百分比按照片长边 1000du 换算。旧 shadow、Logo 倍率和具体 fontId 无对应新版默认字段，不隐式写入；旧 fallback 偏好缺少文案，新设计明确使用 hideSegment。打开、另存和复制均沿用来源设计。
+新建使用 `StudioDraftFactory`，生成一个底部 Placement、一个根 Stack 和一个静态文字节点，全部局部身份使用新 GUID。根文字样式显式为 Montserrat/400/normal、24du、natural 和黑色，能力规则为空，缩略图使用正式 `v8.minimal` 标识。背景、未被底栏占用的三侧边框和型号符号化从新建时的应用偏好捕获一次；边框百分比按照片长边 1000du 换算。旧 shadow、Logo 倍率和具体 fontId 无对应新版默认字段，不隐式写入；旧 fallback 偏好缺少文案，新设计明确使用 hideSegment。打开、另存和复制均沿用来源设计。
 
 结构命令由 `StudioStructureEditor` 在不可变候选上执行联合校验。界面可添加 Text、Stack 容器、Spacer、Rule、Icon 和 source=none 的 Logo，删除普通节点及子树，或在 Stack 同父子项间上移/下移。新增节点分配新 ID，重排保留 ID，删除同时清理对应后代能力目标，根不可删除或移动。Grid 新增使用首个空 cell，满格拒绝。布局面板提供目标容器、移除源节点后的插入下标及 Grid 行列，支持跨父移动和独立复制；布局转换明确按指定列数逐行映射全部子槽位，或转为水平 Stack。
 
@@ -155,7 +155,7 @@ Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用�
 
 `GalleryInstanceService` 只接受固定属性目录的 typed 值，联合校验目标、能力、范围、允许值及字号单位；readonly、hidden、未声明属性和重复目标均拒绝。节点及 InfoBar 字段按 placementId 展开，保留每个出现的独立覆盖。Reset 仅移除对应覆盖；显式 inherit、false、0、空文字、Logo None 和与当前默认相等的显式值不会被当作 Reset。缺少样式与显式 inherit 保持区别。字段候选先通过照片上下文校验，再按预期 editRevision 提交；批量提交先核对全部修订，失败全批不变。
 
-首轮 Gallery 控件涵盖文字/单字段绑定、du/pt 字号及继承、Auto/None/注册 Logo，以及简单布尔、数值和字符串。复杂文字保留所有片段、格式器、前后缀及缺失策略，明确选择新内容类型才替换。其余固定目录属性可由领域服务处理，界面暂不提供复杂轴尺寸、背景、描边及 Placement 联合值控件。字段输入按实例保留，切换照片后可返回继续；非法输入或上下文失败不改变覆盖和快照。
+Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片段、formatter、前后缀和 separator、字体族/样式/回退族、颜色、Insets、AxisSize、容器表面及 Overlay 等固定目录值。missing、inherit 和显式值分别展示，明确指定后才产生候选；readonly/hidden 不可写。同照片批量操作只捕获同属性的选中目标，先联合校验并验证实际照片，再单次提交；分组或整实例 Reset 清除对应覆盖，保留 instanceId、snapshot、来源和其他未受影响输入。字段缓冲按实例及修订保存，切换照片后恢复；非法、过期或取消输入不改变实例。完整 Gallery 字段撤销历史与跨照片字段 UI 仍未提供。
 
 `GalleryTemplateRenderService` 复用 v8 求值及容器计划，作品预览、照片效果缩略图和导出都先按原始定向尺寸与项目输出 PPI 求布局，再缩放显示。屏幕 DPI 与代理大小不参与 du/pt 求值。照片元数据覆盖独立于模板覆盖，在各自照片读图后应用。旧请求、取消及关闭后的预览不会提交；缩略图并发上限为 2，失败回退照片原图缩略图，当前作品预览保留完整诊断。资源更新后可显式刷新预览。
 
@@ -163,309 +163,26 @@ Studio 可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新；已应用�
 
 “从照片效果创建 Studio 草稿”捕获已提交模板覆盖，不固化照片文字或自动解析品牌。共享 InfoBar 按出现配置分组，配置不同才分离内容树并生成确定性的独立 ID，重写引用、能力并返回 ID 映射；相同配置可继续共享。新草稿没有库保存基线或保存目标，来源记录 instanceId；样片路径、独立元数据覆盖和 PPI 只进入预览上下文。已有 Studio 脏草稿时复用确认流程，取消保留旧草稿，确认后才切换与刷新，不改变原照片实例。
 
-## 模板定义与版本
-
-本节及后续旧渲染章节保留 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 的 v5/v6/v7 历史说明；新建生产模板应使用根 `templates/` 中的 v8 定义与 v2 能力。
-
-模板 `JSON` 描述与渲染器无关的水印意图，不包含界面状态、当前照片元数据值、像素缓冲或物理文件路径。定义与匹配能力声明分别保存在每个模板目录的 `template.json`、`capabilities.json`。
-
-| 格式 | 当前规则 |
-| --- | --- |
-| 模板 `formatVersion: 7` | 新模板使用，Logo 按素材比例选择基准容器，信息栏级 `logoBaseScale` 定义设计倍率、`logoScalePercent` 保存用户调整 |
-| 模板 `formatVersion: 6` | 继续接受，支持内容撑开布局、图标、圆角和新增颜色行为；保留逐项 Logo 高度 |
-| 模板 `formatVersion: 5` | 继续接受，保留原尺寸框架行为 |
-| 模板版本 `1..4` | 拒绝；需要明确的人工视觉迁移，不猜测旧结构 |
-| 能力 `formatVersion: 1` | 声明可编辑、固定或隐藏属性，以及目标、范围与允许值 |
-| 用户文档 `schemaVersion: 1` | 单独的持久化包装，不等同于模板版本 |
-
-模板属性使用 `camelCase`。四侧 `frame.top/right/bottom/left` 各声明 `border`、`infoBar` 或 `none`；信息栏内容位于 `infoBars`，结构侧或覆盖层用 `infoBarId` 引用，放置方向不旋转内部内容坐标。
-
 ## 应用配置与模板默认值
 
-仓库 `config/defaults.json` 随应用部署到 `AppContext.BaseDirectory/config/defaults.json`；用户覆盖保存在平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 路径为 `%LOCALAPPDATA%/Parergon/settings.json`。两份配置使用 `schemaVersion: 1`，用户文件只保存相对随包默认值的覆盖，读取不创建用户文件。
+仓库 `config/defaults.json` 随应用部署到 `AppContext.BaseDirectory/config/defaults.json`；用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。两份配置使用配置自身的 `schemaVersion: 1`，与模板定义、能力和库版本分别校验。读取不创建用户文件，写入只保存相对随包默认值的覆盖。
 
-用户配置损坏、字段无效或版本不兼容时，读取回退到随包默认值；之后首次修改设置前，先将原文件完整备份为同目录的 `settings.json.invalid-<guid>.bak`。备份失败则保留原文件并报告保存失败。
+用户配置损坏、字段无效或版本不兼容时回退随包默认值；首次替换前先将原文件完整备份到同目录的 `settings.json.invalid-<guid>.bak`。备份失败保留原文件并报告保存失败，用户设置不写回随包文件。
 
-`global` 管理应用级行为，当前 `global.cameraModelSymbols` 默认为 `false`，是所有模板共用的型号符号化开关。`templateDefaults` 提供模板可覆盖的默认值；随包配置先合并用户配置，再由模板显式值及运行时编辑覆盖。模板不能覆盖 `global.cameraModelSymbols`。
+`global.cameraModelSymbols` 是应用偏好，默认 `false`。`StudioDraftFactory` 只在新建设计时捕获型号符号化、背景模式/模糊强度和边框默认值；边框百分比按照片长边 1000du 换算。根文字样式、缺失策略、身份和结构由工厂显式创建。打开既有定义、Gallery 应用、另存或复制均沿用捕获的设计，不把后来修改的全局偏好重新覆盖到 snapshot。
 
-只对以下可选属性提供默认值，不补造 `canvas`、`frame`、四侧类型、项目标识或文字字体等必需结构：
-
-| 范围 | 默认值处理 |
-| --- | --- |
-| 已声明的 `background` 对象 | 只补缺失的 `mode`、`blur` |
-| `metadataDefaults` | 对象省略时补默认对象，已声明时只补缺失的 `onMissing` |
-| `infoBars[]` | 补缺失的 `backgroundColor`、`defaultFontId`、`itemGapLogical`、`rowGapLogical`、`autoForeground`；颜色和字体默认值为 `null` 时不注入 |
-| v7 的 `infoBars[]` | 补缺失的 `logoBaseScale`、`logoScalePercent`；标准值 `1`、`0` 沿用已有模型缺省行为 |
-| 边框与整体背景 | `borderPercent`、`borderColor`、`background`、`backgroundShadowPercent` 继续经 `BuiltInTemplateDefaults` 在有效模板构建时解析；不把边框字段或整个缺失的 `background` 对象提前补进模板定义 |
-
-缺失属性才参与回填，显式 `false`、`0` 不会被当作缺省覆盖。`null` 继续遵循各字段既有的可空或继承语义，例如边框可空值、整体背景由构建器解析；不接受 `null` 的字段仍校验失败。部分对象可补可选子字段，不意味着所有属性都可省略。
-
-已保存用户模板继续使用其定义和 `defaultsSnapshot`，不因应用默认值变化重写基线。型号符号化属于独立的全局显示设置，不写入或冻结在 `defaultsSnapshot`，切换也不产生模板未保存修改。
-
-## 尺寸与覆盖优先级
-
-`canvas.coordinateSystem` 使用 `percent`，`canvas.visualReference` 使用 `longEdge`。旧 `canvas.fixedLayout` 与 `canvasLongEdge` 已停止支持，读入时明确报错。
-
-以参与布局的照片长边 `L` 为基准，普通逻辑视觉单位等于 `L / 1000` 像素；画布因内容扩展后仍使用同一 `L`。文字字号先用 `fontSizePt × 96 / 72` 转为逻辑尺度，再应用长边缩放与放置局部尺度，最终原生只接收物理 `fontSizePx`。
-
-v7 的 `infoBars[].logoBaseScale` 是模板设计属性，必须为正数，缺省继承应用默认，标准值为 `1`，沿用标准缺省时序列化省略。`infoBars[].logoScalePercent` 是相对设计尺寸的用户调整，使用 `-75..75` 整数，标准缺省为 `0`。经典相机的设计倍率为 `1`，印象边框为 `1.5`，滑动条默认均为 `0%`，设计倍率不占用用户调整范围。
-
-Logo 按原始宽高比选择 `assets/logos/logos.json` 的基准容器，当前清单中小于 `1.8` 使用 `48×48`，其余使用 `80×20`。处理顺序为 `容器等比完整适配 → logoBaseScale → (1 + logoScalePercent / 100) → L / 1000 × localScale → 布局边界适配`。容器规则支持追加阈值，详见[品牌图形注册](assets.md#品牌图形注册)。连接符以可见 Logo 的最大目标高度同步调整，装饰图标独立。目标尺寸同时参与自然行高和标签/值布局的内容扩容测量，再进行中线对齐和防溢出适配。滑动条默认值、按 `infoBarId` 保存的运行时覆盖及双击复位共用 `logoScalePercent`；复位不改设计倍率。v5/v6 继续使用旧的逐项 `logoHeightLogical`。
-
-```text
-已合并的 templateDefaults / BuiltInTemplateDefaults < TemplateDefinition < RuntimeTemplateOverrides
-```
-
-右侧覆盖左侧。`RuntimeTemplateOverrides` 是相对原定义的稀疏配置，不改写模板文件，也不把已解析的照片文字或几何反向保存成定义。
-
-`canvas.infoBarSizeReference: "longEdge"` 可让原尺寸版本 `6` 的结构信息栏厚度以长边为准；省略、`null` 或 `imageAxis` 沿用放置所在照片轴。版本 `5` 不接受该字段。模板厚度和运行时厚度必须使用相同基准；省略可空字段保持既有快照哈希稳定。
-
-`background.mode` 可为 `white`、`black` 或 `blurry`，实际编辑选项受能力限制。模板 `blur` 使用 `0..100`，运行时在编辑边界转换为归一化强度；原生算法见[模糊背景](frame.md#模糊背景)。
-
-## 标准信息栏网格
-
-顶层项目支持 `text`、`logo`、`divider`、`connector`、`combination`，版本 `6` 增加 `icon`。项目声明稳定 `id`、从 `0` 起的 `row`、至少为 `1` 的 `rowSpan`、`left/center/right` 列锚点和组内唯一 `order`。
-
-组键为 `(row, rowSpan, column)`，`itemGapLogical` 表示组内水平间隙，`rowGapLogical` 表示逻辑行之间的统一间隙。左组与中组按升序向右增长；右组的最低顺序贴近右锚点，后续项目向左增长。列是锚点，不是横向裁切单元。
-
-当前 `InfoBarGridResolver` 采用紧凑自然行高：每行由 `rowSpan: 1` 项的文字度量与非文字高度贡献确定，内容组连同行间距在可用高度内整体居中。每个逻辑行必须有单行尺寸贡献；跨行项目占用已有行跨度，不单独决定自然行高。
-
-```text
-rowCount = max(item.row + item.rowSpan)
-groupHeight = sum(naturalRowHeights) + rowGapPx × (rowCount - 1)
-groupTop = contentBounds.y + floor((contentBounds.height - groupHeight) / 2)
-```
-
-旧文档的等分行高公式不再描述当前托管实现。横向裁切覆盖整个内容宽度，纵向裁切为项目行跨度与内容区域的交集。允许溢出，不自动缩小、重排或改变用户尺寸。
-
-`Combination` 不允许嵌套，当前只容纳纵向文字叶项，作为一个外层普通项目参与网格。叶项共享组合确定的横向基准，可设置自身文字与样式，不改变外层行定义。
-
-`optional: true` 保留稳定项目标识，允许运行时启用或禁用；配合 `active: false` 声明默认关闭。省略 `optional` 按 `false`，省略 `active` 按 `true`，非 optional 项不能声明 `active: false`。未激活项目在尺寸、间隙、网格与原生计划前过滤。元数据缺失按 `onMissing` 处理，与项目是否激活是两个不同概念。
-
-## 字体、图形与颜色引用
-
-文字必须声明 `font.fontId` 与 `font.fontSizePt`。完整标识如 `font.montserrat.bold` 直接指定资源；变体键如 `regular`、`bold`、`bold-italic` 继承信息栏完整 `defaultFontId` 的字体族。变体键没有完整默认标识时无效。
-
-有效模板展开继承后的完整标识，保存定义仍保留原声明；运行时字体选择使用完整标识。`font.bold`、`font.italic` 默认 `false`，分别请求附加样式；已有真实粗体或斜体不重复施加同种变换。
-
-运行时样式覆盖可空：`null` 继承，`false` 明确关闭附加样式。定义默认 `false` 与运行时默认 `null` 在序列化时省略。选择与绘制见[字体资产](assets.md#字体成员真实字重与样式)和[文字工具栏](UI_Dev.md#文字工具栏)。
-
-图形定义引用 `assetId`，注册表提供实际路径、格式和尺寸。v7 的显示大小由容器、信息栏设计倍率及用户百分比共同决定；v5/v6 保留逐项逻辑显示高度。显示保持真实比例，运行时可独立修改大小或来源。
-
-Logo 的默认来源由 `optional` / `active` 决定，不另设模板项 `source` 字段。`optional: true` 且 `active: false` 时默认 None；激活的 Logo1 默认 Auto，按照片厂商匹配资源，无需填写 `assetId`；激活的 Logo2 默认使用其 `assetId` 指定的注册资源，必须填写有效标识。关闭的 Logo 可以保留 `assetId`，但不会因此自动启用。Auto 仅适用于 Logo1。
-
-要默认两个 Logo 都隐藏但保留界面调整，在 `primary-logo` 和 `secondary-logo` 项中分别声明 `"optional": true, "active": false`，同时保留 `logo.1.source` / `logo.2.source` 能力并设置 `mode: "editable"`、`allowNone: true`。Logo1 若需提供 Auto 选项，设置 `allowAuto: true`。首次加载和来源复位均读取各项默认值；用户选择 Auto 或注册资源后可启用默认关闭的槽位，选择 None 可关闭。用户选择以独立覆盖保存，已保存用户模板继续使用自身定义快照中的激活状态。默认 None 不隐藏选择器或大小滑条，大小复位仍只调整百分比。
-
-标准 `logo-connector` 仅在同一布局组有两个可见 Logo 时参与测量；标准 `metadata-divider` 在同组已声明 Logo、但没有可见 Logo 时也在测量前过滤，避免空白占位和孤立竖线。其它分隔线以及无 Logo 声明的布局不受影响。
-
-颜色使用 `#AARRGGBB`。启用信息栏 `autoForeground` 时，运行时显式颜色优先于模板显式颜色，二者均优先于自动色；旧保存快照中的显式色继续保留。单色图形、连接符与动态标签可共享自动意图，算法统一见[自动前景色](color.md#自动前景色)。
-
-## 元数据字段与格式化
-
-模板仅接受规范 `MetadataField v2`，不能绑定原始 `ExifIFD:*`、`XMP-*`、`Composite:*`、厂商私有标签、图像尺寸或旧 `capture.*` 曝光名称。
-
-| 分组 | 可绑定的规范字段 |
-| --- | --- |
-| 相机 | `camera.make`、`camera.model` |
-| 镜头 | `lens.make`、`lens.model` |
-| 曝光尺寸与时间 | `exposure.focalLength`、`exposure.focalLength35mm`、`exposure.aperture`、`exposure.shutterSpeed` |
-| 曝光参数 | `exposure.iso`、`exposure.compensation`、`exposure.mode`、`exposure.program`、`exposure.meteringMode`、`exposure.flash` |
-| 色彩 | `color.whiteBalance`、`color.colorSpace` |
-| 拍摄时间 | `capture.dateTimeOriginal`、`capture.offsetTimeOriginal`、`capture.subSecTimeOriginal` |
-| 定位 | `gps.latitude`、`gps.longitude`、`gps.altitude`、`gps.direction` |
-| 其他 | `image.orientation`、`software.name`、`author.artist`、`author.copyright` |
-
-文字内容包含有序元数据或字面量片段，托管 `MetadataTextResolver` 先解析缺失策略、格式和前后缀，再提供最终文字。未指定的缺失策略继承应用 `templateDefaults.metadataDefaults.onMissing`，标准值为 `hide`，需要占位时显式配置 `fallback`。
-
-| 显示规则 | 行为 |
-| --- | --- |
-| 焦距与等效焦距 | 四舍五入为整数 |
-| 光圈 | 保留一位小数，包括 `valueOnly` |
-| 感光度 | 保持整数 |
-| 快门 | 小于一秒且倒数距整数不超过 `0.5%` 时用 `1/N`，倒数为 `1` 显示 `1`；其他非整数秒保留一位小数，整秒保留整数 |
-| 舍入 | 中点远离零，使用不随语言变化的数字格式 |
-| 已知枚举 | 使用稳定英文显示值，未知值不产生文字 |
-
-数值规则与图片信息面板共享，标签、单位、空格及用户前后缀仍由展示配置决定，类型化来源精度不变。
-
-`camera.make` 可用 `valueFormat: "friendlyName"`，例如 `NIKON CORPORATION` 显示为 `Nikon`；未知厂商保留修剪后文本。其他字段不接受此格式。
-
-`camera.model` 的符号显示只由 `global.cameraModelSymbols` 控制，默认关闭；模板中的旧 `valueFormat: "stylized"` 仅兼容读取，不能自行启用或关闭符号化，新模板无需声明。开关作用于普通元数据项及组合文字中的型号片段。
-
-启用后按制造商及系列命名结构生成符号型号。当前支持制造商为 `NIKON` / `NIKON CORPORATION` 的 Z 系列，不维护具体型号清单：`Z 6_2` → `ℤ 6Ⅱ`、`Z fc` → `ℤ ƒc`、`Z50_2` → `ℤ 50Ⅱ`、`Z 5_2C` → `ℤ 5ⅡC`。保留可选的 `NIKON` 前缀，统一 `ℤ` 后一个空格，数字主体和尾字母保留；代际后缀当前仅转换已确认的 `_2`。缺失或其他制造商、未知结构及未支持代际保留原文，不反推制造商。已格式化的型号保持原样。此设置只作用于水印显示，不改写 EXIF、图片信息面板或编辑值；符号字形通过现有字体回退链解析。
-
-Image Data 编辑相机信息时，匹配到原制造商会保留该制造商字段，同时将用户输入的完整名称保存为型号，不剥离品牌前缀。例如输入 `NIKON Z50_2` 后，型号显示为 `NIKON ℤ 50Ⅱ`；关闭符号化时显示 `NIKON Z50_2`。
-
-主预览与缩略图按请求捕获格式化设置，布局测量和文字绘制共用该次设置。导出在批次开始时固定设置快照，即使配置随后变化，同一批次也不会混用两种型号文字。
-
-`exposure.iso` 与 `exposure.aperture` 可用 `labelWithSpace` 显示 `ISO 400`、`F 8.0`；默认分别为 `ISO400`、`f/8.0`。光圈、快门和感光度可用 `valueOnly` 省略标签。重新选择字段时保留模板已声明的相应格式政策。
-
-原始标签归一化见[图像元数据](image.md#原生与托管元数据)，外部读取边界见[第三方项目](third_party.md#元数据读取的运行边界)。
-
-## 内容撑开布局
-
-版本 `6` 左右信息栏可声明 `sizing: "content"`。百分比仅为最小厚度，允许省略或为零；实际尺寸取最小厚度与内容测量需求的较大者，高度不足时对称增加上下空间。局部尺度保持 `1`，画布扩大不再次放大内容。
-
-`canvas.minimumAspectRatio` 可增加内容侧宽度；两侧均撑开时额外宽度优先补左侧。只做几何解析时得到配置下限；预览、导出、缩略图和视口尺寸都要测量内容，使用同一实际结果。
-
-`infoBars[].layout.type: "labelValue"` 是专用两列布局，支持 `Logo/Icon/Text`，可用 `headerItemId` 指定独立头部。其余项目每行每列最多一个，`rowSpan` 为 `1`，列为 `left/right`。
-
-该布局仅允许一个左右结构放置并配合内容撑开，不作为覆盖层。`paddingLogical`、`headerGapLogical`、项目间距与行间距共同参与测量；`headerAlignment/labelAlignment/valueAlignment` 支持 `start/center/end`，缺省为 `center/start/center`。数值墨迹垂直居中，头部在其上方。
-
-## 动态图标
-
-图标是固定模板装饰，不是可编辑品牌槽。动态参数外框可以声明标签，以下是图标项目中的标签片段：
-
-```json
-{
-  "assetId": "icon.camera.parameter-frame",
-  "heightLogical": 54,
-  "label": {
-    "text": "F",
-    "fontSourceItemId": "aperture-value",
-    "fontSizeScale": 0.8
-  }
-}
-```
-
-`label.text` 必须非空且单行；来源必须为同一信息栏独立文字项，不能跨栏、引用图标、图形或组合叶项。标签继承来源最终字体、粗斜体和颜色，字号乘以默认 `0.8` 的 `fontSizeScale`，范围为大于 `0` 且不超过 `2`。
-
-同栏同素材的外框使用能容纳所有标签墨迹的共同尺寸，保持比例；`heightLogical` 是下限。原生得到普通图形和生成的文字标识 `<icon-id>.label`，该标识在信息栏内保留，不增加独立标签样式覆盖。
-
-## 编辑会话与脏状态
-
-本节保留已经退役的旧领域模型说明，待第五阶段文档收敛。旧宿主与编辑 VM 已在第三阶段删除，旧模型和执行服务已在第四阶段删除；当前 Gallery 使用照片实例、修订及独立输入缓冲，不执行下面的旧会话协调。
-
-`TemplateEditSession` 按目录项标识独立保存状态，不能只用底层预设标识区分。多个条目可共享原定义，但拥有各自参数和草稿；重新选择条目恢复会话，不覆盖保存基线。
-
-| 状态 | 所有权与语义 |
-| --- | --- |
-| `SavedOverrides` | 上次成功接受或写入的完整配置 |
-| `WorkingOverrides` | 当前相对原始定义的完整覆盖，不是叠加在保存配置上的另一个补丁 |
-| `ContentEditorState` | 未应用输入、当前编辑目标、样式状态与验证错误 |
-| 默认快照与时间戳 | 用户条目的原始默认值与最后持久化版本 |
-
-状态采用防御性复制，原始定义和集合按只读约定使用。已退役的 `MainViewModel` 曾将已验证覆盖、有效模板与预览修订保持一致，提交后和切换前同步会话；恢复草稿本身不改变实际渲染配置。
-
-脏状态比较工作配置与保存基线，并包含未应用草稿；空覆盖容器不构成变化。比较保留稳定标识、片段顺序、显式与继承值、分隔符及自动图形来源的语义。
-
-恢复已保存设置会丢弃未应用草稿，但保留编辑目标与样式编辑状态；还原预设默认是另一操作，对用户条目可能造成相对保存基线的新变化。拒绝选择保留原会话，临时加载失败也不销毁缓存会话。
-
-## 编辑查询与批量提交
-
-`WatermarkTargetIdentity` 只按 InfoBarId、ItemId、CombinationItemId、LeafId 四字段 Ordinal 判等。有效文本查询由 `EffectiveTextTargetLookup` 保持首项优先、非空白 ItemId 优先及缺项 null；普通项读取自己的 active，组合叶沿用既有 active=true。查询返回借用引用，不克隆、不验证，也不跨刷新缓存。
-
-`ContentRuntimeOverrideLookup` 按原 `SingleOrDefault` 查找，重复身份仍抛异常；ContentOverride、ContentMode、SeparatorOverride 三字段各自 nullable。能力筛选、Hidden 顺序和默认内容物化由调用者负责，不把规则不同的遍历强行统一。
-
-公开 `Apply` / `Reduce` 始终防御性克隆。仅 `ApplyBatch` 首次成功后尚未暴露的私有文字样式候选允许内部复用；首次成功之前的 NoChange 和非样式命令继续原防御路径。逐命令验证、Changed 后的中间 Build、错误优先级、集合顺序、PreviewImpact 并集和 checked revision 保持，失败不发布候选，批次成功只增加一次外部 revision。
-
-配置比较与水印重置共用 `RuntimeTemplateOverridePayload` 的载荷规则，显式 false、0、空字符串仍为有效载荷，空容器不构成修改。重复身份组保留多重集匹配；内容事务和 Reducer 的规则不同，不直接套用这一共享判断。历史取舍和局部分配证据见[重构记录](refactoring.md)。
-
-## 旧格式内存快照与历史测试
-
-本节描述旧格式快照工具，供尚在使用的随包预设缩略图、照片编辑及显式配置的历史测试复用，不再代表生产模板库或旧文件兼容要求。生产持久化使用上文的 schema 2 仓库和 Studio 保存流程。旧 `UserTemplateStoreOptions` 必须显式传入目录，应用不注册旧仓库或 `UserTemplateService`，也没有旧模板默认路径。
-
-| `UserTemplateDocument` 字段 | 含义 |
-| --- | --- |
-| `schemaVersion` | 当前为 `1` |
-| `id` | 非空小写 `GUID N` 格式，同时作为文件名主干 |
-| `name` | 去除首尾空白后 `1..80` 个字符，无控制字符 |
-| `presetId` | 原始预设标识，等于基线定义标识 |
-| `presetRevision` | 归一化定义、能力与默认快照的 `SHA-256` |
-| `baseTemplateSnapshot` | 原始版本 `5/6/7` 模板定义 |
-| `capabilitiesSnapshot` | 与基线一致的版本 `1` 能力 |
-| `defaultsSnapshot` | 显式完整的模板默认快照，不包含全局型号符号开关 |
-| `savedOverrides` | 相对原始基线的完整保存配置 |
-| `createdAt`、`updatedAt` | 创建时间与单调前进的更新版本 |
-
-另存用户条目仍保留原始预设与基线，生成新的标识和名称，不形成父子继承链。保存原始结构百分比，不把有效对象压平；图形来源保存 `auto/none/registered` 及稳定标识，槽号为 `1/2`，归一化强度为 `0..1`。
-
-保存文字保留绑定、字面量、模式、活动状态、分隔符继承和组合叶项，不保存当前照片解析值。快照冻结定义、能力和模板默认值，不嵌入资产或冻结未来渲染器；全局型号符号化开关独立于该快照。
-
-新增 `logoBaseScale` 不迁移已有用户文档：旧快照缺少该字段时按 `1` 处理，已有 `+50%` 等 Logo 覆盖保持原值，不静默改成 `0%`。重新启动更新后的程序并打开内置模板，可双击滑动条恢复内置默认 `0%`；用户模板复位到自身快照中的默认值，不采用最新内置模板的设计倍率。保存新用户模板时，设计倍率作为原定义的一部分随快照保存，用户调整仍保存在 `savedOverrides.infoBars[].logoScalePercent`。
-
-`UserTemplateSerializer` 对读写都校验，不支持的版本、未知或重复字段、非法标识、空集合项、非法目标、路径冒充资源标识、缺少默认字段和基线哈希不符均拒绝，不静默修复或迁移格式。
-
-历史仓库测试在各自显式临时目录中验证 `<id>.json` 的旧快照行为，不访问用户的旧模板目录。
-
-写入先校验与序列化，再写同目录唯一临时文件、刷新到磁盘，最后原子移动或替换。提交前取消可终止，成功提交后返回成功；失败保留旧文件和保存基线，临时文件不进入目录项。
-
-单个仓库实例串行操作，并在同一门控内检查预期 `updatedAt`，保护应用单例中的过期会话；这不是跨进程文件锁。批量加载逐文件报告错误并继续读取有效条目，目录级错误单独报告。
-
-### 应用偏好迁移
-
-仅保留旧应用的语言偏好迁移与应用偏好的通用原子写入。模板迁移和模板迁移完成标记已从代码移除；旧模板文件不参与启动、加载或保存，也不会被复制进新版模板库。
-
-### 异步保存语义
-
-`UserTemplateService` 在异步写入前捕获分离快照。保存先应用有效内容草稿，无效草稿阻止写入并留供修正。成功后 `AcceptPersistedOverrides` 接受实际写入的那份配置，不把写入期间的新编辑误标为已保存。
-
-另存保持源会话工作状态，不重置或标为已保存；新条目只在源仍活动且无更新编辑时自动选中。加载用户快照后，预览、能力解析、参数编辑和各还原路线都采用捕获默认值。
-
-## 历史浏览器与关闭行为
-
-本节仅保留旧 `TemplateBrowserViewModel` 的历史交互说明，该 VM 及其专属测试已在第三阶段退役。生产 Gallery 与 Studio 使用上文统一的 v8 模板集合；旧领域服务及依赖旧引擎的测试在第四阶段退出，离线工具也统一使用 v8，见[第四阶段结果](migration/phase-four-results.md)。
-
-旧浏览器曾读取测试输出中的 `fixtures/legacy_templates/` 或显式测试目录；该历史数据目录仍待第五阶段清理，旧加载器已不再编译，生产应用不复制此目录。Gallery 与 Studio 统一通过新版仓库加载生产 v8 定义。
-
-| 预设顺序 | 稳定标识 |
-| --- | --- |
-| `1000` | `classic-camera` |
-| `2000` | `impression-frame` |
-| `3000` | `bury-frame` |
-| `4000` | `card-frame` |
-| `5000` | `overlay-frame` |
-| `6000` | `minimal` |
-
-未知预设位于已登记项之后，同顺序按标识的 `StringComparer.Ordinal` 排序。默认选择首个可用预设，全部存在时为经典相机；只有用户条目时选择并展开可用分组。成功初始化只执行一次，取消后可重试，不提供文件监视或自动目录刷新。
-
-点击预设立即应用或恢复会话，不同时展开子项；版本箭头只展开或折叠，点击保存项恢复独立会话。重命名保留参数与草稿并更新持久化版本；删除须确认，活动项删除后优先选择父预设，否则选其他可用条目，删除非活动项不改变当前选择。
-
-管理操作或对话框期间禁用浏览器管理命令；普通异步保存仍允许编辑器继续修改。操作失败展示错误，失败对话框保持打开以修正或重试。编辑器只显示模板能力允许的控制，详细交互见[界面开发](UI_Dev.md)。
-
-关闭检查所有缓存会话，包括非活动条目和另存后仍脏的源会话。全部干净则关闭，否则列出脏名称并提供继续编辑或丢弃未保存修改后退出；退出不删除已保存文件。操作进行中或对话框未处理时暂不关闭，`RequestClose` 与 `CloseConfirmed` 协调一次性确认。
-
-命名对话框选中输入，回车提交；删除或丢弃确认默认聚焦取消或继续编辑，回车不默认执行破坏性操作。模态层限制焦点，空闲时 `Escape` 取消，关闭对话框后恢复焦点；长正文滚动而操作按钮保持可见。
+为保持用户设置读取边界，配置仍接受原有 `templateDefaults` 字段；这不表示旧 `BuiltInTemplateDefaults`、旧默认注入器或旧布局仍在执行。旧 shadow、整体 Logo 倍率、具体 fontId 和没有文案的 fallback 偏好不隐式写入新设计。旧用户模板文件不自动读取、迁移、改写或删除。
 
 ## 缩略图与缓存
 
-内置父模板按模板标识使用固定注册预览，静态图遵循生成时的随包默认配置，不随运行时型号符号设置改变。缺失或无效注册回退动态绘制。保存版本始终用基线快照、默认快照与保存覆盖动态绘制，即使参数尚未修改，也不会取得父模板的固定静态图。未保存编辑只更新主预览，卡片在成功保存后刷新。
+库卡片只通过受控 `thumbnailId` 引用 `assets/template-previews/library-previews.json` 登记的成品。条目惰性加载、持有并释放自己的 Bitmap；缺失或无效预览给出占位及诊断，不启动全库高分辨率渲染。用户模板沿用来源或默认受控引用，卡片不等于每份用户设计的实时效果。
 
-注册命中只解码并缩放图片，不做文字测量或构图。样图直接放在 `assets/template-previews/`，由统一的 `template-previews.json` 的 `samples` 登记文件、尺寸、布局参考尺寸及拍摄元数据，各预览使用 `sampleId` 引用。同一份样图用于构建绘制成品预览，也随应用部署；不再要求外部原片或额外生成一份样图。PNG 往往不携带相机 EXIF，模板文字需要的拍摄信息保留在 JSON 中。保存版本按所属父模板标识沿用同一样图及元数据，再按保存参数绘制边框、留白、文字与 Logo。当前工作照片的切换不会改变左侧缩略图。缺少有效样图登记的旧资产仍使用 `TemplateThumbnailSample` 的固定 `768 × 512` 山湖场景及示例元数据。最终长边最多 `384` 像素，完整显示画框。
-
-请求工厂校验并分离保存配置，在程序内部计算缓存键，包含渲染器版本、样图版本、目标尺寸、基线修订、保存覆盖、样图内容、布局参考尺寸和元数据；保存版本额外带独立标记，与内置静态图缓存隔离。这些键不写入资产 JSON。型号符号化启用时追加独立标记；切换全局开关会刷新卡片请求，只有可见卡片立即开始新工作。名称、条目标识、时间戳、语言、当前照片、样图绝对路径和工作草稿不入键，同配置重命名或复制可复用。
-
-`TemplateThumbnailService` 提供独立内存 `LRU`，默认最多 `32 MiB` 与 `128` 项，后台一次绘制一份构图。等待请求取得工作门控后复查缓存，同键共享图像；缓存所有权与界面租约分开，淘汰只在最后租约释放后销毁图片，不持久化用户缩略图缓存。
-
-只有实际可见卡片请求图片；滚出视口、祖先折叠、视图分离、删除条目或浏览器销毁会取消等待并释放租约。已开始原生工作可完成，但过期或取消结果通过代次检查不能替换当前界面。
-
-保存成功且键变化后刷新；缩略图失败不撤销保存，也不阻止模板选择。卡片提供中性占位与本地化重试，重试独立于选择及展开，详细错误进入诊断。资产格式、构建与手动生成统一见[预览资产](assets.md#模板预览资产)。
-
-## 当前预设与独有取舍
-
-下列数值核对当前模板，属于 `2026-10-17` 快照，实际配置以各 `template.json` 与 `capabilities.json` 为准。这里记录差异，不重复通用字体、颜色或布局算法。
-
-| 预设 | 当前默认结构与内容 | 主要特征 |
-| --- | --- | --- |
-| 经典相机 `classic-camera` | 三侧边框 `3%`，底栏 `10%`；左侧镜头与相机，右侧拍摄参数与时间组合、分隔线和图形 | 默认族 `font.montserrat.regular`，可选第二图形与连接符 |
-| 模糊边框 `bury-frame` | 三侧边框 `4%`，底栏 `12%`；第一行厂商简名与默认关闭的图形槽位，第二行拍摄参数 | 默认模糊 `50%`，Logo 缩放 `0%`（按比例适配基准容器），族 `font.montserrat.regular`，文字变体 `bold`、字号 `20 pt`，项目间距 `18` |
-| 卡片边框 `card-frame` | 三侧边框 `3%`，底栏长边厚度 `8%`，单行图形与厂商简名 | Logo 缩放 `0%`（按比例适配基准容器），族 `font.source-han-sans-sc.regular`，文字变体 `bold`、字号 `30 pt`；底栏显式使用 `longEdge` |
-| 印象边框 `impression-frame` | 上下 `5.8%`、右 `7%`、左信息区最小宽度 `28%`；内容撑开与两列参数 | 最小比例 `1.05`，圆角 `12`，默认模糊 `50%`，参数字号 `26 pt` |
-| 层叠边框 `overlay-frame` | 四侧 `none`，右下透明覆盖层，选中参数逐项分行 | 内缩 `30`，族 `font.oxanium.regular`，变体 `bold`、字号 `30 pt`、斜体开启，行间距 `3` |
-| 极简 `minimal` | 版本 `5`，四侧白色边框 `2%`，没有信息内容 | 用于基础边框和完整渲染链路验证 |
-
-经典相机、模糊与卡片的双 Logo 组统一按 `Logo2 → 连接符 → Logo1` 排列；经典相机随后连接竖线及拍摄参数、时间两行。任一 Logo 隐藏时不绘制中间连接符，也不保留其间距。模糊与卡片保留默认关闭的 `secondary-logo` 与 `logo-connector`，文本字段按各模板配置，缺失值遵循隐藏策略。
-
-模糊边框两行采用真实自然行高；宽幅照片中可能超过信息栏高度而裁切。运行时信息栏厚度还影响内容局部缩放，单纯增高不保证消除溢出，应结合字号、图形高度和模板结构厚度调整。
-
-卡片信息栏宽度等于照片宽度，左右边框延伸到画布底部；边宽编辑范围 `0..10%`，信息栏高度 `0..30%`，文字字号 `6..72 pt`。默认底部放置，背景能力为白、黑或模糊。
-
-印象边框使用 `paddingLogical: 40`、`headerGapLogical: 70`、列间距 `40`、行间距 `40`、`logoBaseScale: 1.5`、`logoScalePercent: 0`（头部图形先适配基准容器，再应用设计倍率）、参数外框最小高度 `54`。参数标签 `F/S/ISO` 跟随对应数值字体、样式和颜色，框线实现参数见[文字与图形绘制](frame.md#文字图形与裁切)。
-
-层叠边框采用 `contentLayout: "parameterLines"`，按字段选择顺序逐项分行。九宫格所在列决定左、中、右对齐；内缩按照片长边缩放，不随锚点改变。隐藏缺失字段不留空行，全部取消时只显示照片。过长或过多内容按照片可用范围裁切，可调整字号和字段数量，不开放结构边宽、背景或分隔符编辑。
+照片原图缩略图仍使用共享 ThumbnailCache / ThumbnailScheduler；已应用模板的照片效果缩略图走正式 Gallery 渲染服务。主预览、候选试用、照片效果和 Studio 样片的代次、取消与资源所有权相互独立，不复活旧动态模板卡片 LRU。正式预览资源和生成命令见[模板预览资产](assets.md#模板预览资产)。
 
 ## 验证与历史记录
 
-约束与布局验证覆盖版本、覆盖优先级、资源标识、内容测量与最终请求；会话、存储和浏览器验证覆盖快照、原子提交、失败、取消、并发编辑和关闭。缩略图验证覆盖键、资源命中、真实回退、缓存租约、可见性、取消、重试与过期工作。
+当前实现的行为以模型契约和实际生产入口回归为准。测试包括新文档/能力校验、库与草稿事务、Gallery 实例与批量提交、实际照片预览/导出、typed 控件、生命周期和 Native 物理绘制；运行条件见[构建指南](building.md#测试入口与数据条件)。本页中有日期的早期验收是当时的筛选结果，不是当前版本重新执行的全量结论。
 
-旧缩略图文档记录早期验收 `472` 项约束测试，其中 `38` 项缩略图测试，并检查过双语窗口、滚动、折叠与分离恢复。此处保留为历史记录，不作为本次整合重新运行测试的结论。
+旧单页面、旧格式、旧视觉算法和实时调用旧引擎的对照测试已退出生产架构。历史调查、逐文件处置和验证结果保存在[迁移记录](legacy-retirement-plan.md)，需要定位旧源码时通过对应提交查阅，不要求当前应用保留执行器。历史重构和性能数据见[重构记录](refactoring.md)与[性能测量](performance.md)。
+
+项目持久化、完整 Gallery 字段撤销/重做、跨照片字段 UI、显式实例更新、保持视觉尺寸的 du/pt 换算、输出 PPI 元数据及大图预算等边界见[尚未覆盖的契约边界](gallery-template-flow.md#尚未覆盖的契约边界)。文档收敛不代表这些功能或跨平台桌面验收已经完成。

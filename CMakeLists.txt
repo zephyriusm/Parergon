@@ -9,15 +9,10 @@ option(PARERGON_ENABLE_PACKAGING "Enable platform installer targets" OFF)
 set(PARERGON_OUTPUT_ROOT "${CMAKE_SOURCE_DIR}/build" CACHE PATH
     "Directory for assembled applications and published distributions")
 set(PARERGON_TEMPLATE_PREVIEW_SOURCE ""
-    CACHE FILEPATH "Optional common master photo for legacy preview catalogs")
+    CACHE FILEPATH "Optional common source photo for v8 preview generation")
 set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MANIFEST ""
-    CACHE FILEPATH "Optional metadata snapshot for the legacy common master photo")
+    CACHE FILEPATH "Optional metadata snapshot for the common source photo")
 set(parergon_preview_catalog "${CMAKE_SOURCE_DIR}/assets/template-previews/library-previews.json")
-if(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/sources.json"
-        OR PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP STREQUAL "${CMAKE_SOURCE_DIR}/assets/template-previews/template-previews.json")
-    set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP "${parergon_preview_catalog}" CACHE FILEPATH
-        "Template preview photo catalog and generated assets" FORCE)
-endif()
 set(PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP "${parergon_preview_catalog}"
     CACHE FILEPATH "Template preview photo catalog and generated assets")
 set(parergon_default_preview_exiftool "")

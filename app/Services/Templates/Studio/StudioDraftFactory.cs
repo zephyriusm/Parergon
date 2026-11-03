@@ -78,6 +78,6 @@ public sealed class StudioDraftFactory {
             FormatVersion = TemplateDocumentSerializer.CapabilityFormatVersion, Rules = [],
         };
         return StudioDraft.Create(_serializer.CreateSnapshot(definition, capabilities),
-            new TemplateEntryMetadata { Name = name.Trim(), ThumbnailId = "minimal" }, serializer: _serializer);
+            new TemplateEntryMetadata { Name = name.Trim(), ThumbnailId = "v8.minimal" }, serializer: _serializer);
     }
 }

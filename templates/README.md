@@ -22,7 +22,7 @@
 
 `classic_camera` 沿用首套正式 v8 模板的稳定身份。目录、显示名称和分类变化都不应无故重分配身份。
 
-七套条目的 `thumbnailId` 使用 `v8.*` 标识，对应 `assets/template-previews/library-previews.json` 的 v4 受控卡片清单与 `assets/template-previews/v8/*.png` 成品。清单复用根目录 `sample.png`，记录每张 PNG 的实际尺寸；默认 `TemplatePreviewRegistry` 附加加载该清单，内置与用户模板共用受控引用。旧 `template-previews.json` 继续服务历史离线工具，不混入新版卡片登记。
+七套条目的 `thumbnailId` 使用 `v8.*` 标识，对应 `assets/template-previews/library-previews.json` 的 v4 受控卡片清单与 `assets/template-previews/v8/*.png` 成品。清单复用根目录 `sample.png`，记录每张 PNG 的实际尺寸；`TemplatePreviewRegistry` 只加载这份正式 v4 清单，内置与用户模板共用受控引用；旧 flat 预览与清单不再发布。
 
 分类依据 `frame` 的信息栏占侧与 Overlay Placement，统一由结构派生。上/下结构栏归 Horizontal，左/右结构栏归 Vertical；这两类均属于 Frame。没有结构信息栏或 Overlay 的设计直接归 Frame，只有覆盖放置归 Overlay，横竖结构栏混合或结构栏与 Overlay 共存归 Composite。同轴多个放置仍属于相应方向，普通边框、照片方向、节点数量和 Stack 方向不改变分类。未放置的 InfoBar 不参与分类。
 
@@ -45,4 +45,4 @@
 
 目录归并不改变原 `builtin.*` templateId、contentRevision、thumbnailId 或设计内容；已有用户条目和照片实例仍使用各自捕获的身份与快照。
 
-六套旧格式定义保存在 [`tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/`](../tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/) 中，仅供历史格式和旧渲染回归测试，不随应用发布。旧清单 `template-previews.json` 保留为历史离线工具的登记资产；生产卡片及默认离线再生成使用 `library-previews.json`，支持受控 `v8/*.png` 路径。
+旧模板执行链及历史格式夹具已退役，不提供运行时旧格式导入或兼容回退。需要核对重建意图时查阅 Git 历史与[迁移记录](../docs/legacy-retirement-plan.md)，不将历史材料重新作为应用输入。生产卡片、默认再生成和打包均使用唯一的 `library-previews.json`，支持受控 `v8/*.png` 路径。

@@ -27,7 +27,6 @@ function(parergon_package_stage output_variable)
         templates/classic_camera/capabilities.json
         config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
-        assets/template-previews/template-previews.json
         assets/template-previews/library-previews.json
     )
     file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"
@@ -73,25 +72,26 @@ function(parergon_package_stage output_variable)
     foreach(path IN LISTS published_files)
         string(REPLACE "\\" "/" retired_path "${path}")
         string(TOLOWER "${retired_path}" retired_path)
-        if(retired_path MATCHES "^templates-v8/|^fixtures/legacy_templates/")
+        if(retired_path MATCHES "^templates-v8/|^fixtures/legacy_templates/|^assets/template-previews/(template-previews|previews)\\.json$|^assets/template-previews/(bury_frame|card_frame|classic_camera|impression_frame|minimal|overlay_frame)\\.png$")
             message(FATAL_ERROR "The publication contains retired template data: ${path}")
         endif()
     endforeach()
-    list(APPEND published_files ${native_files} assets/template-previews/template-previews.json)
+    list(APPEND published_files ${native_files})
     parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
-        preview_hash preview_files template-previews.json)
+        preview_hash preview_files)
     if(NOT preview_hash)
-        message(FATAL_ERROR "Published template previews are incomplete or invalid. Build parergon_publish first.")
-    endif()
-    foreach(preview_file IN LISTS preview_files)
-        list(APPEND published_files "assets/template-previews/${preview_file}")
-    endforeach()
-    parergon_preview_output_inventory("${PARERGON_PACKAGE_INPUT}/assets/template-previews"
-        library_preview_hash library_preview_files library-previews.json allow-nested)
-    if(NOT library_preview_hash)
         message(FATAL_ERROR "Published library previews are incomplete or invalid. Build parergon_publish first.")
     endif()
-    foreach(preview_file IN LISTS library_preview_files)
+    foreach(path IN LISTS published_files)
+        string(REPLACE "\\" "/" preview_path "${path}")
+        if(preview_path MATCHES "^assets/template-previews/")
+            string(REGEX REPLACE "^assets/template-previews/" "" preview_file "${preview_path}")
+            if(NOT preview_file STREQUAL "library-previews.json" AND NOT preview_file IN_LIST preview_files)
+                message(FATAL_ERROR "The publication contains an unregistered template preview asset: ${path}")
+            endif()
+        endif()
+    endforeach()
+    foreach(preview_file IN LISTS preview_files)
         list(APPEND published_files "assets/template-previews/${preview_file}")
     endforeach()
 

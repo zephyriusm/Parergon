@@ -1,14 +1,14 @@
-# 现有随包模板的容器验证
+# 随包模板容器迁移的历史验证
 
-本轮以 `classic_camera`、`impression_frame`、`overlay_frame` 的现有 JSON、内容解析、注册资源与实际旧引擎成品为基线。三个 `Bundled*ContainerFixture` 仅读取设计和照片元数据，构造普通 Stack/Grid 与 Placement；不复制旧引擎求出的子项坐标，不新增生产模板专用布局分支。这些夹具不是新持久化格式或正式导入器。
+2026-10-27 的验证采用当时 `classic_camera`、`impression_frame`、`overlay_frame` 的旧 JSON、内容解析、注册资源与旧引擎成品作基线。三个当时的 `Bundled*ContainerFixture` 构造普通 Stack/Grid 与 Placement，不复制旧引擎子项坐标。它们及旧运行链现在已经退役；本页保留推导、差异和原报告定位，不是当前可执行入口或格式导入器。
 
-本文保留 `2026-10-27` 容器验证的历史方案与结果。至 `2026-10-29`，v8 定义/能力序列化、求值、Studio 编辑保存、Gallery 实例应用与预览导出已经接通；正式内置集合在 `templates/` 重建，生产统一仓库加载内置与新版用户条目。下面的旧模板夹具和对照图继续作为布局迁移参考，其历史通过数量不代表新增 v8 集合的本轮验收数量。当前集合与目录统一说明见 [`templates/README.md`](../templates/README.md)。
+本文保留 `2026-10-27` 容器验证的历史方案与结果。至 `2026-10-29`，v8 定义/能力序列化、求值、Studio 编辑保存、Gallery 实例应用与预览导出已经接通；正式内置集合在 `templates/` 重建，生产统一仓库加载内置与新版用户条目。下面的旧模板夹具说明和历史对照图只作为迁移参考，可从原提交/本机旧产物定位；相关旧源码和成套数据不再随当前工程保留。历史通过数量不代表当前 v8 集合的验收数量。当前集合与目录统一说明见 [`templates/README.md`](../templates/README.md)。
 
 ## 已确定的迁移边界
 
 印象竖版的成品对照确认最小画布比例承担了必要的左侧留白，本轮将其恢复为显式通用构图策略：`canvas.minimumAspectRatio=1.05`、`canvas.widthExpansionSide=left`，左侧结构 Placement 的 `span=canvas`。这些字段由模板声明，不按模板 ID 选择特殊算法。内容过高时仍不联动增加上下边框。Overlay 使用注册的 Oxanium 正体先验证，真实斜体仍是资源缺口。
 
-已确认将**最小比例与左栏跨角同时开启**作为印象边框的默认构图，正式 v8 重建沿用这一构图策略。比例保障横向留白，跨角利用已有上下边框的高度；照片尺寸、字号保持不变，超出完整画布高度的内容仍裁切。Gallery 生产入口和新持久格式现已切换到通用 v8 链路，原容器夹具继续保留作历史验证。
+已确认将**最小比例与左栏跨角同时开启**作为印象边框的默认构图，正式 v8 重建沿用这一构图策略。比例保障横向留白，跨角利用已有上下边框的高度；照片尺寸、字号保持不变，超出完整画布高度的内容仍裁切。Gallery 生产入口和新持久格式现已切换到通用 v8 链路，原容器夹具仅保留在 Git 历史，当前通过正式 v8 设计和通用容器/Native 测试验收。
 
 上一轮未启用最小比例和跨角的成品、几何与验收结果保留为历史；本轮重新生成唯一的产物目录，不覆盖旧图。两项策略独立：比例增加横向画布留白，跨角只扩大左栏可用高度与裁切范围。
 
@@ -16,7 +16,7 @@
 
 ## 三种布局的具体表达
 
-| 模板 | 当前设计及容器表达 | 关键尺寸与对齐 |
+| 模板 | 当时的容器表达 | 关键尺寸与对齐 |
 | --- | --- | --- |
 | 经典相机 | 根 Grid 两列 fill，左组 start、右组 end；两组 overflow visible，由 Placement 硬裁切。左为镜头/机身；右侧物理顺序为 Logo、divider、参数/时间。双 Logo 为 Logo2、×、Logo1、divider、参数/时间。 | 左组纵向 gap 0；参数组 gap 2；右组横向 gap 12；字号 16 / 13⅓ du。其他三侧白边 30 du；信息栏厚度为对应照片轴的 10%，并非恒定 100 du。 |
 | 印象边框 | 左侧 content Placement 跨完整画布高度；三行 Grid `[fill, content, fill]` 在该内盒中居中参数组；header 放在第一行末尾、底部 padding 70。参数采用显式双列 Grid，间隔轨道分别表达行距与列距。F/S/ISO 为 Text + 容器 padding/内描边/圆角。 | 画布最小宽高比 1.05，额外宽度给左栏。参数字号 34⅔ du，标签为其 0.8；行/列 gap 40，padding 40。参数框基准高 54、宽 `54×57/41` du，允许自然内容撑大。照片圆角 12 du；上/下边框 58，右边框 70 du。 |
@@ -53,7 +53,7 @@ Native 内部形状的回归覆盖圆角对称、面积、半径裁定、极细�
 
 内部装饰扩展使用 Native JSON 协议 v9；普通 v7/v8 请求仍可读，旧版本携带新 decoration 会明确失败。容器预览使用裸 composition，因此另通过 Native 能力查询确认 DLL 支持 v9；缺失入口时报告不支持，避免旧 DLL 忽略字段后画成实心矩形。既有生产预览入口和 C ABI 结构体保持原样。
 
-可复跑的验证命令（Windows，先构建 Native 和托管测试项目）：
+以下是 `2026-10-27` 当时的验证命令，仅用于定位历史环境。其中 `Bundled*` 测试和旧执行链已退役，不能作为当前检出的复测命令；当前统一入口见[构建指南](building.md#测试入口与数据条件)。
 
 ```powershell
 cmake --build build/cmake/debug-tests --config Release --target watermark_core_contract_tests watermark_core_native_render_request_tests watermark_core_raster_frame_renderer_tests watermark_renderer_preview_frame_api_tests watermark_renderer watermark_text_measurement -- /nr:false /m:1
@@ -76,7 +76,7 @@ $env:PARERGON_BUNDLED_CONTAINER_ARTIFACT_DIR = Join-Path (Get-Location).Path 'bu
 - Logo 采用显式设计盒内 contain；不复用旧 artwork 重心修正、防碰撞缩放或逐像素夹边。模板若需要不同的独立设计盒，应在正式重建时显式指定。
 - 本轮前景色是已求值的明确颜色。旧 autoForeground 的采样区与新契约整张 photo 的 autoContrast 政策不同；自动选色、图形 tint/opacity 与 fallback 声明不在这些对照图的验收范围。
 - Overlay 的真实 Oxanium 斜体尚未登记；不静默合成，也不把正体验证当成斜体完成。
-- 后续已接通新版定义/序列化/能力、文字级联、动态 visibility 及 Gallery 生产入口；正式模板在 `templates/` 独立重建，旧定义现已移入 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/`，不再进入生产目录。资源预算/缓存和输出文件 PPI 元数据仍按当前生产实现及对应测试单独验收，不能从本文的历史像素对照推断其完成情况。
+- 后续已接通新版定义/序列化/能力、文字级联、动态 visibility 及 Gallery 生产入口；正式模板在 `templates/` 独立重建，旧定义及依赖旧引擎的对照 fixture 现已退役，不再进入生产或测试加载链。资源预算/缓存和输出文件 PPI 元数据仍按当前生产实现及对应测试单独验收，不能从本文的历史像素对照推断其完成情况。
 - 内部圆角形状目前为裁切 ROI 建立 RGBA16 临时层；本次小标签已覆盖，大面积圆角背景仍需后续预算/条带化验证。
 
 现有文件足以确定旧设计的内容、顺序、字号和间距。正式 v8 经典相机使用持久化的独立 Logo 设计盒，不保留旧字体测量到图形尺寸的隐式联动；Overlay 使用已登记的 Oxanium 正体，真实斜体仍须补充资源后再显式选择。新旧成品的自然行盒和图形比例差异应按重建语义审核。

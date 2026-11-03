@@ -110,6 +110,8 @@ public sealed class TemplatePreviewRegistryTests {
     [Theory]
     [InlineData("{\"version\":99,\"previews\":[]}")]
     [InlineData("{\"version\":1,\"previews\":[null,{}]}")]
+    [InlineData("{\"version\":2,\"samples\":{},\"previews\":[]}")]
+    [InlineData("{\"version\":3,\"samples\":{},\"previews\":[]}")]
     [InlineData("{invalid")]
     public void Invalid_or_legacy_registry_content_is_a_recoverable_miss(string json) {
         var directory = CreateDirectory(); File.WriteAllText(Path.Combine(directory, "library-previews.json"), json);

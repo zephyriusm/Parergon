@@ -103,7 +103,7 @@ public sealed class V8CommandRenderTests {
     [InlineData("{ invalid JSON")]
     [InlineData("[]")]
     [InlineData("null")]
-    public Task Loader_probe_preserves_path_aware_diagnostics_for_invalid_template_json(string json) =>
+    public Task File_loading_preserves_path_aware_diagnostics_for_invalid_template_json(string json) =>
         AvaloniaTestRuntime.RunAsync(() => {
             using var fixture = new Fixture();
             var template = fixture.Path("invalid.json");
@@ -121,7 +121,7 @@ public sealed class V8CommandRenderTests {
         });
 
     [Fact]
-    public Task Loader_probe_preserves_the_read_error_wrapper_for_an_unreadable_template() =>
+    public Task File_loading_preserves_the_read_error_wrapper_for_an_unreadable_template() =>
         AvaloniaTestRuntime.RunAsync(() => {
             using var fixture = new Fixture();
             var template = fixture.Path("locked.json");

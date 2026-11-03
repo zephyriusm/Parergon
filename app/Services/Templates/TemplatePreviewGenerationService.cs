@@ -61,6 +61,8 @@ public sealed partial class TemplatePreviewGenerationService {
     private static Dictionary<string, ExistingPreview> ReadExistingPreviews(JsonElement? document, string directory) {
         var result = new Dictionary<string, ExistingPreview>(StringComparer.Ordinal);
         if (document is not { ValueKind: JsonValueKind.Object } root
+            || !root.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.Number
+            || !version.TryGetInt32(out var format) || format != 4
             || !root.TryGetProperty("previews", out var previews) || previews.ValueKind != JsonValueKind.Array) {
             return result;
         }
@@ -81,19 +83,11 @@ public sealed partial class TemplatePreviewGenerationService {
                     size[1].TryGetInt32(out height);
                 }
             }
-            else if (preview.TryGetProperty("width", out var widthElement) && widthElement.ValueKind == JsonValueKind.Number
-                && preview.TryGetProperty("height", out var heightElement) && heightElement.ValueKind == JsonValueKind.Number) {
-                widthElement.TryGetInt32(out width);
-                heightElement.TryGetInt32(out height);
-            }
             JsonElement registration = default;
             if (preview.TryGetProperty("sampleId", out var sampleId) && sampleId.ValueKind == JsonValueKind.String
                 && sampleId.GetString() is { } sampleName && root.TryGetProperty("samples", out var samples)
                 && samples.ValueKind == JsonValueKind.Object) {
                 samples.TryGetProperty(sampleName, out registration);
-            }
-            else {
-                preview.TryGetProperty("sample", out registration);
             }
             TemplatePreviewSampleRegistration? sample = null;
             if (registration.ValueKind == JsonValueKind.Object) {
@@ -135,6 +129,7 @@ public sealed partial class TemplatePreviewGenerationService {
     }
 
     private static ExistingBitmap? TryReadPreview(ExistingPreview preview, string outputDirectory) {
+        if (preview.Width <= 0 || preview.Height <= 0) return null;
         foreach (var directory in new[] { outputDirectory, preview.Directory }.Distinct(StringComparer.Ordinal)) {
             try {
                 var bytes = File.ReadAllBytes(Path.Combine(directory, preview.File));

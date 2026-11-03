@@ -1,6 +1,6 @@
 # 图像模型与整体渲染管线
 
-整理日期：`2026-10-21`。本稿定义应用分层、图像数据与所有权；请求字段见[原生请求约束](render.md)，像素绘制见[栅格绘制](frame.md)。
+整理日期：`2026-11-02`。本稿定义应用分层、图像数据与所有权；请求字段见[原生请求约束](render.md)，像素绘制见[栅格绘制](frame.md)。
 
 ## 应用分层与依赖方向
 
@@ -22,28 +22,25 @@
   ├─ 托管元数据读取 → ImageMetadata → 最终文字
   └─ 原生 JPEG/PNG 解码 → DecodedImage
 
-模板定义 + 能力声明 + 默认快照 + 运行时覆盖
-  → EffectiveTemplate
-  → 原生结构几何解析 + 托管内容测量与布局
-  → 字体、Logo、图标资源解析
-  → 最终 NativeCompositionPlan
-  → 原生背景、照片、边框、文字和 Logo 绘制
-  → 显式输出准备 → JPEG/PNG 编码 → 托管或审核入口写文件
+v8 定义 + 能力 → 完整 snapshot / 照片实例覆盖
+  → TemplateDefinitionEvaluator（绑定、visibility、样式、资源）
+  → ContainerLayoutEngine / ContainerPlacementResolver
+  → ContainerNativePlanBuilder → 最终 NativeCompositionPlan
+  → ContainerNativeRenderer → Native 背景、照片、装饰、文字与图形绘制
+  → 显式输出准备 → JPEG/PNG 编码
 ```
 
-`EffectiveTemplateBuilder` 应用稀疏覆盖，不修改模板定义。`LayoutResolver` 是结构像素几何的权威，接受已合并意图与照片尺寸，返回 `ResolvedLayout`，不读取 `JSON`、分配像素或变换颜色。
-
-托管内容规划解析可选项、`Combination`、字体、元数据及信息栏 `Grid`，输出最终 `bounds` 与 `clipBounds`。原生绘制使用这份计划，不再次计算内容网格或选择资源。预览、缩略图和导出复用同一构图与栅格链路。
+Gallery 实例物化、Studio 草稿、离线 render 和预览生成共用这条容器管线。托管计划以方向已应用的源尺寸和显式输出 PPI 求最终物理布局，原生不再选择资源、解释模板节点或重算 Stack/Grid。低层 Native 几何/绘制 API 及其专项测试继续保留，模板格式版本与 Native 协议版本相互独立。
 
 ## 预览资源与取消
 
-`PreviewRenderScheduler` 通过串行 render gate 管理预览。代理键只包含影响源像素准备的身份；文字/元数据编辑修订仍参与最终渲染键与过期检查。旧请求完成代理创建后先按完整 ProxyKey 保留资源，再响应取消，允许后续同键请求复用；照片、文件版本、方向、清晰度或色彩身份变化仍隔离。
+GalleryPhotoSessionViewModel 持有照片集合、元数据、当前源图、胶片带与输出状态；GalleryWorkspaceViewModel 编排实例、候选预览及效果缩略图。选中源图版本未变时复用已加载 LoadedImage，切换模板不重复探测原始照片。源图、代理及 Bitmap 的具体所有权由各自服务/会话持有，不借模板库定义保存。
 
-代理准备、组合构建、序列化及 Native 调用前后均检查取消。已经进入 Native 的同步绘制及其辅助线程会完成；返回后释放过期 frame，尽量跳过位图复制。UI 提交前再次核对 revision/key，只有当前请求可以接管位图。代理随替换或调度器释放，SafeHandle 与 pin 覆盖整次原生调用。
+Gallery、候选试用、照片效果缩略图和 Studio 预览分别捕获照片、实例/草稿修订、上下文与请求代次。新请求取消旧任务，进入同步 Native 的工作可以完成，但迟到结果不能提交到当前 UI；释放时取消工作、解绑订阅并释放图像。字体提示使用成功预览的实际计划，旧结果同样经过取消及代次检查。
 
-分层预览为默认关闭的试验，`PARERGON_PREVIEW_LAYERS=1` 启用。每个不可变源代理独立拥有最多六项、128 MiB 基底像素的 LRU，过大单项绕过缓存，代理释放时一起回收。基底含背景、照片、圆角、结构边框和阴影；每次复制独立画布后仍由 Native 绘制内容并执行色彩输出。
+ContainerNativeRenderer 将完整计划缩放为显示构图；同一物理语义用于导出，不用代理尺寸重新解释 du/pt。Native proxy/frame、SafeHandle 和 pin 覆盖调用生命周期。照片原图缩略图继续由 ThumbnailCache / ThumbnailScheduler 管理，库卡片只加载登记成品，二者不使用已退役的模板卡片 LRU。
 
-缓存键逐字段包含最终几何、结构颜色、背景/模糊/阴影及圆角，不按模板 ID、型号或对象地址复用。内容不直接入键，但内容撑开造成的几何变化会失效；文字、自动前景色及 Logo 每次重绘，不缓存旧 EXIF 成品。预览基底与[模板缩略图缓存](template.md#缩略图与缓存)各守独立预算和生命周期。效果与测量限制见[性能记录](performance.md#模板切换与缓存)。
+Native 分层基底缓存仍是默认关闭的物理绘制试验，通过 `PARERGON_PREVIEW_LAYERS=1` 启用：每个不可变源代理最多六项、128 MiB 像素，过大单项绕过缓存。键包含最终几何、结构色、背景/模糊/阴影及圆角；文字和图形每次重绘。它不是已退役的 PreviewRenderScheduler，也不等于 UI 透明叠层。当前 v8 显式性能入口与旧代理基线的口径差异见[性能记录](performance.md#复测入口)。
 
 ## 像素格式
 
@@ -105,13 +102,13 @@ row_stride ≥ 紧密行字节数
 
 感光度是专门处理的例外：直接 `ISO` 优先，否则由 `SensitivityType` 选取 `StandardOutputSensitivity`、`RecommendedExposureIndex` 或 `ISOSpeed` 中唯一适用值。组合或未知类型返回 `null`。
 
-读取部署与路径边界见[元数据读取](third_party.md#元数据读取的运行边界)；允许绑定的字段和显示格式见[模板元数据](template.md#元数据字段与格式化)。原生端仅接收已解析的一行 `UTF-8` 文字，不接收 `ExifTool` 标签命名空间。
+读取部署与路径边界见[元数据读取](third_party.md#元数据读取的运行边界)；允许绑定的字段和显示格式见[模板元数据](model-contract.md#6-动态内容与可见性)。原生端仅接收已解析的一行 `UTF-8` 文字，不接收 `ExifTool` 标签命名空间。
 
 ## 结构几何与安全边界
 
-每个结构侧面仅能是 `Border`、`InfoBar` 或 `None`。左、右区域覆盖整张画布高度，上、下区域只覆盖照片宽度，四个结构区域互不重叠。
+每个结构侧面是 Border、InfoBar 或 None。Frame Placement 的 span 决定侧栏按照片边界还是跨画布角落分配；Overlay 的参考盒、锚点、offset、尺寸和 clip 独立声明。具体约束以[布局契约](model-contract.md#8-布局与绘制行为)为准，不沿用旧布局“左右必占全画布、上下必按照片宽度”的固定假设。
 
-零百分比 `Border` 与 `None` 的几何尺寸相同，模板语义仍不同。覆盖层允许逻辑范围位于画布外，由后续绘制按裁切范围安全处理。内容撑开布局可以扩展画布，视觉单位仍以照片长边为基准，不随扩容反复放大。
+零厚度边框与 None 的几何可能相同，但模板语义不同。内容撑开和最小宽高比可以扩展画布，视觉单位仍以目标照片长边为基准，不随扩容反复放大。求值、布局预算、溢出与裁切均在进入最终物理绘制前验证。
 
 ## 验证索引
 

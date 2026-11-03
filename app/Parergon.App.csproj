@@ -52,18 +52,16 @@
               Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\template-previews.json"
-              Condition="Exists('..\assets\template-previews\template-previews.json')"
-              Link="assets\template-previews\template-previews.json"
-              CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\assets\template-previews\library-previews.json"
               Link="assets\template-previews\library-previews.json"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\**\*.png"
-              Exclude="..\assets\template-previews\_DSC6697.png"
-              Link="assets\template-previews\%(RecursiveDir)%(Filename)%(Extension)"
+        <None Include="..\assets\template-previews\sample.png"
+              Link="assets\template-previews\sample.png"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\assets\template-previews\v8\**\*.png"
+              Link="assets\template-previews\v8\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

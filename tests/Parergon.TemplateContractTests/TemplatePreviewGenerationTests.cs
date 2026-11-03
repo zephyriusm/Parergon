@@ -33,12 +33,12 @@ public sealed class TemplatePreviewGenerationTests {
     [Fact]
     public void Command_accepts_force_as_an_optional_flag() {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
-            "generate-template-previews", "--source-map", "template-previews.json", "--templates", "templates",
+            "generate-template-previews", "--source-map", "sources.json", "--templates", "templates",
             "--force", "--output", "previews",
         ]);
 
         Assert.Equal(new TemplatePreviewGenerationCommand(null, "templates", "previews",
-            SourceMapPath: "template-previews.json", Force: true), command);
+            SourceMapPath: "sources.json", Force: true), command);
     }
 
     [Theory]
@@ -111,10 +111,11 @@ public sealed class TemplatePreviewGenerationTests {
         var fixture = new SourceFixture();
         fixture.SourceRegistration["sha256"] = new string('0', 64);
         fixture.WriteManifest();
-        var registryPath = Path.Combine(fixture.OutputDirectory, "template-previews.json");
-        var previewPath = Path.Combine(fixture.OutputDirectory, "classic_camera.png");
+        var registryPath = Path.Combine(fixture.OutputDirectory, "library-previews.json");
+        var previewDirectory = Path.Combine(fixture.OutputDirectory, "v8");
+        var previewPath = Path.Combine(previewDirectory, "classic_camera.png");
         if (existingOutput) {
-            Directory.CreateDirectory(fixture.OutputDirectory);
+            Directory.CreateDirectory(previewDirectory);
             File.WriteAllText(registryPath, "existing registry");
             File.WriteAllBytes(previewPath, [1, 2, 3]);
         }
@@ -132,7 +133,7 @@ public sealed class TemplatePreviewGenerationTests {
         if (existingOutput) {
             Assert.Equal("existing registry", File.ReadAllText(registryPath));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(previewPath));
-            Assert.Equal(2, Directory.EnumerateFiles(fixture.OutputDirectory).Count());
+            Assert.Equal(2, Directory.EnumerateFiles(fixture.OutputDirectory, "*", SearchOption.AllDirectories).Count());
         }
         else {
             Assert.False(Directory.Exists(fixture.OutputDirectory));

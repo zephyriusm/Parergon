@@ -1,7 +1,10 @@
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels;
+using Avalonia.Media.Imaging;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -16,7 +19,7 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         var first = factory.Create("  First  ");
         var second = factory.Create("Second");
         Assert.Equal("First", first.Metadata.Name);
-        Assert.Equal("minimal", first.Metadata.ThumbnailId);
+        Assert.Equal("v8.minimal", first.Metadata.ThumbnailId);
         Assert.True(first.HasUnsavedChanges);
         Assert.Null(first.SaveTarget);
         Assert.Null(first.Baseline);
@@ -32,6 +35,36 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         Assert.NotEmpty(serializer.SerializeSnapshot(serializer.CreateSnapshot(first.WorkingDefinition, first.WorkingCapabilities)));
         Assert.Throws<ArgumentException>(() => factory.Create(" "));
     }
+
+    [Fact]
+    public Task New_design_uses_a_registered_card_that_releases_its_bitmap_without_affecting_other_cards() => AvaloniaTestRuntime.RunAsync(() => {
+        var serializer = new TemplateDocumentSerializer();
+        var draft = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)).Create("New design");
+        var original = StudioTestFixtures.Document();
+        var document = original with {
+            Name = draft.Metadata.Name,
+            ThumbnailId = draft.Metadata.ThumbnailId,
+            CurrentRevision = original.CurrentRevision with {
+                Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition, draft.WorkingCapabilities),
+            },
+        };
+        var registry = new TemplatePreviewRegistry();
+        using var first = new StudioLibraryEntryViewModel(document, registry);
+        using var second = new StudioLibraryEntryViewModel(document, registry);
+        var bitmap = first.Thumbnail;
+        Assert.NotNull(bitmap);
+        Assert.NotNull(second.Thumbnail);
+        Assert.Same(bitmap, first.Thumbnail);
+        Assert.NotSame(bitmap, second.Thumbnail);
+        Assert.Empty(registry.Warnings);
+        first.Dispose();
+        Assert.Null(first.Thumbnail);
+        first.Dispose();
+        Assert.Null(first.Thumbnail);
+        using var readable = new MemoryStream();
+        second.Thumbnail!.Save(readable, PngBitmapEncoderOptions.Default);
+        Assert.True(readable.Length > 8);
+    });
 
     [Theory]
     [InlineData("white", "#FFFFFFFF")]

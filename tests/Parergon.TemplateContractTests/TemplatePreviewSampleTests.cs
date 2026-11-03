@@ -514,27 +514,17 @@ public sealed class TemplatePreviewSampleTests {
         Assert.Equal(fixture.DefaultSource.Metadata.CameraModel, sample.Registration.Metadata.CameraModel);
     }
 
-    [Theory]
-    [InlineData(4)]
-    public void Registry_loads_shared_samples_from_the_official_catalog(int version) {
+    [Fact]
+    public void Registry_loads_shared_samples_from_the_official_catalog() {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
-        var fileName = version == 2 ? "previews.json" : "library-previews.json";
         var registration = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions)!.AsObject();
+        registration.Remove("sha256");
         var preview = new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = "preview.png", ["sampleId"] = "shared",
+            ["id"] = "v8.minimal", ["file"] = "preview.png", ["sampleId"] = "shared", ["size"] = new JsonArray(768, 576),
         };
-        if (version == 4) {
-            registration.Remove("sha256");
-            preview["size"] = new JsonArray(768, 576);
-        }
-        else {
-            preview["thumbnailKey"] = "unused";
-            preview["width"] = 768;
-            preview["height"] = 576;
-        }
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, fileName), new JsonObject {
-            ["version"] = version,
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+            ["version"] = 4,
             ["defaultImage"] = "authored image is irrelevant to runtime sample loading",
             ["images"] = new JsonObject(),
             ["templates"] = new JsonObject(),
@@ -644,33 +634,20 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Theory]
-    [InlineData(2, "missing")]
-    [InlineData(2, "null")]
-    [InlineData(2, "unknown")]
-    [InlineData(3, "missing")]
-    [InlineData(3, "null")]
-    [InlineData(3, "unknown")]
-    [InlineData(4, "missing")]
-    [InlineData(4, "null")]
-    [InlineData(4, "unknown")]
-    public void Shared_sample_previews_with_invalid_sample_references_are_recoverable_misses(int version, string error) {
+    [InlineData("missing")]
+    [InlineData("null")]
+    [InlineData("unknown")]
+    public void Shared_sample_previews_with_invalid_sample_references_are_recoverable_misses(string error) {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
         var entry = new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = "preview.png", ["thumbnailKey"] = "unused",
-            ["width"] = 768, ["height"] = 576,
+            ["id"] = "v8.minimal", ["file"] = "preview.png", ["size"] = new JsonArray(768, 576),
         };
-        if (version == 4) {
-            entry.Remove("thumbnailKey");
-            entry.Remove("width");
-            entry.Remove("height");
-            entry["size"] = new JsonArray(768, 576);
-        }
         if (error != "missing") {
             entry["sampleId"] = error == "null" ? null : "unknown";
         }
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, version == 2 ? "previews.json" : "library-previews.json"), new JsonObject {
-            ["version"] = version,
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+            ["version"] = 4,
             ["samples"] = new JsonObject {
                 ["registered"] = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions),
             },

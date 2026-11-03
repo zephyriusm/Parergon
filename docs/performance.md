@@ -4,6 +4,8 @@
 
 实现规则分别维护在[图像与预览生命周期](image.md#预览资源与取消)、[照片与背景绘制](frame.md#画布照片与背景)和[色彩合成优化](color.md#合成优化与回退)。构建及日志开关见[构建指南](building.md)，本文集中保留测量口径、代表结果、限制和复测入口。
 
+旧 Managed 调度器和旧模板布局已退役。下列数值保留原二进制、旧设计与代理尺寸的历史身份，不要求恢复旧实现，也不能与当前 v8 基准直接比较；Native 算法中仍保留的能力另按现有专项测试验证。当前复测入口已迁到 v8 物理计划，见[复测入口](#复测入口)。
+
 ## 实现状态
 
 | 方案 | 状态 | 范围与取舍 |
@@ -136,13 +138,13 @@ dotnet $performanceTests -method '*LayeredPreviewPerformanceTests.Measure_templa
 dotnet $performanceTests -method '*LayeredPreviewPerformanceTests.Measure_full_and_layered_preview_edits' -explicit on -parallel none
 ```
 
-首轮/快速切换入口包含实际调度、防抖和提交；编辑入口预热并主动配对普通/分层、诊断开/关，不依赖上述分层开关。重复切换六轮时将 `PARERGON_PERFORMANCE_COLD_ONLY` 设为 `0`；试验基底缓存时将 `PARERGON_PREVIEW_LAYERS` 设为 `1`。输出 JSON 采用唯一文件名并记录哈希与参数。平台、素材、旧版本配置不同会改变结果。
+当前首轮入口测量捕获源图后的 v8 物理计划预览；快速切换测量 v8 预览生产者取消，均不包含已退役 UI scheduler 的防抖与提交。编辑入口使用 v8 计划及全尺寸源代理配对普通/分层、诊断开/关，不依赖上述分层开关。重复切换六轮时将 `PARERGON_PERFORMANCE_COLD_ONLY` 设为 `0`；试验基底缓存时将 `PARERGON_PREVIEW_LAYERS` 设为 `1`。输出 JSON 采用唯一文件名并记录哈希与参数。平台、素材、输出预算和物理代理尺寸会改变结果。当前入口的 JSON 记录 MeasurementBoundary，不将结果并入上面的旧 1536 代理历史表。
 
 同一准备目录下运行相关正式回归：
 
 ```powershell
 ctest --test-dir build/cmake/debug-tests -C Release --output-on-failure -R '^(watermark_core_source_curve_transform_tests|watermark_core_color_compositor_tests|watermark_core_raster_frame_renderer_tests|watermark_core_layered_frame_renderer_tests|watermark_renderer_preview_frame_api_tests)$'
-dotnet $performanceTests -class '*NativePreviewDiagnosticsTests' -class '*NativePreviewBitmapRendererTests' -class '*LayeredPreviewRenderingTests' -class '*PreviewCancellationTests' -class '*PreviewRenderSchedulerTests' -class '*PreviewPerformanceDiagnosticsTests' -noColor -parallel none
+dotnet $performanceTests -class '*NativePreviewDiagnosticsTests' -class '*NativePreviewBitmapRendererTests' -class '*LayeredPreviewRenderingTests' -class '*GalleryCandidatePreviewTests' -class '*GalleryV8TransactionTests' -class '*PreviewPerformanceDiagnosticsTests' -noColor -parallel none
 ```
 
 比较版本时固定 Managed、配置、源图和代理，隔离 Native 运行目录，交错运行，记录二进制 SHA-256，测量期间避免同时构建或运行其他性能任务。独立曲线组合探针和 ICC 探针不随新检出提供；不得把它们的历史命令当作正式仓库测试入口。

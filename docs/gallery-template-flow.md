@@ -12,7 +12,7 @@
 
 仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates/README.md`](../templates/README.md)。
 
-历史夹具 `tests/Parergon.TemplateContractTests/Fixtures/legacy_templates/` 尚待第五阶段按用途清理，不是生产库回退目录；旧模型、加载器、布局器与运行旧引擎的对照测试已经退役，离线工具明确拒绝旧格式。旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，Native 仍保留物理协议专项测试。
+成套旧格式夹具、flat 预览和旧输出清单已退出当前源码及发布合同；旧模型、加载器、布局器与运行旧引擎的对照测试已经退役，离线工具明确拒绝旧格式。仅有的静态旧格式负向输入用于验证拒绝行为，不是兼容加载器或生产库。旧用户库不自动迁移、读取或删除。这里的模板格式 v8 与 Native 绘制协议是独立版本：当前模板生产链要求 Native render contract 10，Native 仍保留物理协议专项测试。
 
 ## 照片所有权与提交行为
 
@@ -43,7 +43,7 @@
 
 ## 历史入口验收（2026-10-29）
 
-以下是第三阶段退役之前的历史记录；当前入口与旧类型退出的验证见[第三阶段结果](migration/phase-three-results.md)。`2026-10-29` 在 Windows Debug 下构建通过，以下生产与兼容回归共 **95 项通过，0 失败、0 跳过**，打包暂存契约也通过。七套内置矩阵经实际 Gallery 应用、刷新、预览及导出命令验证，使用随包 `sample.png` 与登记元数据控制像素预算；原尺寸 JPEG/PNG、ExifTool 元数据、照片覆盖、视口、效果缩略图及 Studio 草稿仍由实拍集成用例覆盖。当时还包含旧模板旁路及加载失败回调的保护测试，相关旧入口现已退役。
+以下记录及命令属于第三阶段退役之前的历史基线，不作为当前全量复测入口；当前入口与旧类型退出的验证见[第三阶段结果](migration/phase-three-results.md)。`2026-10-29` 在 Windows Debug 下构建通过，以下生产与兼容回归共 **95 项通过，0 失败、0 跳过**，打包暂存契约也通过。七套内置矩阵经实际 Gallery 应用、刷新、预览及导出命令验证，使用随包 `sample.png` 与登记元数据控制像素预算；原尺寸 JPEG/PNG、ExifTool 元数据、照片覆盖、视口、效果缩略图及 Studio 草稿仍由实拍集成用例覆盖。当时还包含旧模板旁路及加载失败回调的保护测试，相关旧入口现已退役。
 
 ```powershell
 dotnet build tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj --no-restore --nologo

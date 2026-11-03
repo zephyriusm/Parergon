@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-03",
+  "implementationDates": [
+    "2026-11-02",
+    "2026-11-03"
+  ],
+  "baseCommit": "7c3de643856f1030f976f5b8854e100c63ce50d4",
+  "phaseFourCommit": "7c3de643856f1030f976f5b8854e100c63ce50d4",
+  "phaseFiveCommitted": true,
+  "environment": {
+    "platform": "Windows x64",
+    "dotnetSdk": "10.0.302",
+    "cmake": "4.4.0",
+    "timezone": "Asia/Shanghai"
+  },
+  "execution": {
+    "applicationDebugBuildExitCode": 0,
+    "freshManagedDebugBuildExitCode": 0,
+    "freshManagedReleaseBuildExitCode": 0,
+    "packageStagingExitCode": 0,
+    "freshManagedBuildWarnings": 0,
+    "freshManagedBuildErrors": 0,
+    "restore": "Independent ArtifactsPath with cached packages, --ignore-failed-sources and transient NuGetAudit=false; no dependency/source configuration changes.",
+    "cmakeWarnings": [
+      "CS1668: host LIB search-path warning"
+    ]
+  },
+  "resources": {
+    "removedFiles": 20,
+    "removedFlatPreviews": 7,
+    "removedLegacyFixtureFiles": 13,
+    "registeredDispositionEntries": 45,
+    "retainedEntries": 25,
+    "formalPublishedPreviewFiles": 9,
+    "negativeHistoricalDefinitionsRetained": 1,
+    "freshOutputRetiredFixtureCopied": false
+  },
+  "testDisposition": {
+    "currentFiles": 126,
+    "updatedFiles": 13,
+    "unchangedFiles": 113,
+    "currentDeclarations": 910
+  },
+  "managedSuite": {
+    "total": 1499,
+    "passed": 1495,
+    "failed": 0,
+    "skipped": 1,
+    "not-run": 3,
+    "errors": 0,
+    "report": "build/legacy-retirement-phase5/managed-results.xml",
+    "reportSha256": "ff6b05cd29743453815b26300cccc9516cf1081977d1adb4faf88532e650aa3e",
+    "durationSeconds": 793.789,
+    "excludedClasses": [
+      "Parergon.TemplateContractTests.LayeredPreviewRenderingTests",
+      "Parergon.TemplateContractTests.NativePreviewDiagnosticsTests"
+    ]
+  },
+  "methodCoverage": {
+    "discoveredMethods": 910,
+    "reportedMethods": 905,
+    "intentionallyExcludedMethods": [
+      "Parergon.TemplateContractTests.LayeredPreviewRenderingTests.Cached_preview_matches_full_pixels_for_all_templates_and_metadata_edits",
+      "Parergon.TemplateContractTests.LayeredPreviewRenderingTests.Direct_ui_alpha_composition_changes_the_current_linear_light_result",
+      "Parergon.TemplateContractTests.LayeredPreviewRenderingTests.Layer_statistics_match_the_fixed_native_ABI",
+      "Parergon.TemplateContractTests.NativePreviewDiagnosticsTests.Detailed_diagnostics_preserve_pixels_and_report_actual_native_work",
+      "Parergon.TemplateContractTests.NativePreviewDiagnosticsTests.Diagnostic_ABI_and_inclusive_stage_mapping_are_explicit"
+    ],
+    "unexpectedMissingMethods": [],
+    "note": "Two unchanged Native physical test classes passed in phase four; their 11 cases are not counted as passes in this phase. Three explicit benchmarks are NotRun, one process worker is Skip."
+  },
+  "resolvedPriorResourceAssertions": [
+    "LogoRegistryTests.Try_resolve_asset_id_by_make_matches_normalized_make_with_longest_pattern",
+    "LogoRegistryTests.Product_registry_contains_only_available_svg_shapes_without_warnings"
+  ],
+  "staticChecks": {
+    "total": 14,
+    "passed": 14
+  },
+  "screenshots": {
+    "images": 12,
+    "byteIdenticalToPhaseFour": 5,
+    "appliedPhotoFrameCropsUnchanged": 4,
+    "galleryTopHeadersUnchanged": 8,
+    "result": "Automated window-bounds tests passed; representative comparison found no material layout regression. Non-identical control text pixels are recorded, not claimed identical.",
+    "report": "build/legacy-retirement-phase5/screenshot-comparison.json"
+  },
+  "currentProductDocumentAudit": {
+    "checkedDocuments": 19,
+    "missingLocalTargets": 0,
+    "retiredLoaderAndCatalogRequirementMatches": 0,
+    "note": "Historical migration records retain dated baselines and are indexed separately."
+  },
+  "artifacts": [
+    {
+      "path": "build/legacy-retirement-phase5/managed-build-initial.log",
+      "sha256": "f5355b7069faf20f30b9d710a430d92e91fcde384cb6e5bb31052ff53aa6795f"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/managed-release-build.log",
+      "sha256": "e56126b47790c4ec17e73f3b536b53c598b9b2fabc4cad88966dd4611ae0ee71"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/full-build.log",
+      "sha256": "e4fc7975ac241e19fb7b7b3d4afd009c009dc33093e9701cce4312a15f1372b4"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/package-staging-final.log",
+      "sha256": "813fa4670ff327572b8ac54e42ef86c107eacec3514834ff38b5421268039a2b"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/static-checks.json",
+      "sha256": "38e19acfbfd1277a2d517a0c045db69fe1dc936463ab3a5fef662e7c9a4c4bce"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/source-inventory.json",
+      "sha256": "0c6b54ab9e4c4e595aa827cecd8c589db54264f526ddecefc3a2952fa056ffe1"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/deletion-inventory.json",
+      "sha256": "26aa2aab26c6a6db58338adfd134c677b6122a568eac3a3f6596d5cad8018cf1"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/screenshot-comparison.json",
+      "sha256": "5c3a8905d361bccc5f667d1137c07e07fe15de33fbc12c8ff8bfdf37ffc855e2"
+    },
+    {
+      "path": "build/legacy-retirement-phase5/test-coverage.json",
+      "sha256": "16794b30558b04fdd35f485eb58086f1efaf4f1a3b6906f560916a1351e903d9"
+    }
+  ],
+  "limitations": [
+    "This is the current managed suite excluding two unchanged Native physical classes, not a rerun of every Native test.",
+    "One process worker is skipped in the ordinary entry, three explicit benchmarks were compiled but not run.",
+    "Incremental ignored build folders may retain earlier artifacts; fresh outputs and fresh package staging enforce the current publication manifest.",
+    "Clean full publish/installers, signing, desktop pointer/focus and cross-platform checks remain phase six."
+  ]
+}

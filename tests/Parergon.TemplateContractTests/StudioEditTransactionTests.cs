@@ -97,7 +97,7 @@ public sealed class StudioEditTransactionTests {
     }
 
     [Fact]
-    public void New_edit_after_undo_replaces_redo_branch_and_legacy_mutation_invalidates_history() {
+    public void New_edit_after_undo_replaces_redo_branch_and_direct_mutation_invalidates_history() {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         EditRadius(draft, 3);
         EditRadius(draft, 6);

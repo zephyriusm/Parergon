@@ -68,7 +68,11 @@ public sealed class LogoRegistryTests
 
         Assert.Equal("brand.nikon", registry.TryResolveAssetIdByMake("NIKON CORPORATION"));
         Assert.Equal("brand.pentax", registry.TryResolveAssetIdByMake("PENTAX RICOH IMAGING"));
-        Assert.Equal("brand.sony.simple", registry.TryResolveAssetIdByMake("sony"));
+        var sonyId = registry.TryResolveAssetIdByMake("sony");
+        Assert.Equal("brand.sony.s", sonyId);
+        var sony = registry.ResolveRequired(sonyId!);
+        Assert.True(sony.PreserveColor);
+        Assert.EndsWith("Sony_S_Color.svg", sony.AbsolutePath, StringComparison.Ordinal);
         Assert.Null(registry.TryResolveAssetIdByMake("UNKNOWN MAKE"));
         Assert.Null(registry.TryResolveAssetIdByMake("   "));
         Assert.Null(registry.TryResolveAssetIdByMake(null));
@@ -156,7 +160,19 @@ public sealed class LogoRegistryTests
             Assert.Equal(LogoFormat.Svg, resource.Format);
             Assert.NotNull(resource.IntrinsicSize);
         });
-        Assert.Equal(3, registry.Resources.Count(resource => resource.BrandId == "brand.sony"));
+        var sony = registry.Resources.Where(resource => resource.BrandId == "brand.sony").ToArray();
+        Assert.Equal(new[] { "brand.sony.s", "brand.sony.g", "brand.sony.g-master", "brand.sony.alpha" },
+            sony.Select(resource => resource.Id));
+        Assert.All(sony.Take(3), resource => {
+            Assert.True(resource.ColorVariant?.IsAvailable);
+            Assert.Null(resource.BlackVariant);
+            Assert.Null(resource.WhiteVariant);
+        });
+        Assert.Null(sony[3].ColorVariant);
+        Assert.True(sony[3].BlackVariant?.IsAvailable);
+        Assert.EndsWith("Sony_Alpha_Black.svg", sony[3].BlackVariant!.AbsolutePath, StringComparison.Ordinal);
+        Assert.Null(sony[3].WhiteVariant);
+        Assert.Null(registry.Resources.FirstOrDefault(resource => resource.Id == "brand.sony.simple"));
         Assert.Equal(2, registry.Resources.Count(resource => resource.BrandId == "brand.hasselblad"));
     }
 

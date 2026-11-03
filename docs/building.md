@@ -1,6 +1,6 @@
 # 构建、调试与发布
 
-整理日期：`2026-10-21`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
+整理日期：`2026-11-02`。本目录按主题组织项目文档。图像与架构见[图像核心](image.md)，资源部署见[资产管理](assets.md)，依赖接入见[第三方项目](third_party.md)。
 
 ## 阅读入口
 
@@ -108,7 +108,7 @@ cmake --build --preset release
 
 `configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。原生共享库按实际目标路径部署，保留主机生成的 `.dll`、`.so` 或 `.dylib` 名称。
 
-仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。`global.cameraModelSymbols` 默认 `false`；`templateDefaults` 提供模板可显式覆盖的可选默认值，详见[应用配置与模板默认值](template.md#应用配置与模板默认值)。用户设置不写回随包文件。
+仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。`global.cameraModelSymbols` 默认 `false`；`templateDefaults` 提供 Studio 新建时捕获的默认值，不回填既有模板或实例，详见[应用配置与模板默认值](template.md#应用配置与模板默认值)。用户设置不写回随包文件。
 
 在 `Windows` 上启动调试应用：
 
@@ -216,16 +216,16 @@ macOS 随包部署 `ExifTool 13.59` 的纯 Perl 脚本和模块，并通过系�
 
 `.github/workflows/release.yml` 支持推送版本标签触发，以及在 Actions 页面手动选择已有版本标签。默认创建 **Release 草稿**，所有平台成功后才上传安装包和校验文件，不自动公开。
 
-版本标签使用 `vMAJOR.MINOR.PATCH`，必须与该标签提交中根 `CMakeLists.txt` 的 `project(Parergon VERSION ...)` 完全一致。比如当前项目版本 `0.1.0` 对应 `v0.1.0`。发布新版本时先修改根版本号，并将应用、打包配置、工作流和辅助脚本一同提交到 GitHub，再创建对应标签。
+版本标签使用 `vMAJOR.MINOR.PATCH`，必须与该标签提交中根 `CMakeLists.txt` 的 `project(Parergon VERSION ...)` 完全一致。例如项目版本 `0.2.2` 对应 `v0.2.2`。发布新版本时先修改根版本号，并将应用、打包配置、工作流和辅助脚本一同提交到 GitHub，再创建对应标签。
 
 首次发布当前版本时，可以在完成提交和推送后执行：
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.2
+git push origin v0.2.2
 ```
 
-只在该标签尚不存在时创建；已有版本标签不应移动。手动运行时，先将工作流推送到默认分支，然后打开仓库 **Actions → Release installers → Run workflow**，在 `tag` 中输入已经存在且包含打包配置的标签，例如 `v0.1.0`。手动运行不会创建标签，也不能直接填写任意分支名。
+只在该标签尚不存在时创建；已有版本标签不应移动。手动运行时，先将工作流推送到默认分支，然后打开仓库 **Actions → Release installers → Run workflow**，在 `tag` 中输入已经存在且包含打包配置的标签，例如 `v0.2.2`。手动运行不会创建标签，也不能直接填写任意分支名。
 
 工作流先解析标签对应的提交、检查版本，再让三类原生 runner 分别调用现有 CMake 打包预设：
 
@@ -257,7 +257,7 @@ python -m unittest discover -s tests/release -v
 | --- | --- |
 | `PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP` | `assets/template-previews/library-previews.json` |
 
-该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。版本 `4` 的统一文件只包含 `version`、`samples` 和 `previews`；预览条目仅有 `id`、`file`、`size: [宽, 高]` 和 `sampleId`，样图不登记 `sha256`。`samples` 直接引用资产目录中的样图，并保存尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
+该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。 已有 CMakeCache 若仍指向删除的旧 catalog，应显式用 `-DPARERGON_TEMPLATE_PREVIEW_SOURCE_MAP=<现有来源配置或正式library-previews.json>` 重新配置；不会自动重定向或覆盖用户的显式来源选择。版本 `4` 的统一文件只包含 `version`、`samples` 和 `previews`；预览条目仅有 `id`、`file`、`size: [宽, 高]` 和 `sampleId`，样图不登记 `sha256`。`samples` 直接引用资产目录中的样图，并保存尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
 
 ```sh
 cmake --preset debug
@@ -273,9 +273,9 @@ cmake --build --preset release
 
 `parergon_template_previews_regenerate` 使用已登记的样图重新绘制所有成品预览，写回统一配置所在资产目录，保留样图及其拍摄元数据。普通补图只写缓存批次；`parergon` 或 `parergon_publish` 把经过校验的资产部署到最终目录。补图缓存只用于避免重复生成，不将哈希写入资产配置。生成仅使用随包默认配置，忽略用户 `settings.json`。
 
-部署包含七套 v8 定义、长边 `768` 的成品卡片、已登记样图和版本 `4` 的 `library-previews.json`。唯一生产模板目录是 `templates/`，每套包含 entry、定义和能力三个 JSON；历史定义仅复制到测试项目的 `fixtures/legacy_templates/`，不会进入应用或安装包。内置和用户条目的卡片由 `thumbnailId` 引用，主预览及照片效果仍动态渲染。资源替换后需重启应用。
+部署包含七套 v8 定义、长边 `768` 的成品卡片、已登记样图和版本 `4` 的 `library-previews.json`。唯一生产模板目录是 `templates/`，每套包含 entry、定义和能力三个 JSON；成套历史定义夹具与旧 flat 预览已退役；少量静态负向输入仅验证旧格式被拒绝，不进入应用或安装包。内置和用户条目的卡片由 `thumbnailId` 引用，主预览及照片效果仍动态渲染。资源替换后需重启应用。
 
-旧版来源配置、公共母版及 ExifTool 导入入口保留历史工具兼容。旧默认 `sources.json` 和 `template-previews.json` 的 CMake 缓存输入会切换为库清单，自定义目录保持原值。普通与发布构建清理应用输出中退休的 `templates-v8/`，打包拒绝其进入当前发布清单。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
+照片来源配置版本 1/2/3/4 和显式原片/sidecar/ExifTool 参数仍可用于 v8 生成，这不是旧模板格式兼容。v1 原位更新会在写入前拒绝，独立目录导入保持原配置；v2 及以上保留 authored 字段。生成、暂存和发布只接受 `library-previews.json` v4 及其登记资产，旧输出缓存不复用。普通与发布构建保留受限的旧产物清理边界，打包拒绝旧模板目录、flat catalog 和 flat PNG 进入当前发布清单。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
 
 ## 测试入口与数据条件
 

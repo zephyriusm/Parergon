@@ -2,7 +2,9 @@
 
 整理日期：`2026-10-21`。汇总 `2026-10-12..15` 的渐进式重构、Inspector 评审和统一收尾。起点为 `358906c`，Inspector 独立提交为 `5c6a536`，测试收尾为 `f3e5a7d`。阶段已经结束，保留项不会自动成为新一轮任务。
 
-长期规则分别维护在[图像所有权](image.md#托管图像快照与交接)、[模板编辑合同](template.md#编辑查询与批量提交)、[Inspector 刷新](UI_Dev.md#检查器刷新与输入生命周期)和[原生数值安全](frame.md#安全与自动验证)。本稿保留已实施范围、重要取舍、历史验收及证据索引，后续性能专项见[性能测量](performance.md)。
+长期规则分别维护在[图像所有权](image.md#托管图像快照与交接)、[模板编辑合同](template.md#gallery-新版实例覆盖与逐照片导出)、[Inspector 刷新](UI_Dev.md#检查器刷新与输入生命周期)和[原生数值安全](frame.md#安全与自动验证)。本稿保留已实施范围、重要取舍、历史验收及证据索引，后续性能专项见[性能测量](performance.md)。
+
+本文是旧单页面实现尚在时的历史记录。文中 MainViewModel、旧覆盖/编辑服务和 Inspector 对象图已经退役，其测试名称、公共 API 数量与像素结果只对应当时提交；不要求当前工程编译这些类型。当前架构与行为见[模板系统](template.md)、[界面规范](UI_Dev.md)及[迁移记录](legacy-retirement-plan.md)。
 
 ## 范围与主要结果
 
@@ -32,7 +34,7 @@
 
 | 候选 | 决策与原因 |
 | --- | --- |
-| 删除旧 Content 编辑器、MetadataExtractor、Minimal CLI、原生兼容入口或调试依赖 | 保留。存在公开 API、DI、CLI、共享工具或构建入口，不能仅凭直接文本调用少判断无用 |
+| 删除旧 Content 编辑器、MetadataExtractor、Minimal CLI、原生兼容入口或调试依赖 | 当时保留：尚有公开 API、DI、CLI、共享工具或构建入口。该结论只对应本页历史基线，不约束后续旧执行链退役 |
 | 借用元数据请求的底层数组 | 保留防御复制。公开 ReadOnlyMemory 可以存在外部可变别名，只读流不能提供解析快照 |
 | 完整 ImageService 流式化或池化借用 | 暂缓。请求可被保留到流关闭/GC 后，自定义 CopyTo 也可保留目标缓冲 |
 | 批次合并命令、只做最终一次 Build、扩大内容事务复用 | 本阶段不实施。会触及中间验证、早期失败、revision 溢出和局部写入后的整批丢弃 |
@@ -41,7 +43,7 @@
 | 跨通知缓存 SelectedSlots / capability 或引入通用调度器 | 保留按需读取和直接调用，避免旧槽位、失效编辑器和额外状态机 |
 | 统一预览/缩略图缩放、移除跨层校验或合并两种缓存 | 保留各自策略。alpha、零尺寸、信任边界和缓存生命周期不同 |
 
-这些是本阶段的明确取舍；若未来有新的需求或证据，应独立立项和验证。
+这些是该历史阶段的明确取舍；仍在用的共享能力按当前入口验证，已退役编辑器和模板执行链不因本表重新保留。
 
 ## Inspector 的评审边界
 
@@ -88,7 +90,7 @@ Linux/macOS 完整运行、其他 sanitizer、真实桌面焦点/光标/拖动/�
 | --- | --- |
 | 初始及逐轮 TRX/构建、API、像素结果 | `build/cmake/debug-tests/test-results/refactor-*` |
 | 批量候选性能完整汇总 | `build/cmake/debug-tests/test-results/refactor-wave20-benchmark/complete-summary.json`，保留初版与最终 routing 的范围区别 |
-| Inspector 触发与对象合同 | `ContentInspectorRefreshContractTests`；`test-results/inspector-refresh-*` |
+| Inspector 触发与对象合同 | 当时的 `ContentInspectorRefreshContractTests`（已退役）；`test-results/inspector-refresh-*` |
 | 最终收尾与 ASan | `test-results/closeout-*`、`build/cmake/closeout-asan/`；代码/测试提交 `f3e5a7d` |
 
 上述 `build/` 日志不随 Git 保存。原 `refactoring-progress.md` 的 21 轮明细、`refactoring-roadmap.md`、`refactoring-closeout.md` 和 `inspector-refresh-review.md` 完整保存在文档整合前提交 `3249ba97181736142437ef1ddcb4e647f221922a` 的 `docs/`。例如：

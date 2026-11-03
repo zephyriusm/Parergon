@@ -41,19 +41,13 @@ public sealed class TemplateDirectoryUnificationTests {
     }
 
     [Fact]
-    public void Legacy_definitions_are_isolated_as_test_fixtures_and_not_published_application_items() {
+    public void Retired_template_data_is_absent_from_sources_and_copy_items() {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
         Assert.Equal(21, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
-        var fixtureRoot = Path.Combine(AppContext.BaseDirectory, "fixtures", "legacy_templates");
-        Assert.Equal(BundledTemplates.Where(template => template.Directory != "travel_journal").Select(template => template.Directory),
-            Directory.GetDirectories(fixtureRoot).Select(path => Path.GetFileName(path)!).Order(StringComparer.Ordinal));
-        foreach (var directory in Directory.GetDirectories(fixtureRoot)) {
-            Assert.False(File.Exists(Path.Combine(directory, "entry.json")));
-            using var definition = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "template.json")));
-            Assert.InRange(definition.RootElement.GetProperty("formatVersion").GetInt32(), 5, 7);
-        }
-
-        var application = XDocument.Load(Path.Combine(RepositoryRoot(), "app", "Parergon.App.csproj"));
+        var root = RepositoryRoot();
+        var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
+        if (Directory.Exists(retired)) Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));
+        var application = XDocument.Load(Path.Combine(root, "app", "Parergon.App.csproj"));
         var copiedItems = application.Descendants().Where(item => item.Attribute("Include") is not null
             && (item.Attribute("CopyToOutputDirectory")?.Value is "Always" or "PreserveNewest"
                 || item.Attribute("CopyToPublishDirectory")?.Value is "Always" or "PreserveNewest"))
@@ -61,6 +55,19 @@ public sealed class TemplateDirectoryUnificationTests {
         Assert.Contains("../templates/**/*.json", copiedItems);
         Assert.DoesNotContain(copiedItems, path => path.Contains("templates-v8", StringComparison.Ordinal)
             || path.Contains("legacy_templates", StringComparison.Ordinal) || path.Contains("Fixtures/", StringComparison.Ordinal));
+        var tests = XDocument.Load(Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Parergon.TemplateContractTests.csproj"));
+        var fixtureCopy = Assert.Single(tests.Descendants("None"), item => item.Attribute("Include")?.Value == "Fixtures\\**\\*");
+        Assert.Equal("Fixtures\\legacy_templates\\**\\*", fixtureCopy.Attribute("Exclude")?.Value);
+    }
+
+    [Fact]
+    public void The_single_historical_document_is_a_rejected_input_not_an_executable_template() {
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "classic_camera_v6.json");
+        var json = File.ReadAllText(path);
+        using var historical = JsonDocument.Parse(json);
+        Assert.Equal(6, historical.RootElement.GetProperty("formatVersion").GetInt32());
+        Assert.Equal("classic-camera", historical.RootElement.GetProperty("id").GetString());
+        Assert.Throws<JsonException>(() => new TemplateDocumentSerializer().DeserializeDefinition(json));
     }
 
     private static string RepositoryRoot() {
