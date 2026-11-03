@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-03",
+  "baseCommit": "a9a598f59ec737a78e896724e832cba024b81f81",
+  "phaseFiveCommit": "a9a598f59ec737a78e896724e832cba024b81f81",
+  "phaseSixCommitted": true,
+  "status": "passed-on-Windows-x64",
+  "scope": "Clean Windows x64 build, self-contained publish, real installer compilation, default functional suites, photo regression, desktop interactions, dependency and retirement audit.",
+  "productionSourceChanged": false,
+  "newDependencies": false,
+  "environment": {
+    "platform": "Windows x64",
+    "dotnetSdk": "10.0.302",
+    "runtime": "10.0.10",
+    "cmake": "4.4.0",
+    "nativeToolchain": "Visual Studio 2022 x64",
+    "timezone": "Asia/Shanghai"
+  },
+  "build": {
+    "freshCache": "build/legacy-retirement-phase6/cmake-build",
+    "configureExitCode": 0,
+    "debugApplicationExitCode": 0,
+    "nativeTestBuildExitCode": 0,
+    "releasePublishPackageExitCode": 0,
+    "freshManagedBuildWarnings": 0,
+    "freshManagedBuildErrors": 0,
+    "selfContained": true,
+    "publishManifestFiles": 844,
+    "formalPreviewFilesPerOutput": 9,
+    "formalTemplateJsonPerOutput": 21,
+    "formalTemplatesPerOutput": 7,
+    "auditedOutputSets": 4,
+    "warnings": [
+      "Upstream CMake deprecation / HarfBuzz community-maintained build warnings during configure",
+      "CS1668 invalid host LIB search path in managed CMake build",
+      "Upstream LCMS2 C5033 register warnings in Native test compile"
+    ],
+    "sandboxRetry": "Sandbox prevented native MSBuild child process execution; same fresh cache worked outside sandbox."
+  },
+  "installer": {
+    "path": "build/legacy-retirement-phase6/assembled/packages/release/win-x64/Parergon-0.2.2-win-x64-setup.exe",
+    "bytes": 112202082,
+    "sha256": "c2f597a756b7414996e09c6c8e438b398d3876d05b91db76a9a66ad21ff0f604",
+    "checksumMatches": true,
+    "peHeaderSignatureValid": true,
+    "installed": false,
+    "windowsCertificateConfigured": false,
+    "peMachine": "0x14c"
+  },
+  "managedSuite": {
+    "total": 1510,
+    "passed": 1506,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "notRun": 3,
+    "durationSeconds": 1102.714,
+    "exitCode": 0,
+    "classFilters": [],
+    "declaredMethods": 910,
+    "reportedMethods": 910,
+    "nativePhysicalCasesIncludedAndPassed": 11,
+    "runtimeArchitectureBoundaryCasesPassed": 10,
+    "report": "build/legacy-retirement-phase6/managed-results.xml",
+    "reportSha256": "c7389639f9a3afdd277603e36718d645c0c10452ae3584caa6ee9a7452c787a9"
+  },
+  "otherSuites": {
+    "nativeDefault": {
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "durationSeconds": 116.84
+    },
+    "pythonRelease": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    "packageStagingWrapper": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "durationSeconds": 5.38
+    }
+  },
+  "retirement": {
+    "phaseOneCandidates": 195,
+    "candidatePathsRemaining": 0,
+    "trackedDeletionsSincePhaseOneSource": 247,
+    "additionalRegisteredOldContractTests": 52,
+    "unaccountedApplicationDeletions": 0,
+    "retiredTemplateHostAndExecutionIdentifierCodeHits": 0,
+    "retiredTemplateObjectDeclarationsRemaining": 0,
+    "retainedRelocatedPhotoHelpers": 3,
+    "staticChecksPassed": 10,
+    "outputChecksPassed": 28,
+    "publicationChecksPassed": 4,
+    "runtimeBoundaryChecksPassed": 10,
+    "centralPackageVersionsUnchanged": 11,
+    "applicationPackageReferencesUnchanged": 8,
+    "testPackageReferencesUnchanged": 3,
+    "testProjectReferencesUnchanged": 1,
+    "nativeAndThirdPartyUnchanged": true
+  },
+  "desktop": {
+    "debugStartupVerified": true,
+    "publicationExecutable": "build/legacy-retirement-phase6/assembled/publish/release/win-x64/Parergon.exe",
+    "publicationFullProcessPathVerified": true,
+    "recordedEvents": 41,
+    "actualClientSize": [
+      1280,
+      800
+    ],
+    "actualCapturedWindowSize": [
+      1282,
+      802
+    ],
+    "gridSplitterDragPixels": [
+      40,
+      40
+    ],
+    "minimumCornerDragApplied": false,
+    "automatedMinimumClientSize": [
+      980,
+      620
+    ],
+    "automatedScreenshots": 12,
+    "actualExports": [
+      {
+        "path": "build/legacy-retirement-phase6/ui-export/DSC_0411-3_watermarked.jpg",
+        "format": "JPEG",
+        "pixelSize": [
+          3980,
+          6233
+        ],
+        "fullPixelDecode": true,
+        "sha256": "bdd569d3b07c87ccafc8566aad4e7cdb338f6d894d90a92773a0930ed80b4a1a"
+      },
+      {
+        "path": "build/legacy-retirement-phase6/ui-export/_DSC9219-2_watermarked.png",
+        "format": "PNG",
+        "pixelSize": [
+          1937,
+          1601
+        ],
+        "fullPixelDecode": true,
+        "sha256": "f56e1f82a47b072eb980e7d42864e238bc3bd87a4bfb2982b2ccbf3abd3bc38d"
+      }
+    ],
+    "dirtyReplacementCanceled": true,
+    "closeGuardFocusedContinue": true,
+    "escapeCanceledClose": true,
+    "testOnlyStudioNodeUndone": true,
+    "personalTemplateCreated": false,
+    "publicationExitedCleanly": true,
+    "oldInstalledVersionExcludedFromAcceptance": true
+  },
+  "realPhotos": {
+    "originalFilesHashUnchanged": 6,
+    "uiCopiesHashUnchanged": 3,
+    "orientationZeroNegative": {
+      "file": "1786693217644.jpg",
+      "actualOrientation": 0,
+      "expectedDiagnostic": "source.orientation: Source orientation must be EXIF 1 through 8 or absent.",
+      "countedAsSuccessfulRender": false
+    }
+  },
+  "completionCriteria": {
+    "functionalAcceptancePassedForDeclaredScope": true,
+    "oldUiAndHostRetired": true,
+    "oldTemplateObjectsAndExecutionBranchesRetired": true,
+    "freshPublicationContainsOnlyCurrentTemplatesAndPreviews": true,
+    "deletionInventoryClosed": true,
+    "sharedAbiPhotoSourceConfigAndOldPathRejectionGuardsIntentionallyRetained": true
+  },
+  "limitations": [
+    "No installer installation, upgrade, uninstallation or clean-user-machine test was performed.",
+    "No macOS/Linux physical build or interaction, certificate signing or notarization was executed.",
+    "Three explicit performance benchmarks and the optional large-PNG stress test were not run.",
+    "Desktop corner drag did not change geometry; 980x620 evidence is automated controls only, not a manual minimum-window pass.",
+    "Orientation=0 is a rejected negative photo; metadata inspection of all six originals does not mean all six render successfully.",
+    "Historical build caches, user settings and user template files were not deleted."
+  ],
+  "artifacts": [
+    {
+      "path": "build/legacy-retirement-phase6/build-package-summary.json",
+      "sha256": "b227a0c555f2920d77dd6618623482e1c8fcee50a1d37c43f72d6f20f134ec14"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/test-validation-summary.json",
+      "sha256": "b41c25b27c0bb54d51467224afa10a682b009605e6aece0bca2840818fd3fdc8"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/retirement-audit.json",
+      "sha256": "b5fda2e9e9f55aac3643fab27880c79258633051ee1ac79a63595c2ce77385c3"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/output-retirement-audit.json",
+      "sha256": "6b86ea9f0b081f4d479071077dc89c77530893deb14d508008142ff5245ba1b0"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/retirement-audit.md",
+      "sha256": "74bb3025dbe041b12dc539ab53f60b0e1857f2027a63dffa8b3c7595d8b1fbac"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/managed-acceptance-evidence.json",
+      "sha256": "37e386e50d0d2990fbc216346b3a6290f8f5fcef275310ebce97d01bb808ad39"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/managed-test-coverage.json",
+      "sha256": "955f06a98fbf70968c6de67c505592fac35dd3e47945c91da02ebd76458397a7"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/managed-native-provenance.json",
+      "sha256": "f550a440b6337a675b1cbf34c23b7098a0df64050cb10cf4ffb95ca40ce26e6f"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/ui-export-validation.json",
+      "sha256": "efc15fb7b820fd339e4e81be4649c82d0753a9b8a2e4a24c14554c8a87638e46"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/ui-evidence/evidence-inventory.json",
+      "sha256": "c2383a579e0c658f33d41c66ae6fe9686f4fdce240c01dabb104bbe1d207e486"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/ui-evidence/desktop-events.json",
+      "sha256": "03635a472d68dd9029253edde3fc6df795e764bd78646b0ac414e6ffb23fbf40"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/retirement-audit.py",
+      "sha256": "2b037bc5bcb7fff938970fb186cd81539551afa3b6c2b5c05011e50abdf2ad93"
+    },
+    {
+      "path": "build/legacy-retirement-phase6/output-audit.py",
+      "sha256": "b1d58fc909d8b22b90034f5ac24f6954380c66314b1096d81bc093d082c31f92"
+    }
+  ]
+}

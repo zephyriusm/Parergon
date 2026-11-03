@@ -11,6 +11,7 @@
 | [第三阶段结果](phase-three-results.md) | 基于 dd97066，实施提交 e219a3d | 独立照片会话、唯一实例及字段能力承接 |
 | [第四阶段结果](phase-four-results.md) | 基于 e219a3d，实施提交 7c3de64 | 旧执行链退出与工具统一 |
 | [第五阶段结果](phase-five-results.md) | 基于 7c3de64 | 当前测试、资源和文档收敛 |
+| [第六阶段结果](phase-six-results.md) | 基于 a9a598f，Windows x64实际验收 | 干净构建、发布打包、实拍/桌面回归及删除清单闭环 |
 
 `file-actions.csv`、`test-disposition.csv` 以及 UI/执行链调查是第一阶段快照。第三、四、五阶段的专用处置表与结果记录实际动作；没有要求保留的旧测试必须继续编译，也不将明确退役的旧合同声称为已修复。
 

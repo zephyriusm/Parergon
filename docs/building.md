@@ -304,6 +304,6 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能尚未验收。
 
-默认元数据后端使用 `ExifTool 13.59`，应用与相关测试共用部署规则，优先按显式运行时目标选择文件。`Windows x64` 需要完整 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
+默认元数据后端使用 `ExifTool 13.59`，应用与相关测试共用部署规则，优先按显式运行时目标选择文件。`Windows x64` 源码需要完整 `third_party/exiftool-13.59/win_x64/`，部署到产物的 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
 
-`macOS` 使用 `tools/exiftool-13.59/perl/` 中的 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附说明和许可证，由系统 `/usr/bin/perl` 执行；不会部署 Windows Perl 核心模块或二进制扩展。`Linux` 的默认元数据后端部署仍需适配。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，不能代替照片元数据及完整应用的实机验收。
+`macOS` 从源码 `third_party/exiftool-13.59/win_x64/exiftool_files/` 提取 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附说明和许可证，部署到产物的 `tools/exiftool-13.59/perl/`，由系统 `/usr/bin/perl` 执行；不会部署 Windows Perl 核心模块或二进制扩展。`Linux` 的默认元数据后端部署仍需适配。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，不能代替照片元数据及完整应用的实机验收。
