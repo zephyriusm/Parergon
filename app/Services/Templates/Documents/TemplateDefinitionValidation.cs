@@ -175,6 +175,10 @@ public sealed partial class TemplateDocumentValidator {
                     && !_nodes.TryAdd(node.NodeId, new(node, infoBarId, item.IsRoot, item.Path))) {
                     Error(item.Path + ".nodeId", "Node IDs must be unique across all InfoBars.");
                 }
+                if (node.DisplayName is { } displayName
+                    && (string.IsNullOrWhiteSpace(displayName) || displayName.Any(char.IsControl))) {
+                    Error(item.Path + ".displayName", "A display name must contain visible text without control characters.");
+                }
                 if (item.IsRoot && node.Size is not null) {
                     Error(item.Path + ".size", "The root receives its size from its placement and cannot declare size.");
                 } else if (node.Size is not null) {
@@ -409,6 +413,8 @@ public sealed partial class TemplateDocumentValidator {
             Declaration(style.FontSize, path + ".fontSize", complete, FontSize);
             Declaration(style.LineHeight, path + ".lineHeight", complete, LineHeight);
             Declaration(style.Foreground, path + ".foreground", complete, Foreground);
+            // Older v8 root styles omit alignment and retain their left-aligned geometry.
+            if (style.Alignment is not null) Declaration(style.Alignment, path + ".alignment", complete, EnumValue);
         }
 
         private void Declaration<T>(StyleValue<T>? value, string path, bool complete, Action<T, string> validate) {

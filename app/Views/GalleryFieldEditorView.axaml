@@ -4,21 +4,14 @@
              x:Class="Parergon.App.Views.GalleryFieldEditorView"
              Classes="gallery-field-editor"
              x:DataType="vm:GalleryFieldEditorViewModel">
-    <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1" Padding="0,12">
+    <Border Padding="0,6">
         <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <CheckBox x:Name="GalleryFieldSelectionToggle" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEditable}" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Gallery_SelectField}" />
-                <StackPanel Grid.Column="1" Spacing="3">
-                    <TextBlock Text="{Binding TargetLabel}" TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="{Binding TargetLabel}" HorizontalAlignment="Left" />
-                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Brush.Text.Secondary}"
-                               FontSize="11" HorizontalAlignment="Left" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="2" IsChecked="{Binding BooleanValue}"
-                              IsVisible="{Binding IsBoolean}" IsEnabled="{Binding IsEditable}"
-                              VerticalAlignment="Center" ToolTip.Tip="{Binding Label}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <Button Grid.Column="1" Classes="ghost gallery-field-reset" Command="{Binding ResetCommand}" IsVisible="{Binding IsEditable}" ToolTip.Tip="{DynamicResource Gallery_ResetField}"><PathIcon Width="12" Height="12" Data="{StaticResource Geometry.Refresh}" /></Button>
             </Grid>
             <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
+                <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" ToolTip.Tip="{Binding Label}" />
                 <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}"
                           IsVisible="{Binding HasModeOptions}">
                     <ComboBox.ItemTemplate>
@@ -33,8 +26,9 @@
                         <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding HasMissingDeclaration}" />
-                <StackPanel IsVisible="{Binding ShowTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
+                <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding ShowSpecifyValueToggle}" />
+                <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
+                <Expander Header="{DynamicResource Gallery_EditTextSegments}" IsVisible="{Binding ShowComplexTextEditor}" HorizontalContentAlignment="Stretch"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></Expander>
                 <Grid ColumnDefinitions="*,80" ColumnSpacing="8" IsVisible="{Binding IsExplicitFontSize}">
                     <TextBox Text="{Binding FontSizeText}" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding FontUnitOptions}" SelectedItem="{Binding SelectedFontUnit}">
@@ -51,19 +45,15 @@
                 </ComboBox>
                 <TextBox Text="{Binding NumberText}" IsVisible="{Binding IsNumber}" />
                 <TextBox Text="{Binding StringValue}" IsVisible="{Binding ShowPlainString}" />
-                <CheckBox x:Name="GalleryFieldSimpleStyleInheritToggle" Content="Inherit / 继承" IsChecked="{Binding SimpleStyleInherit}" IsVisible="{Binding IsSimpleStyle}" />
-                <ComboBox ItemsSource="{Binding FontFamilyOptions}" SelectedItem="{Binding SelectedFontFamily}" IsVisible="{Binding IsFontFamily}" IsEnabled="{Binding !SimpleStyleInherit}">
+                <CheckBox x:Name="GalleryFieldSimpleStyleInheritToggle" Content="{DynamicResource Gallery_FieldInherit}" IsChecked="{Binding SimpleStyleInherit}" IsVisible="{Binding ShowSimpleStyleInheritToggle}" />
+                <ComboBox x:Name="GalleryFontFamilySelector" ItemsSource="{Binding FontFamilyOptions}" SelectedItem="{Binding SelectedFontFamily}" IsVisible="{Binding IsFontFamily}">
                     <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
             </StackPanel>
             <TextBlock Text="{DynamicResource Gallery_FieldUnavailable}" IsVisible="{Binding !IsSupported}"
                        TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditable}">
-                <Button Classes="secondary field-action" Content="{DynamicResource Studio_ApplyInputs}"
-                        Command="{Binding ApplyCommand}" />
-                <Button Classes="ghost field-action" Content="{DynamicResource Gallery_ResetField}"
-                        Command="{Binding ResetCommand}" />
-            </StackPanel>
+            <TextBlock Text="{Binding EffectiveStyleSummary}" IsVisible="{Binding ShowEffectiveStyleSummary}" Classes="panel-subtitle" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ValidationError}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
         </StackPanel>
     </Border>
 </UserControl>

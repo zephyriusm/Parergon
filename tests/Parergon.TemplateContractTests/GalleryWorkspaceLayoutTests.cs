@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
+using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates;
@@ -36,9 +38,31 @@ public sealed class GalleryWorkspaceLayoutTests {
             var originalPhoto = fixture.Workspace.Gallery.Session.SelectedImage!;
             var originalInstance = originalPhoto.WatermarkInstance;
             if (culture == "zh-CN" && width == 1280) {
+                var gallery = fixture.Workspace.Gallery;
+                var export = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>("GalleryExportButton")!;
+                Assert.Same(gallery.Session.ExportSelectedCommand, export.Command);
+                var exportCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
+                var observedCancelAction = false;
+                void OnExportStateChanged(object? sender, PropertyChangedEventArgs e) {
+                    if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting) && gallery.Session.IsExporting) {
+                        observedCancelAction = ReferenceEquals(gallery.Session.CancelExportCommand, gallery.ExportActionCommand);
+                    }
+                }
                 var destination = fixture.Workspace.Gallery.Session.OutputEditor.DestinationFolder;
                 var previousFiles = Directory.GetFiles(destination, "sample_watermarked*.png");
-                await fixture.Workspace.Gallery.Session.ExportSelectedCommand.ExecuteAsync(null);
+                gallery.Session.PropertyChanged += OnExportStateChanged;
+                try {
+                    var exporting = exportCommand.ExecuteAsync(null);
+                    if (gallery.Session.IsExporting) {
+                        fixture.Arrange();
+                        Assert.Same(gallery.Session.CancelExportCommand, export.Command);
+                        Assert.Equal(2, fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<TabControl>("GalleryInspectorTabs")!.SelectedIndex);
+                        AssertGalleryLayout(fixture);
+                    }
+                    await exporting;
+                } finally { gallery.Session.PropertyChanged -= OnExportStateChanged; }
+                Assert.True(observedCancelAction, "The existing export action did not switch to cancellation while exporting.");
+                Assert.Same(gallery.Session.ExportSelectedCommand, export.Command);
                 var exportedPath = Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles));
                 using var exported = new Bitmap(exportedPath);
                 var size = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
@@ -47,18 +71,14 @@ public sealed class GalleryWorkspaceLayoutTests {
             }
             fixture.Workspace.Gallery.SelectTemplateForPreview(fixture.Workspace.Gallery.SelectedTemplate!);
             await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            Assert.True(fixture.Workspace.Gallery.IsCandidatePreview);
+            Assert.False(fixture.Workspace.Gallery.IsCandidatePreview);
             fixture.Arrange();
             var galleryView = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var previewViewport = galleryView.FindControl<Grid>("PreviewViewport")!;
-            var trialNotice = Assert.Single(previewViewport.GetVisualDescendants().OfType<Border>(),
+            Assert.DoesNotContain(previewViewport.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("gallery-preview-notice"));
-            AssertInside(trialNotice, previewViewport);
-            foreach (var child in trialNotice.GetVisualDescendants().OfType<Button>()) AssertInside(child, trialNotice);
             Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
-            fixture.Capture("gallery-trial");
-            fixture.Workspace.Gallery.ShowAppliedPreviewCommand.Execute(null);
-            await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            fixture.Capture("gallery-live");
             fixture.Workspace.OpenSelectedTemplateInStudioCommand.Execute(null);
             Assert.True(fixture.Workspace.IsStudioActive);
             await fixture.Workspace.Studio.SetPreviewPhotoAsync(fixture.Sample.FilePath, TestContext.Current.CancellationToken);
@@ -134,14 +154,20 @@ public sealed class GalleryWorkspaceLayoutTests {
         var footer = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
         Assert.Equal(56d, footer.Bounds.Height, 1);
         AssertInside(footer, gallery);
-        var apply = gallery.FindControl<Button>("GalleryV8ApplyTemplateButton")!;
-        var export = Assert.Single(gallery.GetVisualDescendants().OfType<Button>(),
-            button => ReferenceEquals(button.Command, fixture.Workspace.Gallery.Session.ExportSelectedCommand));
-        AssertInside(apply, footer);
+        Assert.Null(gallery.FindControl<Button>("GalleryV8ApplyTemplateButton"));
+        var export = Assert.Single(footer.GetVisualDescendants().OfType<Button>());
+        Assert.Equal("GalleryExportButton", export.Name);
+        Assert.Same(export, gallery.FindControl<Button>("GalleryExportButton"));
+        Assert.Equal(HorizontalAlignment.Right, export.HorizontalAlignment);
+        Assert.Same(fixture.Workspace.Gallery.ExportActionCommand, export.Command);
         AssertInside(export, footer);
-        AssertInside((Control)apply.Content!, apply);
         AssertInside((Control)export.Content!, export);
-        Assert.True(BoundsIn(export, footer).Right <= BoundsIn(apply, footer).Left);
+        Assert.Equal(footer.Bounds.Width - footer.Padding.Right - footer.BorderThickness.Right, BoundsIn(export, footer).Right, 1);
+        Assert.DoesNotContain(footer.GetVisualDescendants().OfType<Control>(), control => control is CheckBox or ProgressBar
+            || control.Classes.Contains("collection-context") || control.Classes.Contains("export-summary") || control.Classes.Contains("export-status"));
+        foreach (var name in new[] { "GalleryUndoButton", "GalleryRedoButton", "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
+            Assert.Null(gallery.FindControl<Button>(name));
+        }
     }
 
     private static Rect BoundsIn(Control control, Visual parent) => new(
@@ -155,19 +181,19 @@ public sealed class GalleryWorkspaceLayoutTests {
             $"{control.Name ?? control.GetType().Name} {bounds} overflows {container.Name ?? container.GetType().Name} {container.Bounds.Size}.");
     }
 
-    private sealed class Fixture : IDisposable {
+    internal sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;
         private readonly string _culture;
         private readonly int _width;
         private readonly int _height;
         private readonly string _directory;
 
-        public Fixture(string culture, int width, int height) {
+        public Fixture(string culture, int width, int height, string? outputDirectory = null) {
             _culture = culture;
             _width = width;
             _height = height;
-            _directory = Environment.GetEnvironmentVariable("PARERGON_GALLERY_UI_REVIEW_DIRECTORY")
-                ?? Path.Combine(RepositoryRoot(), "build", "gallery-ui-review");
+            _directory = outputDirectory ?? Environment.GetEnvironmentVariable("PARERGON_GALLERY_UI_REVIEW_DIRECTORY")
+                ?? Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review");
             Directory.CreateDirectory(_directory);
             Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
                 ?? throw new InvalidOperationException("The bundled Classic Camera photo sample is missing.");
@@ -201,7 +227,6 @@ public sealed class GalleryWorkspaceLayoutTests {
             }
             photo.IsSelected = true;
             gallery.SelectedTemplate = gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
-            await gallery.ApplyTemplateCommand.ExecuteAsync(null);
             Assert.False(gallery.HasError, gallery.Error);
             Assert.NotNull(gallery.ActiveInstance);
             Arrange();

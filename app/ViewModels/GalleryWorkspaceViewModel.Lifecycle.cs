@@ -1,13 +1,21 @@
 using System.ComponentModel;
+using Parergon.App.Models.Templates.Gallery;
 
 namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryWorkspaceViewModel {
-    public bool HasClosePendingInputs => Session.ImageData.IsEditing || Session.Images.Any(photo =>
-        photo.WatermarkInstance is { } instance
-        && _fieldEditors.TryGetValue(instance.InstanceId, out var cached)
-        && cached.Revision == instance.EditRevision
-        && cached.Fields.Any(editor => editor.IsDirty));
+    public bool HasClosePendingInputs => Session.ImageData.IsEditing
+        || Session.Images.Any(photo => {
+            var active = photo.WatermarkInstance;
+            if (active is not null && HasCurrentPendingInputs(active)) return true;
+            return _photoTemplates.Where(pair => pair.Key.Photo == photo.PhotoId).Select(pair => pair.Value)
+                .Any(instance => (active is null || ReferenceEquals(instance, active)
+                    || TemplateKey(photo, instance) != TemplateKey(photo, active)) && HasCurrentPendingInputs(instance));
+        });
+
+    private bool HasCurrentPendingInputs(GalleryWatermarkInstance instance) =>
+        _fieldEditors.TryGetValue(instance.InstanceId, out var cached) && cached.Revision == instance.EditRevision
+        && cached.Fields.Any(editor => editor.IsDirty);
 
     internal void ReportCloseBlocked() => SetError(Session.IsExporting
         ? Text("Gallery_CloseExporting", "Wait for export to finish, or cancel it before closing.")
@@ -15,9 +23,16 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     // Called only after the window actually closes; other Closing guards may refuse.
     internal void CompleteClose() {
+        CancelAutoEdits();
+        if (!_disposed) _lifetime.Cancel();
+        InvalidatePreview();
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
         Fields.Clear();
         _fieldEditors.Clear();
+        _photoTemplates.Clear();
+        _initialPhotoStates.Clear();
+        _undoHistory.Clear();
+        _redoHistory.Clear();
         Session.ImageData.CancelEditCommand.Execute(null);
         RefreshInspectorGroups();
         OnPropertyChanged(nameof(HasPendingInputs));

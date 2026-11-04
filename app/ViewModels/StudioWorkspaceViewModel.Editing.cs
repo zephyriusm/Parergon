@@ -28,7 +28,7 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
-            var fields = new HashSet<string>(StringComparer.Ordinal) { "enabled", "direction", "gap", "literal", "metadata", "mode" };
+            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode" };
             if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
                 && key != "studio.name" && key != "studio.description"
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {

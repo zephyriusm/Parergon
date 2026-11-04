@@ -1,0 +1,396 @@
+using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Gallery;
+using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Gallery;
+using Parergon.App.ViewModels;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+public sealed class GalleryRealtimeEditingTests {
+    [Fact]
+    public Task Photos_imported_before_the_library_are_initialized_before_export_becomes_available() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        var photo = fixture.AddPhoto("before-library");
+        fixture.Gallery.Session.SelectedImage = photo;
+        fixture.Gallery.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
+        Assert.False(fixture.Gallery.CanExport);
+        await fixture.InitializeAsync();
+        Assert.NotNull(photo.WatermarkInstance);
+        Assert.NotEmpty(fixture.Gallery.Fields);
+        Assert.True(fixture.Gallery.CanExport);
+    });
+
+    [Fact]
+    public Task Import_and_template_selection_take_effect_without_applying_to_checked_neighbours() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        var originalSecond = second.WatermarkInstance;
+        Assert.NotNull(originalSecond);
+        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Gallery.SelectTemplateForPreview(fixture.Alternative);
+
+        Assert.Equal(fixture.Alternative.TemplateId, first.WatermarkInstance!.Source.TemplateId);
+        Assert.Same(originalSecond, second.WatermarkInstance);
+        Assert.False(fixture.Gallery.IsCandidatePreview);
+        Assert.Empty(fixture.Gallery.PreviewStatus);
+        Assert.NotEmpty(fixture.Gallery.Fields);
+        fixture.Gallery.Session.SelectedImage = second;
+        Assert.Equal(fixture.Alternative.TemplateId, second.WatermarkInstance!.Source.TemplateId);
+    });
+
+    [Fact]
+    public Task Switching_photos_and_templates_restores_each_branch_and_its_invalid_input() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        var original = first.WatermarkInstance;
+        fixture.SetCaption("First caption");
+        await fixture.Gallery.AutoEditWork;
+        var font = fixture.Field("text.fontSize");
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "-";
+        await fixture.Gallery.AutoEditWork;
+        Assert.True(font.HasValidationError);
+
+        fixture.Gallery.SelectTemplateForPreview(fixture.Alternative);
+        Assert.NotSame(original, first.WatermarkInstance);
+        Assert.False(fixture.Gallery.HasPendingInputs);
+        Assert.True(fixture.Gallery.HasClosePendingInputs);
+        fixture.Gallery.Session.SelectedImage = second;
+        Assert.Equal(fixture.Alternative.TemplateId, second.WatermarkInstance!.Source.TemplateId);
+        fixture.Gallery.SelectTemplateForPreview(fixture.Original);
+        fixture.Gallery.Session.SelectedImage = first;
+
+        Assert.Same(original, first.WatermarkInstance);
+        Assert.Equal("First caption", fixture.Caption(first));
+        Assert.Same(font, fixture.Field("text.fontSize"));
+        Assert.Equal("-", font.FontSizeText);
+        Assert.True(fixture.Gallery.HasClosePendingInputs);
+    });
+
+    [Fact]
+    public Task Debounced_edits_keep_editor_identity_and_accept_typing_during_validation() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("typing");
+        fixture.Gallery.Session.SelectedImage = photo;
+        var field = fixture.Field("text.content");
+        var gate = fixture.Renderer.PauseNextValidation();
+        fixture.SetCaption("First");
+        var stale = fixture.Gallery.AutoEditWork;
+        await gate.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.False(fixture.Gallery.IsBusy);
+        field.LiteralText = "Final";
+        gate.Completion.SetResult(null!);
+        await stale;
+        await fixture.Gallery.AutoEditWork;
+
+        Assert.Same(field, fixture.Field("text.content"));
+        Assert.Equal("Final", fixture.Caption(photo));
+        Assert.False(field.IsDirty);
+        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
+    });
+
+    [Fact]
+    public Task A_late_validation_cannot_edit_the_previous_photo_or_replace_the_new_photo_fields() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        var gate = fixture.Renderer.PauseNextValidation();
+        fixture.SetCaption("Old photo input");
+        var stale = fixture.Gallery.AutoEditWork;
+        await gate.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.SetCaption("Second photo");
+        gate.Completion.SetResult(null!);
+        await stale;
+        await fixture.Gallery.AutoEditWork;
+
+        Assert.Empty(first.WatermarkInstance!.Overrides);
+        Assert.Equal("Second photo", fixture.Caption(second));
+        fixture.Gallery.Session.SelectedImage = first;
+        Assert.Equal("Old photo input", fixture.Field("text.content").LiteralText);
+        await fixture.Gallery.AutoEditWork;
+        Assert.Equal("Old photo input", fixture.Caption(first));
+    });
+
+    [Fact]
+    public Task Invalid_input_remains_visible_while_other_valid_fields_update_then_recovers() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("partial");
+        fixture.Gallery.Session.SelectedImage = photo;
+        var font = fixture.Field("text.fontSize");
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "-";
+        fixture.SetCaption("Valid caption");
+        await fixture.Gallery.AutoEditWork;
+        Assert.Equal("Valid caption", fixture.Caption(photo));
+        Assert.True(font.HasValidationError);
+        Assert.Equal("-", font.FontSizeText);
+        Assert.True(fixture.Gallery.HasPendingInputs);
+        font.FontSizeText = "32";
+        await fixture.Gallery.AutoEditWork;
+        Assert.False(font.HasValidationError);
+        Assert.False(fixture.Gallery.HasPendingInputs);
+        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
+    });
+
+    [Fact]
+    public Task A_schema_invalid_typed_neighbour_gets_a_field_error_without_blocking_valid_text() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("schema-error");
+        fixture.Gallery.Session.SelectedImage = photo;
+        var padding = fixture.Field("container.padding");
+        padding.TypedEditor.Find("Left")!.TextValue = "-1";
+        fixture.SetCaption("Valid neighbour");
+        await fixture.Gallery.AutoEditWork;
+        Assert.True(padding.HasValidationError);
+        Assert.Equal("-1", padding.TypedEditor.Find("Left")!.TextValue);
+        Assert.Equal("Valid neighbour", fixture.Caption(photo));
+    });
+
+    [Fact]
+    public Task Undo_targets_the_current_photo_and_template_undo_keeps_library_selection_in_sync() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        fixture.SetCaption("First edit");
+        await fixture.Gallery.AutoEditWork;
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.SetCaption("Second edit");
+        await fixture.Gallery.AutoEditWork;
+        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Gallery.UndoCommand.Execute(null);
+        Assert.NotEqual("First edit", fixture.Caption(first));
+        Assert.Equal("Second edit", fixture.Caption(second));
+        fixture.Gallery.RedoCommand.Execute(null);
+        Assert.Equal("First edit", fixture.Caption(first));
+        fixture.Gallery.SelectTemplateForPreview(fixture.Alternative);
+        fixture.Gallery.UndoCommand.Execute(null);
+        Assert.Same(fixture.Original, fixture.Gallery.SelectedTemplate);
+        Assert.Equal(fixture.Original.TemplateId, first.WatermarkInstance!.Source.TemplateId);
+        Assert.Equal("First edit", fixture.Caption(first));
+        fixture.Gallery.RestorePhotoCommand.Execute(null);
+        Assert.NotEqual("First edit", fixture.Caption(first));
+        Assert.Equal("Second edit", fixture.Caption(second));
+    });
+
+    [Fact]
+    public Task Explicit_sync_copies_current_effect_keeps_metadata_bindings_and_survives_visiting_targets() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        var font = fixture.Field("text.fontSize");
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "33";
+        await fixture.Gallery.SyncSelectedPhotosCommand.ExecuteAsync(null);
+        var synchronized = second.WatermarkInstance;
+        Assert.NotNull(synchronized);
+        Assert.Equal(fixture.Instances.Materialize(first.WatermarkInstance!).Snapshot.ContentHash,
+            fixture.Instances.Materialize(synchronized!).Snapshot.ContentHash);
+        Assert.Contains(fixture.TextContent(second).Segments, segment => segment is MetadataBinding { Field: "camera.model" });
+        fixture.Gallery.Session.SelectedImage = second;
+        Assert.Same(synchronized, second.WatermarkInstance);
+        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
+        fixture.Gallery.UndoCommand.Execute(null);
+        Assert.NotSame(synchronized, second.WatermarkInstance);
+    });
+
+    [Fact]
+    public Task Group_undo_cannot_jump_over_a_later_edit_on_another_synchronized_photo() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        await fixture.Gallery.SyncSelectedPhotosCommand.ExecuteAsync(null);
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.SetCaption("Later second edit");
+        await fixture.Gallery.AutoEditWork;
+        fixture.Gallery.Session.SelectedImage = first;
+        Assert.False(fixture.Gallery.UndoCommand.CanExecute(null));
+        Assert.Equal("Later second edit", fixture.Caption(second));
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.Gallery.UndoCommand.Execute(null);
+        fixture.Gallery.Session.SelectedImage = first;
+        Assert.True(fixture.Gallery.UndoCommand.CanExecute(null));
+        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
+    });
+
+    [Fact]
+    public Task Export_flushes_all_checked_photo_buffers_and_uses_300_ppi_without_changing_pt_intent() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        fixture.SetCaption("First export");
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.SetCaption("Second export");
+        var font = fixture.Field("text.fontSize");
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.SelectedFontUnit = font.FontUnitOptions.Single(option => option.Value == "pt");
+        font.FontSizeText = "12";
+        fixture.Gallery.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
+        await fixture.Gallery.ExportSelectedAsync();
+
+        Assert.Equal("First export", fixture.Caption(first));
+        Assert.Equal("Second export", fixture.Caption(second));
+        Assert.Equal(2, fixture.Renderer.Exported.Count);
+        Assert.All(fixture.Renderer.Exported, input => Assert.Equal(300d, input.OutputPpi));
+        var size = Assert.IsType<GalleryValue<DesignFontSize>>(fixture.Instances.GetDeclaredValue(second.WatermarkInstance!, font.Field.Target, "text.fontSize")).Value;
+        Assert.Equal(FontSizeUnit.Pt, size.Unit);
+        Assert.Equal(12, size.Value);
+    });
+
+    [Fact]
+    public Task Closing_is_blocked_during_export_flush_and_actual_close_cancels_late_commit_and_export() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("closing-flush");
+        fixture.Gallery.Session.SelectedImage = photo;
+        fixture.SetCaption("Do not publish after the window closes");
+        fixture.Gallery.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
+        var instance = photo.WatermarkInstance!;
+        var gate = fixture.Renderer.PauseNextValidation();
+        var exporting = fixture.Gallery.ExportSelectedAsync();
+        await gate.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.True(fixture.Gallery.IsFlushingEdits);
+        Assert.False(fixture.Workspace.RequestClose());
+        Assert.False(fixture.Workspace.IsCloseConfirmationOpen);
+
+        // Exercise the terminal Closed boundary independently of disposal (for
+        // example, shutdown can close the main window despite an ongoing task).
+        fixture.Workspace.CompleteClose();
+        gate.Completion.SetResult(null!);
+        await exporting;
+
+        Assert.Empty(instance.Overrides);
+        Assert.Empty(fixture.Renderer.Exported);
+        Assert.Empty(fixture.Gallery.Fields);
+        Assert.False(fixture.Gallery.IsFlushingEdits);
+        Assert.False(fixture.Gallery.HasClosePendingInputs);
+    });
+
+    [Fact]
+    public Task Invalid_buffer_on_a_different_checked_photo_blocks_export_of_old_effects() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        Assert.Equal(0, fixture.Gallery.SelectedInspectorTabIndex);
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Gallery.Session.SelectedImage = first;
+        var font = fixture.Field("text.fontSize");
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "-";
+        fixture.Gallery.Session.SelectedImage = second;
+        fixture.Gallery.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
+        fixture.Gallery.SelectedInspectorTabIndex = 0;
+        await fixture.Gallery.ExportSelectedAsync();
+        Assert.Empty(fixture.Renderer.Exported);
+        Assert.True(font.HasValidationError);
+        Assert.True(fixture.Gallery.HasError);
+        Assert.Equal(2, fixture.Gallery.SelectedInspectorTabIndex);
+    });
+
+    private sealed class Fixture : IDisposable {
+        private readonly ServiceProvider _services;
+        public Fixture() {
+            var document = StudioTestFixtures.Document();
+            var snapshot = document.CurrentRevision.Snapshot;
+            var padding = new CapabilityRule {
+                Target = new NodeCapabilityTarget { NodeId = snapshot.Definition.InfoBars[0].Root.NodeId },
+                Property = "container.padding", Mode = CapabilityMode.Editable,
+            };
+            snapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition,
+                snapshot.Capabilities with { Rules = snapshot.Capabilities.Rules.Add(padding) });
+            document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+            _services = new ServiceCollection().AddWatermarkApplication()
+                .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(document))
+                .AddSingleton<IGalleryTemplateRenderService>(Renderer)
+                .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
+                .AddSingleton(new ApplicationConfigurationService(null, null)).BuildServiceProvider();
+            Gallery = _services.GetRequiredService<GalleryWorkspaceViewModel>();
+            Instances = _services.GetRequiredService<GalleryInstanceService>();
+        }
+        public GalleryWorkspaceViewModel Gallery { get; }
+        public WorkspaceViewModel Workspace => _services.GetRequiredService<WorkspaceViewModel>();
+        public GalleryInstanceService Instances { get; }
+        public LiveRenderer Renderer { get; } = new();
+        public StudioLibraryEntryViewModel Original { get; private set; } = null!;
+        public StudioLibraryEntryViewModel Alternative { get; private set; } = null!;
+        public async Task InitializeAsync() {
+            await Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+            Original = Gallery.SelectedTemplate!;
+            var id = Guid.NewGuid().ToString("N");
+            Alternative = new(Original.Document with {
+                TemplateId = id, Name = "Alternative", CurrentRevision = Original.Document.CurrentRevision with { TemplateId = id },
+            });
+            Gallery.LibraryEntries.Add(Alternative);
+        }
+        public ImageItemViewModel AddPhoto(string name) {
+            var size = new RasterImageSize(100, 100);
+            var path = Path.GetFullPath(Path.Combine("build", "unavailable-live-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
+            var photo = new ImageItemViewModel(new ImageProbe(path, new(1, 1), name, ImageFileFormat.Jpeg, size, size, 1), 100) { IsSelected = true };
+            Gallery.Session.Images.Add(photo);
+            return photo;
+        }
+        public GalleryFieldEditorViewModel Field(string property) => Gallery.Fields.Single(field => field.Field.Rule.Property == property);
+        public void SetCaption(string text) {
+            var field = Field("text.content");
+            field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
+            field.LiteralText = text;
+        }
+        public DesignTextContent TextContent(ImageItemViewModel photo) {
+            var field = Instances.GetFields(photo.WatermarkInstance!).Single(field => field.Rule.Property == "text.content");
+            return Assert.IsType<GalleryValue<DesignTextContent>>(Instances.GetDeclaredValue(photo.WatermarkInstance!, field.Target, field.Rule.Property)).Value;
+        }
+        public string Caption(ImageItemViewModel photo) => string.Join("", TextContent(photo).Segments.OfType<LiteralSegment>().Select(segment => segment.Value));
+        public void Dispose() => _services.Dispose();
+    }
+
+    private sealed class ValidationGate {
+        public TaskCompletionSource<GalleryPhotoRenderInput> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<GalleryPhotoValidationResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+    private sealed class LiveRenderer : IGalleryTemplateRenderService {
+        private ValidationGate? _next;
+        public List<GalleryPhotoRenderInput> Exported { get; } = [];
+        public ValidationGate PauseNextValidation() => _next = new();
+        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) {
+            if (_next is not { } gate) return Task.FromResult<GalleryPhotoValidationResult>(null!);
+            _next = null;
+            gate.Started.TrySetResult(input);
+            // Deliberately ignore cancellation to exercise late-result guards.
+            return gate.Completion.Task;
+        }
+        public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
+            Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+        public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder, OutputFormatMode formatMode,
+            int jpegQuality, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default) {
+            Exported.AddRange(inputs);
+            return Task.FromResult(new ExportResult(inputs.Count, inputs.Count, 0, false, []));
+        }
+    }
+}

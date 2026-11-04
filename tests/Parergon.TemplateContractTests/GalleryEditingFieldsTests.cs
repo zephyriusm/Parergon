@@ -152,8 +152,7 @@ public sealed class GalleryEditingFieldsTests {
             Assert.Equal(27, value.Left);
             Assert.Equal(8, value.Top);
             Assert.Equal(12, original.Left);
-            view.FindControl<CheckBox>("GalleryFieldSelectionToggle")!.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-            Assert.True(padding.IsSelected);
+            Assert.Null(view.FindControl<CheckBox>("GalleryFieldSelectionToggle"));
         });
 
         var anchor = Editor("placement.anchor", new GalleryValue<OverlayAnchor>(OverlayAnchor.BottomRight));
@@ -181,13 +180,39 @@ public sealed class GalleryEditingFieldsTests {
             Assert.False(missing.IsDirty);
         });
 
-        var family = Editor("text.font.familyId", new GalleryValue<string>("montserrat"));
-        WithView(family, view => {
-            var inherit = view.FindControl<CheckBox>("GalleryFieldSimpleStyleInheritToggle")!;
-            inherit.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-            Assert.IsType<GalleryInheritValue>(family.Capture().Value);
-            inherit.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-            Assert.Equal("montserrat", Assert.IsType<GalleryValue<string>>(family.Capture().Value).Value);
+        var fonts = new FontRegistry();
+        var families = new[] {
+            Editor("text.font.familyId", new GalleryMissingValue(), fonts: fonts),
+            Editor("text.font.familyId", new GalleryInheritValue(), fonts: fonts),
+            Editor("text.font.familyId", new GalleryValue<string>("montserrat"), fonts: fonts),
+        };
+        foreach (var family in families) {
+            family.EffectiveStyleSummary = "montserrat";
+            var revision = family.InputRevision;
+            WithView(family, view => {
+                Assert.False(family.IsDirty);
+                Assert.Equal(revision, family.InputRevision);
+                Assert.Null(view.FindControl<CheckBox>("GalleryFieldSelectionToggle"));
+                Assert.False(view.FindControl<CheckBox>("GalleryFieldSpecifyValueToggle")!.IsVisible);
+                Assert.False(view.FindControl<CheckBox>("GalleryFieldSimpleStyleInheritToggle")!.IsVisible);
+                var selector = view.FindControl<ComboBox>("GalleryFontFamilySelector")!;
+                Assert.True(selector.IsEffectivelyEnabled);
+                var alternate = family.FontFamilyOptions.First(option => option.Value != "montserrat");
+                selector.SetCurrentValue(ComboBox.SelectedItemProperty, alternate);
+                Assert.Equal(alternate.Value, Assert.IsType<GalleryValue<string>>(family.Capture().Value).Value);
+                Assert.True(family.IsDirty);
+            });
+        }
+
+        var readOnlyFamily = Editor(new CapabilityRule {
+            Target = new TemplateCapabilityTarget(), Property = "text.font.familyId", Mode = CapabilityMode.Readonly,
+        }, new GalleryValue<string>("montserrat"), fonts: fonts);
+        WithView(readOnlyFamily, view => {
+            var selector = view.FindControl<ComboBox>("GalleryFontFamilySelector")!;
+            Assert.False(selector.IsEffectivelyEnabled);
+            selector.SetCurrentValue(ComboBox.SelectedItemProperty, readOnlyFamily.FontFamilyOptions.First(option => option.Value != "montserrat"));
+            Assert.False(readOnlyFamily.IsDirty);
+            Assert.Equal("montserrat", readOnlyFamily.SelectedFontFamily!.Value);
         });
     });
 
@@ -237,6 +262,7 @@ public sealed class GalleryEditingFieldsTests {
         view.GetVisualDescendants().OfType<ComboBox>(), control => control.ItemsSource is IEnumerable<GalleryFieldOption> options && options.Any(option => option.Value == value));
 
     private static void WithView(GalleryFieldEditorViewModel editor, Action<GalleryFieldEditorView> check) {
+        editor.TypedEditor.IsExpanded = true;
         var view = new GalleryFieldEditorView { DataContext = editor };
         var window = new Window { Content = view };
         try {

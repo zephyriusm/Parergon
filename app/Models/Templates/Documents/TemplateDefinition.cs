@@ -28,6 +28,7 @@ public enum PlacementSpan { Photo, Canvas }
 public enum EmptyBehavior { Collapse, Keep }
 public enum OverflowMode { Clip, Visible }
 public enum FontSlant { Normal, Italic }
+public enum TextAlignment { Left, Center, Right }
 public enum FontSizeUnit { Du, Pt }
 public enum LengthReference { ParentWidth, ParentHeight, PhotoWidth, PhotoHeight }
 public enum StackDirection { Horizontal, Vertical }
@@ -164,6 +165,8 @@ public record TextStyle {
     public StyleValue<DesignFontSize>? FontSize { get; init; }
     public StyleValue<LineHeight>? LineHeight { get; init; }
     public StyleValue<ForegroundSpec>? Foreground { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleValue<TextAlignment>? Alignment { get; init; }
 }
 
 public sealed record SharedTextStyle : TextStyle {
@@ -227,6 +230,8 @@ public sealed record MetadataPresentVisibility(string Field) : VisibilityConditi
 [JsonDerivedType(typeof(SpacerNode), "spacer")]
 public abstract record DesignNode {
     public required string NodeId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisplayName { get; init; }
     public bool Enabled { get; init; } = true;
     public VisibilityCondition Visibility { get; init; } = new AlwaysVisible();
     public EmptyBehavior EmptyBehavior { get; init; } = EmptyBehavior.Collapse;

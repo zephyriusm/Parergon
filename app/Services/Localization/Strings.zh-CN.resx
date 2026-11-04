@@ -644,4 +644,60 @@
   <data name="Gallery_ApplySelectedFields" xml:space="preserve"><value>应用来源值到所选</value></data>
   <data name="Gallery_ResetInstance" xml:space="preserve"><value>重置实例调整</value></data>
   <data name="Gallery_ResetGroup" xml:space="preserve"><value>重置此组</value></data>
+  <data name="Studio_ObjectName" xml:space="preserve"><value>对象名称</value></data>
+  <data name="Studio_ObjectNameHint" xml:space="preserve"><value>留空时自动命名此对象</value></data>
+  <data name="Studio_InvalidNodeName" xml:space="preserve"><value>对象名称不能包含控制字符。</value></data>
+  <data name="Gallery_EffectAdjustments" xml:space="preserve"><value>效果调整</value></data>
+  <data name="Gallery_PhotoInformation" xml:space="preserve"><value>照片信息</value></data>
+  <data name="Gallery_SyncChecked" xml:space="preserve"><value>同步当前效果至勾选照片</value></data>
+  <data name="Gallery_RestorePhoto" xml:space="preserve"><value>恢复照片初始效果</value></data>
+  <data name="Gallery_ObjectContent" xml:space="preserve"><value>内容</value></data>
+  <data name="Gallery_ObjectAppearance" xml:space="preserve"><value>外观</value></data>
+  <data name="Gallery_TextStyles" xml:space="preserve"><value>字形</value></data>
+  <data name="Gallery_ParagraphAlignment" xml:space="preserve"><value>段落对齐</value></data>
+  <data name="Gallery_TextBold" xml:space="preserve"><value>加粗</value></data>
+  <data name="Gallery_TextItalic" xml:space="preserve"><value>斜体</value></data>
+  <data name="Gallery_TextRegular" xml:space="preserve"><value>常规</value></data>
+  <data name="Gallery_TextAlignLeft" xml:space="preserve"><value>左对齐</value></data>
+  <data name="Gallery_TextAlignCenter" xml:space="preserve"><value>居中</value></data>
+  <data name="Gallery_TextAlignRight" xml:space="preserve"><value>右对齐</value></data>
+  <data name="Gallery_ObjectLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Gallery_ObjectGraphic" xml:space="preserve"><value>图形</value></data>
+  <data name="Gallery_ObjectContainer" xml:space="preserve"><value>容器</value></data>
+  <data name="Gallery_ObjectText" xml:space="preserve"><value>文字</value></data>
+  <data name="Gallery_ObjectTemplate" xml:space="preserve"><value>模板全局</value></data>
+  <data name="Gallery_PositionOverlay" xml:space="preserve"><value>照片内</value></data>
+  <data name="Gallery_PositionTop" xml:space="preserve"><value>顶部</value></data>
+  <data name="Gallery_PositionBottom" xml:space="preserve"><value>底部</value></data>
+  <data name="Gallery_PositionLeft" xml:space="preserve"><value>左侧</value></data>
+  <data name="Gallery_PositionRight" xml:space="preserve"><value>右侧</value></data>
+  <data name="Gallery_PositionUnplaced" xml:space="preserve"><value>未放置内容</value></data>
+  <data name="Gallery_BatchMode" xml:space="preserve"><value>批量调整同类对象</value></data>
+  <data name="Gallery_BatchSource" xml:space="preserve"><value>来源字段</value></data>
+  <data name="Gallery_BatchTargets" xml:space="preserve"><value>目标字段</value></data>
+  <data name="Gallery_EditTextSegments" xml:space="preserve"><value>编辑文字片段</value></data>
+  <data name="Gallery_FieldColor" xml:space="preserve"><value>颜色</value></data>
+  <data name="Gallery_AffectedPhotosSuffix" xml:space="preserve"><value> 张照片</value></data>
+  <data name="Gallery_SyncAction" xml:space="preserve"><value>同步</value></data>
+  <data name="Gallery_SyncCheckedHint" xml:space="preserve"><value>同步当前效果至勾选照片 · </value></data>
+  <data name="Gallery_FontStyleUnavailable" xml:space="preserve"><value>当前模板或字体不支持这一字形组合。</value></data>
+  <data name="Gallery_PositionTopBar" xml:space="preserve"><value>顶栏</value></data>
+  <data name="Gallery_PositionBottomBar" xml:space="preserve"><value>底栏</value></data>
+  <data name="Gallery_PositionLeftBar" xml:space="preserve"><value>左栏</value></data>
+  <data name="Gallery_PositionRightBar" xml:space="preserve"><value>右栏</value></data>
+  <data name="Gallery_PositionLeftInformation" xml:space="preserve"><value>左侧信息</value></data>
+  <data name="Gallery_PositionRightInformation" xml:space="preserve"><value>右侧信息</value></data>
+  <data name="Gallery_PositionCenterInformation" xml:space="preserve"><value>中部信息</value></data>
+  <data name="Gallery_PositionLeftEnd" xml:space="preserve"><value>左端</value></data>
+  <data name="Gallery_PositionRightEnd" xml:space="preserve"><value>右端</value></data>
+  <data name="Gallery_PositionCenter" xml:space="preserve"><value>中部</value></data>
+  <data name="Gallery_PositionRow" xml:space="preserve"><value>第{0}行</value></data>
+  <data name="Gallery_PositionColumn" xml:space="preserve"><value>第{0}列</value></data>
+  <data name="Gallery_PositionItem" xml:space="preserve"><value>第{0}项</value></data>
+  <data name="Gallery_PositionRowItem" xml:space="preserve"><value>第{0}行第{1}项</value></data>
+  <data name="Gallery_PositionCell" xml:space="preserve"><value>第{0}行第{1}列</value></data>
+  <data name="Gallery_PositionPlacementNumber" xml:space="preserve"><value>放置{0}</value></data>
+  <data name="Gallery_PositionCanvasOverlay" xml:space="preserve"><value>画布叠加</value></data>
+  <data name="Gallery_PositionBarOverlay" xml:space="preserve"><value>{0}内叠加</value></data>
+  <data name="Gallery_TextAppearance" xml:space="preserve"><value>文字外观</value></data>
 </root>

@@ -31,6 +31,10 @@ public sealed class StudioNodeViewModel {
         get {
             var kind = Node.GetType().Name.Replace("Node", "", StringComparison.Ordinal);
             var label = _localization.Get("Studio_Node" + kind, kind);
+            if (!string.IsNullOrWhiteSpace(Node.DisplayName)) {
+                return IsRoot ? _localization.Get("Studio_InfoBar", "Info bar") + " · " + Node.DisplayName
+                    : Node.DisplayName + " · " + label;
+            }
             if (IsRoot) return _localization.Get("Studio_InfoBar", "Info bar") + " · " + label;
             if (Node is TextNode text) {
                 var summary = string.Join(text.Content.Separator, text.Content.Segments.Select(segment =>

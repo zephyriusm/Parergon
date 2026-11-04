@@ -28,7 +28,7 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class GalleryV8WorkspaceIntegrationTests {
     [Fact]
-    public Task Every_bundled_template_applies_previews_and_exports_through_gallery_without_library_selection_changing_the_photo() =>
+    public Task Every_bundled_template_is_live_and_cached_photo_adjustments_survive_switching_before_export() =>
         AvaloniaTestRuntime.RunAsync(async () => {
             // Keep the seven-design routing matrix within a bounded pixel budget.
             // Original-size JPEG/PNG and EXIF remain covered by the photo tests below.
@@ -47,8 +47,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             foreach (var templateId in templateIds) {
                 var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
                 fixture.Gallery.SelectedTemplate = published;
-                Assert.True(fixture.Gallery.ApplyTemplateCommand.CanExecute(null));
-                await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
                 Assert.False(fixture.Gallery.HasError, templateId + ": " + fixture.Gallery.Error);
                 await fixture.WaitForPreviewAsync();
                 var instance = fixture.Gallery.ActiveInstance!;
@@ -59,13 +57,16 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
                 var snapshot = instance.Snapshot;
                 var previewPlan = fixture.Gallery.PreviewPlan!;
                 var composition = contracts.SerializeCompositionUtf8(previewPlan.Composition);
-                var validated = await fixture.Renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, snapshot),
+                var validated = await fixture.Renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, snapshot, OutputPpi: 300),
                     TestContext.Current.CancellationToken);
                 Assert.Equal(composition, contracts.SerializeCompositionUtf8(validated.Plan.Composition));
                 AssertThumbnail(photo, previewPlan);
 
                 fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.First(entry => entry.TemplateId != templateId);
+                Assert.NotSame(instance, fixture.Gallery.ActiveInstance);
                 await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
+                fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
+                await fixture.WaitForPreviewAsync();
                 Assert.Same(instance, fixture.Gallery.ActiveInstance);
                 Assert.Same(snapshot, instance.Snapshot);
                 Assert.Equal(composition, contracts.SerializeCompositionUtf8(fixture.Gallery.PreviewPlan!.Composition));
@@ -95,10 +96,9 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             fixture.Gallery.SelectedTemplate = published;
             fixture.Gallery.OutputPpiText = "300";
-            Assert.All(fixture.Session.Images, photo => Assert.Null(photo.WatermarkInstance));
+            Assert.All(fixture.Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
             foreach (var photo in fixture.Session.Images) photo.IsSelected = true;
-            Assert.True(fixture.Gallery.ApplyTemplateCommand.CanExecute(null));
-            await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+            await fixture.SelectAsync(second);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.SelectAsync(first);
             var firstInstance = first.WatermarkInstance!;
@@ -208,7 +208,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
         });
 
     [Fact]
-    public Task Deleting_a_user_library_entry_does_not_change_the_captured_photo_snapshot_or_prevent_future_rendering() =>
+    public Task Refresh_after_deleting_a_library_entry_preserves_the_captured_photo_instance_and_rendering() =>
         AvaloniaTestRuntime.RunAsync(async () => {
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg");
@@ -217,7 +217,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
                 builtIn.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
             await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
             fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == created.TemplateId);
-            await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.WaitForPreviewAsync();
             var instance = fixture.Gallery.ActiveInstance!;
@@ -232,9 +231,11 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             await fixture.WaitForPreviewAsync();
             Assert.Equal(snapshot.ContentHash, instance.Snapshot.ContentHash);
             Assert.Equal("Temporary published design", fixture.Gallery.ActiveTemplateName);
+            var captured = await fixture.Renderer.ValidateAsync(new(instance.PhotoId, fixture.Session.SelectedImage!.SourcePath, snapshot, OutputPpi: 300),
+                TestContext.Current.CancellationToken);
             var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
             Assert.Equal(contracts.SerializeCompositionUtf8(originalPlan.Composition),
-                contracts.SerializeCompositionUtf8(fixture.Gallery.PreviewPlan!.Composition));
+                contracts.SerializeCompositionUtf8(captured.Plan.Composition));
             Assert.True(fixture.Session.HasPreviewBitmap);
         });
 
@@ -243,7 +244,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
         using var fixture = new Fixture();
         await fixture.InitializeAsync("DSC_0411-3.jpg");
         fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
-        await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
         Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
         await fixture.WaitForPreviewAsync();
         fixture.Workspace.ShowStudioCommand.Execute(null);
@@ -326,7 +326,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             await Session.AddImagesAsync(names.Select(name => Path.Combine(AppContext.BaseDirectory, "photos", name)));
             Assert.Equal(names.Length, Session.Images.Count);
             await WaitForSourceAsync(Session.SelectedImage!);
-            Assert.All(Session.Images, photo => Assert.Null(photo.WatermarkInstance));
+            Assert.All(Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
         }
 
         public async Task SelectAsync(ImageItemViewModel photo) {

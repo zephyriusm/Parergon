@@ -21,13 +21,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -51,13 +47,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -81,13 +73,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -97,6 +85,126 @@
                 "nodeId": "impression-logo"
             },
             "property": "graphic.source",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-aperture"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-shutter"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "impression-iso"
+            },
+            "property": "text.align",
             "mode": "editable"
         }
     ]

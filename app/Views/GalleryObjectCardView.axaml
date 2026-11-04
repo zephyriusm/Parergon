@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
+             x:Class="Parergon.App.Views.GalleryObjectCardView" x:DataType="vm:GalleryObjectCardViewModel"
+             PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}"><views:GalleryFieldEditorView /></DataTemplate>
+    </UserControl.DataTemplates>
+    <Border Classes="gallery-object-card">
+        <Expander x:Name="GalleryObjectExpander" Classes="gallery-object-expander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+            <Expander.Resources>
+                <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
+                <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
+                <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
+                <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+            </Expander.Resources>
+            <Expander.Header>
+                <StackPanel x:Name="GalleryObjectHeader" Spacing="4">
+                    <TextBlock x:Name="GalleryObjectName" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                    <TextBlock x:Name="GalleryObjectPosition" Text="{Binding Position}" FontSize="12"
+                               Foreground="{DynamicResource Brush.Text.Secondary}" TextWrapping="Wrap"
+                               ToolTip.Tip="{Binding Position}" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
+                <StackPanel IsVisible="{Binding HasContentFields}" Spacing="4">
+                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_ObjectContent}" />
+                    <ItemsControl ItemsSource="{Binding ContentFields}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasAppearanceFields}" Spacing="8">
+                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_TextAppearance}" IsVisible="{Binding HasTypographyControls}" />
+                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_ObjectAppearance}" IsVisible="{Binding !HasTypographyControls}" />
+                    <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
+                        <Grid x:Name="GalleryTypographyPrimaryRow" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                            <ComboBox x:Name="GalleryFontFamilySelector" Classes="gallery-typography-font"
+                                      ItemsSource="{Binding FontFamilyField.FontFamilyOptions}" SelectedItem="{Binding FontFamilyField.SelectedFontFamily, Mode=TwoWay}"
+                                      IsVisible="{Binding HasFontFamilyControl}" IsEnabled="{Binding FontFamilyField.IsEditable}"
+                                      ToolTip.Tip="{Binding FontFamilyField.SelectedFontFamily.Label}" ToolTip.ShowOnDisabled="True"
+                                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontFamily}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontFamilyField.ResetCommand}" /></ContextMenu></ComboBox.ContextMenu>
+                            </ComboBox>
+                            <ToggleButton x:Name="GalleryBoldButton" Grid.Column="1" Classes="gallery-typography-button" Content="B" FontWeight="Bold" IsChecked="{Binding IsBold, Mode=OneWay}" Command="{Binding ToggleBoldCommand}" IsVisible="{Binding HasWeightControl}" ToolTip.Tip="{Binding BoldHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextBold}">
+                                <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding WeightField.ResetCommand}" /></ContextMenu></ToggleButton.ContextMenu>
+                            </ToggleButton>
+                            <ToggleButton x:Name="GalleryItalicButton" Grid.Column="2" Classes="gallery-typography-button" Content="I" FontStyle="Italic" IsChecked="{Binding IsItalic, Mode=OneWay}" Command="{Binding ToggleItalicCommand}" IsVisible="{Binding HasSlantControl}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">
+                                <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding SlantField.ResetCommand}" /></ContextMenu></ToggleButton.ContextMenu>
+                            </ToggleButton>
+                        </Grid>
+                        <Grid x:Name="GalleryTypographySecondaryRow" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4">
+                            <views:GalleryFontSizeEditor x:Name="GalleryCompactFontSize" Text="{Binding FontSizeText, Mode=TwoWay}" ValueCommitted="OnFontSizeValueCommitted"
+                                     IsVisible="{Binding HasFontSizeControl}" IsEnabled="{Binding CanEditFontSize}"
+                                     ToolTip.Tip="{DynamicResource Gallery_FieldFontSize}" ToolTip.ShowOnDisabled="True"
+                                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}" AutomationProperties.HelpText="pt">
+                                <views:GalleryFontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontSizeField.ResetCommand}" /></ContextMenu></views:GalleryFontSizeEditor.ContextMenu>
+                            </views:GalleryFontSizeEditor>
+                            <Button x:Name="GalleryTextColorButton" Grid.Column="1" Classes="gallery-typography-button"
+                                    IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
+                                    ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
+                                <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Gallery_FieldColor}" /><TextBlock Text="{Binding ForegroundColor}" /></StackPanel></ToolTip.Tip>
+                                <Border Width="16" Height="16" CornerRadius="2" Background="{Binding ForegroundBrush}"
+                                        BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1" />
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Width="200" Spacing="8">
+                                            <TextBlock Text="{DynamicResource Gallery_FieldColor}" />
+                                            <TextBox x:Name="GalleryCompactTextColor" Text="{Binding ForegroundColor, Mode=TwoWay}"
+                                                     AutomationProperties.Name="{DynamicResource Gallery_FieldColor}" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Button.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></Button.ContextMenu>
+                            </Button>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" IsVisible="{Binding HasAlignmentControls}">
+                                <RadioButton x:Name="GalleryAlignLeft" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
+                                             IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"
+                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignLeft}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignLeft}">
+                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignLeft}" />
+                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
+                                </RadioButton>
+                                <RadioButton x:Name="GalleryAlignCenter" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
+                                             IsChecked="{Binding IsAlignCenter, Mode=OneWay}" Command="{Binding AlignCenterCommand}"
+                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignCenter}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignCenter}">
+                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignCenter}" />
+                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
+                                </RadioButton>
+                                <RadioButton x:Name="GalleryAlignRight" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
+                                             IsChecked="{Binding IsAlignRight, Mode=OneWay}" Command="{Binding AlignRightCommand}"
+                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignRight}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignRight}">
+                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignRight}" />
+                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
+                                </RadioButton>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding AppearanceFields}" />
+                    <ItemsControl ItemsSource="{Binding ToolbarFields}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldEditorViewModel"><TextBlock Text="{Binding ValidationError}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel>
+                <Expander Header="{DynamicResource Gallery_InspectorAdvanced}" IsVisible="{Binding HasAdvancedFields}" HorizontalContentAlignment="Stretch"><ItemsControl ItemsSource="{Binding AdvancedFields}" /></Expander>
+            </StackPanel>
+        </Expander>
+    </Border>
+</UserControl>

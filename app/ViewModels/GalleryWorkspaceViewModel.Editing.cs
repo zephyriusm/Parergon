@@ -91,6 +91,8 @@ public sealed partial class GalleryWorkspaceViewModel {
     private async Task CommitFieldChangesAsync(IReadOnlyList<GalleryFieldOverride> edits, IReadOnlyList<GalleryFieldKey> resets,
         IReadOnlyList<GalleryFieldEditorViewModel> affected) {
         if (!CanEditInstanceFields || Session.SelectedImage is not { WatermarkInstance: { } instance } photo) return;
+        CancelAutoEdits();
+        var before = CapturePhotoState(photo, affected);
         var context = _contextRevision;
         var version = photo.Version;
         var editors = Fields.ToArray();
@@ -121,6 +123,7 @@ public sealed partial class GalleryWorkspaceViewModel {
             foreach (var editor in _fieldEditors[instance.InstanceId].Fields) {
                 if (retained.TryGetValue(new(editor.Field.Target, editor.Field.Rule.Property), out var buffer)) editor.RestoreInputBuffer(buffer);
             }
+            RecordHistory([before], [CapturePhotoState(photo)]);
             SetError("");
             RefreshInstanceEditingState();
             if (current) { InvalidatePreview(); RequestPreview(_currentSource); }

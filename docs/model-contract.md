@@ -66,7 +66,7 @@ InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容
 
 ### 2.3 节点与组合
 
-普通节点有 `nodeId`、kind、enabled（默认 true）、visibility（默认 always）、emptyBehavior（默认 collapse）、size（两轴默认 content）及可选文字样式。根容器没有 size，其余语义与容器一致。
+普通节点有 `nodeId`、可选作者显示名 `displayName`、kind、enabled（默认 true）、visibility（默认 always）、emptyBehavior（默认 collapse）、size（两轴默认 content）及可选文字样式。显示名不承担身份；缺省时由编辑器自动命名。根容器没有 size，其余语义与容器一致。
 
 | 节点 | 内容 |
 | --- | --- |
@@ -155,7 +155,7 @@ ID 使用 Ordinal 判等，不能为空或含控制字符；不因父容器、�
 
 ### 5.1 固定级联
 
-首版共享样式为扁平 TextStyle：字体族、字重、字形、fallback 家族列表、FontSize、lineHeight、foreground。共享样式不 extends、不引用其它 styleId 或节点，无条件表达式；每个对象最多引用一个 styleId。
+共享样式为扁平 TextStyle：字体族、字重、字形、fallback 家族列表、FontSize、lineHeight、foreground，以及可选 alignment（left/center/right）。alignment 缺省向上级继承，根缺省 left；段落对齐在最终文字盒内调整各行，不改变文字对象在父容器中的位置。共享样式不 extends、不引用其它 styleId 或节点，无条件表达式；每个对象最多引用一个 styleId。
 
 rootTextStyle 完整且不能向应用继承。级联层次固定为 `模板 rootTextStyle → 当前出现的 InfoBar → 根容器 → 普通后代`；InfoBar 自己的 styleId、内联样式和出现级覆盖不能被跳过。每层属性按以下优先级独立求值：
 
@@ -260,7 +260,7 @@ k = 目标输出中照片长边像素 / 1000
 
 先确定照片目标尺寸/PPI，再解析字号、测量内容和求最终画布。可选最小画布宽高比只增加构图留白，不改变照片尺寸或 k。首版不通过尚未确定的含边框画布反求 k；指定最终画布尺寸、裁剪和固定印刷页面另属后续构图协议。
 
-上下文归项目、Studio 预览或导出任务。缺少它不把 pt 值改存 du，也不读取屏幕设置补造。改变目标尺寸/PPI需重新布局；作品预览和 Gallery 照片缩略图只缩放该布局显示，不用代理位图分辨率重新解释 pt。
+上下文归项目、Studio 预览或导出任务。Gallery 不展示 PPI 控件，内部为预览和导出统一提供 300 PPI；Studio 和命令入口仍可显式提供上下文。缺少它不把 pt 值改存 du，也不读取屏幕设置补造。改变目标尺寸/PPI需重新布局；作品预览和 Gallery 照片缩略图只缩放该布局显示，不用代理位图分辨率重新解释 pt。
 
 固定 pt 布局完成后，不可整体缩小最终文件、保留相同 PPI，却仍声称磅值不变。输出支持 PPI 时记录该值。开发者生成模板成品缩略图也可提供显式上下文；运行时读取成品图不进入上述布局。
 

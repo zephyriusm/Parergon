@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
@@ -31,11 +32,22 @@ public sealed class TemplateDirectoryUnificationTests {
             using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "entry.json")));
             Assert.Equal(template.TemplateId, entry.RootElement.GetProperty("templateId").GetString());
             Assert.Equal(template.ThumbnailId, entry.RootElement.GetProperty("thumbnailId").GetString());
-            Assert.Equal(1, entry.RootElement.GetProperty("contentRevision").GetInt64());
+            Assert.Equal(template.Directory == "minimal" ? 1 : 3, entry.RootElement.GetProperty("contentRevision").GetInt64());
             var definition = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
             var capabilities = serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json")));
             Assert.Equal(8, definition.FormatVersion);
             Assert.Equal(2, capabilities.FormatVersion);
+            var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
+            if (template.Directory == "minimal") Assert.Empty(fontSizes);
+            else Assert.NotEmpty(fontSizes);
+            Assert.All(fontSizes, rule => {
+                Assert.Null(rule.Ranges?.Du);
+                var points = Assert.IsType<NumericRange>(rule.Ranges?.Pt);
+                Assert.Equal(5d, points.Min);
+                Assert.Equal(48d, points.Max);
+                Assert.Contains(FontSizeUnit.Du, rule.AllowedUnits);
+                Assert.Contains(FontSizeUnit.Pt, rule.AllowedUnits);
+            });
             Assert.False(string.IsNullOrEmpty(serializer.CreateSnapshot(definition, capabilities).ContentHash));
         }
     }

@@ -105,7 +105,7 @@ public sealed partial class TemplateDocumentValidator {
         }
 
         private static bool StyleProperty(string? property) => property is "text.font.familyId" or "text.font.weight"
-            or "text.font.slant" or "text.font.fallbackFamilyIds" or "text.fontSize" or "text.lineHeight" or "text.foreground";
+            or "text.font.slant" or "text.font.fallbackFamilyIds" or "text.fontSize" or "text.lineHeight" or "text.foreground" or "text.align";
 
         private static bool NodeProperty(string? property, NodeEntry entry) => property switch {
             "text.content" => entry.Node is TextNode,
@@ -269,6 +269,7 @@ public sealed partial class TemplateDocumentValidator {
                 case "text.fontSize": Read<DesignFontSize>(value, path, FontSize); break;
                 case "text.lineHeight": Read<LineHeight>(value, path, LineHeight); break;
                 case "text.foreground": Read<ForegroundSpec>(value, path, Foreground); break;
+                case "text.align": Read<TextAlignment>(value, path, EnumValue); break;
                 case "node.enabled" or "formatting.cameraModelSymbols": Read<bool>(value, path, (_, _) => { }); break;
                 case "node.size.width" or "node.size.height" or "placement.width" or "placement.height":
                     Read<AxisSize>(value, path, (axis, p) => Axis(axis, p)); break;

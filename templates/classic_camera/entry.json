@@ -3,7 +3,7 @@
     "name": "Classic Camera v8",
     "description": "A camera identity and exposure footer rebuilt with v8 containers and typed metadata bindings.",
     "thumbnailId": "v8.classic-camera",
-    "contentRevision": 1,
+    "contentRevision": 3,
     "createdAt": "2026-10-28T00:00:00Z",
     "tags": [
         "camera",

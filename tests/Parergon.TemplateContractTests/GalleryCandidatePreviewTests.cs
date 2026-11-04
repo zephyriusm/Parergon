@@ -23,7 +23,7 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryCandidatePreviewTests {
     [Fact]
-    public Task Trial_preview_does_not_create_an_instance_until_apply_and_undo_restores_the_unapplied_photo() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Selecting_a_template_is_live_and_preview_matches_the_existing_photo_instance() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("trial");
@@ -37,24 +37,19 @@ public sealed class GalleryCandidatePreviewTests {
         var rendered = fixture.Renderer.Complete(request);
         await work;
 
-        Assert.True(fixture.Gallery.IsCandidatePreview);
+        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Same(source, request.Input.PreviewSource);
         Assert.Same(rendered.Bitmap, fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(photo.WatermarkInstance);
-        Assert.Empty(fixture.Gallery.Fields);
+        Assert.NotNull(photo.WatermarkInstance);
+        Assert.NotEmpty(fixture.Gallery.Fields);
         Assert.False(fixture.Gallery.CanExport);
         Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
 
-        await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
-        Assert.NotNull(photo.WatermarkInstance);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
-        fixture.Gallery.UndoApplyCommand.Execute(null);
-        Assert.Null(photo.WatermarkInstance);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
+        Assert.Equal(fixture.Gallery.SelectedTemplate!.TemplateId, photo.WatermarkInstance!.Source.TemplateId);
     });
 
     [Fact]
-    public Task Rapid_card_selection_and_photo_switch_reject_late_trial_results() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Rapid_card_selection_and_photo_switch_reject_late_live_preview_results() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("first");
@@ -93,12 +88,12 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Renderer.Complete(pendingRequest);
         await pendingWork;
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(first.WatermarkInstance);
-        Assert.Null(second.WatermarkInstance);
+        Assert.Equal(original.TemplateId, first.WatermarkInstance!.Source.TemplateId);
+        Assert.Equal(original.TemplateId, second.WatermarkInstance!.Source.TemplateId);
     });
 
     [Fact]
-    public Task Ppi_changes_and_refresh_keep_an_unapplied_trial_and_use_the_new_output_context() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Internal_ppi_context_and_refresh_use_the_live_instance() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("ppi-trial");
@@ -113,7 +108,7 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Gallery.OutputPpiText = "300";
         var ppiWork = fixture.Gallery.PreviewWork;
         var ppiRequest = fixture.Renderer.Requests[1];
-        Assert.True(fixture.Gallery.IsCandidatePreview);
+        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Equal(300d, ppiRequest.Input.OutputPpi);
         fixture.Renderer.Complete(ppiRequest);
         await ppiWork;
@@ -121,16 +116,16 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Gallery.RefreshPreviewCommand.Execute(null);
         var refreshWork = fixture.Gallery.PreviewWork;
         var refreshRequest = fixture.Renderer.Requests[2];
-        Assert.True(fixture.Gallery.IsCandidatePreview);
+        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Equal(300d, refreshRequest.Input.OutputPpi);
         var refreshed = fixture.Renderer.Complete(refreshRequest);
         await refreshWork;
         Assert.Same(refreshed.Bitmap, fixture.Gallery.Session.PreviewBitmap);
-        Assert.Null(photo.WatermarkInstance);
+        Assert.NotNull(photo.WatermarkInstance);
     });
 
     [Fact]
-    public Task Search_selecting_a_different_template_clears_the_old_unapplied_trial() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Search_selection_and_live_effect_stay_in_sync() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("search-trial");
@@ -154,13 +149,13 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.Same(alternative, fixture.Gallery.SelectedTemplate);
         Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
-        Assert.Single(fixture.Renderer.Requests);
-        Assert.False(fixture.Gallery.RefreshPreviewCommand.CanExecute(null));
-        Assert.Null(photo.WatermarkInstance);
+        Assert.Equal(2, fixture.Renderer.Requests.Count);
+        Assert.True(fixture.Gallery.RefreshPreviewCommand.CanExecute(null));
+        Assert.Equal(alternative.TemplateId, photo.WatermarkInstance!.Source.TemplateId);
     });
 
     [Fact]
-    public Task Reloading_a_new_revision_of_the_same_template_clears_the_old_trial() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Refresh_preserves_the_captured_snapshot_until_the_updated_card_is_explicitly_selected() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("revision-trial");
@@ -171,30 +166,33 @@ public sealed class GalleryCandidatePreviewTests {
         var work = fixture.Gallery.PreviewWork;
         fixture.Renderer.Complete(fixture.Renderer.Requests[0]);
         await work;
+        var instance = photo.WatermarkInstance;
+        var bitmap = fixture.Gallery.Session.PreviewBitmap;
         var snapshot = original.Document.CurrentRevision.Snapshot;
         var updatedSnapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition with {
             Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = snapshot.Definition.Canvas.PhotoCornerRadius + 1 },
         }, snapshot.Capabilities);
-        var updated = new StudioLibraryEntryViewModel(original.Document with {
-            EntryVersion = original.Document.EntryVersion + 1,
-            CurrentRevision = original.Document.CurrentRevision with {
-                ContentRevision = original.Document.CurrentRevision.ContentRevision + 1,
-                Snapshot = updatedSnapshot,
-            },
-        });
-
-        fixture.Gallery.LibraryEntries[fixture.Gallery.LibraryEntries.IndexOf(original)] = updated;
+        await fixture.Repository.SaveAsync(original.TemplateId, original.Document.EntryVersion,
+            TemplateEntryMetadata.FromDocument(original.Document), updatedSnapshot, TestContext.Current.CancellationToken);
+        await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
+        var updated = fixture.Gallery.SelectedTemplate!;
 
         Assert.Equal(original.TemplateId, updated.TemplateId);
         Assert.NotEqual(snapshot.ContentHash, updatedSnapshot.ContentHash);
         Assert.Same(updated, fixture.Gallery.SelectedTemplate);
         Assert.False(fixture.Gallery.IsCandidatePreview);
-        Assert.Null(fixture.Gallery.Session.PreviewBitmap);
+        Assert.Same(instance, photo.WatermarkInstance);
+        Assert.Same(bitmap, fixture.Gallery.Session.PreviewBitmap);
         Assert.Single(fixture.Renderer.Requests);
+        Assert.Equal(snapshot.ContentHash, photo.WatermarkInstance!.Snapshot.ContentHash);
+
+        fixture.Gallery.SelectTemplateForPreview(updated);
+        Assert.Equal(2, fixture.Renderer.Requests.Count);
+        Assert.Equal(updatedSnapshot.ContentHash, photo.WatermarkInstance!.Snapshot.ContentHash);
     });
 
     [Fact]
-    public Task Switching_to_a_new_photo_version_waits_for_its_source_before_rendering_a_trial() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Switching_to_a_new_photo_version_waits_for_its_source_before_rendering() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var original = fixture.AddPhoto("version-trial");
@@ -212,7 +210,7 @@ public sealed class GalleryCandidatePreviewTests {
 
         fixture.Gallery.Session.SelectedImage = replacement;
         fixture.Gallery.SelectTemplateForPreview(fixture.Gallery.SelectedTemplate!);
-        Assert.True(fixture.Gallery.IsCandidatePreview);
+        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Single(fixture.Renderer.Requests);
 
         var replacementSource = fixture.Source(replacement);
@@ -255,7 +253,7 @@ public sealed class GalleryCandidatePreviewTests {
     private sealed class Fixture : IDisposable {
         public Fixture() {
             Services = new ServiceCollection().AddWatermarkApplication()
-                .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(StudioTestFixtures.Document()))
+                .AddSingleton<ITemplateLibraryRepository>(Repository)
                 .AddSingleton<IGalleryTemplateRenderService>(Renderer)
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
@@ -265,6 +263,7 @@ public sealed class GalleryCandidatePreviewTests {
         }
 
         public ServiceProvider Services { get; }
+        public ControlledStudioRepository Repository { get; } = new(StudioTestFixtures.Document());
         public GalleryWorkspaceViewModel Gallery { get; }
         public TrialRenderer Renderer { get; } = new();
 

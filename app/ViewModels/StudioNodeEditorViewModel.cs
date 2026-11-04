@@ -9,6 +9,7 @@ namespace Parergon.App.ViewModels;
 public sealed class StudioNodeEditorViewModel : ViewModelBase {
     private readonly DesignNode _source;
     private readonly Action<string, string, string> _setInput;
+    private string _displayName;
     private bool _enabled;
     private StackDirection _stackDirection;
     private string _stackGap;
@@ -21,6 +22,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         IReadOnlyDictionary<string, string>? inputs = null) {
         _source = source;
         _setInput = setInput;
+        _displayName = source.DisplayName ?? "";
         _enabled = source.Enabled;
         var stack = (source as ContainerNode)?.Layout as StackLayout;
         _stackDirection = stack?.Direction ?? StackDirection.Horizontal;
@@ -32,6 +34,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         _literalText = segments.Length == 1 && segments[0] is LiteralSegment literal ? literal.Value : "";
         _metadataField = segments.Length == 1 && segments[0] is MetadataBinding binding ? binding.Field : MetadataFieldNames.CameraModel;
         string Read(string field, string original) => inputs is not null && inputs.TryGetValue("studio.node." + source.NodeId + "." + field, out var value) ? value : original;
+        _displayName = Read("displayName", _displayName);
         _enabled = bool.TryParse(Read("enabled", _enabled.ToString()), out var enabled) ? enabled : _enabled;
         _stackDirection = Enum.TryParse<StackDirection>(Read("direction", _stackDirection.ToString()), out var direction) ? direction : _stackDirection;
         _stackGap = Read("gap", _stackGap);
@@ -59,6 +62,13 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     public RelayCommand UseMetadataCommand { get; }
     public RelayCommand SetHorizontalCommand { get; }
     public RelayCommand SetVerticalCommand { get; }
+
+    public string DisplayName {
+        get => _displayName;
+        set {
+            if (SetProperty(ref _displayName, value)) Input("displayName", value, _source.DisplayName ?? "");
+        }
+    }
 
     public bool Enabled {
         get => _enabled;
@@ -112,7 +122,10 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     private void Input(string field, string value, string original) => _setInput("studio.node." + _source.NodeId + "." + field, value, original);
 
     internal DesignNode BuildCandidate() {
-        DesignNode candidate = _source with { Enabled = Enabled };
+        if (DisplayName.Any(char.IsControl)) {
+            throw new StudioInputException("Studio_InvalidNodeName", "The object name cannot contain control characters.");
+        }
+        DesignNode candidate = _source with { Enabled = Enabled, DisplayName = string.IsNullOrWhiteSpace(DisplayName) ? null : DisplayName.Trim() };
         if (candidate is ContainerNode { Layout: StackLayout stack } container) {
             if (!double.TryParse(StackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var gap)
                 || !double.IsFinite(gap) || gap < 0) throw new StudioInputException("Studio_InvalidGap", "Enter a finite nonnegative spacing value.");

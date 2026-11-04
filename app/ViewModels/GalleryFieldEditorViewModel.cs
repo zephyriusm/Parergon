@@ -15,12 +15,14 @@ public sealed record GalleryFieldOption(string Value, string Label);
 
 /// <summary>Buffers one exposed field's declared intent until the Gallery transaction accepts it.</summary>
 public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
-    private readonly GalleryOverrideValue _original;
-    private readonly string _originalSignature;
+    private GalleryOverrideValue _original;
+    private string _originalSignature;
+    internal enum ScalarEditorKind { Typed, Boolean, Number, String }
+    private ScalarEditorKind _scalarEditorKind;
     private readonly ILocalizationService _localization;
     private readonly LogoRegistry? _logos;
-    private readonly DesignTextContent? _textContent;
-    private readonly string _originalTextMode;
+    private DesignTextContent? _textContent;
+    private string _originalTextMode;
     private GalleryFieldOption _selectedMode;
     private GalleryFieldOption _selectedFontUnit;
     private string _literalText = "";
@@ -37,6 +39,12 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null) {
         Field = field ?? throw new ArgumentNullException(nameof(field));
         _original = current ?? throw new ArgumentNullException(nameof(current));
+        _scalarEditorKind = current switch {
+            GalleryValue<bool> => ScalarEditorKind.Boolean,
+            GalleryValue<double> => ScalarEditorKind.Number,
+            GalleryValue<string> => ScalarEditorKind.String,
+            _ => ScalarEditorKind.Typed,
+        };
         ArgumentNullException.ThrowIfNull(apply);
         ArgumentNullException.ThrowIfNull(reset);
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -81,9 +89,9 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public bool IsTextContent => Field.Rule.Property == "text.content";
     public bool IsFontSize => Field.Rule.Property == "text.fontSize";
     public bool IsGraphicSource => Field.Rule.Property == "graphic.source";
-    public bool IsBoolean => _original is GalleryValue<bool>;
-    public bool IsNumber => _original is GalleryValue<double>;
-    public bool IsString => _original is GalleryValue<string>;
+    public bool IsBoolean => _scalarEditorKind == ScalarEditorKind.Boolean;
+    public bool IsNumber => _scalarEditorKind == ScalarEditorKind.Number;
+    public bool IsString => _scalarEditorKind == ScalarEditorKind.String;
     public bool IsSupported => StudioPropertySchema.Properties.ContainsKey(Field.Rule.Property);
     public bool IsEditable => IsSupported && Field.Rule.Mode == CapabilityMode.Editable;
     public bool IsLiteralText => IsTextContent && SelectedMode.Value == "literal";
@@ -92,7 +100,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public bool ShowComplexTextEditor => IsComplexText;
     public bool IsExplicitFontSize => IsFontSize && SelectedMode.Value == "explicit";
     public bool IsRegisteredGraphic => IsGraphicSource && SelectedMode.Value == "registered";
-    public IReadOnlyList<GalleryFieldOption> ModeOptions { get; }
+    public IReadOnlyList<GalleryFieldOption> ModeOptions { get; private set; }
     public bool HasModeOptions => ModeOptions.Count != 0;
     public IReadOnlyList<GalleryFieldOption> FontUnitOptions { get; }
     public IReadOnlyList<GalleryFieldOption> AssetOptions { get; }
@@ -137,7 +145,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         get {
             if (!IsEditable) return false;
             try { return Signature(CandidateValue()) != _originalSignature; }
-            catch (InvalidOperationException) { return true; }
+            catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException) { return true; }
         }
     }
 
@@ -249,7 +257,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     private DesignTextContent TextCandidate() {
         var original = _textContent ?? throw new InvalidOperationException(Text("Gallery_FieldUnsupported", "This field has no editor yet."));
-        if (SelectedMode.Value == "original") return TypedEditor.HasChanges ? (DesignTextContent)BuildTypedPayload()! : original;
+        if (SelectedMode.Value == "original") return !_hasAcceptedCommit && !TypedEditor.HasChanges ? original : (DesignTextContent)BuildTypedPayload()!;
         if (SelectedMode.Value == "literal") return original with { Segments = [new LiteralSegment { Value = LiteralText }] };
         if (!MetadataFieldNames.IsSupported(MetadataField)) {
             throw new InvalidOperationException(Text("Gallery_InvalidMetadata", "Choose a supported metadata field."));
@@ -282,7 +290,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         var modes = new List<GalleryFieldOption> {
             Option("literal", "Gallery_FieldLiteral", "Custom text"), Option("metadata", "Gallery_FieldMetadata", "Photo metadata"),
         };
-        modes.Insert(0, Option("original", "Gallery_FieldStructuredContent", "Structured text"));
+        if (_originalTextMode == "original") modes.Insert(0, Option("original", "Gallery_FieldStructuredContent", "Structured text"));
         return modes;
     }
 
@@ -292,6 +300,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     private static string ReadableName(string identity, string fallback) => Guid.TryParse(identity, out _) ? fallback : identity.Replace('-', ' ').Replace('_', ' ');
 
     private void Changed() {
+        SetValidationError("");
         InputRevision = checked(InputRevision + 1);
         OnPropertyChanged(nameof(IsDirty));
         ApplyCommand.NotifyCanExecuteChanged();

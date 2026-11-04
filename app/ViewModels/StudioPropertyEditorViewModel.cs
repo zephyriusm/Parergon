@@ -468,6 +468,7 @@ internal static class StudioPropertySchema {
         ["text.content"] = typeof(DesignTextContent), ["text.font.familyId"] = typeof(string), ["text.font.weight"] = typeof(int),
         ["text.font.slant"] = typeof(FontSlant), ["text.font.fallbackFamilyIds"] = typeof(ImmutableArray<string>),
         ["text.fontSize"] = typeof(DesignFontSize), ["text.lineHeight"] = typeof(LineHeight), ["text.foreground"] = typeof(ForegroundSpec),
+        ["text.align"] = typeof(TextAlignment),
         ["node.enabled"] = typeof(bool), ["node.size.width"] = typeof(AxisSize), ["node.size.height"] = typeof(AxisSize),
         ["graphic.assetId"] = typeof(string), ["graphic.source"] = typeof(LogoSourceSpec), ["graphic.tint"] = typeof(GraphicTint), ["graphic.opacity"] = typeof(double),
         ["container.padding"] = typeof(Insets), ["container.background"] = typeof(BackgroundSpec), ["container.border"] = typeof(ContainerBorder), ["container.radius"] = typeof(double),
@@ -543,6 +544,7 @@ internal static class StudioPropertySchema {
         "InfoBarId" => "InfoBar / 内容栏", "PlacementId" => "Placement / 放置", "NodeId" => "Node / 节点",
         "PhotoCornerRadius" => "Photo corner radius / 照片圆角", "MinimumAspectRatio" => "Minimum aspect ratio / 最小宽高比",
         "FontSize" => "Font size / 字号", "Inherit" => "Inherit / 继承", "FamilyId" => "Font family / 字体族",
+        "Alignment" => "Paragraph alignment / 段落对齐", "DisplayName" => "Display name / 显示名称",
         _ => Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", " $1"),
     };
 }

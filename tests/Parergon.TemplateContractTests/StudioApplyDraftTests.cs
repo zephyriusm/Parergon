@@ -105,6 +105,31 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
+    public Task Applied_Studio_effect_survives_photo_switching_with_a_library_template_selected() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+        var libraryTemplate = fixture.Gallery.SelectedTemplate;
+        Assert.NotNull(libraryTemplate);
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        fixture.Session.SelectedImage = first;
+        fixture.Studio.MetadataDescription = "Detached live Studio effect";
+
+        Assert.True(await fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken));
+        var firstApplied = first.WatermarkInstance;
+        var secondApplied = second.WatermarkInstance;
+        Assert.Equal(fixture.Draft.DraftId, firstApplied!.Source.DraftId);
+        Assert.Equal(fixture.Draft.DraftId, secondApplied!.Source.DraftId);
+
+        fixture.Session.SelectedImage = second;
+        Assert.Same(secondApplied, second.WatermarkInstance);
+        fixture.Session.SelectedImage = first;
+        Assert.Same(firstApplied, first.WatermarkInstance);
+        Assert.Same(libraryTemplate, fixture.Gallery.SelectedTemplate);
+        Assert.Equal("Detached live Studio effect", fixture.Gallery.ActiveInstance!.Metadata.Description);
+    });
+
+    [Fact]
     public Task A_validation_failure_preserves_the_whole_batch_and_reports_the_problem_in_Studio() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");

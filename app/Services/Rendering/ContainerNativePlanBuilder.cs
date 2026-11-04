@@ -7,6 +7,7 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
+using TextAlignment = Parergon.App.Models.Templates.Documents.TextAlignment;
 
 namespace Parergon.App.Services.Rendering;
 
@@ -168,8 +169,15 @@ public sealed class ContainerNativePlanBuilder(
                     var width = line.Metrics.AdvanceWidthPx + leftPadding
                         + Math.Max(0, line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx);
                     if (width > 0) {
+                        var freeWidth = bounds.Width * k - width;
+                        var offset = text.Alignment switch {
+                            TextAlignment.Left => 0,
+                            TextAlignment.Center => freeWidth / 2,
+                            TextAlignment.Right => freeWidth,
+                            _ => throw new ContainerLayoutException("text.alignment", "Unsupported paragraph alignment."),
+                        };
                         commands.Add(new NativeTextInfoBarItem(CommandId(),
-                            new ContentPixelRect(bounds.X * k + leftPadding, y + line.TopPaddingPx, width, line.Metrics.LineHeightPx),
+                            new ContentPixelRect(bounds.X * k + offset + leftPadding, y + line.TopPaddingPx, width, line.Metrics.LineHeightPx),
                             ToPixels(clip, k), line.Text, prepared.Font.AbsolutePath, text.Color, prepared.FontSizePx,
                             prepared.Font.FreeTypeFaceIndex, FontFallbacks: text.FontFallbacks ?? RequiredGlyphs));
                     }
@@ -285,6 +293,9 @@ public sealed class ContainerNativePlanBuilder(
             }
             if (text.LineHeightMultiplier is { } multiplier && (!double.IsFinite(multiplier) || multiplier <= 0)) {
                 throw new ContainerLayoutException(path + ".lineHeight", "Line height multiplier must be positive and finite.");
+            }
+            if (!Enum.IsDefined(text.Alignment)) {
+                throw new ContainerLayoutException(path + ".alignment", "Unsupported paragraph alignment.");
             }
             var lines = text.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
                 .Select(line => new TextLine(line, measurement.Measure(face.AbsolutePath,

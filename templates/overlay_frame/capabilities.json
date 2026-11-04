@@ -21,13 +21,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -51,13 +47,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -81,13 +73,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -111,13 +99,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -141,13 +125,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -157,6 +137,206 @@
                 "placementId": "overlay-photo"
             },
             "property": "placement.anchor",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-camera"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-camera"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-camera"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-camera"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-camera"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-focal"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-focal"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-focal"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-focal"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-focal"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-aperture"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-aperture"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-aperture"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-aperture"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-aperture"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-shutter"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-shutter"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-shutter"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-shutter"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-shutter"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-iso"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-iso"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-iso"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-iso"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-iso"
+            },
+            "property": "text.align",
             "mode": "editable"
         }
     ]

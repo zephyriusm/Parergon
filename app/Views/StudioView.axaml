@@ -156,6 +156,9 @@
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="{Binding SelectedNode.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="10">
+                                        <TextBlock Text="{DynamicResource Studio_ObjectName}" />
+                                        <TextBox x:Name="StudioNodeNameInput" Text="{Binding DisplayName, Mode=TwoWay}"
+                                                 PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
                                         <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
                                         <StackPanel Spacing="8" IsVisible="{Binding IsStack}">
                                             <TextBlock Text="{DynamicResource Studio_StackDirection}" />

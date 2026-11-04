@@ -86,6 +86,7 @@ public partial class GalleryView : UserControl {
         if (_topLevel is not null) _topLevel.ScalingChanged -= OnScalingChanged;
         if (_topLevel is Window window) window.Deactivated -= OnDeactivated;
         _topLevel = null;
+        UnbindObjectLocations();
         if (_previewViewModel is not null) _previewViewModel.PropertyChanged -= OnPreviewViewModelPropertyChanged;
         _previewViewModel = null;
         base.OnDetachedFromVisualTree(e);
@@ -167,11 +168,13 @@ public partial class GalleryView : UserControl {
             _previewViewModel.PropertyChanged += OnPreviewViewModelPropertyChanged;
         }
 
+        BindObjectLocations();
         UpdatePreviewViewportTransform();
     }
 
     private void OnPreviewViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SelectedImage)) {
+            ClearObjectLocations();
             ResetPreviewViewportToFit();
             return;
         }
@@ -276,6 +279,7 @@ public partial class GalleryView : UserControl {
             PreviewRenderScaling);
 
         if (!transform.IsValid) {
+            GalleryObjectHighlightLayer.Children.Clear();
             return;
         }
 
@@ -290,6 +294,7 @@ public partial class GalleryView : UserControl {
             transform.EffectiveScale,
             transform.OffsetX,
             transform.OffsetY);
+        UpdateObjectLocationHighlights();
     }
 
     private void OnPreviewViewportPointerWheelChanged(object? sender, PointerWheelEventArgs e) {
@@ -344,6 +349,7 @@ public partial class GalleryView : UserControl {
         }
 
         EndPreviewPan();
+        BeginObjectClick(e);
         var transform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
@@ -369,6 +375,7 @@ public partial class GalleryView : UserControl {
     }
 
     private void OnPreviewViewportPointerMoved(object? sender, PointerEventArgs e) {
+        TrackObjectClick(e);
         if (!_isPanning) {
             return;
         }
@@ -394,6 +401,7 @@ public partial class GalleryView : UserControl {
     }
 
     private void OnPreviewViewportPointerReleased(object? sender, PointerReleasedEventArgs e) {
+        FinishObjectClick(e);
         EndPreviewPan(e.Pointer);
     }
 
@@ -402,6 +410,7 @@ public partial class GalleryView : UserControl {
     }
 
     private void EndPreviewPan(IPointer? pointer = null) {
+        ResetObjectClick();
         var capturedPointer = _previewPanPointer;
         _previewPanPointer = null;
         _isPanning = false;

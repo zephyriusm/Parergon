@@ -1,7 +1,9 @@
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates;
+using TextAlignment = Parergon.App.Models.Templates.Documents.TextAlignment;
 
 namespace Parergon.App.Models.Rendering.Containers;
 
@@ -26,6 +28,7 @@ public abstract record ContainerLeafPaint;
 
 public sealed record ContainerTextPaint(string Text, string FontId, ContainerFontSize FontSize, ArgbColor Color)
     : ContainerLeafPaint {
+    public TextAlignment Alignment { get; init; }
     public double? LineHeightMultiplier { get; init; }
     public NativeFontFallbacks? FontFallbacks { get; init; }
     public FontResource? ResolvedFont { get; init; }
@@ -51,4 +54,6 @@ public sealed record ContainerDecoration(
 public sealed record ContainerNativePlan(
     ContainerOutputContext OutputContext,
     ContainerCompositionLayout Layout,
-    NativeCompositionPlan Composition);
+    NativeCompositionPlan Composition) {
+    public IReadOnlyDictionary<string, TemplateOccurrence> Occurrences { get; init; } = new Dictionary<string, TemplateOccurrence>();
+}

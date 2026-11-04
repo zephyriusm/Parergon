@@ -79,6 +79,7 @@ public sealed partial class StudioWorkspaceViewModel {
         } else if (exception is StudioInputException input) {
             _errorControlName = input.ResourceKey switch {
                 "Studio_InvalidName" => "StudioTemplateNameInput",
+                "Studio_InvalidNodeName" => "StudioNodeNameInput",
                 "Studio_InvalidGap" => "StudioStackGapInput",
                 "Studio_InvalidMetadata" => "StudioMetadataFieldInput",
                 _ => null,

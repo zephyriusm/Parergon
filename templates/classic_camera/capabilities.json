@@ -21,13 +21,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 48
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 36
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -37,6 +33,46 @@
                 "nodeId": "camera-logo"
             },
             "property": "graphic.source",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-model"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-model"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-model"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-model"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-model"
+            },
+            "property": "text.align",
             "mode": "editable"
         }
     ]

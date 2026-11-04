@@ -179,11 +179,11 @@ public sealed class GalleryV8TransactionTests {
         Assert.True(fixture.Gallery.HasError);
         Assert.Same(firstOld, first.WatermarkInstance);
         Assert.Same(secondOld, second.WatermarkInstance);
-        Assert.All(fixture.Renderer.Validations, input => Assert.Null(input.OutputPpi));
+        Assert.All(fixture.Renderer.Validations, input => Assert.Equal(300d, input.OutputPpi));
     });
 
     [Fact]
-    public Task Invalid_field_input_and_missing_ppi_keep_the_old_instance_and_buffer_until_a_valid_retry() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Invalid_field_input_is_retained_and_valid_pt_text_uses_the_internal_ppi_default() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var photo = fixture.AddPhoto("one");
@@ -208,23 +208,16 @@ public sealed class GalleryV8TransactionTests {
             ? Task.FromException<GalleryPhotoValidationResult>(new ContainerLayoutException("outputContext.outputPpi", "A PPI is required for pt text."))
             : Task.FromResult<GalleryPhotoValidationResult>(null!);
         await editor.ApplyCommand.ExecuteAsync(null);
-        Assert.True(fixture.Gallery.HasError);
-        Assert.Contains("PPI", fixture.Gallery.Error);
-        Assert.Equal("18", editor.FontSizeText);
-        Assert.Equal("pt", editor.SelectedFontUnit.Value);
-        Assert.True(editor.IsDirty);
-        Assert.Same(snapshot, instance.Snapshot);
-        Assert.Empty(instance.Overrides);
-        Assert.Equal(0, instance.EditRevision);
-
-        fixture.Gallery.OutputPpiText = "300";
-        await editor.ApplyCommand.ExecuteAsync(null);
         Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
         Assert.Same(instance, photo.WatermarkInstance);
         Assert.Same(snapshot, instance.Snapshot);
         Assert.Single(instance.Overrides);
         Assert.Equal(1, instance.EditRevision);
         Assert.False(fixture.Gallery.HasPendingInputs);
+        Assert.Equal(300d, Assert.Single(fixture.Renderer.Validations).OutputPpi);
+        var applied = Assert.IsType<GalleryValue<DesignFontSize>>(Assert.Single(instance.Overrides).Value).Value;
+        Assert.Equal(FontSizeUnit.Pt, applied.Unit);
+        Assert.Equal(18, applied.Value);
     });
 
     [Fact]

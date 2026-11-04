@@ -21,13 +21,9 @@
                 "pt"
             ],
             "ranges": {
-                "du": {
-                    "min": 8,
-                    "max": 60
-                },
                 "pt": {
-                    "min": 6,
-                    "max": 45
+                    "min": 5,
+                    "max": 48
                 }
             }
         },
@@ -37,6 +33,46 @@
                 "nodeId": "card-logo"
             },
             "property": "graphic.source",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "card-camera"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "card-camera"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "card-camera"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "card-camera"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "card-camera"
+            },
+            "property": "text.align",
             "mode": "editable"
         }
     ]

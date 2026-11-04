@@ -12,11 +12,11 @@ public sealed partial class TemplateDefinitionEvaluator {
     private sealed partial class Evaluation {
         private sealed record ResolvedStyle(string FamilyId, int Weight, FontSlant Slant,
             ImmutableArray<string> FallbackFamilyIds, DesignFontSize FontSize,
-            double? LineHeightMultiplier, ForegroundSpec Foreground);
+            double? LineHeightMultiplier, ForegroundSpec Foreground, TextAlignment Alignment);
 
         private static ResolvedStyle RootStyle(TextStyle root) => new(root.Font!.FamilyId!.Value!, root.Font.Weight!.Value,
             root.Font.Slant!.Value, root.Font.FallbackFamilyIds!.Value, root.FontSize!.Value!,
-            root.LineHeight!.Value!.Multiplier, root.Foreground!.Value!);
+            root.LineHeight!.Value!.Multiplier, root.Foreground!.Value!, root.Alignment?.Value ?? TextAlignment.Left);
 
         private ResolvedStyle Cascade(ResolvedStyle parent, string? styleId, TextStyle? inline) {
             TextStyle? shared = styleId is null ? null : _styles[styleId];
@@ -27,7 +27,8 @@ public sealed partial class TemplateDefinitionEvaluator {
                 Select(inline?.Font?.FallbackFamilyIds, shared?.Font?.FallbackFamilyIds, parent.FallbackFamilyIds),
                 Select(inline?.FontSize, shared?.FontSize, parent.FontSize),
                 Select(inline?.LineHeight, shared?.LineHeight, new LineHeight { Multiplier = parent.LineHeightMultiplier }).Multiplier,
-                Select(inline?.Foreground, shared?.Foreground, parent.Foreground));
+                Select(inline?.Foreground, shared?.Foreground, parent.Foreground),
+                Select(inline?.Alignment, shared?.Alignment, parent.Alignment));
         }
 
         private static T Select<T>(StyleValue<T>? inline, StyleValue<T>? shared, T parent) {
@@ -46,6 +47,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             return new ContainerTextPaint(text, primary.Id, size, Foreground(style.Foreground, id, placementId)) {
                 ResolvedFont = primary,
                 LineHeightMultiplier = style.LineHeightMultiplier,
+                Alignment = style.Alignment,
                 FontFallbacks = new NativeFontFallbacks(Array.AsReadOnly(fallbacks), Array.AsReadOnly(fallbacks)),
             };
         }

@@ -23,6 +23,67 @@ public sealed class ContainerNativeRenderTests {
     private static readonly Lazy<string> Artifacts = new(CreateArtifactDirectory);
 
     [Theory]
+    [InlineData(Parergon.App.Models.Templates.Documents.TextAlignment.Left)]
+    [InlineData(Parergon.App.Models.Templates.Documents.TextAlignment.Center)]
+    [InlineData(Parergon.App.Models.Templates.Documents.TextAlignment.Right)]
+    public Task Paragraph_alignment_moves_each_rendered_line_inside_the_same_box_and_matches_export(
+        Parergon.App.Models.Templates.Documents.TextAlignment alignment) {
+        return AvaloniaTestRuntime.RunAsync(() => {
+            var root = new LayoutContainer("root") {
+                CrossAlignment = LayoutAlignment.Start,
+                Children = [new LayoutChildSlot(new LayoutLeaf("text")) {
+                    Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fixed(80),
+                }],
+            };
+            var document = OverlayDocument(root, new Dictionary<string, ContainerLeafPaint> {
+                ["text"] = Text("WATERMARK\nHI", 24) with { Alignment = alignment },
+            });
+            var placement = Assert.IsType<OverlayContainerPlacement>(Assert.Single(document.Layout.Placements));
+            document = document with {
+                Layout = document.Layout with { Placements = [placement with { Width = LayoutAxisSize.Fixed(400) }] },
+                Decorations = new Dictionary<string, ContainerDecoration> { ["root"] = new(White) },
+            };
+            var source = CreateSource("alignment-" + alignment, 1000, 600);
+            var plan = CreateBuilder().Build(document, Context(1000, 600));
+            var box = Find(Assert.Single(plan.Layout.Placements).Root, "text").Bounds;
+            Assert.Equal(0, box.X);
+            Assert.Equal(400, box.Width);
+            var runs = plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
+            var renderer = CreateRenderer();
+            using var preview = renderer.RenderPreview(plan, source, TestContext.Current.CancellationToken);
+            var first = InkExtent(runs[0]);
+            var second = InkExtent(runs[1]);
+            var edgeDifference = alignment switch {
+                Parergon.App.Models.Templates.Documents.TextAlignment.Left => first.Left - second.Left,
+                Parergon.App.Models.Templates.Documents.TextAlignment.Center => (first.Left + first.Right - second.Left - second.Right) / 2d,
+                _ => first.Right - second.Right,
+            };
+            Assert.InRange(Math.Abs(edgeDifference), 0, 2);
+            var path = Path.Combine(Artifacts.Value, "paragraph-" + alignment + ".png");
+            renderer.Export(plan, source, new(path, NativeImageFormat.Png));
+            using var exported = DecodeBitmap(path);
+            Assert.Equal(Pixels(preview), Pixels(exported));
+
+            (int Left, int Right) InkExtent(NativeTextInfoBarItem run) {
+                var pixels = Pixels(preview);
+                var left = preview.PixelSize.Width;
+                var right = -1;
+                for (var y = Math.Max(0, (int)Math.Floor(run.Bounds.Y)); y < Math.Ceiling(run.Bounds.Y + run.Bounds.Height); y++) {
+                    for (var x = 0; x < 400; x++) {
+                        var offset = (y * preview.PixelSize.Width + x) * 4;
+                        if (pixels[offset] < 60 && pixels[offset + 1] < 60 && pixels[offset + 2] < 60) {
+                            left = Math.Min(left, x);
+                            right = Math.Max(right, x);
+                        }
+                    }
+                }
+                Assert.True(right >= left, "Every text line must contain rendered dark ink.");
+                return (left, right);
+            }
+        });
+    }
+
+    [Theory]
     [InlineData("classic")]
     [InlineData("impression")]
     [InlineData("overlay")]

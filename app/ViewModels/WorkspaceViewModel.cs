@@ -93,7 +93,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
             SetActiveWorkspace(ApplicationWorkspace.Studio);
             return false;
         }
-        if (Gallery.IsBusy || Gallery.Session.IsExporting) {
+        if (Gallery.IsBusy || Gallery.IsFlushingEdits || Gallery.Session.IsExporting) {
             Gallery.ReportCloseBlocked();
             SetActiveWorkspace(ApplicationWorkspace.Gallery);
             return false;

@@ -144,6 +144,7 @@ public sealed class TemplateDocumentSerializer {
             "text.fontSize" => NormalizeValue<DesignFontSize>(value),
             "text.lineHeight" => NormalizeValue<LineHeight>(value),
             "text.foreground" => NormalizeValue<ForegroundSpec>(value),
+            "text.align" => NormalizeValue<TextAlignment>(value),
             "node.enabled" or "formatting.cameraModelSymbols" => NormalizeValue<bool>(value),
             "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness" => NormalizeValue<AxisSize>(value),
             "graphic.source" => NormalizeValue<LogoSourceSpec>(value),

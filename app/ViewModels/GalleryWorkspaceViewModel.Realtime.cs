@@ -1,0 +1,224 @@
+using System.Text.Json;
+using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Gallery;
+
+namespace Parergon.App.ViewModels;
+
+public sealed partial class GalleryWorkspaceViewModel {
+    private readonly Dictionary<(string Photo, string Template, string Snapshot), GalleryWatermarkInstance> _photoTemplates = [];
+    private CancellationTokenSource? _autoEditCancellation;
+    private bool _suppressAutoEdits;
+    private bool _suppressTemplateActivation;
+    private bool _isFlushingEdits;
+    private AsyncRelayCommand? _syncSelectedPhotosCommand;
+
+    public Task AutoEditWork { get; private set; } = Task.CompletedTask;
+    public bool IsFlushingEdits => _isFlushingEdits;
+    public AsyncRelayCommand SyncSelectedPhotosCommand => _syncSelectedPhotosCommand ??= new(SyncSelectedPhotosAsync,
+        () => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting && ActiveInstance is not null && Session.Images.Any(photo => photo.IsSelected));
+
+    private static (string Photo, string Template, string Snapshot) TemplateKey(ImageItemViewModel photo, GalleryWatermarkInstance instance) =>
+        (photo.PhotoId, instance.Source.TemplateId ?? "draft:" + instance.Source.DraftId, instance.Snapshot.ContentHash);
+
+    private void RememberCurrentTemplate(ImageItemViewModel photo) {
+        if (photo.WatermarkInstance is { } instance) _photoTemplates[TemplateKey(photo, instance)] = instance;
+    }
+
+    private void InitializePhotosFromSelection() {
+        foreach (var photo in Session.Images) InitializePhotoFromSelection(photo);
+    }
+
+    private void InitializePhotoFromSelection(ImageItemViewModel photo) {
+        if (_disposed || Session.IsExporting) return;
+        if (photo.WatermarkInstance is null && SelectedTemplate is { } entry) {
+            photo.WatermarkInstance = _instances.Apply(entry.Document, photo.PhotoId);
+        }
+        RememberCurrentTemplate(photo);
+        if (photo.WatermarkInstance is not null && !_initialPhotoStates.ContainsKey(photo.PhotoId)) {
+            _initialPhotoStates[photo.PhotoId] = CapturePhotoState(photo);
+        }
+        QueueEffectThumbnail(photo);
+    }
+
+    private void ActivateSelectedTemplate(bool refresh = true) {
+        if (_disposed || Session.IsExporting || Session.SelectedImage is not { } photo || SelectedTemplate is not { } entry) return;
+        InitializePhotoFromSelection(photo);
+        var key = (photo.PhotoId, entry.TemplateId, entry.Document.CurrentRevision.Snapshot.ContentHash);
+        if (photo.WatermarkInstance is { } active && (TemplateKey(photo, active) == key
+            || _photoTemplates.TryGetValue(key, out var selected) && ReferenceEquals(selected, active))) {
+            if (refresh) { RefreshFields(); ScheduleAutoEdits(); }
+            return;
+        }
+        CancelAutoEdits();
+        var before = CapturePhotoState(photo);
+        RememberCurrentTemplate(photo);
+        if (!_photoTemplates.TryGetValue(key, out var instance)) {
+            instance = _instances.Apply(entry.Document, photo.PhotoId);
+            _photoTemplates[key] = instance;
+        }
+        photo.WatermarkInstance = instance;
+        RecordHistory([before], [CapturePhotoState(photo)]);
+        InvalidatePreview();
+        if (refresh) { RefreshFields(); ScheduleAutoEdits(); RequestPreview(_currentSource); }
+        QueueEffectThumbnail(photo);
+    }
+
+    private void CancelAutoEdits() {
+        _autoEditCancellation?.Cancel();
+        _autoEditCancellation = null;
+    }
+
+    private void ScheduleAutoEdits() {
+        if (_disposed || _suppressAutoEdits || _isFlushingEdits || IsBusy || Session.IsExporting) return;
+        CancelAutoEdits();
+        if (Session.SelectedImage is not { WatermarkInstance: { } instance } photo || !Fields.Any(field => field.IsDirty)) return;
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _autoEditCancellation = cancellation;
+        AutoEditWork = RunAutoEditsAsync(photo, instance, cancellation);
+    }
+
+    private async Task RunAutoEditsAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, CancellationTokenSource cancellation) {
+        try {
+            await Task.Delay(250, cancellation.Token);
+            await CommitLiveInputsAsync(photo, instance, cancellation.Token, requireCurrent: true);
+        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
+        } catch (Exception exception) {
+            if (!_disposed && !cancellation.IsCancellationRequested) SetError(exception.Message);
+        } finally {
+            if (ReferenceEquals(_autoEditCancellation, cancellation)) _autoEditCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    /// <summary>Validates and publishes complete values while leaving partial input in its editor.</summary>
+    private async Task<bool> CommitLiveInputsAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance,
+        CancellationToken cancellationToken, bool requireCurrent) {
+        if (_disposed || !Session.Images.Contains(photo) || !ReferenceEquals(photo.WatermarkInstance, instance)) return false;
+        if (requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)) return false;
+        if (!_fieldEditors.TryGetValue(instance.InstanceId, out var cached) || cached.Revision != instance.EditRevision) return true;
+        var dirty = cached.Fields.Where(field => field.IsDirty).ToArray();
+        if (dirty.Length == 0) return true;
+        var edits = new List<GalleryFieldOverride>();
+        var accepted = new List<GalleryFieldEditorViewModel>();
+        foreach (var field in dirty) {
+            try {
+                var edit = field.Capture();
+                // Validate this field's declared constraints independently so an
+                // unfinished neighbour cannot prevent other valid edits.
+                _instances.CaptureCandidate(instance, [edit]);
+                edits.Add(edit);
+                accepted.Add(field);
+                field.SetValidationError("");
+            } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or JsonException) {
+                field.SetValidationError(exception.Message);
+            }
+        }
+        if (edits.Count == 0) { ReportInputErrors(dirty); return false; }
+        var before = CapturePhotoState(photo, accepted);
+        var revision = instance.EditRevision;
+        var version = photo.Version;
+        var context = _contextRevision;
+        var revisions = accepted.Select(field => (Field: field, Revision: field.InputRevision)).ToArray();
+        try {
+            var candidate = _instances.CaptureCandidate(instance, edits);
+            var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
+            await _renderer.ValidateAsync(input, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_disposed || !Session.Images.Contains(photo) || photo.Version != version || context != _contextRevision
+                || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != revision
+                || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
+                || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
+                || revisions.Any(item => item.Field.InputRevision != item.Revision)) return false;
+            _instances.Commit(instance, candidate);
+            _suppressAutoEdits = true;
+            try {
+                foreach (var field in accepted) field.AcceptCommittedValue(_instances.GetDeclaredValue(instance, field.Field.Target, field.Field.Rule.Property));
+            } finally { _suppressAutoEdits = false; }
+            _fieldEditors[instance.InstanceId] = (instance.EditRevision, cached.Fields);
+            RecordHistory([before], [CapturePhotoState(photo)]);
+            QueueEffectThumbnail(photo);
+            if (ReferenceEquals(Session.SelectedImage, photo)) {
+                InvalidatePreview(clearBitmap: false);
+                RequestPreview(_currentSource);
+            }
+            ReportInputErrors(cached.Fields);
+            OnPropertyChanged(nameof(HasPendingInputs));
+            OnPropertyChanged(nameof(HasClosePendingInputs));
+            RefreshCommands();
+            return !cached.Fields.Any(field => field.IsDirty);
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            return false;
+        } catch (Exception exception) {
+            if (_disposed || cancellationToken.IsCancellationRequested || !ReferenceEquals(photo.WatermarkInstance, instance)
+                || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
+                || revisions.Any(item => item.Field.InputRevision != item.Revision)) return false;
+            foreach (var field in accepted) field.SetValidationError(exception.Message);
+            SetError(exception.Message);
+            return false;
+        }
+    }
+
+    private void ReportInputErrors(IEnumerable<GalleryFieldEditorViewModel> fields) =>
+        SetError(string.Join(Environment.NewLine, fields.Where(field => field.HasValidationError).Select(field => field.ValidationError).Distinct()));
+
+    public Task<bool> FlushPendingEditsAsync() => FlushPendingEditsAsync(Session.SelectedImage is { } photo ? [photo] : []);
+
+    private async Task<bool> FlushPendingEditsAsync(IReadOnlyList<ImageItemViewModel> photos) {
+        if (_disposed || _isFlushingEdits) return false;
+        CancelAutoEdits();
+        var contexts = photos.Select(photo => (Photo: photo, Instance: photo.WatermarkInstance,
+            photo.Version, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
+        _isFlushingEdits = true;
+        OnPropertyChanged(nameof(IsFlushingEdits));
+        RefreshCommands();
+        try {
+            foreach (var context in contexts) {
+                if (context.Instance is not { } instance
+                    || !await CommitLiveInputsAsync(context.Photo, instance, _lifetime.Token, requireCurrent: false)) return false;
+            }
+            return contexts.All(context => Session.Images.Contains(context.Photo) && context.Photo.Version == context.Version
+                && ReferenceEquals(context.Photo.WatermarkInstance, context.Instance)
+                && Equals(Session.CaptureMetadataOverride(context.Photo), context.Metadata)
+                && (!_fieldEditors.TryGetValue(context.Instance!.InstanceId, out var cached) || !cached.Fields.Any(field => field.IsDirty)));
+        } finally {
+            _isFlushingEdits = false;
+            OnPropertyChanged(nameof(IsFlushingEdits));
+            RefreshCommands();
+            ScheduleAutoEdits();
+        }
+    }
+
+    private void DiscardPendingInputs() {
+        CancelAutoEdits();
+        if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId);
+        RefreshFields();
+        SetError("");
+    }
+
+    private async Task SyncSelectedPhotosAsync() {
+        if (_disposed || IsBusy || _isFlushingEdits || Session.IsExporting || Session.SelectedImage is not { WatermarkInstance: { } source } photo) return;
+        if (!await FlushPendingEditsAsync()) return;
+        if (!ReferenceEquals(Session.SelectedImage, photo) || !ReferenceEquals(photo.WatermarkInstance, source)) return;
+        var snapshot = _instances.Materialize(source).Snapshot;
+        var capture = new Parergon.App.Services.Templates.Gallery.GalleryDraftApplication(
+            Guid.NewGuid().ToString("N"), snapshot, source.Metadata);
+        var context = SelectedTemplate is { } entry ? (entry.TemplateId, entry.Document.CurrentRevision.Snapshot.ContentHash)
+            : (source.Source.TemplateId ?? "draft:" + source.Source.DraftId, source.Snapshot.ContentHash);
+        await ApplyCapturedToPhotosAsync(_ => Task.FromResult<Func<string, GalleryWatermarkInstance>>(
+            id => _instances.ApplyDraft(capture, id)), _lifetime.Token, context);
+    }
+
+    private void PrunePhotoState() {
+        if (Session.SelectedImage is { } selected && !Session.Images.Contains(selected)) CancelAutoEdits();
+        var ids = Session.Images.Select(photo => photo.PhotoId).ToHashSet(StringComparer.Ordinal);
+        foreach (var key in _photoTemplates.Keys.Where(key => !ids.Contains(key.Photo)).ToArray()) _photoTemplates.Remove(key);
+        foreach (var id in _initialPhotoStates.Keys.Where(id => !ids.Contains(id)).ToArray()) _initialPhotoStates.Remove(id);
+        _undoHistory.RemoveAll(change => change.Before.Any(state => !ids.Contains(state.Photo.PhotoId)));
+        _redoHistory.RemoveAll(change => change.Before.Any(state => !ids.Contains(state.Photo.PhotoId)));
+        var instances = _photoTemplates.Values.Select(instance => instance.InstanceId)
+            .Concat(Session.Images.Where(photo => photo.WatermarkInstance is not null).Select(photo => photo.WatermarkInstance!.InstanceId)).ToHashSet();
+        foreach (var id in _fieldEditors.Keys.Where(id => !instances.Contains(id)).ToArray()) _fieldEditors.Remove(id);
+    }
+}

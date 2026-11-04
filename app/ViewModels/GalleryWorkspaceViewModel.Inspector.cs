@@ -1,3 +1,5 @@
+using Parergon.App.Models.Rendering.Containers;
+
 namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryWorkspaceViewModel {
@@ -6,6 +8,10 @@ public sealed partial class GalleryWorkspaceViewModel {
     private bool _isTextSectionExpanded = true;
     private bool _isFontSectionExpanded = true;
     private bool _isAdvancedSectionExpanded;
+    private int _selectedInspectorTabIndex;
+
+    public IReadOnlyList<GalleryObjectCardViewModel> ObjectCards { get; private set; } = [];
+    public int SelectedInspectorTabIndex { get => _selectedInspectorTabIndex; set => SetProperty(ref _selectedInspectorTabIndex, value); }
 
     public IReadOnlyList<GalleryFieldEditorViewModel> WatermarkFields { get; private set; } = [];
     public IReadOnlyList<GalleryFieldEditorViewModel> TextFields { get; private set; } = [];
@@ -42,6 +48,15 @@ public sealed partial class GalleryWorkspaceViewModel {
     }
 
     private void RefreshInspectorGroups() {
+        var previous = ObjectCards.ToDictionary(card => card.Target, card => card.IsExpanded);
+        foreach (var card in ObjectCards) card.Dispose();
+        var allFields = Fields.ToArray();
+        var outputContext = CaptureInspectorOutputContext();
+        ObjectCards = allFields.GroupBy(field => field.Field.Target).Select(group =>
+            new GalleryObjectCardViewModel(group.ToArray(), allFields, ActiveInstance?.Snapshot.Definition, _fieldFonts, _localization, outputContext)).ToArray();
+        var firstCommon = ObjectCards.FirstOrDefault(card => card.ContentFields.Any(field => field.IsTextContent)) ?? ObjectCards.FirstOrDefault();
+        foreach (var card in ObjectCards) card.IsExpanded = previous.TryGetValue(card.Target, out var expanded) ? expanded : ReferenceEquals(card, firstCommon);
+        OnPropertyChanged(nameof(ObjectCards));
         // Project the cached editors themselves so grouping never resets pending input.
         WatermarkFields = Fields.Where(field => InspectorGroup(field) == "watermark").ToArray();
         TextFields = Fields.Where(field => InspectorGroup(field) == "text").ToArray();
@@ -53,6 +68,13 @@ public sealed partial class GalleryWorkspaceViewModel {
         }) OnPropertyChanged(name);
     }
 
+    private ContainerOutputContext? CaptureInspectorOutputContext() {
+        if (Session.SelectedImage is not { } photo) return null;
+        try { return new(photo.NormalizedPixelSize, photo.NormalizedPixelSize, CapturePpi()); }
+        catch (ArgumentException) { return null; }
+        catch (InvalidOperationException) { return null; }
+    }
+
     private static string InspectorGroup(GalleryFieldEditorViewModel field) => field.Field.Rule.Property switch {
         "node.enabled" or "graphic.source" or "graphic.assetId" or "formatting.cameraModelSymbols" => "watermark",
         "text.content" or "formatting.locale" => "text",
@@ -60,4 +82,9 @@ public sealed partial class GalleryWorkspaceViewModel {
             || property is "text.lineHeight" or "text.foreground" => "font",
         _ => "advanced",
     };
+
+    private void DisposeInspectorCards() {
+        foreach (var card in ObjectCards) card.Dispose();
+        ObjectCards = [];
+    }
 }

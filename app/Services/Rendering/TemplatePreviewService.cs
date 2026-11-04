@@ -89,7 +89,7 @@ public sealed class TemplatePreviewService(
             cancellationToken.ThrowIfCancellationRequested();
             plan = _plans.Build(painted, output);
         }
-        return plan;
+        return plan with { Occurrences = evaluated.Occurrences };
     }
 
     private static void ValidateBudget(ContainerNativePlan plan) {

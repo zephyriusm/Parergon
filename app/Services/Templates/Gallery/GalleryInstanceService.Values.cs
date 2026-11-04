@@ -26,6 +26,7 @@ public sealed partial class GalleryInstanceService {
             "text.fontSize" => Json<DesignFontSize>(value),
             "text.lineHeight" => Json<LineHeight>(value),
             "text.foreground" => Json<ForegroundSpec>(value),
+            "text.align" => Json<TextAlignment>(value),
             "node.enabled" or "formatting.cameraModelSymbols" => Json<bool>(value),
             "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness" => Json<AxisSize>(value),
             "graphic.source" => Json<LogoSourceSpec>(value),
@@ -57,6 +58,7 @@ public sealed partial class GalleryInstanceService {
             "text.fontSize" => Read<DesignFontSize>(value),
             "text.lineHeight" => Read<LineHeight>(value),
             "text.foreground" => Read<ForegroundSpec>(value),
+            "text.align" => Read<TextAlignment>(value),
             "node.enabled" or "formatting.cameraModelSymbols" => Read<bool>(value),
             "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness" => Read<AxisSize>(value),
             "graphic.source" => Read<LogoSourceSpec>(value),
@@ -84,7 +86,7 @@ public sealed partial class GalleryInstanceService {
     private static T Typed<T>(GalleryOverrideValue value) => value is GalleryValue<T> typed ? typed.Value
         : throw new InvalidOperationException($"This field requires a complete {typeof(T).Name} value.");
     private static bool IsStyle(string property) => property is "text.font.familyId" or "text.font.weight"
-        or "text.font.slant" or "text.font.fallbackFamilyIds" or "text.fontSize" or "text.lineHeight" or "text.foreground";
+        or "text.font.slant" or "text.font.fallbackFamilyIds" or "text.fontSize" or "text.lineHeight" or "text.foreground" or "text.align";
 
     private static StyleValue<T> Styled<T>(GalleryOverrideValue value) => value is GalleryInheritValue
         ? StyleValue<T>.Inherited() : StyleValue<T>.Explicit(Typed<T>(value));
@@ -100,6 +102,7 @@ public sealed partial class GalleryInstanceService {
             "text.fontSize" => source with { FontSize = Styled<DesignFontSize>(value) },
             "text.lineHeight" => source with { LineHeight = Styled<LineHeight>(value) },
             "text.foreground" => source with { Foreground = Styled<ForegroundSpec>(value) },
+            "text.align" => source with { Alignment = Styled<TextAlignment>(value) },
             _ => throw new InvalidOperationException("The field is not a text style property."),
         };
     }
@@ -112,6 +115,7 @@ public sealed partial class GalleryInstanceService {
         "text.fontSize" => FromStyle(style?.FontSize),
         "text.lineHeight" => FromStyle(style?.LineHeight),
         "text.foreground" => FromStyle(style?.Foreground),
+        "text.align" => FromStyle(style?.Alignment),
         _ => throw new InvalidOperationException("The field is not a text style property."),
     };
 
