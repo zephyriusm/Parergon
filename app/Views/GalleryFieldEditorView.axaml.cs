@@ -1,7 +1,36 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
+using Parergon.App.ViewModels;
 
 namespace Parergon.App.Views;
 
 public partial class GalleryFieldEditorView : UserControl {
-    public GalleryFieldEditorView() => InitializeComponent();
+    private long _bindingGeneration;
+
+    public GalleryFieldEditorView() {
+        InitializeComponent();
+        DataContextChanged += (_, _) => _bindingGeneration++;
+        DetachedFromVisualTree += (_, _) => _bindingGeneration++;
+    }
+
+    private void OnContentSelectionChanged(object? sender, SelectionChangedEventArgs e) => QueueSelection(sender, content: true);
+    private void OnModeSelectionChanged(object? sender, SelectionChangedEventArgs e) => QueueSelection(sender, content: false);
+
+    private void QueueSelection(object? sender, bool content) {
+        if (sender is not ComboBox selector || selector.DataContext is not GalleryFieldEditorViewModel editor
+            || selector.SelectedItem is not GalleryFieldOption option) return;
+        var generation = _bindingGeneration;
+        // ItemsSource and SelectedItem can update separately while the view is rebound.
+        // Only the final selection belonging to the current field may write its buffer.
+        Dispatcher.UIThread.Post(() => {
+            if (generation != _bindingGeneration || !ReferenceEquals(DataContext, editor)
+                || !ReferenceEquals(selector.DataContext, editor) || !ReferenceEquals(selector.SelectedItem, option)
+                || !editor.IsEditable || !selector.IsVisible || !selector.IsEffectivelyEnabled) return;
+            if (content) {
+                if (editor.IsTextContent && editor.SelectedContentOption?.Value != option.Value) editor.SelectedContentOption = option;
+            } else if (editor.ShowModeSelector && editor.SelectedMode.Value != option.Value) {
+                editor.SelectedMode = option;
+            }
+        }, DispatcherPriority.Loaded);
+    }
 }

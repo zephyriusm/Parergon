@@ -495,7 +495,7 @@
   <data name="Gallery_FieldReadonly" xml:space="preserve"><value>此字段不可编辑。</value></data>
   <data name="Gallery_FieldUnsupported" xml:space="preserve"><value>此字段暂未提供编辑控件。</value></data>
   <data name="Gallery_FieldOutOfRange" xml:space="preserve"><value>输入值超出此模板允许的范围。</value></data>
-  <data name="Gallery_FieldLiteral" xml:space="preserve"><value>自定义文字</value></data>
+  <data name="Gallery_FieldLiteral" xml:space="preserve"><value>自定义文本</value></data>
   <data name="Gallery_FieldMetadata" xml:space="preserve"><value>照片元数据</value></data>
   <data name="Gallery_FieldKeepContent" xml:space="preserve"><value>保留模板内容</value></data>
   <data name="Gallery_TargetWatermark" xml:space="preserve"><value>照片水印</value></data>
@@ -700,4 +700,7 @@
   <data name="Gallery_PositionCanvasOverlay" xml:space="preserve"><value>画布叠加</value></data>
   <data name="Gallery_PositionBarOverlay" xml:space="preserve"><value>{0}内叠加</value></data>
   <data name="Gallery_TextAppearance" xml:space="preserve"><value>文字外观</value></data>
+  <data name="Gallery_ResetTextAppearance" xml:space="preserve"><value>重置文字外观</value></data>
+  <data name="ColorPicker_Color" xml:space="preserve"><value>颜色</value></data>
+  <data name="ColorPicker_InvalidHex" xml:space="preserve"><value>请输入 #RGB、#RRGGBB 或 #AARRGGBB 格式的颜色。</value></data>
 </root>

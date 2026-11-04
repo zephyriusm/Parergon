@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Collections.Immutable;
@@ -94,12 +95,11 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.True(sizeInput.CommitEdit());
         Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
 
-        var colorButton = cardView.FindControl<Button>("GalleryTextColorButton")!;
-        var colorFlyout = Assert.IsType<Flyout>(colorButton.Flyout);
-        colorFlyout.ShowAt(colorButton);
+        var colorPicker = cardView.FindControl<BlockColorPicker>("GalleryTextColorPicker")!;
+        var colorFlyout = colorPicker.ColorFlyout;
+        colorFlyout.ShowAt(colorPicker.FindControl<Button>("ColorPickerButton")!);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-        var colorContent = Assert.IsType<StackPanel>(colorFlyout.Content);
-        var color = colorContent.FindControl<TextBox>("GalleryCompactTextColor")!;
+        var color = colorPicker.HexInput;
         try {
             Assert.True(colorFlyout.IsOpen);
             foreach (var value in new[] { "#FF324252", "#FF182838", "#FF324252" }) {
@@ -108,9 +108,14 @@ public sealed class GalleryLiveInspectorLayoutTests {
                 var foreground = Assert.IsType<GalleryValue<ForegroundSpec>>(card.ForegroundField!.Capture().Value).Value;
                 Assert.Equal(value, Assert.IsType<SolidForeground>(foreground).Color);
                 Assert.Equal(Color.Parse(value), Assert.IsAssignableFrom<ISolidColorBrush>(card.ForegroundBrush).Color);
-                Assert.Same(color, colorContent.FindControl<TextBox>("GalleryCompactTextColor"));
-                Assert.Equal(value, color.Text);
+                Assert.Same(color, colorPicker.HexInput);
+                Assert.Equal(Color.Parse(value), Color.Parse(color.Text!));
             }
+            var panel = Assert.IsAssignableFrom<Control>(colorFlyout.Content);
+            Assert.Equal(220, panel.Bounds.Width, 1);
+            using var popupBitmap = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(panel.Bounds.Width), (int)Math.Ceiling(panel.Bounds.Height)));
+            popupBitmap.Render(panel);
+            popupBitmap.Save(Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review", "text-color-picker.png"), PngBitmapEncoderOptions.Default);
         } finally { colorFlyout.Hide(); }
         await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Assert.False(gallery.HasPreviewError, gallery.PreviewError);
@@ -212,6 +217,11 @@ public sealed class GalleryLiveInspectorLayoutTests {
 
     private static void AssertTypographyFits(GalleryObjectCardView card) {
         if (card.DataContext is not GalleryObjectCardViewModel model || !model.HasTypographyControls) return;
+        var header = card.FindControl<Grid>("GalleryTypographyHeader")!;
+        var reset = card.FindControl<Button>("GalleryResetTextAppearanceButton")!;
+        Assert.Same(model.ResetAppearanceCommand, reset.Command);
+        var resetOrigin = reset.TranslatePoint(default, header)!.Value;
+        Assert.Equal(header.Bounds.Width, resetOrigin.X + reset.Bounds.Width, 1);
         var toolbar = card.FindControl<StackPanel>("GalleryTypographyToolbar")!;
         var primary = card.FindControl<Grid>("GalleryTypographyPrimaryRow")!;
         var secondary = card.FindControl<Grid>("GalleryTypographySecondaryRow")!;

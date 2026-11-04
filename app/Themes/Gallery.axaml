@@ -173,6 +173,18 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <Style Selector="ToggleButton.gallery-typography-button:checked">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Button.gallery-appearance-reset">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
     <Style Selector="TabControl.gallery-inspector-tabs TabItem">
         <Setter Property="Padding" Value="8,10" />
         <Setter Property="FontSize" Value="12" />

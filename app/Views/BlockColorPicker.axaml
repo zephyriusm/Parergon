@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Parergon.App.Views.BlockColorPicker"
+             x:CompileBindings="False" Width="28" Height="32">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="BlockColorCheckerBrush" TileMode="Tile" Stretch="None"
+                      SourceRect="0,0,12,12" DestinationRect="0,0,12,12">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FFFFFF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,12,12" /></GeometryDrawing.Geometry></GeometryDrawing>
+                    <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
+                    <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="6,6,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+    <Button x:Name="ColorPickerButton" Padding="4" MinWidth="0" MinHeight="0"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            AutomationProperties.Name="{DynamicResource ColorPicker_Color}">
+        <Border Width="16" Height="16" CornerRadius="2" ClipToBounds="True"
+                BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
+                Background="{StaticResource BlockColorCheckerBrush}">
+            <Border x:Name="ColorTriggerFill" CornerRadius="1" />
+        </Border>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+                <Flyout.FlyoutPresenterTheme>
+                    <ControlTheme TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="CornerRadius" Value="6" />
+                        <Setter Property="BorderThickness" Value="0" />
+                    </ControlTheme>
+                </Flyout.FlyoutPresenterTheme>
+                <Border x:Name="ColorPickerPanel" Width="220" CornerRadius="6" ClipToBounds="True"
+                        Background="{DynamicResource Brush.Background.Surface}"
+                        BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
+                    <Border.Styles>
+                        <Style Selector="Button.block-color-swatch">
+                            <Setter Property="Width" Value="28" />
+                            <Setter Property="Height" Value="28" />
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="Padding" Value="2" />
+                            <Setter Property="Margin" Value="2" />
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </Style>
+                        <Style Selector="Button.block-color-swatch.selected">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+                        </Style>
+                        <Style Selector="TextBox.block-color-hex.invalid">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+                        </Style>
+                    </Border.Styles>
+                    <StackPanel>
+                        <Border Height="88" CornerRadius="6,6,0,0" ClipToBounds="True"
+                                Background="{StaticResource BlockColorCheckerBrush}">
+                            <Border x:Name="ColorPreviewFill" CornerRadius="6,6,0,0">
+                                <TextBlock x:Name="ColorPreviewLabel" FontSize="18" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Border>
+                        <StackPanel Margin="12" Spacing="8">
+                            <UniformGrid x:Name="ColorPresetGrid" Columns="6" />
+                            <TextBox x:Name="ColorHexInput" Classes="block-color-hex"
+                                     PlaceholderText="#RRGGBB" AutomationProperties.Name="HEX"
+                                     ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
+                                     KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

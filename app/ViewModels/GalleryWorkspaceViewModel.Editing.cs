@@ -92,7 +92,9 @@ public sealed partial class GalleryWorkspaceViewModel {
         IReadOnlyList<GalleryFieldEditorViewModel> affected) {
         if (!CanEditInstanceFields || Session.SelectedImage is not { WatermarkInstance: { } instance } photo) return;
         CancelAutoEdits();
-        var before = CapturePhotoState(photo, affected);
+        // Reset also discards the visible buffers, so undo must restore them.
+        // Applying inputs keeps its existing history of the previously committed value.
+        var before = CapturePhotoState(photo, resets.Count == 0 ? affected : null);
         var context = _contextRevision;
         var version = photo.Version;
         var editors = Fields.ToArray();

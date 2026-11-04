@@ -700,4 +700,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_PositionCanvasOverlay" xml:space="preserve"><value>Canvas overlay</value></data>
   <data name="Gallery_PositionBarOverlay" xml:space="preserve"><value>Overlay on {0}</value></data>
   <data name="Gallery_TextAppearance" xml:space="preserve"><value>Text appearance</value></data>
+  <data name="Gallery_ResetTextAppearance" xml:space="preserve"><value>Reset text appearance</value></data>
+  <data name="ColorPicker_Color" xml:space="preserve"><value>Color</value></data>
+  <data name="ColorPicker_InvalidHex" xml:space="preserve"><value>Enter #RGB, #RRGGBB, or #AARRGGBB.</value></data>
 </root>

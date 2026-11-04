@@ -223,10 +223,10 @@ public sealed class GalleryEditingFieldsTests {
         var metadataBuffer = metadata.CaptureInputBuffer();
         metadata.MetadataField = "camera.model";
         WithView(metadata, view => {
-            var selector = Selector(view, "camera.model");
-            Assert.Equal("camera.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
+            var selector = view.FindControl<ComboBox>("GalleryTextContentSelector")!;
+            Assert.Equal("metadata:camera.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
             metadata.RestoreInputBuffer(metadataBuffer);
-            Assert.Equal("lens.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
+            Assert.Equal("metadata:lens.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
         });
 
         var logos = new LogoRegistry();

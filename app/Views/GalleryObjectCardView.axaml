@@ -28,7 +28,14 @@
                     <ItemsControl ItemsSource="{Binding ContentFields}" />
                 </StackPanel>
                 <StackPanel IsVisible="{Binding HasAppearanceFields}" Spacing="8">
-                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_TextAppearance}" IsVisible="{Binding HasTypographyControls}" />
+                    <Grid x:Name="GalleryTypographyHeader" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasTypographyControls}">
+                        <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_TextAppearance}" Margin="0" VerticalAlignment="Center" />
+                        <Button x:Name="GalleryResetTextAppearanceButton" Grid.Column="1" Classes="ghost gallery-appearance-reset"
+                                Command="{Binding ResetAppearanceCommand}" ToolTip.Tip="{DynamicResource Gallery_ResetTextAppearance}"
+                                AutomationProperties.Name="{DynamicResource Gallery_ResetTextAppearance}">
+                            <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
+                        </Button>
+                    </Grid>
                     <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_ObjectAppearance}" IsVisible="{Binding !HasTypographyControls}" />
                     <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
                         <Grid x:Name="GalleryTypographyPrimaryRow" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
@@ -54,23 +61,12 @@
                                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}" AutomationProperties.HelpText="pt">
                                 <views:GalleryFontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontSizeField.ResetCommand}" /></ContextMenu></views:GalleryFontSizeEditor.ContextMenu>
                             </views:GalleryFontSizeEditor>
-                            <Button x:Name="GalleryTextColorButton" Grid.Column="1" Classes="gallery-typography-button"
+                            <views:BlockColorPicker x:Name="GalleryTextColorPicker" Grid.Column="1" ColorText="{Binding ForegroundColor, Mode=TwoWay}"
                                     IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
                                     ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
                                 <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Gallery_FieldColor}" /><TextBlock Text="{Binding ForegroundColor}" /></StackPanel></ToolTip.Tip>
-                                <Border Width="16" Height="16" CornerRadius="2" Background="{Binding ForegroundBrush}"
-                                        BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1" />
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <StackPanel Width="200" Spacing="8">
-                                            <TextBlock Text="{DynamicResource Gallery_FieldColor}" />
-                                            <TextBox x:Name="GalleryCompactTextColor" Text="{Binding ForegroundColor, Mode=TwoWay}"
-                                                     AutomationProperties.Name="{DynamicResource Gallery_FieldColor}" />
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                                <Button.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></Button.ContextMenu>
-                            </Button>
+                                <views:BlockColorPicker.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></views:BlockColorPicker.ContextMenu>
+                            </views:BlockColorPicker>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" IsVisible="{Binding HasAlignmentControls}">
                                 <RadioButton x:Name="GalleryAlignLeft" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
                                              IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"

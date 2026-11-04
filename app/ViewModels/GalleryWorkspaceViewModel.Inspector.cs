@@ -52,8 +52,16 @@ public sealed partial class GalleryWorkspaceViewModel {
         foreach (var card in ObjectCards) card.Dispose();
         var allFields = Fields.ToArray();
         var outputContext = CaptureInspectorOutputContext();
-        ObjectCards = allFields.GroupBy(field => field.Field.Target).Select(group =>
-            new GalleryObjectCardViewModel(group.ToArray(), allFields, ActiveInstance?.Snapshot.Definition, _fieldFonts, _localization, outputContext)).ToArray();
+        var instance = ActiveInstance;
+        var photo = Session.SelectedImage;
+        ObjectCards = allFields.GroupBy(field => field.Field.Target).Select(group => {
+            var fields = group.ToArray();
+            bool CanResetAppearance() => CanEditInstanceFields && !IsFlushingEdits && ReferenceEquals(Session.SelectedImage, photo)
+                && ReferenceEquals(ActiveInstance, instance) && fields.All(Fields.Contains);
+            return new GalleryObjectCardViewModel(fields, allFields, instance?.Snapshot.Definition, _fieldFonts, _localization, outputContext,
+                resetAppearance: selected => CanResetAppearance() ? ResetFieldsAsync(selected) : Task.CompletedTask,
+                canResetAppearance: CanResetAppearance);
+        }).ToArray();
         var firstCommon = ObjectCards.FirstOrDefault(card => card.ContentFields.Any(field => field.IsTextContent)) ?? ObjectCards.FirstOrDefault();
         foreach (var card in ObjectCards) card.IsExpanded = previous.TryGetValue(card.Target, out var expanded) ? expanded : ReferenceEquals(card, firstCommon);
         OnPropertyChanged(nameof(ObjectCards));

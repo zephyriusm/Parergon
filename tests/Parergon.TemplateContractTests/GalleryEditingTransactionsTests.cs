@@ -159,6 +159,115 @@ public sealed class GalleryEditingTransactionsTests {
         Assert.Throws<InvalidOperationException>(() => readOnly.Capture());
     });
 
+    [Fact]
+    public Task Object_appearance_reset_is_one_undoable_transaction_and_preserves_content_and_other_objects() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        var gallery = fixture.Gallery;
+        var instance = fixture.Photo.WatermarkInstance!;
+        fixture.Field("camera-model", "text.fontSize").FontSizeText = "30";
+        fixture.Field("camera-model", "text.font.weight").TypedEditor.TextValue = "700";
+        fixture.Field("camera-model", "text.foreground").SetForegroundColor("#FF336699");
+        fixture.Field("camera-model", "text.content").LiteralText = "Keep committed content";
+        fixture.Field("caption-two", "text.fontSize").FontSizeText = "28";
+        fixture.Field("camera-root", "container.padding").TypedEditor.Find("Left")!.TextValue = "12";
+        await fixture.Field("camera-model", "text.fontSize").ApplyCommand.ExecuteAsync(null);
+        Assert.False(gallery.HasError, gallery.Error);
+        Assert.Equal(6, instance.Overrides.Length);
+        var originalSnapshot = instance.Snapshot;
+        var revision = instance.EditRevision;
+        fixture.Field("camera-model", "text.content").LiteralText = "Keep pending content";
+        var card = gallery.ObjectCards.Single(card => card.Target is NodeCapabilityTarget node && node.NodeId == "camera-model");
+        var validations = fixture.Renderer.ValidationCalls;
+        Assert.True(card.ResetAppearanceCommand.CanExecute(null));
+        await card.ResetAppearanceCommand.ExecuteAsync(null);
+
+        Assert.False(gallery.HasError, gallery.Error);
+        Assert.Equal(validations + 1, fixture.Renderer.ValidationCalls);
+        Assert.Equal(revision + 1, instance.EditRevision);
+        Assert.Same(instance, fixture.Photo.WatermarkInstance);
+        Assert.Same(originalSnapshot, instance.Snapshot);
+        Assert.Equal(3, instance.Overrides.Length);
+        Assert.DoesNotContain(instance.Overrides, edit => edit.Target is NodeCapabilityTarget { NodeId: "camera-model" } && edit.Property != "text.content");
+        Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
+        Assert.False(card.ResetAppearanceCommand.CanExecute(null));
+
+        gallery.UndoCommand.Execute(null);
+        Assert.Equal(6, instance.Overrides.Length);
+        Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
+        gallery.RedoCommand.Execute(null);
+        Assert.Equal(3, instance.Overrides.Length);
+        Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
+        Assert.Equal(0, fixture.Repository.Calls);
+    });
+
+    [Fact]
+    public Task Object_appearance_reset_failure_preserves_all_values_and_does_not_add_history() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        var gallery = fixture.Gallery;
+        var instance = fixture.Photo.WatermarkInstance!;
+        fixture.Field("camera-model", "text.fontSize").FontSizeText = "30";
+        fixture.Field("camera-model", "text.font.weight").TypedEditor.TextValue = "700";
+        fixture.Field("camera-model", "text.foreground").SetForegroundColor("#FF336699");
+        await fixture.Field("camera-model", "text.fontSize").ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(3, instance.Overrides.Length);
+        var before = instance.Overrides;
+        var revision = instance.EditRevision;
+        var card = gallery.ObjectCards.Single(card => card.Target is NodeCapabilityTarget { NodeId: "camera-model" });
+        fixture.Renderer.Refuse = true;
+        await card.ResetAppearanceCommand.ExecuteAsync(null);
+        Assert.True(gallery.HasError);
+        Assert.Equal(before, instance.Overrides);
+        Assert.Equal(revision, instance.EditRevision);
+        gallery.UndoCommand.Execute(null);
+        Assert.Empty(instance.Overrides);
+    });
+
+    [Theory]
+    [InlineData("30", false)]
+    [InlineData("unfinished-size", true)]
+    public Task Object_appearance_reset_undo_restores_pending_input_and_its_error_and_redo_clears_them(string pendingText, bool invalid) => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        var gallery = fixture.Gallery;
+        var instance = fixture.Photo.WatermarkInstance!;
+        fixture.Field("camera-model", "text.fontSize").FontSizeText = "28";
+        await fixture.Field("camera-model", "text.fontSize").ApplyCommand.ExecuteAsync(null);
+        var committed = instance.Overrides;
+        Assert.Single(committed);
+
+        var pending = fixture.Field("camera-model", "text.fontSize");
+        pending.FontSizeText = pendingText;
+        if (invalid) Assert.False(await gallery.FlushPendingEditsAsync());
+        Assert.True(pending.IsDirty);
+        Assert.Equal(invalid, pending.HasValidationError);
+        var error = pending.ValidationError;
+        Assert.Equal(committed, instance.Overrides);
+
+        var card = gallery.ObjectCards.Single(card => card.Target is NodeCapabilityTarget { NodeId: "camera-model" });
+        await card.ResetAppearanceCommand.ExecuteAsync(null);
+        Assert.Empty(instance.Overrides);
+        Assert.False(gallery.HasPendingInputs);
+        Assert.False(gallery.HasError, gallery.Error);
+        var resetText = fixture.Field("camera-model", "text.fontSize").FontSizeText;
+
+        gallery.UndoCommand.Execute(null);
+        var restored = fixture.Field("camera-model", "text.fontSize");
+        Assert.Equal(committed, instance.Overrides);
+        Assert.Equal(pendingText, restored.FontSizeText);
+        Assert.True(restored.IsDirty);
+        Assert.Equal(error, restored.ValidationError);
+        Assert.Equal(invalid, restored.HasValidationError);
+        Assert.Equal(invalid, gallery.HasError);
+
+        gallery.RedoCommand.Execute(null);
+        var redone = fixture.Field("camera-model", "text.fontSize");
+        Assert.Empty(instance.Overrides);
+        Assert.Equal(resetText, redone.FontSizeText);
+        Assert.False(redone.IsDirty);
+        Assert.False(redone.HasValidationError);
+        Assert.False(gallery.HasPendingInputs);
+        Assert.False(gallery.HasError, gallery.Error);
+    });
+
     private sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;
         public Fixture(double secondMaximum = 72) {

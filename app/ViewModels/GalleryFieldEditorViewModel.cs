@@ -155,6 +155,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
             if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
             if (!SetProperty(ref _selectedMode, option)) return;
             foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowComplexTextEditor), nameof(ShowTypedEditor) }) OnPropertyChanged(name);
+            NotifyContentSelectionChanged();
             Changed();
         }
     }
@@ -174,7 +175,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     public string MetadataField {
         get => _metadataField;
-        set { if (IsEditable && SetProperty(ref _metadataField, value ?? "")) { OnPropertyChanged(nameof(SelectedMetadata)); Changed(); } }
+        set { if (IsEditable && SetProperty(ref _metadataField, value ?? "")) { OnPropertyChanged(nameof(SelectedMetadata)); NotifyContentSelectionChanged(); Changed(); } }
     }
 
     public string FontSizeText {

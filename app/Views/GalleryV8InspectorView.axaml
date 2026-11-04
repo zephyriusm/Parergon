@@ -12,6 +12,7 @@
         <TextBlock Text="{Binding ActiveTemplateName}" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
         <ItemsControl x:Name="GalleryObjectCards" ItemsSource="{Binding ObjectCards}" IsEnabled="{Binding Session.IsNotExporting}">
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>

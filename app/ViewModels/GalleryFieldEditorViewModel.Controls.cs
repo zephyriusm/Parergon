@@ -44,6 +44,7 @@ public sealed partial class GalleryFieldEditorViewModel {
             nameof(SelectedFontFamily), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(ShowComplexTextEditor) }) {
             OnPropertyChanged(property);
         }
+        NotifyContentSelectionChanged();
         OnPropertyChanged(nameof(IsDirty));
         ApplyCommand.NotifyCanExecuteChanged();
     }

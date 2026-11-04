@@ -340,6 +340,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     private void RefreshCommands() {
+        foreach (var card in ObjectCards) card.RefreshAppearanceResetCommand();
         OnPropertyChanged(nameof(CanApplyTemplate));
         OnPropertyChanged(nameof(CanApplyDraft));
         OnPropertyChanged(nameof(CanExport));

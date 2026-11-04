@@ -21,13 +21,17 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
 
     public GalleryObjectCardViewModel(IReadOnlyList<GalleryFieldEditorViewModel> fields,
         IReadOnlyList<GalleryFieldEditorViewModel> allFields, TemplateDefinition? definition, FontRegistry? fonts,
-        ILocalizationService localization, ContainerOutputContext? outputContext = null) {
+        ILocalizationService localization, ContainerOutputContext? outputContext = null,
+        Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? resetAppearance = null, Func<bool>? canResetAppearance = null) {
         Fields = fields;
         _allFields = allFields;
         _definition = definition;
         _fonts = fonts;
         _localization = localization;
         _fontSizeOutputContext = outputContext;
+        _resetAppearance = resetAppearance;
+        _canResetAppearance = canResetAppearance;
+        ResetAppearanceCommand = new AsyncRelayCommand(ResetAppearanceAsync, CanResetAppearance);
         Target = fields[0].Field.Target;
         ContentFields = fields.Where(editor => editor.Field.Rule.Property is "text.content" or "graphic.source" or "graphic.assetId" or "node.enabled").ToArray();
         AppearanceFields = fields.Where(editor => editor.Field.Rule.Property.StartsWith("text.", StringComparison.Ordinal)

@@ -111,7 +111,7 @@ public sealed partial class GalleryFieldEditorViewModel {
         _scalarEditorKind = buffer.ScalarKind;
         _pointSizeInput = buffer.PointSize;
         TypedEditor.RestoreState(buffer.Typed);
-        foreach (var name in new[] { nameof(LiteralText), nameof(MetadataField), nameof(SelectedMetadata), nameof(FontSizeText), nameof(AssetId), nameof(SelectedAsset),
+        foreach (var name in new[] { nameof(LiteralText), nameof(MetadataField), nameof(SelectedMetadata), nameof(SelectedContentOption), nameof(FontSizeText), nameof(AssetId), nameof(SelectedAsset),
             nameof(BooleanValue), nameof(NumberText), nameof(StringValue), nameof(SelectedMode), nameof(SelectedFontUnit),
             nameof(SelectedFontFamily),
             nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(IsSelected), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),

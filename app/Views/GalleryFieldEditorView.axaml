@@ -12,20 +12,22 @@
             </Grid>
             <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
                 <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" ToolTip.Tip="{Binding Label}" />
-                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}"
-                          IsVisible="{Binding HasModeOptions}">
+                <ComboBox x:Name="GalleryTextContentSelector" ItemsSource="{Binding ContentOptions}" SelectedItem="{Binding SelectedContentOption, Mode=OneWay}"
+                          SelectionChanged="OnContentSelectionChanged"
+                          IsVisible="{Binding IsTextContent}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBox Text="{Binding LiteralText}" IsVisible="{Binding IsLiteralText}"
+                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=OneWay}"
+                          SelectionChanged="OnModeSelectionChanged"
+                          IsVisible="{Binding ShowModeSelector}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox x:Name="GalleryCustomTextInput" Text="{Binding LiteralText}" IsVisible="{Binding IsLiteralText}"
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="160" />
-                <ComboBox ItemsSource="{Binding MetadataOptions}" SelectedItem="{Binding SelectedMetadata}"
-                          IsVisible="{Binding IsMetadataText}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
                 <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding ShowSpecifyValueToggle}" />
                 <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
                 <Expander Header="{DynamicResource Gallery_EditTextSegments}" IsVisible="{Binding ShowComplexTextEditor}" HorizontalContentAlignment="Stretch"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></Expander>
