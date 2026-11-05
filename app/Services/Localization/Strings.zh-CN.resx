@@ -638,6 +638,10 @@
   <data name="Gallery_DropHint" xml:space="preserve"><value>拖入照片</value></data>
   <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>在 Studio 定制</value></data>
   <data name="Gallery_Styles" xml:space="preserve"><value>样式</value></data>
+  <data name="Gallery_BatchHint" xml:space="preserve"><value>修改会同步到已选的 {0} 张照片</value></data>
+  <data name="Gallery_BatchPartial" xml:space="preserve"><value>已应用到已选的 {0} / {1} 张照片，其余照片没有此项</value></data>
+  <data name="Gallery_MixedValues" xml:space="preserve"><value>多个值</value></data>
+  <data name="Gallery_ListSeparator" xml:space="preserve"><value>、</value></data>
   <data name="Gallery_TemplateCount" xml:space="preserve"><value>{0} 个模板</value></data>
   <data name="Gallery_SearchEmpty" xml:space="preserve"><value>没有匹配的模板</value></data>
   <data name="Gallery_LibraryHint" xml:space="preserve"><value>预览模板后，点击底部应用到所选照片。</value></data>

@@ -51,6 +51,9 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public IReadOnlyList<GalleryFieldEditorViewModel> ContentFields { get; }
     public IReadOnlyList<GalleryFieldEditorViewModel> AppearanceFields { get; }
     public IReadOnlyList<GalleryFieldEditorViewModel> AdvancedFields { get; }
+    public bool HasMixedValues => Fields.Any(editor => editor.IsMixed);
+    public string MixedValuesText => _localization.Get("Gallery_MixedValues", "Multiple values") + ": "
+        + string.Join(_localization.Get("Gallery_ListSeparator", ", "), Fields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
     public bool HasContentFields => ContentFields.Count != 0;
     public bool HasAppearanceFields => AppearanceFields.Count != 0 || HasTypographyControls;
     public bool HasAdvancedFields => AdvancedFields.Count != 0;
@@ -216,6 +219,11 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {
+            OnPropertyChanged(nameof(HasMixedValues));
+            OnPropertyChanged(nameof(MixedValuesText));
+            return;
+        }
         if (e.PropertyName is not nameof(GalleryFieldEditorViewModel.IsDirty)) return;
         RefreshStyleSummaries();
         foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(CanToggleBold), nameof(CanToggleItalic), nameof(BoldHint), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);

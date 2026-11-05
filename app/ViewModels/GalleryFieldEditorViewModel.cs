@@ -141,6 +141,13 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         _textContent.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
             : segment is MetadataBinding metadata ? "{" + metadata.Field + "}" : ""));
 
+    /// <summary>True when other selected photos declare a different value for this field.</summary>
+    public bool IsMixed {
+        get => _isMixed;
+        internal set => SetProperty(ref _isMixed, value);
+    }
+    private bool _isMixed;
+
     public bool IsDirty {
         get {
             if (!IsEditable) return false;

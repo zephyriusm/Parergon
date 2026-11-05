@@ -42,27 +42,39 @@ public sealed partial class GalleryWorkspaceViewModel {
         QueueEffectThumbnail(photo);
     }
 
-    private void ActivateSelectedTemplate(bool refresh = true) {
+    /// <summary>
+    /// Puts the selected library template on the previewed photo. An explicit choice
+    /// (<paramref name="includePeers"/>) also switches the other selected photos.
+    /// </summary>
+    private void ActivateSelectedTemplate(bool refresh = true, bool includePeers = false) {
         if (_disposed || Session.IsExporting || Session.SelectedImage is not { } photo || SelectedTemplate is not { } entry) return;
         InitializePhotoFromSelection(photo);
-        var key = (photo.PhotoId, entry.TemplateId, entry.Document.CurrentRevision.Snapshot.ContentHash);
-        if (photo.WatermarkInstance is { } active && (TemplateKey(photo, active) == key
-            || _photoTemplates.TryGetValue(key, out var selected) && ReferenceEquals(selected, active))) {
+        var hash = entry.Document.CurrentRevision.Snapshot.ContentHash;
+        bool UsesTemplate(ImageItemViewModel target) => target.WatermarkInstance is { } active
+            && (TemplateKey(target, active) == (target.PhotoId, entry.TemplateId, hash)
+                || _photoTemplates.TryGetValue((target.PhotoId, entry.TemplateId, hash), out var selected) && ReferenceEquals(selected, active));
+        var targets = new[] { photo }.Concat(includePeers ? BatchPeers(photo) : []).Where(target => !UsesTemplate(target)).ToArray();
+        if (targets.Length == 0) {
+            if (includePeers) OnBatchSelectionChanged();
             if (refresh) { RefreshFields(); ScheduleAutoEdits(); }
             return;
         }
         CancelAutoEdits();
-        var before = CapturePhotoState(photo);
-        RememberCurrentTemplate(photo);
-        if (!_photoTemplates.TryGetValue(key, out var instance)) {
-            instance = _instances.Apply(entry.Document, photo.PhotoId);
-            _photoTemplates[key] = instance;
+        var before = targets.Select(target => CapturePhotoState(target)).ToArray();
+        foreach (var target in targets) {
+            RememberCurrentTemplate(target);
+            var key = (target.PhotoId, entry.TemplateId, hash);
+            if (!_photoTemplates.TryGetValue(key, out var instance)) {
+                instance = _instances.Apply(entry.Document, target.PhotoId);
+                _photoTemplates[key] = instance;
+            }
+            target.WatermarkInstance = instance;
+            QueueEffectThumbnail(target);
         }
-        photo.WatermarkInstance = instance;
-        RecordHistory([before], [CapturePhotoState(photo)]);
-        InvalidatePreview();
-        if (refresh) { RefreshFields(); ScheduleAutoEdits(); RequestPreview(_currentSource); }
-        QueueEffectThumbnail(photo);
+        RecordHistory(before, targets.Select(target => CapturePhotoState(target)).ToArray());
+        if (targets.Contains(photo)) InvalidatePreview();
+        if (refresh) { RefreshFields(); ScheduleAutoEdits(); if (targets.Contains(photo)) RequestPreview(_currentSource); }
+        OnBatchSelectionChanged();
     }
 
     private void CancelAutoEdits() {
@@ -125,19 +137,20 @@ public sealed partial class GalleryWorkspaceViewModel {
             var candidate = _instances.CaptureCandidate(instance, edits);
             var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
             await _renderer.ValidateAsync(input, cancellationToken);
+            var peers = await PreparePeerEditsAsync(photo, edits, [], cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (_disposed || !Session.Images.Contains(photo) || photo.Version != version || context != _contextRevision
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != revision
                 || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
                 || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
                 || revisions.Any(item => item.Field.InputRevision != item.Revision)) return false;
-            _instances.Commit(instance, candidate);
-            _suppressAutoEdits = true;
-            try {
-                foreach (var field in accepted) field.AcceptCommittedValue(_instances.GetDeclaredValue(instance, field.Field.Target, field.Field.Rule.Property));
-            } finally { _suppressAutoEdits = false; }
-            _fieldEditors[instance.InstanceId] = (instance.EditRevision, cached.Fields);
-            RecordHistory([before], [CapturePhotoState(photo)]);
+            CommitWithPeers(photo, instance, candidate, before, peers, () => {
+                _suppressAutoEdits = true;
+                try {
+                    foreach (var field in accepted) field.AcceptCommittedValue(_instances.GetDeclaredValue(instance, field.Field.Target, field.Field.Rule.Property));
+                } finally { _suppressAutoEdits = false; }
+                _fieldEditors[instance.InstanceId] = (instance.EditRevision, cached.Fields);
+            });
             QueueEffectThumbnail(photo);
             if (ReferenceEquals(Session.SelectedImage, photo)) {
                 InvalidatePreview(clearBitmap: false);

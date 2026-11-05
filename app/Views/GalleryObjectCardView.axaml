@@ -20,6 +20,8 @@
                     <TextBlock x:Name="GalleryObjectPosition" Text="{Binding Position}" FontSize="12"
                                Foreground="{DynamicResource Brush.Text.Secondary}" TextWrapping="Wrap"
                                ToolTip.Tip="{Binding Position}" />
+                    <TextBlock x:Name="GalleryObjectMixedValues" Classes="gallery-mixed-values" Text="{Binding MixedValuesText}"
+                               IsVisible="{Binding HasMixedValues}" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>
             <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">

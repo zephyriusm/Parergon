@@ -301,6 +301,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         RefreshInspectorGroups();
         RefreshInstanceEditingState();
+        RefreshMixedValues();
         foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs), nameof(HasClosePendingInputs) }) OnPropertyChanged(name);
         RefreshCommands();
     }
@@ -327,6 +328,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             OnPropertyChanged(nameof(ExportActionCommand));
         }
         if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectedImageCount) or nameof(GalleryPhotoSessionViewModel.IsExporting)) RefreshCommands();
+        if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectionSummary) or nameof(GalleryPhotoSessionViewModel.SelectedImage)) OnBatchSelectionChanged();
     }
 
     private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {

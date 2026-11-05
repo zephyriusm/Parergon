@@ -79,7 +79,7 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 
-    /// <summary>Marks the photo shown in the preview, separately from the export selection.</summary>
+    /// <summary>Marks the photo shown in the preview, separately from the edit and export selection.</summary>
     [ObservableProperty]
     public partial bool IsCurrent { get; set; }
 

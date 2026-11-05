@@ -106,6 +106,7 @@ public sealed partial class GalleryWorkspaceViewModel {
             var candidate = _instances.CaptureCandidate(instance, edits, resets);
             var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
             await _renderer.ValidateAsync(input, cancellation.Token);
+            var peers = await PreparePeerEditsAsync(photo, edits, resets, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_disposed || context != _contextRevision || !Session.Images.Contains(photo) || photo.Version != version
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
@@ -114,18 +115,18 @@ public sealed partial class GalleryWorkspaceViewModel {
             }
             var retained = editors.Where(editor => !keys.Contains(new(editor.Field.Target, editor.Field.Rule.Property)))
                 .ToDictionary(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property), editor => editor.CaptureInputBuffer());
-            _instances.Commit(instance, candidate);
-            QueueEffectThumbnail(photo);
-            ForgetFields(instance.InstanceId);
             var current = ReferenceEquals(Session.SelectedImage, photo);
-            if (current) RefreshFields();
-            else _fieldEditors[instance.InstanceId] = (instance.EditRevision, _instances.GetFields(instance).Select(field =>
-                new GalleryFieldEditorViewModel(field, _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property),
-                    ApplyFieldAsync, ResetFieldAsync, _localization, _logos, instance.Snapshot.Definition, _fieldFonts, _fieldFontHints)).ToList());
-            foreach (var editor in _fieldEditors[instance.InstanceId].Fields) {
-                if (retained.TryGetValue(new(editor.Field.Target, editor.Field.Rule.Property), out var buffer)) editor.RestoreInputBuffer(buffer);
-            }
-            RecordHistory([before], [CapturePhotoState(photo)]);
+            CommitWithPeers(photo, instance, candidate, before, peers, () => {
+                QueueEffectThumbnail(photo);
+                ForgetFields(instance.InstanceId);
+                if (current) RefreshFields();
+                else _fieldEditors[instance.InstanceId] = (instance.EditRevision, _instances.GetFields(instance).Select(field =>
+                    new GalleryFieldEditorViewModel(field, _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property),
+                        ApplyFieldAsync, ResetFieldAsync, _localization, _logos, instance.Snapshot.Definition, _fieldFonts, _fieldFontHints)).ToList());
+                foreach (var editor in _fieldEditors[instance.InstanceId].Fields) {
+                    if (retained.TryGetValue(new(editor.Field.Target, editor.Field.Rule.Property), out var buffer)) editor.RestoreInputBuffer(buffer);
+                }
+            });
             SetError("");
             RefreshInstanceEditingState();
             if (current) { InvalidatePreview(); RequestPreview(_currentSource); }

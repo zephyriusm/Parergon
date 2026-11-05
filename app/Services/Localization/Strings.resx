@@ -638,6 +638,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_DropHint" xml:space="preserve"><value>Drop photos here</value></data>
   <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>Customize in Studio</value></data>
   <data name="Gallery_Styles" xml:space="preserve"><value>Styles</value></data>
+  <data name="Gallery_BatchHint" xml:space="preserve"><value>Changes apply to all {0} selected photos</value></data>
+  <data name="Gallery_BatchPartial" xml:space="preserve"><value>Applied to {0} of {1} selected photos; the others do not have this setting</value></data>
+  <data name="Gallery_MixedValues" xml:space="preserve"><value>Multiple values</value></data>
+  <data name="Gallery_ListSeparator" xml:space="preserve"><value>, </value></data>
   <data name="Gallery_TemplateCount" xml:space="preserve"><value>{0} templates</value></data>
   <data name="Gallery_SearchEmpty" xml:space="preserve"><value>No matching templates</value></data>
   <data name="Gallery_LibraryHint" xml:space="preserve"><value>Preview a template, then apply it to selected photos.</value></data>

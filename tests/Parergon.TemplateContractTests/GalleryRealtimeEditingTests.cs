@@ -30,23 +30,29 @@ public sealed class GalleryRealtimeEditingTests {
     });
 
     [Fact]
-    public Task Import_and_template_selection_take_effect_without_applying_to_checked_neighbours() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Template_choice_applies_to_every_selected_photo_and_only_the_previewed_one_after_a_plain_click() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("first");
         var second = fixture.AddPhoto("second");
-        var originalSecond = second.WatermarkInstance;
-        Assert.NotNull(originalSecond);
+        var third = fixture.AddPhoto("third");
+        third.IsSelected = false;
+        var originalThird = third.WatermarkInstance;
         fixture.Gallery.Session.SelectedImage = first;
         fixture.Gallery.SelectTemplateForPreview(fixture.Alternative);
 
         Assert.Equal(fixture.Alternative.TemplateId, first.WatermarkInstance!.Source.TemplateId);
-        Assert.Same(originalSecond, second.WatermarkInstance);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
-        Assert.Empty(fixture.Gallery.PreviewStatus);
-        Assert.NotEmpty(fixture.Gallery.Fields);
-        fixture.Gallery.Session.SelectedImage = second;
         Assert.Equal(fixture.Alternative.TemplateId, second.WatermarkInstance!.Source.TemplateId);
+        Assert.Same(originalThird, third.WatermarkInstance);
+        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
+        Assert.NotEmpty(fixture.Gallery.Fields);
+
+        fixture.Focus(first);
+        Assert.False(second.IsSelected);
+        var secondInstance = second.WatermarkInstance;
+        fixture.Gallery.SelectTemplateForPreview(fixture.Original);
+        Assert.Equal(fixture.Original.TemplateId, first.WatermarkInstance!.Source.TemplateId);
+        Assert.Same(secondInstance, second.WatermarkInstance);
     });
 
     [Fact]
@@ -110,12 +116,12 @@ public sealed class GalleryRealtimeEditingTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("first");
         var second = fixture.AddPhoto("second");
-        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Focus(first);
         var gate = fixture.Renderer.PauseNextValidation();
         fixture.SetCaption("Old photo input");
         var stale = fixture.Gallery.AutoEditWork;
         await gate.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
-        fixture.Gallery.Session.SelectedImage = second;
+        fixture.Focus(second);
         fixture.SetCaption("Second photo");
         gate.Completion.SetResult(null!);
         await stale;
@@ -123,7 +129,7 @@ public sealed class GalleryRealtimeEditingTests {
 
         Assert.Empty(first.WatermarkInstance!.Overrides);
         Assert.Equal("Second photo", fixture.Caption(second));
-        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Focus(first);
         Assert.Equal("Old photo input", fixture.Field("text.content").LiteralText);
         await fixture.Gallery.AutoEditWork;
         Assert.Equal("Old photo input", fixture.Caption(first));
@@ -172,13 +178,13 @@ public sealed class GalleryRealtimeEditingTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("first");
         var second = fixture.AddPhoto("second");
-        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Focus(first);
         fixture.SetCaption("First edit");
         await fixture.Gallery.AutoEditWork;
-        fixture.Gallery.Session.SelectedImage = second;
+        fixture.Focus(second);
         fixture.SetCaption("Second edit");
         await fixture.Gallery.AutoEditWork;
-        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Focus(first);
         fixture.Gallery.UndoCommand.Execute(null);
         Assert.NotEqual("First edit", fixture.Caption(first));
         Assert.Equal("Second edit", fixture.Caption(second));
@@ -193,6 +199,87 @@ public sealed class GalleryRealtimeEditingTests {
         Assert.NotEqual("First edit", fixture.Caption(first));
         Assert.Equal("Second edit", fixture.Caption(second));
     });
+
+    [Fact]
+    public Task Field_edits_write_only_the_changed_field_to_every_selected_photo_in_one_undo_step() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var first = fixture.AddPhoto("first");
+        var second = fixture.AddPhoto("second");
+        var third = fixture.AddPhoto("third");
+        fixture.Focus(second);
+        fixture.SetCaption("Second own");
+        await fixture.Gallery.AutoEditWork;
+        fixture.Focus(first);
+        fixture.Gallery.Session.SelectPhoto(second, PhotoSelectionMode.Toggle);
+
+        Assert.Same(first, fixture.Gallery.Session.SelectedImage);
+        Assert.False(third.IsSelected);
+        Assert.Equal(2, fixture.Gallery.BatchEditCount);
+        Assert.NotEmpty(fixture.Gallery.BatchEditStatus);
+        Assert.True(fixture.Field("text.content").IsMixed);
+        var font = fixture.Field("text.fontSize");
+        Assert.False(font.IsMixed);
+
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "33";
+        await fixture.Gallery.AutoEditWork;
+
+        Assert.Equal(33, FontSize(fixture, first));
+        Assert.Equal(33, FontSize(fixture, second));
+        Assert.Null(FontSize(fixture, third));
+        Assert.Equal("Second own", fixture.Caption(second));
+        Assert.True(fixture.Field("text.content").IsMixed);
+        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
+
+        fixture.Gallery.UndoCommand.Execute(null);
+        Assert.Null(FontSize(fixture, first));
+        Assert.Null(FontSize(fixture, second));
+        Assert.Equal("Second own", fixture.Caption(second));
+
+        fixture.SetCaption("Shared");
+        await fixture.Gallery.AutoEditWork;
+        Assert.Equal("Shared", fixture.Caption(first));
+        Assert.Equal("Shared", fixture.Caption(second));
+        Assert.NotEqual("Shared", fixture.Caption(third));
+        Assert.False(fixture.Field("text.content").IsMixed);
+    });
+
+    [Fact]
+    public Task Thumbnail_clicks_select_one_toggle_or_a_range_while_keeping_the_previewed_photo() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photos = new[] { fixture.AddPhoto("a"), fixture.AddPhoto("b"), fixture.AddPhoto("c"), fixture.AddPhoto("d") };
+        var session = fixture.Gallery.Session;
+
+        session.SelectPhoto(photos[1], PhotoSelectionMode.Single);
+        Assert.Same(photos[1], session.SelectedImage);
+        Assert.Equal([false, true, false, false], photos.Select(photo => photo.IsSelected));
+        Assert.True(photos[1].IsCurrent);
+
+        session.SelectPhoto(photos[3], PhotoSelectionMode.Toggle);
+        Assert.Same(photos[1], session.SelectedImage);
+        Assert.Equal([false, true, false, true], photos.Select(photo => photo.IsSelected));
+        Assert.Equal(1, fixture.Gallery.BatchEditCount - 1);
+
+        session.SelectPhoto(photos[3], PhotoSelectionMode.Toggle);
+        Assert.False(photos[3].IsSelected);
+
+        session.SelectPhoto(photos[3], PhotoSelectionMode.Range);
+        Assert.Same(photos[1], session.SelectedImage);
+        Assert.Equal([false, true, true, true], photos.Select(photo => photo.IsSelected));
+        Assert.Equal(3, session.SelectedImageCount);
+
+        session.SelectPhoto(photos[1], PhotoSelectionMode.Toggle);
+        Assert.Equal(0, fixture.Gallery.BatchEditCount - 1);
+        Assert.False(fixture.Gallery.IsBatchEditing);
+    });
+
+    private static double? FontSize(Fixture fixture, ImageItemViewModel photo) {
+        var field = fixture.Instances.GetFields(photo.WatermarkInstance!).Single(field => field.Rule.Property == "text.fontSize");
+        return fixture.Instances.GetDeclaredValue(photo.WatermarkInstance!, field.Target, field.Rule.Property) is GalleryValue<DesignFontSize> size
+            ? (double)size.Value.Value : null;
+    }
 
     [Fact]
     public Task Explicit_sync_copies_current_effect_keeps_metadata_bindings_and_survives_visiting_targets() => AvaloniaTestRuntime.RunAsync(async () => {
@@ -225,7 +312,7 @@ public sealed class GalleryRealtimeEditingTests {
         var second = fixture.AddPhoto("second");
         fixture.Gallery.Session.SelectedImage = first;
         await fixture.Gallery.SyncSelectedPhotosCommand.ExecuteAsync(null);
-        fixture.Gallery.Session.SelectedImage = second;
+        fixture.Focus(second);
         fixture.SetCaption("Later second edit");
         await fixture.Gallery.AutoEditWork;
         fixture.Gallery.Session.SelectedImage = first;
@@ -244,14 +331,18 @@ public sealed class GalleryRealtimeEditingTests {
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("first");
         var second = fixture.AddPhoto("second");
-        fixture.Gallery.Session.SelectedImage = first;
+        fixture.Focus(first);
         fixture.SetCaption("First export");
-        fixture.Gallery.Session.SelectedImage = second;
+        await fixture.Gallery.AutoEditWork;
+        fixture.Focus(second);
         fixture.SetCaption("Second export");
         var font = fixture.Field("text.fontSize");
         font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
         font.SelectedFontUnit = font.FontUnitOptions.Single(option => option.Value == "pt");
         font.FontSizeText = "12";
+        await fixture.Gallery.AutoEditWork;
+        // Checking the first photo after its edits were committed keeps each photo's own caption.
+        first.IsSelected = true;
         fixture.Gallery.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
         await fixture.Gallery.ExportSelectedAsync();
 
@@ -356,6 +447,8 @@ public sealed class GalleryRealtimeEditingTests {
             Gallery.Session.Images.Add(photo);
             return photo;
         }
+        /// <summary>A plain thumbnail click: select only this photo and preview it.</summary>
+        public void Focus(ImageItemViewModel photo) => Gallery.Session.SelectPhoto(photo, PhotoSelectionMode.Single);
         public GalleryFieldEditorViewModel Field(string property) => Gallery.Fields.Single(field => field.Field.Rule.Property == property);
         public void SetCaption(string text) {
             var field = Field("text.content");

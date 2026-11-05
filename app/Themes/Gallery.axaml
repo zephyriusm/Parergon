@@ -74,6 +74,9 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     </Style>
+    <Style Selector=".gallery-workspace Button.import-item PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
     <Style Selector=".gallery-workspace Button.import-item TextBlock.import-item-label">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
@@ -105,6 +108,15 @@
     <Style x:CompileBindings="False"
            Selector=".gallery-workspace ListBox#FilmstripList ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-selection-indicator">
+        <Setter Property="Background" Value="#59000000" />
+        <Setter Property="BorderBrush" Value="#D9FFFFFF" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-selection-indicator.checked">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
     <Style Selector=".gallery-workspace Border.filmstrip-thumbnail">
         <Setter Property="BorderThickness" Value="0" />
@@ -260,6 +272,22 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+    <Style Selector="Border.gallery-batch-hint">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="10,7" />
+    </Style>
+    <Style Selector="Border.gallery-batch-hint TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+    </Style>
+    <Style Selector="Border.gallery-batch-hint PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="TextBlock.gallery-mixed-values">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
     <Style Selector="Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />

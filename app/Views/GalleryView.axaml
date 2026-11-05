@@ -90,8 +90,8 @@
                                     <Border Classes="filmstrip-item"
                                             Classes.current="{Binding IsCurrent}"
                                             ToolTip.Tip="{Binding DisplayName}"
-                                            Tapped="OnFilmstripItemTapped"
-                                            DoubleTapped="OnFilmstripItemDoubleTapped">
+                                            PointerPressed="OnFilmstripItemPointerPressed"
+                                            PointerReleased="OnFilmstripItemPointerReleased">
                                         <Border Classes="filmstrip-thumbnail">
                                             <Grid>
                                                 <PathIcon Classes="ui-icon large"
@@ -113,11 +113,12 @@
                                                 <Image Source="{Binding DisplayThumbnail}"
                                                        Stretch="UniformToFill" />
                                                 <Border Classes="filmstrip-selection-indicator"
+                                                        Classes.checked="{Binding IsSelected}"
                                                         HorizontalAlignment="Left"
-                                                        IsVisible="{Binding IsSelected}"
                                                         Margin="{DynamicResource Padding.Inline}"
                                                         VerticalAlignment="Top">
                                                     <PathIcon Width="10" Height="10"
+                                                              IsVisible="{Binding IsSelected}"
                                                               Foreground="{DynamicResource Brush.Accent.Foreground}"
                                                               Data="{StaticResource Geometry.Check}" />
                                                 </Border>

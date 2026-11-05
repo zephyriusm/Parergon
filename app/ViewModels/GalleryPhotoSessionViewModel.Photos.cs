@@ -167,6 +167,32 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RefreshImageSelectionState();
     }
 
+    /// <summary>
+    /// Applies a thumbnail click. A plain click selects only that photo and previews it;
+    /// toggle and range clicks change the selection while keeping the previewed photo.
+    /// </summary>
+    public void SelectPhoto(ImageItemViewModel photo, PhotoSelectionMode mode) {
+        ArgumentNullException.ThrowIfNull(photo);
+        if (_isDisposed || !Images.Contains(photo)) return;
+        switch (mode) {
+            case PhotoSelectionMode.Toggle:
+                photo.IsSelected = !photo.IsSelected;
+                SelectedImage ??= photo;
+                break;
+            case PhotoSelectionMode.Range when SelectedImage is { } anchor && Images.Contains(anchor):
+                var start = Images.IndexOf(anchor);
+                var end = Images.IndexOf(photo);
+                var (low, high) = start <= end ? (start, end) : (end, start);
+                for (var index = 0; index < Images.Count; index++) Images[index].IsSelected = index >= low && index <= high;
+                break;
+            default:
+                foreach (var image in Images) image.IsSelected = ReferenceEquals(image, photo);
+                SelectedImage = photo;
+                break;
+        }
+        RefreshImageSelectionState();
+    }
+
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ToggleSelectAllImages() {
         if (!CanChangeImageCollection()) {

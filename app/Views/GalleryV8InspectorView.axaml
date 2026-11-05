@@ -10,6 +10,12 @@
     </UserControl.DataTemplates>
     <StackPanel Spacing="12">
         <TextBlock Text="{Binding ActiveTemplateName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Border x:Name="GalleryBatchEditHint" Classes="gallery-batch-hint" IsVisible="{Binding IsBatchEditing}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding BatchEditStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
         <TextBlock Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />

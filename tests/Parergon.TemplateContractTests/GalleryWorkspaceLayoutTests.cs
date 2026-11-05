@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
@@ -80,6 +81,23 @@ public sealed class GalleryWorkspaceLayoutTests {
                 border => border.Classes.Contains("gallery-preview-notice"));
             Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
             fixture.Capture("gallery-live");
+            if (culture == "zh-CN" && width == 1280) {
+                var session = fixture.Workspace.Gallery.Session;
+                var size = new RasterImageSize(1536, 1024);
+                var extra = new ImageItemViewModel(new ImageProbe(fixture.Sample.FilePath, new(1, 2), "batch.png", ImageFileFormat.Png, size, size, 1), 100);
+                session.Images.Add(extra);
+                session.SelectPhoto(originalPhoto, PhotoSelectionMode.Single);
+                session.SelectPhoto(extra, PhotoSelectionMode.Toggle);
+                await fixture.Workspace.Gallery.EffectThumbnailsWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+                Assert.True(fixture.Workspace.Gallery.IsBatchEditing);
+                fixture.Workspace.Gallery.SelectedInspectorTabIndex = 0;
+                fixture.Arrange();
+                var hint = galleryView.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "GalleryBatchEditHint");
+                Assert.True(hint.IsVisible);
+                fixture.Capture("gallery-batch");
+                session.Images.Remove(extra);
+                session.SelectPhoto(originalPhoto, PhotoSelectionMode.Single);
+            }
             fixture.Workspace.OpenSelectedTemplateInStudioCommand.Execute(null);
             Assert.True(fixture.Workspace.IsStudioActive);
             await fixture.Workspace.Studio.SetPreviewPhotoAsync(fixture.Sample.FilePath, TestContext.Current.CancellationToken);

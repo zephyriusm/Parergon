@@ -16,7 +16,7 @@ public sealed partial class GalleryWorkspaceViewModel {
     public void SelectTemplateForPreview(StudioLibraryEntryViewModel entry) {
         ArgumentNullException.ThrowIfNull(entry);
         if (_disposed || Session.IsExporting || !LibraryEntries.Contains(entry)) return;
-        if (ReferenceEquals(SelectedTemplate, entry)) ActivateSelectedTemplate();
+        if (ReferenceEquals(SelectedTemplate, entry)) ActivateSelectedTemplate(includePeers: true);
         else SelectedTemplate = entry;
     }
 
@@ -24,7 +24,7 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void OnTemplateSelectionChanged(StudioLibraryEntryViewModel? selected) {
         if (_disposed || _suppressTemplateActivation || Session.IsExporting) return;
-        ActivateSelectedTemplate();
+        ActivateSelectedTemplate(includePeers: true);
     }
 
     private void ClearCandidatePreview() { }

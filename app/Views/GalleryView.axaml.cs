@@ -200,21 +200,26 @@ public partial class GalleryView : UserControl {
         UpdateFilmstripViewport();
     }
 
-    private void OnFilmstripItemTapped(object? sender, TappedEventArgs e) {
-        if (sender is Border { DataContext: ImageItemViewModel image }
-            && DataContext is GalleryWorkspaceViewModel { Session: var viewModel }) {
-            viewModel.SelectedImage = image;
-        }
-    }
-
-    private void OnFilmstripItemDoubleTapped(object? sender, TappedEventArgs e) {
-        if (sender is not Border { DataContext: ImageItemViewModel image }
-            || DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }) {
+    // The photo panel owns its click semantics instead of ListBox's toggle selection:
+    // a plain click selects one photo, Ctrl/Cmd or the check badge toggles, Shift selects a range.
+    private void OnFilmstripItemPointerPressed(object? sender, PointerPressedEventArgs e) {
+        if (sender is not Control { DataContext: ImageItemViewModel image } item
+            || DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }
+            || !e.GetCurrentPoint(item).Properties.IsLeftButtonPressed) {
             return;
         }
 
-        image.IsSelected = true;
-        viewModel.SelectedImage = image;
+        var onBadge = e.Source is Visual source && source.GetSelfAndVisualAncestors()
+            .OfType<Border>().Any(border => border.Classes.Contains("filmstrip-selection-indicator"));
+        var mode = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? PhotoSelectionMode.Range
+            : onBadge || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)
+                ? PhotoSelectionMode.Toggle
+                : PhotoSelectionMode.Single;
+        viewModel.SelectPhoto(image, mode);
+        e.Handled = true;
+    }
+
+    private void OnFilmstripItemPointerReleased(object? sender, PointerReleasedEventArgs e) {
         e.Handled = true;
     }
 
