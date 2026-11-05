@@ -216,8 +216,11 @@ public sealed class GalleryLiveInspectorLayoutTests {
         var header = card.FindControl<Grid>("GalleryTypographyHeader")!;
         var reset = card.FindControl<Button>("GalleryResetTextAppearanceButton")!;
         Assert.Same(model.ResetAppearanceCommand, reset.Command);
-        var resetOrigin = reset.TranslatePoint(default, header)!.Value;
-        Assert.Equal(header.Bounds.Width, resetOrigin.X + reset.Bounds.Width, 1);
+        Assert.Equal(model.ShowTypographyReset, reset.IsVisible);
+        if (reset.IsVisible) {
+            var resetOrigin = reset.TranslatePoint(default, header)!.Value;
+            Assert.Equal(header.Bounds.Width, resetOrigin.X + reset.Bounds.Width, 1);
+        }
         var toolbar = card.FindControl<StackPanel>("GalleryTypographyToolbar")!;
         var primary = card.FindControl<Grid>("GalleryTypographyPrimaryRow")!;
         var secondary = card.FindControl<Grid>("GalleryTypographySecondaryRow")!;

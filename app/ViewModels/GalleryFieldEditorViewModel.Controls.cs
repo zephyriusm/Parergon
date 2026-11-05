@@ -46,6 +46,7 @@ public sealed partial class GalleryFieldEditorViewModel {
         }
         NotifyContentSelectionChanged();
         OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(ShowReset));
         ApplyCommand.NotifyCanExecuteChanged();
     }
 

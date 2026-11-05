@@ -62,6 +62,14 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
+    public void Font_choices_show_family_names_but_store_family_ids() {
+        var options = GalleryFieldEditorViewModel.FontFamilyOptionsFor(new FontRegistry().AvailableResources);
+        var montserrat = Assert.Single(options, option => option.Value == "montserrat");
+        Assert.Equal("Montserrat", montserrat.Label);
+        Assert.Equal(options.Length, options.Select(option => option.Value).Distinct().Count());
+    }
+
+    [Fact]
     public void Every_known_capability_property_belongs_to_a_named_editor_block() {
         var unassigned = StudioPropertySchema.Properties.Keys
             .Where(property => GalleryEditorBlockRegistry.KindOf(property) == GalleryEditorBlockKind.Other).ToArray();

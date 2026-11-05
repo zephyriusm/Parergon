@@ -6,10 +6,13 @@
              VerticalAlignment="Center">
     <UserControl.Styles>
         <Style Selector="Border.font-size-shell">
-            <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Border.font-size-shell:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
         </Style>
         <Style Selector="Border.font-size-shell:focus-within">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />

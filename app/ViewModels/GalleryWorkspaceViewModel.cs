@@ -250,6 +250,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         RefreshObjectCards();
         RefreshInstanceEditingState();
         RefreshMixedValues();
+        RefreshOverrideFlags();
         foreach (var name in new[] { nameof(ActiveInstance), nameof(ActiveTemplateName), nameof(HasInstance), nameof(HasPendingInputs), nameof(HasClosePendingInputs) }) OnPropertyChanged(name);
         RefreshCommands();
     }

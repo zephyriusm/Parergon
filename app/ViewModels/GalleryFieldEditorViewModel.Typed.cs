@@ -45,10 +45,15 @@ public sealed partial class GalleryFieldEditorViewModel {
         }
     }
 
+    /// <summary>One option per registered family: the family id is the value, its family name the label.</summary>
+    internal static GalleryFieldOption[] FontFamilyOptionsFor(IEnumerable<Models.Fonts.FontResource> faces) =>
+        faces.Where(face => face.Id.StartsWith("font.", StringComparison.Ordinal))
+            .GroupBy(face => face.Id[5..face.Id.LastIndexOf('.')], StringComparer.Ordinal)
+            .Select(group => new GalleryFieldOption(group.Key, group.First().Family))
+            .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
+
     private void InitializeTypedEditor(TemplateDefinition? definition, FontRegistry? fonts) {
-        var families = fonts?.Resources.Where(resource => resource.IsAvailable && resource.Id.StartsWith("font.", StringComparison.Ordinal))
-            .Select(resource => resource.Id[5..resource.Id.LastIndexOf('.')]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() ?? [];
-        FontFamilyOptions = families.Select(family => new GalleryFieldOption(family, family)).ToArray();
+        FontFamilyOptions = FontFamilyOptionsFor(fonts?.Resources.Where(resource => resource.IsAvailable) ?? []);
         var type = StudioPropertySchema.ValueType(Field.Rule.Property);
         if (_original is GalleryInheritValue) _typedSource = JsonSerializer.SerializeToElement(new { mode = "inherit" });
         else if (_original is not GalleryMissingValue) {
@@ -59,7 +64,7 @@ public sealed partial class GalleryFieldEditorViewModel {
         var segment = Field.Rule.Property.Split('.').Last();
         var name = char.ToUpperInvariant(segment[0]) + segment[1..];
         TypedEditor = new StudioPropertyEditorViewModel(name, Label, typeof(JsonElement), _typedSource,
-            new StudioPropertyContext(definition, families), Changed, capabilityProperty: Field.Rule.Property) { IsExpanded = IsTextContent };
+            new StudioPropertyContext(definition, FontFamilyOptions.Select(option => option.Value).Order(StringComparer.Ordinal).ToArray()), Changed, capabilityProperty: Field.Rule.Property) { IsExpanded = IsTextContent };
     }
 
     private object? BuildTypedPayload() {

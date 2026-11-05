@@ -83,6 +83,7 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void RefreshBatchState() {
         RefreshMixedValues();
+        RefreshOverrideFlags();
         OnPropertyChanged(nameof(BatchEditCount));
         OnPropertyChanged(nameof(IsBatchEditing));
         OnPropertyChanged(nameof(BatchEditStatus));
@@ -92,6 +93,12 @@ public sealed partial class GalleryWorkspaceViewModel {
         _lastBatchTargets = 0;
         _lastBatchApplied = 0;
         RefreshBatchState();
+    }
+
+    /// <summary>Marks the previewed photo's fields that override their template value.</summary>
+    private void RefreshOverrideFlags() {
+        var overridden = ActiveInstance?.Overrides.Select(edit => edit.Key).ToHashSet() ?? [];
+        foreach (var field in Fields) field.IsOverridden = overridden.Contains(new GalleryFieldKey(field.Field.Target, field.Field.Rule.Property));
     }
 
     /// <summary>Flags fields whose committed value differs on another selected photo.</summary>

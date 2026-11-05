@@ -150,6 +150,9 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style Selector=".gallery-workspace PathIcon.search-icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
     <Style Selector=".gallery-workspace Button.style-strip-refresh">
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="28" />
@@ -355,9 +358,20 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <Style Selector="Border.segment-track ToggleButton.gallery-typography-button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="Border.segment-track RadioButton.gallery-typography-button">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
     <Style Selector="ToggleButton.gallery-typography-button:checked">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
     <Style Selector="Button.gallery-appearance-reset">

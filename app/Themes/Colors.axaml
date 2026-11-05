@@ -40,17 +40,17 @@
                     <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
                     <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
 
-                    <!-- Keep Semi templates and state behavior while making control edges visible. -->
-                    <StaticResource x:Key="ButtonDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ButtonDefaultPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ButtonDefaultPressedBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ButtonDefaultDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="TextBoxDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="TextBoxPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="TextBoxDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ComboBoxSelectorBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ComboBoxSelectorPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ComboBoxSelectorDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <!-- Inputs are filled, not outlined: edges show only on focus (Semi) and in popups. -->
+                    <SolidColorBrush x:Key="ButtonDefaultBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultPressedBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultDisabledBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxDefaultBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxDisabledBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorDisabledBorderBrush" Color="Transparent" />
                     <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
@@ -94,17 +94,17 @@
                     <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
                     <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
 
-                    <!-- Keep Semi templates and state behavior while making control edges visible. -->
-                    <StaticResource x:Key="ButtonDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ButtonDefaultPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ButtonDefaultPressedBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ButtonDefaultDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="TextBoxDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="TextBoxPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="TextBoxDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ComboBoxSelectorBorderBrush" ResourceKey="Brush.Border.Default" />
-                    <StaticResource x:Key="ComboBoxSelectorPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
-                    <StaticResource x:Key="ComboBoxSelectorDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <!-- Inputs are filled, not outlined: edges show only on focus (Semi) and in popups. -->
+                    <SolidColorBrush x:Key="ButtonDefaultBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultPressedBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ButtonDefaultDisabledBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxDefaultBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextBoxDisabledBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorPointeroverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ComboBoxSelectorDisabledBorderBrush" Color="Transparent" />
                     <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />

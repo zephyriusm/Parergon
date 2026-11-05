@@ -141,6 +141,16 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         _textContent.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
             : segment is MetadataBinding metadata ? "{" + metadata.Field + "}" : ""));
 
+    /// <summary>True when the photo overrides the template's value for this field.</summary>
+    public bool IsOverridden {
+        get => _isOverridden;
+        internal set { if (SetProperty(ref _isOverridden, value)) OnPropertyChanged(nameof(ShowReset)); }
+    }
+    private bool _isOverridden;
+
+    /// <summary>Reset appears only where it would change something: an override or pending input.</summary>
+    public bool ShowReset => IsEditable && (IsOverridden || IsDirty);
+
     /// <summary>True when other selected photos declare a different value for this field.</summary>
     public bool IsMixed {
         get => _isMixed;
@@ -311,6 +321,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         SetValidationError("");
         InputRevision = checked(InputRevision + 1);
         OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(ShowReset));
         ApplyCommand.NotifyCanExecuteChanged();
     }
 }

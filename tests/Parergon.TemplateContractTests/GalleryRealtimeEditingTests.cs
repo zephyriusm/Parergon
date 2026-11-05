@@ -246,6 +246,28 @@ public sealed class GalleryRealtimeEditingTests {
     });
 
     [Fact]
+    public Task Reset_shows_only_for_fields_the_photo_overrides_or_is_editing() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("only");
+        fixture.Focus(photo);
+        var caption = fixture.Field("text.content");
+        Assert.False(caption.IsOverridden);
+        Assert.False(caption.ShowReset);
+
+        fixture.SetCaption("Edited");
+        Assert.True(caption.ShowReset);
+        await fixture.Gallery.AutoEditWork;
+        Assert.True(caption.IsOverridden);
+        Assert.True(caption.ShowReset);
+
+        await caption.ResetCommand.ExecuteAsync(null);
+        var resetCaption = fixture.Field("text.content");
+        Assert.False(resetCaption.IsOverridden);
+        Assert.False(resetCaption.ShowReset);
+    });
+
+    [Fact]
     public Task Thumbnail_clicks_select_one_toggle_or_a_range_while_keeping_the_previewed_photo() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();

@@ -63,6 +63,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public string MixedValuesText => _localization.Get("Gallery_MixedValues", "Multiple values") + ": "
         + string.Join(_localization.Get("Gallery_ListSeparator", ", "), Fields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
     public bool HasTypographyBlock => TypographyFields.Count != 0;
+    public bool ShowTypographyReset => TypographyFields.Any(editor => editor.ShowReset);
     public bool HasLeadingBlocks => LeadingBlocks.Count != 0;
     public bool HasTrailingBlocks => TrailingBlocks.Count != 0;
     public bool HasTextContent => Fields.Any(editor => editor.IsTextContent);
@@ -230,6 +231,10 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     private GalleryFieldsBlockViewModel CreateBlock(IGrouping<GalleryEditorBlockKind, GalleryFieldEditorViewModel> group) =>
         new(group.Key, group.ToArray(), GalleryEditorBlockRegistry.Title(group.Key, _localization));
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName is nameof(GalleryFieldEditorViewModel.ShowReset)) {
+            OnPropertyChanged(nameof(ShowTypographyReset));
+            return;
+        }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {
             OnPropertyChanged(nameof(HasMixedValues));
             OnPropertyChanged(nameof(MixedValuesText));
@@ -250,10 +255,9 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         if (familyField is not null && _fonts is not null) {
             var weight = Effective("text.font.weight", 400);
             var italic = IsItalic;
-            var options = _fonts.AvailableResources.Where(face => face.Id.StartsWith("font.", StringComparison.Ordinal)
-                && face.Weight == weight && FontStyleSelector.IsItalic(face) == italic)
-                .Select(face => face.Id[5..face.Id.LastIndexOf('.')]).Distinct(StringComparer.Ordinal)
-                .Where(family => familyField.AllowsToolbarValue(family)).Order(StringComparer.Ordinal).Select(family => new GalleryFieldOption(family, family));
+            var options = GalleryFieldEditorViewModel.FontFamilyOptionsFor(_fonts.AvailableResources
+                .Where(face => face.Weight == weight && FontStyleSelector.IsItalic(face) == italic))
+                .Where(option => familyField.AllowsToolbarValue(option.Value));
             familyField.FilterFontFamilies(options);
         }
     }

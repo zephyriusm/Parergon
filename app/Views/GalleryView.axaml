@@ -403,8 +403,12 @@
                                                      ToolTip.Tip="{Binding Session.OutputEditor.DestinationFolder}" />
                                             <Button Grid.Column="1"
                                                     Classes="secondary"
-                                                    Content="{DynamicResource Action_Browse}"
-                                                    Click="OnChooseOutputFolderClick" />
+                                                    Click="OnChooseOutputFolderClick">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Folder}" />
+                                                    <TextBlock Text="{DynamicResource Action_Browse}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
                                         </Grid>
 
                                         <TextBlock Classes="inspector-label"

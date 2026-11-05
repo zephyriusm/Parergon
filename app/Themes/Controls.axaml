@@ -991,16 +991,28 @@
         <Setter Property="Margin" Value="0" />
     </Style>
 
+    <!-- Segmented groups: one muted track with borderless segments inside; the selected
+         segment uses the soft accent. Wrap loose segments in Border.segment-track. -->
     <Style Selector="ItemsControl.inspector-segmented">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="2" />
+    </Style>
+
+    <Style Selector="Border.segment-track">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="RadioButton.inspector-segment">
         <Setter Property="Theme" Value="{StaticResource Theme.InspectorSegment}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -1020,23 +1032,21 @@
 
     <Style Selector="RadioButton.inspector-segment:pointerover">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Emphasis}" />
     </Style>
 
     <Style Selector="RadioButton.inspector-segment:checked">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style Selector="RadioButton.inspector-segment:focus">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Focus}" />
+    <Style Selector="RadioButton.inspector-segment:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <Style Selector="RadioButton.inspector-segment:disabled">
-        <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
     </Style>
 
@@ -1209,9 +1219,16 @@
         <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
         <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <!-- Semi bolds every button and toggle; only the primary action and selected states keep weight. -->
+    <Style Selector="ToggleButton, RadioButton">
+        <Setter Property="FontWeight" Value="Normal" />
     </Style>
 
     <Style Selector="Button.primary">
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Theme" Value="{StaticResource SolidButton}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         <Setter Property="Height" Value="{DynamicResource Control.Primary}" />

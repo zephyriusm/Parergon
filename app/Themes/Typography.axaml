@@ -28,10 +28,11 @@
         <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
     </Style>
 
+    <!-- Text reads from the left; only buttons and segments center their content. -->
     <Style Selector="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
-        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Left" />
     </Style>
 
     <Style Selector="TextBlock.font-menu-preview">
@@ -43,16 +44,17 @@
     </Style>
 
     <Style Selector="TextBox">
-        <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
-    <Style Selector="ContentPresenter">
-        <Setter Property="TextAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Button, ToggleButton, RadioButton, CheckBox, ComboBox, ComboBoxItem, NumericUpDown, MenuItem">
+    <Style Selector="Button, ToggleButton, RadioButton">
         <Setter Property="ContentControl.HorizontalContentAlignment" Value="Center" />
+        <Setter Property="ContentControl.VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="CheckBox, ComboBox, ComboBoxItem, NumericUpDown, MenuItem">
+        <Setter Property="ContentControl.HorizontalContentAlignment" Value="Left" />
         <Setter Property="ContentControl.VerticalContentAlignment" Value="Center" />
     </Style>
 

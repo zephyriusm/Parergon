@@ -19,7 +19,11 @@
             </ItemsControl>
             <TextBox Grid.Column="1" x:Name="GalleryLibrarySearch" Classes="style-strip-search"
                      Text="{Binding GalleryLibrary.SearchText, Mode=TwoWay}"
-                     PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
+                     PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}">
+                <TextBox.InnerLeftContent>
+                    <PathIcon Classes="lucide search-icon" Width="14" Height="14" Margin="8,0,0,0" Data="{StaticResource Geometry.Search}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
             <Button Grid.Column="2" Classes="ghost style-strip-refresh"
                     Command="{Binding RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
