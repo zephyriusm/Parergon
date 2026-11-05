@@ -3,7 +3,7 @@
              xmlns:converters="using:Parergon.App.Converters"
              xmlns:semi="https://irihi.tech/semi"
              x:Class="Parergon.App.App"
-             RequestedThemeVariant="Light">
+             RequestedThemeVariant="Dark">
     <Application.Resources>
         <converters:EnumEqualsConverter x:Key="EnumEqualsConverter" />
         <converters:ArgbColorToBrushConverter x:Key="ArgbColorToBrushConverter" />

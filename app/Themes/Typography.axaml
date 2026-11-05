@@ -6,11 +6,12 @@
         <FontFamily x:Key="Font.UI">avares://Parergon/Assets/Fonts/Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
         <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas</FontFamily>
 
-        <x:Double x:Key="Typography.Brand">16</x:Double>
-        <x:Double x:Key="Typography.PanelTitle">16</x:Double>
-        <x:Double x:Key="Typography.SectionTitle">14</x:Double>
-        <x:Double x:Key="Typography.Body">14</x:Double>
-        <x:Double x:Key="Typography.Value">14</x:Double>
+        <x:Double x:Key="Typography.Brand">15</x:Double>
+        <x:Double x:Key="Typography.PanelTitle">15</x:Double>
+        <x:Double x:Key="Typography.SectionTitle">13</x:Double>
+        <x:Double x:Key="Typography.Body">13</x:Double>
+        <x:Double x:Key="Typography.Value">13</x:Double>
+        <x:Double x:Key="Typography.WorkspaceTab">15</x:Double>
         <x:Double x:Key="Typography.Label">12</x:Double>
         <x:Double x:Key="Typography.Caption">12</x:Double>
     </Styles.Resources>
@@ -226,11 +227,12 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- The close hover fill is red in both themes, so its glyph stays white. -->
     <Style Selector="Button.window-control.close:pointerover TextBlock.window-control-glyph">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
     </Style>
 
     <Style Selector="Button.window-control.close:pressed TextBlock.window-control-glyph">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
     </Style>
 </Styles>

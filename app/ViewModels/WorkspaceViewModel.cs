@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
@@ -18,9 +19,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     private bool _galleryLibraryDirty;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly ILocalizationService _localization;
+    private readonly IThemeService? _theme;
 
     public WorkspaceViewModel(GalleryWorkspaceViewModel gallery, StudioWorkspaceViewModel studio,
-        ILocalizationService? localization = null) {
+        ILocalizationService? localization = null, IThemeService? theme = null) {
         Gallery = gallery ?? throw new ArgumentNullException(nameof(gallery));
         Studio = studio ?? throw new ArgumentNullException(nameof(studio));
         _localization = localization ?? LocalizationService.English;
@@ -40,6 +42,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         Studio.LibraryEntries.CollectionChanged += OnStudioLibraryChanged;
         Gallery.RefreshLibraryCommand.CanExecuteChanged += OnGalleryRefreshCanExecuteChanged;
         _localization.CultureChanged += OnCultureChanged;
+        _theme = theme;
+        ChangeThemeCommand = new RelayCommand<ApplicationTheme>(value => _theme?.SetTheme(value));
+        if (_theme is not null) _theme.ThemeChanged += OnThemeChanged;
     }
 
     public event Action? CloseRequested;
@@ -55,6 +60,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
             ? _localization.Get("Workspace_ExitBothMessage", "Gallery has unapplied input and the Studio draft has unsaved changes. Discard them and close Parergon?")
             : _localization.Get("Workspace_ExitGalleryMessage", "Gallery has unapplied input. Discard it and close Parergon?")
         : _localization.Get("Workspace_ExitMessage", "The Studio draft has unsaved changes. Discard them and close Parergon?");
+    public bool IsDarkTheme => (_theme?.Theme ?? ThemeService.DefaultTheme) == ApplicationTheme.Dark;
+    public bool IsLightTheme => !IsDarkTheme;
+    public RelayCommand<ApplicationTheme> ChangeThemeCommand { get; }
     public RelayCommand ShowGalleryCommand { get; }
     public RelayCommand ShowStudioCommand { get; }
     public RelayCommand<StudioLibraryEntryViewModel?> OpenSelectedTemplateInStudioCommand { get; }
@@ -160,6 +168,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
 
     private void OnCultureChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(CloseConfirmationMessage));
 
+    private void OnThemeChanged(object? sender, EventArgs e) {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsLightTheme));
+    }
+
     private void OnStudioPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.HasUnsavedChanges)) OnPropertyChanged(nameof(CloseConfirmationMessage));
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
@@ -224,6 +237,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         Studio.LibraryEntries.CollectionChanged -= OnStudioLibraryChanged;
         Gallery.RefreshLibraryCommand.CanExecuteChanged -= OnGalleryRefreshCanExecuteChanged;
         _localization.CultureChanged -= OnCultureChanged;
+        if (_theme is not null) _theme.ThemeChanged -= OnThemeChanged;
         if (ReferenceEquals(Studio.ApplyToGalleryCommand, ApplyStudioDraftToGalleryCommand)) Studio.ApplyToGalleryCommand = null;
         _lifetime.Cancel();
         _lifetime.Dispose();

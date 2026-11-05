@@ -48,7 +48,7 @@
                                                     <Border Grid.Column="2" Width="16" Height="16" CornerRadius="8" IsVisible="{Binding IsSelected}"
                                                             Background="{DynamicResource Brush.Accent.Default}" VerticalAlignment="Top" Margin="0,3,0,0">
                                                         <PathIcon Width="10" Height="10" Data="{StaticResource Geometry.Check}"
-                                                                  Foreground="{DynamicResource SemiColorWhite}" />
+                                                                  Foreground="{DynamicResource Brush.Accent.Foreground}" />
                                                     </Border>
                                                 </Grid>
                                             </Button>

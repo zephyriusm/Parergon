@@ -21,6 +21,9 @@
   <data name="Settings_Title" xml:space="preserve"><value>设置</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>界面语言</value></data>
   <data name="Settings_About" xml:space="preserve"><value>关于 Parergon</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>外观</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>浅色</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
   <data name="Language_Chinese" xml:space="preserve"><value>中文（简体）</value></data>
 

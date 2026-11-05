@@ -13,30 +13,36 @@
 
 等价控件复用同一规范，不因模板或局部偏好创建独立样式。模板能力决定有哪些编辑项、允许什么值；视觉规范决定这些项如何显示和反馈。新增可复用需求先更新共享规则，再更新实现。
 
-`Avalonia 12.1.0` 与 `Semi.Avalonia 12.1.0.1` 提供标准控件模板、颜色和交互状态。当前基线仅定义紧凑浅色桌面主题，应用样式承担布局和专用编辑；旧提案的 `FluentTheme` 实施细节不作为当前主题规则。
+`Avalonia 12.1.0` 与 `Semi.Avalonia 12.1.0.1` 提供标准控件模板、颜色和交互状态。当前基线为“画廊墙”风格：紧凑桌面密度，默认深色，可在设置中切换浅色；应用样式承担布局和专用编辑；旧提案的 `FluentTheme` 实施细节不作为当前主题规则。
 
 ## 基础视觉
 
-视觉层次优先使用背景、边界、留白和文字，阴影仅用于浮层、弹窗与对话框。避免渐变、厚重阴影、移动端式大卡片和装饰动画，照片是主要视觉内容。
+视觉层次优先使用背景明度、边界、留白和文字，阴影仅用于浮层、弹窗与对话框。避免渐变、厚重阴影、移动端式大卡片和装饰动画，照片是主要视觉内容。
+
+“画廊墙”的三条规则：界面只用不带色相的灰阶，避免影响对照片和水印颜色的判断；标题栏最暗、工作区面板最亮、照片舞台居中，层级靠明度区分；只使用 `SemiColorPrimary` 一种强调色，每屏只有一个实心主按钮，其余选中态使用浅底主色。
 
 ### 语义颜色
 
-界面使用 `Brush.*` 语义资源，直接映射主题画刷并保留透明度，不在视图重复硬编码主题十六进制颜色。
+界面使用 `Brush.*` 语义资源，在 `Colors.axaml` 的 `ThemeDictionaries` 中按 Light / Dark 分别映射主题画刷并保留透明度。视图一律以 `DynamicResource` 引用，运行时切换主题即可更新；不在视图重复硬编码主题十六进制颜色。Semi 控件边框别名同样放在两套主题字典中。
 
-| 应用角色 | 当前主题来源 |
-| --- | --- |
-| `Brush.Background.Window/Panel` | `SemiColorTertiaryLight` |
-| `Brush.Background.Surface` | `SemiColorBackground0` |
-| `Brush.Background.Muted` | `SemiColorFill0` |
-| `Brush.Background.Overlay` | `SemiColorOverlayBackground` |
-| `Brush.Text.Primary/Secondary/Tertiary` | `SemiColorText0/Text1/Text2` |
-| `Brush.Text.Disabled` | `SemiColorDisabledText` |
-| `Brush.Border.Default`、`Brush.Divider` | `SemiGrey2` |
-| `Brush.Border.Strong`、`Brush.Border.Emphasis` | `SemiGrey3`、`SemiGrey4` |
-| `Brush.Accent.Default/Hover/Pressed/Soft` | `SemiColorPrimary` 及其悬停、活动和浅色资源 |
-| `Brush.Status.Success/Warning/Error` | `SemiColorSuccess/Warning/Danger` |
+| 应用角色 | 浅色 | 深色 |
+| --- | --- | --- |
+| `Brush.Background.Chrome` | `#E6E8EB` | `#141417` |
+| `Brush.Background.Window/Panel` | `SemiColorTertiaryLight` | `SemiColorBackground1` |
+| `Brush.Background.Surface` | `SemiColorBackground0` | `SemiColorBackground1` |
+| `Brush.Background.Workspace` | `#EDEEF0` | `#1A1A1D` |
+| `Brush.Background.WorkspaceStage` | `#E2E4E7` | `#141417` |
+| `Brush.Background.Muted` | `SemiColorFill0` | `SemiColorFill0` |
+| `Brush.Text.Primary/Secondary/Tertiary` | `SemiColorText0/Text1/Text2` | 同左 |
+| `Brush.Border.Default/Strong/Emphasis` | `SemiGrey2/3/4` | 同左 |
+| `Brush.Divider` | `SemiGrey2` | `SemiColorBorder` |
+| `Brush.Accent.Default/Hover/Pressed/Soft` | `SemiColorPrimary` 及其悬停、活动和浅色资源 | 同左 |
+| `Brush.Accent.Foreground` | `SemiColorWhite` | `#0B1B30` |
+| `Brush.Status.Success/Warning/Error` | `SemiColorSuccess/Warning/Danger` | 同左 |
 
-照片工作区保留独立中性背景 `#D9DEE5` 与舞台色 `#CDD3DB`，在资源文件定义。选择使用强调色边框与浅色表面，标准控件前景和字重继承主题，保证主按钮和选中开关可读。
+标题栏、工作区与舞台使用不带色相的中性灰，避免偏蓝背景影响白框和文字颜色判断。主按钮、选中徽标等强调色填充上的内容统一使用 `Brush.Accent.Foreground`：Semi 深色主色较亮，白字对比度不足，因此深色下改用深色文字。关闭按钮悬停为红色填充，两种主题都使用白色图标。
+
+主题偏好保存在应用数据目录的 `ui-theme.txt`（`dark` / `light`），缺省为深色；`ThemeService` 启动时应用，设置菜单的“外观”分组切换后立即生效并保存。
 
 ### 圆角、间距与尺寸
 
@@ -61,10 +67,10 @@
 
 | 文字角色 | 大小与字重 |
 | --- | --- |
-| 品牌、面板标题 | `16`，半粗 |
-| 分区标题 | `14`，半粗 |
-| 正文 | `14`，常规 |
-| 值 | `14`，中等 |
+| 品牌、面板标题、工作区页签 | `15`，半粗 |
+| 分区标题 | `13`，半粗 |
+| 正文 | `13`，常规 |
+| 值 | `13`，中等 |
 | 标签、辅助信息 | `12`，常规 |
 
 界面字体覆盖输入、菜单和对话框。一般文字在现有区域内水平居中；检查器标题左对齐、摘要右对齐，图像数据标签左对齐、值右对齐，均垂直居中。长文本保留开头并尾部省略，用提示展示全文。
@@ -81,9 +87,9 @@
 
 ### 共享工作区框架
 
-顶层为高 `56` 的工作区 Header：左侧品牌，中间 Gallery / Studio 图标文字导航，右侧设置和窗口控件；选中项以强调色及底部指示线表达。导航沿用工作区命令，切换时保留照片实例、草稿和输入状态。
+顶层为高 `56` 的工作区 Header，使用 `Brush.Background.Chrome`：左侧品牌，中间 Gallery / Studio 图标文字页签，右侧设置和窗口控件。页签高 `44` 贴齐 Header 底部，上圆角 `10`；选中页签使用与下方工具栏相同的 `Brush.Background.Surface`，视觉上与工作区连成一体，图标使用强调色，未选中页签为三级文字色。导航沿用工作区命令，切换时保留照片实例、草稿和输入状态。
 
-下一层为高 `52` 的上下文工具栏。Gallery 显示模板库、所选模板和“在 Studio 中编辑”；Studio 承接新建、打开、库开关、草稿状态、撤销重做与保存。两者只更换当前任务命令，不重复显示一级工作区标题。
+下一层为高 `52` 的上下文工具栏，只保留底部分隔线。Gallery 显示模板库、所选模板和“在 Studio 中编辑”；Studio 承接新建、打开、库开关、草稿状态、撤销重做与保存。两者只更换当前任务命令，不重复显示一级工作区标题。
 
 ### Studio 编辑工作区
 

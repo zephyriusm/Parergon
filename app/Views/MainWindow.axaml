@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Parergon.App.ViewModels"
         xmlns:views="using:Parergon.App.Views"
+        xmlns:appearance="using:Parergon.App.Services.Appearance"
         x:Class="Parergon.App.Views.MainWindow"
         x:DataType="vm:WorkspaceViewModel"
         Width="1280"
@@ -30,7 +31,7 @@
                         <Image Width="24" Height="24" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
                         <TextBlock Classes="brand-title" VerticalAlignment="Center" Text="{Binding Gallery.Session.ApplicationTitle}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Stretch"
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Stretch"
                                 IsEnabled="{Binding CanSwitchWorkspace}">
                         <RadioButton x:Name="GalleryWorkspaceTab" GroupName="Workspace"
                                      Classes="workspace-tab"
@@ -86,6 +87,20 @@
                                                      IsChecked="{Binding Gallery.Session.IsEnglishLanguage, Mode=OneWay}"
                                                      Command="{Binding Gallery.Session.ChangeLanguageCommand}"
                                                      CommandParameter="en-US" />
+                                        <Border Height="1" Margin="0,8"
+                                                Background="{DynamicResource Brush.Divider}" />
+                                        <TextBlock Classes="inspector-group-title"
+                                                   Text="{DynamicResource Settings_Theme}" />
+                                        <RadioButton GroupName="ApplicationTheme"
+                                                     Content="{DynamicResource Theme_Dark}"
+                                                     IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                                     Command="{Binding ChangeThemeCommand}"
+                                                     CommandParameter="{x:Static appearance:ApplicationTheme.Dark}" />
+                                        <RadioButton GroupName="ApplicationTheme"
+                                                     Content="{DynamicResource Theme_Light}"
+                                                     IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                                     Command="{Binding ChangeThemeCommand}"
+                                                     CommandParameter="{x:Static appearance:ApplicationTheme.Light}" />
                                         <Border Height="1" Margin="0,8"
                                                 Background="{DynamicResource Brush.Divider}" />
                                         <Button Classes="ghost"

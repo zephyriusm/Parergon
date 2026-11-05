@@ -1,43 +1,123 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
-        <!-- Map application roles to Semi brushes, including their opacity. -->
-        <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorTertiaryLight" />
-        <StaticResource x:Key="Brush.Background.Panel" ResourceKey="SemiColorTertiaryLight" />
-        <StaticResource x:Key="Brush.Background.Surface" ResourceKey="SemiColorBackground0" />
-        <StaticResource x:Key="Brush.Background.Muted" ResourceKey="SemiColorFill0" />
-        <StaticResource x:Key="Brush.Background.Overlay" ResourceKey="SemiColorOverlayBackground" />
-        <StaticResource x:Key="Brush.Text.Primary" ResourceKey="SemiColorText0" />
-        <StaticResource x:Key="Brush.Text.Secondary" ResourceKey="SemiColorText1" />
-        <StaticResource x:Key="Brush.Text.Tertiary" ResourceKey="SemiColorText2" />
-        <StaticResource x:Key="Brush.Text.Disabled" ResourceKey="SemiColorDisabledText" />
-        <StaticResource x:Key="Brush.Border.Default" ResourceKey="SemiGrey2" />
-        <StaticResource x:Key="Brush.Border.Strong" ResourceKey="SemiGrey3" />
-        <StaticResource x:Key="Brush.Border.Window" ResourceKey="SemiColorBorder" />
-        <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
-        <StaticResource x:Key="Brush.Divider" ResourceKey="SemiGrey2" />
-        <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
-        <StaticResource x:Key="Brush.Accent.Default" ResourceKey="SemiColorPrimary" />
-        <StaticResource x:Key="Brush.Accent.Hover" ResourceKey="SemiColorPrimaryPointerover" />
-        <StaticResource x:Key="Brush.Accent.Pressed" ResourceKey="SemiColorPrimaryActive" />
-        <StaticResource x:Key="Brush.Accent.Soft" ResourceKey="SemiColorPrimaryLight" />
-        <StaticResource x:Key="Brush.Selection.Border" ResourceKey="SemiColorPrimary" />
-        <StaticResource x:Key="Brush.Selection.Surface" ResourceKey="SemiColorPrimaryLight" />
-        <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
-        <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
-        <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
-        <StaticResource x:Key="Brush.Interaction.Focus" ResourceKey="SemiColorPrimaryLight" />
-        <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
-        <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
-        <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
-        <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
-        <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
-        <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
-        <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
+        <ResourceDictionary>
+            <!-- Each variant resolves its Semi aliases against the same variant, so
+                 dynamic consumers follow runtime theme switches. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorTertiaryLight" />
+                    <StaticResource x:Key="Brush.Background.Panel" ResourceKey="SemiColorTertiaryLight" />
+                    <StaticResource x:Key="Brush.Background.Surface" ResourceKey="SemiColorBackground0" />
+                    <StaticResource x:Key="Brush.Background.Muted" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Background.Overlay" ResourceKey="SemiColorOverlayBackground" />
+                    <StaticResource x:Key="Brush.Text.Primary" ResourceKey="SemiColorText0" />
+                    <StaticResource x:Key="Brush.Text.Secondary" ResourceKey="SemiColorText1" />
+                    <StaticResource x:Key="Brush.Text.Tertiary" ResourceKey="SemiColorText2" />
+                    <StaticResource x:Key="Brush.Text.Disabled" ResourceKey="SemiColorDisabledText" />
+                    <StaticResource x:Key="Brush.Border.Default" ResourceKey="SemiGrey2" />
+                    <StaticResource x:Key="Brush.Border.Strong" ResourceKey="SemiGrey3" />
+                    <StaticResource x:Key="Brush.Border.Window" ResourceKey="SemiColorBorder" />
+                    <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
+                    <StaticResource x:Key="Brush.Divider" ResourceKey="SemiGrey2" />
+                    <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
+                    <StaticResource x:Key="Brush.Accent.Default" ResourceKey="SemiColorPrimary" />
+                    <StaticResource x:Key="Brush.Accent.Hover" ResourceKey="SemiColorPrimaryPointerover" />
+                    <StaticResource x:Key="Brush.Accent.Pressed" ResourceKey="SemiColorPrimaryActive" />
+                    <StaticResource x:Key="Brush.Accent.Soft" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Accent.Foreground" ResourceKey="SemiColorWhite" />
+                    <StaticResource x:Key="Brush.Selection.Border" ResourceKey="SemiColorPrimary" />
+                    <StaticResource x:Key="Brush.Selection.Surface" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
+                    <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
+                    <StaticResource x:Key="Brush.Interaction.Focus" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
+                    <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
+                    <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
+                    <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
+                    <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
+                    <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
 
-        <!-- The photo workspace keeps a distinct neutral backdrop. -->
-        <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#D9DEE5" />
-        <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#CDD3DB" />
-        <SolidColorBrush x:Key="Brush.Transparent" Color="Transparent" />
+                    <!-- Keep Semi templates and state behavior while making control edges visible. -->
+                    <StaticResource x:Key="ButtonDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ButtonDefaultPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ButtonDefaultPressedBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ButtonDefaultDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="TextBoxDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="TextBoxPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="TextBoxDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxSelectorBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxSelectorPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ComboBoxSelectorDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
+
+                    <!-- Hue-free greys keep frame and text colors in photos readable. -->
+                    <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#E6E8EB" />
+                    <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#EDEEF0" />
+                    <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#E2E4E7" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorBackground1" />
+                    <StaticResource x:Key="Brush.Background.Panel" ResourceKey="SemiColorBackground1" />
+                    <StaticResource x:Key="Brush.Background.Surface" ResourceKey="SemiColorBackground1" />
+                    <StaticResource x:Key="Brush.Background.Muted" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Background.Overlay" ResourceKey="SemiColorOverlayBackground" />
+                    <StaticResource x:Key="Brush.Text.Primary" ResourceKey="SemiColorText0" />
+                    <StaticResource x:Key="Brush.Text.Secondary" ResourceKey="SemiColorText1" />
+                    <StaticResource x:Key="Brush.Text.Tertiary" ResourceKey="SemiColorText2" />
+                    <StaticResource x:Key="Brush.Text.Disabled" ResourceKey="SemiColorDisabledText" />
+                    <StaticResource x:Key="Brush.Border.Default" ResourceKey="SemiGrey2" />
+                    <StaticResource x:Key="Brush.Border.Strong" ResourceKey="SemiGrey3" />
+                    <StaticResource x:Key="Brush.Border.Window" ResourceKey="SemiColorBorder" />
+                    <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
+                    <StaticResource x:Key="Brush.Divider" ResourceKey="SemiColorBorder" />
+                    <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
+                    <StaticResource x:Key="Brush.Accent.Default" ResourceKey="SemiColorPrimary" />
+                    <StaticResource x:Key="Brush.Accent.Hover" ResourceKey="SemiColorPrimaryPointerover" />
+                    <StaticResource x:Key="Brush.Accent.Pressed" ResourceKey="SemiColorPrimaryActive" />
+                    <StaticResource x:Key="Brush.Accent.Soft" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Selection.Border" ResourceKey="SemiColorPrimary" />
+                    <StaticResource x:Key="Brush.Selection.Surface" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
+                    <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
+                    <StaticResource x:Key="Brush.Interaction.Focus" ResourceKey="SemiColorPrimaryLight" />
+                    <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
+                    <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
+                    <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
+                    <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
+                    <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
+                    <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
+                    <StaticResource x:Key="Brush.Chrome.ClosePressed" ResourceKey="SemiColorDangerActive" />
+
+                    <!-- Keep Semi templates and state behavior while making control edges visible. -->
+                    <StaticResource x:Key="ButtonDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ButtonDefaultPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ButtonDefaultPressedBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ButtonDefaultDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="TextBoxDefaultBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="TextBoxPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="TextBoxDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxSelectorBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxSelectorPointeroverBorderBrush" ResourceKey="Brush.Border.Strong" />
+                    <StaticResource x:Key="ComboBoxSelectorDisabledBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
+                    <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
+
+                    <!-- Semi's light dark-mode primary needs dark text to stay legible. -->
+                    <SolidColorBrush x:Key="Brush.Accent.Foreground" Color="#0B1B30" />
+                    <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#141417" />
+                    <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1A1A1D" />
+                    <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#141417" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <SolidColorBrush x:Key="Brush.Transparent" Color="Transparent" />
+        </ResourceDictionary>
     </Styles.Resources>
 </Styles>
