@@ -159,6 +159,12 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
 
     public bool HasSelectedImages => SelectedImageCount > 0;
 
+    public string SelectionSummary => string.Format(_localizationService.Culture,
+        _localizationService.Get("Gallery_SelectedCount", "{0} of {1} selected"), SelectedImageCount, Images.Count);
+
+    public string ExportSelectedLabel => string.Format(_localizationService.Culture,
+        _localizationService.Get("Gallery_ExportSelected", "Export {0}"), SelectedImageCount);
+
     public bool CanImportFromPreview => !_isDisposed && !IsExporting && Images.Count == 0;
 
     public string SelectAllButtonLabel => AreAllImagesSelected

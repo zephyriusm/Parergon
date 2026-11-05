@@ -393,6 +393,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         var selectedCount = Images.Count(static image => image.IsSelected);
         SelectedImageCount = selectedCount;
         AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(ExportSelectedLabel));
         OutputEditor.UpdateSelection(
             selectedCount,
             Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Jpeg),
@@ -435,6 +437,11 @@ public sealed partial class GalleryPhotoSessionViewModel {
         foreach (var image in Images) TrackImage(image);
         if (SelectedImage is not null && !Images.Contains(SelectedImage)) SelectedImage = null;
         RefreshImageSelectionState();
+    }
+
+    partial void OnSelectedImageChanged(ImageItemViewModel? oldValue, ImageItemViewModel? newValue) {
+        if (oldValue is not null) oldValue.IsCurrent = false;
+        if (newValue is not null) newValue.IsCurrent = true;
     }
 
     partial void OnSelectedImageChanged(ImageItemViewModel? value) {

@@ -16,6 +16,7 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
     private readonly Action<StudioLibraryEntryViewModel> _selectTemplate;
     private Dictionary<TemplateCategory, bool>? _expansionBeforeSearch;
     private ICommand? _editInStudioCommand;
+    private GalleryTemplateFilterViewModel _selectedFilter;
 
     public GalleryTemplateLibraryViewModel(TemplateLibraryBrowserViewModel browser,
         ILocalizationService localization, Action<StudioLibraryEntryViewModel> selectTemplate, ICommand? editInStudioCommand = null) {
@@ -30,6 +31,9 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
             new(TemplateCategory.Composite, "Composite", "Combined layouts", localization),
             new(TemplateCategory.Frame, "Frame", "Photo borders", localization),
         ];
+        Filters = [new(null, localization, SelectFilter), .. Groups.Select(group => new GalleryTemplateFilterViewModel(group.Category, localization, SelectFilter))];
+        _selectedFilter = Filters[0];
+        _selectedFilter.IsSelected = true;
         _browser.VisibleEntries.CollectionChanged += OnVisibleEntriesChanged;
         _browser.PropertyChanged += OnBrowserChanged;
         _browser.SelectionChanged += OnSelectionChanged;
@@ -39,6 +43,11 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
     }
 
     public IReadOnlyList<GalleryTemplateGroupViewModel> Groups { get; }
+    /// <summary>Category chips for the style strip; the first entry shows every category.</summary>
+    public IReadOnlyList<GalleryTemplateFilterViewModel> Filters { get; }
+    /// <summary>The style strip's flat card list, reusing the grouped card objects.</summary>
+    public ObservableCollection<GalleryTemplateCardViewModel> Cards { get; } = [];
+    public GalleryTemplateFilterViewModel SelectedFilter => _selectedFilter;
     public StudioLibraryEntryViewModel? SelectedEntry => _browser.SelectedEntry;
     public bool HasSelection => SelectedEntry is not null;
     public bool IsEmpty => _browser.IsEmpty;
@@ -76,7 +85,25 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
         if (_expansionBeforeSearch is not null) {
             foreach (var group in Groups) group.IsExpanded = group.Entries.Count > 0;
         }
+        RefreshCards();
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private void SelectFilter(GalleryTemplateFilterViewModel filter) {
+        if (ReferenceEquals(filter, _selectedFilter)) return;
+        _selectedFilter.IsSelected = false;
+        _selectedFilter = filter;
+        filter.IsSelected = true;
+        OnPropertyChanged(nameof(SelectedFilter));
+        RefreshCards();
+    }
+
+    private void RefreshCards() {
+        Cards.Clear();
+        foreach (var group in Groups) {
+            if (_selectedFilter.Category is { } category && group.Category != category) continue;
+            foreach (var card in group.Entries) Cards.Add(card);
+        }
     }
 
     private void SelectTemplate(StudioLibraryEntryViewModel entry) {
@@ -96,6 +123,7 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
 
     private void OnCultureChanged(object? sender, EventArgs e) {
         foreach (var group in Groups) group.RefreshSummary();
+        foreach (var filter in Filters) filter.RefreshLabel();
     }
 
     public void Dispose() {
@@ -147,6 +175,31 @@ public sealed class GalleryTemplateGroupViewModel : ViewModelBase {
     }
 
     internal void RefreshSummary() => OnPropertyChanged(nameof(Summary));
+}
+
+public sealed class GalleryTemplateFilterViewModel : ViewModelBase {
+    private readonly ILocalizationService _localization;
+    private bool _isSelected;
+
+    internal GalleryTemplateFilterViewModel(TemplateCategory? category, ILocalizationService localization,
+        Action<GalleryTemplateFilterViewModel> select) {
+        Category = category;
+        _localization = localization;
+        SelectCommand = new RelayCommand(() => select(this));
+    }
+
+    /// <summary>The filtered category, or null for every category.</summary>
+    public TemplateCategory? Category { get; }
+    public RelayCommand SelectCommand { get; }
+    public string Label => Category is { } category
+        ? _localization.Get("Gallery_Filter" + category, category.ToString())
+        : _localization.Get("Library_All", "All");
+    public bool IsSelected {
+        get => _isSelected;
+        internal set => SetProperty(ref _isSelected, value);
+    }
+
+    internal void RefreshLabel() => OnPropertyChanged(nameof(Label));
 }
 
 public sealed class GalleryTemplateCardViewModel : ViewModelBase {

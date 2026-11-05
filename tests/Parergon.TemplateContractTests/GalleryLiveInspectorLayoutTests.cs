@@ -248,18 +248,15 @@ public sealed class GalleryLiveInspectorLayoutTests {
     }
 
     private static void AssertActionsFit(GalleryView view) {
-        var footer = Assert.Single(view.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
-        var button = Assert.Single(footer.GetVisualDescendants().OfType<Button>());
-        Assert.Equal("GalleryExportButton", button.Name);
-        Assert.Same(button, view.FindControl<Button>("GalleryExportButton"));
+        var toolbar = view.FindControl<Border>("GalleryContextToolbar")!;
+        var button = view.FindControl<Button>("GalleryExportButton")!;
         Assert.Equal(HorizontalAlignment.Right, button.HorizontalAlignment);
-        var origin = button.TranslatePoint(default, footer)!.Value;
+        var origin = button.TranslatePoint(default, toolbar)!.Value;
         Assert.True(button.Bounds.Width > 0 && origin.X >= -1 && origin.Y >= -1
-            && origin.X + button.Bounds.Width <= footer.Bounds.Width + 1 && origin.Y + button.Bounds.Height <= footer.Bounds.Height + 1,
-            $"{button.Name} extends beyond footer {footer.Bounds.Size} at {origin}.");
-        Assert.Equal(footer.Bounds.Width - footer.Padding.Right - footer.BorderThickness.Right, origin.X + button.Bounds.Width, 1);
-        Assert.DoesNotContain(footer.GetVisualDescendants().OfType<Control>(), control => control is ProgressBar or CheckBox
-            || control.Classes.Contains("collection-context") || control.Classes.Contains("export-status") || control.Classes.Contains("export-summary"));
+            && origin.X + button.Bounds.Width <= toolbar.Bounds.Width + 1 && origin.Y + button.Bounds.Height <= toolbar.Bounds.Height + 1,
+            $"{button.Name} extends beyond the toolbar {toolbar.Bounds.Size} at {origin}.");
+        Assert.Equal(toolbar.Bounds.Width - toolbar.Padding.Right, origin.X + button.Bounds.Width, 1);
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
         foreach (var name in new[] { "GalleryUndoButton", "GalleryRedoButton", "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
             Assert.Null(view.FindControl<Button>(name));
         }

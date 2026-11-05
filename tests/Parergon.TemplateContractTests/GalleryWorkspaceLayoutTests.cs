@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
@@ -132,39 +133,38 @@ public sealed class GalleryWorkspaceLayoutTests {
         AssertInside(toolbar, gallery);
 
         var grid = gallery.FindControl<Grid>("GalleryWorkspaceGrid")!;
-        Assert.Equal(280d, grid.ColumnDefinitions[0].ActualWidth, 1);
+        Assert.Equal(240d, grid.ColumnDefinitions[0].ActualWidth, 1);
         Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1);
-        Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 240);
+        Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 320);
         Assert.Equal(2, grid.Children.OfType<GridSplitter>().Count());
-        var library = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("template-browser"));
+        var photos = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("filmstrip"));
         var inspector = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("inspector"));
-        var filmstrip = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("filmstrip"));
+        var library = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("template-browser"));
         var preview = gallery.FindControl<Grid>("PreviewViewport")!;
-        var filmstripBounds = BoundsIn(filmstrip, grid);
+        var photosBounds = BoundsIn(photos, grid);
         var libraryBounds = BoundsIn(library, grid);
         var inspectorBounds = BoundsIn(inspector, grid);
         var previewBounds = BoundsIn(preview, grid);
-        Assert.True(filmstripBounds.Left >= libraryBounds.Right);
-        Assert.True(filmstripBounds.Right <= inspectorBounds.Left);
-        Assert.True(filmstripBounds.Top >= previewBounds.Bottom);
-        Assert.Equal(libraryBounds.Bottom, filmstripBounds.Bottom, 1);
-        Assert.Equal(inspectorBounds.Bottom, filmstripBounds.Bottom, 1);
-        foreach (var region in new Control[] { grid, library, inspector, filmstrip, preview }) AssertInside(region, gallery);
+        // Photos on the left, preview above the style strip in the middle, inspector on the right.
+        Assert.True(photosBounds.Right <= previewBounds.Left);
+        Assert.True(photosBounds.Right <= libraryBounds.Left);
+        Assert.True(libraryBounds.Top >= previewBounds.Bottom);
+        Assert.True(libraryBounds.Right <= inspectorBounds.Left);
+        Assert.Equal(160d, library.Bounds.Height, 1);
+        Assert.Equal(photosBounds.Bottom, libraryBounds.Bottom, 1);
+        Assert.Equal(inspectorBounds.Bottom, libraryBounds.Bottom, 1);
+        foreach (var region in new Control[] { grid, photos, library, inspector, preview }) AssertInside(region, gallery);
 
-        var footer = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
-        Assert.Equal(56d, footer.Bounds.Height, 1);
-        AssertInside(footer, gallery);
+        Assert.DoesNotContain(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
         Assert.Null(gallery.FindControl<Button>("GalleryV8ApplyTemplateButton"));
-        var export = Assert.Single(footer.GetVisualDescendants().OfType<Button>());
-        Assert.Equal("GalleryExportButton", export.Name);
-        Assert.Same(export, gallery.FindControl<Button>("GalleryExportButton"));
-        Assert.Equal(HorizontalAlignment.Right, export.HorizontalAlignment);
+        var export = gallery.FindControl<Button>("GalleryExportButton")!;
+        Assert.Contains("primary", export.Classes);
         Assert.Same(fixture.Workspace.Gallery.ExportActionCommand, export.Command);
-        AssertInside(export, footer);
+        AssertInside(export, toolbar);
         AssertInside((Control)export.Content!, export);
-        Assert.Equal(footer.Bounds.Width - footer.Padding.Right - footer.BorderThickness.Right, BoundsIn(export, footer).Right, 1);
-        Assert.DoesNotContain(footer.GetVisualDescendants().OfType<Control>(), control => control is CheckBox or ProgressBar
-            || control.Classes.Contains("collection-context") || control.Classes.Contains("export-summary") || control.Classes.Contains("export-status"));
+        Assert.Equal(toolbar.Bounds.Width - toolbar.Padding.Right, BoundsIn(export, toolbar).Right, 1);
+        var customize = Assert.Single(library.GetVisualDescendants().OfType<Button>(), button => button.Name == "GalleryCustomizeInStudioButton");
+        Assert.Same(fixture.Workspace.OpenSelectedTemplateInStudioCommand, customize.Command);
         foreach (var name in new[] { "GalleryUndoButton", "GalleryRedoButton", "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
             Assert.Null(gallery.FindControl<Button>(name));
         }
@@ -256,10 +256,21 @@ public sealed class GalleryWorkspaceLayoutTests {
         }
 
         public void Capture(string workspace) {
-            Arrange();
-            using var bitmap = new RenderTargetBitmap(new PixelSize(_width, _height));
-            bitmap.Render((Visual)Window.Content!);
-            bitmap.Save(Path.Combine(_directory, $"{workspace}-{_culture}-{_width}x{_height}.png"), PngBitmapEncoderOptions.Default);
+            var application = Application.Current!;
+            var original = application.RequestedThemeVariant;
+            try {
+                foreach (var (variant, suffix) in new[] { (ThemeVariant.Light, ""), (ThemeVariant.Dark, "-dark") }) {
+                    application.RequestedThemeVariant = variant;
+                    Arrange();
+                    using var bitmap = new RenderTargetBitmap(new PixelSize(_width, _height));
+                    bitmap.Render((Visual)Window.Content!);
+                    bitmap.Save(Path.Combine(_directory, $"{workspace}-{_culture}-{_width}x{_height}{suffix}.png"), PngBitmapEncoderOptions.Default);
+                }
+            }
+            finally {
+                application.RequestedThemeVariant = original;
+                Arrange();
+            }
         }
 
         public void Dispose() {

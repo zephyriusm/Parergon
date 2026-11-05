@@ -19,7 +19,6 @@ namespace Parergon.App.Views;
 
 public partial class GalleryView : UserControl {
     private const double WheelZoomFactor = 1.15d;
-    private const double FilmstripWheelStep = 48d;
     private static readonly TimeSpan ImageDataCopyStatusDuration = TimeSpan.FromMilliseconds(1500);
 
     private readonly PreviewViewportTransformCalculator _previewViewportTransformCalculator = new();
@@ -37,7 +36,7 @@ public partial class GalleryView : UserControl {
     private double _panStartOffsetY;
     private bool _panCanMoveHorizontally;
     private bool _panCanMoveVertically;
-    private double _filmstripHorizontalOffset;
+    private double _filmstripVerticalOffset;
 
     public GalleryView() : this(null) {
     }
@@ -50,11 +49,6 @@ public partial class GalleryView : UserControl {
             Interval = ImageDataCopyStatusDuration,
         };
         _imageDataCopyStatusTimer.Tick += OnImageDataCopyStatusTimerTick;
-        FilmstripRow.AddHandler(
-            InputElement.PointerWheelChangedEvent,
-            OnFilmstripPointerWheelChanged,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -202,36 +196,8 @@ public partial class GalleryView : UserControl {
     }
 
     private void OnFilmstripScrollChanged(object? sender, ScrollChangedEventArgs e) {
-        _filmstripHorizontalOffset = Math.Max(0d, _filmstripHorizontalOffset + e.OffsetDelta.X);
+        _filmstripVerticalOffset = Math.Max(0d, _filmstripVerticalOffset + e.OffsetDelta.Y);
         UpdateFilmstripViewport();
-    }
-
-    private void OnFilmstripPointerWheelChanged(object? sender, PointerWheelEventArgs e) {
-        var scrollViewer = FilmstripList.GetVisualDescendants()
-            .OfType<ScrollViewer>()
-            .FirstOrDefault();
-        if (scrollViewer is null) {
-            return;
-        }
-
-        var delta = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y)
-            ? e.Delta.X
-            : e.Delta.Y;
-        if (Math.Abs(delta) < double.Epsilon) {
-            return;
-        }
-
-        var maxOffsetX = Math.Max(0d, scrollViewer.Extent.Width - scrollViewer.Viewport.Width);
-        if (maxOffsetX <= 0d) {
-            return;
-        }
-
-        var nextOffsetX = Math.Clamp(
-            scrollViewer.Offset.X - delta * FilmstripWheelStep,
-            0d,
-            maxOffsetX);
-        scrollViewer.Offset = new Vector(nextOffsetX, scrollViewer.Offset.Y);
-        e.Handled = true;
     }
 
     private void OnFilmstripItemTapped(object? sender, TappedEventArgs e) {
@@ -443,13 +409,15 @@ public partial class GalleryView : UserControl {
     }
 
     private void UpdateFilmstripViewport() {
-        if (_previewViewModel is null || FilmstripList.Bounds.Width <= 0d) {
+        if (_previewViewModel is null || FilmstripList.Bounds.Height <= 0d) {
             return;
         }
 
-        const double itemExtent = 144d;
-        var firstVisible = Math.Max(0, (int)Math.Floor(_filmstripHorizontalOffset / itemExtent));
-        var visibleCount = Math.Max(1, (int)Math.Ceiling(FilmstripList.Bounds.Width / itemExtent) + 1);
+        // The photo panel is a two-column grid; request thumbnails for whole visible rows.
+        const int columns = 2;
+        const double rowExtent = 90d;
+        var firstVisible = Math.Max(0, (int)Math.Floor(_filmstripVerticalOffset / rowExtent)) * columns;
+        var visibleCount = Math.Max(1, (int)Math.Ceiling(FilmstripList.Bounds.Height / rowExtent) + 1) * columns;
         _previewViewModel.UpdateFilmstripViewport(firstVisible, visibleCount);
     }
 

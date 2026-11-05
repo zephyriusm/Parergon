@@ -15,43 +15,135 @@
             <x:Double x:Key="FilmstripItem.Height">76</x:Double>
         </UserControl.Resources>
         <Grid>
-        <Grid RowDefinitions="52,*,Auto">
+        <Grid RowDefinitions="52,*">
             <Border Grid.Row="0" Classes="workspace-toolbar" x:Name="GalleryContextToolbar">
-                <Grid ColumnDefinitions="Auto,1,*,Auto" ColumnSpacing="20" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <PathIcon Width="18" Height="18" Foreground="{DynamicResource Brush.Accent.Default}"
-                                  Data="{StaticResource Geometry.Workspaces}" />
-                        <TextBlock FontWeight="SemiBold" Text="{DynamicResource Studio_Library}" VerticalAlignment="Center" />
-                        <Button Classes="ghost" Width="28" Padding="4"
-                                Command="{Binding RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
-                            <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
-                        </Button>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <TextBlock Classes="gallery-photo-name" Text="{Binding Session.SelectedImage.DisplayName}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
+                        <TextBlock Classes="gallery-photo-position" Text="{Binding CurrentPhotoPosition}" />
                     </StackPanel>
-                    <Border Grid.Column="1" Height="20" Background="{DynamicResource Brush.Divider}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Session.SelectedImage.DisplayName}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
-                    <Button Grid.Column="3" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
+                    <Button x:Name="GalleryExportButton" Grid.Column="1"
+                            Classes="primary export-button"
+                            HorizontalAlignment="Right"
+                            Command="{Binding ExportActionCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Session.ExportDisabledReason}" IsVisible="{Binding Session.IsNotExporting}" />
+                                <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
+                            </StackPanel>
+                        </ToolTip.Tip>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Edit}" />
-                            <TextBlock Text="{DynamicResource Gallery_EditInStudio}" />
+                            <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Export}" IsVisible="{Binding Session.IsNotExporting}" />
+                            <TextBlock Text="{Binding Session.ExportSelectedLabel}" IsVisible="{Binding Session.IsNotExporting}" />
+                            <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
                         </StackPanel>
                     </Button>
                 </Grid>
             </Border>
-            <Grid x:Name="GalleryWorkspaceGrid" Grid.Row="1" RowDefinitions="*,100" Margin="4,4,4,4">
+            <Grid x:Name="GalleryWorkspaceGrid" Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="280" MinWidth="200" MaxWidth="420" />
-                    <ColumnDefinition Width="4" />
-                    <ColumnDefinition Width="*" MinWidth="240" />
-                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="240" MinWidth="200" MaxWidth="360" />
+                    <ColumnDefinition Width="1" />
+                    <ColumnDefinition Width="*" MinWidth="320" />
+                    <ColumnDefinition Width="1" />
                     <ColumnDefinition Width="300" MinWidth="260" MaxWidth="420" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Grid.RowSpan="2" Classes="template-browser">
-                    <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding}" />
+                <Border Grid.Column="0" Classes="filmstrip image-collection">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Grid Classes="photo-panel-header" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <TextBlock Classes="photo-panel-title" Text="{DynamicResource Gallery_Photos}" />
+                            <TextBlock Grid.Column="1" Classes="photo-panel-count" Text="{Binding Session.Images.Count}" />
+                            <Button Grid.Column="2" Classes="import-item"
+                                    IsEnabled="{Binding Session.IsNotExporting}"
+                                    Click="OnChooseImageClick">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
+                                    <TextBlock Classes="import-item-label" Text="{DynamicResource Action_Import}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <ListBox Grid.Row="1"
+                                 x:Name="FilmstripList"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ItemsSource="{Binding Session.Images}"
+                                 SelectionMode="Multiple"
+                                 Padding="{DynamicResource Padding.FilmstripViewport}"
+                                 SizeChanged="OnFilmstripSizeChanged"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.ScrollChanged="OnFilmstripScrollChanged">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem" x:DataType="vm:ImageItemViewModel">
+                                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ImageItemViewModel">
+                                    <Border Classes="filmstrip-item"
+                                            Classes.current="{Binding IsCurrent}"
+                                            ToolTip.Tip="{Binding DisplayName}"
+                                            Tapped="OnFilmstripItemTapped"
+                                            DoubleTapped="OnFilmstripItemDoubleTapped">
+                                        <Border Classes="filmstrip-thumbnail">
+                                            <Grid>
+                                                <PathIcon Classes="ui-icon large"
+                                                          IsVisible="{Binding ThumbnailState,
+                                                              Converter={StaticResource EnumEqualsConverter},
+                                                              ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
+                                                          Data="{StaticResource Geometry.Image}" />
+                                                <TextBlock Classes="filmstrip-loading"
+                                                           IsVisible="{Binding ThumbnailState,
+                                                               Converter={StaticResource EnumEqualsConverter},
+                                                               ConverterParameter={x:Static models:ThumbnailState.Loading}}"
+                                                           Text="…" />
+                                                <PathIcon Classes="ui-icon large"
+                                                          Foreground="{DynamicResource Brush.Status.Error}"
+                                                          IsVisible="{Binding ThumbnailState,
+                                                              Converter={StaticResource EnumEqualsConverter},
+                                                              ConverterParameter={x:Static models:ThumbnailState.Failed}}"
+                                                          Data="{StaticResource Geometry.Warning}" />
+                                                <Image Source="{Binding DisplayThumbnail}"
+                                                       Stretch="UniformToFill" />
+                                                <Border Classes="filmstrip-selection-indicator"
+                                                        HorizontalAlignment="Left"
+                                                        IsVisible="{Binding IsSelected}"
+                                                        Margin="{DynamicResource Padding.Inline}"
+                                                        VerticalAlignment="Top">
+                                                    <PathIcon Width="10" Height="10"
+                                                              Foreground="{DynamicResource Brush.Accent.Foreground}"
+                                                              Data="{StaticResource Geometry.Check}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Grid.Row="1" Classes="photo-panel-empty"
+                                   IsVisible="{Binding Session.CanImportFromPreview}"
+                                   Text="{DynamicResource Gallery_DropHint}" />
+
+                        <Grid Grid.Row="2" Classes="photo-panel-footer" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Classes="photo-panel-summary" Text="{Binding Session.SelectionSummary}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="1" x:Name="GallerySelectAllButton" Classes="ghost photo-panel-action"
+                                    Content="{Binding Session.SelectAllButtonLabel}"
+                                    Command="{Binding Session.ToggleSelectAllImagesCommand}" />
+                        </Grid>
+                    </Grid>
                 </Border>
 
-                <GridSplitter Grid.Column="1" Grid.RowSpan="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <Grid Grid.Column="2" RowDefinitions="*,Auto">
                 <Border Grid.Column="2" Classes="preview-pane preview-workspace">
                     <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
                         <Grid x:Name="PreviewViewport"
@@ -114,10 +206,14 @@
                         </Grid>
                     </Border>
                 </Border>
+                <Border Grid.Row="1" Classes="template-browser style-strip">
+                    <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding}" />
+                </Border>
+                </Grid>
 
-                <GridSplitter Grid.Column="3" Grid.RowSpan="2" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                <GridSplitter Grid.Column="3" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                <Border Grid.Column="4" Grid.RowSpan="2" Classes="inspector">
+                <Border Grid.Column="4" Classes="inspector">
                     <TabControl x:Name="GalleryInspectorTabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}" Classes="gallery-inspector-tabs">
                         <TabItem Header="{DynamicResource Gallery_EffectAdjustments}">
                             <ScrollViewer x:Name="GalleryEffectsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -376,124 +472,7 @@
                     </TabControl>
                 </Border>
 
-                <Border Grid.Row="1" Grid.Column="2" Classes="filmstrip image-collection">
-                    <Grid x:Name="FilmstripRow"
-                              Classes="filmstrip-row"
-                              ColumnDefinitions="Auto,*,Auto">
-                            <Button Grid.Column="0"
-                                    Classes="import-item"
-                                    IsEnabled="{Binding Session.IsNotExporting}"
-                                    Click="OnChooseImageClick"
-                                    Margin="{DynamicResource Margin.FilmstripItem}">
-                                <StackPanel HorizontalAlignment="Center"
-                                            Spacing="{DynamicResource Spacing.XS}"
-                                            VerticalAlignment="Center">
-                                    <PathIcon Classes="ui-icon large"
-                                              Data="{StaticResource Geometry.Plus}"
-                                              Foreground="{DynamicResource Brush.Accent.Default}" />
-                                    <TextBlock Classes="import-item-label"
-                                               Text="{DynamicResource Action_Import}" />
-                                </StackPanel>
-                            </Button>
-
-                            <ListBox Grid.Column="1"
-                                     x:Name="FilmstripList"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     ItemsSource="{Binding Session.Images}"
-                                     SelectionMode="Multiple"
-                                     Padding="{DynamicResource Padding.FilmstripViewport}"
-                                     SizeChanged="OnFilmstripSizeChanged"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                     ScrollViewer.ScrollChanged="OnFilmstripScrollChanged">
-                                <ListBox.Styles>
-                                    <Style Selector="ListBoxItem" x:DataType="vm:ImageItemViewModel">
-                                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                                    </Style>
-                                </ListBox.Styles>
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <VirtualizingStackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Width="{DynamicResource FilmstripItem.Width}"
-                                                Height="{DynamicResource FilmstripItem.Height}"
-                                                Margin="{DynamicResource Margin.FilmstripItem}"
-                                                Classes="filmstrip-item"
-                                                Tapped="OnFilmstripItemTapped"
-                                                DoubleTapped="OnFilmstripItemDoubleTapped">
-                                            <Grid RowDefinitions="*,22">
-                                                <Border Grid.Row="0"
-                                                        Classes="filmstrip-thumbnail">
-                                                    <Grid>
-                                                        <PathIcon Classes="ui-icon large"
-                                                                   IsVisible="{Binding ThumbnailState,
-                                                                       Converter={StaticResource EnumEqualsConverter},
-                                                                       ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
-                                                                   Data="{StaticResource Geometry.Image}" />
-                                                        <TextBlock Classes="filmstrip-loading"
-                                                                   IsVisible="{Binding ThumbnailState,
-                                                                       Converter={StaticResource EnumEqualsConverter},
-                                                                       ConverterParameter={x:Static models:ThumbnailState.Loading}}"
-                                                                   Text="…" />
-                                                        <PathIcon Classes="ui-icon large"
-                                                                   Foreground="{DynamicResource Brush.Status.Error}"
-                                                                   IsVisible="{Binding ThumbnailState,
-                                                                       Converter={StaticResource EnumEqualsConverter},
-                                                                       ConverterParameter={x:Static models:ThumbnailState.Failed}}"
-                                                                   Data="{StaticResource Geometry.Warning}" />
-                                                        <Image Source="{Binding DisplayThumbnail}"
-                                                               Stretch="Uniform" />
-                                                        <Border Classes="filmstrip-selection-indicator"
-                                                                HorizontalAlignment="Right"
-                                                                IsVisible="{Binding IsSelected}"
-                                                                Margin="{DynamicResource Padding.Inline}"
-                                                                VerticalAlignment="Top">
-                                                            <PathIcon Width="12" Height="12"
-                                                                      Foreground="{DynamicResource Brush.Background.Surface}"
-                                                                      Data="{StaticResource Geometry.Check}" />
-                                                        </Border>
-                                                    </Grid>
-                                                </Border>
-                                                <TextBlock Grid.Row="1"
-                                                           Margin="5,3,5,0"
-                                                           Classes="filmstrip-label"
-                                                           Text="{Binding DisplayName}"
-                                                           TextTrimming="CharacterEllipsis" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <TextBlock Grid.Column="2" Text="{Binding CurrentPhotoPosition}" Margin="12,0,8,8"
-                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Secondary}"
-                                       ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
-                    </Grid>
-                </Border>
             </Grid>
-                <Border Grid.Row="2" Classes="bottom-bar">
-                    <Grid Classes="bottom-bar-content" ColumnDefinitions="*,Auto">
-                        <Button x:Name="GalleryExportButton" Grid.Column="1"
-                                Classes="secondary export-button"
-                                HorizontalAlignment="Right"
-                                Command="{Binding ExportActionCommand}">
-                            <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Session.ExportDisabledReason}" IsVisible="{Binding Session.IsNotExporting}" />
-                                    <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
-                                </StackPanel>
-                            </ToolTip.Tip>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Export}" IsVisible="{Binding Session.IsNotExporting}" />
-                                <TextBlock IsVisible="{Binding Session.IsNotExporting}"><Run Text="{DynamicResource Action_Export}" /><Run Text=" (" /><Run Text="{Binding Session.SelectedImageCount}" /><Run Text=")" /></TextBlock>
-                                <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                </Border>
         </Grid>
         </Grid>
 </UserControl>

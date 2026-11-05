@@ -627,6 +627,17 @@
   <data name="Gallery_CategoryOverlay" xml:space="preserve"><value>照片内叠加</value></data>
   <data name="Gallery_CategoryComposite" xml:space="preserve"><value>组合布局</value></data>
   <data name="Gallery_CategoryFrame" xml:space="preserve"><value>照片边框</value></data>
+  <data name="Gallery_FilterHorizontal" xml:space="preserve"><value>上下栏</value></data>
+  <data name="Gallery_FilterVertical" xml:space="preserve"><value>左右栏</value></data>
+  <data name="Gallery_FilterOverlay" xml:space="preserve"><value>叠加</value></data>
+  <data name="Gallery_FilterComposite" xml:space="preserve"><value>组合</value></data>
+  <data name="Gallery_FilterFrame" xml:space="preserve"><value>边框</value></data>
+  <data name="Gallery_Photos" xml:space="preserve"><value>照片</value></data>
+  <data name="Gallery_SelectedCount" xml:space="preserve"><value>已选 {0} / {1}</value></data>
+  <data name="Gallery_ExportSelected" xml:space="preserve"><value>导出已选 {0} 张</value></data>
+  <data name="Gallery_DropHint" xml:space="preserve"><value>拖入照片</value></data>
+  <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>在 Studio 定制</value></data>
+  <data name="Gallery_Styles" xml:space="preserve"><value>样式</value></data>
   <data name="Gallery_TemplateCount" xml:space="preserve"><value>{0} 个模板</value></data>
   <data name="Gallery_SearchEmpty" xml:space="preserve"><value>没有匹配的模板</value></data>
   <data name="Gallery_LibraryHint" xml:space="preserve"><value>预览模板后，点击底部应用到所选照片。</value></data>

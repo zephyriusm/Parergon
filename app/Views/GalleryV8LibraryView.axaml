@@ -1,78 +1,78 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryV8LibraryView"
              x:DataType="vm:GalleryWorkspaceViewModel">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="14">
-        <TextBox x:Name="GalleryLibrarySearch" Text="{Binding GalleryLibrary.SearchText, Mode=TwoWay}"
-                 PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <ItemsControl x:Name="GalleryV8LibraryList" ItemsSource="{Binding GalleryLibrary.Groups}">
+    <!-- The style strip under the preview: category chips, search, and a horizontal card row. -->
+    <Grid RowDefinitions="44,*,Auto">
+        <Grid Classes="style-strip-header" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <ItemsControl x:Name="GalleryLibraryFilters" ItemsSource="{Binding GalleryLibrary.Filters}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GalleryTemplateFilterViewModel">
+                        <Button Classes="gallery-filter" Classes.selected="{Binding IsSelected}"
+                                Command="{Binding SelectCommand}" Content="{Binding Label}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBox Grid.Column="1" x:Name="GalleryLibrarySearch" Classes="style-strip-search"
+                     Text="{Binding GalleryLibrary.SearchText, Mode=TwoWay}"
+                     PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
+            <Button Grid.Column="2" Classes="ghost style-strip-refresh"
+                    Command="{Binding RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
+                <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Classes="style-strip-cards" Orientation="Horizontal" Spacing="10">
+                <ItemsControl x:Name="GalleryV8LibraryList" ItemsSource="{Binding GalleryLibrary.Cards}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GalleryTemplateGroupViewModel">
-                            <Expander Classes="gallery-category" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
-                                <Expander.Header>
-                                    <Grid ColumnDefinitions="36,*" ColumnSpacing="10" MinHeight="48" HorizontalAlignment="Stretch">
-                                        <Border Width="36" Height="36" CornerRadius="7" Background="{DynamicResource Brush.Accent.Soft}">
-                                            <PathIcon Width="22" Height="22" Data="{Binding Icon}" Foreground="{DynamicResource Brush.Accent.Default}" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}"
-                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Expander.Header>
-                                <ItemsControl ItemsSource="{Binding Entries}" Margin="0,6,0,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:GalleryTemplateCardViewModel">
-                                            <Button Classes="gallery-template" Classes.selected="{Binding IsSelected}"
-                                                    Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Entry.Description}">
-                                                <Button.ContextMenu>
-                                                    <ContextMenu>
-                                                        <MenuItem Header="{DynamicResource Gallery_EditInStudio}"
-                                                                  Command="{Binding EditInStudioCommand}"
-                                                                  CommandParameter="{Binding Entry}" />
-                                                    </ContextMenu>
-                                                </Button.ContextMenu>
-                                                <Grid ColumnDefinitions="76,*,16" ColumnSpacing="10">
-                                                    <Border Height="50" CornerRadius="3" ClipToBounds="True"
-                                                            Background="{DynamicResource Brush.Background.Workspace}">
-                                                        <Image Source="{Binding Entry.Thumbnail}" Stretch="Uniform" />
-                                                    </Border>
-                                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Entry.Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
-                                                                   ToolTip.Tip="{Binding Entry.Name}" />
-                                                        <TextBlock Text="{Binding Entry.Description}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}"
-                                                                   TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                    <Border Grid.Column="2" Width="16" Height="16" CornerRadius="8" IsVisible="{Binding IsSelected}"
-                                                            Background="{DynamicResource Brush.Accent.Default}" VerticalAlignment="Top" Margin="0,3,0,0">
-                                                        <PathIcon Width="10" Height="10" Data="{StaticResource Geometry.Check}"
-                                                                  Foreground="{DynamicResource Brush.Accent.Foreground}" />
-                                                    </Border>
-                                                </Grid>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Expander>
+                        <DataTemplate x:DataType="vm:GalleryTemplateCardViewModel">
+                            <Button Classes="gallery-template" Classes.selected="{Binding IsSelected}"
+                                    Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Entry.Description}">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{DynamicResource Gallery_EditInStudio}"
+                                                  Command="{Binding EditInStudioCommand}"
+                                                  CommandParameter="{Binding Entry}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <StackPanel Spacing="6">
+                                    <Border Classes="gallery-template-thumbnail">
+                                        <Grid>
+                                            <Image Source="{Binding Entry.Thumbnail}" Stretch="Uniform" />
+                                            <Border Classes="gallery-template-check" IsVisible="{Binding IsSelected}">
+                                                <PathIcon Width="10" Height="10" Data="{StaticResource Geometry.Check}"
+                                                          Foreground="{DynamicResource Brush.Accent.Foreground}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Classes="gallery-template-name" Text="{Binding Entry.Name}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{DynamicResource Gallery_SearchEmpty}" IsVisible="{Binding GalleryLibrary.IsEmpty}"
-                           TextWrapping="Wrap" Margin="8,12" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                <TextBlock Classes="style-strip-empty" Text="{DynamicResource Gallery_SearchEmpty}"
+                           IsVisible="{Binding GalleryLibrary.IsEmpty}" />
+                <Button x:Name="GalleryCustomizeInStudioButton" Classes="gallery-customize"
+                        Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <PathIcon Width="16" Height="16" HorizontalAlignment="Center" Data="{StaticResource Geometry.Edit}" />
+                        <TextBlock Classes="gallery-template-name" HorizontalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" Text="{DynamicResource Gallery_CustomizeInStudio}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </ScrollViewer>
-        <Border Grid.Row="2" Padding="12" CornerRadius="6" Background="{DynamicResource Brush.Accent.Soft}">
-            <StackPanel Spacing="5">
-                <TextBlock Text="{DynamicResource Gallery_SelectedTemplate}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                <TextBlock Text="{Binding GalleryLibrary.SelectedEntry.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding GalleryLibrary.SelectedEntry.Description}" FontSize="11" TextWrapping="Wrap"
-                           MaxHeight="34" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                <TextBlock Text="{DynamicResource Gallery_LibraryHint}" IsVisible="{Binding !GalleryLibrary.HasSelection}"
-                           FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsBusy}" />
-            </StackPanel>
-        </Border>
+        <ProgressBar Grid.Row="2" IsIndeterminate="True" Height="2" IsVisible="{Binding IsBusy}" />
     </Grid>
 </UserControl>

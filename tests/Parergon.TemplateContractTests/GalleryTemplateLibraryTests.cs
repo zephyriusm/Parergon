@@ -150,6 +150,26 @@ public sealed class GalleryTemplateLibraryTests {
         }
     }
 
+    [Fact]
+    public void Style_strip_filters_narrow_the_flat_card_list_to_one_category() {
+        var entries = Entries();
+        using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
+        using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
+        Assert.Equal(6, library.Filters.Count);
+        Assert.Null(library.SelectedFilter.Category);
+        Assert.Equal(library.Groups.SelectMany(group => group.Entries), library.Cards);
+
+        var overlay = library.Filters.Single(filter => filter.Category == TemplateCategory.Overlay);
+        overlay.SelectCommand.Execute(null);
+        Assert.Same(overlay, library.SelectedFilter);
+        Assert.Single(library.Filters, filter => filter.IsSelected);
+        var card = Assert.Single(library.Cards);
+        Assert.Same(library.Groups.Single(group => group.Category == TemplateCategory.Overlay).Entries.Single(), card);
+
+        library.Filters[0].SelectCommand.Execute(null);
+        Assert.Equal(entries.Count, library.Cards.Count);
+    }
+
     private static ObservableCollection<StudioLibraryEntryViewModel> Entries() => [
         Entry("horizontal", TemplateCategory.Horizontal),
         Entry("vertical", TemplateCategory.Vertical),

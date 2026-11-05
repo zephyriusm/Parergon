@@ -3,35 +3,154 @@
     <Style Selector=".gallery-workspace TextBlock">
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
-    <Style Selector=".gallery-workspace Border.template-browser, .gallery-workspace Border.inspector">
+    <!-- Flat panels divided by hairlines; the preview stage carries the only distinct backdrop. -->
+    <Style Selector=".gallery-workspace Border.template-browser, .gallery-workspace Border.inspector, .gallery-workspace Border.filmstrip">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0" />
     </Style>
-    <Style Selector=".gallery-workspace GridSplitter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector=".gallery-workspace GridSplitter:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    <Style Selector=".gallery-workspace Border.inspector">
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector=".gallery-workspace Border.filmstrip">
-        <Setter Property="Height" Value="100" />
-        <Setter Property="Padding" Value="8,8,8,0" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector=".gallery-workspace Border.filmstrip-item">
-        <Setter Property="Width" Value="88" />
-        <Setter Property="Height" Value="76" />
+    <Style Selector=".gallery-workspace Border.style-strip">
+        <Setter Property="Height" Value="160" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector=".gallery-workspace GridSplitter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
+    </Style>
+    <Style Selector=".gallery-workspace GridSplitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <Style Selector=".gallery-workspace TextBlock.gallery-photo-name">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.gallery-photo-position">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector=".gallery-workspace Grid.photo-panel-header">
+        <Setter Property="Margin" Value="14,12,12,10" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.photo-panel-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.photo-panel-count, .gallery-workspace TextBlock.photo-panel-summary">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.photo-panel-empty">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace Grid.photo-panel-footer">
+        <Setter Property="Margin" Value="14,8,8,10" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.photo-panel-action">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
     <Style Selector=".gallery-workspace Button.import-item">
-        <Setter Property="Width" Value="64" />
-        <Setter Property="Height" Value="76" />
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     </Style>
-    <Style Selector=".gallery-workspace Border.bottom-bar">
-        <Setter Property="Height" Value="56" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+    <Style Selector=".gallery-workspace Button.import-item TextBlock.import-item-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector=".gallery-workspace ListBox#FilmstripList">
+        <Setter Property="Margin" Value="10,0" />
+    </Style>
+    <!-- Selection is the check badge; the ring marks only the photo in the preview. -->
+    <Style Selector=".gallery-workspace Border.filmstrip-item">
+        <Setter Property="Height" Value="84" />
+        <Setter Property="Margin" Value="3" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+    </Style>
+    <Style Selector=".gallery-workspace ListBoxItem:pointerover Border.filmstrip-item, .gallery-workspace ListBoxItem:selected Border.filmstrip-item, .gallery-workspace ListBoxItem:selected:pointerover Border.filmstrip-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector=".gallery-workspace ListBoxItem:pointerover Border.filmstrip-item">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-item.current, .gallery-workspace ListBoxItem:pointerover Border.filmstrip-item.current">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector=".gallery-workspace ListBox#FilmstripList ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-thumbnail">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector=".gallery-workspace Grid.style-strip-header">
+        <Setter Property="Margin" Value="12,0,8,0" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBox.style-strip-search">
+        <Setter Property="Width" Value="180" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.style-strip-refresh">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace StackPanel.style-strip-cards">
+        <Setter Property="Margin" Value="12,0,12,8" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.style-strip-empty">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector=".gallery-workspace Border.preview-canvas">
         <Setter Property="Background" Value="Transparent" />
@@ -59,23 +178,58 @@
         <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
-        <Style Selector=".gallery-workspace Button.gallery-template">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="MinHeight" Value="70" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+        <Style Selector=".gallery-workspace Button.gallery-template, .gallery-workspace Button.gallery-customize">
+            <Setter Property="Width" Value="112" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector=".gallery-workspace Border.gallery-template-thumbnail">
+            <Setter Property="Height" Value="74" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="2" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
-        <Style Selector=".gallery-workspace Button.gallery-template:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        <Style Selector=".gallery-workspace Button.gallery-template:pointerover Border.gallery-template-thumbnail">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
         </Style>
-        <Style Selector=".gallery-workspace Button.gallery-template.selected">
-            <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+        <Style Selector=".gallery-workspace Button.gallery-template.selected Border.gallery-template-thumbnail">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+        </Style>
+        <Style Selector=".gallery-workspace Border.gallery-template-check">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
+        <Style Selector=".gallery-workspace TextBlock.gallery-template-name">
+            <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="Margin" Value="2,0" />
+        </Style>
+        <Style Selector=".gallery-workspace Button.gallery-template.selected TextBlock.gallery-template-name">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector=".gallery-workspace Button.gallery-customize">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Height" Value="74" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector=".gallery-workspace Expander.gallery-category">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

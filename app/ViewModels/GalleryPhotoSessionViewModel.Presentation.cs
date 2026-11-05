@@ -49,6 +49,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         ApplicationTitle = _localizationService.Get("App_Title", "Parergon");
         RefreshStatusMessage();
         OnPropertyChanged(nameof(SelectAllButtonLabel));
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(ExportSelectedLabel));
         OnPropertyChanged(nameof(IsChineseLanguage));
         OnPropertyChanged(nameof(IsEnglishLanguage));
         OutputEditor.RefreshLocalization();
