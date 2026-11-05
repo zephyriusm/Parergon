@@ -1,7 +1,18 @@
 using Avalonia.Threading;
 using Parergon.App;
+using Xunit;
 
 namespace Parergon.TemplateContractTests;
+
+// Every UI test shares one dispatcher thread. In a full run, synchronous view
+// construction, layout and native rendering segments from parallel classes hold
+// that thread for 10-40 seconds at a time, so a test that bounds the delivery of
+// dispatcher continuations with a timeout measures queue depth, not behaviour.
+// Such tests join this collection, which xUnit runs alone after parallel work.
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class UiDispatcherTimingTestCollection {
+    public const string Name = "UI dispatcher timing";
+}
 
 internal static class AvaloniaTestRuntime {
     private static readonly Lazy<Runtime> Shared = new(() => new Runtime());

@@ -71,7 +71,9 @@ public sealed class LocalizationTests {
     }
 
     [Fact]
-    public void Localization_service_switches_languages_notifies_indexer_and_formats_arguments() {
+    // SetCulture rewrites Application.Resources, which notifies every live visual
+    // tree; Avalonia requires that to happen on the UI thread that owns those trees.
+    public Task Localization_service_switches_languages_notifies_indexer_and_formats_arguments() => AvaloniaTestRuntime.RunAsync(() => {
         var originalCurrentUiCulture = CultureInfo.CurrentUICulture;
         var originalDefaultThreadCurrentUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
         var localizationService = new LocalizationService(
@@ -110,7 +112,7 @@ public sealed class LocalizationTests {
             CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
             CultureInfo.CurrentUICulture = originalCurrentUiCulture;
         }
-    }
+    });
 
     private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture) {
         var resourceSet = ResourceManager.GetResourceSet(

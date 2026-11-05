@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Resources;
 using Avalonia;
+using Avalonia.Threading;
 using Semi.Avalonia;
 
 namespace Parergon.App.Services.Localization;
@@ -132,6 +133,11 @@ public sealed class LocalizationService : ILocalizationService {
         if (Application.Current is not { } application) {
             return;
         }
+
+        // Each write raises ResourcesChanged through every live visual tree. Doing
+        // that off the UI thread races layout and template changes on the owner
+        // thread and corrupts the child walk, so reject it deterministically.
+        Dispatcher.UIThread.VerifyAccess();
 
         SemiTheme.OverrideLocaleResources(application, Culture);
 

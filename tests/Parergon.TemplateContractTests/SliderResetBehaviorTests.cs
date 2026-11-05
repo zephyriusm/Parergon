@@ -78,6 +78,9 @@ public sealed class SliderResetBehaviorTests {
         host.OutputEditor.DestinationFolder = "C:\\Export";
         host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
         host.OutputEditor.JpegQuality = 60;
+        // Export settings live in the third inspector tab; TabControl only realizes
+        // the selected tab's content, so open it through the view model binding.
+        workspace.Gallery.SelectedInspectorTabIndex = 2;
         var gallery = new GalleryView { DataContext = workspace.Gallery };
         var window = new Window { Content = gallery };
         try {

@@ -14,6 +14,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
+// Its bounded waits observe dispatcher continuations; see the collection note.
+[Collection(UiDispatcherTimingTestCollection.Name)]
 public sealed class WorkspaceLibraryRefreshTests {
     [Fact]
     public Task Publishing_while_gallery_refresh_is_running_retries_after_command_completion_without_reapplying_photos() =>

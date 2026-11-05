@@ -1,3 +1,4 @@
+using System.Globalization;
 using Parergon.App.Models.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
@@ -5,6 +6,9 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
+// One case switches the process-wide UI culture and application resources, so the
+// class joins the serialized localization collection instead of racing other tests.
+[Collection(LocalizationTestCollection.Name)]
 public sealed class ImageDataEditorTests {
     [Fact]
     public void Draft_commits_only_changed_fields_without_rounding_untouched_values() {
@@ -258,31 +262,40 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() {
+    public Task Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() => AvaloniaTestRuntime.RunAsync(() => {
+        var originalCulture = CultureInfo.CurrentUICulture;
+        var originalDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
         var localization = new LocalizationService("en-US", preferencePath: null);
-        var submissions = new List<ImageMetadataOverride>();
-        var model = new ImageDataViewModel(localization, submissions.Add);
-        model.SetImage(Presentation(), CreateMetadata());
-        model.BeginEditCommand.Execute(null);
-        var draft = model.Draft!;
-        draft.LensText = "Unconfirmed lens";
-        draft.IsoText = "invalid";
-        model.CompleteEditCommand.Execute(null);
-        var englishError = draft.IsoError;
+        try {
+            var submissions = new List<ImageMetadataOverride>();
+            var model = new ImageDataViewModel(localization, submissions.Add);
+            model.SetImage(Presentation(), CreateMetadata());
+            model.BeginEditCommand.Execute(null);
+            var draft = model.Draft!;
+            draft.LensText = "Unconfirmed lens";
+            draft.IsoText = "invalid";
+            model.CompleteEditCommand.Execute(null);
+            var englishError = draft.IsoError;
 
-        localization.SetCulture("zh-CN");
-        model.SetPresentation(Presentation(clipboard: "confirmed Chinese"));
-        model.RefreshLocalization();
+            localization.SetCulture("zh-CN");
+            model.SetPresentation(Presentation(clipboard: "confirmed Chinese"));
+            model.RefreshLocalization();
 
-        Assert.Same(draft, model.Draft);
-        Assert.Equal("Unconfirmed lens", draft.LensText);
-        Assert.NotEqual(englishError, draft.IsoError);
-        Assert.Equal("confirmed Chinese", model.ClipboardText);
-        Assert.Empty(submissions);
-        model.CancelEditCommand.Execute(null);
-        Assert.False(model.IsEditing);
-        Assert.Null(model.Draft);
-    }
+            Assert.Same(draft, model.Draft);
+            Assert.Equal("Unconfirmed lens", draft.LensText);
+            Assert.NotEqual(englishError, draft.IsoError);
+            Assert.Equal("confirmed Chinese", model.ClipboardText);
+            Assert.Empty(submissions);
+            model.CancelEditCommand.Execute(null);
+            Assert.False(model.IsEditing);
+            Assert.Null(model.Draft);
+        }
+        finally {
+            localization.SetCulture(originalCulture.Name);
+            CultureInfo.DefaultThreadCurrentUICulture = originalDefaultCulture;
+            CultureInfo.CurrentUICulture = originalCulture;
+        }
+    });
 
     [Fact]
     public void Loading_or_switching_images_cancels_drafts_and_missing_exif_remains_editable() {

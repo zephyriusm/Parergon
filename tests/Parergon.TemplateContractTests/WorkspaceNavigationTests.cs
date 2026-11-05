@@ -21,6 +21,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
+// The shell test initializes localization, rewriting shared application resources.
+[Collection(LocalizationTestCollection.Name)]
 public sealed class WorkspaceNavigationTests {
     [Fact]
     public Task Navigation_preserves_photo_instance_and_independent_studio_draft() => AvaloniaTestRuntime.RunAsync(() => {
