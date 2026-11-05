@@ -113,8 +113,8 @@
                             </Border>
                         </Grid>
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding TypographyExtraFields}" />
-                    <ItemsControl ItemsSource="{Binding ToolbarFields}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldEditorViewModel"><TextBlock Text="{Binding ValidationError}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    <ItemsControl ItemsSource="{Binding TypographyExtraFields}" IsVisible="{Binding HasTypographyExtraFields}" />
+                    <ItemsControl ItemsSource="{Binding ToolbarFields}" IsVisible="{Binding HasToolbarErrors}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldEditorViewModel"><TextBlock Text="{Binding ValidationError}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 </StackPanel>
                 <ItemsControl x:Name="GalleryTrailingBlocks" ItemsSource="{Binding TrailingBlocks}"
                               ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"

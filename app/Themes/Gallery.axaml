@@ -28,6 +28,13 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
 
+    <Style Selector=".gallery-workspace Border.toolbar-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector=".gallery-workspace TextBlock.gallery-photo-name">
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -57,8 +64,10 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector=".gallery-workspace Grid.photo-panel-footer">
-        <Setter Property="Margin" Value="14,8,8,10" />
+    <Style Selector=".gallery-workspace Border.photo-panel-footer">
+        <Setter Property="Padding" Value="14,8,8,10" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
     <Style Selector=".gallery-workspace Button.photo-panel-action">
         <Setter Property="Height" Value="28" />
@@ -86,7 +95,7 @@
     </Style>
     <!-- Selection is the check badge; the ring marks only the photo in the preview. -->
     <Style Selector=".gallery-workspace Border.filmstrip-item">
-        <Setter Property="Height" Value="84" />
+        <Setter Property="Height" Value="NaN" />
         <Setter Property="Margin" Value="3" />
         <Setter Property="Padding" Value="2" />
         <Setter Property="Background" Value="Transparent" />
@@ -120,6 +129,22 @@
     </Style>
     <Style Selector=".gallery-workspace Border.filmstrip-thumbnail">
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Height" Value="72" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.filmstrip-name">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="Margin" Value="2,0" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-item.current TextBlock.filmstrip-name">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <!-- An empty checkbox would mark every photo; it appears only on the hovered photo. -->
+    <Style Selector=".gallery-workspace Border.filmstrip-selection-indicator:not(.checked)">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector=".gallery-workspace ListBoxItem:pointerover Border.filmstrip-selection-indicator">
+        <Setter Property="Opacity" Value="1" />
     </Style>
 
     <Style Selector=".gallery-workspace Grid.style-strip-header">
@@ -175,9 +200,25 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
     </Style>
     <Style Selector=".gallery-workspace Border.metadata">
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="0,0,0,12" />
+    </Style>
+    <!-- Long photo values (lens names) wrap to a second line before truncating. -->
+    <Style Selector=".gallery-workspace SelectableTextBlock.image-data-value">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxLines" Value="2" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.path-display">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.export-summary-card">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="10,8" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.panel-subtitle">
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -233,8 +274,7 @@
             <Setter Property="Margin" Value="2,0" />
         </Style>
         <Style Selector=".gallery-workspace Button.gallery-template.selected TextBlock.gallery-template-name">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
         </Style>
         <Style Selector=".gallery-workspace Button.gallery-customize">
             <Setter Property="Width" Value="96" />
@@ -275,6 +315,16 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+    <Style Selector="TextBlock.gallery-template-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.toolbar-icon">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
     <Style Selector="Border.gallery-batch-hint">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
@@ -322,9 +372,13 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="TextBlock.gallery-object-section-label">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.gallery-field-label">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
     <Style Selector="Button.gallery-field-reset">
         <Setter Property="Height" Value="24" />
@@ -383,6 +437,6 @@
     </Style>
     <Style Selector="TabControl.gallery-inspector-tabs TabItem">
         <Setter Property="Padding" Value="8,10" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
     </Style>
 </Styles>

@@ -9,6 +9,13 @@
         Classes="gallery-workspace"
         x:DataType="vm:GalleryWorkspaceViewModel"
         d:DesignWidth="1280" d:DesignHeight="740">
+        <UserControl.KeyBindings>
+            <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
+            <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
+            <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+            <KeyBinding Gesture="Ctrl+Left" Command="{Binding Session.SelectPreviousPhotoCommand}" />
+            <KeyBinding Gesture="Ctrl+Right" Command="{Binding Session.SelectNextPhotoCommand}" />
+        </UserControl.KeyBindings>
         <UserControl.Resources>
             <x:Double x:Key="Filmstrip.Height">100</x:Double>
             <x:Double x:Key="FilmstripItem.Width">88</x:Double>
@@ -17,13 +24,38 @@
         <Grid>
         <Grid RowDefinitions="52,*">
             <Border Grid.Row="0" Classes="workspace-toolbar" x:Name="GalleryContextToolbar">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <Button x:Name="GalleryPreviousPhotoButton" Classes="ghost toolbar-icon" Command="{Binding Session.SelectPreviousPhotoCommand}"
+                                ToolTip.Tip="{DynamicResource Gallery_PreviousPhoto}" AutomationProperties.Name="{DynamicResource Gallery_PreviousPhoto}">
+                            <PathIcon Classes="lucide" Data="{StaticResource Geometry.ChevronLeft}" />
+                        </Button>
+                        <Button x:Name="GalleryNextPhotoButton" Classes="ghost toolbar-icon" Command="{Binding Session.SelectNextPhotoCommand}"
+                                ToolTip.Tip="{DynamicResource Gallery_NextPhoto}" AutomationProperties.Name="{DynamicResource Gallery_NextPhoto}">
+                            <PathIcon Classes="lucide" Data="{StaticResource Geometry.ChevronRight}" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <TextBlock Classes="gallery-photo-name" Text="{Binding Session.SelectedImage.DisplayName}"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
                         <TextBlock Classes="gallery-photo-position" Text="{Binding CurrentPhotoPosition}" />
                     </StackPanel>
-                    <Button x:Name="GalleryExportButton" Grid.Column="1"
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <Button x:Name="GalleryUndoButton" Classes="ghost toolbar-icon" Command="{Binding UndoCommand}"
+                                ToolTip.Tip="{DynamicResource Gallery_UndoHint}" AutomationProperties.Name="{DynamicResource Studio_Undo}">
+                            <PathIcon Classes="lucide" Data="{StaticResource Geometry.Undo}" />
+                        </Button>
+                        <Button x:Name="GalleryRedoButton" Classes="ghost toolbar-icon" Command="{Binding RedoCommand}"
+                                ToolTip.Tip="{DynamicResource Gallery_RedoHint}" AutomationProperties.Name="{DynamicResource Studio_Redo}">
+                            <PathIcon Classes="lucide" Data="{StaticResource Geometry.Redo}" />
+                        </Button>
+                        <Button x:Name="GalleryRestorePhotoButton" Classes="ghost toolbar-icon" Command="{Binding RestorePhotoCommand}"
+                                ToolTip.Tip="{DynamicResource Gallery_RestorePhoto}" AutomationProperties.Name="{DynamicResource Gallery_RestorePhoto}">
+                            <PathIcon Classes="lucide" Data="{StaticResource Geometry.Reset}" />
+                        </Button>
+                        <Border Classes="toolbar-divider" />
+                    </StackPanel>
+                    <Button x:Name="GalleryExportButton" Grid.Column="3"
                             Classes="primary export-button"
                             HorizontalAlignment="Right"
                             Command="{Binding ExportActionCommand}">
@@ -92,6 +124,7 @@
                                             ToolTip.Tip="{Binding DisplayName}"
                                             PointerPressed="OnFilmstripItemPointerPressed"
                                             PointerReleased="OnFilmstripItemPointerReleased">
+                                        <StackPanel Spacing="4">
                                         <Border Classes="filmstrip-thumbnail">
                                             <Grid>
                                                 <PathIcon Classes="ui-icon large lucide"
@@ -124,6 +157,8 @@
                                                 </Border>
                                             </Grid>
                                         </Border>
+                                        <TextBlock Classes="filmstrip-name" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -132,13 +167,15 @@
                                    IsVisible="{Binding Session.CanImportFromPreview}"
                                    Text="{DynamicResource Gallery_DropHint}" />
 
-                        <Grid Grid.Row="2" Classes="photo-panel-footer" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Border Grid.Row="2" Classes="photo-panel-footer">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <TextBlock Classes="photo-panel-summary" Text="{Binding Session.SelectionSummary}"
                                        TextTrimming="CharacterEllipsis" />
                             <Button Grid.Column="1" x:Name="GallerySelectAllButton" Classes="ghost photo-panel-action"
                                     Content="{Binding Session.SelectAllButtonLabel}"
                                     Command="{Binding Session.ToggleSelectAllImagesCommand}" />
                         </Grid>
+                        </Border>
                     </Grid>
                 </Border>
 
@@ -260,10 +297,6 @@
                                             CornerRadius="{DynamicResource Radius.None}">
                                         <Grid ColumnDefinitions="*,Auto,Auto,Auto"
                                               ColumnSpacing="{DynamicResource Spacing.S}">
-                                            <TextBlock Classes="inspector-section-title"
-                                                       VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Text="{DynamicResource Inspector_ImageData}" />
                                             <TextBlock x:Name="ImageDataCopyStatus"
                                                        Grid.Column="1"
                                                        Classes="image-data-copy-status"
@@ -389,7 +422,7 @@
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_ExportSettings}">
                             <ScrollViewer x:Name="GalleryExportSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <StackPanel Margin="12" Spacing="12">
+                                <StackPanel Margin="12" Spacing="16">
                                     <StackPanel Classes="inspector-section-content"
                                                 HorizontalAlignment="Stretch"
                                                 IsEnabled="{Binding Session.IsNotExporting}">
@@ -397,10 +430,11 @@
                                                    Text="{DynamicResource Output_Folder}" />
                                         <Grid ColumnDefinitions="*,Auto"
                                               ColumnSpacing="{DynamicResource Spacing.S}">
-                                            <TextBox Classes="inspector-control"
-                                                     IsReadOnly="True"
-                                                     Text="{Binding Session.OutputEditor.DestinationDisplay}"
-                                                     ToolTip.Tip="{Binding Session.OutputEditor.DestinationFolder}" />
+                                            <Border x:Name="GalleryOutputFolderDisplay" Classes="path-display"
+                                                    ToolTip.Tip="{Binding Session.OutputEditor.DestinationFolder}">
+                                                <TextBlock Text="{Binding Session.OutputEditor.DestinationDisplay}"
+                                                           TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
+                                            </Border>
                                             <Button Grid.Column="1"
                                                     Classes="secondary"
                                                     Click="OnChooseOutputFolderClick">
@@ -463,8 +497,10 @@
 
                                     </StackPanel>
                                     <StackPanel x:Name="GalleryExportStatus" Spacing="8">
-                                        <TextBlock Classes="inspector-help" Text="{Binding Session.ExportSummary}"
-                                                   TextWrapping="Wrap" ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                                        <Border Classes="export-summary-card">
+                                            <TextBlock Classes="inspector-help" Text="{Binding Session.ExportSummary}"
+                                                       TextWrapping="Wrap" ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                                        </Border>
                                         <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
                                                    TextWrapping="Wrap" Foreground="{DynamicResource Brush.Status.Error}" />
                                         <ProgressBar Minimum="0" Maximum="{Binding Session.ExportProgressMaximum}"

@@ -1,5 +1,4 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:sys="using:System"
              xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
              x:Class="Parergon.App.Views.GalleryInspectorView"
              x:DataType="vm:GalleryWorkspaceViewModel">
@@ -9,7 +8,18 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <StackPanel Spacing="12">
-        <TextBlock Text="{Binding ActiveTemplateName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="gallery-template-title" Text="{Binding ActiveTemplateName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button x:Name="GalleryTemplateMoreButton" Grid.Column="1" Classes="ghost toolbar-icon" IsVisible="{Binding HasInstance}"
+                    ToolTip.Tip="{DynamicResource Studio_MoreActions}" AutomationProperties.Name="{DynamicResource Studio_MoreActions}">
+                <PathIcon Classes="lucide" Data="{StaticResource Geometry.More}" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem x:Name="GalleryCreateStudioDraftItem" Header="{DynamicResource Gallery_CreateStudioDraft}" Command="{Binding CreateStudioDraftCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
         <Border x:Name="GalleryBatchEditHint" Classes="gallery-batch-hint" IsVisible="{Binding IsBatchEditing}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Link}" VerticalAlignment="Center" />
@@ -23,10 +33,5 @@
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" Classes="panel-subtitle" TextWrapping="Wrap" />
-        <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,12,0,0" IsVisible="{Binding HasInstance}">
-            <Button x:Name="GalleryCreateStudioDraftButton" Command="{Binding CreateStudioDraftCommand}" Height="{x:Static sys:Double.NaN}" MinHeight="36" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                <TextBlock Text="{DynamicResource Gallery_CreateStudioDraft}" TextWrapping="Wrap" TextAlignment="Center" />
-            </Button>
-        </Border>
     </StackPanel>
 </UserControl>

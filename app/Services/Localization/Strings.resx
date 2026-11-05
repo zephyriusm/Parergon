@@ -661,6 +661,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_EffectAdjustments" xml:space="preserve"><value>Effects</value></data>
   <data name="Gallery_PhotoInformation" xml:space="preserve"><value>Photo info</value></data>
   <data name="Gallery_SyncChecked" xml:space="preserve"><value>Sync current effect to checked photos</value></data>
+  <data name="Gallery_PreviousPhoto" xml:space="preserve"><value>Previous photo (Ctrl+Left)</value></data>
+  <data name="Gallery_NextPhoto" xml:space="preserve"><value>Next photo (Ctrl+Right)</value></data>
+  <data name="Gallery_UndoHint" xml:space="preserve"><value>Undo (Ctrl+Z)</value></data>
+  <data name="Gallery_RedoHint" xml:space="preserve"><value>Redo (Ctrl+Shift+Z)</value></data>
   <data name="Gallery_RestorePhoto" xml:space="preserve"><value>Restore original effect</value></data>
   <data name="Gallery_ObjectContent" xml:space="preserve"><value>Content</value></data>
   <data name="Gallery_BlockVisibility" xml:space="preserve"><value>Visibility</value></data>

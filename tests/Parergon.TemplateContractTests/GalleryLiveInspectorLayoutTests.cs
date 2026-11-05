@@ -256,7 +256,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
             $"{button.Name} extends beyond the toolbar {toolbar.Bounds.Size} at {origin}.");
         Assert.Equal(toolbar.Bounds.Width - toolbar.Padding.Right, origin.X + button.Bounds.Width, 1);
         Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
-        foreach (var name in new[] { "GalleryUndoButton", "GalleryRedoButton", "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
+        foreach (var name in new[] { "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
             Assert.Null(view.FindControl<Button>(name));
         }
     }

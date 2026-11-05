@@ -661,6 +661,10 @@
   <data name="Gallery_EffectAdjustments" xml:space="preserve"><value>效果调整</value></data>
   <data name="Gallery_PhotoInformation" xml:space="preserve"><value>照片信息</value></data>
   <data name="Gallery_SyncChecked" xml:space="preserve"><value>同步当前效果至勾选照片</value></data>
+  <data name="Gallery_PreviousPhoto" xml:space="preserve"><value>上一张（Ctrl+←）</value></data>
+  <data name="Gallery_NextPhoto" xml:space="preserve"><value>下一张（Ctrl+→）</value></data>
+  <data name="Gallery_UndoHint" xml:space="preserve"><value>撤销（Ctrl+Z）</value></data>
+  <data name="Gallery_RedoHint" xml:space="preserve"><value>重做（Ctrl+Shift+Z）</value></data>
   <data name="Gallery_RestorePhoto" xml:space="preserve"><value>恢复照片初始效果</value></data>
   <data name="Gallery_ObjectContent" xml:space="preserve"><value>内容</value></data>
   <data name="Gallery_BlockVisibility" xml:space="preserve"><value>显示</value></data>

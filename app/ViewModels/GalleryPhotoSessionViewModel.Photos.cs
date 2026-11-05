@@ -169,6 +169,22 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RefreshImageSelectionState();
     }
 
+    /// <summary>Previews the previous photo, wrapping around; the edit and export selection is unchanged.</summary>
+    [RelayCommand(CanExecute = nameof(CanStepPhoto))]
+    private void SelectPreviousPhoto() => StepPhoto(-1);
+
+    /// <summary>Previews the next photo, wrapping around; the edit and export selection is unchanged.</summary>
+    [RelayCommand(CanExecute = nameof(CanStepPhoto))]
+    private void SelectNextPhoto() => StepPhoto(1);
+
+    private bool CanStepPhoto() => !_isDisposed && Images.Count > 1;
+
+    private void StepPhoto(int direction) {
+        if (!CanStepPhoto()) return;
+        var index = SelectedImage is { } current ? Images.IndexOf(current) : -1;
+        SelectedImage = Images[((index < 0 ? 0 : index + direction) % Images.Count + Images.Count) % Images.Count];
+    }
+
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ToggleSelectAllImages() {
         if (!CanChangeImageCollection()) {
@@ -343,6 +359,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(ExportSelectedLabel));
+        SelectPreviousPhotoCommand.NotifyCanExecuteChanged();
+        SelectNextPhotoCommand.NotifyCanExecuteChanged();
         OutputEditor.UpdateSelection(
             selectedCount,
             Images.Count(static image => image.IsSelected && image.Format == ImageFileFormat.Jpeg),

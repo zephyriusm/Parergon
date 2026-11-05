@@ -420,7 +420,7 @@ public partial class GalleryView : UserControl {
 
         // The photo panel is a two-column grid; request thumbnails for whole visible rows.
         const int columns = 2;
-        const double rowExtent = 90d;
+        const double rowExtent = 106d;
         var firstVisible = Math.Max(0, (int)Math.Floor(_filmstripVerticalOffset / rowExtent)) * columns;
         var visibleCount = Math.Max(1, (int)Math.Ceiling(FilmstripList.Bounds.Height / rowExtent) + 1) * columns;
         _previewViewModel.UpdateFilmstripViewport(firstVisible, visibleCount);

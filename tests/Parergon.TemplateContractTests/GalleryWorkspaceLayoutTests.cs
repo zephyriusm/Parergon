@@ -181,7 +181,18 @@ public sealed class GalleryWorkspaceLayoutTests {
         Assert.Equal(toolbar.Bounds.Width - toolbar.Padding.Right, BoundsIn(export, toolbar).Right, 1);
         var customize = Assert.Single(library.GetVisualDescendants().OfType<Button>(), button => button.Name == "GalleryCustomizeInStudioButton");
         Assert.Same(fixture.Workspace.OpenSelectedTemplateInStudioCommand, customize.Command);
-        foreach (var name in new[] { "GalleryUndoButton", "GalleryRedoButton", "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
+        var workspace = fixture.Workspace.Gallery;
+        // History and photo stepping sit in the toolbar, left of the export button.
+        foreach (var (name, command) in new (string, System.Windows.Input.ICommand)[] {
+            ("GalleryUndoButton", workspace.UndoCommand), ("GalleryRedoButton", workspace.RedoCommand),
+            ("GalleryRestorePhotoButton", workspace.RestorePhotoCommand),
+            ("GalleryPreviousPhotoButton", workspace.Session.SelectPreviousPhotoCommand), ("GalleryNextPhotoButton", workspace.Session.SelectNextPhotoCommand) }) {
+            var button = gallery.FindControl<Button>(name)!;
+            Assert.Same(command, button.Command);
+            AssertInside(button, toolbar);
+            Assert.True(BoundsIn(button, toolbar).Right <= BoundsIn(export, toolbar).Left);
+        }
+        foreach (var name in new[] { "GalleryMoreActionsButton", "GallerySyncSelectedButton" }) {
             Assert.Null(gallery.FindControl<Button>(name));
         }
     }

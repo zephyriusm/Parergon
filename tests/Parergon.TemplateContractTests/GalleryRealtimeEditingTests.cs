@@ -295,6 +295,18 @@ public sealed class GalleryRealtimeEditingTests {
         session.SelectPhoto(photos[1], PhotoSelectionMode.Toggle);
         Assert.Equal(0, fixture.Gallery.BatchEditCount - 1);
         Assert.False(fixture.Gallery.IsBatchEditing);
+
+        // Stepping moves only the previewed photo and wraps around; the selection stays as it was.
+        session.SelectPhoto(photos[3], PhotoSelectionMode.Single);
+        var selection = photos.Select(photo => photo.IsSelected).ToArray();
+        session.SelectNextPhotoCommand.Execute(null);
+        Assert.Same(photos[0], session.SelectedImage);
+        session.SelectPreviousPhotoCommand.Execute(null);
+        session.SelectPreviousPhotoCommand.Execute(null);
+        Assert.Same(photos[2], session.SelectedImage);
+        Assert.Equal(selection, photos.Select(photo => photo.IsSelected));
+        Assert.True(photos[2].IsCurrent);
+        Assert.False(photos[3].IsCurrent);
     });
 
     private static double? FontSize(Fixture fixture, ImageItemViewModel photo) {
