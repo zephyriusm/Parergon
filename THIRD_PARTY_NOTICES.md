@@ -17,6 +17,7 @@
 | [zlib](https://zlib.net/) 1.3.2 | libpng 的压缩依赖 | [zlib](third_party/zlib-1.3.2/LICENSE) |
 | [libpng](https://www.libpng.org/pub/png/libpng.html) 1.6.58 | PNG 解码 | [PNG Reference Library License v2](third_party/libpng-1.6.58/LICENSE) |
 | [Little CMS](https://github.com/mm2/Little-CMS) 2.19.1 | ICC 配置验证与 RGB 色彩转换 | [MIT](third_party/lcms2-2.19.1/LICENSE) |
+| [Lucide](https://lucide.dev)（npm `lucide-static` 1.61.0） | 界面图标；仅取用的图标路径写入 `app/Themes/Icons.axaml` | [ISC](third_party/lucide-1.61.0/LICENSE)；源自 Feather 的图标另适用同文件内的 MIT 声明 |
 
 ## 分发说明
 
@@ -38,6 +39,7 @@ libjpeg-turbo 的 IJG 许可要求保留以下致谢原文：
 - nlohmann/json：Copyright (c) 2013-2025 Niels Lohmann
 - LunaSVG / PlutoVG：Copyright (c) 2020-2025 Samuel Ugochukwu <sammycageagle@gmail.com>
 - Little CMS：Copyright (c) 2023 Marti Maria Saguer
+- Feather（Lucide 中源自 Feather 的图标，如 check、chevron、info、link、search、x）：Copyright (c) 2013-present Cole Bemis
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -50,7 +50,7 @@
                         <Button x:Name="GalleryResetTextAppearanceButton" Grid.Column="1" Classes="ghost gallery-appearance-reset"
                                 Command="{Binding ResetAppearanceCommand}" ToolTip.Tip="{DynamicResource Gallery_ResetTextAppearance}"
                                 AutomationProperties.Name="{DynamicResource Gallery_ResetTextAppearance}">
-                            <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
+                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Reset}" />
                         </Button>
                     </Grid>
                     <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
@@ -63,10 +63,12 @@
                                 <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                                 <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontFamilyField.ResetCommand}" /></ContextMenu></ComboBox.ContextMenu>
                             </ComboBox>
-                            <ToggleButton x:Name="GalleryBoldButton" Grid.Column="1" Classes="gallery-typography-button" Content="B" FontWeight="Bold" IsChecked="{Binding IsBold, Mode=OneWay}" Command="{Binding ToggleBoldCommand}" IsVisible="{Binding HasWeightControl}" ToolTip.Tip="{Binding BoldHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextBold}">
+                            <ToggleButton x:Name="GalleryBoldButton" Grid.Column="1" Classes="gallery-typography-button" IsChecked="{Binding IsBold, Mode=OneWay}" Command="{Binding ToggleBoldCommand}" IsVisible="{Binding HasWeightControl}" ToolTip.Tip="{Binding BoldHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextBold}">
+                                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Bold}" />
                                 <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding WeightField.ResetCommand}" /></ContextMenu></ToggleButton.ContextMenu>
                             </ToggleButton>
-                            <ToggleButton x:Name="GalleryItalicButton" Grid.Column="2" Classes="gallery-typography-button" Content="I" FontStyle="Italic" IsChecked="{Binding IsItalic, Mode=OneWay}" Command="{Binding ToggleItalicCommand}" IsVisible="{Binding HasSlantControl}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">
+                            <ToggleButton x:Name="GalleryItalicButton" Grid.Column="2" Classes="gallery-typography-button" IsChecked="{Binding IsItalic, Mode=OneWay}" Command="{Binding ToggleItalicCommand}" IsVisible="{Binding HasSlantControl}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">
+                                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Italic}" />
                                 <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding SlantField.ResetCommand}" /></ContextMenu></ToggleButton.ContextMenu>
                             </ToggleButton>
                         </Grid>
@@ -87,19 +89,19 @@
                                 <RadioButton x:Name="GalleryAlignLeft" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
                                              IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"
                                              ToolTip.Tip="{DynamicResource Gallery_TextAlignLeft}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignLeft}">
-                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignLeft}" />
+                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignLeft}" />
                                     <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
                                 </RadioButton>
                                 <RadioButton x:Name="GalleryAlignCenter" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
                                              IsChecked="{Binding IsAlignCenter, Mode=OneWay}" Command="{Binding AlignCenterCommand}"
                                              ToolTip.Tip="{DynamicResource Gallery_TextAlignCenter}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignCenter}">
-                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignCenter}" />
+                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignCenter}" />
                                     <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
                                 </RadioButton>
                                 <RadioButton x:Name="GalleryAlignRight" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
                                              IsChecked="{Binding IsAlignRight, Mode=OneWay}" Command="{Binding AlignRightCommand}"
                                              ToolTip.Tip="{DynamicResource Gallery_TextAlignRight}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextAlignRight}">
-                                    <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.TextAlignRight}" />
+                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignRight}" />
                                     <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding AlignmentField.ResetCommand}" /></ContextMenu></RadioButton.ContextMenu>
                                 </RadioButton>
                             </StackPanel>

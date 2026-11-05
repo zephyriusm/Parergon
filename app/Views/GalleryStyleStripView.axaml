@@ -22,7 +22,7 @@
                      PlaceholderText="{DynamicResource Library_Search}" ToolTip.Tip="{DynamicResource Library_SearchHint}" />
             <Button Grid.Column="2" Classes="ghost style-strip-refresh"
                     Command="{Binding RefreshLibraryCommand}" ToolTip.Tip="{DynamicResource Studio_Refresh}">
-                <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
+                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
             </Button>
         </Grid>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -49,7 +49,7 @@
                                         <Grid>
                                             <Image Source="{Binding Entry.Thumbnail}" Stretch="Uniform" />
                                             <Border Classes="gallery-template-check" IsVisible="{Binding IsSelected}">
-                                                <PathIcon Width="10" Height="10" Data="{StaticResource Geometry.Check}"
+                                                <PathIcon Classes="lucide" Width="10" Height="10" Data="{StaticResource Geometry.Check}"
                                                           Foreground="{DynamicResource Brush.Accent.Foreground}" />
                                             </Border>
                                         </Grid>
@@ -66,7 +66,7 @@
                 <Button x:Name="GalleryCustomizeInStudioButton" Classes="gallery-customize"
                         Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
                     <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <PathIcon Width="16" Height="16" HorizontalAlignment="Center" Data="{StaticResource Geometry.Edit}" />
+                        <PathIcon Classes="lucide" Width="16" Height="16" HorizontalAlignment="Center" Data="{StaticResource Geometry.Edit}" />
                         <TextBlock Classes="gallery-template-name" HorizontalAlignment="Center" TextAlignment="Center"
                                    TextWrapping="Wrap" Text="{DynamicResource Gallery_CustomizeInStudio}" />
                     </StackPanel>

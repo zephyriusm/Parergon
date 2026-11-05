@@ -34,7 +34,7 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Width="16" Height="16" Data="{StaticResource Geometry.Export}" IsVisible="{Binding Session.IsNotExporting}" />
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Export}" IsVisible="{Binding Session.IsNotExporting}" />
                             <TextBlock Text="{Binding Session.ExportSelectedLabel}" IsVisible="{Binding Session.IsNotExporting}" />
                             <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
                         </StackPanel>
@@ -58,7 +58,7 @@
                                     IsEnabled="{Binding Session.IsNotExporting}"
                                     Click="OnChooseImageClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
+                                    <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
                                     <TextBlock Classes="import-item-label" Text="{DynamicResource Action_Import}" />
                                 </StackPanel>
                             </Button>
@@ -94,7 +94,7 @@
                                             PointerReleased="OnFilmstripItemPointerReleased">
                                         <Border Classes="filmstrip-thumbnail">
                                             <Grid>
-                                                <PathIcon Classes="ui-icon large"
+                                                <PathIcon Classes="ui-icon large lucide"
                                                           IsVisible="{Binding ThumbnailState,
                                                               Converter={StaticResource EnumEqualsConverter},
                                                               ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
@@ -104,7 +104,7 @@
                                                                Converter={StaticResource EnumEqualsConverter},
                                                                ConverterParameter={x:Static models:ThumbnailState.Loading}}"
                                                            Text="…" />
-                                                <PathIcon Classes="ui-icon large"
+                                                <PathIcon Classes="ui-icon large lucide"
                                                           Foreground="{DynamicResource Brush.Status.Error}"
                                                           IsVisible="{Binding ThumbnailState,
                                                               Converter={StaticResource EnumEqualsConverter},
@@ -117,7 +117,7 @@
                                                         HorizontalAlignment="Left"
                                                         Margin="{DynamicResource Padding.Inline}"
                                                         VerticalAlignment="Top">
-                                                    <PathIcon Width="10" Height="10"
+                                                    <PathIcon Classes="lucide" Width="10" Height="10"
                                                               IsVisible="{Binding IsSelected}"
                                                               Foreground="{DynamicResource Brush.Accent.Foreground}"
                                                               Data="{StaticResource Geometry.Check}" />
@@ -167,7 +167,7 @@
                                             Spacing="{DynamicResource Spacing.L}"
                                             VerticalAlignment="Center">
                                     <Border Width="72" Height="72" Classes="preview-empty-icon">
-                                        <PathIcon Classes="ui-icon large"
+                                        <PathIcon Classes="ui-icon large lucide"
                                                   Data="{StaticResource Geometry.Image}" />
                                     </Border>
                                     <TextBlock HorizontalAlignment="Center"
@@ -276,7 +276,7 @@
                                                     Click="OnImageDataCopyClick"
                                                     ToolTip.Tip="{DynamicResource ImageData_CopyAllTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_CopyAllTooltip}">
-                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Copy}" />
+                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Copy}" />
                                             </Button>
                                             <Button x:Name="ImageDataEditButton"
                                                     Grid.Column="3"
@@ -286,7 +286,7 @@
                                                     Command="{Binding Session.ImageData.BeginEditCommand}"
                                                     ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
-                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Edit}" />
+                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Edit}" />
                                             </Button>
                                             <Button x:Name="ImageDataCompleteButton"
                                                     Grid.Column="3"
@@ -295,7 +295,7 @@
                                                     Command="{Binding Session.ImageData.CompleteEditCommand}"
                                                     ToolTip.Tip="{DynamicResource ImageData_CompleteTooltip}"
                                                     AutomationProperties.Name="{DynamicResource ImageData_CompleteTooltip}">
-                                                <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Check}" />
+                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Check}" />
                                             </Button>
                                         </Grid>
                                     </Border>

@@ -25,7 +25,7 @@
                     </Border>
                     <Button Grid.Column="1" Classes="window-control close" Click="OnCloseClick"
                             ToolTip.Tip="{DynamicResource About_Close}">
-                        <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Close}" />
+                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
                     </Button>
                 </Grid>
             </Border>

@@ -39,7 +39,7 @@
                                      IsChecked="{Binding IsGalleryActive, Mode=OneWay}"
                                      Command="{Binding ShowGalleryCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <PathIcon Width="20" Height="20" Data="{StaticResource Geometry.Image}" />
+                                <PathIcon Classes="lucide" Width="20" Height="20" Data="{StaticResource Geometry.Image}" />
                                 <TextBlock Text="{DynamicResource Workspace_Gallery}" />
                             </StackPanel>
                         </RadioButton>
@@ -49,7 +49,7 @@
                                      IsChecked="{Binding IsStudioActive, Mode=OneWay}"
                                      Command="{Binding ShowStudioCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <PathIcon Width="20" Height="20" Data="{StaticResource Geometry.Workspaces}" />
+                                <PathIcon Classes="lucide" Width="20" Height="20" Data="{StaticResource Geometry.Workspaces}" />
                                 <TextBlock Text="{DynamicResource Workspace_Studio}" />
                             </StackPanel>
                         </RadioButton>
@@ -65,7 +65,7 @@
                             x:Name="SettingsButton"
                             Classes="window-control settings"
                             ToolTip.Tip="{DynamicResource Window_Settings}">
-                        <PathIcon Classes="ui-icon" Data="{StaticResource Geometry.Settings}" />
+                        <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight">
                                 <Border MinWidth="200"
@@ -117,19 +117,19 @@
                             Classes="window-control minimize"
                             Click="OnMinimizeClick"
                             ToolTip.Tip="{DynamicResource Window_Minimize}">
-                        <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Minimize}" />
+                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Minimize}" />
                     </Button>
                     <Button Grid.Column="2"
                             Classes="window-control maximize"
                             Click="OnMaximizeClick"
                             ToolTip.Tip="{DynamicResource Window_MaximizeRestore}">
-                        <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Maximize}" />
+                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Maximize}" />
                     </Button>
                     <Button Grid.Column="3"
                             Classes="window-control close"
                             Click="OnCloseClick"
                             ToolTip.Tip="{DynamicResource Window_Close}">
-                        <PathIcon Classes="ui-icon small" Data="{StaticResource Geometry.Close}" />
+                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
                     </Button>
                 </Grid>
             </Border>
