@@ -663,6 +663,11 @@
   <data name="Gallery_SyncChecked" xml:space="preserve"><value>同步当前效果至勾选照片</value></data>
   <data name="Gallery_RestorePhoto" xml:space="preserve"><value>恢复照片初始效果</value></data>
   <data name="Gallery_ObjectContent" xml:space="preserve"><value>内容</value></data>
+  <data name="Gallery_BlockVisibility" xml:space="preserve"><value>显示</value></data>
+  <data name="Gallery_BlockGraphic" xml:space="preserve"><value>图形</value></data>
+  <data name="Gallery_BlockBox" xml:space="preserve"><value>容器</value></data>
+  <data name="Gallery_BlockSize" xml:space="preserve"><value>尺寸</value></data>
+  <data name="Gallery_BlockPlacement" xml:space="preserve"><value>位置</value></data>
   <data name="Gallery_ObjectAppearance" xml:space="preserve"><value>外观</value></data>
   <data name="Gallery_TextStyles" xml:space="preserve"><value>字形</value></data>
   <data name="Gallery_ParagraphAlignment" xml:space="preserve"><value>段落对齐</value></data>

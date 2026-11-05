@@ -5,6 +5,22 @@
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}"><views:GalleryFieldEditorView /></DataTemplate>
     </UserControl.DataTemplates>
+    <UserControl.Resources>
+        <!-- Generic editor block: open blocks list their fields, layout blocks fold behind a header. -->
+        <DataTemplate x:Key="GalleryFieldsBlockTemplate" x:DataType="vm:GalleryFieldsBlockViewModel">
+            <StackPanel Classes="gallery-block">
+                <StackPanel IsVisible="{Binding IsInline}" Spacing="4">
+                    <TextBlock Classes="gallery-object-section-label" Text="{Binding Title}" IsVisible="{Binding ShowHeader}" />
+                    <ItemsControl ItemsSource="{Binding InlineFields}" />
+                </StackPanel>
+                <Expander Classes="gallery-block-expander" Header="{Binding Title}" IsVisible="{Binding IsCollapsible}"
+                          IsExpanded="{Binding IsExpanded, Mode=TwoWay}" HorizontalContentAlignment="Stretch">
+                    <ItemsControl ItemsSource="{Binding CollapsibleFields}" />
+                </Expander>
+            </StackPanel>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="GalleryBlocksPanel"><StackPanel Spacing="12" /></ItemsPanelTemplate>
+    </UserControl.Resources>
     <Border Classes="gallery-object-card">
         <Expander x:Name="GalleryObjectExpander" Classes="gallery-object-expander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
             <Expander.Resources>
@@ -25,12 +41,11 @@
                 </StackPanel>
             </Expander.Header>
             <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
-                <StackPanel IsVisible="{Binding HasContentFields}" Spacing="4">
-                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_ObjectContent}" />
-                    <ItemsControl ItemsSource="{Binding ContentFields}" />
-                </StackPanel>
-                <StackPanel IsVisible="{Binding HasAppearanceFields}" Spacing="8">
-                    <Grid x:Name="GalleryTypographyHeader" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasTypographyControls}">
+                <ItemsControl x:Name="GalleryLeadingBlocks" ItemsSource="{Binding LeadingBlocks}"
+                              ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
+                              IsVisible="{Binding HasLeadingBlocks}" />
+                <StackPanel x:Name="GalleryTypographyBlock" IsVisible="{Binding HasTypographyBlock}" Spacing="8">
+                    <Grid x:Name="GalleryTypographyHeader" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                         <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_TextAppearance}" Margin="0" VerticalAlignment="Center" />
                         <Button x:Name="GalleryResetTextAppearanceButton" Grid.Column="1" Classes="ghost gallery-appearance-reset"
                                 Command="{Binding ResetAppearanceCommand}" ToolTip.Tip="{DynamicResource Gallery_ResetTextAppearance}"
@@ -38,7 +53,6 @@
                             <PathIcon Width="14" Height="14" Data="{StaticResource Geometry.Refresh}" />
                         </Button>
                     </Grid>
-                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_ObjectAppearance}" IsVisible="{Binding !HasTypographyControls}" />
                     <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
                         <Grid x:Name="GalleryTypographyPrimaryRow" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                             <ComboBox x:Name="GalleryFontFamilySelector" Classes="gallery-typography-font"
@@ -91,10 +105,12 @@
                             </StackPanel>
                         </Grid>
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding AppearanceFields}" />
+                    <ItemsControl ItemsSource="{Binding TypographyExtraFields}" />
                     <ItemsControl ItemsSource="{Binding ToolbarFields}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldEditorViewModel"><TextBlock Text="{Binding ValidationError}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 </StackPanel>
-                <Expander Header="{DynamicResource Gallery_InspectorAdvanced}" IsVisible="{Binding HasAdvancedFields}" HorizontalContentAlignment="Stretch"><ItemsControl ItemsSource="{Binding AdvancedFields}" /></Expander>
+                <ItemsControl x:Name="GalleryTrailingBlocks" ItemsSource="{Binding TrailingBlocks}"
+                              ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
+                              IsVisible="{Binding HasTrailingBlocks}" />
             </StackPanel>
         </Expander>
     </Border>

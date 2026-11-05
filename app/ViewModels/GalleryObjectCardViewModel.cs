@@ -33,10 +33,14 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         _canResetAppearance = canResetAppearance;
         ResetAppearanceCommand = new AsyncRelayCommand(ResetAppearanceAsync, CanResetAppearance);
         Target = fields[0].Field.Target;
-        ContentFields = fields.Where(editor => editor.Field.Rule.Property is "text.content" or "graphic.source" or "graphic.assetId" or "node.enabled").ToArray();
-        AppearanceFields = fields.Where(editor => editor.Field.Rule.Property.StartsWith("text.", StringComparison.Ordinal)
-            && editor.Field.Rule.Property is not ("text.content" or "text.fontSize" or "text.foreground") && !editor.IsToolbarField && !editor.IsFontFamily || editor.Field.Rule.Property is "graphic.opacity" or "graphic.tint").ToArray();
-        AdvancedFields = fields.Except(ContentFields).Except(AppearanceFields).Where(editor => !editor.IsToolbarField && !editor.IsFontFamily && editor.Field.Rule.Property is not ("text.fontSize" or "text.foreground")).ToArray();
+        var blocks = fields.GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
+            .OrderBy(group => group.Key).ToArray();
+        TypographyFields = blocks.FirstOrDefault(group => group.Key == GalleryEditorBlockKind.Typography)?.ToArray() ?? [];
+        // The compact toolbar draws the common typography properties; the rest stay as editors under it.
+        TypographyExtraFields = TypographyFields.Where(editor => !editor.IsToolbarField && !editor.IsFontFamily && !editor.IsFontSize
+            && editor.Field.Rule.Property != "text.foreground").ToArray();
+        LeadingBlocks = blocks.Where(group => group.Key < GalleryEditorBlockKind.Typography).Select(CreateBlock).ToArray();
+        TrailingBlocks = blocks.Where(group => group.Key > GalleryEditorBlockKind.Typography).Select(CreateBlock).ToArray();
         ToggleBoldCommand = new RelayCommand(() => { if (ToggleBoldWeight is { } weight) WeightField?.SetToolbarValue(weight); }, () => CanToggleBold);
         ToggleItalicCommand = new RelayCommand(() => SlantField?.SetToolbarValue(IsItalic ? FontSlant.Normal : FontSlant.Italic), () => CanToggleItalic);
         AlignLeftCommand = new RelayCommand(() => SetAlignment("Left"), () => CanAlign("Left"));
@@ -48,15 +52,20 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
 
     public CapabilityTarget Target { get; }
     public IReadOnlyList<GalleryFieldEditorViewModel> Fields { get; }
-    public IReadOnlyList<GalleryFieldEditorViewModel> ContentFields { get; }
-    public IReadOnlyList<GalleryFieldEditorViewModel> AppearanceFields { get; }
-    public IReadOnlyList<GalleryFieldEditorViewModel> AdvancedFields { get; }
+    /// <summary>Blocks shown above the typography toolbar, in registry order.</summary>
+    public IReadOnlyList<GalleryFieldsBlockViewModel> LeadingBlocks { get; }
+    /// <summary>Blocks shown below the typography toolbar, in registry order.</summary>
+    public IReadOnlyList<GalleryFieldsBlockViewModel> TrailingBlocks { get; }
+    public IReadOnlyList<GalleryFieldEditorViewModel> TypographyFields { get; }
+    public IReadOnlyList<GalleryFieldEditorViewModel> TypographyExtraFields { get; }
+    public IEnumerable<GalleryFieldsBlockViewModel> Blocks => LeadingBlocks.Concat(TrailingBlocks);
     public bool HasMixedValues => Fields.Any(editor => editor.IsMixed);
     public string MixedValuesText => _localization.Get("Gallery_MixedValues", "Multiple values") + ": "
         + string.Join(_localization.Get("Gallery_ListSeparator", ", "), Fields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
-    public bool HasContentFields => ContentFields.Count != 0;
-    public bool HasAppearanceFields => AppearanceFields.Count != 0 || HasTypographyControls;
-    public bool HasAdvancedFields => AdvancedFields.Count != 0;
+    public bool HasTypographyBlock => TypographyFields.Count != 0;
+    public bool HasLeadingBlocks => LeadingBlocks.Count != 0;
+    public bool HasTrailingBlocks => TrailingBlocks.Count != 0;
+    public bool HasTextContent => Fields.Any(editor => editor.IsTextContent);
     public bool IsExpanded { get => _isExpanded; set => SetProperty(ref _isExpanded, value); }
     public string AlignmentGroup { get; } = "GalleryAlign-" + Guid.NewGuid().ToString("N");
     public GalleryFieldEditorViewModel? WeightField => Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "text.font.weight");
@@ -218,6 +227,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         return null;
     }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
+    private GalleryFieldsBlockViewModel CreateBlock(IGrouping<GalleryEditorBlockKind, GalleryFieldEditorViewModel> group) =>
+        new(group.Key, group.ToArray(), GalleryEditorBlockRegistry.Title(group.Key, _localization));
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {
             OnPropertyChanged(nameof(HasMixedValues));

@@ -10,6 +10,8 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void RefreshObjectCards() {
         var previous = ObjectCards.ToDictionary(card => card.Target, card => card.IsExpanded);
+        var previousBlocks = ObjectCards.SelectMany(card => card.Blocks.Select(block => (Key: (card.Target, block.Kind), block.IsExpanded)))
+            .ToDictionary(item => item.Key, item => item.IsExpanded);
         foreach (var card in ObjectCards) card.Dispose();
         var allFields = Fields.ToArray();
         var outputContext = CaptureInspectorOutputContext();
@@ -23,8 +25,13 @@ public sealed partial class GalleryWorkspaceViewModel {
                 resetAppearance: selected => CanResetAppearance() ? ResetFieldsAsync(selected) : Task.CompletedTask,
                 canResetAppearance: CanResetAppearance);
         }).ToArray();
-        var firstCommon = ObjectCards.FirstOrDefault(card => card.ContentFields.Any(field => field.IsTextContent)) ?? ObjectCards.FirstOrDefault();
-        foreach (var card in ObjectCards) card.IsExpanded = previous.TryGetValue(card.Target, out var expanded) ? expanded : ReferenceEquals(card, firstCommon);
+        var firstCommon = ObjectCards.FirstOrDefault(card => card.HasTextContent) ?? ObjectCards.FirstOrDefault();
+        foreach (var card in ObjectCards) {
+            card.IsExpanded = previous.TryGetValue(card.Target, out var expanded) ? expanded : ReferenceEquals(card, firstCommon);
+            foreach (var block in card.Blocks) {
+                if (previousBlocks.TryGetValue((card.Target, block.Kind), out var blockExpanded)) block.IsExpanded = blockExpanded;
+            }
+        }
         OnPropertyChanged(nameof(ObjectCards));
     }
 
