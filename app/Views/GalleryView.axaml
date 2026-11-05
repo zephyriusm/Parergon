@@ -208,7 +208,7 @@
                     </Border>
                 </Border>
                 <Border Grid.Row="1" Classes="template-browser style-strip">
-                    <views:GalleryV8LibraryView x:Name="GalleryV8Library" DataContext="{Binding}" />
+                    <views:GalleryStyleStripView x:Name="GalleryStyleStrip" DataContext="{Binding}" />
                 </Border>
                 </Grid>
 
@@ -218,7 +218,7 @@
                     <TabControl x:Name="GalleryInspectorTabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}" Classes="gallery-inspector-tabs">
                         <TabItem Header="{DynamicResource Gallery_EffectAdjustments}">
                             <ScrollViewer x:Name="GalleryEffectsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <views:GalleryV8InspectorView x:Name="GalleryV8Inspector" Margin="12" DataContext="{Binding}" />
+                                <views:GalleryInspectorView x:Name="GalleryInspector" Margin="12" DataContext="{Binding}" />
                             </ScrollViewer>
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_PhotoInformation}">

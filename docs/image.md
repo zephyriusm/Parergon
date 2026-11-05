@@ -34,7 +34,7 @@ Gallery 实例物化、Studio 草稿、离线 render 和预览生成共用这条
 
 ## 预览资源与取消
 
-GalleryPhotoSessionViewModel 持有照片集合、元数据、当前源图、胶片带与输出状态；GalleryWorkspaceViewModel 编排实例、候选预览及效果缩略图。选中源图版本未变时复用已加载 LoadedImage，切换模板不重复探测原始照片。源图、代理及 Bitmap 的具体所有权由各自服务/会话持有，不借模板库定义保存。
+GalleryPhotoSessionViewModel 持有照片集合、元数据、当前源图、胶片带与输出状态；GalleryWorkspaceViewModel 编排实例、实时预览及效果缩略图。选中源图版本未变时复用已加载 LoadedImage，切换模板不重复探测原始照片。源图、代理及 Bitmap 的具体所有权由各自服务/会话持有，不借模板库定义保存。
 
 Gallery、候选试用、照片效果缩略图和 Studio 预览分别捕获照片、实例/草稿修订、上下文与请求代次。新请求取消旧任务，进入同步 Native 的工作可以完成，但迟到结果不能提交到当前 UI；释放时取消工作、解绑订阅并释放图像。字体提示使用成功预览的实际计划，旧结果同样经过取消及代次检查。
 

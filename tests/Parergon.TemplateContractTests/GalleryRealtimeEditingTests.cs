@@ -282,36 +282,18 @@ public sealed class GalleryRealtimeEditingTests {
     }
 
     [Fact]
-    public Task Explicit_sync_copies_current_effect_keeps_metadata_bindings_and_survives_visiting_targets() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Group_undo_cannot_jump_over_a_later_edit_on_another_batch_edited_photo() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("first");
         var second = fixture.AddPhoto("second");
         fixture.Gallery.Session.SelectedImage = first;
+        Assert.True(fixture.Gallery.IsBatchEditing);
         var font = fixture.Field("text.fontSize");
         font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
         font.FontSizeText = "33";
-        await fixture.Gallery.SyncSelectedPhotosCommand.ExecuteAsync(null);
-        var synchronized = second.WatermarkInstance;
-        Assert.NotNull(synchronized);
-        Assert.Equal(fixture.Instances.Materialize(first.WatermarkInstance!).Snapshot.ContentHash,
-            fixture.Instances.Materialize(synchronized!).Snapshot.ContentHash);
-        Assert.Contains(fixture.TextContent(second).Segments, segment => segment is MetadataBinding { Field: "camera.model" });
-        fixture.Gallery.Session.SelectedImage = second;
-        Assert.Same(synchronized, second.WatermarkInstance);
-        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
-        fixture.Gallery.UndoCommand.Execute(null);
-        Assert.NotSame(synchronized, second.WatermarkInstance);
-    });
-
-    [Fact]
-    public Task Group_undo_cannot_jump_over_a_later_edit_on_another_synchronized_photo() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture();
-        await fixture.InitializeAsync();
-        var first = fixture.AddPhoto("first");
-        var second = fixture.AddPhoto("second");
-        fixture.Gallery.Session.SelectedImage = first;
-        await fixture.Gallery.SyncSelectedPhotosCommand.ExecuteAsync(null);
+        await fixture.Gallery.AutoEditWork;
+        Assert.Equal(33, FontSize(fixture, second));
         fixture.Focus(second);
         fixture.SetCaption("Later second edit");
         await fixture.Gallery.AutoEditWork;

@@ -9,7 +9,6 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryFieldEditorViewModel {
     private JsonElement _typedSource;
     private bool _useTypedValue;
-    private bool _isSelected;
     private bool _simpleStyleInherit;
     public long InputRevision { get; private set; }
     public StudioPropertyEditorViewModel TypedEditor { get; private set; } = null!;
@@ -36,10 +35,6 @@ public sealed partial class GalleryFieldEditorViewModel {
             return FontFamilyOptions.FirstOrDefault(option => option.Value == (current ?? EffectiveStyleSummary));
         }
         set { if (value is not null) SetToolbarValue(value.Value); }
-    }
-    public bool IsSelected {
-        get => _isSelected;
-        set { if (IsEditable) SetProperty(ref _isSelected, value); }
     }
     public bool UseTypedValue {
         get => _useTypedValue;
@@ -95,17 +90,17 @@ public sealed partial class GalleryFieldEditorViewModel {
     }
 
     internal sealed record InputBuffer(string Literal, string Metadata, string FontSize, string Asset, bool Boolean,
-        string Number, string String, string Mode, string FontUnit, string Typed, bool UseTyped, bool Selected, bool SimpleInherit,
+        string Number, string String, string Mode, string FontUnit, string Typed, bool UseTyped, bool SimpleInherit,
         ScalarEditorKind ScalarKind, PointSizeInput? PointSize = null);
     internal InputBuffer CaptureInputBuffer() => new(LiteralText, MetadataField, FontSizeText, AssetId, BooleanValue,
-        NumberText, StringValue, SelectedMode.Value, SelectedFontUnit.Value, TypedEditor.SerializeState(), UseTypedValue, IsSelected, SimpleStyleInherit,
+        NumberText, StringValue, SelectedMode.Value, SelectedFontUnit.Value, TypedEditor.SerializeState(), UseTypedValue, SimpleStyleInherit,
         _scalarEditorKind, _pointSizeInput);
     internal void RestoreInputBuffer(InputBuffer buffer) {
         _literalText = buffer.Literal; _metadataField = buffer.Metadata; _fontSizeText = buffer.FontSize;
         _assetId = buffer.Asset; _booleanValue = buffer.Boolean; _numberText = buffer.Number; _stringValue = buffer.String;
         _selectedMode = ModeOptions.FirstOrDefault(option => option.Value == buffer.Mode) ?? _selectedMode;
         _selectedFontUnit = FontUnitOptions.First(option => option.Value == buffer.FontUnit);
-        _useTypedValue = buffer.UseTyped; _isSelected = buffer.Selected; _simpleStyleInherit = buffer.SimpleInherit;
+        _useTypedValue = buffer.UseTyped; _simpleStyleInherit = buffer.SimpleInherit;
         // A live field keeps the editor kind it started with. Carry that kind
         // across history/cache rebinding so its scalar and typed buffers never swap roles.
         _scalarEditorKind = buffer.ScalarKind;
@@ -114,7 +109,7 @@ public sealed partial class GalleryFieldEditorViewModel {
         foreach (var name in new[] { nameof(LiteralText), nameof(MetadataField), nameof(SelectedMetadata), nameof(SelectedContentOption), nameof(FontSizeText), nameof(AssetId), nameof(SelectedAsset),
             nameof(BooleanValue), nameof(NumberText), nameof(StringValue), nameof(SelectedMode), nameof(SelectedFontUnit),
             nameof(SelectedFontFamily),
-            nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(IsSelected), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
+            nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
             nameof(IsBoolean), nameof(IsNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
             nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic) }) OnPropertyChanged(name);
         Changed();

@@ -39,7 +39,7 @@ public sealed class V8CommandRenderTests {
             using var request = JsonDocument.Parse(File.ReadAllBytes(result.RequestPath));
             var root = request.RootElement;
             var source = fixture.Services.GetRequiredService<ImageService>().Open(fixture.Sample.FilePath);
-            var productionPlan = fixture.Services.GetRequiredService<V8TemplateFileRenderService>().BuildPlan(templatePath, source, 300);
+            var productionPlan = fixture.Services.GetRequiredService<TemplateFileRenderService>().BuildPlan(templatePath, source, 300);
 
             Assert.Equal(NativeRenderContract.Version, root.GetProperty("contractVersion").GetInt32());
             var output = root.GetProperty("output");

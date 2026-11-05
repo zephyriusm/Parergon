@@ -322,7 +322,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Status_ImagesAdded" xml:space="preserve"><value>Added {0} image(s).</value></data>
   <data name="Status_ImagesAddedWithFailures" xml:space="preserve"><value>Added {0} image(s); {1} could not be read.</value></data>
   <data name="Status_SourceImageLoadFailed" xml:space="preserve"><value>Unable to load source image: {0}</value></data>
-  <data name="Status_SelectedImagesRemoved" xml:space="preserve"><value>Removed {0} selected image(s).</value></data>
   <data name="Status_ImagesCleared" xml:space="preserve"><value>Image collection cleared.</value></data>
   <data name="Status_LoadingImage" xml:space="preserve"><value>Loading {0}…</value></data>
   <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>Loaded {0}; choose a template to render its preview.</value></data>
@@ -622,11 +621,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_ApplyAction" xml:space="preserve"><value>Apply template</value></data>
   <data name="Gallery_ShowApplied" xml:space="preserve"><value>Show applied</value></data>
   <data name="Gallery_SelectedTemplate" xml:space="preserve"><value>Selected template</value></data>
-  <data name="Gallery_CategoryHorizontal" xml:space="preserve"><value>Top and bottom information bars</value></data>
-  <data name="Gallery_CategoryVertical" xml:space="preserve"><value>Left and right information bars</value></data>
-  <data name="Gallery_CategoryOverlay" xml:space="preserve"><value>Information over the photo</value></data>
-  <data name="Gallery_CategoryComposite" xml:space="preserve"><value>Combined layouts</value></data>
-  <data name="Gallery_CategoryFrame" xml:space="preserve"><value>Photo borders</value></data>
   <data name="Gallery_FilterHorizontal" xml:space="preserve"><value>Top and bottom</value></data>
   <data name="Gallery_FilterVertical" xml:space="preserve"><value>Side bars</value></data>
   <data name="Gallery_FilterOverlay" xml:space="preserve"><value>Overlay</value></data>
@@ -642,7 +636,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_BatchPartial" xml:space="preserve"><value>Applied to {0} of {1} selected photos; the others do not have this setting</value></data>
   <data name="Gallery_MixedValues" xml:space="preserve"><value>Multiple values</value></data>
   <data name="Gallery_ListSeparator" xml:space="preserve"><value>, </value></data>
-  <data name="Gallery_TemplateCount" xml:space="preserve"><value>{0} templates</value></data>
   <data name="Gallery_SearchEmpty" xml:space="preserve"><value>No matching templates</value></data>
   <data name="Gallery_LibraryHint" xml:space="preserve"><value>Preview a template, then apply it to selected photos.</value></data>
   <data name="Gallery_InspectorFont" xml:space="preserve"><value>Font</value></data>

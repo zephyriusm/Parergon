@@ -2,7 +2,7 @@ using Parergon.App.Models.Logos;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
-using Legacy = Parergon.App.Models.Templates;
+using TemplateModels = Parergon.App.Models.Templates;
 using DesignAutoLogoSource = Parergon.App.Models.Templates.Documents.AutoLogoSource;
 using DesignRegisteredLogoSource = Parergon.App.Models.Templates.Documents.RegisteredLogoSource;
 
@@ -19,7 +19,7 @@ public sealed partial class TemplateDefinitionEvaluator {
                 },
                 OverlayPlacement overlay => new OverlayContainerPlacement(overlay.PlacementId, infoBarId) {
                     Width = Axis(overlay.Width), Height = Axis(overlay.Height),
-                    Anchor = Enum.Parse<Legacy.OverlayAnchor>(overlay.Anchor.ToString()),
+                    Anchor = Enum.Parse<TemplateModels.OverlayAnchor>(overlay.Anchor.ToString()),
                     Reference = overlay.Reference switch {
                         PhotoOverlayReference => LayoutOverlayReference.Photo,
                         CanvasOverlayReference => LayoutOverlayReference.Canvas,
@@ -84,7 +84,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             ResolvedLogo resource, GraphicTint tint, double opacity, string path) {
             var ratio = (double)resource.IntrinsicSize.WidthPx / (double)resource.IntrinsicSize.HeightPx;
             if (!double.IsFinite(ratio) || ratio <= 0) throw Failure(path, "The registered graphic has an invalid intrinsic ratio.");
-            Legacy.ArgbColor? color = tint switch {
+            TemplateModels.ArgbColor? color = tint switch {
                 NoGraphicTint => null,
                 SolidGraphicTint solid => Color(solid.Color),
                 ForegroundGraphicTint => Foreground(style.Foreground, id, placementId),

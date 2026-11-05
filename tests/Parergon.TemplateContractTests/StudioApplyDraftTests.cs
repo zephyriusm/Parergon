@@ -73,12 +73,10 @@ public sealed class StudioApplyDraftTests {
         var oldSecond = second.WatermarkInstance;
         var oldThird = third.WatermarkInstance;
         fixture.Gallery.SelectedTemplate = null;
-        fixture.Gallery.OutputPpiText = "300";
         fixture.Studio.MetadataDescription = "Applied draft description";
         var baseline = fixture.Draft.Baseline;
         var target = fixture.Draft.SaveTarget;
 
-        Assert.False(fixture.Gallery.CanApplyTemplate);
         Assert.True(fixture.Workspace.ApplyStudioDraftToGalleryCommand.CanExecute(null));
         Assert.Same(fixture.Workspace.ApplyStudioDraftToGalleryCommand, fixture.Studio.ApplyToGalleryCommand);
         Assert.True(await fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken));
@@ -98,7 +96,9 @@ public sealed class StudioApplyDraftTests {
         Assert.Same(oldThird, third.WatermarkInstance);
         Assert.Equal(2, fixture.Renderer.Validations.Count);
         Assert.All(fixture.Renderer.Validations, input => Assert.Equal(300d, input.OutputPpi));
-        fixture.Gallery.UndoApplyCommand.Execute(null);
+        fixture.Session.SelectedImage = first;
+        Assert.Equal(2, fixture.Gallery.UndoAffectedPhotoCount);
+        fixture.Gallery.UndoCommand.Execute(null);
         Assert.Same(oldFirst, first.WatermarkInstance);
         Assert.Same(oldSecond, second.WatermarkInstance);
         Assert.Same(oldThird, third.WatermarkInstance);
@@ -146,7 +146,6 @@ public sealed class StudioApplyDraftTests {
         Assert.Contains("second photo", fixture.Studio.ErrorMessage);
         Assert.Same(oldFirst, first.WatermarkInstance);
         Assert.Same(oldSecond, second.WatermarkInstance);
-        Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
     });
 
     [Fact]
@@ -232,7 +231,7 @@ public sealed class StudioApplyDraftTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task Changed_photo_membership_or_output_context_rejects_the_captured_batch(bool changePpi) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Changed_photo_membership_or_output_context_rejects_the_captured_batch(bool changeContext) => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
@@ -242,7 +241,7 @@ public sealed class StudioApplyDraftTests {
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
         var applying = fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken);
-        if (changePpi) fixture.Gallery.OutputPpiText = "300";
+        if (changeContext) fixture.Gallery.RefreshPreviewCommand.Execute(null);
         else fixture.Session.Images.Remove(second);
         release.SetResult(null!);
 

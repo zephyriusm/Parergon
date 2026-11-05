@@ -1,6 +1,6 @@
 {
     "templateId": "builtin.impression-frame-v8",
-    "name": "Impression Frame v8",
+    "name": "Impression Frame",
     "description": "A full-height left information panel with internal F/S/ISO labels and a blurred photo surround.",
     "thumbnailId": "v8.impression-frame",
     "contentRevision": 3,

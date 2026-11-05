@@ -8,7 +8,7 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Icons;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
-using Legacy = Parergon.App.Models.Templates;
+using TemplateModels = Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Templates.Documents;
 
@@ -47,12 +47,12 @@ public sealed partial class TemplateDefinitionEvaluator {
         private readonly IReadOnlyDictionary<string, SharedTextStyle> _styles;
         private readonly Dictionary<string, ContainerLeafPaint> _leaves = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerDecoration> _decorations = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, Legacy.ArgbColor> _surfaces = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, Legacy.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateModels.ArgbColor> _surfaces = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateModels.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
-        private readonly Dictionary<Legacy.CanvasSide, Legacy.ArgbColor> _frameColors = [];
+        private readonly Dictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor> _frameColors = [];
 
         public Evaluation(TemplateDefinitionEvaluator owner, TemplateDefinition definition,
             ImageMetadata metadata, ContainerOutputContext output) {
@@ -84,10 +84,10 @@ public sealed partial class TemplateDefinitionEvaluator {
                 placements.Add(Placement(placement, appearanceBarId));
             }
             var frame = new ContainerFrame {
-                Top = Frame(_definition.Frame.Top, Legacy.CanvasSide.Top),
-                Right = Frame(_definition.Frame.Right, Legacy.CanvasSide.Right),
-                Bottom = Frame(_definition.Frame.Bottom, Legacy.CanvasSide.Bottom),
-                Left = Frame(_definition.Frame.Left, Legacy.CanvasSide.Left),
+                Top = Frame(_definition.Frame.Top, TemplateModels.CanvasSide.Top),
+                Right = Frame(_definition.Frame.Right, TemplateModels.CanvasSide.Right),
+                Bottom = Frame(_definition.Frame.Bottom, TemplateModels.CanvasSide.Bottom),
+                Left = Frame(_definition.Frame.Left, TemplateModels.CanvasSide.Left),
             };
             var background = _definition.Background switch {
                 SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = Color(solid.Color) },
@@ -100,26 +100,26 @@ public sealed partial class TemplateDefinitionEvaluator {
                     Canvas = new ContainerCanvasPolicy {
                         MinimumAspectRatio = _definition.Canvas.MinimumAspectRatio,
                         WidthExpansionSide = _definition.Canvas.WidthExpansionSide == WidthExpansionSide.Left
-                            ? Legacy.CanvasSide.Left : Legacy.CanvasSide.Right,
+                            ? TemplateModels.CanvasSide.Left : TemplateModels.CanvasSide.Right,
                     },
                 },
                 Leaves = ReadOnly(_leaves), Decorations = ReadOnly(_decorations), SurfaceColors = ReadOnly(_surfaces),
                 SeparatorColors = ReadOnly(_separatorColors), GlyphSeparators = ReadOnly(_glyphSeparators),
-                FrameColors = new ReadOnlyDictionary<Legacy.CanvasSide, Legacy.ArgbColor>(_frameColors),
-                CanvasColor = background.SolidColor ?? new Legacy.ArgbColor(0, 0, 0, 0),
+                FrameColors = new ReadOnlyDictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor>(_frameColors),
+                CanvasColor = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),
                 Background = background, PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
             };
             return new(document, ReadOnly(_automatic), ReadOnly(_occurrences));
         }
 
-        private ContainerFrameEdge Frame(FrameEdge edge, Legacy.CanvasSide side) => edge switch {
+        private ContainerFrameEdge Frame(FrameEdge edge, TemplateModels.CanvasSide side) => edge switch {
             NoFrameEdge => ContainerFrameEdge.None,
             InfoBarFrameEdge bar => ContainerFrameEdge.InfoBar(bar.PlacementId),
             BorderFrameEdge border => Border(border, side),
             _ => throw Failure("$.definition.frame", "The frame edge kind is unsupported."),
         };
 
-        private ContainerFrameEdge Border(BorderFrameEdge border, Legacy.CanvasSide side) {
+        private ContainerFrameEdge Border(BorderFrameEdge border, TemplateModels.CanvasSide side) {
             _frameColors.Add(side, Color(border.Color));
             return ContainerFrameEdge.Border(Length(border.Thickness));
         }
@@ -128,9 +128,9 @@ public sealed partial class TemplateDefinitionEvaluator {
         private static string Key(string placement, string id, char kind = 'n') =>
             "p" + placement.Length.ToString(CultureInfo.InvariantCulture) + ":" + placement + kind
             + id.Length.ToString(CultureInfo.InvariantCulture) + ":" + id;
-        private static Legacy.ArgbColor Color(string value) => Legacy.ArgbColor.Parse(value);
+        private static TemplateModels.ArgbColor Color(string value) => TemplateModels.ArgbColor.Parse(value);
         private static ContainerLayoutException Failure(string path, string message, Exception? inner = null) => new(path, message, inner);
-        private static Legacy.ArgbColor Surface(BackgroundSpec background, string path) => background is SolidBackground solid
+        private static TemplateModels.ArgbColor Surface(BackgroundSpec background, string path) => background is SolidBackground solid
             ? Color(solid.Color) : throw Failure(path, "A blurred-photo surface is not supported by the current container paint layer.");
     }
 }

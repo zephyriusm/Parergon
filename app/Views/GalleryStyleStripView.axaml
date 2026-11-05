@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryV8LibraryView"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryStyleStripView"
              x:DataType="vm:GalleryWorkspaceViewModel">
     <!-- The style strip under the preview: category chips, search, and a horizontal card row. -->
     <Grid RowDefinitions="44,*,Auto">
@@ -27,7 +27,7 @@
         </Grid>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <StackPanel Classes="style-strip-cards" Orientation="Horizontal" Spacing="10">
-                <ItemsControl x:Name="GalleryV8LibraryList" ItemsSource="{Binding GalleryLibrary.Cards}">
+                <ItemsControl x:Name="GalleryStyleStripCards" ItemsSource="{Binding GalleryLibrary.Cards}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="10" />

@@ -178,8 +178,6 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public partial string StatusMessage { get; set; } = "Choose photos and a template to begin.";
 
     [ObservableProperty]
-    public partial bool IsOutputExpanded { get; set; }
-    [ObservableProperty]
     public partial bool HasSourceImage { get; set; }
     [ObservableProperty]
     public partial bool IsPreviewEmpty { get; set; } = true;

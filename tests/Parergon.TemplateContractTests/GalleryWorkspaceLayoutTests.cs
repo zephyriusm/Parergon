@@ -73,7 +73,6 @@ public sealed class GalleryWorkspaceLayoutTests {
             }
             fixture.Workspace.Gallery.SelectTemplateForPreview(fixture.Workspace.Gallery.SelectedTemplate!);
             await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            Assert.False(fixture.Workspace.Gallery.IsCandidatePreview);
             fixture.Arrange();
             var galleryView = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var previewViewport = galleryView.FindControl<Grid>("PreviewViewport")!;

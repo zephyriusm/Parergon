@@ -1,6 +1,6 @@
 {
     "templateId": "builtin.overlay-frame-v8",
-    "name": "Overlay Frame v8",
+    "name": "Overlay Frame",
     "description": "White camera and exposure lines over the photo, anchored to the lower-right corner.",
     "thumbnailId": "v8.overlay-frame",
     "contentRevision": 3,

@@ -143,30 +143,6 @@ public sealed partial class GalleryPhotoSessionViewModel {
         return IsExporting && !IsCancellingExport;
     }
 
-    [RelayCommand(CanExecute = nameof(CanRemoveSelectedImage))]
-    private void RemoveSelectedImage() {
-        if (!CanRemoveSelectedImage() || SelectedImage is null) {
-            return;
-        }
-
-        var removedIndex = Images.IndexOf(SelectedImage);
-        if (removedIndex < 0) {
-            return;
-        }
-
-        var removed = SelectedImage;
-        UntrackImage(removed);
-        _thumbnailScheduler.CancelImage(removed.Identity);
-        _thumbnailCache.RemoveImage(removed.Identity);
-        Images.RemoveAt(removedIndex);
-        removed.Dispose();
-        SelectedImage = Images.Count == 0
-            ? null
-            : Images[Math.Min(removedIndex, Images.Count - 1)];
-        UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
-        RefreshImageSelectionState();
-    }
-
     /// <summary>
     /// Applies a thumbnail click. A plain click selects only that photo and previews it;
     /// toggle and range clicks change the selection while keeping the previewed photo.
@@ -207,54 +183,6 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RefreshImageSelectionState();
     }
 
-    [RelayCommand(CanExecute = nameof(CanRemoveSelectedImages))]
-    private void RemoveSelectedImages() {
-        if (!CanRemoveSelectedImages()) {
-            return;
-        }
-
-        var selectedImages = Images.Where(static image => image.IsSelected).ToArray();
-        if (selectedImages.Length == 0) {
-            return;
-        }
-
-        var selectedSet = selectedImages.ToHashSet();
-        var selectedImageIndex = SelectedImage is null ? -1 : Images.IndexOf(SelectedImage);
-        var selectedImageWasRemoved = SelectedImage is not null && selectedSet.Contains(SelectedImage);
-        var survivors = Images.Where(image => !selectedSet.Contains(image)).ToArray();
-        var nextImage = selectedImageWasRemoved && survivors.Length > 0
-            ? survivors[Math.Min(Math.Max(selectedImageIndex, 0), survivors.Length - 1)]
-            : SelectedImage;
-
-        if (selectedImageWasRemoved) {
-            SelectedImage = null;
-        }
-
-        foreach (var image in selectedImages) {
-            var imageIndex = Images.IndexOf(image);
-            if (imageIndex < 0) {
-                continue;
-            }
-
-            UntrackImage(image);
-            _thumbnailScheduler.CancelImage(image.Identity);
-            _thumbnailCache.RemoveImage(image.Identity);
-            Images.RemoveAt(imageIndex);
-            image.Dispose();
-        }
-
-        if (nextImage is not null && Images.Contains(nextImage)) {
-            SelectedImage = nextImage;
-        }
-
-        UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
-        RefreshImageSelectionState();
-        SetStatus(
-            "Status_SelectedImagesRemoved",
-            "Removed {0} selected image(s).",
-            selectedImages.Length);
-    }
-
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ClearImages() {
         if (!CanChangeImageCollection()) {
@@ -281,14 +209,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
     private bool CanChangeImageCollection() => !_isDisposed && !IsExporting && Images.Count > 0;
 
-    private bool CanRemoveSelectedImages() => !_isDisposed && !IsExporting && HasSelectedImages;
-
-    private bool CanRemoveSelectedImage() => !_isDisposed && !IsExporting && SelectedImage is not null;
-
     private void NotifyCollectionCommands() {
         ToggleSelectAllImagesCommand.NotifyCanExecuteChanged();
-        RemoveSelectedImagesCommand.NotifyCanExecuteChanged();
-        RemoveSelectedImageCommand.NotifyCanExecuteChanged();
         ClearImagesCommand.NotifyCanExecuteChanged();
     }
 
@@ -473,7 +395,6 @@ public sealed partial class GalleryPhotoSessionViewModel {
     partial void OnSelectedImageChanged(ImageItemViewModel? value) {
         if (_isDisposed) return;
         PhotoChanged?.Invoke();
-        RemoveSelectedImageCommand.NotifyCanExecuteChanged();
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
         _selectedImageLoadCancellation = null;

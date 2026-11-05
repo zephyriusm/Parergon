@@ -70,7 +70,6 @@ public sealed class StudioFullEditingLoopTests {
             var probe = services.GetRequiredService<ImageProbeService>().Probe(sample);
             var photo = new ImageItemViewModel(probe, 192) { IsSelected = true };
             workspace.Gallery.Session.Images.Add(photo);
-            workspace.Gallery.OutputPpiText = "300";
             Assert.True(await workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken), studio.ErrorMessage);
             Assert.True(workspace.IsGalleryActive);
             var instance = photo.WatermarkInstance!;

@@ -45,7 +45,7 @@ public sealed partial class TemplatePreviewGenerationService {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.TemplatesDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.OutputDirectory);
-        return GenerateV8(command);
+        return GenerateBundled(command);
     }
 
     private static JsonElement? ReadExistingDocument(string path) {

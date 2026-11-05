@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sys="using:System"
              xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.GalleryV8InspectorView"
+             x:Class="Parergon.App.Views.GalleryInspectorView"
              x:DataType="vm:GalleryWorkspaceViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}">
@@ -24,7 +24,7 @@
         </ItemsControl>
         <TextBlock Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,12,0,0" IsVisible="{Binding HasInstance}">
-            <Button x:Name="GalleryV8CreateStudioDraftButton" Command="{Binding CreateStudioDraftCommand}" Height="{x:Static sys:Double.NaN}" MinHeight="36" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+            <Button x:Name="GalleryCreateStudioDraftButton" Command="{Binding CreateStudioDraftCommand}" Height="{x:Static sys:Double.NaN}" MinHeight="36" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                 <TextBlock Text="{DynamicResource Gallery_CreateStudioDraft}" TextWrapping="Wrap" TextAlignment="Center" />
             </Button>
         </Border>

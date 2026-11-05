@@ -18,110 +18,6 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryEditingTransactionsTests {
-    [Theory]
-    [InlineData("text.fontSize")]
-    [InlineData("text.font.weight")]
-    public Task Selected_same_photo_font_fields_commit_once_and_keep_snapshot_identity(string property) => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture();
-        var instance = fixture.Photo.WatermarkInstance!;
-        var snapshot = instance.Snapshot;
-        var instances = new GalleryInstanceService(new TemplateDocumentSerializer());
-        var before = instances.Materialize(instance).Snapshot.Definition;
-        var source = fixture.Field("camera-model", property);
-        if (property == "text.fontSize") source.FontSizeText = "32";
-        else source.TypedEditor.TextValue = "700";
-        fixture.Gallery.BatchSourceField = source;
-        fixture.Gallery.SelectMatchingFieldsCommand.Execute(null);
-        Assert.Equal(2, fixture.Gallery.SelectedFieldCount);
-        await fixture.Gallery.ApplySelectedFieldsCommand.ExecuteAsync(null);
-
-        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        Assert.Same(instance, fixture.Photo.WatermarkInstance);
-        Assert.Same(snapshot, instance.Snapshot);
-        Assert.Equal(1, instance.EditRevision);
-        Assert.Equal(2, instance.Overrides.Length);
-        Assert.Equal(["camera-model", "caption-two"], instance.Overrides.Select(item =>
-            Assert.IsType<NodeCapabilityTarget>(item.Target).NodeId).OrderBy(id => id).ToArray());
-        Assert.All(instance.Overrides, item => {
-            Assert.Equal(property, item.Property);
-            Assert.Equal(Assert.IsType<NodeCapabilityTarget>(source.Field.Target).PlacementId,
-                Assert.IsType<NodeCapabilityTarget>(item.Target).PlacementId);
-            if (property == "text.fontSize") {
-                var size = Assert.IsType<GalleryValue<DesignFontSize>>(item.Value).Value;
-                Assert.Equal(32, size.Value);
-                Assert.Equal(FontSizeUnit.Du, size.Unit);
-            } else Assert.Equal(700, Assert.IsType<GalleryValue<int>>(item.Value).Value);
-        });
-
-        var beforeBar = Assert.Single(before.InfoBars);
-        var beforeRoot = Assert.IsType<ContainerNode>(beforeBar.Root);
-        var expectedRoot = beforeRoot with { Children = beforeRoot.Children.Select(slot => {
-            var text = Assert.IsType<TextNode>(slot.Node);
-            var style = text.TextStyle!;
-            var expectedStyle = property == "text.fontSize"
-                ? style with { FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 32, Unit = FontSizeUnit.Du }) }
-                : style with { Font = style.Font! with { Weight = StyleValue<int>.Explicit(700) } };
-            return slot with { Node = text with { TextStyle = expectedStyle } };
-        }).ToImmutableArray() };
-        var expected = before with { InfoBars = [beforeBar with { Root = expectedRoot }] };
-        var after = instances.Materialize(instance).Snapshot.Definition;
-        // The complete materialized definition must differ only by the two requested fields.
-        Assert.Equal(JsonSerializer.Serialize(expected, TemplateDocumentSerializer.Options),
-            JsonSerializer.Serialize(after, TemplateDocumentSerializer.Options));
-        Assert.Equal(1, fixture.Renderer.ValidationCalls);
-        Assert.Equal(0, fixture.Repository.Calls);
-    });
-
-    [Fact]
-    public Task Incompatible_target_range_rejects_the_whole_batch_and_keeps_buffers() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture(secondMaximum: 30);
-        var source = fixture.Field("camera-model", "text.fontSize");
-        source.FontSizeText = "32";
-        fixture.Gallery.BatchSourceField = source;
-        fixture.Gallery.SelectMatchingFieldsCommand.Execute(null);
-        await fixture.Gallery.ApplySelectedFieldsCommand.ExecuteAsync(null);
-
-        Assert.True(fixture.Gallery.HasError);
-        Assert.Equal("32", source.FontSizeText);
-        Assert.True(source.IsDirty);
-        Assert.Empty(fixture.Photo.WatermarkInstance!.Overrides);
-        Assert.Equal(0, fixture.Photo.WatermarkInstance.EditRevision);
-        Assert.Equal(0, fixture.Renderer.ValidationCalls);
-    });
-
-    [Fact]
-    public Task Group_reset_preserves_other_dirty_buffers_and_all_reset_preserves_identity() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture();
-        var instance = fixture.Photo.WatermarkInstance!;
-        var id = instance.InstanceId;
-        var snapshot = instance.Snapshot;
-        var origin = instance.Source;
-        var size = fixture.Field("camera-model", "text.fontSize");
-        var padding = fixture.Field("camera-root", "container.padding");
-        size.FontSizeText = "30";
-        padding.TypedEditor.Find("Left")!.TextValue = "12";
-        await size.ApplyCommand.ExecuteAsync(null); // One transaction captures both dirty values.
-        Assert.Equal(2, instance.Overrides.Length);
-        fixture.Field("camera-model", "text.content").LiteralText = "Keep pending caption";
-
-        await fixture.Gallery.ResetFieldGroupCommand.ExecuteAsync("font");
-        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        Assert.Single(instance.Overrides);
-        Assert.Equal("container.padding", instance.Overrides[0].Property);
-        Assert.Equal("Keep pending caption", fixture.Field("camera-model", "text.content").LiteralText);
-        Assert.True(fixture.Gallery.HasPendingInputs);
-
-        await fixture.Gallery.ResetAllFieldsCommand.ExecuteAsync(null);
-        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        Assert.Empty(instance.Overrides);
-        Assert.False(fixture.Gallery.HasPendingInputs);
-        Assert.Equal(id, instance.InstanceId);
-        Assert.Same(snapshot, instance.Snapshot);
-        Assert.Same(origin, instance.Source);
-        Assert.Same(instance, fixture.Photo.WatermarkInstance);
-        Assert.Equal(0, fixture.Repository.Calls);
-    });
-
     [Fact]
     public Task Validation_failure_and_late_input_cannot_commit_or_erase_the_buffer() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
@@ -147,13 +43,11 @@ public sealed class GalleryEditingTransactionsTests {
     });
 
     [Fact]
-    public Task Readonly_and_hidden_targets_never_join_selection() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Readonly_and_hidden_targets_cannot_be_edited() => AvaloniaTestRuntime.RunAsync(() => {
         using var fixture = new Fixture();
         Assert.DoesNotContain(fixture.Gallery.Fields, editor => editor.Field.Rule.Mode == CapabilityMode.Hidden);
         var readOnly = fixture.Field("caption-two", "node.enabled");
-        readOnly.IsSelected = true;
         readOnly.BooleanValue = false;
-        Assert.False(readOnly.IsSelected);
         Assert.False(readOnly.IsDirty);
         Assert.False(readOnly.ApplyCommand.CanExecute(null));
         Assert.Throws<InvalidOperationException>(() => readOnly.Capture());

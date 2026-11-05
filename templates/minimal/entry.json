@@ -1,6 +1,6 @@
 {
     "templateId": "builtin.minimal-v8",
-    "name": "Minimal v8",
+    "name": "Minimal",
     "description": "A quiet four-edge frame with equal white borders and no information bar.",
     "thumbnailId": "v8.minimal",
     "contentRevision": 1,

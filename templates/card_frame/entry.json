@@ -1,6 +1,6 @@
 {
     "templateId": "builtin.card-frame-v8",
-    "name": "Card Frame v8",
+    "name": "Card Frame",
     "description": "A white card with a centered camera logo and model beneath the photo.",
     "thumbnailId": "v8.card-frame",
     "contentRevision": 3,

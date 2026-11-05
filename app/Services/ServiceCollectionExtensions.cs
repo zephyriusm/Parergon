@@ -77,7 +77,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<GalleryTemplateRenderService>();
         services.AddSingleton<IGalleryTemplateRenderService>(provider => provider.GetRequiredService<GalleryTemplateRenderService>());
         services.AddSingleton<ITemplatePreviewService>(provider => provider.GetRequiredService<TemplatePreviewService>());
-        services.AddSingleton<V8TemplateFileRenderService>();
+        services.AddSingleton<TemplateFileRenderService>();
         services.AddSingleton<MinimalImageRenderPipeline>();
         services.AddSingleton<GalleryPhotoSessionViewModel>();
         services.AddSingleton<GalleryWorkspaceViewModel>();

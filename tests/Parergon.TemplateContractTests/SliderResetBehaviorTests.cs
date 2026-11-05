@@ -75,7 +75,6 @@ public sealed class SliderResetBehaviorTests {
             .BuildServiceProvider();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var host = workspace.Gallery.Session;
-        host.IsOutputExpanded = true;
         host.OutputEditor.DestinationFolder = "C:\\Export";
         host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
         host.OutputEditor.JpegQuality = 60;

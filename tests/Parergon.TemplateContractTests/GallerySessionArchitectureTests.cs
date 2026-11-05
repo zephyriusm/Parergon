@@ -67,8 +67,8 @@ public sealed class GallerySessionArchitectureTests {
             var view = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             Assert.Same(workspace.Gallery, view.DataContext);
             Assert.Same(services.GetRequiredService<GalleryPhotoSessionViewModel>(), workspace.Gallery.Session);
-            Assert.Single(view.GetVisualDescendants().OfType<GalleryV8LibraryView>());
-            Assert.Single(view.GetVisualDescendants().OfType<GalleryV8InspectorView>());
+            Assert.Single(view.GetVisualDescendants().OfType<GalleryStyleStripView>());
+            Assert.Single(view.GetVisualDescendants().OfType<GalleryInspectorView>());
         } finally {
             window.DataContext = null;
             window.Close();

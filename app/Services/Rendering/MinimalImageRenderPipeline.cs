@@ -9,9 +9,9 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed class MinimalImageRenderPipeline {
     private readonly ImageService _imageService;
-    private readonly V8TemplateFileRenderService _templates;
+    private readonly TemplateFileRenderService _templates;
 
-    public MinimalImageRenderPipeline(ImageService imageService, V8TemplateFileRenderService templates) {
+    public MinimalImageRenderPipeline(ImageService imageService, TemplateFileRenderService templates) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _templates = templates ?? throw new ArgumentNullException(nameof(templates));
     }

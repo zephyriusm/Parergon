@@ -34,7 +34,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         _undoHistory.Clear();
         _redoHistory.Clear();
         Session.ImageData.CancelEditCommand.Execute(null);
-        RefreshInspectorGroups();
+        RefreshObjectCards();
         OnPropertyChanged(nameof(HasPendingInputs));
         OnPropertyChanged(nameof(HasClosePendingInputs));
     }

@@ -53,7 +53,7 @@ public sealed partial class GalleryWorkspaceViewModel {
             }
             _previewPlan = result.Plan;
             OnPropertyChanged(nameof(PreviewPlan));
-            Session.CommitPreview(result, PreviewTemplateName);
+            Session.CommitPreview(result, ActiveTemplateName);
             _ = RefreshFontFallbackHintsAsync(result.Plan);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
         } catch (Exception exception) {
@@ -64,14 +64,13 @@ public sealed partial class GalleryWorkspaceViewModel {
         }
     }
 
-    private void InvalidatePreview(bool clearBitmap = true, bool clearCandidate = true) {
+    private void InvalidatePreview(bool clearBitmap = true) {
         _previewGeneration = checked(_previewGeneration + 1);
         var cancellation = _previewCancellation;
         _previewCancellation = null;
         cancellation?.Cancel();
         _requestedSource = null;
         _requestedInstance = null;
-        if (clearCandidate) ClearCandidatePreview();
         if (clearBitmap) {
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));

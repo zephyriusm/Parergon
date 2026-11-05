@@ -110,13 +110,11 @@ public sealed class WorkspaceNavigationTests {
         var gallery = workspace.Gallery.Session;
         Assert.Empty(gallery.Images);
         Assert.Null(workspace.Gallery.ActiveInstance);
-        Assert.False(workspace.Gallery.CanApplyTemplate);
         Assert.False(workspace.Gallery.CreateStudioDraftCommand.CanExecute(null));
         await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         Assert.NotEmpty(workspace.Gallery.LibraryEntries);
         Assert.Empty(gallery.Images);
         Assert.Null(workspace.Gallery.ActiveInstance);
-        Assert.False(workspace.Gallery.CanApplyTemplate);
     });
 
     [Theory]

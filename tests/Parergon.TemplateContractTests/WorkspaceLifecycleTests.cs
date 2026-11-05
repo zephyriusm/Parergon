@@ -52,8 +52,8 @@ public sealed class WorkspaceLifecycleTests {
             window.Arrange(new Rect(0, 0, 1280, 800));
             window.UpdateLayout();
             var gallery = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
-            Assert.Single(gallery.GetVisualDescendants().OfType<GalleryV8LibraryView>());
-            Assert.Single(gallery.GetVisualDescendants().OfType<GalleryV8InspectorView>());
+            Assert.Single(gallery.GetVisualDescendants().OfType<GalleryStyleStripView>());
+            Assert.Single(gallery.GetVisualDescendants().OfType<GalleryInspectorView>());
             Assert.NotEmpty(gallery.GetLogicalDescendants().OfType<SliderValueEditor>());
             Assert.NotNull(gallery.FindControl<Control>("ImageDataCopyStatus"));
 
@@ -197,7 +197,7 @@ public sealed class WorkspaceLifecycleTests {
             window.Close();
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Renderer.ValidationGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            applying = fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+            applying = ApplyDraftToCheckedPhotosAsync(fixture);
             Assert.True(fixture.Gallery.IsBusy);
 
             fixture.Workspace.DiscardAndCloseCommand.Execute(null);
@@ -246,12 +246,12 @@ public sealed class WorkspaceLifecycleTests {
     });
 
     [Fact]
-    public Task Applying_a_template_blocks_close_until_its_captured_transaction_finishes() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Applying_a_draft_blocks_close_until_its_captured_transaction_finishes() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("applying");
         fixture.Renderer.ValidationGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        var applying = fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+        var applying = ApplyDraftToCheckedPhotosAsync(fixture);
         Assert.True(fixture.Gallery.IsBusy);
         var window = new MainWindow { DataContext = fixture.Workspace };
         var closed = false;
@@ -304,6 +304,10 @@ public sealed class WorkspaceLifecycleTests {
         }
         Assert.True(closed);
     });
+
+    /// <summary>Applies a captured draft to every checked photo through the shared Gallery batch transaction.</summary>
+    private static Task<bool> ApplyDraftToCheckedPhotosAsync(Fixture fixture) =>
+        fixture.Gallery.ApplyDraftAsync(fixture.Instances.CreateDraft(fixture.Session.Images.First(photo => photo.WatermarkInstance is not null).WatermarkInstance!));
 
     private sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;

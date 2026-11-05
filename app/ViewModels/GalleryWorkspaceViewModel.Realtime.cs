@@ -1,5 +1,4 @@
 using System.Text.Json;
-using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
@@ -12,12 +11,9 @@ public sealed partial class GalleryWorkspaceViewModel {
     private bool _suppressAutoEdits;
     private bool _suppressTemplateActivation;
     private bool _isFlushingEdits;
-    private AsyncRelayCommand? _syncSelectedPhotosCommand;
 
     public Task AutoEditWork { get; private set; } = Task.CompletedTask;
     public bool IsFlushingEdits => _isFlushingEdits;
-    public AsyncRelayCommand SyncSelectedPhotosCommand => _syncSelectedPhotosCommand ??= new(SyncSelectedPhotosAsync,
-        () => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting && ActiveInstance is not null && Session.Images.Any(photo => photo.IsSelected));
 
     private static (string Photo, string Template, string Snapshot) TemplateKey(ImageItemViewModel photo, GalleryWatermarkInstance instance) =>
         (photo.PhotoId, instance.Source.TemplateId ?? "draft:" + instance.Source.DraftId, instance.Snapshot.ContentHash);
@@ -198,26 +194,6 @@ public sealed partial class GalleryWorkspaceViewModel {
             RefreshCommands();
             ScheduleAutoEdits();
         }
-    }
-
-    private void DiscardPendingInputs() {
-        CancelAutoEdits();
-        if (ActiveInstance is { } instance) ForgetFields(instance.InstanceId);
-        RefreshFields();
-        SetError("");
-    }
-
-    private async Task SyncSelectedPhotosAsync() {
-        if (_disposed || IsBusy || _isFlushingEdits || Session.IsExporting || Session.SelectedImage is not { WatermarkInstance: { } source } photo) return;
-        if (!await FlushPendingEditsAsync()) return;
-        if (!ReferenceEquals(Session.SelectedImage, photo) || !ReferenceEquals(photo.WatermarkInstance, source)) return;
-        var snapshot = _instances.Materialize(source).Snapshot;
-        var capture = new Parergon.App.Services.Templates.Gallery.GalleryDraftApplication(
-            Guid.NewGuid().ToString("N"), snapshot, source.Metadata);
-        var context = SelectedTemplate is { } entry ? (entry.TemplateId, entry.Document.CurrentRevision.Snapshot.ContentHash)
-            : (source.Source.TemplateId ?? "draft:" + source.Source.DraftId, source.Snapshot.ContentHash);
-        await ApplyCapturedToPhotosAsync(_ => Task.FromResult<Func<string, GalleryWatermarkInstance>>(
-            id => _instances.ApplyDraft(capture, id)), _lifetime.Token, context);
     }
 
     private void PrunePhotoState() {

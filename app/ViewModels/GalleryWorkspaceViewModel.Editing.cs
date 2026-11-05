@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Fonts;
@@ -9,69 +7,15 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryWorkspaceViewModel {
     private FontRegistry? _fieldFonts;
     private IFontFallbackHintService? _fieldFontHints;
-    private GalleryFieldEditorViewModel? _batchSourceField;
-    private IReadOnlyList<GalleryFieldEditorViewModel> _batchSourceFields = [];
-    private AsyncRelayCommand? _applySelectedFieldsCommand;
-    private AsyncRelayCommand? _resetAllFieldsCommand;
-    private AsyncRelayCommand<string>? _resetFieldGroupCommand;
-    private RelayCommand? _selectMatchingFieldsCommand;
-    private RelayCommand? _clearFieldSelectionCommand;
 
     private void InitializeInstanceEditing(FontRegistry? fonts, IFontFallbackHintService? fontHints) {
         _fieldFonts = fonts;
         _fieldFontHints = fontHints;
     }
 
-    public IReadOnlyList<GalleryFieldEditorViewModel> BatchSourceFields => _batchSourceFields;
-    public int SelectedFieldCount => Fields.Count(editor => editor.IsSelected && editor.IsEditable);
-    public GalleryFieldEditorViewModel? BatchSourceField {
-        get => _batchSourceField;
-        set {
-            if (value is not null && !Fields.Contains(value)) return;
-            if (SetProperty(ref _batchSourceField, value)) RefreshInstanceEditingState();
-        }
-    }
     private bool CanEditInstanceFields => !_disposed && !IsBusy && !Session.IsExporting && ActiveInstance is not null;
-    private bool CanApplySelectedFields => CanEditInstanceFields && BatchSourceField is { IsEditable: true } source
-        && SelectedFieldCount != 0 && Fields.Where(editor => editor.IsSelected).All(editor => editor.Field.Rule.Property == source.Field.Rule.Property);
-    public AsyncRelayCommand ApplySelectedFieldsCommand => _applySelectedFieldsCommand ??= new(ApplySelectedFieldsAsync, () => CanApplySelectedFields);
-    public AsyncRelayCommand ResetAllFieldsCommand => _resetAllFieldsCommand ??= new(() => ResetFieldsAsync(Fields.Where(editor => editor.IsEditable).ToArray()),
-        () => CanEditInstanceFields && (ActiveInstance!.Overrides.Length != 0 || HasPendingInputs));
-    public AsyncRelayCommand<string> ResetFieldGroupCommand => _resetFieldGroupCommand ??= new(group => ResetFieldsAsync(
-        Fields.Where(editor => editor.IsEditable && InspectorGroup(editor) == group).ToArray()), _ => CanEditInstanceFields);
-    public RelayCommand SelectMatchingFieldsCommand => _selectMatchingFieldsCommand ??= new(() => {
-        if (BatchSourceField is not { } source) return;
-        foreach (var editor in Fields) editor.IsSelected = editor.IsEditable && editor.Field.Rule.Property == source.Field.Rule.Property;
-        RefreshInstanceEditingState();
-    }, () => CanEditInstanceFields && BatchSourceField is not null);
-    public RelayCommand ClearFieldSelectionCommand => _clearFieldSelectionCommand ??= new(() => {
-        foreach (var editor in Fields) editor.IsSelected = false;
-        RefreshInstanceEditingState();
-    });
 
-    private void RefreshInstanceEditingState() {
-        var sources = Fields.Where(editor => editor.IsEditable).ToArray();
-        if (!_batchSourceFields.SequenceEqual(sources)) {
-            _batchSourceFields = sources;
-            OnPropertyChanged(nameof(BatchSourceFields));
-        }
-        if (_batchSourceField is null || !Fields.Contains(_batchSourceField)) _batchSourceField = Fields.FirstOrDefault(editor => editor.IsEditable);
-        foreach (var property in new[] { nameof(BatchSourceField), nameof(SelectedFieldCount), nameof(HasClosePendingInputs) }) OnPropertyChanged(property);
-        _applySelectedFieldsCommand?.NotifyCanExecuteChanged();
-        _resetAllFieldsCommand?.NotifyCanExecuteChanged();
-        _resetFieldGroupCommand?.NotifyCanExecuteChanged();
-        _selectMatchingFieldsCommand?.NotifyCanExecuteChanged();
-    }
-
-    private async Task ApplySelectedFieldsAsync() {
-        if (!CanApplySelectedFields) return;
-        try {
-            var source = BatchSourceField!.Capture();
-            var targets = Fields.Where(editor => editor.IsSelected).ToArray();
-            var edits = targets.Select(editor => new GalleryFieldOverride(editor.Field.Target, editor.Field.Rule.Property, source.Value)).ToArray();
-            await CommitFieldChangesAsync(edits, [], targets);
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
-    }
+    private void RefreshInstanceEditingState() => OnPropertyChanged(nameof(HasClosePendingInputs));
 
     private async Task ApplyBufferedFieldsAsync(GalleryFieldEditorViewModel field) {
         if (!CanEditInstanceFields || !Fields.Contains(field)) return;

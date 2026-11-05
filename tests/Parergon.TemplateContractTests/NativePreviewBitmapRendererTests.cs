@@ -28,7 +28,7 @@ public sealed class NativePreviewBitmapRendererTests
 
         var sourceImage = imageService.Open(imagePath);
 
-        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
         using var previewBitmap = renderer.RenderPreview(plan, sourceImage, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);
@@ -49,7 +49,7 @@ public sealed class NativePreviewBitmapRendererTests
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
         var sourceImage = imageService.Open(imagePath);
 
-        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
         using var previewBitmap = await Task.Run(() => renderer.RenderPreview(plan, sourceImage));
 
         Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);
@@ -69,7 +69,7 @@ public sealed class NativePreviewBitmapRendererTests
         var imagePath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
         var sourceImage = imageService.Open(imagePath);
 
-        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.V8TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
+        var plan = serviceProvider.GetRequiredService<Parergon.App.Services.Rendering.TemplateFileRenderService>().BuildPlan(templatePath, sourceImage, 300);
         using var previewBitmap = renderer.RenderPreview(plan, sourceImage, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(previewBitmap.PixelSize.Width >= sourceImage.PixelSize.Width);

@@ -37,13 +37,11 @@ public sealed class GalleryCandidatePreviewTests {
         var rendered = fixture.Renderer.Complete(request);
         await work;
 
-        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Same(source, request.Input.PreviewSource);
         Assert.Same(rendered.Bitmap, fixture.Gallery.Session.PreviewBitmap);
         Assert.NotNull(photo.WatermarkInstance);
         Assert.NotEmpty(fixture.Gallery.Fields);
         Assert.False(fixture.Gallery.CanExport);
-        Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
 
         Assert.Equal(fixture.Gallery.SelectedTemplate!.TemplateId, photo.WatermarkInstance!.Source.TemplateId);
     });
@@ -77,14 +75,13 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Renderer.Complete(oldRequest);
         await oldWork;
         Assert.Same(newest.Bitmap, fixture.Gallery.Session.PreviewBitmap);
-        Assert.Equal("Alternative", fixture.Gallery.PreviewTemplateName);
+        Assert.Equal("Alternative", fixture.Gallery.ActiveTemplateName);
 
         fixture.Gallery.SelectTemplateForPreview(original);
         var pendingWork = fixture.Gallery.PreviewWork;
         var pendingRequest = fixture.Renderer.Requests[2];
         fixture.Gallery.Session.SelectedImage = second;
         Assert.True(pendingRequest.Cancellation.IsCancellationRequested);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
         fixture.Renderer.Complete(pendingRequest);
         await pendingWork;
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
@@ -93,7 +90,7 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Internal_ppi_context_and_refresh_use_the_live_instance() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Fixed_300_ppi_refresh_uses_the_live_instance() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("ppi-trial");
@@ -105,18 +102,9 @@ public sealed class GalleryCandidatePreviewTests {
         await firstWork;
         Assert.True(fixture.Gallery.RefreshPreviewCommand.CanExecute(null));
 
-        fixture.Gallery.OutputPpiText = "300";
-        var ppiWork = fixture.Gallery.PreviewWork;
-        var ppiRequest = fixture.Renderer.Requests[1];
-        Assert.False(fixture.Gallery.IsCandidatePreview);
-        Assert.Equal(300d, ppiRequest.Input.OutputPpi);
-        fixture.Renderer.Complete(ppiRequest);
-        await ppiWork;
-
         fixture.Gallery.RefreshPreviewCommand.Execute(null);
         var refreshWork = fixture.Gallery.PreviewWork;
-        var refreshRequest = fixture.Renderer.Requests[2];
-        Assert.False(fixture.Gallery.IsCandidatePreview);
+        var refreshRequest = fixture.Renderer.Requests[1];
         Assert.Equal(300d, refreshRequest.Input.OutputPpi);
         var refreshed = fixture.Renderer.Complete(refreshRequest);
         await refreshWork;
@@ -147,7 +135,6 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Gallery.LibraryBrowser.SearchText = "Alternative";
 
         Assert.Same(alternative, fixture.Gallery.SelectedTemplate);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Null(fixture.Gallery.Session.PreviewBitmap);
         Assert.Equal(2, fixture.Renderer.Requests.Count);
         Assert.True(fixture.Gallery.RefreshPreviewCommand.CanExecute(null));
@@ -180,7 +167,6 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.Equal(original.TemplateId, updated.TemplateId);
         Assert.NotEqual(snapshot.ContentHash, updatedSnapshot.ContentHash);
         Assert.Same(updated, fixture.Gallery.SelectedTemplate);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Same(instance, photo.WatermarkInstance);
         Assert.Same(bitmap, fixture.Gallery.Session.PreviewBitmap);
         Assert.Single(fixture.Renderer.Requests);
@@ -210,7 +196,6 @@ public sealed class GalleryCandidatePreviewTests {
 
         fixture.Gallery.Session.SelectedImage = replacement;
         fixture.Gallery.SelectTemplateForPreview(fixture.Gallery.SelectedTemplate!);
-        Assert.False(fixture.Gallery.IsCandidatePreview);
         Assert.Single(fixture.Renderer.Requests);
 
         var replacementSource = fixture.Source(replacement);

@@ -10,7 +10,7 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>Loads a published v8 design file for the existing no-window rendering commands.</summary>
-public sealed class V8TemplateFileRenderService(
+public sealed class TemplateFileRenderService(
     TemplateDocumentSerializer serializer,
     TemplatePreviewService previews,
     ContainerNativeRenderer renderer) {

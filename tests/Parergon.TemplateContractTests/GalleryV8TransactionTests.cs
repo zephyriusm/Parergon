@@ -80,7 +80,7 @@ public sealed class GalleryV8TransactionTests {
             ? Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("The second photo is invalid."))
             : Task.FromResult<GalleryPhotoValidationResult>(null!);
 
-        await fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+        await ApplyDraftToCheckedPhotosAsync(fixture);
 
         Assert.True(fixture.Gallery.HasError);
         Assert.Contains("second photo", fixture.Gallery.Error);
@@ -91,7 +91,6 @@ public sealed class GalleryV8TransactionTests {
         Assert.Empty(firstOld.Overrides);
         Assert.Empty(secondOld.Overrides);
         Assert.Equal(new[] { first.PhotoId, second.PhotoId }, fixture.Renderer.Validations.Select(input => input.PhotoId));
-        Assert.False(fixture.Gallery.UndoApplyCommand.CanExecute(null));
     });
 
     [Fact]
@@ -106,7 +105,7 @@ public sealed class GalleryV8TransactionTests {
         fixture.Renderer.Validation = (input, _) => input.PhotoId == second.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
 
-        var applying = fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+        var applying = ApplyDraftToCheckedPhotosAsync(fixture);
         Assert.True(fixture.Gallery.IsBusy);
         Assert.Equal(2, fixture.Renderer.Validations.Count);
         var field = fixture.Instances.GetFields(firstOld).Single(item => item.Rule.Property == "text.content");
@@ -142,7 +141,7 @@ public sealed class GalleryV8TransactionTests {
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
 
-        var applying = fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
+        var applying = ApplyDraftToCheckedPhotosAsync(fixture);
         Assert.True(fixture.Gallery.IsBusy);
         first.IsSelected = false;
         second.IsSelected = false;
@@ -160,7 +159,7 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Output_context_changes_during_apply_preserve_every_previous_instance() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Preview_context_refresh_during_apply_preserves_every_previous_instance() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -171,8 +170,8 @@ public sealed class GalleryV8TransactionTests {
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
 
-        var applying = fixture.Gallery.ApplyTemplateCommand.ExecuteAsync(null);
-        fixture.Gallery.OutputPpiText = "300";
+        var applying = ApplyDraftToCheckedPhotosAsync(fixture);
+        fixture.Gallery.RefreshPreviewCommand.Execute(null);
         release.SetResult(null!);
         await applying;
 
@@ -287,6 +286,10 @@ public sealed class GalleryV8TransactionTests {
         Assert.Null(fixture.Session.PreviewBitmap);
         Assert.Null(fixture.Gallery.PreviewPlan);
     });
+
+    /// <summary>Applies a captured draft of the first configured photo to every checked photo, the batch path Studio uses.</summary>
+    private static Task<bool> ApplyDraftToCheckedPhotosAsync(Fixture fixture) =>
+        fixture.Gallery.ApplyDraftAsync(fixture.Instances.CreateDraft(fixture.Session.Images.First(photo => photo.WatermarkInstance is not null).WatermarkInstance!));
 
     private sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;

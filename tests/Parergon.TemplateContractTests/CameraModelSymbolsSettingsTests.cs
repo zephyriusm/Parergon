@@ -134,7 +134,7 @@ public sealed class CameraModelSymbolsSettingsTests {
                 Assert.Null(gallery.FindControl<Control>("CameraModelSymbolsToggle"));
                 Assert.Null(gallery.FindControl<Control>("PhotoCornersToggle"));
                 Assert.Null(gallery.FindControl<Control>("PhotoCornerSizeInput"));
-                Assert.Single(gallery.GetVisualDescendants().OfType<GalleryV8InspectorView>());
+                Assert.Single(gallery.GetVisualDescendants().OfType<GalleryInspectorView>());
                 Assert.NotEmpty(workspace.Gallery.Fields);
 
                 workspace.Studio.OpenDraft(StudioDraft.FromLibrary(document));

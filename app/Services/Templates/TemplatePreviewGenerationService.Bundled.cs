@@ -13,15 +13,15 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.App.Services.Templates;
 
 public sealed partial class TemplatePreviewGenerationService {
-    private const string V8ManifestName = "library-previews.json";
+    private const string ManifestName = "library-previews.json";
 
-    private TemplatePreviewGenerationResult GenerateV8(TemplatePreviewGenerationCommand command) {
+    private TemplatePreviewGenerationResult GenerateBundled(TemplatePreviewGenerationCommand command) {
         var templatesDirectory = Path.GetFullPath(command.TemplatesDirectory);
         var outputDirectory = Path.GetFullPath(command.OutputDirectory);
-        var manifestPath = Path.Combine(outputDirectory, V8ManifestName);
+        var manifestPath = Path.Combine(outputDirectory, ManifestName);
         var configurationPath = command.SourceMapPath is null ? null : Path.GetFullPath(command.SourceMapPath);
         var configurationHash = configurationPath is null ? null : SHA256.HashData(File.ReadAllBytes(configurationPath));
-        var presets = ReadV8Presets(templatesDirectory);
+        var presets = ReadBundledPresets(templatesDirectory);
         if (presets.Length == 0) throw new ArgumentException("The templates directory contains no v8 template.json files.");
         var ids = presets.Select(preset => preset.ThumbnailId).ToHashSet(StringComparer.Ordinal);
         if (ids.Count != presets.Length) throw new ArgumentException("Bundled templates must have distinct thumbnail IDs for preview generation.");
@@ -47,9 +47,9 @@ public sealed partial class TemplatePreviewGenerationService {
         var existing = presets.ToDictionary(preset => preset.ThumbnailId, preset =>
             configured.GetValueOrDefault(preset.ThumbnailId) ?? output.GetValueOrDefault(preset.ThumbnailId)
                 ?? new ExistingPreview(preset.File, 0, 0, null, null, outputDirectory), StringComparer.Ordinal);
-        var outputNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { V8ManifestName };
+        var outputNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ManifestName };
         foreach (var definition in existing.Values) {
-            ResolveV8AssetPath(outputDirectory, definition.File);
+            ResolvePreviewAssetPath(outputDirectory, definition.File);
             AddOutputName(outputNames, definition.File.Replace('\\', '/'));
         }
         var inputPaths = sourceChoices.Values.SelectMany(choice => new[] { choice.FilePath, choice.ManifestPath })
@@ -96,7 +96,7 @@ public sealed partial class TemplatePreviewGenerationService {
                 continue;
             }
             AddOutputName(outputNames, sample.Registration.File);
-            ResolveV8AssetPath(outputDirectory, sample.Registration.File);
+            ResolvePreviewAssetPath(outputDirectory, sample.Registration.File);
             samples.Add(sample.Registration.File, sample.Png);
         }
         var preparedPaths = sourceChoices.Values.Where(choice => choice.PreparedSample is not null)
@@ -104,7 +104,7 @@ public sealed partial class TemplatePreviewGenerationService {
         ValidateOutputPaths(outputNames, inputPaths.Where(path => !preparedPaths.Contains(path)), outputDirectory);
 
         // The complete batch is captured before any destination asset changes.
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), "Parergon.V8PreviewInputs", Guid.NewGuid().ToString("N"));
+        var temporaryDirectory = Path.Combine(Path.GetTempPath(), "Parergon.PreviewInputs", Guid.NewGuid().ToString("N"));
         var entries = new List<GeneratedTemplatePreview>();
         var images = new List<(string File, byte[] Png)>();
         var loadedSamples = new Dictionary<string, LoadedImage>(StringComparer.Ordinal);
@@ -153,7 +153,7 @@ public sealed partial class TemplatePreviewGenerationService {
         }
         Directory.CreateDirectory(outputDirectory);
         foreach (var (file, bytes) in samples.Select(sample => (File: sample.Key, Png: sample.Value)).Concat(images)) {
-            var destination = ResolveV8AssetPath(outputDirectory, file);
+            var destination = ResolvePreviewAssetPath(outputDirectory, file);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             WriteIfChanged(destination, bytes);
         }
@@ -161,8 +161,8 @@ public sealed partial class TemplatePreviewGenerationService {
         return new(manifestPath, entries, warnings.ToArray());
     }
 
-    private V8PreviewPreset[] ReadV8Presets(string directory) {
-        var templates = new List<V8PreviewPreset>();
+    private BundledPreviewPreset[] ReadBundledPresets(string directory) {
+        var templates = new List<BundledPreviewPreset>();
         var identities = new HashSet<string>(StringComparer.Ordinal);
         var encoding = new UTF8Encoding(false, true);
         foreach (var child in Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)) {
@@ -187,7 +187,7 @@ public sealed partial class TemplatePreviewGenerationService {
         return templates.ToArray();
     }
 
-    private static string ResolveV8AssetPath(string directory, string file) {
+    private static string ResolvePreviewAssetPath(string directory, string file) {
         var relative = file.Replace('\\', '/');
         if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative) || relative.Contains(':')
             || relative.Split('/').Any(part => part is "" or "." or "..")
@@ -204,6 +204,6 @@ public sealed partial class TemplatePreviewGenerationService {
         return path;
     }
 
-    private sealed record V8PreviewPreset(string TemplateId, string ThumbnailId, TemplateSnapshot Snapshot,
+    private sealed record BundledPreviewPreset(string TemplateId, string ThumbnailId, TemplateSnapshot Snapshot,
         string File, string DefinitionPath, string EntryPath, string CapabilityPath);
 }

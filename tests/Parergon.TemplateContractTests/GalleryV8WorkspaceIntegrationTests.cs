@@ -94,7 +94,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var second = fixture.Session.Images.Single(photo => photo.Format == Parergon.App.Models.Images.ImageFileFormat.Png);
             var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             fixture.Gallery.SelectedTemplate = published;
-            fixture.Gallery.OutputPpiText = "300";
             Assert.All(fixture.Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
             foreach (var photo in fixture.Session.Images) photo.IsSelected = true;
             await fixture.SelectAsync(second);
@@ -216,7 +215,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.DoesNotContain(fixture.Gallery.LibraryEntries, entry => entry.TemplateId == created.TemplateId);
             Assert.Same(instance, fixture.Gallery.ActiveInstance);
             Assert.Same(snapshot, instance.Snapshot);
-            fixture.Gallery.OutputPpiText = "300";
             await fixture.WaitForPreviewAsync();
             Assert.Equal(snapshot.ContentHash, instance.Snapshot.ContentHash);
             Assert.Equal("Temporary published design", fixture.Gallery.ActiveTemplateName);

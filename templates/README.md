@@ -1,4 +1,4 @@
-# v8 内置模板集合
+# 内置模板集合
 
 此目录保存生产使用的内置模板。每个直接子目录包含三个 UTF-8 JSON 文件：
 
@@ -12,15 +12,17 @@
 
 | 目录 | 稳定 templateId | 设计 | 分类路径 | 结构要点 |
 | --- | --- | --- | --- | --- |
-| `minimal` | `builtin.minimal-v8` | Minimal v8 | Frame | 纯边框，没有信息栏放置 |
-| `classic_camera` | `builtin.classic-camera-v8` | Classic Camera v8 | Frame / Horizontal | 底部相机、镜头、Logo 与曝光信息 |
-| `card_frame` | `builtin.card-frame-v8` | Card Frame v8 | Frame / Horizontal | 底部居中的品牌卡片 |
-| `bury_frame` | `builtin.bury-frame-v8` | Blur Frame v8 | Frame / Horizontal | 模糊照片背景与底部信息栏 |
-| `impression_frame` | `builtin.impression-frame-v8` | Impression Frame v8 | Frame / Vertical | 左侧信息栏、最小宽高比与跨角构图 |
-| `overlay_frame` | `builtin.overlay-frame-v8` | Overlay Frame v8 | Overlay | 照片上的参数覆盖层 |
-| `travel_journal` | `builtin.travel-journal-v8` | Travel Journal v8 | Composite | 结构信息栏与 Overlay 共同组成设计 |
+| `minimal` | `builtin.minimal-v8` | Minimal | Frame | 纯边框，没有信息栏放置 |
+| `classic_camera` | `builtin.classic-camera-v8` | Classic Camera | Frame / Horizontal | 底部相机、镜头、Logo 与曝光信息 |
+| `card_frame` | `builtin.card-frame-v8` | Card Frame | Frame / Horizontal | 底部居中的品牌卡片 |
+| `bury_frame` | `builtin.bury-frame-v8` | Blur Frame | Frame / Horizontal | 模糊照片背景与底部信息栏 |
+| `impression_frame` | `builtin.impression-frame-v8` | Impression Frame | Frame / Vertical | 左侧信息栏、最小宽高比与跨角构图 |
+| `overlay_frame` | `builtin.overlay-frame-v8` | Overlay Frame | Overlay | 照片上的参数覆盖层 |
+| `travel_journal` | `builtin.travel-journal-v8` | Travel Journal | Composite | 结构信息栏与 Overlay 共同组成设计 |
 
 `classic_camera` 沿用首套正式 v8 模板的稳定身份。目录、显示名称和分类变化都不应无故重分配身份。
+
+显示名称不再带 “v8” 后缀。名称属于条目元信息，不进入 snapshot 内容 hash，因此 `templateId`、`thumbnailId` 与 `contentRevision` 均保持不变；已捕获的照片实例与用户另存条目保留各自记录的名称。
 
 七套条目的 `thumbnailId` 使用 `v8.*` 标识，对应 `assets/template-previews/library-previews.json` 的 v4 受控卡片清单与 `assets/template-previews/v8/*.png` 成品。清单复用根目录 `sample.png`，记录每张 PNG 的实际尺寸；`TemplatePreviewRegistry` 只加载这份正式 v4 清单，内置与用户模板共用受控引用；旧 flat 预览与清单不再发布。
 

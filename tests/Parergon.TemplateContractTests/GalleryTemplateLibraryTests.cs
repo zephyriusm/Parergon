@@ -42,13 +42,12 @@ public sealed class GalleryTemplateLibraryTests {
                 CurrentRevision = original.CurrentRevision with { TemplateId = id },
             });
             workspace.Gallery.LibraryEntries.Add(other);
-            foreach (var group in workspace.Gallery.GalleryLibrary.Groups) group.IsExpanded = true;
             window.Measure(new Size(1280, 800));
             window.Arrange(new Rect(0, 0, 1280, 800));
             window.UpdateLayout();
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-            var galleryView = window.GetVisualDescendants().OfType<GalleryV8LibraryView>().Single();
+            var galleryView = window.GetVisualDescendants().OfType<GalleryStyleStripView>().Single();
             var card = Assert.Single(galleryView.GetVisualDescendants().OfType<Button>(), button =>
                 button.DataContext is GalleryTemplateCardViewModel item && ReferenceEquals(item.Entry, other));
             menu = Assert.IsType<ContextMenu>(card.ContextMenu);
@@ -79,33 +78,20 @@ public sealed class GalleryTemplateLibraryTests {
     });
 
     [Fact]
-    public void Search_expands_matching_categories_and_clearing_restores_the_previous_independent_state() {
+    public void Search_narrows_the_card_list_and_clearing_restores_every_card() {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         var selections = 0;
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, _ => selections++);
-        var horizontal = library.Groups.Single(group => group.Category == TemplateCategory.Horizontal);
-        var vertical = library.Groups.Single(group => group.Category == TemplateCategory.Vertical);
-        var frame = library.Groups.Single(group => group.Category == TemplateCategory.Frame);
-        Assert.True(horizontal.IsExpanded);
-        Assert.False(vertical.IsExpanded);
-        horizontal.IsExpanded = false;
-        vertical.IsExpanded = true;
-        frame.IsExpanded = true;
+        Assert.Equal(entries.Count, library.Cards.Count);
 
         library.SearchText = "Horizontal";
-        Assert.True(horizontal.IsExpanded);
-        Assert.False(vertical.IsExpanded);
-        Assert.Single(horizontal.Entries);
-        Assert.Empty(vertical.Entries);
+        Assert.Equal(TemplateCategory.Horizontal, Assert.Single(library.Cards).Entry.Category);
         library.SearchText = "Vertical";
-        Assert.False(horizontal.IsExpanded);
-        Assert.True(vertical.IsExpanded);
+        Assert.Equal(TemplateCategory.Vertical, Assert.Single(library.Cards).Entry.Category);
         library.SearchText = "";
 
-        Assert.False(horizontal.IsExpanded);
-        Assert.True(vertical.IsExpanded);
-        Assert.True(frame.IsExpanded);
+        Assert.Equal(entries.Count, library.Cards.Count);
         Assert.Equal(0, selections);
     }
 
@@ -118,14 +104,13 @@ public sealed class GalleryTemplateLibraryTests {
             selected.Add(entry);
             browser.SelectedEntry = entry;
         });
-        foreach (var group in library.Groups) group.IsExpanded = true;
         Assert.Empty(selected);
 
-        var vertical = library.Groups.Single(group => group.Category == TemplateCategory.Vertical).Entries.Single();
+        var vertical = library.Cards.Single(card => card.Entry.Category == TemplateCategory.Vertical);
         vertical.SelectCommand.Execute(null);
         Assert.Same(vertical.Entry, browser.SelectedEntry);
         Assert.Same(vertical.Entry, library.SelectedEntry);
-        Assert.Same(vertical, Assert.Single(library.Groups.SelectMany(group => group.Entries), card => card.IsSelected));
+        Assert.Same(vertical, Assert.Single(library.Cards, card => card.IsSelected));
         Assert.Single(selected);
 
         library.SearchText = "Horizontal";
@@ -138,16 +123,13 @@ public sealed class GalleryTemplateLibraryTests {
     }
 
     [Fact]
-    public void Grouping_keeps_pure_frame_and_composite_templates_and_uses_existing_entry_objects() {
+    public void Cards_keep_pure_frame_and_composite_templates_in_category_order_and_use_existing_entry_objects() {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
-        Assert.Equal(5, library.Groups.Count);
-        foreach (var group in library.Groups) {
-            var card = Assert.Single(group.Entries);
-            Assert.Contains(card.Entry, entries);
-            Assert.Equal(group.Category, card.Entry.Category);
-        }
+        Assert.Equal([TemplateCategory.Horizontal, TemplateCategory.Vertical, TemplateCategory.Overlay, TemplateCategory.Composite, TemplateCategory.Frame],
+            library.Cards.Select(card => card.Entry.Category));
+        Assert.All(library.Cards, card => Assert.Contains(card.Entry, entries));
     }
 
     [Fact]
@@ -157,14 +139,15 @@ public sealed class GalleryTemplateLibraryTests {
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
         Assert.Equal(6, library.Filters.Count);
         Assert.Null(library.SelectedFilter.Category);
-        Assert.Equal(library.Groups.SelectMany(group => group.Entries), library.Cards);
+        Assert.Equal(entries.Count, library.Cards.Count);
+        var overlayCard = library.Cards.Single(card => card.Entry.Category == TemplateCategory.Overlay);
 
         var overlay = library.Filters.Single(filter => filter.Category == TemplateCategory.Overlay);
         overlay.SelectCommand.Execute(null);
         Assert.Same(overlay, library.SelectedFilter);
         Assert.Single(library.Filters, filter => filter.IsSelected);
         var card = Assert.Single(library.Cards);
-        Assert.Same(library.Groups.Single(group => group.Category == TemplateCategory.Overlay).Entries.Single(), card);
+        Assert.Same(overlayCard, card);
 
         library.Filters[0].SelectCommand.Execute(null);
         Assert.Equal(entries.Count, library.Cards.Count);

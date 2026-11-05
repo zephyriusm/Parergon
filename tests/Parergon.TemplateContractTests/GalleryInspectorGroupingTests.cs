@@ -18,7 +18,7 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryInspectorGroupingTests {
     [Fact]
-    public Task Collapsing_groups_and_revisiting_a_photo_preserves_the_original_pending_editors() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Revisiting_a_photo_preserves_the_original_pending_editors_in_object_cards() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("first");
@@ -37,27 +37,21 @@ public sealed class GalleryInspectorGroupingTests {
         Assert.True(fixture.Gallery.HasPendingInputs);
         Assert.Throws<InvalidOperationException>(() => font.Capture());
 
-        fixture.Gallery.IsTextSectionExpanded = false;
-        fixture.Gallery.IsFontSectionExpanded = false;
-        fixture.Gallery.IsAdvancedSectionExpanded = true;
         fixture.Gallery.OnPhotoChanged();
         AssertExactProjection(fixture.Gallery);
-        Assert.Same(text, fixture.Gallery.TextFields.Single(field => field.IsTextContent));
-        Assert.Same(font, fixture.Gallery.FontFields.Single(field => field.IsFontSize));
+        Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
+        Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
 
         fixture.Gallery.Session.SelectedImage = second;
         Assert.NotSame(text, fixture.Gallery.Fields.Single(field => field.IsTextContent));
         fixture.Gallery.Session.SelectedImage = first;
 
         AssertExactProjection(fixture.Gallery);
-        Assert.Same(text, fixture.Gallery.TextFields.Single(field => field.IsTextContent));
-        Assert.Same(font, fixture.Gallery.FontFields.Single(field => field.IsFontSize));
+        Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
+        Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
         Assert.Equal("Uncommitted caption", text.LiteralText);
         Assert.Equal("unfinished", font.FontSizeText);
         Assert.True(fixture.Gallery.HasPendingInputs);
-        Assert.False(fixture.Gallery.IsTextSectionExpanded);
-        Assert.False(fixture.Gallery.IsFontSectionExpanded);
-        Assert.True(fixture.Gallery.IsAdvancedSectionExpanded);
         Assert.Same(originalInstance, first.WatermarkInstance);
         Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
         Assert.Equal(0, originalInstance.EditRevision);
@@ -65,7 +59,7 @@ public sealed class GalleryInspectorGroupingTests {
     });
 
     [Fact]
-    public Task Grouping_preserves_hidden_and_readonly_permissions_while_complex_typed_fields_remain_editable() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Object_cards_preserve_hidden_and_readonly_permissions_while_complex_typed_fields_remain_editable() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         fixture.Gallery.Session.SelectedImage = fixture.AddPhoto("permissions");
@@ -81,8 +75,6 @@ public sealed class GalleryInspectorGroupingTests {
         Assert.False(readOnly.IsDirty);
         Assert.False(readOnly.ApplyCommand.CanExecute(null));
         Assert.False(readOnly.ResetCommand.CanExecute(null));
-        readOnly.IsSelected = true;
-        Assert.False(readOnly.IsSelected);
         Assert.Throws<InvalidOperationException>(() => readOnly.Capture());
 
         Assert.All(fields, field => Assert.True(field.IsSupported));
@@ -105,29 +97,16 @@ public sealed class GalleryInspectorGroupingTests {
         Assert.True(padding.IsDirty);
         Assert.True(padding.ApplyCommand.CanExecute(null));
         Assert.True(fixture.Gallery.HasPendingInputs);
-        fixture.Gallery.IsAdvancedSectionExpanded = false;
-        fixture.Gallery.IsAdvancedSectionExpanded = true;
         AssertExactProjection(fixture.Gallery);
-        Assert.Same(padding, fixture.Gallery.AdvancedFields.Single(field => field.Field.Rule.Property == "container.padding"));
+        Assert.Same(padding, GroupedFields(fixture.Gallery).Single(field => field.Field.Rule.Property == "container.padding"));
         Assert.Empty(instance.Overrides);
         Assert.Equal(0, instance.EditRevision);
         Assert.Same(snapshot, instance.Snapshot);
         Assert.Equal(originalPadding, Assert.IsType<ContainerNode>(instance.Snapshot.Definition.InfoBars[0].Root).Padding);
-
-        fixture.Gallery.DiscardInputsCommand.Execute(null);
-        Assert.False(fixture.Gallery.HasPendingInputs);
-        AssertExactProjection(fixture.Gallery);
-        var restored = fixture.Gallery.Fields.Single(field => field.Field.Rule.Property == "container.padding");
-        Assert.False(restored.IsDirty);
-        Assert.Equal(originalPadding, Assert.IsType<GalleryValue<Insets>>(restored.Capture().Value).Value);
-        Assert.Same(instance, fixture.Gallery.ActiveInstance);
-        Assert.Same(snapshot, instance.Snapshot);
-        Assert.Equal(0, instance.EditRevision);
-        Assert.Empty(instance.Overrides);
     });
 
     private static GalleryFieldEditorViewModel[] GroupedFields(GalleryWorkspaceViewModel gallery) =>
-        gallery.WatermarkFields.Concat(gallery.TextFields).Concat(gallery.FontFields).Concat(gallery.AdvancedFields).ToArray();
+        gallery.ObjectCards.SelectMany(card => card.Fields).ToArray();
 
     private static void AssertExactProjection(GalleryWorkspaceViewModel gallery) {
         var grouped = GroupedFields(gallery);

@@ -63,11 +63,11 @@ public sealed class RetiredTemplatePipelineTests {
 
     [Fact]
     public void File_tools_require_the_single_v8_execution_chain_and_have_no_version_probe() {
-        Assert.Null(typeof(V8TemplateFileRenderService).GetMethod("IsV8"));
+        Assert.Null(typeof(TemplateFileRenderService).GetMethod("IsV8"));
         var render = Assert.Single(typeof(MinimalImageRenderPipeline).GetConstructors());
-        Assert.Contains(render.GetParameters(), parameter => parameter.ParameterType == typeof(V8TemplateFileRenderService) && !parameter.HasDefaultValue);
+        Assert.Contains(render.GetParameters(), parameter => parameter.ParameterType == typeof(TemplateFileRenderService) && !parameter.HasDefaultValue);
         var review = Assert.Single(typeof(NativeReviewRequestService).GetConstructors());
-        Assert.Contains(review.GetParameters(), parameter => parameter.ParameterType == typeof(V8TemplateFileRenderService) && !parameter.HasDefaultValue);
+        Assert.Contains(review.GetParameters(), parameter => parameter.ParameterType == typeof(TemplateFileRenderService) && !parameter.HasDefaultValue);
         var previews = Assert.Single(typeof(TemplatePreviewGenerationService).GetConstructors());
         Assert.All(previews.GetParameters(), parameter => Assert.False(parameter.HasDefaultValue));
     }

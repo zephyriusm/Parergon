@@ -48,11 +48,10 @@ public sealed class TemplateLibraryBrowserTests {
             browser.SelectedFrameCategory = browser.FrameCategoryOptions.Single(option => option.Key == "vertical");
             var galleryLibrary = workspace.Gallery.GalleryLibrary;
             Arrange();
-            var galleryView = window.GetVisualDescendants().OfType<GalleryV8LibraryView>().Single();
-            var list = galleryView.FindControl<ItemsControl>("GalleryV8LibraryList")!;
+            var galleryView = window.GetVisualDescendants().OfType<GalleryStyleStripView>().Single();
+            var list = galleryView.FindControl<ItemsControl>("GalleryStyleStripCards")!;
             Assert.Same(galleryLibrary.Cards, list.ItemsSource);
             var galleryCards = galleryLibrary.Cards.ToArray();
-            Assert.Equal(galleryLibrary.Groups.SelectMany(group => group.Entries), galleryCards);
             Assert.Equal(browser.VisibleEntries.Count, galleryCards.Length);
             Assert.All(galleryCards, card => Assert.Equal(TemplateCategory.Vertical, card.Entry.Category));
             Assert.Same(workspace.Gallery.SelectedTemplate, Assert.Single(galleryCards, card => card.IsSelected).Entry);

@@ -13,10 +13,10 @@ public sealed class NativeReviewRequestService
 {
     private readonly ImageService _imageService;
     private readonly NativeRenderContractSerializer _contractSerializer;
-    private readonly V8TemplateFileRenderService _templates;
+    private readonly TemplateFileRenderService _templates;
 
     public NativeReviewRequestService(ImageService imageService,
-        NativeRenderContractSerializer contractSerializer, V8TemplateFileRenderService templates) {
+        NativeRenderContractSerializer contractSerializer, TemplateFileRenderService templates) {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _contractSerializer = contractSerializer ?? throw new ArgumentNullException(nameof(contractSerializer));
         _templates = templates ?? throw new ArgumentNullException(nameof(templates));

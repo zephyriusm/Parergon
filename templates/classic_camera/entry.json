@@ -1,6 +1,6 @@
 {
     "templateId": "builtin.classic-camera-v8",
-    "name": "Classic Camera v8",
+    "name": "Classic Camera",
     "description": "A camera identity and exposure footer rebuilt with v8 containers and typed metadata bindings.",
     "thumbnailId": "v8.classic-camera",
     "contentRevision": 3,

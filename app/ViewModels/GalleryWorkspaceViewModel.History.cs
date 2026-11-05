@@ -133,6 +133,5 @@ public sealed partial class GalleryWorkspaceViewModel {
         _undoCommand?.NotifyCanExecuteChanged();
         _redoCommand?.NotifyCanExecuteChanged();
         _restorePhotoCommand?.NotifyCanExecuteChanged();
-        _syncSelectedPhotosCommand?.NotifyCanExecuteChanged();
     }
 }

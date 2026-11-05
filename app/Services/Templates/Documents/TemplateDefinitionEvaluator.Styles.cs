@@ -4,7 +4,7 @@ using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Fonts;
-using Legacy = Parergon.App.Models.Templates;
+using TemplateModels = Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Templates.Documents;
 
@@ -62,12 +62,12 @@ public sealed partial class TemplateDefinitionEvaluator {
                 + "', weight " + weight + " and slant '" + slant.ToString().ToLowerInvariant() + "'.");
         }
 
-        private Legacy.ArgbColor Foreground(ForegroundSpec source, string id, string placementId) {
+        private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string placementId) {
             if (source is SolidForeground solid) return Color(solid.Color);
             var automatic = (AutoContrastForeground)source;
             _automatic[id] = new(automatic.Reference, placementId);
             // Actual color is selected only after final placement geometry and its content-free base exist.
-            return new Legacy.ArgbColor(255, 0, 0, 0);
+            return new TemplateModels.ArgbColor(255, 0, 0, 0);
         }
     }
 }

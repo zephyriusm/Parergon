@@ -39,7 +39,7 @@ internal static class V8PipelineTestFixtures {
     }
 
     public static ContainerNativePlan Plan(IServiceProvider services, LoadedImage source, string name) =>
-        services.GetRequiredService<V8TemplateFileRenderService>().BuildPlan(
+        services.GetRequiredService<TemplateFileRenderService>().BuildPlan(
             Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"), source, 300);
 
     public static ManagedNativePreviewProxy Proxy(LoadedImage source) {

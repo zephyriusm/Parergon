@@ -140,7 +140,7 @@ public sealed class LayeredPreviewPerformanceTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
         var serializer = services.GetRequiredService<TemplateDocumentSerializer>();
-        var templates = services.GetRequiredService<V8TemplateFileRenderService>();
+        var templates = services.GetRequiredService<TemplateFileRenderService>();
         var sourcePath = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_PHOTO")
             ?? Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
         var source = services.GetRequiredService<ImageService>().Open(sourcePath);

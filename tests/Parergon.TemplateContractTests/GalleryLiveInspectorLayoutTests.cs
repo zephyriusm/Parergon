@@ -137,8 +137,6 @@ public sealed class GalleryLiveInspectorLayoutTests {
             var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var tabs = view.FindControl<TabControl>("GalleryInspectorTabs")!;
             Assert.Equal(3, tabs.Items.Count);
-            Assert.Null(view.FindControl<TextBox>("GalleryV8PpiInput"));
-            Assert.Null(view.FindControl<Button>("GalleryV8ApplyTemplateButton"));
             Assert.NotEmpty(gallery.ObjectCards);
             Assert.Single(gallery.ObjectCards, card => card.IsExpanded);
 
@@ -177,8 +175,6 @@ public sealed class GalleryLiveInspectorLayoutTests {
                 field.DataContext is GalleryFieldEditorViewModel editor
                 && editor.Field.Rule.Property is "text.font.weight" or "text.font.slant" or "text.align");
         }
-        Assert.DoesNotContain(controls.OfType<Button>(), button => ReferenceEquals(button.Command, gallery.SelectMatchingFieldsCommand)
-            || ReferenceEquals(button.Command, gallery.ClearFieldSelectionCommand) || ReferenceEquals(button.Command, gallery.ApplySelectedFieldsCommand));
     }
 
     private static void AssertCardsFit(GalleryView view) {

@@ -29,7 +29,7 @@ public sealed class OutputExportTests {
             .BuildServiceProvider();
         var exportService = serviceProvider.GetRequiredService<IGalleryTemplateRenderService>();
         var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
-        var snapshot = serviceProvider.GetRequiredService<V8TemplateFileRenderService>().LoadSnapshot(templatePath);
+        var snapshot = serviceProvider.GetRequiredService<TemplateFileRenderService>().LoadSnapshot(templatePath);
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var outputDirectory = Directory.CreateTempSubdirectory("WatermarkOutputTests-");
 
