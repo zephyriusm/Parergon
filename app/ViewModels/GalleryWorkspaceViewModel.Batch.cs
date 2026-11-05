@@ -73,7 +73,6 @@ public sealed partial class GalleryWorkspaceViewModel {
         _instances.CommitBatch([(instance, candidate), .. current.Select(peer => (peer.Instance, peer.Candidate))]);
         foreach (var peer in current) {
             ForgetFields(peer.Instance.InstanceId);
-            QueueEffectThumbnail(peer.Photo);
         }
         afterCommit?.Invoke();
         RecordHistory([before, .. current.Select(peer => peer.Before)],

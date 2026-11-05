@@ -14,7 +14,6 @@ namespace Parergon.App.ViewModels;
 public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
 {
     private ThumbnailLease? _thumbnailLease;
-    private WriteableBitmap? _effectThumbnail;
 
     public ImageItemViewModel(ImageProbe probe, int thumbnailLongEdge)
     {
@@ -45,17 +44,6 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
     public string PhotoId { get; } = Guid.NewGuid().ToString("N");
 
     public GalleryWatermarkInstance? WatermarkInstance { get; internal set; }
-
-    public WriteableBitmap? DisplayThumbnail => _effectThumbnail ?? ThumbnailBitmap;
-
-    partial void OnThumbnailBitmapChanged(WriteableBitmap? value) => OnPropertyChanged(nameof(DisplayThumbnail));
-
-    internal void SetEffectThumbnail(WriteableBitmap? bitmap) {
-        var previous = _effectThumbnail;
-        _effectThumbnail = bitmap;
-        OnPropertyChanged(nameof(DisplayThumbnail));
-        previous?.Dispose();
-    }
 
     public RasterImageSize EncodedPixelSize { get; }
 
@@ -133,7 +121,6 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        SetEffectThumbnail(null);
         ClearThumbnail();
     }
 }

@@ -60,7 +60,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
                 var validated = await fixture.Renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, snapshot, OutputPpi: 300),
                     TestContext.Current.CancellationToken);
                 Assert.Equal(composition, contracts.SerializeCompositionUtf8(validated.Plan.Composition));
-                AssertThumbnail(photo, previewPlan);
 
                 fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.First(entry => entry.TemplateId != templateId);
                 Assert.NotSame(instance, fixture.Gallery.ActiveInstance);
@@ -127,7 +126,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.Empty(secondInstance.Overrides);
             Assert.Equal(published.Document.CurrentRevision.Snapshot.ContentHash, firstInstance.Snapshot.ContentHash);
 
-            var previousThumbnail = first.DisplayThumbnail;
             fixture.Session.ImageData.BeginEditCommand.Execute(null);
             Assert.NotNull(fixture.Session.ImageData.Draft);
             fixture.Session.ImageData.Draft.CameraText = "NIKON GALLERY CUSTOM CAMERA";
@@ -137,13 +135,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.Equal("NIKON GALLERY CUSTOM CAMERA", first.Metadata.CameraModel);
             Assert.Contains(Texts(fixture.Gallery.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
             Assert.Equal(1, firstInstance.EditRevision);
-            Assert.NotSame(previousThumbnail, first.DisplayThumbnail);
-            var firstEffectPlan = fixture.Gallery.PreviewPlan!;
-            AssertThumbnail(first, firstEffectPlan);
-            Assert.All(fixture.Session.Images, photo => {
-                Assert.NotNull(photo.DisplayThumbnail);
-                Assert.Equal(192, Math.Max(photo.DisplayThumbnail.PixelSize.Width, photo.DisplayThumbnail.PixelSize.Height));
-            });
             fixture.Capture("gallery-v8-first-photo");
 
             await fixture.SelectAsync(second);
@@ -153,8 +144,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.Empty(secondInstance.Overrides);
             Assert.Equal(0, secondInstance.EditRevision);
             var secondPlan = fixture.Gallery.PreviewPlan!;
-            AssertThumbnail(second, secondPlan);
-            AssertThumbnail(first, firstEffectPlan);
             fixture.Capture("gallery-v8-second-photo");
 
             await fixture.SelectAsync(first);
@@ -274,14 +263,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
     private static NativeTextInfoBarItem[] Texts(Parergon.App.Models.Rendering.Containers.ContainerNativePlan plan) =>
         plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
 
-    private static void AssertThumbnail(ImageItemViewModel photo, Parergon.App.Models.Rendering.Containers.ContainerNativePlan plan) {
-        var bitmap = photo.DisplayThumbnail;
-        Assert.NotNull(bitmap);
-        var canvas = plan.Layout.CanvasPixelSize;
-        var scale = 192d / Math.Max(canvas.Width, canvas.Height);
-        Assert.Equal(new PixelSize((int)Math.Round(canvas.Width * scale), (int)Math.Round(canvas.Height * scale)), bitmap.PixelSize);
-    }
-
     private static IEnumerable<DesignNode> Flatten(DesignNode node) {
         yield return node;
         if (node is ContainerNode container) foreach (var child in container.Children) foreach (var descendant in Flatten(child.Node)) yield return descendant;
@@ -350,7 +331,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
 
         public async Task WaitForPreviewAsync() {
             await Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            await Gallery.EffectThumbnailsWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.False(Gallery.HasPreviewError, Gallery.PreviewError);
             Assert.NotNull(Gallery.PreviewPlan);
             Assert.True(Session.HasPreviewBitmap);

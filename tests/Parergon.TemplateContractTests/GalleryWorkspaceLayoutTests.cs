@@ -88,7 +88,6 @@ public sealed class GalleryWorkspaceLayoutTests {
                 session.Images.Add(extra);
                 session.SelectPhoto(originalPhoto, PhotoSelectionMode.Single);
                 session.SelectPhoto(extra, PhotoSelectionMode.Toggle);
-                await fixture.Workspace.Gallery.EffectThumbnailsWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
                 Assert.True(fixture.Workspace.Gallery.IsBatchEditing);
                 fixture.Workspace.Gallery.SelectedInspectorTabIndex = 0;
                 fixture.Arrange();
@@ -249,7 +248,6 @@ public sealed class GalleryWorkspaceLayoutTests {
             Assert.NotNull(gallery.ActiveInstance);
             Arrange();
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            await gallery.EffectThumbnailsWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.False(gallery.HasPreviewError, gallery.PreviewError);
             Assert.True(gallery.Session.HasPreviewBitmap);
             gallery.Session.OutputEditor.DestinationFolder = _directory;

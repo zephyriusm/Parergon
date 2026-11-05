@@ -110,7 +110,7 @@
                                                               Converter={StaticResource EnumEqualsConverter},
                                                               ConverterParameter={x:Static models:ThumbnailState.Failed}}"
                                                           Data="{StaticResource Geometry.Warning}" />
-                                                <Image Source="{Binding DisplayThumbnail}"
+                                                <Image Source="{Binding ThumbnailBitmap}"
                                                        Stretch="UniformToFill" />
                                                 <Border Classes="filmstrip-selection-indicator"
                                                         Classes.checked="{Binding IsSelected}"

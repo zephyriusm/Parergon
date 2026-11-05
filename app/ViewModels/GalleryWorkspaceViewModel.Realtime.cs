@@ -39,7 +39,6 @@ public sealed partial class GalleryWorkspaceViewModel {
         if (photo.WatermarkInstance is not null && !_initialPhotoStates.ContainsKey(photo.PhotoId)) {
             _initialPhotoStates[photo.PhotoId] = CapturePhotoState(photo);
         }
-        QueueEffectThumbnail(photo);
     }
 
     /// <summary>
@@ -69,7 +68,6 @@ public sealed partial class GalleryWorkspaceViewModel {
                 _photoTemplates[key] = instance;
             }
             target.WatermarkInstance = instance;
-            QueueEffectThumbnail(target);
         }
         RecordHistory(before, targets.Select(target => CapturePhotoState(target)).ToArray());
         if (targets.Contains(photo)) InvalidatePreview();
@@ -151,7 +149,6 @@ public sealed partial class GalleryWorkspaceViewModel {
                 } finally { _suppressAutoEdits = false; }
                 _fieldEditors[instance.InstanceId] = (instance.EditRevision, cached.Fields);
             });
-            QueueEffectThumbnail(photo);
             if (ReferenceEquals(Session.SelectedImage, photo)) {
                 InvalidatePreview(clearBitmap: false);
                 RequestPreview(_currentSource);

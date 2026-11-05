@@ -85,7 +85,6 @@ public sealed partial class GalleryWorkspaceViewModel {
             RememberCurrentTemplate(photo);
             foreach (var key in state.CacheKeys) _photoTemplates[key] = instance;
         }
-        QueueEffectThumbnail(photo);
     }
 
     private void TravelHistory(List<PhotoChange> from, List<PhotoChange> to, bool undo) {

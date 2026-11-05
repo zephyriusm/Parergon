@@ -117,7 +117,6 @@ public sealed partial class GalleryWorkspaceViewModel {
                 .ToDictionary(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property), editor => editor.CaptureInputBuffer());
             var current = ReferenceEquals(Session.SelectedImage, photo);
             CommitWithPeers(photo, instance, candidate, before, peers, () => {
-                QueueEffectThumbnail(photo);
                 ForgetFields(instance.InstanceId);
                 if (current) RefreshFields();
                 else _fieldEditors[instance.InstanceId] = (instance.EditRevision, _instances.GetFields(instance).Select(field =>

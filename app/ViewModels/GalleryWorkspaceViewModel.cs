@@ -108,7 +108,6 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             foreach (var card in ObjectCards) card.SetOutputContext(outputContext);
             InvalidatePreview(clearCandidate: false);
             RequestPreview(_currentSource);
-            foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
         }
     }
 
@@ -155,9 +154,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private void RefreshPreview() {
         _contextRevision = checked(_contextRevision + 1);
         InvalidatePreview(clearCandidate: false);
-        _effectThumbnails.Clear();
         RequestPreview(_currentSource);
-        foreach (var photo in Session.Images) QueueEffectThumbnail(photo);
     }
 
     private GalleryPhotoRenderInput Input(ImageItemViewModel photo, TemplateSnapshot snapshot, double? ppi) =>
@@ -221,7 +218,6 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
                 RememberCurrentTemplate(candidate.Photo);
                 if (templateContext is { } selected) _photoTemplates[(candidate.Photo.PhotoId, selected.Template, selected.Snapshot)] = candidate.Applied;
             }
-            foreach (var candidate in candidates) QueueEffectThumbnail(candidate.Photo);
             _lastApply = candidates;
             RecordHistory(before, candidates.Select(candidate => CapturePhotoState(candidate.Photo)).ToArray());
             SetError("");
@@ -244,7 +240,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             SetError(Text("Gallery_StaleOperation", "The captured photos changed. Try again."));
             return;
         }
-        foreach (var item in _lastApply) { item.Photo.WatermarkInstance = item.Previous; QueueEffectThumbnail(item.Photo); }
+        foreach (var item in _lastApply) { item.Photo.WatermarkInstance = item.Previous; }
         _lastApply = null;
         RefreshFields();
         InvalidatePreview();

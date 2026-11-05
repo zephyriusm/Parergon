@@ -25,7 +25,6 @@ public sealed partial class GalleryWorkspaceViewModel {
             || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase)) return;
         _currentSource = source;
         if (photo.WatermarkInstance is not { } instance) return;
-        QueueEffectThumbnail(photo);
         var edge = Session.CaptureDisplayLongEdge(source);
         var sameContent = ReferenceEquals(source, _requestedSource) && _requestedInstance == instance.InstanceId && _requestedRevision == instance.EditRevision
             && _requestedContext == _contextRevision;
