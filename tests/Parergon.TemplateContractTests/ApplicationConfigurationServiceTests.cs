@@ -232,6 +232,39 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
+    public async Task ReplacingSettingsWaitsOutABriefLockHeldByAnotherReader() {
+        Directory.CreateDirectory(_directory);
+        var settingsPath = Write("settings.json", "old");
+        var replacement = Write(".settings-replacement.tmp", "new");
+        // Without FileShare.Delete, Windows refuses to replace the file while this handle is open.
+        var reader = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var release = Task.Run(async () => {
+            await Task.Delay(60, TestContext.Current.CancellationToken);
+            await reader.DisposeAsync();
+        }, TestContext.Current.CancellationToken);
+
+        ApplicationConfigurationService.ReplaceWithRetry(replacement, settingsPath);
+        await release;
+
+        Assert.Equal("new", File.ReadAllText(settingsPath));
+        Assert.False(File.Exists(replacement));
+    }
+
+    [Fact]
+    public void ReplacingSettingsStillFailsWhenTheLockOutlastsTheRetries() {
+        if (!OperatingSystem.IsWindows()) return;
+        Directory.CreateDirectory(_directory);
+        var settingsPath = Write("settings.json", "old");
+        var replacement = Write(".settings-replacement.tmp", "new");
+        using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+            var error = Assert.ThrowsAny<Exception>(() => ApplicationConfigurationService.ReplaceWithRetry(replacement, settingsPath));
+            Assert.True(error is UnauthorizedAccessException or IOException, error.GetType().Name);
+        }
+        Assert.Equal("old", File.ReadAllText(settingsPath));
+        Assert.True(File.Exists(replacement));
+    }
+
+    [Fact]
     public void InvalidEncodingIsPreservedWithoutTranscodingInBackup() {
         Directory.CreateDirectory(_directory);
         var settingsPath = Path.Combine(_directory, "settings.json");

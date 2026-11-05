@@ -88,12 +88,32 @@ public sealed class ApplicationConfigurationService {
                     // A removed invalid settings file no longer needs preservation.
                 }
             }
-            File.Move(temporaryPath, _settingsPath, overwrite: true);
+            ReplaceWithRetry(temporaryPath, _settingsPath);
             _settingsNeedBackup = false;
         }
         finally {
             if (File.Exists(temporaryPath)) {
                 File.Delete(temporaryPath);
+            }
+        }
+    }
+
+    // Windows refuses to replace a file while another process (antivirus or search
+    // indexing, typically right after the backup copy reads it) briefly holds it open.
+    private static readonly TimeSpan[] ReplaceRetryDelays =
+        [TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200)];
+
+    /// <summary>Atomically replaces the settings file, retrying briefly while it is transiently locked.</summary>
+    internal static void ReplaceWithRetry(string sourcePath, string destinationPath) {
+        for (var attempt = 0; ; attempt++) {
+            try {
+                File.Move(sourcePath, destinationPath, overwrite: true);
+                return;
+            }
+            catch (Exception exception) when (attempt < ReplaceRetryDelays.Length
+                && exception is UnauthorizedAccessException or IOException
+                && exception is not (FileNotFoundException or DirectoryNotFoundException or PathTooLongException)) {
+                Thread.Sleep(ReplaceRetryDelays[attempt]);
             }
         }
     }
