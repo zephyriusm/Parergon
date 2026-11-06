@@ -46,7 +46,8 @@
         <Thickness x:Key="Padding.Control">12,0</Thickness>
         <Thickness x:Key="Padding.Filmstrip">16,8,16,0</Thickness>
         <Thickness x:Key="Padding.FilmstripItem">4</Thickness>
-        <Thickness x:Key="Padding.FilmstripViewport">0</Thickness>
+        <!-- Right gutter keeps the expanded overlay scrollbar off the second thumbnail column. -->
+        <Thickness x:Key="Padding.FilmstripViewport">0,0,12,0</Thickness>
         <Thickness x:Key="Padding.Section">0,0,0,12</Thickness>
         <Thickness x:Key="Padding.Metadata">12</Thickness>
         <Thickness x:Key="Padding.InspectorSectionHeader">0</Thickness>

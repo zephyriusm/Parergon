@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
@@ -78,6 +79,30 @@ public sealed class GalleryEmptyStateTests {
             };
             Assert.All(controls, control => Assert.NotNull(control.FocusAdorner));
             return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task Wheel_over_the_style_strip_scrolls_it_sideways_and_thumbnails_leave_room_for_the_scrollbar() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 980, 620);
+            await fixture.Workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+            fixture.Arrange();
+            var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var scroll = Find<ScrollViewer>(view, "GalleryStyleStripScroll");
+            Assert.True(scroll.Extent.Width > scroll.Viewport.Width, "The style strip should overflow at 980px.");
+
+            static PointerWheelEventArgs Wheel(Control source, Vector delta) => new(source, new Pointer(1, PointerType.Mouse, true),
+                TopLevel.GetTopLevel(source)!, default, 0, new PointerPointProperties(), KeyModifiers.None, delta) {
+                RoutedEvent = InputElement.PointerWheelChangedEvent,
+            };
+            var card = scroll.GetVisualDescendants().OfType<Button>().First();
+            card.RaiseEvent(Wheel(card, new Vector(0, -1)));
+            Assert.Equal(GalleryStyleStripView.WheelStep, scroll.Offset.X, 3);
+            card.RaiseEvent(Wheel(card, new Vector(0, 5)));
+            Assert.Equal(0, scroll.Offset.X, 3);
+            Assert.Equal(0, scroll.Offset.Y, 3);
+
+            Assert.True(Find<ListBox>(view, "FilmstripList").Padding.Right >= 12);
         });
 
     private static T Find<T>(Control root, string name) where T : Control =>
