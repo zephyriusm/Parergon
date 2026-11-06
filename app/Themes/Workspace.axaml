@@ -33,9 +33,6 @@
     <Style Selector="RadioButton.workspace-tab:checked PathIcon">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
-    <Style Selector="RadioButton.workspace-tab:focus-visible">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Focus}" />
-    </Style>
     <Style Selector="RadioButton.workspace-tab:disabled">
         <Setter Property="Opacity" Value="0.5" />
     </Style>

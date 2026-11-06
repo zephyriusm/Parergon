@@ -17,6 +17,43 @@ using Parergon.App.Services.Rendering;
 namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryPhotoSessionViewModel {
+    private static readonly string[] ImportableExtensions = [".jpg", ".jpeg", ".png"];
+
+    /// <summary>Whether dropped files can be imported right now.</summary>
+    public bool CanAcceptDroppedImages => !_isDisposed && !IsExporting;
+
+    /// <summary>Photos among dropped paths: supported files, plus the supported files directly inside dropped folders.</summary>
+    internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths) {
+        var result = new List<string>();
+        foreach (var path in paths) {
+            if (string.IsNullOrWhiteSpace(path)) continue;
+            if (Directory.Exists(path)) {
+                try {
+                    result.AddRange(Directory.EnumerateFiles(path).Where(IsImportableImagePath).Order(StringComparer.OrdinalIgnoreCase));
+                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                    // An unreadable folder contributes nothing; the other dropped items still import.
+                }
+            } else if (IsImportableImagePath(path)) {
+                result.Add(path);
+            }
+        }
+        return result;
+    }
+
+    internal static bool IsImportableImagePath(string path) =>
+        ImportableExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Imports photos dragged onto the window; reports when nothing dropped was a supported photo.</summary>
+    public async Task ImportDroppedPathsAsync(IEnumerable<string> paths) {
+        if (!CanAcceptDroppedImages) return;
+        var importable = ExpandImportablePaths(paths);
+        if (importable.Count == 0) {
+            SetStatus("Gallery_DropUnsupported", "Only JPEG and PNG photos can be imported.");
+            return;
+        }
+        await AddImagesAsync(importable);
+    }
+
     public async Task AddImagesAsync(IEnumerable<string> imagePaths) {
         ArgumentNullException.ThrowIfNull(imagePaths);
         if (_isDisposed || IsExporting) {

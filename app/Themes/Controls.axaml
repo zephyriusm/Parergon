@@ -321,6 +321,18 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
     </Style>
 
+    <!-- Keyboard focus (Tab, arrows) shows one 2px accent ring around the control; pointer focus shows none. -->
+    <Style Selector="Button, ToggleButton, RadioButton, CheckBox, ComboBox, ListBoxItem, TabItem, Expander, Slider">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource Brush.Accent.Default}"
+                        BorderThickness="2"
+                        CornerRadius="{DynamicResource Radius.Control}"
+                        Margin="-2" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+
     <Style Selector="Button.preview-empty-import">
         <Setter Property="Background" Value="{DynamicResource Brush.Transparent}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Transparent}" />
@@ -345,11 +357,6 @@
 
     <Style Selector="Button.preview-empty-import:pressed">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
-    </Style>
-
-    <Style Selector="Button.preview-empty-import:focus">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Focus}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
 
     <Style Selector="Button.preview-empty-import:disabled">
@@ -466,11 +473,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
 
-    <Style Selector="Button.import-item:focus">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Focus}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-    </Style>
-
     <Style Selector="Button.import-item:disabled">
         <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
@@ -498,13 +500,6 @@
     <Style Selector="TextBlock.import-item-label">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.filmstrip-loading">
-        <Setter Property="FontSize" Value="{DynamicResource Icon.Large}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -1038,11 +1033,6 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-
-    <Style Selector="RadioButton.inspector-segment:focus-visible">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <Style Selector="RadioButton.inspector-segment:disabled">

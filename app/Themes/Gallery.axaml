@@ -62,7 +62,102 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Empty states and drag feedback share one dashed outline. -->
+    <Style Selector=".gallery-workspace Rectangle.drop-zone-outline">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Border.Strong}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeDashArray" Value="4,3" />
+        <Setter Property="RadiusX" Value="8" />
+        <Setter Property="RadiusY" Value="8" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.photo-drop-zone">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Height" Value="128" />
+        <Setter Property="Margin" Value="12,4,12,12" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.photo-drop-zone /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.photo-drop-zone:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.photo-drop-zone:pointerover Rectangle.drop-zone-outline, .gallery-workspace Button.preview-empty-import:pointerover Rectangle.drop-zone-outline">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.preview-empty-import Rectangle.drop-zone-outline">
+        <Setter Property="Margin" Value="8" />
+        <Setter Property="RadiusX" Value="12" />
+        <Setter Property="RadiusY" Value="12" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-empty-action">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-empty-action TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-empty-action PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.preview-empty-import:pointerover Border.preview-empty-action">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+    </Style>
+
+    <!-- Shown over the whole workspace while photos are dragged onto the window. -->
+    <!-- A light accent wash keeps the workspace visible underneath. -->
+    <Style Selector=".gallery-workspace Border.drop-overlay-tint">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Opacity" Value="0.1" />
+    </Style>
+    <Style Selector=".gallery-workspace Rectangle.drop-overlay-outline">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeDashArray" Value="5,3" />
+        <Setter Property="RadiusX" Value="12" />
+        <Setter Property="RadiusY" Value="12" />
+        <Setter Property="Margin" Value="8" />
+    </Style>
+    <!-- Docked at the bottom like a toast, so it never covers the empty state's own import action. -->
+    <Style Selector=".gallery-workspace Border.drop-overlay-card">
+        <Setter Property="Margin" Value="0,0,0,40" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
+        <Setter Property="Padding" Value="20,12" />
+        <Setter Property="BoxShadow" Value="0 8 24 0 #33000000" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.drop-overlay-card PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.drop-overlay-card TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Thumbnails being decoded pulse softly in place of the photo. -->
+    <Style Selector=".gallery-workspace Border.filmstrip-skeleton">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Style.Animations>
+            <Animation Duration="0:0:1.1" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0.35" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
     </Style>
     <Style Selector=".gallery-workspace Border.photo-panel-footer">
         <Setter Property="Padding" Value="14,8,8,10" />

@@ -50,6 +50,40 @@ public partial class GalleryView : UserControl {
         };
         _imageDataCopyStatusTimer.Tick += OnImageDataCopyStatusTimerTick;
         DataContextChanged += OnDataContextChanged;
+        GalleryDropTarget.AddHandler(DragDrop.DragEnterEvent, OnPhotoDragOver);
+        GalleryDropTarget.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
+        GalleryDropTarget.AddHandler(DragDrop.DragLeaveEvent, OnPhotoDragLeave);
+        GalleryDropTarget.AddHandler(DragDrop.DropEvent, OnPhotoDrop);
+    }
+
+    /// <summary>Files dragged over the workspace show the drop overlay; anything else is refused.</summary>
+    private void OnPhotoDragOver(object? sender, DragEventArgs e) {
+        var accepts = DataContext is GalleryWorkspaceViewModel { Session.CanAcceptDroppedImages: true }
+            && e.DataTransfer.Contains(DataFormat.File);
+        e.DragEffects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
+        GalleryDropOverlay.IsVisible = accepts;
+        e.Handled = true;
+    }
+
+    private void OnPhotoDragLeave(object? sender, DragEventArgs e) {
+        // Leave also bubbles up when the pointer moves between panels; the next
+        // DragEnter shows the overlay again, so only a real exit leaves it hidden.
+        GalleryDropOverlay.IsVisible = false;
+    }
+
+    private async void OnPhotoDrop(object? sender, DragEventArgs e) {
+        GalleryDropOverlay.IsVisible = false;
+        e.Handled = true;
+        if (DataContext is not GalleryWorkspaceViewModel { Session: { CanAcceptDroppedImages: true } session }) return;
+        var paths = (e.DataTransfer.TryGetFiles() ?? [])
+            .Select(static item => item.TryGetLocalPath())
+            .OfType<string>()
+            .ToArray();
+        try {
+            await session.ImportDroppedPathsAsync(paths);
+        } catch (Exception exception) {
+            session.ReportSourceImageLoadFailure(exception.Message);
+        }
     }
 
     private double PreviewRenderScaling => _topLevel?.RenderScaling ?? 1d;

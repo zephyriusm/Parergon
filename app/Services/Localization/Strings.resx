@@ -93,7 +93,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Content_InfoBarLeft" xml:space="preserve"><value>Left information panel</value></data>
   <data name="Template_NotLoaded" xml:space="preserve"><value>Not loaded</value></data>
   <data name="Template_LoadFailed" xml:space="preserve"><value>Load failed</value></data>
-  <data name="Preview_EmptyTitle" xml:space="preserve"><value>Your preview will appear here</value></data>
 
   <data name="Inspector_Title" xml:space="preserve"><value>Inspector</value></data>
   <data name="Inspector_Subtitle" xml:space="preserve"><value>Properties for the active canvas</value></data>
@@ -629,7 +628,12 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_Photos" xml:space="preserve"><value>Photos</value></data>
   <data name="Gallery_SelectedCount" xml:space="preserve"><value>{0} of {1} selected</value></data>
   <data name="Gallery_ExportSelected" xml:space="preserve"><value>Export {0}</value></data>
-  <data name="Gallery_DropHint" xml:space="preserve"><value>Drop photos here</value></data>
+  <data name="Gallery_EmptyTitle" xml:space="preserve"><value>Drop photos to start</value></data>
+  <data name="Gallery_EmptyCaption" xml:space="preserve"><value>JPEG or PNG. Drop several photos or a whole folder at once.</value></data>
+  <data name="Gallery_ImportPhotos" xml:space="preserve"><value>Import photos</value></data>
+  <data name="Gallery_DropRelease" xml:space="preserve"><value>Release to import photos</value></data>
+  <data name="Gallery_DropUnsupported" xml:space="preserve"><value>Only JPEG and PNG photos can be imported.</value></data>
+  <data name="Gallery_DropHint" xml:space="preserve"><value>Drop photos or click to import</value></data>
   <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>Customize in Studio</value></data>
   <data name="Gallery_Styles" xml:space="preserve"><value>Styles</value></data>
   <data name="Gallery_BatchHint" xml:space="preserve"><value>Changes apply to all {0} selected photos</value></data>
