@@ -86,12 +86,35 @@ public sealed class GalleryObjectCardLayoutTests {
             Assert.True(flyout.IsOpen);
             var panel = Assert.IsType<Border>(flyout.Content);
             panel.UpdateLayout();
-            var tiles = panel.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gallery-logo-tile")).ToArray();
-            Assert.Equal(editor.LogoOptions.Count, tiles.Length);
+            Button[] Tiles() {
+                panel.UpdateLayout();
+                return panel.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gallery-logo-tile")).ToArray();
+            }
+            var back = panel.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "GalleryLogoBrandBack");
+            // First level: automatic, none, then one tile per brand.
+            var tiles = Tiles();
+            Assert.Equal(editor.LogoTiles.Count, tiles.Length);
+            Assert.True(tiles.Length < editor.LogoOptions.Count);
+            Assert.False(back.IsVisible);
             Assert.Single(tiles, tile => tile.Classes.Contains("selected"));
             Assert.Contains("selected", tiles[0].Classes);
             Assert.All(tiles.Skip(2), tile => Assert.True(tile.GetVisualDescendants().OfType<LogoThumbnail>().Single().HasImage));
             fixture.CaptureControl(panel, "cards-logo-picker");
+
+            // A brand with several logos opens them on a second level instead of choosing.
+            var sony = tiles.Single(tile => tile.DataContext is GalleryLogoOption { BrandId: "brand.sony" });
+            sony.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(flyout.IsOpen);
+            Assert.True(editor.SelectedLogo!.IsAutomatic);
+            tiles = Tiles();
+            Assert.True(back.IsVisible);
+            Assert.Equal(["brand.sony.s", "brand.sony.g", "brand.sony.g-master", "brand.sony.alpha"],
+                tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).AssetId));
+            Assert.Equal(["S", "G", "G Master", "Alpha"], tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).TileCaption));
+            fixture.CaptureControl(panel, "cards-logo-picker-brand");
+            back.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            tiles = Tiles();
+            Assert.Equal(editor.LogoTiles.Count, tiles.Length);
 
             tiles.Single(tile => tile.DataContext is GalleryLogoOption { AssetId: "brand.canon" })
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));

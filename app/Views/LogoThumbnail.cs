@@ -47,6 +47,8 @@ public sealed class LogoThumbnail : Control {
         var target = Fit(vector.ViewBox.Width, vector.ViewBox.Height);
         var scale = target.Width / vector.ViewBox.Width;
         var monochrome = _monochrome;
+        // Some artwork reaches past its viewBox (Sony "G" carries the "MASTER" lettering); only the viewBox is shown.
+        using var viewBox = context.PushClip(target);
         using var fit = context.PushTransform(Matrix.CreateTranslation(-vector.ViewBox.X, -vector.ViewBox.Y)
             * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(target.X, target.Y));
         foreach (var shape in vector.Shapes) {

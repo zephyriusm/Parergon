@@ -491,6 +491,7 @@
   <data name="Gallery_FieldLogoPrimary" xml:space="preserve"><value>主 Logo</value></data>
   <data name="Gallery_FieldLogoSecondary" xml:space="preserve"><value>副 Logo</value></data>
   <data name="Gallery_FieldSeparator" xml:space="preserve"><value>分隔符</value></data>
+  <data name="Gallery_LogoAllBrands" xml:space="preserve"><value>全部品牌</value></data>
   <data name="Gallery_SwapLogos" xml:space="preserve"><value>交换主副 Logo</value></data>
   <data name="Gallery_SeparatorBar" xml:space="preserve"><value>竖线</value></data>
   <data name="Gallery_SeparatorCross" xml:space="preserve"><value>乘号</value></data>

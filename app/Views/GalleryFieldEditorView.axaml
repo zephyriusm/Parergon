@@ -61,7 +61,7 @@
                         <PathIcon Grid.Column="2" Classes="lucide gallery-logo-chevron" Data="{StaticResource Geometry.ChevronDown}" />
                     </Grid>
                     <Button.Flyout>
-                        <Flyout Placement="BottomEdgeAlignedLeft">
+                        <Flyout Placement="BottomEdgeAlignedLeft" Opening="OnLogoFlyoutOpening">
                             <Flyout.FlyoutPresenterTheme>
                                 <ControlTheme TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
                                     <Setter Property="Padding" Value="0" />
@@ -70,25 +70,42 @@
                                 </ControlTheme>
                             </Flyout.FlyoutPresenterTheme>
                             <Border x:Name="GalleryLogoPanel" Classes="gallery-logo-panel">
+                                <StackPanel Spacing="6">
+                                <!-- Second level: a brand's logos under a back row naming the brand. -->
+                                <Button x:Name="GalleryLogoBrandBack" Classes="ghost gallery-logo-back" IsVisible="{Binding IsBrowsingBrand}"
+                                        Click="OnLogoBrandBackClick" AutomationProperties.Name="{DynamicResource Gallery_LogoAllBrands}"
+                                        ToolTip.Tip="{DynamicResource Gallery_LogoAllBrands}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronLeft}" />
+                                        <TextBlock x:Name="GalleryLogoBrandName" Text="{Binding BrowsedBrand.Label}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
                                 <ScrollViewer MaxHeight="336" HorizontalScrollBarVisibility="Disabled">
-                                    <ItemsControl x:Name="GalleryLogoTiles" ItemsSource="{Binding LogoOptions}">
+                                    <ItemsControl x:Name="GalleryLogoTiles" ItemsSource="{Binding VisibleLogoTiles}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:GalleryLogoOption">
                                                 <Button Classes="gallery-logo-tile" Classes.selected="{Binding IsSelected}" Click="OnLogoTileClick" ToolTip.Tip="{Binding Description}"
                                                         AutomationProperties.Name="{Binding Description}">
-                                                    <StackPanel Spacing="4">
-                                                        <Panel Height="28">
-                                                            <views:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
-                                                            <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding IsNone}" />
-                                                        </Panel>
-                                                        <TextBlock Classes="gallery-logo-caption" Text="{Binding TileCaption}" />
-                                                    </StackPanel>
+                                                    <Panel>
+                                                        <StackPanel Spacing="4">
+                                                            <Panel Height="28">
+                                                                <views:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
+                                                                <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding IsNone}" />
+                                                            </Panel>
+                                                            <TextBlock Classes="gallery-logo-caption" Text="{Binding TileCaption}" />
+                                                        </StackPanel>
+                                                        <!-- A brand with several logos shows how many; the tile opens them. -->
+                                                        <Border Classes="gallery-logo-count" IsVisible="{Binding HasChildren}">
+                                                            <TextBlock Text="{Binding ChildCount}" />
+                                                        </Border>
+                                                    </Panel>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
+                                </StackPanel>
                             </Border>
                         </Flyout>
                     </Button.Flyout>

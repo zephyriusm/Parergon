@@ -9,11 +9,15 @@ namespace Parergon.App.ViewModels;
 /// </param>
 public sealed record GalleryLogoThumbnailSource(string Path, LogoFormat Format, bool IsMonochrome, string? DarkPath = null, LogoFormat DarkFormat = LogoFormat.Svg);
 
-/// <summary>One tile of the logo picker: automatic, none, or a registered logo.</summary>
-/// <param name="mode">"auto", "none" or "registered", matching <see cref="GalleryFieldEditorViewModel.ModeOptions"/>.</param>
+/// <summary>One tile of the logo picker: automatic, none, a registered logo, or a brand that opens its logos.</summary>
+/// <param name="mode">
+/// "auto", "none" or "registered", matching <see cref="GalleryFieldEditorViewModel.ModeOptions"/>; "brand" for a
+/// first-level tile that groups a brand's several logos in <paramref name="children"/>.
+/// </param>
 /// <param name="detail">For the automatic tile, the brand this photo resolves to.</param>
 /// <param name="caption">The short tile caption; brands with several logos name the design ("Symbol", "G Master").</param>
-public sealed class GalleryLogoOption(string mode, string assetId, string label, string? detail, GalleryLogoThumbnailSource? thumbnail, string? caption = null)
+public sealed class GalleryLogoOption(string mode, string assetId, string label, string? detail, GalleryLogoThumbnailSource? thumbnail, string? caption = null,
+    string? brandId = null, IReadOnlyList<GalleryLogoOption>? children = null)
     : ViewModelBase {
     private bool _isSelected;
 
@@ -27,6 +31,11 @@ public sealed class GalleryLogoOption(string mode, string assetId, string label,
     public bool IsNone => Mode == "none";
     public bool IsAutomatic => Mode == "auto";
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
+    public string? BrandId { get; } = brandId;
+    /// <summary>A brand tile's logos, shown on the second level of the picker.</summary>
+    public IReadOnlyList<GalleryLogoOption> Children { get; } = children ?? [];
+    public bool HasChildren => Children.Count != 0;
+    public string ChildCount => Children.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
     /// <summary>Full name for tooltips and accessibility: "Automatic · Sony".</summary>
     public string Description => HasDetail ? Label + " · " + Detail : Label;
 
@@ -44,6 +53,8 @@ public sealed class GalleryLogoOption(string mode, string assetId, string label,
 public sealed partial class GalleryFieldEditorViewModel {
     private string? _cameraMake;
     private IReadOnlyList<GalleryLogoOption>? _logoOptions;
+    private IReadOnlyList<GalleryLogoOption>? _logoTiles;
+    private GalleryLogoOption? _browsedBrand;
 
     /// <summary>The photo's camera make, which decides what "automatic" shows.</summary>
     internal string? CameraMake {
@@ -52,14 +63,40 @@ public sealed partial class GalleryFieldEditorViewModel {
             if (_cameraMake == value) return;
             _cameraMake = value;
             _logoOptions = null;
+            _logoTiles = null;
+            _browsedBrand = null;
             OnPropertyChanged(nameof(LogoOptions));
+            OnPropertyChanged(nameof(LogoTiles));
+            OnPropertyChanged(nameof(BrowsedBrand));
+            OnPropertyChanged(nameof(IsBrowsingBrand));
+            OnPropertyChanged(nameof(VisibleLogoTiles));
             OnPropertyChanged(nameof(SelectedLogo));
         }
     }
 
     public bool IsLogoPicker => IsGraphicSource && _logos is not null;
 
+    /// <summary>Every choice as one flat list: automatic, none, then each registered logo.</summary>
     public IReadOnlyList<GalleryLogoOption> LogoOptions => _logoOptions ??= BuildLogoOptions();
+
+    /// <summary>
+    /// The picker's first level: automatic, none, then one tile per brand. A brand with one logo
+    /// is that logo; a brand with several is a tile that opens them.
+    /// </summary>
+    public IReadOnlyList<GalleryLogoOption> LogoTiles => _logoTiles ??= BuildLogoTiles();
+
+    /// <summary>The brand whose logos the picker shows on its second level, or null on the first level.</summary>
+    public GalleryLogoOption? BrowsedBrand {
+        get => _browsedBrand;
+        set {
+            if (value is { HasChildren: false } || !SetProperty(ref _browsedBrand, value)) return;
+            OnPropertyChanged(nameof(IsBrowsingBrand));
+            OnPropertyChanged(nameof(VisibleLogoTiles));
+        }
+    }
+
+    public bool IsBrowsingBrand => BrowsedBrand is not null;
+    public IReadOnlyList<GalleryLogoOption> VisibleLogoTiles => BrowsedBrand?.Children ?? LogoTiles;
 
     public GalleryLogoOption? SelectedLogo {
         get => LogoOptions.FirstOrDefault(option => option.Mode == SelectedMode.Value
@@ -85,6 +122,7 @@ public sealed partial class GalleryFieldEditorViewModel {
         if (e.PropertyName == nameof(SelectedLogo) && _logoOptions is { } options) {
             var selected = SelectedLogo;
             foreach (var option in options) option.IsSelected = ReferenceEquals(option, selected);
+            if (_logoTiles is { } tiles) SyncBrandTiles(tiles);
         }
         if (e.PropertyName == nameof(SelectedSeparator)) SyncSeparatorSelection();
     }
@@ -100,10 +138,33 @@ public sealed partial class GalleryFieldEditorViewModel {
         };
         options.AddRange(AssetOptions.Select(option => available.First(resource => resource.Id == option.Value))
             .Select(resource => new GalleryLogoOption("registered", resource.Id, resource.DisplayName, null, Thumbnail(resource),
-                resource.HasMultipleBrandLogos ? resource.Name : null)));
+                resource.HasMultipleBrandLogos ? resource.Name : null, resource.BrandId)));
         var selected = options.FirstOrDefault(option => option.Mode == SelectedMode.Value && (option.Mode != "registered" || option.AssetId == AssetId));
         if (selected is not null) selected.IsSelected = true;
         return options;
+    }
+
+    private IReadOnlyList<GalleryLogoOption> BuildLogoTiles() {
+        var options = LogoOptions;
+        if (options.Count == 0 || _logos is null) return [];
+        var resources = _logos.Resources.ToArray();
+        var brandNames = resources.GroupBy(resource => resource.BrandId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().BrandName, StringComparer.Ordinal);
+        var order = resources.Select((resource, index) => (resource.Id, index)).ToDictionary(item => item.Id, item => item.index, StringComparer.Ordinal);
+        var tiles = options.Take(2).ToList();
+        // Brands keep the name order of the flat list; inside a brand the registry order holds,
+        // so its tile shows the brand's lead design (Sony "S", not "Alpha").
+        foreach (var brand in options.Skip(2).GroupBy(option => option.BrandId ?? option.AssetId, StringComparer.Ordinal)) {
+            var logos = brand.OrderBy(option => order.GetValueOrDefault(option.AssetId, int.MaxValue)).ToArray();
+            var name = brandNames.GetValueOrDefault(brand.Key) ?? logos[0].Label;
+            tiles.Add(logos.Length == 1 ? logos[0] : new GalleryLogoOption("brand", "", name, null, logos[0].Thumbnail, name, brand.Key, logos));
+        }
+        SyncBrandTiles(tiles);
+        return tiles;
+    }
+
+    private static void SyncBrandTiles(IEnumerable<GalleryLogoOption> tiles) {
+        foreach (var tile in tiles.Where(tile => tile.HasChildren)) tile.IsSelected = tile.Children.Any(child => child.IsSelected);
     }
 
     /// <summary>Color designs keep their colors; otherwise the black (or white) design is drawn in the theme text color.</summary>

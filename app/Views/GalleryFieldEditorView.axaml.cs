@@ -17,8 +17,21 @@ public partial class GalleryFieldEditorView : UserControl {
 
     private void OnLogoTileClick(object? sender, RoutedEventArgs e) {
         if (sender is not Button { DataContext: GalleryLogoOption option } || DataContext is not GalleryFieldEditorViewModel editor) return;
+        if (option.HasChildren) {
+            editor.BrowsedBrand = option;
+            return;
+        }
         editor.SelectedLogo = option;
         GalleryLogoPickerButton.Flyout?.Hide();
+    }
+
+    /// <summary>The picker always opens on the brand level, with the current brand highlighted.</summary>
+    private void OnLogoFlyoutOpening(object? sender, EventArgs e) {
+        if (DataContext is GalleryFieldEditorViewModel editor) editor.BrowsedBrand = null;
+    }
+
+    private void OnLogoBrandBackClick(object? sender, RoutedEventArgs e) {
+        if (DataContext is GalleryFieldEditorViewModel editor) editor.BrowsedBrand = null;
     }
 
     private void OnSeparatorClick(object? sender, RoutedEventArgs e) {

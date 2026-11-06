@@ -491,6 +491,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_FieldLogoPrimary" xml:space="preserve"><value>Logo 1</value></data>
   <data name="Gallery_FieldLogoSecondary" xml:space="preserve"><value>Logo 2</value></data>
   <data name="Gallery_FieldSeparator" xml:space="preserve"><value>Separator</value></data>
+  <data name="Gallery_LogoAllBrands" xml:space="preserve"><value>All brands</value></data>
   <data name="Gallery_SwapLogos" xml:space="preserve"><value>Swap the two logos</value></data>
   <data name="Gallery_SeparatorBar" xml:space="preserve"><value>Vertical bar</value></data>
   <data name="Gallery_SeparatorCross" xml:space="preserve"><value>Times</value></data>

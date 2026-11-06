@@ -166,6 +166,28 @@ public sealed class GalleryFieldEditorTests {
         Assert.Null(options[1].Thumbnail);
         Assert.All(options.Skip(2), option => Assert.NotNull(option.Thumbnail));
         Assert.Same(options[0], editor.SelectedLogo);
+
+        // The first level groups each brand: one tile per brand, several logos behind a brand tile.
+        var tiles = editor.LogoTiles;
+        Assert.Equal(logos.Resources.Where(resource => resource.IsAvailable).Select(resource => resource.BrandId).Distinct().Count() + 2, tiles.Count);
+        var sony = tiles.Single(tile => tile.BrandId == "brand.sony");
+        Assert.True(sony.HasChildren);
+        Assert.Equal("Sony", sony.Label);
+        Assert.Equal("4", sony.ChildCount);
+        Assert.Same(sony.Children[0].Thumbnail, sony.Thumbnail);
+        Assert.All(sony.Children, child => Assert.Contains(child, options));
+        Assert.Same(options.Single(option => option.AssetId == "brand.canon"), tiles.Single(tile => tile.BrandId == "brand.canon"));
+        editor.BrowsedBrand = sony;
+        Assert.Same(sony.Children, editor.VisibleLogoTiles);
+        editor.BrowsedBrand = tiles.Single(tile => tile.BrandId == "brand.canon");
+        Assert.Same(sony, editor.BrowsedBrand);
+        editor.SelectedLogo = sony.Children.Single(child => child.AssetId == "brand.sony.g-master");
+        Assert.True(sony.IsSelected);
+        Assert.False(tiles[0].IsSelected);
+        editor.BrowsedBrand = null;
+        Assert.Same(tiles, editor.VisibleLogoTiles);
+        editor.SelectedLogo = options[0];
+        Assert.False(sony.IsSelected);
         Assert.Equal("Text", options.Single(option => option.AssetId == "brand.hasselblad.text").TileCaption);
         Assert.Equal("Canon", options.Single(option => option.AssetId == "brand.canon").TileCaption);
         Assert.NotNull(options.Single(option => option.AssetId == "brand.fujifilm").Thumbnail!.DarkPath);
