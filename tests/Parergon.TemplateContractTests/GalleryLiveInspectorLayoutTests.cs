@@ -140,7 +140,12 @@ public sealed class GalleryLiveInspectorLayoutTests {
             Assert.NotEmpty(gallery.ObjectCards);
             Assert.Single(gallery.ObjectCards, card => card.IsExpanded);
 
-            foreach (var card in gallery.ObjectCards) card.IsExpanded = true;
+            // One card is open at a time: opening any card closes the others.
+            foreach (var card in gallery.ObjectCards) {
+                card.IsExpanded = true;
+                Assert.Same(card, Assert.Single(gallery.ObjectCards, item => item.IsExpanded));
+            }
+            gallery.ObjectCards[0].IsExpanded = true;
             fixture.Arrange();
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             AssertNoBatchControls(view, gallery);
@@ -187,7 +192,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
                 button.Name == "ExpanderHeader" && ReferenceEquals(button.GetVisualAncestors().OfType<Expander>().First(), expander));
             var arrow = Assert.Single(header.GetVisualDescendants().OfType<PathIcon>(), icon => icon.Name == "PART_PathIcon");
             var name = card.FindControl<TextBlock>("GalleryObjectName")!;
-            var position = card.FindControl<TextBlock>("GalleryObjectPosition")!;
+            var position = card.FindControl<TextBlock>("GalleryObjectSummary")!;
             var nameOrigin = name.TranslatePoint(default, header)!.Value;
             var positionOrigin = position.TranslatePoint(default, header)!.Value;
             // Semi rotates the glyph when expanded; compare its allocated layout slot.
@@ -213,14 +218,9 @@ public sealed class GalleryLiveInspectorLayoutTests {
 
     private static void AssertTypographyFits(GalleryObjectCardView card) {
         if (card.DataContext is not GalleryObjectCardViewModel model || !model.HasTypographyControls) return;
-        var header = card.FindControl<Grid>("GalleryTypographyHeader")!;
-        var reset = card.FindControl<Button>("GalleryResetTextAppearanceButton")!;
-        Assert.Same(model.ResetAppearanceCommand, reset.Command);
-        Assert.Equal(model.ShowTypographyReset, reset.IsVisible);
-        if (reset.IsVisible) {
-            var resetOrigin = reset.TranslatePoint(default, header)!.Value;
-            Assert.Equal(header.Bounds.Width, resetOrigin.X + reset.Bounds.Width, 1);
-        }
+        var reset = card.FindControl<Button>("GalleryObjectResetButton")!;
+        Assert.Same(model.ResetObjectCommand, reset.Command);
+        Assert.Equal(model.IsModified, reset.IsVisible);
         var toolbar = card.FindControl<StackPanel>("GalleryTypographyToolbar")!;
         var primary = card.FindControl<Grid>("GalleryTypographyPrimaryRow")!;
         var secondary = card.FindControl<Grid>("GalleryTypographySecondaryRow")!;
@@ -242,8 +242,15 @@ public sealed class GalleryLiveInspectorLayoutTests {
             var alignment = card.FindControl<RadioButton>(name)!;
             if (!alignment.IsVisible) continue;
             Assert.IsType<PathIcon>(alignment.Content);
-            Assert.Equal(28, alignment.Bounds.Width, 1);
+            Assert.Equal(26, alignment.Bounds.Width, 1);
         }
+        if (!model.HasColorControl) return;
+        // The typed color value shows whenever the row has room for it; otherwise only the swatch remains.
+        var colorField = card.FindControl<Border>("GalleryTextColorField")!;
+        var hex = card.FindControl<TextBox>("GalleryTextColorHex")!;
+        Assert.Equal(secondary.Bounds.Width < GalleryObjectCardView.ColorHexMinimumRowWidth, colorField.Classes.Contains("compact"));
+        Assert.Equal(!colorField.Classes.Contains("compact"), hex.IsVisible);
+        if (hex.IsVisible) Assert.Equal(model.ForegroundHex, hex.Text);
     }
 
     private static void AssertActionsFit(GalleryView view) {

@@ -16,7 +16,13 @@
                           SelectionChanged="OnContentSelectionChanged"
                           IsVisible="{Binding IsTextContent}">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                        <DataTemplate x:DataType="vm:GalleryFieldOption">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="gallery-option-detail" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=OneWay}"

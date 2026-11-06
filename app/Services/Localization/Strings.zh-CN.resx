@@ -633,6 +633,10 @@
   <data name="Gallery_ImportPhotos" xml:space="preserve"><value>导入照片</value></data>
   <data name="Gallery_DropRelease" xml:space="preserve"><value>松开以导入照片</value></data>
   <data name="Gallery_DropUnsupported" xml:space="preserve"><value>只能导入 JPEG 和 PNG 照片。</value></data>
+  <data name="Gallery_ObjectModified" xml:space="preserve"><value>已修改（与模板不同）</value></data>
+  <data name="Gallery_ResetObject" xml:space="preserve"><value>重置此对象</value></data>
+  <data name="Gallery_ToggleObjectVisibility" xml:space="preserve"><value>显示或隐藏</value></data>
+  <data name="Gallery_FieldColorHex" xml:space="preserve"><value>颜色值</value></data>
   <data name="Gallery_DropHint" xml:space="preserve"><value>拖入照片或点击导入</value></data>
   <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>在 Studio 定制</value></data>
   <data name="Gallery_Styles" xml:space="preserve"><value>样式</value></data>

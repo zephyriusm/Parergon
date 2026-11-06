@@ -13,6 +13,34 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         return new GalleryObjectPositionFormatter(definition, localization).Describe(target);
     }
 
+    /// <summary>The frame edge or overlay an object sits in, used to group inspector cards.</summary>
+    public static string FormatRegion(TemplateDefinition? definition, CapabilityTarget target, ILocalizationService localization) {
+        if (target is TemplateCapabilityTarget) return localization.Get("Gallery_ObjectTemplate", "Template");
+        if (definition is null) return localization.Get("Gallery_PositionUnplaced", "Unplaced content");
+        var formatter = new GalleryObjectPositionFormatter(definition, localization);
+        var placements = formatter.Placements(target);
+        return placements.Length == 0 ? formatter.Text("Gallery_PositionUnplaced", "Unplaced content")
+            : string.Join(" / ", placements.Select(formatter.PlacementName).Distinct());
+    }
+
+    private InfoBarPlacement[] Placements(CapabilityTarget target) {
+        var placementId = target switch {
+            NodeCapabilityTarget node => node.PlacementId,
+            InfoBarCapabilityTarget bar => bar.PlacementId,
+            PlacementCapabilityTarget placement => placement.PlacementId,
+            _ => null,
+        };
+        var infoBar = target switch {
+            NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar => FindPath(bar.Root, node.NodeId) is not null),
+            InfoBarCapabilityTarget bar => definition.InfoBars.FirstOrDefault(item => item.InfoBarId == bar.InfoBarId),
+            PlacementCapabilityTarget => definition.InfoBars.FirstOrDefault(bar => definition.Placements.Any(
+                placement => placement.PlacementId == placementId && placement.InfoBarId == bar.InfoBarId)),
+            _ => null,
+        };
+        return infoBar is null ? [] : definition.Placements.Where(placement => placement.InfoBarId == infoBar.InfoBarId
+            && (placementId is null || placement.PlacementId == placementId)).ToArray();
+    }
+
     private string Describe(CapabilityTarget target) {
         var placementId = target switch {
             NodeCapabilityTarget node => node.PlacementId,

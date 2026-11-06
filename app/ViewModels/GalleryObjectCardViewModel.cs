@@ -22,7 +22,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public GalleryObjectCardViewModel(IReadOnlyList<GalleryFieldEditorViewModel> fields,
         IReadOnlyList<GalleryFieldEditorViewModel> allFields, TemplateDefinition? definition, FontRegistry? fonts,
         ILocalizationService localization, ContainerOutputContext? outputContext = null,
-        Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? resetAppearance = null, Func<bool>? canResetAppearance = null) {
+        Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? resetAppearance = null, Func<bool>? canResetAppearance = null,
+        Parergon.App.Models.Images.ImageMetadata? metadata = null) {
         Fields = fields;
         _allFields = allFields;
         _definition = definition;
@@ -31,9 +32,14 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         _fontSizeOutputContext = outputContext;
         _resetAppearance = resetAppearance;
         _canResetAppearance = canResetAppearance;
+        _metadata = metadata;
         ResetAppearanceCommand = new AsyncRelayCommand(ResetAppearanceAsync, CanResetAppearance);
+        ResetObjectCommand = new AsyncRelayCommand(ResetObjectAsync, CanResetObject);
         Target = fields[0].Field.Target;
-        var blocks = fields.GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
+        foreach (var editor in fields.Where(editor => editor.IsTextContent)) editor.MetadataPreview = Preview;
+        // A plain show/hide switch lives in the card heading instead of its own block.
+        var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean))
+            .GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
             .OrderBy(group => group.Key).ToArray();
         TypographyFields = blocks.FirstOrDefault(group => group.Key == GalleryEditorBlockKind.Typography)?.ToArray() ?? [];
         // The compact toolbar draws the common typography properties; the rest stay as editors under it.
@@ -239,6 +245,13 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.ShowReset)) {
             OnPropertyChanged(nameof(ShowTypographyReset));
+            OnPropertyChanged(nameof(IsModified));
+            ResetObjectCommand.NotifyCanExecuteChanged();
+            return;
+        }
+        if (e.PropertyName is nameof(GalleryFieldEditorViewModel.BooleanValue) or nameof(GalleryFieldEditorViewModel.SelectedContentOption)
+            or nameof(GalleryFieldEditorViewModel.SelectedFontFamily)) {
+            NotifyHeader();
             return;
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {
@@ -250,6 +263,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         RefreshStyleSummaries();
         foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(CanToggleBold), nameof(CanToggleItalic), nameof(BoldHint), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);
         foreach (var command in new[] { ToggleBoldCommand, ToggleItalicCommand, AlignLeftCommand, AlignCenterCommand, AlignRightCommand }) command.NotifyCanExecuteChanged();
+        NotifyHeader();
     }
     private void RefreshStyleSummaries() {
         foreach (var editor in Fields.Where(editor => editor.ShowEffectiveStyleSummary)) {

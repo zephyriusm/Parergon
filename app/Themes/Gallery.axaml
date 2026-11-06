@@ -446,6 +446,132 @@
     <Style Selector="views|GalleryObjectCardView.located Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
+    <Style Selector="Border.gallery-object-card.hidden-object">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Border.gallery-card-accent">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Margin" Value="-1,14,0,0" />
+        <Setter Property="CornerRadius" Value="0,2,2,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+
+    <!-- Card heading: name, modified mark, one-line summary; actions appear on hover. -->
+    <Style Selector="TextBlock.gallery-object-name">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Ellipse.gallery-modified-mark">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="TextBlock.gallery-object-summary">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.gallery-card-action, ToggleButton.gallery-card-action">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.gallery-card-reset">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="views|GalleryObjectCardView:pointerover Button.gallery-card-reset, Button.gallery-card-reset:focus-visible">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle, ToggleButton.gallery-visibility-toggle:checked">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle PathIcon.hidden-icon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle:unchecked PathIcon.hidden-icon">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-visibility-toggle:unchecked PathIcon.visible-icon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Region heading above a group of cards, shown only when a template has several regions. -->
+    <Style Selector="StackPanel.gallery-card-group">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="TextBlock.gallery-card-group-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="Margin" Value="2,4,0,0" />
+    </Style>
+
+    <!-- Combined color field: swatch, a muted "#", and the typed value. -->
+    <Style Selector="Border.gallery-color-field">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="90" />
+    </Style>
+    <Style Selector="Border.gallery-color-field:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Border.gallery-color-field:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.compact">
+        <Setter Property="Width" Value="30" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.compact TextBox.gallery-color-hex, Border.gallery-color-field.compact TextBlock.gallery-color-hash">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.gallery-color-field views|BlockColorPicker">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="Border.gallery-color-field views|BlockColorPicker Button#ColorPickerButton">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBlock.gallery-color-hash">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.gallery-color-hex">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="1,0,2,0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.gallery-color-hex:pointerover /template/ Border#PART_ContentPresenterBorder, TextBox.gallery-color-hex:focus /template/ Border#PART_ContentPresenterBorder">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.gallery-option-detail">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
     <Style Selector="Expander.gallery-object-expander">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -490,8 +616,8 @@
         <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="ToggleButton.gallery-typography-button, Button.gallery-typography-button, RadioButton.gallery-typography-button">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="MinWidth" Value="26" />
         <Setter Property="Height" Value="32" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Padding" Value="0" />

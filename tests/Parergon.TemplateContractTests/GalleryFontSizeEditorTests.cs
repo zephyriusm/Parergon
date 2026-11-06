@@ -121,7 +121,7 @@ public sealed class GalleryFontSizeEditorTests {
     [Fact]
     public Task Compact_layout_keeps_five_input_characters_visible_beside_the_unit_and_arrow() => AvaloniaTestRuntime.RunAsync(() => {
         using var host = new Host();
-        Assert.Equal(84d, host.Editor.Bounds.Width, 1);
+        Assert.Equal(64d, host.Editor.Bounds.Width, 1);
         Assert.Equal(32d, host.Editor.Bounds.Height, 1);
         var sample = new TextBlock { Text = "12345", FontFamily = host.Input.FontFamily, FontSize = host.Input.FontSize,
             FontStyle = host.Input.FontStyle, FontWeight = host.Input.FontWeight };

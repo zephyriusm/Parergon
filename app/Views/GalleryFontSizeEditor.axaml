@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Parergon.App.Views.GalleryFontSizeEditor"
              x:CompileBindings="False"
-             Width="84" MinWidth="84" Height="32" MinHeight="32"
+             Width="64" MinWidth="64" Height="32" MinHeight="32"
              VerticalAlignment="Center">
     <UserControl.Styles>
         <Style Selector="Border.font-size-shell">
@@ -22,16 +22,16 @@
         </Style>
     </UserControl.Styles>
     <Border x:Name="FontSizeShell" Classes="font-size-shell">
-        <Grid ColumnDefinitions="*,Auto,18" ColumnSpacing="2">
+        <Grid ColumnDefinitions="*,Auto,13" ColumnSpacing="1">
             <TextBox x:Name="FontSizeInput" FontSize="12"
-                     Padding="4,0,0,0" BorderThickness="0" Background="Transparent"
+                     Padding="2,0,0,0" BorderThickness="0" Background="Transparent"
                      Height="30" MinHeight="0" MinWidth="0"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Right"
                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}"
                      KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
-            <TextBlock Grid.Column="1" Text="pt" FontSize="11" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="pt" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Tertiary}" />
             <Button x:Name="FontSizePresetButton" Grid.Column="2" Classes="ghost"
-                    Width="18" MinWidth="18" Height="30" MinHeight="0"
+                    Width="13" MinWidth="13" Height="30" MinHeight="0"
                     Padding="0" BorderThickness="0" Background="Transparent"
                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}">
                 <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" />

@@ -21,7 +21,8 @@
         </DataTemplate>
         <ItemsPanelTemplate x:Key="GalleryBlocksPanel"><StackPanel Spacing="12" /></ItemsPanelTemplate>
     </UserControl.Resources>
-    <Border Classes="gallery-object-card">
+    <Border Classes="gallery-object-card" Classes.expanded="{Binding IsExpanded}" Classes.hidden-object="{Binding IsObjectHidden}">
+        <Grid>
         <Expander x:Name="GalleryObjectExpander" Classes="gallery-object-expander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
             <Expander.Resources>
                 <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
@@ -30,29 +31,41 @@
                 <Thickness x:Key="ExpanderContentPadding">0</Thickness>
             </Expander.Resources>
             <Expander.Header>
-                <StackPanel x:Name="GalleryObjectHeader" Spacing="4">
-                    <TextBlock x:Name="GalleryObjectName" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                    <TextBlock x:Name="GalleryObjectPosition" Text="{Binding Position}" FontSize="12"
-                               Foreground="{DynamicResource Brush.Text.Secondary}" TextWrapping="Wrap"
-                               ToolTip.Tip="{Binding Position}" />
-                    <TextBlock x:Name="GalleryObjectMixedValues" Classes="gallery-mixed-values" Text="{Binding MixedValuesText}"
-                               IsVisible="{Binding HasMixedValues}" TextWrapping="Wrap" />
-                </StackPanel>
+                <Grid x:Name="GalleryObjectHeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="{Binding Position}">
+                    <StackPanel x:Name="GalleryObjectHeader" Spacing="3">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock x:Name="GalleryObjectName" Classes="gallery-object-name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <Ellipse x:Name="GalleryObjectModifiedMark" Classes="gallery-modified-mark" IsVisible="{Binding IsModified}"
+                                     ToolTip.Tip="{DynamicResource Gallery_ObjectModified}" />
+                        </StackPanel>
+                        <TextBlock x:Name="GalleryObjectSummary" Classes="gallery-object-summary" Text="{Binding Summary}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="GalleryObjectMixedValues" Classes="gallery-mixed-values" Text="{Binding MixedValuesText}"
+                                   IsVisible="{Binding HasMixedValues}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                        <Button x:Name="GalleryObjectResetButton" Classes="ghost gallery-card-action gallery-card-reset"
+                                Command="{Binding ResetObjectCommand}" IsVisible="{Binding IsModified}"
+                                ToolTip.Tip="{DynamicResource Gallery_ResetObject}" AutomationProperties.Name="{DynamicResource Gallery_ResetObject}">
+                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Reset}" />
+                        </Button>
+                        <ToggleButton x:Name="GalleryObjectVisibilityToggle" Classes="gallery-card-action gallery-visibility-toggle"
+                                      IsVisible="{Binding HasVisibilityToggle}" IsChecked="{Binding IsObjectVisible, Mode=TwoWay}"
+                                      IsEnabled="{Binding VisibilityField.IsEditable}"
+                                      ToolTip.Tip="{DynamicResource Gallery_ToggleObjectVisibility}" AutomationProperties.Name="{DynamicResource Gallery_ToggleObjectVisibility}">
+                            <Panel>
+                                <PathIcon Classes="lucide visible-icon" Width="14" Height="14" Data="{StaticResource Geometry.Eye}" />
+                                <PathIcon Classes="lucide hidden-icon" Width="14" Height="14" Data="{StaticResource Geometry.EyeOff}" />
+                            </Panel>
+                        </ToggleButton>
+                    </StackPanel>
+                </Grid>
             </Expander.Header>
             <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
                 <ItemsControl x:Name="GalleryLeadingBlocks" ItemsSource="{Binding LeadingBlocks}"
                               ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
                               IsVisible="{Binding HasLeadingBlocks}" />
                 <StackPanel x:Name="GalleryTypographyBlock" IsVisible="{Binding HasTypographyBlock}" Spacing="8">
-                    <Grid x:Name="GalleryTypographyHeader" ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                        <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_TextAppearance}" Margin="0" VerticalAlignment="Center" />
-                        <Button x:Name="GalleryResetTextAppearanceButton" Grid.Column="1" Classes="ghost gallery-appearance-reset"
-                                Command="{Binding ResetAppearanceCommand}" ToolTip.Tip="{DynamicResource Gallery_ResetTextAppearance}"
-                                AutomationProperties.Name="{DynamicResource Gallery_ResetTextAppearance}" IsVisible="{Binding ShowTypographyReset}">
-                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Reset}" />
-                        </Button>
-                    </Grid>
                     <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
                         <Grid x:Name="GalleryTypographyPrimaryRow" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <ComboBox x:Name="GalleryFontFamilySelector" Classes="gallery-typography-font"
@@ -76,19 +89,30 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
-                        <Grid x:Name="GalleryTypographySecondaryRow" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4">
+                        <Grid x:Name="GalleryTypographySecondaryRow" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" SizeChanged="OnSecondaryRowSizeChanged">
                             <views:GalleryFontSizeEditor x:Name="GalleryCompactFontSize" Text="{Binding FontSizeText, Mode=TwoWay}" ValueCommitted="OnFontSizeValueCommitted"
                                      IsVisible="{Binding HasFontSizeControl}" IsEnabled="{Binding CanEditFontSize}"
                                      ToolTip.Tip="{DynamicResource Gallery_FieldFontSize}" ToolTip.ShowOnDisabled="True"
                                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}" AutomationProperties.HelpText="pt">
                                 <views:GalleryFontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontSizeField.ResetCommand}" /></ContextMenu></views:GalleryFontSizeEditor.ContextMenu>
                             </views:GalleryFontSizeEditor>
-                            <views:BlockColorPicker x:Name="GalleryTextColorPicker" Grid.Column="1" ColorText="{Binding ForegroundColor, Mode=TwoWay}"
-                                    IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
-                                    ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
-                                <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Gallery_FieldColor}" /><TextBlock Text="{Binding ForegroundColor}" /></StackPanel></ToolTip.Tip>
-                                <views:BlockColorPicker.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></views:BlockColorPicker.ContextMenu>
-                            </views:BlockColorPicker>
+                            <!-- The swatch opens the block palette; the value beside it can be typed directly. -->
+                            <Border x:Name="GalleryTextColorField" Grid.Column="1" Classes="gallery-color-field"
+                                    IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}">
+                                <Border.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></Border.ContextMenu>
+                                <Grid ColumnDefinitions="Auto,Auto,*">
+                                    <views:BlockColorPicker x:Name="GalleryTextColorPicker" ColorText="{Binding ForegroundColor, Mode=TwoWay}"
+                                            ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
+                                        <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Gallery_FieldColor}" /><TextBlock Text="{Binding ForegroundColor}" /></StackPanel></ToolTip.Tip>
+                                    </views:BlockColorPicker>
+                                    <TextBlock Grid.Column="1" Classes="gallery-color-hash" Text="#" />
+                                    <TextBox x:Name="GalleryTextColorHex" Grid.Column="2" Classes="gallery-color-hex"
+                                             Text="{Binding ForegroundHex, Mode=OneWay}" MaxLength="9" PlaceholderText="{DynamicResource Gallery_FieldAutomatic}"
+                                             AutomationProperties.Name="{DynamicResource Gallery_FieldColorHex}"
+                                             ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
+                                             KeyDown="OnColorHexKeyDown" LostFocus="OnColorHexLostFocus" />
+                                </Grid>
+                            </Border>
                             <Border x:Name="GalleryAlignTrack" Grid.Column="2" Classes="segment-track" HorizontalAlignment="Right" IsVisible="{Binding HasAlignmentControls}">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <RadioButton x:Name="GalleryAlignLeft" GroupName="{Binding AlignmentGroup}" Classes="inspector-segment gallery-typography-button"
@@ -121,5 +145,8 @@
                               IsVisible="{Binding HasTrailingBlocks}" />
             </StackPanel>
         </Expander>
+        <!-- Marks the open card, matching the outline drawn on the preview. -->
+        <Border Classes="gallery-card-accent" IsVisible="{Binding IsExpanded}" IsHitTestVisible="False" />
+        </Grid>
     </Border>
 </UserControl>

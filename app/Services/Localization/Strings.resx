@@ -633,6 +633,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_ImportPhotos" xml:space="preserve"><value>Import photos</value></data>
   <data name="Gallery_DropRelease" xml:space="preserve"><value>Release to import photos</value></data>
   <data name="Gallery_DropUnsupported" xml:space="preserve"><value>Only JPEG and PNG photos can be imported.</value></data>
+  <data name="Gallery_ObjectModified" xml:space="preserve"><value>Changed from the template</value></data>
+  <data name="Gallery_ResetObject" xml:space="preserve"><value>Reset this object</value></data>
+  <data name="Gallery_ToggleObjectVisibility" xml:space="preserve"><value>Show or hide</value></data>
+  <data name="Gallery_FieldColorHex" xml:space="preserve"><value>Color value</value></data>
   <data name="Gallery_DropHint" xml:space="preserve"><value>Drop photos or click to import</value></data>
   <data name="Gallery_CustomizeInStudio" xml:space="preserve"><value>Customize in Studio</value></data>
   <data name="Gallery_Styles" xml:space="preserve"><value>Styles</value></data>

@@ -16,5 +16,8 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private Task ResetAppearanceAsync() => !CanResetAppearance() ? Task.CompletedTask : _resetAppearance!(AppearanceResetFields);
 
-    internal void RefreshAppearanceResetCommand() => ResetAppearanceCommand.NotifyCanExecuteChanged();
+    internal void RefreshAppearanceResetCommand() {
+        ResetAppearanceCommand.NotifyCanExecuteChanged();
+        ResetObjectCommand.NotifyCanExecuteChanged();
+    }
 }

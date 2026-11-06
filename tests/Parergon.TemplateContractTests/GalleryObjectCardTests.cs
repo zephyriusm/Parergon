@@ -1,3 +1,4 @@
+using Parergon.App.Models.Images;
 using System.Collections.Immutable;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
@@ -91,18 +92,20 @@ public sealed class GalleryObjectCardTests {
         GalleryFieldEditorViewModel[] fields = [padding, color, enabled, lineHeight];
         using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, LocalizationService.English);
 
-        Assert.Equal([GalleryEditorBlockKind.Visibility], card.LeadingBlocks.Select(block => block.Kind));
+        // Show/hide is a switch in the card heading, not a block of its own.
+        Assert.Empty(card.LeadingBlocks);
+        Assert.True(card.HasVisibilityToggle);
+        Assert.Same(enabled, card.VisibilityField);
         Assert.Equal([GalleryEditorBlockKind.Box], card.TrailingBlocks.Select(block => block.Kind));
         Assert.True(card.HasTypographyBlock);
         Assert.True(card.HasColorControl);
         Assert.False(card.HasFontSizeControl);
         Assert.Same(lineHeight, Assert.Single(card.TypographyExtraFields));
-        Assert.Equal(fields.Length, card.Blocks.Sum(block => block.Fields.Count) + card.TypographyFields.Count);
-
-        var visibility = card.LeadingBlocks[0];
-        Assert.True(visibility.IsInline);
-        Assert.False(visibility.ShowHeader);
-        Assert.Same(enabled, Assert.Single(visibility.InlineFields));
+        Assert.Equal(fields.Length, card.Blocks.Sum(block => block.Fields.Count) + card.TypographyFields.Count + 1);
+        Assert.True(card.IsObjectVisible);
+        card.IsObjectVisible = false;
+        Assert.False(enabled.BooleanValue);
+        Assert.True(card.IsObjectHidden);
         var box = card.TrailingBlocks[0];
         Assert.True(box.IsCollapsible);
         Assert.False(box.IsExpanded);
@@ -122,6 +125,36 @@ public sealed class GalleryObjectCardTests {
         Assert.Equal(GalleryEditorBlockKind.Graphic, graphic.Kind);
         Assert.True(graphic.ShowHeader);
         Assert.False(card.HasTrailingBlocks);
+    }
+
+    [Fact]
+    public void Card_heading_summarises_the_object_and_the_color_value_accepts_typed_hex() {
+        var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var target = new NodeCapabilityTarget { NodeId = "camera-model" };
+        var content = Editor(target, new GalleryValue<DesignTextContent>(new DesignTextContent {
+            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
+        }), property: "text.content");
+        var color = Editor(target, new GalleryValue<ForegroundSpec>(new SolidForeground { Color = "#FF1A1A1A" }), property: "text.foreground");
+        GalleryFieldEditorViewModel[] fields = [content, color];
+        var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4", Aperture = 2.8, ShutterSpeedSeconds = 0.004m };
+        using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, LocalizationService.English, metadata: metadata);
+
+        Assert.StartsWith("ILCE-7M4", card.Summary);
+        Assert.False(card.IsModified);
+        var option = Assert.Single(content.ContentOptions, item => item.Value == "metadata:" + MetadataFieldNames.CameraModel);
+        Assert.Equal("ILCE-7M4", option.Detail);
+        Assert.Equal("f/2.8", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureAperture, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("1/250s", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureShutterSpeed, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal("1A1A1A", card.ForegroundHex);
+        Assert.False(card.TrySetForegroundHex("12345"));
+        Assert.False(card.TrySetForegroundHex("#GG0000"));
+        Assert.Equal("1A1A1A", card.ForegroundHex);
+        Assert.True(card.TrySetForegroundHex("#f80"));
+        Assert.Equal("FF8800", card.ForegroundHex);
+        Assert.True(card.TrySetForegroundHex("80336699"));
+        Assert.Equal("80336699", card.ForegroundHex);
+        Assert.True(card.IsModified);
     }
 
     private static GalleryFieldEditorViewModel Editor(CapabilityTarget target, GalleryOverrideValue current, string? group = null,

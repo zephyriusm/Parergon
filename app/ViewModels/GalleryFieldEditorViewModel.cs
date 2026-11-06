@@ -11,7 +11,10 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
-public sealed record GalleryFieldOption(string Value, string Label);
+/// <param name="Detail">Optional secondary text, such as the value a metadata field has on the current photo.</param>
+public sealed record GalleryFieldOption(string Value, string Label, string? Detail = null) {
+    public bool HasDetail => !string.IsNullOrEmpty(Detail);
+}
 
 /// <summary>Buffers one exposed field's declared intent until the Gallery transaction accepts it.</summary>
 public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {

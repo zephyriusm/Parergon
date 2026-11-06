@@ -29,8 +29,17 @@
         <TextBlock Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-        <ItemsControl x:Name="GalleryObjectCards" ItemsSource="{Binding ObjectCards}" IsEnabled="{Binding Session.IsNotExporting}">
-            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
+        <ItemsControl x:Name="GalleryObjectCards" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
+                    <StackPanel Classes="gallery-card-group">
+                        <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" IsVisible="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
+                        <ItemsControl ItemsSource="{Binding Cards}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" Classes="panel-subtitle" TextWrapping="Wrap" />
     </StackPanel>

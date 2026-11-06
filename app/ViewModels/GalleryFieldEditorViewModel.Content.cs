@@ -7,9 +7,23 @@ public sealed partial class GalleryFieldEditorViewModel {
 
     public bool ShowModeSelector => HasModeOptions && !IsTextContent;
 
+    private Func<string, string?>? _metadataPreview;
+
+    /// <summary>Resolves a metadata field on the previewed photo, so content choices show their actual value.</summary>
+    internal Func<string, string?>? MetadataPreview {
+        get => _metadataPreview;
+        set {
+            _metadataPreview = value;
+            _contentOptions = null;
+            OnPropertyChanged(nameof(ContentOptions));
+            OnPropertyChanged(nameof(SelectedContentOption));
+        }
+    }
+
     public IReadOnlyList<GalleryFieldOption> ContentOptions => !IsTextContent ? [] : _contentOptions ??= [
         .. ModeOptions.Where(option => option.Value == "original"),
-        .. MetadataOptions.Select(option => new GalleryFieldOption(MetadataContentOptionPrefix + option.Value, option.Label)),
+        .. MetadataOptions.Select(option => new GalleryFieldOption(MetadataContentOptionPrefix + option.Value, option.Label,
+            _metadataPreview?.Invoke(option.Value))),
         .. ModeOptions.Where(option => option.Value == "literal"),
     ];
 
