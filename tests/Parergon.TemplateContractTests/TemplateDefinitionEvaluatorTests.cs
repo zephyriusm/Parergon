@@ -228,6 +228,45 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     [Fact]
+    public void Classic_brand_group_draws_its_separator_only_once_the_second_logo_is_chosen() {
+        var classic = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json")));
+        var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4" };
+        TemplateEvaluationResult Run(LogoSourceSpec secondary, SeparatorSpec? separator = null) {
+            var definition = classic with { InfoBars = [.. classic.InfoBars.Select(bar => bar with { Root = Rewrite(bar.Root, secondary, separator) })] };
+            return Evaluator().Evaluate(_serializer.CreateSnapshot(definition, Policy), metadata, Output);
+        }
+        static IEnumerable<string> Ids(TemplateEvaluationResult result, string nodeId) =>
+            result.Occurrences.Where(pair => pair.Value.NodeId == nodeId).Select(pair => pair.Key);
+
+        // Out of the box Logo 2 is "none": it is removed before layout, so no separator and no extra gap.
+        var single = Run(new NoLogoSource());
+        Assert.DoesNotContain(Ids(single, "camera-brand"), single.Document.GlyphSeparators.ContainsKey);
+        Assert.Single(Ids(single, "camera-logo"));
+
+        var pair = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" });
+        var group = Assert.Single(Ids(pair, "camera-brand"));
+        Assert.Equal("|", pair.Document.GlyphSeparators[group].Text);
+        Assert.Contains(Ids(pair, "camera-logo-secondary"), pair.Document.Leaves.ContainsKey);
+
+        // Plain space is a zero-width line: the gap stays, nothing is drawn in it.
+        var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" }, new LineSeparator {
+            Width = 0, Length = new AbsoluteLength(0), Foreground = new SolidForeground { Color = "#00000000" },
+        });
+        group = Assert.Single(Ids(spaced, "camera-brand"));
+        Assert.False(spaced.Document.GlyphSeparators.ContainsKey(group));
+        Assert.True(spaced.Document.SeparatorColors.ContainsKey(group));
+    }
+
+    private static DesignNode Rewrite(DesignNode node, LogoSourceSpec secondary, SeparatorSpec? separator) => node switch {
+        LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
+        ContainerNode container => container with {
+            Layout = container.NodeId == "camera-brand" && separator is not null && container.Layout is StackLayout stack ? stack with { Separator = separator } : container.Layout,
+            Children = [.. container.Children.Select(child => child with { Node = Rewrite(child.Node, secondary, separator) })],
+        },
+        _ => node,
+    };
+
+    [Fact]
     public void Glyph_separators_carry_strict_font_and_measured_shape_while_schema_and_hash_remain_required() {
         var definition = Source;
         var root = Root(definition);

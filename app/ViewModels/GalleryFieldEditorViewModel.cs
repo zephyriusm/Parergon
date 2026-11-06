@@ -117,7 +117,14 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public AsyncRelayCommand ApplyCommand { get; }
     public AsyncRelayCommand ResetCommand { get; }
 
-    public string Label => Field.Rule.Property switch {
+    /// <summary>Set by a card that gives the field a role-specific name, such as "Logo 2" in a logo pair.</summary>
+    internal string? LabelOverride {
+        get => _labelOverride;
+        set { if (SetProperty(ref _labelOverride, value)) OnPropertyChanged(nameof(Label)); }
+    }
+    private string? _labelOverride;
+
+    public string Label => _labelOverride ?? Field.Rule.Property switch {
         "text.content" => Text("Gallery_FieldText", "Text"),
         "text.fontSize" => Text("Gallery_FieldFontSize", "Font size"),
         "graphic.source" => Text("Gallery_FieldLogo", "Logo"),
@@ -125,6 +132,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         "graphic.opacity" => Text("Gallery_FieldOpacity", "Opacity"),
         "container.radius" => Text("Gallery_FieldRadius", "Corner radius"),
         "stack.gap" => Text("Gallery_FieldSpacing", "Spacing"),
+        "stack.separator" => Text("Gallery_FieldSeparator", "Separator"),
         "formatting.cameraModelSymbols" => Text("Gallery_FieldCameraSymbols", "Camera model symbols"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
         "graphic.assetId" => Text("Gallery_FieldGraphic", "Graphic"),
@@ -255,6 +263,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     private GalleryOverrideValue CandidateValue() {
         if (IsSimpleStyle && SimpleStyleInherit) return new GalleryInheritValue();
+        if (IsSeparatorPicker) return SeparatorCandidate();
         if (UsesTypedEditor) return TypedCandidate();
         if (IsTextContent) return new GalleryValue<DesignTextContent>(TextCandidate());
         if (IsFontSize) {

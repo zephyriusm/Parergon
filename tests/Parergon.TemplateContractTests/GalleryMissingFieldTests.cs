@@ -42,19 +42,27 @@ public sealed class GalleryMissingFieldTests {
             _ => { service.Commit(instance, service.CaptureCandidate(instance, [], [new(field.Target, property)])); return Task.CompletedTask; },
             LocalizationService.English, definition: instance.Snapshot.Definition);
         var editor = CreateEditor();
+        var picker = property == "stack.separator";
         Assert.True(editor.IsSupported);
         Assert.True(editor.IsEditable);
-        Assert.True(editor.UsesTypedEditor);
-        Assert.True(editor.HasMissingDeclaration);
-        Assert.False(editor.UseTypedValue);
-        Assert.False(editor.CanEditTypedValue);
+        // The separator is a row of fixed choices with none selected; the other properties use the typed editor.
+        Assert.Equal(!picker, editor.UsesTypedEditor);
+        Assert.Equal(picker, editor.IsSeparatorPicker);
+        if (picker) Assert.Null(editor.SelectedSeparator);
+        else {
+            Assert.True(editor.HasMissingDeclaration);
+            Assert.False(editor.UseTypedValue);
+            Assert.False(editor.CanEditTypedValue);
+        }
         Assert.False(editor.IsDirty);
         Assert.False(editor.ApplyCommand.CanExecute(null));
         Assert.Throws<InvalidOperationException>(() => editor.Capture());
         Assert.Empty(instance.Overrides);
 
-        editor.UseTypedValue = true;
-        Assert.True(editor.CanEditTypedValue);
+        if (!picker) {
+            editor.UseTypedValue = true;
+            Assert.True(editor.CanEditTypedValue);
+        }
         switch (property) {
             case "container.background":
                 editor.TypedEditor.SelectedOption = editor.TypedEditor.Options.Single(option => option.Value == nameof(SolidBackground));
@@ -65,8 +73,7 @@ public sealed class GalleryMissingFieldTests {
                 editor.TypedEditor.Find("Color")!.TextValue = "#FF000000";
                 break;
             default:
-                editor.TypedEditor.SelectedOption = editor.TypedEditor.Options.Single(option => option.Value == nameof(GlyphSeparator));
-                editor.TypedEditor.Find("Text")!.TextValue = "|";
+                editor.SelectedSeparator = editor.SeparatorOptions.Single(option => option.Glyph == "|");
                 break;
         }
         Assert.True(editor.IsDirty);

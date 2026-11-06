@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Parergon.App.ViewModels;
@@ -18,6 +19,13 @@ public partial class GalleryFieldEditorView : UserControl {
         if (sender is not Button { DataContext: GalleryLogoOption option } || DataContext is not GalleryFieldEditorViewModel editor) return;
         editor.SelectedLogo = option;
         GalleryLogoPickerButton.Flyout?.Hide();
+    }
+
+    private void OnSeparatorClick(object? sender, RoutedEventArgs e) {
+        if (sender is not ToggleButton { DataContext: GallerySeparatorOption option } button || DataContext is not GalleryFieldEditorViewModel editor) return;
+        editor.SelectedSeparator = option;
+        // The toggle flips itself on click; the option's selection is the source of truth.
+        button.IsChecked = option.IsSelected;
     }
 
     private void OnContentSelectionChanged(object? sender, SelectionChangedEventArgs e) => QueueSelection(sender, content: true);

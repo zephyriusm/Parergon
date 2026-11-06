@@ -38,6 +38,22 @@
         {
             "target": {
                 "kind": "node",
+                "nodeId": "camera-brand"
+            },
+            "property": "stack.separator",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "camera-logo-secondary"
+            },
+            "property": "graphic.source",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
                 "nodeId": "camera-model"
             },
             "property": "text.font.familyId",

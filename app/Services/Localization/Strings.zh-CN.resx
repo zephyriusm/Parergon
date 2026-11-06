@@ -488,6 +488,15 @@
   <data name="Gallery_FieldOpacity" xml:space="preserve"><value>不透明度</value></data>
   <data name="Gallery_FieldRadius" xml:space="preserve"><value>圆角半径</value></data>
   <data name="Gallery_FieldSpacing" xml:space="preserve"><value>间距</value></data>
+  <data name="Gallery_FieldLogoPrimary" xml:space="preserve"><value>主 Logo</value></data>
+  <data name="Gallery_FieldLogoSecondary" xml:space="preserve"><value>副 Logo</value></data>
+  <data name="Gallery_FieldSeparator" xml:space="preserve"><value>分隔符</value></data>
+  <data name="Gallery_SwapLogos" xml:space="preserve"><value>交换主副 Logo</value></data>
+  <data name="Gallery_SeparatorBar" xml:space="preserve"><value>竖线</value></data>
+  <data name="Gallery_SeparatorCross" xml:space="preserve"><value>乘号</value></data>
+  <data name="Gallery_SeparatorSpace" xml:space="preserve"><value>空格</value></data>
+  <data name="Gallery_SeparatorDot" xml:space="preserve"><value>间隔点</value></data>
+  <data name="Gallery_SeparatorIdle" xml:space="preserve"><value>选择副 Logo 后显示</value></data>
   <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>相机型号符号化</value></data>
   <data name="Gallery_FieldFontFamily" xml:space="preserve"><value>字体族</value></data>
   <data name="Gallery_FieldGraphic" xml:space="preserve"><value>图形</value></data>

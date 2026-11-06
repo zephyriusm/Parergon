@@ -23,7 +23,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         IReadOnlyList<GalleryFieldEditorViewModel> allFields, TemplateDefinition? definition, FontRegistry? fonts,
         ILocalizationService localization, ContainerOutputContext? outputContext = null,
         Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? resetAppearance = null, Func<bool>? canResetAppearance = null,
-        Parergon.App.Models.Images.ImageMetadata? metadata = null) {
+        Parergon.App.Models.Images.ImageMetadata? metadata = null, CapabilityTarget? target = null) {
         Fields = fields;
         _allFields = allFields;
         _definition = definition;
@@ -35,11 +35,12 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         _metadata = metadata;
         ResetAppearanceCommand = new AsyncRelayCommand(ResetAppearanceAsync, CanResetAppearance);
         ResetObjectCommand = new AsyncRelayCommand(ResetObjectAsync, CanResetObject);
-        Target = fields[0].Field.Target;
+        Target = target ?? fields[0].Field.Target;
         foreach (var editor in fields.Where(editor => editor.IsTextContent)) editor.MetadataPreview = Preview;
         foreach (var editor in fields.Where(editor => editor.IsGraphicSource)) editor.CameraMake = metadata?.CameraMake;
-        // A plain show/hide switch lives in the card heading instead of its own block.
-        var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean))
+        InitializeLogoPair(fields);
+        // A plain show/hide switch lives in the card heading instead of its own block; a logo pair has its own section.
+        var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean) && !IsLogoPairField(editor))
             .GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
             .OrderBy(group => group.Key).ToArray();
         TypographyFields = blocks.FirstOrDefault(group => group.Key == GalleryEditorBlockKind.Typography)?.ToArray() ?? [];
@@ -137,6 +138,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             }
             return node switch {
                 LogoNode => Text("Gallery_ObjectLogo", "Logo"), IconNode => Text("Gallery_ObjectGraphic", "Graphic"),
+                ContainerNode when _logoGroup is not null => Text("Gallery_ObjectLogo", "Logo"),
                 ContainerNode => Text("Gallery_ObjectContainer", "Container"), TextNode => Text("Gallery_ObjectText", "Text"),
                 _ => Fields[0].TargetLabel,
             };
@@ -251,8 +253,10 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             return;
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.BooleanValue) or nameof(GalleryFieldEditorViewModel.SelectedContentOption)
-            or nameof(GalleryFieldEditorViewModel.SelectedFontFamily) or nameof(GalleryFieldEditorViewModel.SelectedLogo)) {
+            or nameof(GalleryFieldEditorViewModel.SelectedFontFamily) or nameof(GalleryFieldEditorViewModel.SelectedLogo)
+            or nameof(GalleryFieldEditorViewModel.SelectedSeparator)) {
             NotifyHeader();
+            NotifyLogoPair();
             return;
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {

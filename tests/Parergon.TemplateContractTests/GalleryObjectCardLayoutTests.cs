@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.ViewModels;
@@ -103,5 +104,71 @@ public sealed class GalleryObjectCardLayoutTests {
             Assert.StartsWith("Canon", card.Summary, StringComparison.Ordinal);
             fixture.Arrange();
             fixture.Capture("cards-logo-registered");
+        });
+
+    [Fact]
+    public Task Classic_logo_card_pairs_two_logos_with_a_separator_and_a_swap() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectedInspectorTabIndex = 0;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            async Task Settle() {
+                await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+                await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            }
+
+            // Both logos and the separator live on one Logo card; no logo has a card of its own.
+            var card = Assert.Single(gallery.ObjectCards, item => item.HasLogoPair);
+            Assert.DoesNotContain(gallery.ObjectCards, item => !item.HasLogoPair && item.Fields.Any(editor => editor.IsGraphicSource || editor.IsSeparatorPicker));
+            Assert.Equal("Logo", card.Name);
+            Assert.Equal("主 Logo", card.PrimaryLogoField!.Label);
+            Assert.Equal("副 Logo", card.SecondaryLogoField!.Label);
+            Assert.Equal("分隔符", card.LogoSeparatorField!.Label);
+            Assert.True(card.PrimaryLogoField.SelectedLogo!.IsAutomatic);
+            Assert.True(card.SecondaryLogoField.SelectedLogo!.IsNone);
+            Assert.False(card.IsLogoSeparatorActive);
+            Assert.Equal(["|", "×", "␣", "·"], card.LogoSeparatorField.SeparatorOptions.Select(option => option.Glyph));
+            Assert.Equal("|", card.LogoSeparatorField.SelectedSeparator!.Glyph);
+            var brand = card.PrimaryLogoField.SelectedLogo.Detail!;
+            Assert.StartsWith("自动 · " + brand, card.Summary, StringComparison.Ordinal);
+            Assert.DoesNotContain("|", card.Summary, StringComparison.Ordinal);
+
+            card.IsExpanded = true;
+            fixture.Arrange();
+            var separatorView = fixture.Window.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == "GalleryLogoSeparator");
+            Assert.False(separatorView.IsEffectivelyEnabled);
+            Assert.Equal(4, separatorView.GetVisualDescendants().OfType<ToggleButton>().Count(button => button.Classes.Contains("gallery-separator-option")));
+            var pickers = fixture.Window.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "GalleryLogoPickerButton"
+                && button.GetSelfAndVisualAncestors().OfType<Visual>().TakeWhile(visual => visual is not TopLevel).All(visual => visual.IsVisible)).ToArray();
+            Assert.Equal([card.PrimaryLogoField, card.SecondaryLogoField], pickers.Select(button => button.DataContext));
+            fixture.Capture("cards-logo-pair");
+
+            var zeiss = card.SecondaryLogoField.LogoOptions.Single(option => option.AssetId == "brand.zeiss");
+            card.SecondaryLogoField.SelectedLogo = zeiss;
+            await Settle();
+            card = gallery.ObjectCards.Single(item => item.HasLogoPair);
+            Assert.True(card.IsLogoSeparatorActive);
+            Assert.StartsWith("自动 · " + brand + " | " + zeiss.Label, card.Summary, StringComparison.Ordinal);
+
+            card.LogoSeparatorField!.SelectedSeparator = card.LogoSeparatorField.SeparatorOptions[1];
+            await Settle();
+            card = gallery.ObjectCards.Single(item => item.HasLogoPair);
+            Assert.StartsWith("自动 · " + brand + " × " + zeiss.Label, card.Summary, StringComparison.Ordinal);
+
+            // Swapping exchanges the values, so "automatic" can sit on the right.
+            Assert.True(card.SwapLogosCommand!.CanExecute(null));
+            card.SwapLogosCommand.Execute(null);
+            await Settle();
+            card = gallery.ObjectCards.Single(item => item.HasLogoPair);
+            Assert.Equal("brand.zeiss", card.PrimaryLogoField!.SelectedLogo!.AssetId);
+            Assert.True(card.SecondaryLogoField!.SelectedLogo!.IsAutomatic);
+            Assert.StartsWith(zeiss.Label + " × 自动 · " + brand, card.Summary, StringComparison.Ordinal);
+            Assert.True(card.IsModified);
+            card.IsExpanded = true;
+            fixture.Arrange();
+            fixture.Capture("cards-logo-pair-set");
         });
 }

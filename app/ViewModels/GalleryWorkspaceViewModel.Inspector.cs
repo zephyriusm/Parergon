@@ -23,13 +23,15 @@ public sealed partial class GalleryWorkspaceViewModel {
         var instance = ActiveInstance;
         var photo = Session.SelectedImage;
         var metadata = photo is null ? null : Session.CaptureMetadataOverride(photo)?.ApplyTo(photo.Metadata) ?? photo.Metadata;
-        var cards = allFields.GroupBy(field => field.Field.Target).Select(group => {
+        var definition = instance?.Snapshot.Definition;
+        // A brand group's logos and separator are edited together on the group's card.
+        var cards = allFields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).Select(group => {
             var fields = group.ToArray();
             bool CanResetAppearance() => CanEditInstanceFields && !IsFlushingEdits && ReferenceEquals(Session.SelectedImage, photo)
                 && ReferenceEquals(ActiveInstance, instance) && fields.All(Fields.Contains);
             return new GalleryObjectCardViewModel(fields, allFields, instance?.Snapshot.Definition, _fieldFonts, _localization, outputContext,
                 resetAppearance: selected => CanResetAppearance() ? ResetFieldsAsync(selected) : Task.CompletedTask,
-                canResetAppearance: CanResetAppearance, metadata: metadata);
+                canResetAppearance: CanResetAppearance, metadata: metadata, target: group.Key);
         }).ToArray();
         var groups = cards.GroupBy(card => card.Region).ToArray();
         ObjectCardGroups = groups.Select(group => new GalleryObjectCardGroupViewModel(group.Key, group.ToArray(), groups.Length > 1)).ToArray();

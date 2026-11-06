@@ -482,6 +482,12 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
+    <Style Selector="Button.gallery-swap-logos">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
     <Style Selector="Button.gallery-card-reset">
         <Setter Property="Opacity" Value="0" />
     </Style>
@@ -713,6 +719,11 @@
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Height" Value="28" />
         <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-separator-option">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="FontSize" Value="15" />
     </Style>
     <Style Selector="Border.segment-track RadioButton.gallery-typography-button">
         <Setter Property="Height" Value="28" />

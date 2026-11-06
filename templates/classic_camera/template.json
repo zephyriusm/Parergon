@@ -110,21 +110,71 @@
                 "children": [
                     {
                         "node": {
-                            "nodeId": "camera-logo",
-                            "kind": "logo",
-                            "source": {
-                                "mode": "auto"
-                            },
-                            "size": {
-                                "width": {
-                                    "mode": "fixed",
-                                    "value": 80
-                                },
-                                "height": {
-                                    "mode": "fixed",
-                                    "value": 52
+                            "nodeId": "camera-brand",
+                            "kind": "container",
+                            "layout": {
+                                "type": "stack",
+                                "direction": "horizontal",
+                                "gap": 20,
+                                "mainAlign": "start",
+                                "crossAlign": "center",
+                                "separator": {
+                                    "kind": "glyph",
+                                    "text": "|"
                                 }
-                            }
+                            },
+                            "textStyle": {
+                                "fontSize": {
+                                    "value": 32,
+                                    "unit": "du"
+                                },
+                                "foreground": {
+                                    "mode": "solid",
+                                    "color": "#FF9A9A9A"
+                                }
+                            },
+                            "children": [
+                                {
+                                    "node": {
+                                        "nodeId": "camera-logo",
+                                        "kind": "logo",
+                                        "source": {
+                                            "mode": "auto"
+                                        },
+                                        "size": {
+                                            "width": {
+                                                "mode": "fixed",
+                                                "value": 80
+                                            },
+                                            "height": {
+                                                "mode": "fixed",
+                                                "value": 52
+                                            }
+                                        }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "camera-logo-secondary",
+                                        "kind": "logo",
+                                        "source": {
+                                            "mode": "none"
+                                        },
+                                        "size": {
+                                            "width": {
+                                                "mode": "fixed",
+                                                "value": 80
+                                            },
+                                            "height": {
+                                                "mode": "fixed",
+                                                "value": 52
+                                            }
+                                        }
+                                    },
+                                    "layout": {}
+                                }
+                            ]
                         },
                         "layout": {}
                     },

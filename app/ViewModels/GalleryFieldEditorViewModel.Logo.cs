@@ -86,6 +86,7 @@ public sealed partial class GalleryFieldEditorViewModel {
             var selected = SelectedLogo;
             foreach (var option in options) option.IsSelected = ReferenceEquals(option, selected);
         }
+        if (e.PropertyName == nameof(SelectedSeparator)) SyncSeparatorSelection();
     }
 
     private IReadOnlyList<GalleryLogoOption> BuildLogoOptions() {

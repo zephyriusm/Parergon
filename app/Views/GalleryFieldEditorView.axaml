@@ -93,6 +93,19 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
+                <Border x:Name="GallerySeparatorTrack" Classes="segment-track" HorizontalAlignment="Left" IsVisible="{Binding IsSeparatorPicker}">
+                    <ItemsControl x:Name="GallerySeparatorOptions" ItemsSource="{Binding SeparatorOptions}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GallerySeparatorOption">
+                                <ToggleButton Classes="gallery-typography-button gallery-separator-option" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                              Click="OnSeparatorClick" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
+                                    <TextBlock Text="{Binding Glyph}" />
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
                 <ComboBox ItemsSource="{Binding AssetOptions}" SelectedItem="{Binding SelectedAsset}"
                           IsVisible="{Binding ShowAssetSelector}">
                     <ComboBox.ItemTemplate>

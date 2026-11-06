@@ -62,6 +62,21 @@
                 </Grid>
             </Expander.Header>
             <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
+                <!-- Two logos with a separator between them: Logo 1, separator and swap, Logo 2. -->
+                <StackPanel x:Name="GalleryLogoPairBlock" Spacing="8" IsVisible="{Binding HasLogoPair}">
+                    <ContentControl x:Name="GalleryPrimaryLogo" Content="{Binding PrimaryLogoField}" />
+                    <!-- The separator choices are short, so the swap button shares their row at the right edge. -->
+                    <Grid>
+                        <ContentControl x:Name="GalleryLogoSeparator" Content="{Binding LogoSeparatorField}" IsVisible="{Binding HasLogoSeparator}"
+                                        IsEnabled="{Binding IsLogoSeparatorActive}" />
+                        <Button x:Name="GallerySwapLogosButton" Classes="ghost gallery-card-action gallery-swap-logos" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Command="{Binding SwapLogosCommand}" ToolTip.Tip="{DynamicResource Gallery_SwapLogos}"
+                                AutomationProperties.Name="{DynamicResource Gallery_SwapLogos}">
+                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ArrowUpDown}" />
+                        </Button>
+                    </Grid>
+                    <ContentControl x:Name="GallerySecondaryLogo" Content="{Binding SecondaryLogoField}" />
+                </StackPanel>
                 <ItemsControl x:Name="GalleryLeadingBlocks" ItemsSource="{Binding LeadingBlocks}"
                               ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
                               IsVisible="{Binding HasLeadingBlocks}" />

@@ -12,7 +12,7 @@ public sealed partial class GalleryFieldEditorViewModel {
     private bool _simpleStyleInherit;
     public long InputRevision { get; private set; }
     public StudioPropertyEditorViewModel TypedEditor { get; private set; } = null!;
-    public bool UsesTypedEditor => !IsTextContent && !IsFontSize && !IsGraphicSource && !IsBoolean && !IsNumber && !IsString;
+    public bool UsesTypedEditor => !IsTextContent && !IsFontSize && !IsGraphicSource && !IsSeparatorPicker && !IsBoolean && !IsNumber && !IsString;
     public bool ShowTypedEditor => UsesTypedEditor || ShowComplexTextEditor;
     public bool HasMissingDeclaration => UsesTypedEditor && _original is GalleryMissingValue;
     public bool ShowSpecifyValueToggle => HasMissingDeclaration && !IsFontFamily;
@@ -96,10 +96,10 @@ public sealed partial class GalleryFieldEditorViewModel {
 
     internal sealed record InputBuffer(string Literal, string Metadata, string FontSize, string Asset, bool Boolean,
         string Number, string String, string Mode, string FontUnit, string Typed, bool UseTyped, bool SimpleInherit,
-        ScalarEditorKind ScalarKind, PointSizeInput? PointSize = null);
+        ScalarEditorKind ScalarKind, PointSizeInput? PointSize = null, string? Separator = null);
     internal InputBuffer CaptureInputBuffer() => new(LiteralText, MetadataField, FontSizeText, AssetId, BooleanValue,
         NumberText, StringValue, SelectedMode.Value, SelectedFontUnit.Value, TypedEditor.SerializeState(), UseTypedValue, SimpleStyleInherit,
-        _scalarEditorKind, _pointSizeInput);
+        _scalarEditorKind, _pointSizeInput, SeparatorState());
     internal void RestoreInputBuffer(InputBuffer buffer) {
         _literalText = buffer.Literal; _metadataField = buffer.Metadata; _fontSizeText = buffer.FontSize;
         _assetId = buffer.Asset; _booleanValue = buffer.Boolean; _numberText = buffer.Number; _stringValue = buffer.String;
@@ -110,13 +110,14 @@ public sealed partial class GalleryFieldEditorViewModel {
         // across history/cache rebinding so its scalar and typed buffers never swap roles.
         _scalarEditorKind = buffer.ScalarKind;
         _pointSizeInput = buffer.PointSize;
+        RestoreSeparatorState(buffer.Separator);
         TypedEditor.RestoreState(buffer.Typed);
         foreach (var name in new[] { nameof(LiteralText), nameof(MetadataField), nameof(SelectedMetadata), nameof(SelectedContentOption), nameof(FontSizeText), nameof(AssetId), nameof(SelectedAsset),
             nameof(BooleanValue), nameof(NumberText), nameof(StringValue), nameof(SelectedMode), nameof(SelectedFontUnit),
             nameof(SelectedFontFamily),
             nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
             nameof(IsBoolean), nameof(IsNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
-            nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo) }) OnPropertyChanged(name);
+            nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo), nameof(SelectedSeparator) }) OnPropertyChanged(name);
         Changed();
     }
 }

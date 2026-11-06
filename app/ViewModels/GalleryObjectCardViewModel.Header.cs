@@ -58,11 +58,8 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private string? GraphicPreview {
         get {
-            if (GraphicField is not { } graphic) return null;
-            if (graphic.IsRegisteredGraphic) return graphic.SelectedAsset?.Label ?? graphic.SelectedMode.Label;
-            if (graphic.SelectedMode.Value != "auto") return graphic.SelectedMode.Label;
-            var brand = graphic.SelectedLogo?.Detail ?? Preview(MetadataFieldNames.CameraMake);
-            return brand is null ? graphic.SelectedMode.Label : graphic.SelectedMode.Label + " · " + brand;
+            if (HasLogoPair) return LogoPairPreview;
+            return GraphicField is { } graphic ? LogoPreview(graphic) : null;
         }
     }
 
