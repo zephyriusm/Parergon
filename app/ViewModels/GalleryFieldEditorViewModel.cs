@@ -174,7 +174,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         set {
             if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
             if (!SetProperty(ref _selectedMode, option)) return;
-            foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowComplexTextEditor), nameof(ShowTypedEditor) }) OnPropertyChanged(name);
+            foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(SelectedLogo), nameof(ShowAssetSelector) }) OnPropertyChanged(name);
             NotifyContentSelectionChanged();
             Changed();
         }
@@ -208,6 +208,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         set {
             if (!IsEditable || !SetProperty(ref _assetId, value ?? "")) return;
             OnPropertyChanged(nameof(SelectedAsset));
+            OnPropertyChanged(nameof(SelectedLogo));
             Changed();
         }
     }

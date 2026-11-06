@@ -45,8 +45,56 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </Grid>
+                <Button x:Name="GalleryLogoPickerButton" Classes="gallery-logo-trigger" IsVisible="{Binding IsLogoPicker}"
+                        ToolTip.Tip="{Binding SelectedLogo.Description}" AutomationProperties.Name="{Binding Label}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Border Classes="gallery-logo-swatch">
+                            <Panel>
+                                <views:LogoThumbnail Classes="gallery-logo-image" Width="48" Height="20" Source="{Binding SelectedLogo.Thumbnail}" />
+                                <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding SelectedLogo.IsNone}" />
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock x:Name="GalleryLogoPickerLabel" Text="{Binding SelectedLogo.Label}" />
+                            <TextBlock Classes="gallery-option-detail" Text="{Binding SelectedLogo.Detail}" IsVisible="{Binding SelectedLogo.HasDetail}" />
+                        </StackPanel>
+                        <PathIcon Grid.Column="2" Classes="lucide gallery-logo-chevron" Data="{StaticResource Geometry.ChevronDown}" />
+                    </Grid>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <Flyout.FlyoutPresenterTheme>
+                                <ControlTheme TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="CornerRadius" Value="6" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                </ControlTheme>
+                            </Flyout.FlyoutPresenterTheme>
+                            <Border x:Name="GalleryLogoPanel" Classes="gallery-logo-panel">
+                                <ScrollViewer MaxHeight="336" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="GalleryLogoTiles" ItemsSource="{Binding LogoOptions}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:GalleryLogoOption">
+                                                <Button Classes="gallery-logo-tile" Classes.selected="{Binding IsSelected}" Click="OnLogoTileClick" ToolTip.Tip="{Binding Description}"
+                                                        AutomationProperties.Name="{Binding Description}">
+                                                    <StackPanel Spacing="4">
+                                                        <Panel Height="28">
+                                                            <views:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
+                                                            <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding IsNone}" />
+                                                        </Panel>
+                                                        <TextBlock Classes="gallery-logo-caption" Text="{Binding TileCaption}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
                 <ComboBox ItemsSource="{Binding AssetOptions}" SelectedItem="{Binding SelectedAsset}"
-                          IsVisible="{Binding IsRegisteredGraphic}">
+                          IsVisible="{Binding ShowAssetSelector}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </ComboBox.ItemTemplate>

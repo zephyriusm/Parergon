@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Parergon.App.ViewModels;
 
@@ -11,6 +12,12 @@ public partial class GalleryFieldEditorView : UserControl {
         InitializeComponent();
         DataContextChanged += (_, _) => _bindingGeneration++;
         DetachedFromVisualTree += (_, _) => _bindingGeneration++;
+    }
+
+    private void OnLogoTileClick(object? sender, RoutedEventArgs e) {
+        if (sender is not Button { DataContext: GalleryLogoOption option } || DataContext is not GalleryFieldEditorViewModel editor) return;
+        editor.SelectedLogo = option;
+        GalleryLogoPickerButton.Flyout?.Hide();
     }
 
     private void OnContentSelectionChanged(object? sender, SelectionChangedEventArgs e) => QueueSelection(sender, content: true);

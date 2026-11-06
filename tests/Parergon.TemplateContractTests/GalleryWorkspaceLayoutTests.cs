@@ -281,6 +281,27 @@ public sealed class GalleryWorkspaceLayoutTests {
             content.UpdateLayout();
         }
 
+        /// <summary>Saves one control (such as an open flyout panel) at its own size, in both themes.</summary>
+        public void CaptureControl(Control control, string name) {
+            var application = Application.Current!;
+            var original = application.RequestedThemeVariant;
+            try {
+                foreach (var (variant, suffix) in new[] { (ThemeVariant.Light, ""), (ThemeVariant.Dark, "-dark") }) {
+                    application.RequestedThemeVariant = variant;
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                    control.Measure(Size.Infinity);
+                    control.Arrange(new Rect(control.DesiredSize));
+                    var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(control.Bounds.Width)), Math.Max(1, (int)Math.Ceiling(control.Bounds.Height)));
+                    using var bitmap = new RenderTargetBitmap(size);
+                    bitmap.Render(control);
+                    bitmap.Save(Path.Combine(_directory, $"{name}-{_culture}{suffix}.png"), PngBitmapEncoderOptions.Default);
+                }
+            }
+            finally {
+                application.RequestedThemeVariant = original;
+            }
+        }
+
         public void Capture(string workspace) {
             var application = Application.Current!;
             var original = application.RequestedThemeVariant;

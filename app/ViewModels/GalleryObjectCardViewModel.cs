@@ -37,6 +37,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         ResetObjectCommand = new AsyncRelayCommand(ResetObjectAsync, CanResetObject);
         Target = fields[0].Field.Target;
         foreach (var editor in fields.Where(editor => editor.IsTextContent)) editor.MetadataPreview = Preview;
+        foreach (var editor in fields.Where(editor => editor.IsGraphicSource)) editor.CameraMake = metadata?.CameraMake;
         // A plain show/hide switch lives in the card heading instead of its own block.
         var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean))
             .GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
@@ -250,7 +251,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             return;
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.BooleanValue) or nameof(GalleryFieldEditorViewModel.SelectedContentOption)
-            or nameof(GalleryFieldEditorViewModel.SelectedFontFamily)) {
+            or nameof(GalleryFieldEditorViewModel.SelectedFontFamily) or nameof(GalleryFieldEditorViewModel.SelectedLogo)) {
             NotifyHeader();
             return;
         }

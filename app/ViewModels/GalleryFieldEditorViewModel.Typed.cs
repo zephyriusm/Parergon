@@ -116,7 +116,7 @@ public sealed partial class GalleryFieldEditorViewModel {
             nameof(SelectedFontFamily),
             nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
             nameof(IsBoolean), nameof(IsNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
-            nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic) }) OnPropertyChanged(name);
+            nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo) }) OnPropertyChanged(name);
         Changed();
     }
 }

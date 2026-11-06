@@ -37,5 +37,6 @@
         <StreamGeometry x:Key="Geometry.Info">M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z M12 16v-4 M12 8h.01</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Search">M21 21 l-4.34-4.34 M3 11A8 8 0 1 0 19 11A8 8 0 1 0 3 11Z</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Folder">M6 14 l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Ban">M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z M4.929 4.929l14.142 14.142</StreamGeometry>
     </Styles.Resources>
 </Styles>

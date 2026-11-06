@@ -5,7 +5,8 @@ public sealed partial class GalleryFieldEditorViewModel {
     private IReadOnlyList<GalleryFieldOption>? _contentOptions;
     private bool _settingContentOption;
 
-    public bool ShowModeSelector => HasModeOptions && !IsTextContent;
+    public bool ShowModeSelector => HasModeOptions && !IsTextContent && !IsLogoPicker;
+    public bool ShowAssetSelector => IsRegisteredGraphic && !IsLogoPicker;
 
     private Func<string, string?>? _metadataPreview;
 

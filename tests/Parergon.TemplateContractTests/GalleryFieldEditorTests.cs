@@ -149,6 +149,70 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
+    public void Logo_picker_offers_automatic_for_the_photo_brand_none_and_every_logo_as_one_step_choices() {
+        var logos = new LogoRegistry();
+        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo", PlacementId = "bottom" }, Rule("graphic.source")),
+            new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
+            Localization(), logos) { CameraMake = "SONY" };
+        Assert.True(editor.IsLogoPicker);
+        Assert.False(editor.ShowModeSelector);
+        Assert.False(editor.ShowAssetSelector);
+        var options = editor.LogoOptions;
+        Assert.Equal(["auto", "none"], options.Take(2).Select(option => option.Mode));
+        Assert.Equal(editor.AssetOptions.Select(option => option.Value), options.Skip(2).Select(option => option.AssetId));
+        Assert.Equal("Sony", options[0].Detail);
+        Assert.Equal("Automatic · Sony", options[0].Description);
+        Assert.NotNull(options[0].Thumbnail);
+        Assert.Null(options[1].Thumbnail);
+        Assert.All(options.Skip(2), option => Assert.NotNull(option.Thumbnail));
+        Assert.Same(options[0], editor.SelectedLogo);
+        Assert.Equal("Text", options.Single(option => option.AssetId == "brand.hasselblad.text").TileCaption);
+        Assert.Equal("Canon", options.Single(option => option.AssetId == "brand.canon").TileCaption);
+        Assert.NotNull(options.Single(option => option.AssetId == "brand.fujifilm").Thumbnail!.DarkPath);
+        Assert.Null(options.Single(option => option.AssetId == "brand.canon").Thumbnail!.DarkPath);
+
+        // A registered tile sets mode and asset together, so the value is complete immediately.
+        var revision = editor.InputRevision;
+        editor.SelectedLogo = options.Single(option => option.AssetId == "brand.canon");
+        Assert.Equal(revision + 1, editor.InputRevision);
+        Assert.Equal("brand.canon", Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value).AssetId);
+        Assert.Equal("brand.canon", editor.SelectedLogo!.AssetId);
+        Assert.Equal(["brand.canon"], options.Where(option => option.IsSelected).Select(option => option.AssetId));
+        editor.SelectedLogo = options[1];
+        Assert.IsType<NoLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value);
+        editor.SelectedLogo = options[0];
+        Assert.False(editor.IsDirty);
+
+        // Automatic follows the photo; without a recognised make it previews the fallback brand.
+        editor.CameraMake = "Canon";
+        Assert.Equal("Canon", editor.LogoOptions[0].Detail);
+        editor.CameraMake = "Unknown maker";
+        Assert.Equal(logos.Resources.Single(resource => resource.Id == logos.TryGetFallbackAssetId()).BrandName, editor.LogoOptions[0].Detail);
+    }
+
+    [Fact]
+    public void Every_bundled_logo_reads_as_a_vector_thumbnail() {
+        var logos = new LogoRegistry();
+        Assert.NotEmpty(logos.Resources);
+        foreach (var resource in logos.Resources.Where(resource => resource.IsAvailable)) {
+            var source = GalleryFieldEditorViewModel.Thumbnail(resource);
+            Assert.NotNull(source);
+            var image = LogoVectorImage.Load(source.Path);
+            Assert.True(image is { Shapes.Count: > 0 }, resource.Id);
+            Assert.Equal(resource.ColorVariant is not { IsAvailable: true }, source.IsMonochrome);
+        }
+    }
+
+    [Fact]
+    public void Svg_transform_lists_apply_right_to_left() {
+        var matrix = LogoVectorImage.Transform("translate(10,0) scale(2)");
+        Assert.Equal(new Avalonia.Point(12, 0), new Avalonia.Point(1, 0).Transform(matrix));
+        var point = new Avalonia.Point(10, 5).Transform(LogoVectorImage.Transform("rotate(90 5 5)"));
+        Assert.Equal(5, point.X, 6);
+        Assert.Equal(10, point.Y, 6);
+    }
+
+    [Fact]
     public async Task Apply_and_reset_commands_capture_the_editor_and_readonly_fields_cannot_mutate_their_buffers() {
         GalleryFieldEditorViewModel? applied = null;
         GalleryFieldEditorViewModel? reset = null;
