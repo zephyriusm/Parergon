@@ -194,4 +194,50 @@ public sealed class GalleryObjectCardLayoutTests {
             fixture.Arrange();
             fixture.Capture("cards-logo-pair-set");
         });
+
+    [Fact]
+    public Task Classic_text_cards_pick_and_order_fields_as_chips() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectedInspectorTabIndex = 0;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+            // Logo plus four text cards, each named after the fields it shows.
+            Assert.Equal(["Logo", "相机型号", "镜头型号", "拍摄参数", "ISO · 拍摄时间"], gallery.ObjectCards.Select(card => card.Name));
+            var exposure = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
+            var content = exposure.ContentField!;
+            Assert.Equal(["焦距", "光圈", "快门速度"], content.TextChips.Select(chip => chip.Label));
+            Assert.Equal("␣", content.SelectedTextSeparator!.Glyph);
+            Assert.True(exposure.HasTypographyControls);
+
+            exposure.IsExpanded = true;
+            fixture.Arrange();
+            var editor = fixture.Window.GetVisualDescendants().OfType<GalleryFieldEditorView>().Single(view => ReferenceEquals(view.DataContext, content));
+            Assert.Equal(3, GalleryTextContentSelectorTests.Chips(editor).Length);
+            fixture.Capture("cards-text-chips");
+
+            var trigger = editor.FindControl<Button>("GalleryTextChipAdd")!;
+            var flyout = Assert.IsType<Flyout>(trigger.Flyout);
+            flyout.ShowAt(trigger);
+            var panel = Assert.IsType<Border>(flyout.Content);
+            panel.Measure(new Size(400, 600));
+            panel.Arrange(new Rect(panel.DesiredSize));
+            fixture.CaptureControl(panel, "cards-text-chips-fields");
+            flyout.Hide();
+
+            // Adding ISO and switching to a bar separator reaches the photo's instance.
+            content.ToggleChipField(Parergon.App.Models.Images.MetadataFieldNames.ExposureIso);
+            content.SelectedTextSeparator = content.TextSeparatorOptions.Single(option => option.Glyph == "|");
+            await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            exposure = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
+            Assert.Equal(["焦距", "光圈", "快门速度", "ISO"], exposure.ContentField!.TextChips.Select(chip => chip.Label));
+            Assert.True(exposure.IsModified);
+            exposure.IsExpanded = true;
+            fixture.Arrange();
+            fixture.Capture("cards-text-chips-edited");
+        });
 }

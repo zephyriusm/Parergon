@@ -468,7 +468,6 @@ public sealed class GalleryRealtimeEditingTests {
         public GalleryFieldEditorViewModel Field(string property) => Gallery.Fields.Single(field => field.Field.Rule.Property == property);
         public void SetCaption(string text) {
             var field = Field("text.content");
-            field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
             field.LiteralText = text;
         }
         public DesignTextContent TextContent(ImageItemViewModel photo) {

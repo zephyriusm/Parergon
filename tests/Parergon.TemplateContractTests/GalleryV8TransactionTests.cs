@@ -44,7 +44,6 @@ public sealed class GalleryV8TransactionTests {
         fixture.Session.SelectedImage = photo;
         var instance = photo.WatermarkInstance!;
         var field = fixture.Gallery.Fields.Single(item => item.IsTextContent);
-        field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
         field.LiteralText = "An unfinished v8 caption";
         fixture.Renderer.HoldPreviews = true;
         fixture.Gallery.RequestPreview(fixture.Source(photo));
@@ -227,7 +226,6 @@ public sealed class GalleryV8TransactionTests {
         var second = fixture.AddPhoto("two");
         fixture.Session.SelectedImage = first;
         var firstEditor = fixture.Gallery.Fields.Single(item => item.IsTextContent);
-        firstEditor.SelectedMode = firstEditor.ModeOptions.Single(option => option.Value == "literal");
         firstEditor.LiteralText = "Uncommitted first-photo caption";
         Assert.True(fixture.Gallery.HasPendingInputs);
 
@@ -235,7 +233,6 @@ public sealed class GalleryV8TransactionTests {
         var secondEditor = fixture.Gallery.Fields.Single(item => item.IsTextContent);
         Assert.NotSame(firstEditor, secondEditor);
         Assert.False(fixture.Gallery.HasPendingInputs);
-        secondEditor.SelectedMode = secondEditor.ModeOptions.Single(option => option.Value == "literal");
         secondEditor.LiteralText = "Uncommitted second-photo caption";
 
         fixture.Session.SelectedImage = first;

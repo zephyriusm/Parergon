@@ -12,19 +12,85 @@
             </Grid>
             <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
                 <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" ToolTip.Tip="{Binding Label}" />
-                <ComboBox x:Name="GalleryTextContentSelector" ItemsSource="{Binding ContentOptions}" SelectedItem="{Binding SelectedContentOption, Mode=OneWay}"
-                          SelectionChanged="OnContentSelectionChanged"
-                          IsVisible="{Binding IsTextContent}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GalleryFieldOption">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                <TextBlock Text="{Binding Label}" />
-                                <TextBlock Grid.Column="1" Classes="gallery-option-detail" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                <!-- Text content: the fields it shows, as removable chips in order, plus a list to add more. -->
+                <StackPanel x:Name="GalleryTextChipEditor" Spacing="8" IsVisible="{Binding IsTextContent}">
+                    <Border x:Name="GalleryTextChipBox" Classes="gallery-chip-box" PointerReleased="OnChipBoxReleased">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <ItemsControl x:Name="GalleryTextChips" ItemsSource="{Binding TextChips}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GalleryTextChip">
+                                        <Border Classes="gallery-chip" ToolTip.Tip="{Binding Detail}" Cursor="SizeAll"
+                                                PointerPressed="OnChipPointerPressed" PointerMoved="OnChipPointerMoved"
+                                                PointerReleased="OnChipPointerReleased" PointerCaptureLost="OnChipCaptureLost">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <TextBlock Classes="gallery-chip-label" Text="{Binding Label}" IsVisible="{Binding !IsLiteral}" />
+                                                <TextBox Classes="gallery-chip-input" Text="{Binding Text}" IsVisible="{Binding IsLiteral}"
+                                                         PlaceholderText="{DynamicResource Gallery_TextChipLiteral}" />
+                                                <Button Classes="ghost gallery-chip-remove" Click="OnChipRemoveClick"
+                                                        ToolTip.Tip="{DynamicResource Gallery_TextChipRemove}" AutomationProperties.Name="{DynamicResource Gallery_TextChipRemove}">
+                                                    <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.Close}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="gallery-chip-placeholder" Text="{DynamicResource Gallery_TextChipEmpty}" IsVisible="{Binding !HasTextChips}" />
+                            <Button x:Name="GalleryTextChipAdd" Grid.Column="1" Classes="ghost gallery-chip-add" VerticalAlignment="Center"
+                                    ToolTip.Tip="{DynamicResource Gallery_TextChipAdd}" AutomationProperties.Name="{DynamicResource Gallery_TextChipAdd}">
+                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronDown}" />
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <Border x:Name="GalleryTextFieldPanel" Classes="gallery-chip-panel">
+                                            <StackPanel Spacing="4">
+                                                <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                                                    <ItemsControl x:Name="GalleryTextFieldOptions" ItemsSource="{Binding ChipFieldOptions}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:GalleryTextFieldOption">
+                                                                <Button Classes="ghost gallery-chip-option" Classes.checked="{Binding IsChecked}" Click="OnChipFieldClick">
+                                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
+                                                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Check}" IsVisible="{Binding IsChecked}" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Label}" />
+                                                                        <TextBlock Grid.Column="2" Classes="gallery-option-detail" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                                                                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
+                                                                    </Grid>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                                <Separator Margin="0,2" />
+                                                <Button x:Name="GalleryTextChipAddLiteral" Classes="ghost gallery-chip-option" Click="OnChipLiteralClick">
+                                                    <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
+                                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
+                                                        <TextBlock Grid.Column="1" Text="{DynamicResource Gallery_TextChipLiteral}" />
+                                                    </Grid>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding IsTextSeparatorActive}">
+                        <TextBlock Classes="gallery-field-label" Text="{DynamicResource Gallery_FieldSeparator}" VerticalAlignment="Center" />
+                        <Border x:Name="GalleryTextSeparatorTrack" Grid.Column="1" Classes="segment-track">
+                            <ItemsControl ItemsSource="{Binding TextSeparatorOptions}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GalleryTextSeparatorOption">
+                                        <ToggleButton Classes="gallery-typography-button gallery-separator-option" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                      Click="OnTextSeparatorClick" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
+                                            <TextBlock Text="{Binding Glyph}" />
+                                        </ToggleButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </Grid>
+                </StackPanel>
                 <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=OneWay}"
                           SelectionChanged="OnModeSelectionChanged"
                           IsVisible="{Binding ShowModeSelector}">
@@ -32,11 +98,8 @@
                         <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBox x:Name="GalleryCustomTextInput" Text="{Binding LiteralText}" IsVisible="{Binding IsLiteralText}"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="160" />
                 <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding ShowSpecifyValueToggle}" />
                 <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
-                <Expander Header="{DynamicResource Gallery_EditTextSegments}" IsVisible="{Binding ShowComplexTextEditor}" HorizontalContentAlignment="Stretch"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></Expander>
                 <Grid ColumnDefinitions="*,80" ColumnSpacing="8" IsVisible="{Binding IsExplicitFontSize}">
                     <TextBox Text="{Binding FontSizeText}" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding FontUnitOptions}" SelectedItem="{Binding SelectedFontUnit}">

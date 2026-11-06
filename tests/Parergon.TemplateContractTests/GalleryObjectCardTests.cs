@@ -141,8 +141,10 @@ public sealed class GalleryObjectCardTests {
 
         Assert.StartsWith("ILCE-7M4", card.Summary);
         Assert.False(card.IsModified);
-        var option = Assert.Single(content.ContentOptions, item => item.Value == "metadata:" + MetadataFieldNames.CameraModel);
+        var option = Assert.Single(content.ChipFieldOptions, item => item.Field == MetadataFieldNames.CameraModel);
         Assert.Equal("ILCE-7M4", option.Detail);
+        Assert.True(option.IsChecked);
+        Assert.Equal("ILCE-7M4", Assert.Single(content.TextChips).Detail);
         Assert.Equal("f/2.8", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureAperture, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal("1/250s", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureShutterSpeed, System.Globalization.CultureInfo.InvariantCulture));
 

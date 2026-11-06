@@ -1,7 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Localization;
@@ -11,129 +15,118 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
+/// <summary>Text content is edited as chips: one per segment, in order, joined by a chosen separator.</summary>
 public sealed class GalleryTextContentSelectorTests {
     [Fact]
-    public Task One_content_selector_edits_metadata_and_custom_text_without_losing_binding_options() => AvaloniaTestRuntime.RunAsync(async () => {
-        var binding = new MetadataBinding {
-            Field = "camera.model", Prefix = "[", Suffix = "]", OnMissing = new FallbackTextPolicy { Text = "unknown" },
-        };
-        var editor = Editor(new DesignTextContent { Separator = " / ", Segments = [binding] });
-        await WithViewAsync(editor, async view => {
-            var selector = view.FindControl<ComboBox>("GalleryTextContentSelector")!;
-            var input = view.FindControl<TextBox>("GalleryCustomTextInput")!;
-            Assert.Same(selector, Assert.Single(view.GetVisualDescendants().OfType<ComboBox>(), control =>
-                control.IsVisible && control.GetVisualAncestors().TakeWhile(parent => !ReferenceEquals(parent, view))
-                    .OfType<Control>().All(parent => parent.IsVisible)));
-            Assert.False(editor.IsDirty);
-            Assert.Equal(0, editor.InputRevision);
-            Assert.Equal("metadata:camera.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
-            Assert.False(input.IsVisible);
-            Assert.False(editor.ShowModeSelector);
-            Assert.Equal(editor.MetadataOptions.Select(option => option.Label),
-                editor.ContentOptions.Where(option => option.Value.StartsWith("metadata:", StringComparison.Ordinal)).Select(option => option.Label));
-
-            await SelectAsync(selector, editor, "metadata:lens.model");
-            Assert.Equal("metadata", editor.SelectedMode.Value);
-            Assert.Equal("lens.model", editor.MetadataField);
-            var captured = Capture(editor);
-            Assert.Equal(" / ", captured.Separator);
-            Assert.Equal(binding with { Field = "lens.model" }, Assert.IsType<MetadataBinding>(Assert.Single(captured.Segments)));
-            editor.AcceptCommittedValue(editor.Capture().Value);
-            Assert.False(editor.IsDirty);
-            Assert.Equal("metadata:lens.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
-
-            await SelectAsync(selector, editor, "literal");
-            Assert.True(input.IsVisible);
-            input.SetCurrentValue(TextBox.TextProperty, "My caption");
-            Assert.Equal("My caption", Assert.IsType<LiteralSegment>(Assert.Single(Capture(editor).Segments)).Value);
-
-            await SelectAsync(selector, editor, "metadata:camera.model");
-            Assert.False(input.IsVisible);
-            Assert.Equal(binding, Assert.IsType<MetadataBinding>(Assert.Single(Capture(editor).Segments)));
-        });
-    });
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task Structured_content_opens_without_edits_and_keeps_its_original_segment_editor(bool multipleSegments) => AvaloniaTestRuntime.RunAsync(async () => {
-        var binding = new MetadataBinding {
-            Field = "capture.dateTimeOriginal", Prefix = "[", Suffix = "]", Formatter = new DateTimeFormatter { Format = "yyyy/MM" },
-            OnMissing = new FallbackTextPolicy { Text = "unknown" },
-        };
-        var content = new DesignTextContent {
-            Separator = " · ", Segments = multipleSegments ? [new LiteralSegment { Value = "Taken" }, binding] : [binding],
-        };
+    public Task Chips_show_each_segment_and_editing_them_keeps_the_template_formatting() => AvaloniaTestRuntime.RunAsync(async () => {
+        var aperture = new MetadataBinding { Field = MetadataFieldNames.ExposureAperture, Prefix = "f/", Formatter = new NumberFormatter { Format = "0.#" } };
+        var content = new DesignTextContent { Separator = "  ", Segments = [
+            new MetadataBinding { Field = MetadataFieldNames.ExposureFocalLength, Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } }, aperture,
+        ] };
         var editor = Editor(content);
         await WithViewAsync(editor, async view => {
-            var selector = view.FindControl<ComboBox>("GalleryTextContentSelector")!;
-            Assert.Equal("original", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
-            Assert.True(Assert.Single(view.GetVisualDescendants().OfType<Expander>()).IsVisible);
+            var chips = Chips(view);
+            Assert.Equal(["Focal length", "Aperture"], chips.Select(chip => ((GalleryTextChip)chip.DataContext!).Label));
             Assert.False(editor.IsDirty);
-            Assert.Equal(0, editor.InputRevision);
-            Assert.Same(content, Capture(editor));
+            Assert.Same(content.Segments[1], ((GalleryTextChip)chips[1].DataContext!).Segment);
+            Assert.True(editor.IsTextSeparatorActive);
+            Assert.Equal("␣", editor.SelectedTextSeparator!.Glyph);
+            Assert.True(editor.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.ExposureAperture).IsChecked);
 
-            await SelectAsync(selector, editor, "metadata:camera.model");
-            await SelectAsync(selector, editor, "original");
+            // Adding a field gives it the usual formatting; checking it again removes it.
+            editor.ToggleChipField(MetadataFieldNames.ExposureIso);
+            var iso = Assert.IsType<MetadataBinding>(Capture(editor).Segments[2]);
+            Assert.Equal("ISO ", iso.Prefix);
+            Assert.True(editor.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.ExposureIso).IsChecked);
+            editor.ToggleChipField(MetadataFieldNames.ExposureIso);
             Assert.False(editor.IsDirty);
-            Assert.Same(content, Capture(editor));
 
-            var segments = editor.TypedEditor.Find("Segments")!;
-            segments.Children[multipleSegments ? 1 : 0].Find("Prefix")!.TextValue = "Date: ";
+            // Removing then re-adding a template field brings back its own formatting.
+            editor.ToggleChipField(MetadataFieldNames.ExposureAperture);
+            Assert.Single(Capture(editor).Segments);
+            Assert.False(editor.IsTextSeparatorActive);
+            editor.ToggleChipField(MetadataFieldNames.ExposureAperture);
+            Assert.Equal(aperture, Capture(editor).Segments[1]);
+
+            // Reorder and separator.
+            editor.MoveChip(editor.TextChips[1], 0);
+            editor.SelectedTextSeparator = editor.TextSeparatorOptions.Single(option => option.Glyph == "|");
             var captured = Capture(editor);
-            var edited = Assert.IsType<MetadataBinding>(captured.Segments[multipleSegments ? 1 : 0]);
-            Assert.Equal("Date: ", edited.Prefix);
-            Assert.Equal("]", edited.Suffix);
-            Assert.Equal("yyyy/MM", Assert.IsType<DateTimeFormatter>(edited.Formatter).Format);
-            Assert.Equal("unknown", Assert.IsType<FallbackTextPolicy>(edited.OnMissing).Text);
-            Assert.Equal(content.Separator, captured.Separator);
-            Assert.Equal(content.Segments.Length, captured.Segments.Length);
-            Assert.Equal("[", binding.Prefix);
+            Assert.Equal(" | ", captured.Separator);
+            Assert.Equal(aperture, captured.Segments[0]);
+            await DrainBindingsAsync();
+            Assert.Equal(["Aperture", "Focal length"], Chips(view).Select(chip => ((GalleryTextChip)chip.DataContext!).Label));
+
+            // The chip's remove button removes it.
+            var remove = Chips(view)[0].GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("gallery-chip-remove"));
+            remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal([MetadataFieldNames.ExposureFocalLength], editor.TextChips.Select(chip => chip.Field));
         });
     });
 
     [Fact]
-    public Task Buffer_restore_and_editor_rebinding_refresh_selection_and_readonly_content_stays_unchanged() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Custom_text_chips_are_typed_inline_and_an_empty_content_is_refused() => AvaloniaTestRuntime.RunAsync(async () => {
+        var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = "camera.model" }] });
+        await WithViewAsync(editor, async view => {
+            var chip = editor.AddLiteralChip()!;
+            await DrainBindingsAsync();
+            var input = Chips(view)[1].GetVisualDescendants().OfType<TextBox>().Single();
+            Assert.True(input.IsVisible);
+            input.SetCurrentValue(TextBox.TextProperty, "Shot on");
+            editor.MoveChip(chip, 0);
+            var captured = Capture(editor);
+            Assert.Equal("Shot on", Assert.IsType<LiteralSegment>(captured.Segments[0]).Value);
+            Assert.Equal("camera.model", Assert.IsType<MetadataBinding>(captured.Segments[1]).Field);
+
+            editor.RemoveChip(editor.TextChips[1]);
+            Assert.True(editor.IsLiteralText);
+            Assert.Equal("Shot on", editor.LiteralText);
+            editor.RemoveChip(editor.TextChips[0]);
+            Assert.True(editor.IsDirty);
+            Assert.Throws<InvalidOperationException>(() => editor.Capture());
+            await DrainBindingsAsync();
+            Assert.True(view.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("gallery-chip-placeholder")).IsVisible);
+        });
+    });
+
+    [Fact]
+    public Task Buffer_restore_rebuilds_chips_and_readonly_content_stays_unchanged() => AvaloniaTestRuntime.RunAsync(async () => {
         var initial = new DesignTextContent { Segments = [new MetadataBinding { Field = "camera.model" }] };
         var editor = Editor(initial);
-        editor.SelectedContentOption = editor.ContentOptions.Single(option => option.Value == "literal");
-        editor.LiteralText = "Pending caption";
+        editor.ToggleChipField("lens.model");
+        editor.SelectedTextSeparator = editor.TextSeparatorOptions.Single(option => option.Glyph == "·");
         var buffer = editor.CaptureInputBuffer();
-        editor.SelectedContentOption = editor.ContentOptions.Single(option => option.Value == "metadata:camera.model");
+        editor.ToggleChipField("lens.model");
         await WithViewAsync(editor, async view => {
-            var selector = view.FindControl<ComboBox>("GalleryTextContentSelector")!;
+            Assert.Single(Chips(view));
             editor.RestoreInputBuffer(buffer);
             await DrainBindingsAsync();
-            Assert.Equal("literal", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
-            Assert.Equal("Pending caption", view.FindControl<TextBox>("GalleryCustomTextInput")!.Text);
-
-            var restored = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = "lens.model" }] });
-            // A choice still queued for the old field must not edit either field after rebinding.
-            selector.SetCurrentValue(ComboBox.SelectedItemProperty, editor.ContentOptions.Single(option => option.Value == "metadata:camera.model"));
-            view.DataContext = restored;
-            await DrainBindingsAsync();
-            Assert.Equal("metadata:lens.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
-            Assert.False(restored.IsDirty);
-            Assert.Equal(0, restored.InputRevision);
-            Assert.Equal("", restored.LiteralText);
-            Assert.Equal("literal", editor.SelectedContentOption!.Value);
-            Assert.False(view.FindControl<TextBox>("GalleryCustomTextInput")!.IsVisible);
+            Assert.Equal(["camera.model", "lens.model"], Chips(view).Select(chip => ((GalleryTextChip)chip.DataContext!).Field));
+            Assert.True(editor.TextSeparatorOptions.Single(option => option.Glyph == "·").IsSelected);
+            Assert.True(editor.ChipFieldOptions.Single(option => option.Field == "lens.model").IsChecked);
 
             var readOnly = Editor(initial, CapabilityMode.Readonly);
             view.DataContext = readOnly;
             await DrainBindingsAsync();
-            Assert.False(selector.IsEffectivelyEnabled);
-            await SelectAsync(selector, readOnly, "literal");
-            Assert.Equal("metadata:camera.model", readOnly.SelectedContentOption!.Value);
+            readOnly.ToggleChipField("lens.model");
+            readOnly.AddLiteralChip();
+            readOnly.RemoveChip(readOnly.TextChips[0]);
+            Assert.Single(readOnly.TextChips);
             Assert.False(readOnly.IsDirty);
             Assert.Equal(0, readOnly.InputRevision);
-            Assert.Equal("Pending caption", editor.LiteralText);
+            Assert.False(view.FindControl<Border>("GalleryTextChipBox")!.GetVisualAncestors().OfType<Control>().First(control => control is StackPanel).IsEffectivelyEnabled);
         });
     });
 
-    private static async Task SelectAsync(ComboBox selector, GalleryFieldEditorViewModel editor, string value) {
-        selector.SetCurrentValue(ComboBox.SelectedItemProperty, editor.ContentOptions.Single(option => option.Value == value));
-        await DrainBindingsAsync();
+    /// <summary>The chip controls in item order, after a layout pass of the (never shown) test window.</summary>
+    internal static Control[] Chips(GalleryFieldEditorView view) {
+        if (TopLevel.GetTopLevel(view) is Layoutable root) {
+            root.Measure(new Size(420, 900));
+            root.Arrange(new Rect(0, 0, 420, 900));
+        }
+        var items = view.FindControl<ItemsControl>("GalleryTextChips")!;
+        return Enumerable.Range(0, items.ItemCount).Select(index => items.ContainerFromIndex(index))
+            .Select(container => { container!.Measure(Size.Infinity); return container; }).Select(container => container.GetSelfAndVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("gallery-chip"))).Cast<Control>().ToArray();
     }
 
     private static async Task DrainBindingsAsync() =>

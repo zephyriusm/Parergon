@@ -342,7 +342,6 @@ public sealed class WorkspaceLifecycleTests {
         public GalleryFieldEditorViewModel EditCaption(ImageItemViewModel photo, string text) {
             Session.SelectedImage = photo;
             var field = Gallery.Fields.Single(editor => editor.IsTextContent);
-            field.SelectedMode = field.ModeOptions.Single(option => option.Value == "literal");
             field.LiteralText = text;
             Assert.True(field.IsDirty);
             return field;

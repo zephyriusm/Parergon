@@ -47,9 +47,10 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private string? ContentPreview {
         get {
-            if (ContentField is { } content) {
-                if (content.IsMetadataText) return Preview(content.MetadataField) ?? content.SelectedContentOption?.Label;
-                if (content.IsLiteralText) return Shorten(content.LiteralText);
+            if (ContentField is { ChipContent: { } chips } content) {
+                // The photo's values, or the field names when there is no photo to read.
+                return Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture))
+                    ?? Shorten(string.Join(" ", content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
             }
             return Target is NodeCapabilityTarget target && FindNode(target.NodeId) is TextNode text
                 ? Shorten(GalleryMetadataPreview.Format(_metadata, text.Content, _localization.Culture)) : null;

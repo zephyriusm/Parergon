@@ -30,7 +30,6 @@ public sealed class GalleryInspectorGroupingTests {
         var originalHash = originalInstance.Snapshot.ContentHash;
 
         AssertExactProjection(fixture.Gallery);
-        text.SelectedMode = text.ModeOptions.Single(option => option.Value == "literal");
         text.LiteralText = "Uncommitted caption";
         font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
         font.FontSizeText = "unfinished";

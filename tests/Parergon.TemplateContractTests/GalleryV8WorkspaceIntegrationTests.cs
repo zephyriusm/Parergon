@@ -110,7 +110,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.Empty(firstInstance.Overrides);
             Assert.Empty(secondInstance.Overrides);
 
-            var size = fixture.Instances.GetFields(firstInstance).Single(field => field.Rule.Property == "text.fontSize");
+            var size = fixture.Instances.GetFields(firstInstance).Single(field => field.Rule.Property == "text.fontSize" && field.Target is NodeCapabilityTarget { NodeId: "camera-model" });
             var candidate = fixture.Instances.CaptureCandidate(firstInstance, [new GalleryFieldOverride(size.Target, "text.fontSize",
                 new GalleryValue<DesignFontSize>(new() { Value = 18, Unit = FontSizeUnit.Pt }))]);
             await fixture.Renderer.ValidateAsync(new(first.PhotoId, first.SourcePath, candidate.Materialized.Snapshot, OutputPpi: 300),

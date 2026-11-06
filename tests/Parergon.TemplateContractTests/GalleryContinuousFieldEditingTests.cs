@@ -91,17 +91,16 @@ public sealed class GalleryContinuousFieldEditingTests {
         var session = Create("text.content", null, new DesignTextContent {
             Segments = [new LiteralSegment { Value = "Prefix" }, new MetadataBinding { Field = "camera.model" }], Separator = " ",
         });
-        var typed = session.Editor.TypedEditor;
-        var first = typed.Find("Segments")!.Children[0].Find("Value")!;
+        var first = session.Editor.TextChips[0];
         foreach (var text in new[] { "Edited", "Prefix", "Again" }) {
-            first.TextValue = text;
+            first.Text = text;
             Assert.True(session.Editor.IsDirty);
             Commit(session);
             var actual = Assert.IsType<GalleryValue<DesignTextContent>>(session.Editor.Capture().Value).Value;
             Assert.Equal(text, Assert.IsType<LiteralSegment>(actual.Segments[0]).Value);
             Assert.IsType<MetadataBinding>(actual.Segments[1]);
         }
-        Assert.Same(typed, session.Editor.TypedEditor);
+        Assert.Same(first, session.Editor.TextChips[0]);
     }
 
     [Fact]

@@ -32,19 +32,15 @@ public sealed partial class GalleryFieldEditorViewModel {
         _original = value;
         _originalSignature = Signature(value);
         _textContent = (value as GalleryValue<DesignTextContent>)?.Value;
-        _originalTextMode = _textContent?.Segments is { Length: 1 } segments
-            ? segments[0] switch { LiteralSegment => "literal", MetadataBinding { Formatter: null } => "metadata", _ => "original" }
-            : "original";
         if (IsFontSize && value is not GalleryMissingValue && ModeOptions.Any(option => option.Value == "template")) {
             ModeOptions = ModeOptions.Where(option => option.Value != "template").ToArray();
             OnPropertyChanged(nameof(ModeOptions));
         }
         SetValidationError("");
         foreach (var property in new[] { nameof(HasMissingDeclaration), nameof(ShowSpecifyValueToggle), nameof(CanEditTypedValue), nameof(ContentSummary),
-            nameof(SelectedFontFamily), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(ShowComplexTextEditor) }) {
+            nameof(SelectedFontFamily) }) {
             OnPropertyChanged(property);
         }
-        NotifyContentSelectionChanged();
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(ShowReset));
         ApplyCommand.NotifyCanExecuteChanged();

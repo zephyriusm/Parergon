@@ -45,7 +45,7 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Complex_content_remains_complete_until_the_user_explicitly_chooses_a_simple_mode() {
+    public void Complex_content_stays_complete_until_the_user_replaces_it() {
         var content = new DesignTextContent { Separator = " · ", Segments = [
             new LiteralSegment { Value = "Captured " },
             new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal,
@@ -56,33 +56,30 @@ public sealed class GalleryFieldEditorTests {
         Assert.False(editor.IsDirty);
         Assert.Same(content, Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value);
         editor.LiteralText = "A deliberate caption";
-        Assert.False(editor.IsDirty); // An inactive buffer does not change declared intent.
-        editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "literal");
         Assert.True(editor.IsLiteralText);
         Assert.True(editor.IsDirty);
         var candidate = Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value;
         Assert.Equal("A deliberate caption", Assert.IsType<LiteralSegment>(Assert.Single(candidate.Segments)).Value);
         Assert.Equal(2, content.Segments.Length);
         Assert.IsType<DateTimeFormatter>(Assert.IsType<MetadataBinding>(content.Segments[1]).Formatter);
-        editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "original");
-        Assert.False(editor.IsDirty);
     }
 
     [Fact]
-    public void A_formatted_single_binding_also_requires_explicit_conversion_and_bad_metadata_keeps_its_buffer() {
+    public void A_formatted_binding_takes_the_new_fields_formatting_and_bad_metadata_keeps_its_buffer() {
         var content = new DesignTextContent { Segments = [new MetadataBinding {
             Field = MetadataFieldNames.ExposureShutterSpeed, Formatter = new ShutterSpeedFormatter { Precision = 3 },
         }] };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
-        Assert.True(editor.IsComplexText);
-        editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "metadata");
+        Assert.True(editor.IsMetadataText);
+        Assert.False(editor.IsDirty);
         editor.MetadataField = "unsupported-field";
         Assert.True(editor.IsDirty);
         Assert.Throws<InvalidOperationException>(() => editor.Capture());
         Assert.Equal("unsupported-field", editor.MetadataField);
         editor.MetadataField = MetadataFieldNames.ExposureIso;
         var converted = Assert.IsType<MetadataBinding>(Assert.Single(Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value.Segments));
-        Assert.Null(converted.Formatter);
+        Assert.Equal("0", Assert.IsType<NumberFormatter>(converted.Formatter).Format);
+        Assert.Equal("ISO ", converted.Prefix);
         Assert.IsType<ShutterSpeedFormatter>(Assert.IsType<MetadataBinding>(content.Segments[0]).Formatter);
     }
 
@@ -252,7 +249,7 @@ public sealed class GalleryFieldEditorTests {
 
         var readonlyEditor = Editor(Rule("text.content") with { Mode = CapabilityMode.Readonly }, new GalleryValue<DesignTextContent>(content));
         readonlyEditor.LiteralText = "Ignored";
-        readonlyEditor.SelectedMode = readonlyEditor.ModeOptions.Single(option => option.Value == "metadata");
+        readonlyEditor.MetadataField = "lens.model";
         Assert.False(readonlyEditor.IsEditable);
         Assert.Equal("Original", readonlyEditor.LiteralText);
         Assert.True(readonlyEditor.IsLiteralText);

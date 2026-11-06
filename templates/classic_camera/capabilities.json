@@ -90,6 +90,204 @@
             },
             "property": "text.align",
             "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "pt": {
+                    "min": 5,
+                    "max": 48
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "lens-model"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "pt": {
+                    "min": 5,
+                    "max": 48
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "exposure"
+            },
+            "property": "text.align",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.content",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.fontSize",
+            "mode": "editable",
+            "allowedUnits": [
+                "du",
+                "pt"
+            ],
+            "ranges": {
+                "pt": {
+                    "min": 5,
+                    "max": 48
+                }
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "iso-date"
+            },
+            "property": "text.align",
+            "mode": "editable"
         }
     ]
 }

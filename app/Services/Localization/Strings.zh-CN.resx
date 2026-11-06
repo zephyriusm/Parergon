@@ -496,6 +496,19 @@
   <data name="Gallery_SeparatorBar" xml:space="preserve"><value>竖线</value></data>
   <data name="Gallery_SeparatorCross" xml:space="preserve"><value>乘号</value></data>
   <data name="Gallery_SeparatorSpace" xml:space="preserve"><value>空格</value></data>
+  <data name="Gallery_TextChipLiteral" xml:space="preserve"><value>自定义文字</value></data>
+  <data name="Gallery_TextChipRemove" xml:space="preserve"><value>移除</value></data>
+  <data name="Gallery_TextChipAdd" xml:space="preserve"><value>添加字段</value></data>
+  <data name="Gallery_TextChipEmpty" xml:space="preserve"><value>选择字段</value></data>
+  <data name="Gallery_TextNeedsField" xml:space="preserve"><value>至少选择一个字段。</value></data>
+  <data name="Gallery_SeparatorSlash" xml:space="preserve"><value>斜杠</value></data>
+  <data name="Gallery_FieldKind_camera" xml:space="preserve"><value>相机</value></data>
+  <data name="Gallery_FieldKind_lens" xml:space="preserve"><value>镜头</value></data>
+  <data name="Gallery_FieldKind_exposure" xml:space="preserve"><value>拍摄参数</value></data>
+  <data name="Gallery_FieldKind_capture" xml:space="preserve"><value>拍摄时间</value></data>
+  <data name="Gallery_FieldKind_gps" xml:space="preserve"><value>位置</value></data>
+  <data name="Gallery_FieldKind_author" xml:space="preserve"><value>作者信息</value></data>
+  <data name="Gallery_FieldKind_color" xml:space="preserve"><value>色彩</value></data>
   <data name="Gallery_SeparatorDot" xml:space="preserve"><value>间隔点</value></data>
   <data name="Gallery_SeparatorIdle" xml:space="preserve"><value>选择副 Logo 后显示</value></data>
   <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>相机型号符号化</value></data>

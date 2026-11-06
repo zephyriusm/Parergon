@@ -25,11 +25,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     private readonly ILocalizationService _localization;
     private readonly LogoRegistry? _logos;
     private DesignTextContent? _textContent;
-    private string _originalTextMode;
     private GalleryFieldOption _selectedMode;
     private GalleryFieldOption _selectedFontUnit;
-    private string _literalText = "";
-    private string _metadataField = MetadataFieldNames.CameraModel;
     private string _fontSizeText = "24";
     private string _assetId = "";
     private bool _booleanValue;
@@ -54,20 +51,14 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         _logos = logos;
         _originalSignature = Signature(current);
         _textContent = (current as GalleryValue<DesignTextContent>)?.Value;
-        _originalTextMode = _textContent?.Segments is { Length: 1 } segments
-            ? segments[0] switch { LiteralSegment => "literal", MetadataBinding { Formatter: null } => "metadata", _ => "original" }
-            : "original";
-        if (_textContent?.Segments is { Length: 1 } single) {
-            if (single[0] is LiteralSegment literal) _literalText = literal.Value;
-            if (single[0] is MetadataBinding metadata) _metadataField = metadata.Field;
-        }
-        ModeOptions = IsTextContent ? TextModes() : IsFontSize
+        if (IsTextContent) LoadChips(_textContent);
+        ModeOptions = IsFontSize
             ? current is GalleryMissingValue
                 ? [Option("template", "Gallery_FieldTemplateStyle", "Use template style"), Option("inherit", "Gallery_FieldInherit", "Inherit"), Option("explicit", "Gallery_FieldExplicit", "Specify")]
                 : [Option("inherit", "Gallery_FieldInherit", "Inherit"), Option("explicit", "Gallery_FieldExplicit", "Specify")]
             : IsGraphicSource ? [Option("auto", "Gallery_FieldAutomatic", "Automatic"), Option("none", "Gallery_FieldNone", "None"),
                 Option("registered", "Gallery_FieldRegistered", "Choose logo")] : [];
-        var mode = IsTextContent ? _originalTextMode : IsFontSize && current is GalleryMissingValue ? "template" : IsFontSize && current is GalleryInheritValue ? "inherit"
+        var mode = IsFontSize && current is GalleryMissingValue ? "template" : IsFontSize && current is GalleryInheritValue ? "inherit"
             : IsFontSize ? "explicit" : current is GalleryValue<LogoSourceSpec> logo ? logo.Value switch {
                 AutoLogoSource => "auto", NoLogoSource => "none", _ => "registered",
             } : "";
@@ -97,10 +88,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public bool IsString => _scalarEditorKind == ScalarEditorKind.String;
     public bool IsSupported => StudioPropertySchema.Properties.ContainsKey(Field.Rule.Property);
     public bool IsEditable => IsSupported && Field.Rule.Mode == CapabilityMode.Editable;
-    public bool IsLiteralText => IsTextContent && SelectedMode.Value == "literal";
-    public bool IsMetadataText => IsTextContent && SelectedMode.Value == "metadata";
-    public bool IsComplexText => IsTextContent && SelectedMode.Value == "original";
-    public bool ShowComplexTextEditor => IsComplexText;
     public bool IsExplicitFontSize => IsFontSize && SelectedMode.Value == "explicit";
     public bool IsRegisteredGraphic => IsGraphicSource && SelectedMode.Value == "registered";
     public IReadOnlyList<GalleryFieldOption> ModeOptions { get; private set; }
@@ -148,8 +135,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         _ => Text("Gallery_TargetElement", "Element"),
     };
 
-    public string ContentSummary => _textContent is null ? "" : string.Join(_textContent.Separator,
-        _textContent.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
+    public string ContentSummary => ChipContent is not { } content ? "" : string.Join(content.Separator,
+        content.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
             : segment is MetadataBinding metadata ? "{" + metadata.Field + "}" : ""));
 
     /// <summary>True when the photo overrides the template's value for this field.</summary>
@@ -182,8 +169,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         set {
             if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
             if (!SetProperty(ref _selectedMode, option)) return;
-            foreach (var name in new[] { nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowComplexTextEditor), nameof(ShowTypedEditor), nameof(SelectedLogo), nameof(ShowAssetSelector) }) OnPropertyChanged(name);
-            NotifyContentSelectionChanged();
+            foreach (var name in new[] { nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowTypedEditor), nameof(SelectedLogo), nameof(ShowAssetSelector) }) OnPropertyChanged(name);
             Changed();
         }
     }
@@ -194,16 +180,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
             if (!IsEditable || value is null || FontUnitOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
             if (SetProperty(ref _selectedFontUnit, option)) Changed();
         }
-    }
-
-    public string LiteralText {
-        get => _literalText;
-        set { if (IsEditable && SetProperty(ref _literalText, value ?? "")) Changed(); }
-    }
-
-    public string MetadataField {
-        get => _metadataField;
-        set { if (IsEditable && SetProperty(ref _metadataField, value ?? "")) { OnPropertyChanged(nameof(SelectedMetadata)); NotifyContentSelectionChanged(); Changed(); } }
     }
 
     public string FontSizeText {
@@ -286,17 +262,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         throw new InvalidOperationException(Text("Gallery_FieldUnsupported", "This field has no editor yet."));
     }
 
-    private DesignTextContent TextCandidate() {
-        var original = _textContent ?? throw new InvalidOperationException(Text("Gallery_FieldUnsupported", "This field has no editor yet."));
-        if (SelectedMode.Value == "original") return !_hasAcceptedCommit && !TypedEditor.HasChanges ? original : (DesignTextContent)BuildTypedPayload()!;
-        if (SelectedMode.Value == "literal") return original with { Segments = [new LiteralSegment { Value = LiteralText }] };
-        if (!MetadataFieldNames.IsSupported(MetadataField)) {
-            throw new InvalidOperationException(Text("Gallery_InvalidMetadata", "Choose a supported metadata field."));
-        }
-        var binding = _originalTextMode == "metadata" ? (MetadataBinding)original.Segments[0] : null;
-        return original with { Segments = [binding is null ? new MetadataBinding { Field = MetadataField } : binding with { Field = MetadataField }] };
-    }
-
     private RegisteredLogoSource RegisteredSource() {
         if (string.IsNullOrWhiteSpace(AssetId) || AssetId.Any(char.IsControl)) {
             throw new InvalidOperationException(Text("Gallery_InvalidLogo", "Choose an available logo."));
@@ -315,14 +280,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         if ((range?.Min is { } minimum && value < minimum) || (range?.Max is { } maximum && value > maximum)) {
             throw new InvalidOperationException(Text("Gallery_FieldOutOfRange", "The value is outside this template's allowed range."));
         }
-    }
-
-    private IReadOnlyList<GalleryFieldOption> TextModes() {
-        var modes = new List<GalleryFieldOption> {
-            Option("literal", "Gallery_FieldLiteral", "Custom text"), Option("metadata", "Gallery_FieldMetadata", "Photo metadata"),
-        };
-        if (_originalTextMode == "original") modes.Insert(0, Option("original", "Gallery_FieldStructuredContent", "Structured text"));
-        return modes;
     }
 
     private GalleryFieldOption Option(string value, string key, string fallback) => new(value, Text(key, fallback));

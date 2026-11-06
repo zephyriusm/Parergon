@@ -258,83 +258,41 @@
                             "children": [
                                 {
                                     "node": {
-                                        "nodeId": "exposure-row",
-                                        "kind": "container",
-                                        "layout": {
-                                            "type": "stack",
-                                            "direction": "horizontal",
-                                            "gap": 12,
-                                            "mainAlign": "end",
-                                            "crossAlign": "center"
-                                        },
-                                        "children": [
-                                            {
-                                                "node": {
-                                                    "nodeId": "focal-length",
-                                                    "kind": "text",
-                                                    "styleId": "body",
-                                                    "content": {
-                                                        "segments": [
-                                                            {
-                                                                "type": "metadata",
-                                                                "field": "exposure.focalLength",
-                                                                "formatter": {
-                                                                    "type": "number",
-                                                                    "format": "0.#",
-                                                                    "unit": "mm"
-                                                                }
-                                                            }
-                                                        ],
-                                                        "separator": "  "
+                                        "nodeId": "exposure",
+                                        "kind": "text",
+                                        "styleId": "body",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.focalLength",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0.#",
+                                                        "unit": "mm"
                                                     }
                                                 },
-                                                "layout": {}
-                                            },
-                                            {
-                                                "node": {
-                                                    "nodeId": "aperture",
-                                                    "kind": "text",
-                                                    "styleId": "body",
-                                                    "content": {
-                                                        "segments": [
-                                                            {
-                                                                "type": "metadata",
-                                                                "field": "exposure.aperture",
-                                                                "formatter": {
-                                                                    "type": "number",
-                                                                    "format": "0.#"
-                                                                },
-                                                                "prefix": "f/"
-                                                            }
-                                                        ],
-                                                        "separator": "  "
-                                                    }
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.aperture",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0.#"
+                                                    },
+                                                    "prefix": "f/"
                                                 },
-                                                "layout": {}
-                                            },
-                                            {
-                                                "node": {
-                                                    "nodeId": "shutter-speed",
-                                                    "kind": "text",
-                                                    "styleId": "body",
-                                                    "content": {
-                                                        "segments": [
-                                                            {
-                                                                "type": "metadata",
-                                                                "field": "exposure.shutterSpeed",
-                                                                "formatter": {
-                                                                    "type": "shutterSpeed",
-                                                                    "precision": 2
-                                                                },
-                                                                "suffix": "s"
-                                                            }
-                                                        ],
-                                                        "separator": "  "
-                                                    }
-                                                },
-                                                "layout": {}
-                                            }
-                                        ]
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.shutterSpeed",
+                                                    "formatter": {
+                                                        "type": "shutterSpeed",
+                                                        "precision": 2
+                                                    },
+                                                    "suffix": "s"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        }
                                     },
                                     "layout": {}
                                 },

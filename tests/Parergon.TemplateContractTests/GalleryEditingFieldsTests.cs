@@ -18,7 +18,7 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryEditingFieldsTests {
     [Fact]
-    public void Structured_segments_formatter_separator_and_order_remain_editable() {
+    public void Structured_segments_keep_formatter_and_policy_while_chips_reorder_and_change_the_separator() {
         var content = new DesignTextContent { Separator = " · ", Segments = [
             new LiteralSegment { Value = "Taken" }, new MetadataBinding {
                 Field = "camera.model", Prefix = "[", Suffix = "]", Formatter = new DateTimeFormatter { Format = "yyyy/MM" },
@@ -26,19 +26,17 @@ public sealed class GalleryEditingFieldsTests {
             },
         ] };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
-        Assert.True(editor.ShowComplexTextEditor);
-        editor.TypedEditor.Find("Separator")!.TextValue = " / ";
-        var segments = editor.TypedEditor.Find("Segments")!;
-        segments.Children[1].Find("Prefix")!.TextValue = "Camera: ";
-        segments.Children[1].Find("Formatter")!.Find("Format")!.TextValue = "yyyy-MM-dd";
-        segments.Children[1].MoveUpItemCommand.Execute(null);
+        Assert.True(editor.IsComplexText);
+        Assert.Equal(2, editor.TextChips.Count);
+        editor.SelectedTextSeparator = editor.TextSeparatorOptions.Single(option => option.Glyph == "/");
+        editor.MoveChip(editor.TextChips[1], 0);
 
         var captured = Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value;
         Assert.Equal(" / ", captured.Separator);
         var binding = Assert.IsType<MetadataBinding>(captured.Segments[0]);
-        Assert.Equal("Camera: ", binding.Prefix);
+        Assert.Equal("[", binding.Prefix);
         Assert.Equal("]", binding.Suffix);
-        Assert.Equal("yyyy-MM-dd", Assert.IsType<DateTimeFormatter>(binding.Formatter).Format);
+        Assert.Equal("yyyy/MM", Assert.IsType<DateTimeFormatter>(binding.Formatter).Format);
         Assert.Equal("unknown", Assert.IsType<FallbackTextPolicy>(binding.OnMissing).Text);
         Assert.IsType<LiteralSegment>(captured.Segments[1]);
         Assert.Equal(" · ", content.Separator);
@@ -223,10 +221,10 @@ public sealed class GalleryEditingFieldsTests {
         var metadataBuffer = metadata.CaptureInputBuffer();
         metadata.MetadataField = "camera.model";
         WithView(metadata, view => {
-            var selector = view.FindControl<ComboBox>("GalleryTextContentSelector")!;
-            Assert.Equal("metadata:camera.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
+            string? Chip() => (Assert.Single(GalleryTextContentSelectorTests.Chips(view)).DataContext as GalleryTextChip)?.Field;
+            Assert.Equal("camera.model", Chip());
             metadata.RestoreInputBuffer(metadataBuffer);
-            Assert.Equal("metadata:lens.model", Assert.IsType<GalleryFieldOption>(selector.SelectedItem).Value);
+            Assert.Equal("lens.model", Chip());
         });
 
         var logos = new LogoRegistry();
