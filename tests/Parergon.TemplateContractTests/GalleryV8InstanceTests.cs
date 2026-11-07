@@ -180,6 +180,31 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
+    public void Stack_direction_and_cross_alignment_are_photo_overrides_that_rearrange_the_container() {
+        var document = Document();
+        var root = (ContainerNode)document.CurrentRevision.Snapshot.Definition.InfoBars[0].Root;
+        var target = new NodeCapabilityTarget { NodeId = root.NodeId };
+        var rules = document.CurrentRevision.Snapshot.Capabilities.Rules
+            .Add(new CapabilityRule { Target = target, Property = "stack.direction", Mode = CapabilityMode.Editable })
+            .Add(new CapabilityRule { Target = target, Property = "stack.crossAlign", Mode = CapabilityMode.Editable });
+        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules);
+        var service = Service;
+        var instance = service.Apply(document, "photo");
+        var scoped = target with { PlacementId = PlacementId };
+        var stack = (StackLayout)root.Layout;
+        Assert.Contains(service.GetFields(instance), field => field.Rule.Property == "stack.direction");
+        Assert.Equal(stack.Direction, Assert.IsType<GalleryValue<StackDirection>>(service.GetDeclaredValue(instance, scoped, "stack.direction")).Value);
+        var flipped = stack.Direction == StackDirection.Vertical ? StackDirection.Horizontal : StackDirection.Vertical;
+        service.Commit(instance, service.CaptureCandidate(instance, [
+            new(scoped, "stack.direction", new GalleryValue<StackDirection>(flipped)),
+            new(scoped, "stack.crossAlign", new GalleryValue<CrossAlignment>(CrossAlignment.End)),
+        ]));
+        var layout = (StackLayout)((ContainerNode)service.Materialize(instance).Snapshot.Definition.InfoBars[0].Root).Layout;
+        Assert.Equal(flipped, layout.Direction);
+        Assert.Equal(CrossAlignment.End, layout.CrossAlign);
+    }
+
+    [Fact]
     public void Opening_a_photo_effect_in_studio_materializes_only_template_intent_without_a_library_save_binding() {
         var service = Service;
         var instance = service.Apply(Document(), "photo");

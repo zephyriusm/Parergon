@@ -91,6 +91,8 @@ public sealed partial class GalleryFieldEditorViewModel {
     public bool HasTextChips => _chips.Count != 0;
     /// <summary>The separator only shows between two fields.</summary>
     public bool IsTextSeparatorActive => IsEditable && _chips.Count >= 2;
+    /// <summary>A separator only means something between two fields, so a single field hides the row.</summary>
+    public bool ShowTextSeparator => _chips.Count >= 2;
 
     public IReadOnlyList<GalleryTextFieldOption> ChipFieldOptions => !IsTextContent ? [] : _chipFieldOptions ??= BuildChipFieldOptions();
 
@@ -197,7 +199,7 @@ public sealed partial class GalleryFieldEditorViewModel {
 
     private void ChipsChanged() {
         foreach (var option in _chipFieldOptions ?? []) option.IsChecked = _chips.Any(chip => chip.Field == option.Field);
-        foreach (var name in new[] { nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ContentSummary), nameof(LiteralText),
+        foreach (var name in new[] { nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ShowTextSeparator), nameof(ContentSummary), nameof(LiteralText),
             nameof(MetadataField), nameof(SelectedMetadata), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText) }) OnPropertyChanged(name);
         Changed();
     }
@@ -275,6 +277,6 @@ public sealed partial class GalleryFieldEditorViewModel {
         LoadChips(JsonSerializer.Deserialize<DesignTextContent>(state, TemplateDocumentSerializer.Options));
         _chipFieldOptions = null;
         SyncTextSeparatorSelection();
-        foreach (var name in new[] { nameof(ChipFieldOptions), nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ContentSummary) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(ChipFieldOptions), nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ShowTextSeparator), nameof(ContentSummary) }) OnPropertyChanged(name);
     }
 }

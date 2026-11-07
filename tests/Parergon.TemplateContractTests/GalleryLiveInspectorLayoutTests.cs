@@ -33,7 +33,10 @@ public sealed class GalleryLiveInspectorLayoutTests {
             Font = definition.RootTextStyle.Font! with { FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([]) },
         } }, document.CurrentRevision.Snapshot.Capabilities);
         Assert.True(await gallery.ApplyDraftAsync(draft), gallery.Error);
-        var card = gallery.ObjectCards.First(item => item.HasWeightControl && item.HasSlantControl && item.HasAlignmentControls && item.HasColorControl);
+        // The classic template's text objects are rows of composite cards: split one open to reach its own controls.
+        var card = gallery.ObjectCards.SelectMany(item => item.Rows.Prepend(item))
+            .First(item => item.HasWeightControl && item.HasSlantControl && item.HasAlignmentControls && item.HasColorControl);
+        if (card.Parent is { } parent) { parent.IsExpanded = true; parent.IsSplit = true; }
         card.IsExpanded = true;
         fixture.Arrange();
         var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
@@ -48,7 +51,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Equal(repeat == 0 ? !originalBold : originalBold, bold.IsChecked == true);
             Assert.False(card.WeightField!.IsDirty);
-            Assert.Contains(gallery.ObjectCards, item => ReferenceEquals(item, card));
+            Assert.Contains(gallery.ObjectCards.SelectMany(item => item.Rows.Prepend(item)), item => ReferenceEquals(item, card));
         }
         Assert.True(italic.Command!.CanExecute(null));
         italic.Command.Execute(null);

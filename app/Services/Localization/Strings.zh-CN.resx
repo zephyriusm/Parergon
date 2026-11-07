@@ -754,4 +754,21 @@
   <data name="Gallery_ResetTextAppearance" xml:space="preserve"><value>重置文字外观</value></data>
   <data name="ColorPicker_Color" xml:space="preserve"><value>颜色</value></data>
   <data name="ColorPicker_InvalidHex" xml:space="preserve"><value>请输入 #RGB、#RRGGBB 或 #AARRGGBB 格式的颜色。</value></data>
+  <data name="Gallery_BlockArrangement" xml:space="preserve"><value>排列</value></data>
+  <data name="Gallery_FieldDirection" xml:space="preserve"><value>方向</value></data>
+  <data name="Gallery_FieldAlign" xml:space="preserve"><value>对齐</value></data>
+  <data name="Gallery_DirectionVertical" xml:space="preserve"><value>分行</value></data>
+  <data name="Gallery_DirectionHorizontal" xml:space="preserve"><value>同一行</value></data>
+  <data name="Gallery_AlignTop" xml:space="preserve"><value>靠上</value></data>
+  <data name="Gallery_AlignMiddle" xml:space="preserve"><value>居中</value></data>
+  <data name="Gallery_AlignBottom" xml:space="preserve"><value>靠下</value></data>
+  <data name="Gallery_CardSplit" xml:space="preserve"><value>分别调整</value></data>
+  <data name="Gallery_CardMerge" xml:space="preserve"><value>合并调整</value></data>
+  <data name="Gallery_CardRows" xml:space="preserve"><value>各项</value></data>
+  <data name="Gallery_CardSharedStyle" xml:space="preserve"><value>共用文字样式</value></data>
+  <data name="Gallery_FieldFamily_gear" xml:space="preserve"><value>型号</value></data>
+  <data name="Gallery_FieldFamily_shot" xml:space="preserve"><value>参数</value></data>
+  <data name="Gallery_AlignLeft" xml:space="preserve"><value>靠左</value></data>
+  <data name="Gallery_AlignCenter" xml:space="preserve"><value>居中</value></data>
+  <data name="Gallery_AlignRight" xml:space="preserve"><value>靠右</value></data>
 </root>

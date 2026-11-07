@@ -7,6 +7,16 @@ namespace Parergon.App.Services.Templates.Documents;
 
 public sealed partial class TemplateDocumentValidator {
     private sealed partial class Validation {
+        private static bool NestedCard(ContainerNode card) {
+            var pending = new Stack<DesignNode>(card.Children.Where(slot => slot?.Node is not null).Select(slot => slot.Node));
+            while (pending.TryPop(out var node)) {
+                if (node is not ContainerNode container) continue;
+                if (container.AsCard) return true;
+                foreach (var slot in container.Children) if (slot?.Node is not null) pending.Push(slot.Node);
+            }
+            return false;
+        }
+
         public void Definition(TemplateDefinition? definition, string path) {
             if (definition is null) {
                 Error(path, "A complete definition is required.");
@@ -195,6 +205,9 @@ public sealed partial class TemplateDocumentValidator {
                         if (container.Border is not null) Border(container.Border, item.Path + ".border");
                         Nonnegative(container.Radius, item.Path + ".radius");
                         EnumValue(container.Overflow, item.Path + ".overflow");
+                        if (container.AsCard && NestedCard(container)) {
+                            Error(item.Path + ".asCard", "A card container cannot contain another card container.");
+                        }
                         Layout(container.Layout, item.Path + ".layout");
                         if (Array(container.Children, item.Path + ".children")) {
                             var cells = new HashSet<(int, int)>();

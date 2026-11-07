@@ -243,6 +243,9 @@ public abstract record DesignNode {
 
 public sealed record ContainerNode : DesignNode {
     public required ContainerLayoutSpec Layout { get; init; }
+    /// <summary>Gallery edits the container and its children as one card with shared text style.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AsCard { get; init; }
     public Insets Padding { get; init; } = new();
     public BackgroundSpec? Background { get; init; }
     public ContainerBorder? Border { get; init; }

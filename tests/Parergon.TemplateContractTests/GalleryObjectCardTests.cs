@@ -76,7 +76,8 @@ public sealed class GalleryObjectCardTests {
             .Where(property => GalleryEditorBlockRegistry.KindOf(property) == GalleryEditorBlockKind.Other).ToArray();
         Assert.Empty(unassigned);
         Assert.Equal(GalleryEditorBlockKind.Placement, GalleryEditorBlockRegistry.KindOf("placement.someFutureProperty"));
-        Assert.Equal(GalleryEditorBlockKind.Box, GalleryEditorBlockRegistry.KindOf("stack.gap"));
+        Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.gap"));
+        Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.someFutureProperty"));
         Assert.Equal(GalleryEditorBlockKind.TextContent, GalleryEditorBlockRegistry.KindOf("formatting.onMissing"));
         Assert.Equal(GalleryEditorBlockKind.Other, GalleryEditorBlockRegistry.KindOf("custom.unknown"));
     }

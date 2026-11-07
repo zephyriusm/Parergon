@@ -70,12 +70,14 @@ InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容
 
 | 节点 | 内容 |
 | --- | --- |
-| `ContainerNode` | layout、padding、背景/内描边/圆角、overflow、styleId/内联文字样式、children |
+| `ContainerNode` | layout、padding、背景/内描边/圆角、overflow、styleId/内联文字样式、children、可选 `asCard` |
 | `TextNode` | TextContent、styleId/内联文字样式；不保存当前照片解析出的文字 |
 | `LogoNode` | 原子的 `source: auto / none / registered`、设计盒和图形样式。registered 带 assetId；auto 按相机厂商解析 |
 | `IconNode` | 分类模板外部图形的 assetId、设计盒和图形样式，不含 label 或跨节点字体来源 |
 | `RuleNode` | 独立装饰线的方向、尺寸、描边/颜色，无前后端点引用 |
 | `SpacerNode` | 显式留白或占位；不借助空字符串制造间距 |
+
+`asCard: true`（默认 false，false 时不写出）把容器标为 Gallery 的一张组合卡片：容器内各对象成为卡片的行，容器自己的文字样式就是这些行共用的样式。它只影响编辑器分组，不改变布局与渲染。卡片容器内不能再有卡片容器。
 
 Logo/Icon 共用设计盒、contain、着色、透明度与资源解析模型，保留品牌/装饰的语义角色；资源存储目录不决定节点 kind。Logo 不限制为两个槽位，多个 auto 来源均可显式声明。改变 source 不隐式改 enabled；希望默认无图但允许选择来源时声明 source=none，enabled 仍为 true。
 
@@ -370,6 +372,7 @@ keep 空盒/Spacer 可以让祖先保留布局，但不使分隔端点可见。�
 | graphic.tint / graphic.opacity | Logo/Icon，着色联合与 0..1 数值 |
 | container.padding / container.background / container.border / container.radius | 容器，分别为四侧长度、背景、内描边、圆角 |
 | stack.gap / stack.separator | Stack 容器，长度或自动分隔声明 |
+| stack.direction / stack.crossAlign | Stack 容器，排列方向（horizontal / vertical）与交叉轴对齐（start / center / end / stretch） |
 | placement.thickness | 结构放置，仅 fixed/content 厚度 |
 | placement.width / placement.height / placement.anchor / placement.offset / placement.reference / placement.clip | Overlay，分别按其尺寸、锚点、有符号偏移、参考和裁切类型校验 |
 | placement.inset / placement.emptyBehavior | 放置，四侧长度与 keep/collapse |

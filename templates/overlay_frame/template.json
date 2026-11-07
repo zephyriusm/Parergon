@@ -118,85 +118,102 @@
                     },
                     {
                         "node": {
-                            "nodeId": "overlay-focal",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "exposure.focalLength",
-                                        "formatter": {
-                                            "type": "number",
-                                            "format": "0.#",
-                                            "unit": "mm"
+                            "nodeId": "overlay-exposure",
+                            "kind": "container",
+                            "layout": {
+                                "type": "stack",
+                                "direction": "vertical",
+                                "gap": 3,
+                                "mainAlign": "start",
+                                "crossAlign": "end"
+                            },
+                            "asCard": true,
+                            "children": [
+                                {
+                                    "node": {
+                                        "nodeId": "overlay-focal",
+                                        "kind": "text",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.focalLength",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0.#",
+                                                        "unit": "mm"
+                                                    }
+                                                }
+                                            ],
+                                            "separator": "  "
                                         }
-                                    }
-                                ],
-                                "separator": "  "
-                            }
-                        },
-                        "layout": {}
-                    },
-                    {
-                        "node": {
-                            "nodeId": "overlay-aperture",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "exposure.aperture",
-                                        "formatter": {
-                                            "type": "number",
-                                            "format": "0.#"
-                                        },
-                                        "prefix": "f/"
-                                    }
-                                ],
-                                "separator": "  "
-                            }
-                        },
-                        "layout": {}
-                    },
-                    {
-                        "node": {
-                            "nodeId": "overlay-shutter",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "exposure.shutterSpeed",
-                                        "formatter": {
-                                            "type": "shutterSpeed",
-                                            "precision": 2
-                                        },
-                                        "suffix": "s"
-                                    }
-                                ],
-                                "separator": "  "
-                            }
-                        },
-                        "layout": {}
-                    },
-                    {
-                        "node": {
-                            "nodeId": "overlay-iso",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "exposure.iso",
-                                        "formatter": {
-                                            "type": "number",
-                                            "format": "0.#"
-                                        },
-                                        "prefix": "ISO "
-                                    }
-                                ],
-                                "separator": "  "
-                            }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "overlay-aperture",
+                                        "kind": "text",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.aperture",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0.#"
+                                                    },
+                                                    "prefix": "f/"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "overlay-shutter",
+                                        "kind": "text",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.shutterSpeed",
+                                                    "formatter": {
+                                                        "type": "shutterSpeed",
+                                                        "precision": 2
+                                                    },
+                                                    "suffix": "s"
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        }
+                                    },
+                                    "layout": {}
+                                },
+                                {
+                                    "node": {
+                                        "nodeId": "overlay-iso",
+                                        "kind": "text",
+                                        "content": {
+                                            "segments": [
+                                                {
+                                                    "type": "metadata",
+                                                    "field": "exposure.iso",
+                                                    "formatter": {
+                                                        "type": "number",
+                                                        "format": "0.#"
+                                                    },
+                                                    "prefix": "ISO "
+                                                }
+                                            ],
+                                            "separator": "  "
+                                        }
+                                    },
+                                    "layout": {}
+                                }
+                            ]
                         },
                         "layout": {}
                     }

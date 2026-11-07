@@ -20,7 +20,7 @@ public sealed partial class GalleryObjectCardViewModel {
     public string Region => GalleryObjectPositionFormatter.FormatRegion(_definition, Target, _localization);
 
     /// <summary>True when any field differs from the template, either committed or still being typed.</summary>
-    public bool IsModified => Fields.Any(editor => editor.ShowReset);
+    public bool IsModified => CardFields.Any(editor => editor.ShowReset);
 
     public GalleryFieldEditorViewModel? ContentField => Fields.FirstOrDefault(editor => editor.IsTextContent);
     public GalleryFieldEditorViewModel? GraphicField => Fields.FirstOrDefault(editor => editor.IsGraphicSource);
@@ -47,6 +47,7 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private string? ContentPreview {
         get {
+            if (IsComposite) return CompositePreview;
             if (ContentField is { ChipContent: { } chips } content) {
                 // The photo's values, or the field names when there is no photo to read.
                 return Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture))
@@ -59,6 +60,7 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private string? GraphicPreview {
         get {
+            if (IsComposite) return null;
             if (HasLogoPair) return LogoPairPreview;
             return GraphicField is { } graphic ? LogoPreview(graphic) : null;
         }
@@ -86,13 +88,14 @@ public sealed partial class GalleryObjectCardViewModel {
         return true;
     }
 
-    private IReadOnlyList<GalleryFieldEditorViewModel> ObjectResetFields => Fields.Where(editor => editor.IsEditable && editor.ShowReset).ToArray();
+    private IReadOnlyList<GalleryFieldEditorViewModel> ObjectResetFields => CardFields.Where(editor => editor.IsEditable && editor.ShowReset).ToArray();
 
     private bool CanResetObject() => _resetAppearance is not null && ObjectResetFields.Count != 0 && (_canResetAppearance?.Invoke() ?? true);
 
     private Task ResetObjectAsync() => !CanResetObject() ? Task.CompletedTask : _resetAppearance!(ObjectResetFields);
 
     private void NotifyHeader() {
+        OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(ForegroundHex));
         OnPropertyChanged(nameof(IsObjectVisible));

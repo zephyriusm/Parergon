@@ -37,6 +37,7 @@ public sealed partial class GalleryFieldEditorViewModel {
             OnPropertyChanged(nameof(ModeOptions));
         }
         SetValidationError("");
+        SyncChoiceSelection();
         foreach (var property in new[] { nameof(HasMissingDeclaration), nameof(ShowSpecifyValueToggle), nameof(CanEditTypedValue), nameof(ContentSummary),
             nameof(SelectedFontFamily) }) {
             OnPropertyChanged(property);

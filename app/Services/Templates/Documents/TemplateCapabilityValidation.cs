@@ -115,7 +115,7 @@ public sealed partial class TemplateDocumentValidator {
             "graphic.assetId" => entry.Node is IconNode,
             "graphic.tint" or "graphic.opacity" => entry.Node is LogoNode or IconNode,
             "container.padding" or "container.background" or "container.border" or "container.radius" => entry.Node is ContainerNode,
-            "stack.gap" or "stack.separator" => entry.Node is ContainerNode { Layout: StackLayout },
+            "stack.gap" or "stack.separator" or "stack.direction" or "stack.crossAlign" => entry.Node is ContainerNode { Layout: StackLayout },
             _ => StyleProperty(property),
         };
 
@@ -130,7 +130,7 @@ public sealed partial class TemplateDocumentValidator {
             or "node.enabled" or "node.size.width" or "node.size.height"
             or "graphic.source" or "graphic.assetId" or "graphic.tint" or "graphic.opacity"
             or "container.padding" or "container.background" or "container.border" or "container.radius"
-            or "stack.gap" or "stack.separator" or "placement.thickness"
+            or "stack.gap" or "stack.separator" or "stack.direction" or "stack.crossAlign" or "placement.thickness"
             or "placement.width" or "placement.height" or "placement.anchor" or "placement.offset"
             or "placement.reference" or "placement.clip" or "placement.inset" or "placement.emptyBehavior"
             or "formatting.locale" or "formatting.cameraModelSymbols" or "formatting.onMissing";
@@ -282,6 +282,8 @@ public sealed partial class TemplateDocumentValidator {
                 case "container.border": Read<ContainerBorder>(value, path, Border); break;
                 case "container.radius" or "stack.gap": Read<double>(value, path, Nonnegative); break;
                 case "stack.separator": Read<SeparatorSpec>(value, path, Separator); break;
+                case "stack.direction": Read<StackDirection>(value, path, EnumValue); break;
+                case "stack.crossAlign": Read<CrossAlignment>(value, path, EnumValue); break;
                 case "placement.anchor": Read<OverlayAnchor>(value, path, EnumValue); break;
                 case "placement.offset": Read<DesignOffset>(value, path, Offset); break;
                 case "placement.reference": Read<OverlayReference>(value, path, (reference, p) => OverlayReference(reference, p, requireExisting: true)); break;

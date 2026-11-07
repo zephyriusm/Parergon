@@ -288,6 +288,126 @@
             },
             "property": "text.align",
             "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "stack.direction",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "stack.crossAlign",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "identity-group"
+            },
+            "property": "stack.gap",
+            "mode": "editable",
+            "range": {
+                "min": 0,
+                "max": 40
+            }
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "stack.direction",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "stack.crossAlign",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "metadata-group"
+            },
+            "property": "stack.gap",
+            "mode": "editable",
+            "range": {
+                "min": 0,
+                "max": 40
+            }
         }
     ]
 }

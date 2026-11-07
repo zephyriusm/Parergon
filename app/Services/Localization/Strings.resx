@@ -754,4 +754,21 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_ResetTextAppearance" xml:space="preserve"><value>Reset text appearance</value></data>
   <data name="ColorPicker_Color" xml:space="preserve"><value>Color</value></data>
   <data name="ColorPicker_InvalidHex" xml:space="preserve"><value>Enter #RGB, #RRGGBB, or #AARRGGBB.</value></data>
+  <data name="Gallery_BlockArrangement" xml:space="preserve"><value>Arrangement</value></data>
+  <data name="Gallery_FieldDirection" xml:space="preserve"><value>Direction</value></data>
+  <data name="Gallery_FieldAlign" xml:space="preserve"><value>Alignment</value></data>
+  <data name="Gallery_DirectionVertical" xml:space="preserve"><value>Rows</value></data>
+  <data name="Gallery_DirectionHorizontal" xml:space="preserve"><value>One line</value></data>
+  <data name="Gallery_AlignTop" xml:space="preserve"><value>Top</value></data>
+  <data name="Gallery_AlignMiddle" xml:space="preserve"><value>Middle</value></data>
+  <data name="Gallery_AlignBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="Gallery_CardSplit" xml:space="preserve"><value>Adjust each</value></data>
+  <data name="Gallery_CardMerge" xml:space="preserve"><value>Adjust together</value></data>
+  <data name="Gallery_CardRows" xml:space="preserve"><value>Items</value></data>
+  <data name="Gallery_CardSharedStyle" xml:space="preserve"><value>Shared text style</value></data>
+  <data name="Gallery_FieldFamily_gear" xml:space="preserve"><value>Model</value></data>
+  <data name="Gallery_FieldFamily_shot" xml:space="preserve"><value>Settings</value></data>
+  <data name="Gallery_AlignLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="Gallery_AlignCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="Gallery_AlignRight" xml:space="preserve"><value>Right</value></data>
 </root>

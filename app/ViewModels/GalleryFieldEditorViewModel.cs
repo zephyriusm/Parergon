@@ -120,6 +120,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         "container.radius" => Text("Gallery_FieldRadius", "Corner radius"),
         "stack.gap" => Text("Gallery_FieldSpacing", "Spacing"),
         "stack.separator" => Text("Gallery_FieldSeparator", "Separator"),
+        "stack.direction" => Text("Gallery_FieldDirection", "Direction"),
+        "stack.crossAlign" => Text("Gallery_FieldAlign", "Alignment"),
         "formatting.cameraModelSymbols" => Text("Gallery_FieldCameraSymbols", "Camera model symbols"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
         "graphic.assetId" => Text("Gallery_FieldGraphic", "Graphic"),
@@ -289,6 +291,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     private void Changed() {
         SetValidationError("");
+        SyncChoiceSelection();
         InputRevision = checked(InputRevision + 1);
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(ShowReset));

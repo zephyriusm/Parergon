@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Rendering.Containers;
 
 namespace Parergon.App.ViewModels;
@@ -25,7 +26,10 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void RefreshObjectCards() {
         var previous = ObjectCards.ToDictionary(card => card.Target, card => card.IsExpanded);
-        var previousBlocks = ObjectCards.SelectMany(card => card.Blocks.Select(block => (Key: (card.Target, block.Kind), block.IsExpanded)))
+        var previousSplit = ObjectCards.Where(card => card.IsComposite).ToDictionary(card => card.Target, card => card.IsSplit);
+        var previousRows = ObjectCards.SelectMany(card => card.Rows).ToDictionary(row => row.Target, row => row.IsExpanded);
+        var previousBlocks = ObjectCards.SelectMany(card => card.Rows.Prepend(card))
+            .SelectMany(card => card.Blocks.Select(block => (Key: (card.Target, block.Kind), block.IsExpanded)))
             .ToDictionary(item => item.Key, item => item.IsExpanded);
         DisposeCards();
         var allFields = Fields.ToArray();
@@ -34,18 +38,29 @@ public sealed partial class GalleryWorkspaceViewModel {
         var photo = Session.SelectedImage;
         var metadata = photo is null ? null : Session.CaptureMetadataOverride(photo)?.ApplyTo(photo.Metadata) ?? photo.Metadata;
         var definition = instance?.Snapshot.Definition;
-        // A brand group's logos and separator are edited together on the group's card.
-        var cards = allFields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).Select(group => {
-            var fields = group.ToArray();
+        var order = NodeOrder(definition);
+        int Order(CapabilityTarget target) => target is NodeCapabilityTarget node && order.TryGetValue(node.NodeId, out var index) ? index : int.MaxValue;
+        GalleryObjectCardViewModel Card(IReadOnlyList<GalleryFieldEditorViewModel> fields, CapabilityTarget target,
+            IReadOnlyList<GalleryObjectCardViewModel>? rows = null) {
+            var resettable = rows is null ? fields : [.. fields, .. rows.SelectMany(row => row.CardFields)];
             bool CanResetAppearance() => CanEditInstanceFields && !IsFlushingEdits && ReferenceEquals(Session.SelectedImage, photo)
-                && ReferenceEquals(ActiveInstance, instance) && fields.All(Fields.Contains);
-            return new GalleryObjectCardViewModel(fields, allFields, instance?.Snapshot.Definition, _fieldFonts, _localization, outputContext,
+                && ReferenceEquals(ActiveInstance, instance) && resettable.All(Fields.Contains);
+            return new GalleryObjectCardViewModel(fields, allFields, definition, _fieldFonts, _localization, outputContext,
                 resetAppearance: selected => CanResetAppearance() ? ResetFieldsAsync(selected) : Task.CompletedTask,
-                canResetAppearance: CanResetAppearance, metadata: metadata, target: group.Key);
+                canResetAppearance: CanResetAppearance, metadata: metadata, target: target, rows: rows);
+        }
+        // A brand group's logos and separator are edited together on the group's card; the objects
+        // inside a container marked as a card become that card's rows.
+        var objects = allFields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).ToArray();
+        var cards = objects.GroupBy(group => GalleryCompositeCard.CardTarget(definition, group.Key)).Select(card => {
+            var own = card.FirstOrDefault(group => group.Key == card.Key)?.ToArray() ?? [];
+            var rows = card.Where(group => group.Key != card.Key).OrderBy(group => Order(group.Key)).ToArray();
+            if (rows.Length == 0) return Card(own, card.Key);
+            if (rows.Length == 1 && own.Length == 0) return Card(rows[0].ToArray(), rows[0].Key);
+            return Card(own, card.Key, rows.Select(row => Card(row.ToArray(), row.Key)).ToArray());
         }).ToArray();
         // Cards follow the template's own order (as drawn), not the order fields were exposed in.
-        var order = NodeOrder(definition);
-        cards = cards.OrderBy(card => card.Target is Models.Templates.Documents.NodeCapabilityTarget node && order.TryGetValue(node.NodeId, out var index) ? index : int.MaxValue).ToArray();
+        cards = cards.OrderBy(card => Order(card.Target)).ToArray();
         var groups = cards.GroupBy(card => card.Region).ToArray();
         ObjectCardGroups = groups.Select(group => new GalleryObjectCardGroupViewModel(group.Key, group.ToArray(), groups.Length > 1)).ToArray();
         ObjectCards = ObjectCardGroups.SelectMany(group => group.Cards).ToArray();
@@ -55,9 +70,11 @@ public sealed partial class GalleryWorkspaceViewModel {
             ?? (previous.Count == 0 || !ObjectCards.Any(card => previous.ContainsKey(card.Target)) ? firstCommon : null);
         foreach (var card in ObjectCards) {
             card.IsExpanded = ReferenceEquals(card, open);
+            if (previousSplit.TryGetValue(card.Target, out var split)) card.IsSplit = split;
+            foreach (var row in card.Rows) if (previousRows.TryGetValue(row.Target, out var rowExpanded) && rowExpanded) row.IsExpanded = true;
             card.PropertyChanged += OnObjectCardChanged;
-            foreach (var block in card.Blocks) {
-                if (previousBlocks.TryGetValue((card.Target, block.Kind), out var blockExpanded)) block.IsExpanded = blockExpanded;
+            foreach (var block in card.Rows.Prepend(card).SelectMany(item => item.Blocks.Select(block => (item.Target, block)))) {
+                if (previousBlocks.TryGetValue((block.Target, block.block.Kind), out var blockExpanded)) block.block.IsExpanded = blockExpanded;
             }
         }
         OnPropertyChanged(nameof(ObjectCards));

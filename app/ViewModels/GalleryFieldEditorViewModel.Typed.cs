@@ -18,7 +18,7 @@ public sealed partial class GalleryFieldEditorViewModel {
     public bool ShowSpecifyValueToggle => HasMissingDeclaration && !IsFontFamily;
     public bool CanEditTypedValue => !HasMissingDeclaration || UseTypedValue;
     public bool IsFontFamily => Field.Rule.Property == "text.font.familyId";
-    public bool ShowGeneralTypedEditor => UsesTypedEditor && !IsFontFamily;
+    public bool ShowGeneralTypedEditor => UsesTypedEditor && !IsFontFamily && !IsChoicePicker;
     public bool IsSimpleStyle => IsString && StudioPropertySchema.IsStyle(Field.Rule.Property);
     public bool ShowSimpleStyleInheritToggle => IsSimpleStyle && !IsFontFamily;
     public bool SimpleStyleInherit {
@@ -118,7 +118,7 @@ public sealed partial class GalleryFieldEditorViewModel {
             nameof(SelectedFontFamily),
             nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
             nameof(TextSeparator), nameof(SelectedTextSeparator),
-            nameof(IsBoolean), nameof(IsNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
+            nameof(IsBoolean), nameof(IsNumber), nameof(IsInlineNumber), nameof(IsBlockNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
             nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo), nameof(SelectedSeparator) }) OnPropertyChanged(name);
         Changed();
     }

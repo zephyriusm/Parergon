@@ -3,7 +3,7 @@ using Parergon.App.Services.Localization;
 namespace Parergon.App.ViewModels;
 
 /// <summary>The editor blocks an inspector card is composed of, in display order.</summary>
-public enum GalleryEditorBlockKind { Visibility, TextContent, Graphic, Typography, Box, Size, Placement, Other }
+public enum GalleryEditorBlockKind { Visibility, TextContent, Graphic, Typography, Arrangement, Box, Size, Placement, Other }
 
 /// <summary>
 /// Maps each capability property to the block that edits it. Cards are assembled from
@@ -28,6 +28,10 @@ public static class GalleryEditorBlockRegistry {
         ["text.foreground"] = GalleryEditorBlockKind.Typography,
         ["text.align"] = GalleryEditorBlockKind.Typography,
         ["text.lineHeight"] = GalleryEditorBlockKind.Typography,
+        ["stack.direction"] = GalleryEditorBlockKind.Arrangement,
+        ["stack.crossAlign"] = GalleryEditorBlockKind.Arrangement,
+        ["stack.gap"] = GalleryEditorBlockKind.Arrangement,
+        ["stack.separator"] = GalleryEditorBlockKind.Arrangement,
         ["container.padding"] = GalleryEditorBlockKind.Box,
         ["container.background"] = GalleryEditorBlockKind.Box,
         ["container.border"] = GalleryEditorBlockKind.Box,
@@ -49,7 +53,7 @@ public static class GalleryEditorBlockRegistry {
         ("text.", GalleryEditorBlockKind.Typography),
         ("graphic.", GalleryEditorBlockKind.Graphic),
         ("container.", GalleryEditorBlockKind.Box),
-        ("stack.", GalleryEditorBlockKind.Box),
+        ("stack.", GalleryEditorBlockKind.Arrangement),
         ("formatting.", GalleryEditorBlockKind.TextContent),
         ("node.size.", GalleryEditorBlockKind.Size),
     ];
@@ -63,6 +67,7 @@ public static class GalleryEditorBlockRegistry {
         GalleryEditorBlockKind.TextContent => localization.Get("Gallery_ObjectContent", "Content"),
         GalleryEditorBlockKind.Graphic => localization.Get("Gallery_BlockGraphic", "Graphic"),
         GalleryEditorBlockKind.Typography => localization.Get("Gallery_TextAppearance", "Text appearance"),
+        GalleryEditorBlockKind.Arrangement => localization.Get("Gallery_BlockArrangement", "Arrangement"),
         GalleryEditorBlockKind.Box => localization.Get("Gallery_BlockBox", "Container"),
         GalleryEditorBlockKind.Size => localization.Get("Gallery_BlockSize", "Size"),
         GalleryEditorBlockKind.Placement => localization.Get("Gallery_BlockPlacement", "Placement"),

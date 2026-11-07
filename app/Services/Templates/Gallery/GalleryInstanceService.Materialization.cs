@@ -148,6 +148,8 @@ public sealed partial class GalleryInstanceService {
             "container.radius" => ((ContainerNode)node) with { Radius = Typed<double>(edit.Value) },
             "stack.gap" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Gap = Typed<double>(edit.Value) } },
             "stack.separator" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Separator = Typed<SeparatorSpec>(edit.Value) } },
+            "stack.direction" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Direction = Typed<StackDirection>(edit.Value) } },
+            "stack.crossAlign" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { CrossAlign = Typed<CrossAlignment>(edit.Value) } },
             _ => throw new InvalidOperationException("Unsupported node field."),
         };
     }

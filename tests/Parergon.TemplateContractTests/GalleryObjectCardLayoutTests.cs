@@ -205,15 +205,16 @@ public sealed class GalleryObjectCardLayoutTests {
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // Logo plus four text cards, each named after the fields it shows.
-            Assert.Equal(["Logo", "相机型号", "镜头型号", "拍摄参数", "ISO · 拍摄时间"], gallery.ObjectCards.Select(card => card.Name));
-            var exposure = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
+            // The settings card's first row, named after the fields it shows.
+            var settings = gallery.ObjectCards.Single(card => card.Name == "参数");
+            Assert.Equal(["拍摄参数", "ISO · 拍摄时间"], settings.Rows.Select(row => row.Name));
+            var exposure = settings.Rows[0];
             var content = exposure.ContentField!;
             Assert.Equal(["焦距", "光圈", "快门速度"], content.TextChips.Select(chip => chip.Label));
             Assert.Equal("␣", content.SelectedTextSeparator!.Glyph);
             Assert.True(exposure.HasTypographyControls);
 
-            exposure.IsExpanded = true;
+            settings.IsExpanded = true;
             fixture.Arrange();
             var editor = fixture.Window.GetVisualDescendants().OfType<GalleryFieldEditorView>().Single(view => ReferenceEquals(view.DataContext, content));
             Assert.Equal(3, GalleryTextContentSelectorTests.Chips(editor).Length);
@@ -233,10 +234,12 @@ public sealed class GalleryObjectCardLayoutTests {
             content.SelectedTextSeparator = content.TextSeparatorOptions.Single(option => option.Glyph == "|");
             await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            exposure = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
+            settings = gallery.ObjectCards.Single(card => card.Name == "参数");
+            exposure = settings.Rows[0];
             Assert.Equal(["焦距", "光圈", "快门速度", "ISO"], exposure.ContentField!.TextChips.Select(chip => chip.Label));
             Assert.True(exposure.IsModified);
-            exposure.IsExpanded = true;
+            Assert.True(settings.IsModified);
+            settings.IsExpanded = true;
             fixture.Arrange();
             fixture.Capture("cards-text-chips-edited");
         });

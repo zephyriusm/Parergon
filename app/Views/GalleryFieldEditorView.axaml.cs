@@ -51,6 +51,13 @@ public partial class GalleryFieldEditorView : UserControl {
     }
 
     /// <summary>The field list stays open, so several fields can be checked in a row.</summary>
+    private void OnChoiceClick(object? sender, RoutedEventArgs e) {
+        if (sender is ToggleButton { DataContext: GalleryChoiceOption option } button && DataContext is GalleryFieldEditorViewModel editor) {
+            editor.SelectChoice(option);
+            button.SetCurrentValue(ToggleButton.IsCheckedProperty, option.IsSelected);
+        }
+    }
+
     private void OnChipFieldClick(object? sender, RoutedEventArgs e) {
         if (sender is Button { DataContext: GalleryTextFieldOption option } && DataContext is GalleryFieldEditorViewModel editor) editor.ToggleChipField(option.Field);
     }

@@ -189,6 +189,7 @@
                                 "mainAlign": "start",
                                 "crossAlign": "start"
                             },
+                            "asCard": true,
                             "children": [
                                 {
                                     "node": {
@@ -255,6 +256,7 @@
                                 "mainAlign": "start",
                                 "crossAlign": "end"
                             },
+                            "asCard": true,
                             "children": [
                                 {
                                     "node": {

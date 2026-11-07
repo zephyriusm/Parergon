@@ -154,6 +154,8 @@ public sealed class TemplateDocumentSerializer {
             "container.background" => NormalizeValue<BackgroundSpec>(value),
             "container.border" => NormalizeValue<ContainerBorder>(value),
             "stack.separator" => NormalizeValue<SeparatorSpec>(value),
+            "stack.direction" => NormalizeValue<StackDirection>(value),
+            "stack.crossAlign" => NormalizeValue<CrossAlignment>(value),
             "placement.anchor" => NormalizeValue<OverlayAnchor>(value),
             "placement.offset" => NormalizeValue<DesignOffset>(value),
             "placement.reference" => NormalizeValue<OverlayReference>(value),

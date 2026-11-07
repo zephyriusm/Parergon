@@ -3,7 +3,7 @@
     "name": "Overlay Frame",
     "description": "White camera and exposure lines over the photo, anchored to the lower-right corner.",
     "thumbnailId": "v8.overlay-frame",
-    "contentRevision": 3,
+    "contentRevision": 4,
     "createdAt": "2026-10-29T00:00:00Z",
     "tags": [
         "overlay",

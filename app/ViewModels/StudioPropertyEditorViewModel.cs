@@ -472,7 +472,7 @@ internal static class StudioPropertySchema {
         ["node.enabled"] = typeof(bool), ["node.size.width"] = typeof(AxisSize), ["node.size.height"] = typeof(AxisSize),
         ["graphic.assetId"] = typeof(string), ["graphic.source"] = typeof(LogoSourceSpec), ["graphic.tint"] = typeof(GraphicTint), ["graphic.opacity"] = typeof(double),
         ["container.padding"] = typeof(Insets), ["container.background"] = typeof(BackgroundSpec), ["container.border"] = typeof(ContainerBorder), ["container.radius"] = typeof(double),
-        ["stack.gap"] = typeof(double), ["stack.separator"] = typeof(SeparatorSpec), ["placement.width"] = typeof(AxisSize), ["placement.height"] = typeof(AxisSize),
+        ["stack.gap"] = typeof(double), ["stack.separator"] = typeof(SeparatorSpec), ["stack.direction"] = typeof(StackDirection), ["stack.crossAlign"] = typeof(CrossAlignment), ["placement.width"] = typeof(AxisSize), ["placement.height"] = typeof(AxisSize),
         ["placement.thickness"] = typeof(AxisSize), ["placement.anchor"] = typeof(OverlayAnchor), ["placement.offset"] = typeof(DesignOffset),
         ["placement.reference"] = typeof(OverlayReference), ["placement.clip"] = typeof(OverlayClip), ["placement.inset"] = typeof(Insets),
         ["placement.emptyBehavior"] = typeof(EmptyBehavior), ["formatting.locale"] = typeof(string), ["formatting.cameraModelSymbols"] = typeof(bool), ["formatting.onMissing"] = typeof(MissingValuePolicy),

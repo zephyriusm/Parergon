@@ -443,6 +443,18 @@
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
     </Style>
+    <!-- A row of a split composite card: a lighter card nested in its parent. -->
+    <Style Selector="Border.gallery-object-card.row">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+    </Style>
+    <Style Selector="Button.gallery-split-toggle">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
     <Style Selector="views|GalleryObjectCardView.located Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
@@ -820,6 +832,22 @@
         <Setter Property="Width" Value="36" />
         <Setter Property="MinWidth" Value="36" />
         <Setter Property="FontSize" Value="15" />
+    </Style>
+    <!-- Arrangement choices name their value ("Rows", "Left"), so they are wider than glyph segments. -->
+    <Style Selector="ToggleButton.gallery-choice-option">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBox.gallery-inline-number">
+        <Setter Property="Width" Value="72" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.segment-track RadioButton.gallery-typography-button">
         <Setter Property="Height" Value="28" />

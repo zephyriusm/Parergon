@@ -49,14 +49,15 @@ public partial class GalleryView {
     }
 
     internal void ShowObjectLocation(GalleryObjectCardViewModel card) {
-        if (_objectLocationWorkspace?.ObjectCards.Contains(card) != true) return;
+        if (_objectLocationWorkspace?.ObjectCards.Any(item => ReferenceEquals(item, card) || item.Rows.Contains(card)) != true) return;
         _hoveredObjectTarget = card.Target;
         UpdateObjectLocationHighlights();
     }
 
     internal void HideObjectLocation(GalleryObjectCardViewModel card) {
         if (_hoveredObjectTarget != card.Target) return;
-        _hoveredObjectTarget = null;
+        // Leaving a row of a composite card leaves the pointer over the card around it.
+        _hoveredObjectTarget = card.Parent?.Target;
         UpdateObjectLocationHighlights();
     }
 

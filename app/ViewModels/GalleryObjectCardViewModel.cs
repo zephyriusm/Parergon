@@ -23,7 +23,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         IReadOnlyList<GalleryFieldEditorViewModel> allFields, TemplateDefinition? definition, FontRegistry? fonts,
         ILocalizationService localization, ContainerOutputContext? outputContext = null,
         Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? resetAppearance = null, Func<bool>? canResetAppearance = null,
-        Parergon.App.Models.Images.ImageMetadata? metadata = null, CapabilityTarget? target = null) {
+        Parergon.App.Models.Images.ImageMetadata? metadata = null, CapabilityTarget? target = null,
+        IReadOnlyList<GalleryObjectCardViewModel>? rows = null) {
         Fields = fields;
         _allFields = allFields;
         _definition = definition;
@@ -39,6 +40,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         foreach (var editor in fields.Where(editor => editor.IsTextContent)) editor.MetadataPreview = Preview;
         foreach (var editor in fields.Where(editor => editor.IsGraphicSource)) editor.CameraMake = metadata?.CameraMake;
         InitializeLogoPair(fields);
+        InitializeComposite(rows);
         // A plain show/hide switch lives in the card heading instead of its own block; a logo pair has its own section.
         var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean) && !IsLogoPairField(editor))
             .GroupBy(editor => GalleryEditorBlockRegistry.KindOf(editor.Field.Rule.Property))
@@ -56,6 +58,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         AlignRightCommand = new RelayCommand(() => SetAlignment("Right"), () => CanAlign("Right"));
         foreach (var editor in _allFields) editor.PropertyChanged += OnFieldChanged;
         RefreshStyleSummaries();
+        UpdateCrossAxis();
     }
 
     public CapabilityTarget Target { get; }
@@ -67,16 +70,16 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public IReadOnlyList<GalleryFieldEditorViewModel> TypographyFields { get; }
     public IReadOnlyList<GalleryFieldEditorViewModel> TypographyExtraFields { get; }
     public IEnumerable<GalleryFieldsBlockViewModel> Blocks => LeadingBlocks.Concat(TrailingBlocks);
-    public bool HasMixedValues => Fields.Any(editor => editor.IsMixed);
+    public bool HasMixedValues => CardFields.Any(editor => editor.IsMixed);
     public string MixedValuesText => _localization.Get("Gallery_MixedValues", "Multiple values") + ": "
-        + string.Join(_localization.Get("Gallery_ListSeparator", ", "), Fields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
+        + string.Join(_localization.Get("Gallery_ListSeparator", ", "), CardFields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
     public bool HasTypographyBlock => TypographyFields.Count != 0;
     public bool ShowTypographyReset => TypographyFields.Any(editor => editor.ShowReset);
     public bool HasTypographyExtraFields => TypographyExtraFields.Count != 0;
     public bool HasToolbarErrors => ToolbarFields.Any(editor => editor.HasValidationError);
     public bool HasLeadingBlocks => LeadingBlocks.Count != 0;
     public bool HasTrailingBlocks => TrailingBlocks.Count != 0;
-    public bool HasTextContent => Fields.Any(editor => editor.IsTextContent);
+    public bool HasTextContent => Fields.Any(editor => editor.IsTextContent) || _rows.Any(row => row.HasTextContent);
     public bool IsExpanded { get => _isExpanded; set => SetProperty(ref _isExpanded, value); }
     public string AlignmentGroup { get; } = "GalleryAlign-" + Guid.NewGuid().ToString("N");
     public GalleryFieldEditorViewModel? WeightField => Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "text.font.weight");
@@ -129,6 +132,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             if (!string.IsNullOrWhiteSpace(authored)) return authored;
             var group = Fields.Select(editor => editor.Field.Rule.DisplayGroup).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
             if (group is not null) return group;
+            if (IsComposite) return CompositeName();
             if (node is TextNode text) {
                 if (FieldsName(text.Content) is { } fields) return fields;
                 var literal = string.Join(" ", text.Content.Segments.OfType<LiteralSegment>().Select(segment => segment.Value));
@@ -138,7 +142,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
                 LogoNode => Text("Gallery_ObjectLogo", "Logo"), IconNode => Text("Gallery_ObjectGraphic", "Graphic"),
                 ContainerNode when _logoGroup is not null => Text("Gallery_ObjectLogo", "Logo"),
                 ContainerNode => Text("Gallery_ObjectContainer", "Container"), TextNode => Text("Gallery_ObjectText", "Text"),
-                _ => Fields[0].TargetLabel,
+                _ => Fields.FirstOrDefault()?.TargetLabel ?? Text("Gallery_TargetElement", "Element"),
             };
         }
     }
@@ -243,7 +247,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     private string? FieldsName(DesignTextContent content) {
         var fields = content.Segments.OfType<MetadataBinding>().Select(binding => binding.Field).Distinct().ToArray();
         if (fields.Length == 0) return null;
-        string Label(string field) => Fields[0].MetadataOptions.FirstOrDefault(option => option.Value == field)?.Label ?? field;
+        var options = (Fields.FirstOrDefault() ?? _allFields.FirstOrDefault())?.MetadataOptions ?? [];
+        string Label(string field) => options.FirstOrDefault(option => option.Value == field)?.Label ?? field;
         if (fields.Length == 1) return Label(fields[0]);
         var kinds = fields.Select(field => field.Split('.')[0]).Distinct().ToArray();
         if (kinds.Length == 1) return Text("Gallery_FieldKind_" + kinds[0], string.Join(" · ", fields.Take(2).Select(Label)));
@@ -278,6 +283,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         }
         if (e.PropertyName is not nameof(GalleryFieldEditorViewModel.IsDirty)) return;
         RefreshStyleSummaries();
+        UpdateCrossAxis();
         foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(CanToggleBold), nameof(CanToggleItalic), nameof(BoldHint), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);
         foreach (var command in new[] { ToggleBoldCommand, ToggleItalicCommand, AlignLeftCommand, AlignCenterCommand, AlignRightCommand }) command.NotifyCanExecuteChanged();
         NotifyHeader();
@@ -298,5 +304,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             familyField.FilterFontFamilies(options);
         }
     }
-    public void Dispose() { foreach (var editor in _allFields) editor.PropertyChanged -= OnFieldChanged; }
+    public void Dispose() {
+        foreach (var editor in _allFields) editor.PropertyChanged -= OnFieldChanged;
+        DisposeRows();
+    }
 }

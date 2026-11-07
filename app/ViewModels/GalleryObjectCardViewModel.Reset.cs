@@ -19,5 +19,6 @@ public sealed partial class GalleryObjectCardViewModel {
     internal void RefreshAppearanceResetCommand() {
         ResetAppearanceCommand.NotifyCanExecuteChanged();
         ResetObjectCommand.NotifyCanExecuteChanged();
+        foreach (var row in _rows) row.RefreshAppearanceResetCommand();
     }
 }

@@ -21,7 +21,8 @@
         </DataTemplate>
         <ItemsPanelTemplate x:Key="GalleryBlocksPanel"><StackPanel Spacing="12" /></ItemsPanelTemplate>
     </UserControl.Resources>
-    <Border Classes="gallery-object-card" Classes.expanded="{Binding IsExpanded}" Classes.hidden-object="{Binding IsObjectHidden}">
+    <Border Classes="gallery-object-card" Classes.expanded="{Binding IsExpanded}" Classes.hidden-object="{Binding IsObjectHidden}"
+            Classes.row="{Binding IsRow}">
         <Grid>
         <Expander x:Name="GalleryObjectExpander" Classes="gallery-object-expander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
             <Expander.Resources>
@@ -62,6 +63,28 @@
                 </Grid>
             </Expander.Header>
             <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
+                <!-- A composite card: its rows' content, or (split) each row as its own card. -->
+                <StackPanel x:Name="GalleryCompositeRows" Spacing="8" IsVisible="{Binding IsComposite}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Classes="gallery-object-section-label" Text="{Binding RowsTitle}" VerticalAlignment="Center" />
+                        <Button x:Name="GalleryCardSplitToggle" Grid.Column="1" Classes="ghost gallery-split-toggle" Command="{Binding ToggleSplitCommand}"
+                                AutomationProperties.Name="{Binding SplitLabel}">
+                            <TextBlock Text="{Binding SplitLabel}" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl x:Name="GalleryMergedRows" ItemsSource="{Binding MergedRows}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><ContentControl Content="{Binding RowEditor}" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl x:Name="GallerySplitRows" ItemsSource="{Binding SplitRows}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <!-- Two logos with a separator between them: Logo 1, separator and swap, Logo 2. -->
                 <StackPanel x:Name="GalleryLogoPairBlock" Spacing="8" IsVisible="{Binding HasLogoPair}">
                     <ContentControl x:Name="GalleryPrimaryLogo" Content="{Binding PrimaryLogoField}" />
@@ -81,6 +104,7 @@
                               ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
                               IsVisible="{Binding HasLeadingBlocks}" />
                 <StackPanel x:Name="GalleryTypographyBlock" IsVisible="{Binding HasTypographyBlock}" Spacing="8">
+                    <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_CardSharedStyle}" IsVisible="{Binding ShowSharedTypographyTitle}" />
                     <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
                         <Grid x:Name="GalleryTypographyPrimaryRow" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <ComboBox x:Name="GalleryFontFamilySelector" Classes="gallery-typography-font"

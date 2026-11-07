@@ -338,6 +338,66 @@
             },
             "property": "text.align",
             "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "text.font.familyId",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "text.font.weight",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "text.font.slant",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "text.foreground",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "stack.direction",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "stack.crossAlign",
+            "mode": "editable"
+        },
+        {
+            "target": {
+                "kind": "node",
+                "nodeId": "overlay-exposure"
+            },
+            "property": "stack.gap",
+            "mode": "editable",
+            "range": {
+                "min": 0,
+                "max": 40
+            }
         }
     ]
 }
