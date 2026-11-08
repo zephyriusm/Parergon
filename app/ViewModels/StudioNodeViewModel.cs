@@ -29,7 +29,7 @@ public sealed class StudioNodeViewModel {
     public bool IsRoot => ParentNodeId is null;
     public string DisplayName {
         get {
-            var kind = Node.GetType().Name.Replace("Node", "", StringComparison.Ordinal);
+            var kind = Node is ContainerNode { AsCard: true } ? "Card" : Node.GetType().Name.Replace("Node", "", StringComparison.Ordinal);
             var label = _localization.Get("Studio_Node" + kind, kind);
             if (!string.IsNullOrWhiteSpace(Node.DisplayName)) {
                 return IsRoot ? _localization.Get("Studio_InfoBar", "Info bar") + " · " + Node.DisplayName

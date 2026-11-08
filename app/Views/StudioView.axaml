@@ -156,9 +156,12 @@
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="{Binding SelectedNode.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="10">
-                                        <TextBlock Text="{DynamicResource Studio_ObjectName}" />
+                                        <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
+                                        <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
                                         <TextBox x:Name="StudioNodeNameInput" Text="{Binding DisplayName, Mode=TwoWay}"
                                                  PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
+                                        <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
+                                                   IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
                                         <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
                                         <StackPanel Spacing="8" IsVisible="{Binding IsStack}">
                                             <TextBlock Text="{DynamicResource Studio_StackDirection}" />
@@ -187,6 +190,49 @@
                                                        IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
                                         </StackPanel>
                                     </StackPanel>
+                                    <Border x:Name="StudioGalleryCards" Classes="studio-card-section">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{DynamicResource Studio_GalleryCards}" FontWeight="SemiBold" />
+                                            <StackPanel Spacing="8" IsVisible="{Binding IsInCard}">
+                                                <TextBlock Text="{Binding CardMembershipText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                    <Button x:Name="StudioSplitCardButton" Content="{DynamicResource Studio_SplitCard}" Command="{Binding SplitCardCommand}"
+                                                            HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_SplitCardHint}" />
+                                                    <Button x:Name="StudioDissolveCardButton" Grid.Column="1" Content="{DynamicResource Studio_DissolveCard}" Command="{Binding DissolveCardCommand}"
+                                                            HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_DissolveCardHint}" />
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Spacing="8" IsVisible="{Binding CanOfferCombine}">
+                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CombineHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                <ItemsControl x:Name="StudioCardSiblings" ItemsSource="{Binding CardSiblings}" IsVisible="{Binding HasCardSiblings}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:StudioCardSiblingOption">
+                                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" IsEnabled="{Binding CanJoin}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button x:Name="StudioCombineCardButton" Content="{DynamicResource Studio_CombineCard}" Command="{Binding CombineAsCardCommand}"
+                                                        HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CardPreviewHint}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding HasCardPreview}" HorizontalAlignment="Left" />
+                                            <ItemsControl x:Name="StudioCardPreview" ItemsSource="{Binding CardPreview}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:StudioCardPreviewItem">
+                                                        <Button Classes="studio-card-preview" Classes.selected="{Binding IsSelected}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:StudioWorkspaceViewModel)DataContext).SelectCardCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Classes="panel-subtitle" Text="{Binding RowsText}" IsVisible="{Binding HasRows}" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                                 </Expander>
                                 <Expander x:Name="StudioFullInspector" Header="{DynamicResource Studio_FullDesignInspector}"

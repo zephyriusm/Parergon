@@ -84,7 +84,7 @@ public sealed class GalleryCompositeCardTests {
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             model = gallery.ObjectCards.Single(card => card.Name == "型号");
             Assert.True(model.IsModified);
-            Assert.False(model.Rows.Any(row => row.IsModified));
+            Assert.DoesNotContain(model.Rows, row => row.IsModified);
             Assert.Equal("Horizontal", model.TrailingBlocks.Single().Fields[0].ChoiceValue);
 
             // Split: each row is its own card, one open at a time; the mode survives a rebuild.

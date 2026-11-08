@@ -48,6 +48,9 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     }
 
     public bool IsText => _source is TextNode;
+    /// <summary>A card's name is the title of its Gallery card.</summary>
+    public bool IsCard => _source is ContainerNode { AsCard: true };
+    public bool IsNotCard => !IsCard;
     public bool IsStack => _source is ContainerNode { Layout: StackLayout };
     public bool IsComplexText => IsText && _textMode == "original";
     public bool CanEditLiteral => IsText && _textMode == "literal";

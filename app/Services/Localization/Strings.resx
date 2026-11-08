@@ -771,4 +771,16 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_AlignLeft" xml:space="preserve"><value>Left</value></data>
   <data name="Gallery_AlignCenter" xml:space="preserve"><value>Center</value></data>
   <data name="Gallery_AlignRight" xml:space="preserve"><value>Right</value></data>
+  <data name="Studio_NodeCard" xml:space="preserve"><value>Card</value></data>
+  <data name="Studio_CardTitle" xml:space="preserve"><value>Card title</value></data>
+  <data name="Studio_CardTitleHint" xml:space="preserve"><value>Shown as the card name in Gallery. Leave empty to name it from its content.</value></data>
+  <data name="Studio_GalleryCards" xml:space="preserve"><value>Gallery cards</value></data>
+  <data name="Studio_CardMembership" xml:space="preserve"><value>In Gallery this object is part of the card “{0}”.</value></data>
+  <data name="Studio_SplitCard" xml:space="preserve"><value>Split card</value></data>
+  <data name="Studio_SplitCardHint" xml:space="preserve"><value>Keep the container; its objects become separate cards again.</value></data>
+  <data name="Studio_DissolveCard" xml:space="preserve"><value>Dissolve container</value></data>
+  <data name="Studio_DissolveCardHint" xml:space="preserve"><value>Put the objects back in the container’s place and remove the container.</value></data>
+  <data name="Studio_CombineHint" xml:space="preserve"><value>Check the objects to show as one card in Gallery. A single container is marked as a card as it is.</value></data>
+  <data name="Studio_CombineCard" xml:space="preserve"><value>Combine as card</value></data>
+  <data name="Studio_CardPreviewHint" xml:space="preserve"><value>Cards of this info bar in Gallery:</value></data>
 </root>

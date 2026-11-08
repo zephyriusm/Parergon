@@ -10,7 +10,7 @@ public sealed record StudioStructureEditResult(TemplateDefinition Definition,
     TemplateCapabilities Capabilities, string? SelectedNodeId);
 
 /// <summary>Applies one structure transaction to an isolated, validated candidate.</summary>
-public sealed class StudioStructureEditor {
+public sealed partial class StudioStructureEditor {
     private readonly TemplateDocumentSerializer _serializer;
 
     public StudioStructureEditor(TemplateDocumentSerializer serializer) {

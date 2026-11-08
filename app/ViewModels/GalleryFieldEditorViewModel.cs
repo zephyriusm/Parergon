@@ -96,7 +96,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public IReadOnlyList<GalleryFieldOption> AssetOptions { get; }
     public IReadOnlyList<string> MetadataFields => MetadataFieldNames.All;
     public IReadOnlyList<GalleryFieldOption> MetadataOptions => MetadataFields.Select(name => new GalleryFieldOption(name,
-        Text("Gallery_Metadata_" + name.Replace('.', '_'), System.Text.RegularExpressions.Regex.Replace(name.Replace('.', ' '), "([a-z])([A-Z])", "$1 $2")))).ToArray();
+        GalleryCardNames.MetadataLabel(name, _localization))).ToArray();
     public GalleryFieldOption? SelectedMetadata {
         get => MetadataOptions.FirstOrDefault(option => option.Value == MetadataField);
         set { if (value is not null) MetadataField = value.Value; }

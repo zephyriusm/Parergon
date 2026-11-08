@@ -99,20 +99,9 @@ public sealed partial class GalleryObjectCardViewModel {
         foreach (var other in _rows) if (!ReferenceEquals(other, row)) other.IsExpanded = false;
     }
 
-    /// <summary>
-    /// The card's name when the template gives none: rows of camera and lens names read as
-    /// "Model", rows of exposure and date as "Settings"; otherwise the rows' names.
-    /// </summary>
-    private string CompositeName() {
-        var texts = _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null).ToArray();
-        if (texts.All(node => node is TextNode)) {
-            var fields = texts.Cast<TextNode>().SelectMany(text => text.Content.Segments.OfType<MetadataBinding>())
-                .Select(binding => binding.Field.Split('.')[0]).Distinct().ToArray();
-            if (fields.Length != 0 && fields.All(kind => kind is "camera" or "lens")) return Text("Gallery_FieldFamily_gear", "Model");
-            if (fields.Length != 0 && fields.All(kind => kind is "exposure" or "capture")) return Text("Gallery_FieldFamily_shot", "Settings");
-        }
-        return string.Join(" · ", _rows.Select(row => row.Name).Distinct());
-    }
+    /// <summary>The card's name when the template gives none, read from its rows.</summary>
+    private string CompositeName() => GalleryCardNames.Composite(
+        _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null), _rows.Select(row => row.Name), _localization);
 
     /// <summary>Each row's value on this photo: "ILCE-7M4 / FE 24-70mm F2.8 GM II".</summary>
     private string? CompositePreview {

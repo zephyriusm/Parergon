@@ -54,4 +54,25 @@
     <Style Selector="Border.workspace-toolbar Button, Border.workspace-toolbar ToggleButton">
         <Setter Property="MinHeight" Value="32" />
     </Style>
+    <!-- Studio: the Gallery cards of the selected object's info bar. -->
+    <Style Selector="Border.studio-card-section">
+        <Setter Property="Padding" Value="0,10,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Button.studio-card-preview">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.studio-card-preview.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
+    </Style>
 </Styles>

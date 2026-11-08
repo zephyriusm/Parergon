@@ -771,4 +771,16 @@
   <data name="Gallery_AlignLeft" xml:space="preserve"><value>靠左</value></data>
   <data name="Gallery_AlignCenter" xml:space="preserve"><value>居中</value></data>
   <data name="Gallery_AlignRight" xml:space="preserve"><value>靠右</value></data>
+  <data name="Studio_NodeCard" xml:space="preserve"><value>卡片</value></data>
+  <data name="Studio_CardTitle" xml:space="preserve"><value>卡片标题</value></data>
+  <data name="Studio_CardTitleHint" xml:space="preserve"><value>在 Gallery 中显示为卡片名；留空时按内容自动命名。</value></data>
+  <data name="Studio_GalleryCards" xml:space="preserve"><value>Gallery 卡片</value></data>
+  <data name="Studio_CardMembership" xml:space="preserve"><value>在 Gallery 中，此对象属于卡片「{0}」。</value></data>
+  <data name="Studio_SplitCard" xml:space="preserve"><value>拆分卡片</value></data>
+  <data name="Studio_SplitCardHint" xml:space="preserve"><value>保留容器，其中的对象重新成为单独的卡片。</value></data>
+  <data name="Studio_DissolveCard" xml:space="preserve"><value>解散容器</value></data>
+  <data name="Studio_DissolveCardHint" xml:space="preserve"><value>把对象放回容器所在位置，并删除容器。</value></data>
+  <data name="Studio_CombineHint" xml:space="preserve"><value>勾选要在 Gallery 中合为一张卡片的对象。只勾选一个容器时，直接把它标为卡片。</value></data>
+  <data name="Studio_CombineCard" xml:space="preserve"><value>组合为卡片</value></data>
+  <data name="Studio_CardPreviewHint" xml:space="preserve"><value>此信息栏在 Gallery 中的卡片：</value></data>
 </root>

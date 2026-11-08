@@ -101,6 +101,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         MoveToContainerCommand = new RelayCommand(() => TransferNode(false), () => CanStructureEdit && SelectedNode is { IsRoot: false } && MoveDestination is not null);
         ConvertToStackCommand = new RelayCommand(() => ConvertLayout(false), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: GridLayout });
         ConvertToGridCommand = new RelayCommand(() => ConvertLayout(true), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: StackLayout });
+        InitializeCards();
         _localization.CultureChanged += OnCultureChanged;
     }
 
@@ -242,6 +243,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         ClearErrorLocation();
         _selectedNode = node;
         RefreshCompositionSelection(node);
+        RefreshCards(node);
         _nodeEditor = node is null ? null : new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
         RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
@@ -367,6 +369,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
         RefreshCompositionCommands();
+        RefreshCardCommands();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
         RefreshErrorCommands();

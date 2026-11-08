@@ -77,7 +77,7 @@ InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容
 | `RuleNode` | 独立装饰线的方向、尺寸、描边/颜色，无前后端点引用 |
 | `SpacerNode` | 显式留白或占位；不借助空字符串制造间距 |
 
-`asCard: true`（默认 false，false 时不写出）把容器标为 Gallery 的一张组合卡片：容器内各对象成为卡片的行，容器自己的文字样式就是这些行共用的样式。它只影响编辑器分组，不改变布局与渲染。卡片容器内不能再有卡片容器。
+`asCard: true`（默认 false，false 时不写出）把容器标为 Gallery 的一张组合卡片：容器内各对象成为卡片的行，容器自己的文字样式就是这些行共用的样式。它只影响编辑器分组，不改变布局与渲染。卡片容器内不能再有卡片容器。Studio 的“组合为卡片 / 拆分卡片 / 解散容器”维护这个标记，并同时增删容器上的 `text.font.familyId`、`text.font.weight`、`text.font.slant`、`text.foreground`、`stack.direction`、`stack.crossAlign`、`stack.gap` 七条规则。
 
 Logo/Icon 共用设计盒、contain、着色、透明度与资源解析模型，保留品牌/装饰的语义角色；资源存储目录不决定节点 kind。Logo 不限制为两个槽位，多个 auto 来源均可显式声明。改变 source 不隐式改 enabled；希望默认无图但允许选择来源时声明 source=none，enabled 仍为 true。
 

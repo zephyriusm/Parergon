@@ -128,22 +128,9 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public string Name {
         get {
             var node = Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null;
-            var authored = node?.DisplayName;
-            if (!string.IsNullOrWhiteSpace(authored)) return authored;
             var group = Fields.Select(editor => editor.Field.Rule.DisplayGroup).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-            if (group is not null) return group;
-            if (IsComposite) return CompositeName();
-            if (node is TextNode text) {
-                if (FieldsName(text.Content) is { } fields) return fields;
-                var literal = string.Join(" ", text.Content.Segments.OfType<LiteralSegment>().Select(segment => segment.Value));
-                if (literal.Length != 0) return literal.Length > 28 ? literal[..28] + "…" : literal;
-            }
-            return node switch {
-                LogoNode => Text("Gallery_ObjectLogo", "Logo"), IconNode => Text("Gallery_ObjectGraphic", "Graphic"),
-                ContainerNode when _logoGroup is not null => Text("Gallery_ObjectLogo", "Logo"),
-                ContainerNode => Text("Gallery_ObjectContainer", "Container"), TextNode => Text("Gallery_ObjectText", "Text"),
-                _ => Fields.FirstOrDefault()?.TargetLabel ?? Text("Gallery_TargetElement", "Element"),
-            };
+            return GalleryCardNames.Of(node, group, _logoGroup is not null, IsComposite ? CompositeName : null, _localization)
+                ?? Fields.FirstOrDefault()?.TargetLabel ?? Text("Gallery_TargetElement", "Element");
         }
     }
 
@@ -240,21 +227,6 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         }
         return null;
     }
-    /// <summary>
-    /// One field names the card after itself ("Lens model"); several fields of one kind take the
-    /// kind's name ("Exposure"); a mix lists the first two ("ISO · Date taken").
-    /// </summary>
-    private string? FieldsName(DesignTextContent content) {
-        var fields = content.Segments.OfType<MetadataBinding>().Select(binding => binding.Field).Distinct().ToArray();
-        if (fields.Length == 0) return null;
-        var options = (Fields.FirstOrDefault() ?? _allFields.FirstOrDefault())?.MetadataOptions ?? [];
-        string Label(string field) => options.FirstOrDefault(option => option.Value == field)?.Label ?? field;
-        if (fields.Length == 1) return Label(fields[0]);
-        var kinds = fields.Select(field => field.Split('.')[0]).Distinct().ToArray();
-        if (kinds.Length == 1) return Text("Gallery_FieldKind_" + kinds[0], string.Join(" · ", fields.Take(2).Select(Label)));
-        return string.Join(" · ", fields.Take(2).Select(Label)) + (fields.Length > 2 ? " …" : "");
-    }
-
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private GalleryFieldsBlockViewModel CreateBlock(IGrouping<GalleryEditorBlockKind, GalleryFieldEditorViewModel> group) =>
         new(group.Key, group.ToArray(), GalleryEditorBlockRegistry.Title(group.Key, _localization));
