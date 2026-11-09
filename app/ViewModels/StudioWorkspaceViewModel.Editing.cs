@@ -87,9 +87,10 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
-            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode" };
+            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode", "mainAlign", "crossAlign" };
+            var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
             if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
-                && key != "studio.name" && key != "studio.description"
+                && key != "studio.name" && key != "studio.description" && key != styleKey
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
@@ -101,6 +102,12 @@ public sealed partial class StudioWorkspaceViewModel {
             var capabilities = capture.Capabilities;
             if (_nodeEditor is not null) {
                 var result = _structureEditor.UpdateNode(definition, capabilities, _nodeEditor.BuildCandidate());
+                definition = result.Definition;
+                capabilities = result.Capabilities;
+            }
+            if (_textStyleEditor is { HasChanges: true } style && _selectedNode is not null
+                && FindNode(definition, _selectedNode.NodeId) is { } styled) {
+                var result = _structureEditor.UpdateNode(definition, capabilities, style.BuildCandidate(styled));
                 definition = result.Definition;
                 capabilities = result.Capabilities;
             }

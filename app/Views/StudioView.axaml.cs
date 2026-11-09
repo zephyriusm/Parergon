@@ -106,6 +106,7 @@ public partial class StudioView : UserControl {
     private void OnInspectorFocusChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(StudioDesignInspectorViewModel.FocusedEditor) && _inspector?.FocusedEditor is not null) {
             _focusRequest++;
+            if (_workspace is not null) _workspace.SelectedInspectorTab = 0;
             StudioFullInspector.SetCurrentValue(Expander.IsExpandedProperty, true);
         }
     }

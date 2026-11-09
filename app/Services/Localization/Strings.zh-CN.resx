@@ -1041,4 +1041,80 @@
   <data name="Studio_OutlineHint" xml:space="preserve"><value>右键查看命令；拖动调整顺序；按住 Ctrl 或 Shift 可多选。</value></data>
   <data name="Studio_OutlineAdd" xml:space="preserve"><value>新增</value></data>
   <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>复制一份</value></data>
+  <data name="Studio_StyleInherit" xml:space="preserve"><value>继承</value></data>
+  <data name="Studio_Weight100" xml:space="preserve"><value>极细</value></data>
+  <data name="Studio_Weight200" xml:space="preserve"><value>特细</value></data>
+  <data name="Studio_Weight300" xml:space="preserve"><value>细</value></data>
+  <data name="Studio_Weight400" xml:space="preserve"><value>常规</value></data>
+  <data name="Studio_Weight500" xml:space="preserve"><value>中等</value></data>
+  <data name="Studio_Weight600" xml:space="preserve"><value>半粗</value></data>
+  <data name="Studio_Weight700" xml:space="preserve"><value>粗</value></data>
+  <data name="Studio_Weight800" xml:space="preserve"><value>特粗</value></data>
+  <data name="Studio_Weight900" xml:space="preserve"><value>极粗</value></data>
+  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>请输入大于零的字号，或留空以继承。</value></data>
+  <data name="Studio_InvalidColor" xml:space="preserve"><value>请按 #RRGGBB 输入颜色，或留空以继承。</value></data>
+  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>请输入大于零的行高倍数，或留空以继承。</value></data>
+  <data name="Studio_TabDesign" xml:space="preserve"><value>设计</value></data>
+  <data name="Studio_TabGallery" xml:space="preserve"><value>Gallery 开放</value></data>
+  <data name="Studio_GroupContent" xml:space="preserve"><value>内容</value></data>
+  <data name="Studio_GroupTextStyle" xml:space="preserve"><value>文字样式</value></data>
+  <data name="Studio_GroupArrangement" xml:space="preserve"><value>排列</value></data>
+  <data name="Studio_GroupBox" xml:space="preserve"><value>盒子 · 尺寸 · 位置</value></data>
+  <data name="Studio_GroupAdvanced" xml:space="preserve"><value>高级：全部属性</value></data>
+  <data name="Studio_FieldFont" xml:space="preserve"><value>字体</value></data>
+  <data name="Studio_FieldWeight" xml:space="preserve"><value>粗细</value></data>
+  <data name="Studio_FieldSlant" xml:space="preserve"><value>倾斜</value></data>
+  <data name="Studio_FieldFontSize" xml:space="preserve"><value>字号</value></data>
+  <data name="Studio_FieldColor" xml:space="preserve"><value>颜色</value></data>
+  <data name="Studio_FieldAlign" xml:space="preserve"><value>段落对齐</value></data>
+  <data name="Studio_FieldLineHeight" xml:space="preserve"><value>行高（倍）</value></data>
+  <data name="Studio_FieldMainAlign" xml:space="preserve"><value>主方向对齐</value></data>
+  <data name="Studio_FieldCrossAlign" xml:space="preserve"><value>交叉方向对齐</value></data>
+  <data name="Studio_InheritPlaceholder" xml:space="preserve"><value>继承</value></data>
+  <data name="Studio_StyleHint" xml:space="preserve"><value>留空的项继承容器、共享样式或模板的设置。</value></data>
+  <data name="Studio_GalleryHint" xml:space="preserve"><value>Gallery 用户可以调整此对象的哪些项。只读只显示数值，隐藏则不出现。</value></data>
+  <data name="Studio_GalleryNone" xml:space="preserve"><value>此对象尚未向 Gallery 开放任何项。</value></data>
+  <data name="Studio_GalleryAdd" xml:space="preserve"><value>开放给 Gallery</value></data>
+  <data name="Studio_GalleryRange" xml:space="preserve"><value>范围</value></data>
+  <data name="Studio_GalleryRangeDu" xml:space="preserve"><value>范围（du）</value></data>
+  <data name="Studio_GalleryRangePt" xml:space="preserve"><value>范围（pt）</value></data>
+  <data name="Studio_GalleryMin" xml:space="preserve"><value>不限下限</value></data>
+  <data name="Studio_GalleryMax" xml:space="preserve"><value>不限上限</value></data>
+  <data name="Studio_GalleryRemove" xml:space="preserve"><value>取消开放</value></data>
+  <data name="StudioCap_text_content" xml:space="preserve"><value>文字内容</value></data>
+  <data name="StudioCap_text_font_familyId" xml:space="preserve"><value>字体</value></data>
+  <data name="StudioCap_text_font_weight" xml:space="preserve"><value>粗细</value></data>
+  <data name="StudioCap_text_font_slant" xml:space="preserve"><value>斜体</value></data>
+  <data name="StudioCap_text_font_fallbackFamilyIds" xml:space="preserve"><value>回退字体</value></data>
+  <data name="StudioCap_text_fontSize" xml:space="preserve"><value>字号</value></data>
+  <data name="StudioCap_text_lineHeight" xml:space="preserve"><value>行高</value></data>
+  <data name="StudioCap_text_foreground" xml:space="preserve"><value>颜色</value></data>
+  <data name="StudioCap_text_align" xml:space="preserve"><value>段落对齐</value></data>
+  <data name="StudioCap_node_enabled" xml:space="preserve"><value>显示/隐藏</value></data>
+  <data name="StudioCap_node_size_width" xml:space="preserve"><value>宽度</value></data>
+  <data name="StudioCap_node_size_height" xml:space="preserve"><value>高度</value></data>
+  <data name="StudioCap_graphic_assetId" xml:space="preserve"><value>图形</value></data>
+  <data name="StudioCap_graphic_source" xml:space="preserve"><value>Logo</value></data>
+  <data name="StudioCap_graphic_tint" xml:space="preserve"><value>着色</value></data>
+  <data name="StudioCap_graphic_opacity" xml:space="preserve"><value>不透明度</value></data>
+  <data name="StudioCap_container_padding" xml:space="preserve"><value>内边距</value></data>
+  <data name="StudioCap_container_background" xml:space="preserve"><value>背景</value></data>
+  <data name="StudioCap_container_border" xml:space="preserve"><value>边框线</value></data>
+  <data name="StudioCap_container_radius" xml:space="preserve"><value>圆角</value></data>
+  <data name="StudioCap_stack_gap" xml:space="preserve"><value>间距</value></data>
+  <data name="StudioCap_stack_separator" xml:space="preserve"><value>分隔符</value></data>
+  <data name="StudioCap_stack_direction" xml:space="preserve"><value>方向</value></data>
+  <data name="StudioCap_stack_crossAlign" xml:space="preserve"><value>对齐</value></data>
+  <data name="StudioCap_placement_width" xml:space="preserve"><value>宽度</value></data>
+  <data name="StudioCap_placement_height" xml:space="preserve"><value>高度</value></data>
+  <data name="StudioCap_placement_thickness" xml:space="preserve"><value>厚度</value></data>
+  <data name="StudioCap_placement_anchor" xml:space="preserve"><value>锚点</value></data>
+  <data name="StudioCap_placement_offset" xml:space="preserve"><value>偏移</value></data>
+  <data name="StudioCap_placement_reference" xml:space="preserve"><value>参照</value></data>
+  <data name="StudioCap_placement_clip" xml:space="preserve"><value>裁剪范围</value></data>
+  <data name="StudioCap_placement_inset" xml:space="preserve"><value>内缩</value></data>
+  <data name="StudioCap_placement_emptyBehavior" xml:space="preserve"><value>为空时</value></data>
+  <data name="StudioCap_formatting_locale" xml:space="preserve"><value>语言</value></data>
+  <data name="StudioCap_formatting_cameraModelSymbols" xml:space="preserve"><value>型号符号</value></data>
+  <data name="StudioCap_formatting_onMissing" xml:space="preserve"><value>缺失值</value></data>
 </root>

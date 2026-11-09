@@ -4,6 +4,11 @@
              xmlns:views="using:Parergon.App.Views"
              x:Class="Parergon.App.Views.StudioView"
              x:DataType="vm:StudioWorkspaceViewModel">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:StudioPropertyEditorViewModel}" x:DataType="vm:StudioPropertyEditorViewModel">
+            <views:PropertyValueEditorView />
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <UserControl.Styles>
         <Style Selector="TreeView#StudioStructureTree TreeViewItem">
             <Setter Property="IsExpanded" Value="True" />
@@ -203,53 +208,162 @@
                                         </Grid>
                                     </StackPanel>
                                 </Border>
-                                <Expander x:Name="StudioQuickProperties" Header="{DynamicResource Studio_QuickEdit}"
-                                          IsExpanded="True" HorizontalContentAlignment="Stretch" IsVisible="{Binding HasSelectedNode}">
-                                <StackPanel Spacing="10">
-                                    <TextBlock Text="{Binding SelectedNode.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="10">
-                                        <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
-                                        <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
-                                        <TextBox x:Name="StudioNodeNameInput" Text="{Binding DisplayName, Mode=TwoWay}"
-                                                 PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
-                                        <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
-                                                   IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
-                                        <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
-                                        <StackPanel Spacing="8" IsVisible="{Binding IsStack}">
-                                            <TextBlock Text="{DynamicResource Studio_StackDirection}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <RadioButton GroupName="StudioStackDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Horizontal}"
-                                                             IsChecked="{Binding IsHorizontalStack, Mode=OneWay}" Command="{Binding SetHorizontalCommand}" />
-                                                <RadioButton GroupName="StudioStackDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Vertical}"
-                                                             IsChecked="{Binding IsVerticalStack, Mode=OneWay}" Command="{Binding SetVerticalCommand}" />
+                                <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" IsVisible="{Binding HasSelectedNode}" HorizontalAlignment="Left" />
+                                <TabControl x:Name="StudioInspectorTabs" SelectedIndex="{Binding SelectedInspectorTab, Mode=TwoWay}" Padding="0,8,0,0">
+                                    <TabItem x:Name="StudioDesignTab" Header="{DynamicResource Studio_TabDesign}">
+                                        <StackPanel x:Name="StudioQuickProperties" Spacing="14">
+                                            <!-- The object: its name (a card's title) and whether it is shown. -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding HasSelectedNode}">
+                                                <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">
+                                                    <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
+                                                    <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
+                                                    <TextBox x:Name="StudioNodeNameInput" Text="{Binding DisplayName, Mode=TwoWay}"
+                                                             PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
+                                                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
+                                                               IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
+                                                    <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                                                </StackPanel>
                                             </StackPanel>
-                                            <TextBlock Text="{DynamicResource Studio_StackGap}" />
-                                            <TextBox x:Name="StudioStackGapInput" Text="{Binding StackGap, Mode=TwoWay}" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="8" IsVisible="{Binding IsText}">
-                                            <TextBlock Text="{DynamicResource Studio_TextContent}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button Content="{DynamicResource Studio_Literal}" Command="{Binding UseLiteralCommand}" />
-                                                <Button Content="{DynamicResource Studio_Metadata}" Command="{Binding UseMetadataCommand}" />
+                                            <!-- Content -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding HasContentGroup}">
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
+                                                <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsText}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <Button Content="{DynamicResource Studio_Literal}" Command="{Binding UseLiteralCommand}" />
+                                                        <Button Content="{DynamicResource Studio_Metadata}" Command="{Binding UseMetadataCommand}" />
+                                                    </StackPanel>
+                                                    <TextBox x:Name="StudioLiteralInput" Text="{Binding LiteralText, Mode=TwoWay}" IsVisible="{Binding CanEditLiteral}"
+                                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" />
+                                                    <ComboBox x:Name="StudioMetadataFieldInput" ItemsSource="{Binding MetadataFields}" SelectedItem="{Binding MetadataField, Mode=TwoWay}"
+                                                              IsVisible="{Binding CanEditMetadata}" HorizontalAlignment="Stretch" />
+                                                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{Binding ContentSummary}"
+                                                               IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
+                                                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_ComplexContentHint}"
+                                                               IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
+                                                </StackPanel>
+                                                <ItemsControl x:Name="StudioContentEditors" ItemsSource="{Binding ContentEditors}" />
                                             </StackPanel>
-                                            <TextBox x:Name="StudioLiteralInput" Text="{Binding LiteralText, Mode=TwoWay}" IsVisible="{Binding CanEditLiteral}"
-                                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" />
-                                            <ComboBox x:Name="StudioMetadataFieldInput" ItemsSource="{Binding MetadataFields}" SelectedItem="{Binding MetadataField, Mode=TwoWay}"
-                                                      IsVisible="{Binding CanEditMetadata}" HorizontalAlignment="Stretch" />
-                                            <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{Binding ContentSummary}"
-                                                       IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
-                                            <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_ComplexContentHint}"
-                                                       IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
+                                            <!-- Text style: plain fields; empty inherits. -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">
+                                                <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
+                                                    <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
+                                                    <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                                        <TextBlock Text="{DynamicResource Studio_FieldFont}" VerticalAlignment="Center" />
+                                                        <ComboBox x:Name="StudioStyleFamily" Grid.Column="1" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldWeight}" VerticalAlignment="Center" />
+                                                        <ComboBox x:Name="StudioStyleWeight" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding Weight, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldSlant}" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SlantOptions}" SelectedItem="{Binding Slant, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Grid.Row="3" Text="{DynamicResource Studio_FieldFontSize}" VerticalAlignment="Center" />
+                                                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,72" ColumnSpacing="6">
+                                                            <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                            <ComboBox Grid.Column="1" ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding FontSizeUnit, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                        </Grid>
+                                                        <TextBlock Grid.Row="4" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
+                                                        <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                                            <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" />
+                                                            <TextBox x:Name="StudioStyleColor" Grid.Column="1" Text="{Binding Color, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                        </Grid>
+                                                        <TextBlock Grid.Row="5" Text="{DynamicResource Studio_FieldAlign}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding Align, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Grid.Row="6" Text="{DynamicResource Studio_FieldLineHeight}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                    </Grid>
+                                                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StyleHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <!-- Arrangement of a stack: direction, alignment both ways, spacing. -->
+                                            <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack}">
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupArrangement}" HorizontalAlignment="Left" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <RadioButton GroupName="StudioStackDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Horizontal}"
+                                                                 IsChecked="{Binding IsHorizontalStack, Mode=OneWay}" Command="{Binding SetHorizontalCommand}" />
+                                                    <RadioButton GroupName="StudioStackDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Vertical}"
+                                                                 IsChecked="{Binding IsVerticalStack, Mode=OneWay}" Command="{Binding SetVerticalCommand}" />
+                                                </StackPanel>
+                                                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                                    <TextBlock Text="{DynamicResource Studio_FieldMainAlign}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                    <ComboBox x:Name="StudioMainAlignInput" Grid.Column="1" ItemsSource="{Binding MainAlignOptions}" SelectedItem="{Binding MainAlign, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldCrossAlign}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                    <ComboBox x:Name="StudioCrossAlignInput" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CrossAlignOptions}" SelectedItem="{Binding CrossAlign, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_StackGap}" VerticalAlignment="Center" />
+                                                    <TextBox x:Name="StudioStackGapInput" Grid.Row="2" Grid.Column="1" Text="{Binding StackGap, Mode=TwoWay}" />
+                                                </Grid>
+                                            </StackPanel>
+                                            <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
+                                                       TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                            <Expander x:Name="StudioBoxGroup" Header="{DynamicResource Studio_GroupBox}" HorizontalContentAlignment="Stretch"
+                                                      IsVisible="{Binding HasBoxEditors}">
+                                                <ItemsControl x:Name="StudioBoxEditors" ItemsSource="{Binding BoxEditors}" />
+                                            </Expander>
+                                            <Expander x:Name="StudioFullInspector" Header="{DynamicResource Studio_GroupAdvanced}" HorizontalContentAlignment="Stretch">
+                                                <views:StudioDesignInspectorView DataContext="{Binding DesignInspector}" />
+                                            </Expander>
                                         </StackPanel>
-                                    </StackPanel>
-                                    <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
-                                               TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                </StackPanel>
-                                </Expander>
-                                <Expander x:Name="StudioFullInspector" Header="{DynamicResource Studio_FullDesignInspector}"
-                                          IsExpanded="True" HorizontalContentAlignment="Stretch">
-                                    <views:StudioDesignInspectorView DataContext="{Binding DesignInspector}" />
-                                </Expander>
+                                    </TabItem>
+                                    <TabItem x:Name="StudioGalleryTab" Header="{DynamicResource Studio_TabGallery}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                            <TextBlock Text="{DynamicResource Studio_GalleryNone}" IsVisible="{Binding !HasExposures}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                            <ItemsControl x:Name="StudioExposures" ItemsSource="{Binding Exposures}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:StudioExposureRowViewModel">
+                                                        <Border Classes="studio-card-section" Margin="0,0,0,8">
+                                                            <StackPanel Spacing="6">
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                                        <TextBlock Classes="panel-subtitle" Text="{Binding ObjectName}" IsVisible="{Binding HasObjectName}" />
+                                                                    </StackPanel>
+                                                                    <Button Grid.Column="1" Classes="ghost" Content="{DynamicResource Studio_GalleryRemove}" Command="{Binding RemoveCommand}" />
+                                                                </Grid>
+                                                                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6" IsVisible="{Binding HasRange}">
+                                                                    <TextBlock Text="{DynamicResource Studio_GalleryRange}" VerticalAlignment="Center" />
+                                                                    <TextBox Grid.Column="1" Text="{Binding Min, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
+                                                                    <TextBox Grid.Column="2" Text="{Binding Max, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
+                                                                </Grid>
+                                                                <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6" IsVisible="{Binding HasFontSizeRanges}">
+                                                                    <TextBlock Text="{DynamicResource Studio_GalleryRangeDu}" VerticalAlignment="Center" />
+                                                                    <TextBox Grid.Column="1" Text="{Binding DuMin, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
+                                                                    <TextBox Grid.Column="2" Text="{Binding DuMax, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
+                                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_GalleryRangePt}" VerticalAlignment="Center" />
+                                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PtMin, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
+                                                                    <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding PtMax, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
+                                                                </Grid>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasExposureChoices}">
+                                                <ComboBox x:Name="StudioExposureChoice" ItemsSource="{Binding ExposureChoices}" SelectedItem="{Binding ExposureToAdd, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <Button x:Name="StudioAddExposureButton" Grid.Column="1" Content="{DynamicResource Studio_GalleryAdd}" Command="{Binding AddExposureCommand}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </TabItem>
+                                </TabControl>
                                 <Expander x:Name="StudioTemplateDetails" Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="{DynamicResource Studio_TemplateName}" />

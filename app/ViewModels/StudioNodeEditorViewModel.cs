@@ -12,6 +12,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     private string _displayName;
     private bool _enabled;
     private StackDirection _stackDirection;
+    private MainAlignment _mainAlign;
+    private CrossAlignment _crossAlign;
     private string _stackGap;
     private string _literalText;
     private string _metadataField;
@@ -27,6 +29,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         var stack = (source as ContainerNode)?.Layout as StackLayout;
         _stackDirection = stack?.Direction ?? StackDirection.Horizontal;
         _stackGap = (stack?.Gap ?? 0).ToString("G", CultureInfo.InvariantCulture);
+        _mainAlign = stack?.MainAlign ?? MainAlignment.Start;
+        _crossAlign = stack?.CrossAlign ?? CrossAlignment.Center;
         var segments = (source as TextNode)?.Content.Segments ?? [];
         _originalMode = Mode(segments);
         _textMode = _originalMode;
@@ -37,6 +41,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         _enabled = bool.TryParse(Read("enabled", _enabled.ToString()), out var enabled) ? enabled : _enabled;
         _stackDirection = Enum.TryParse<StackDirection>(Read("direction", _stackDirection.ToString()), out var direction) ? direction : _stackDirection;
         _stackGap = Read("gap", _stackGap);
+        _mainAlign = Enum.TryParse<MainAlignment>(Read("mainAlign", _mainAlign.ToString()), out var main) ? main : _mainAlign;
+        _crossAlign = Enum.TryParse<CrossAlignment>(Read("crossAlign", _crossAlign.ToString()), out var cross) ? cross : _crossAlign;
         _literalText = Read("literal", _literalText);
         _metadataField = Read("metadata", _metadataField);
         _textMode = Read("mode", _textMode);
@@ -59,6 +65,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         _enabled = node.Enabled;
         if (node is ContainerNode { Layout: StackLayout stack }) {
             _stackDirection = stack.Direction;
+            _mainAlign = stack.MainAlign;
+            _crossAlign = stack.CrossAlign;
             // Keep "24.0" as typed while it equals the published 24.
             if (!double.TryParse(_stackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) || typed != stack.Gap) {
                 _stackGap = stack.Gap.ToString("G", CultureInfo.InvariantCulture);
@@ -72,7 +80,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
             if (segments.Length == 1 && segments[0] is MetadataBinding binding) _metadataField = binding.Field;
         }
         foreach (var name in new[] { nameof(DisplayName), nameof(Enabled), nameof(StackDirection), nameof(StackGap), nameof(LiteralText),
-            nameof(MetadataField), nameof(IsHorizontalStack), nameof(IsVerticalStack), nameof(IsComplexText), nameof(CanEditLiteral),
+            nameof(MetadataField), nameof(MainAlign), nameof(CrossAlign), nameof(IsHorizontalStack), nameof(IsVerticalStack), nameof(IsComplexText), nameof(CanEditLiteral),
             nameof(CanEditMetadata), nameof(ContentSummary), nameof(IsCard), nameof(IsNotCard) }) OnPropertyChanged(name);
         return true;
     }
@@ -120,6 +128,39 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         }
     }
 
+    /// <summary>Where the objects sit along the direction (start, centre, end), as choices for the design tab.</summary>
+    public IReadOnlyList<StudioPropertyOption> MainAlignOptions { get; private set; } = [];
+    public IReadOnlyList<StudioPropertyOption> CrossAlignOptions { get; private set; } = [];
+
+    internal void LocalizeOptions(Services.Localization.ILocalizationService localization) {
+        MainAlignOptions = [.. Enum.GetNames<MainAlignment>().Select(value => new StudioPropertyOption(value, localization.Get("StudioEnum_MainAlignment_" + value, value)))];
+        CrossAlignOptions = [.. Enum.GetNames<CrossAlignment>().Select(value => new StudioPropertyOption(value, localization.Get("StudioEnum_CrossAlignment_" + value, value)))];
+        OnPropertyChanged(nameof(MainAlignOptions));
+        OnPropertyChanged(nameof(CrossAlignOptions));
+        OnPropertyChanged(nameof(MainAlign));
+        OnPropertyChanged(nameof(CrossAlign));
+    }
+
+    public StudioPropertyOption? MainAlign {
+        get => MainAlignOptions.FirstOrDefault(option => option.Value == _mainAlign.ToString());
+        set {
+            if (value is null || !Enum.TryParse<MainAlignment>(value.Value, out var align) || align == _mainAlign) return;
+            _mainAlign = align;
+            OnPropertyChanged();
+            Input("mainAlign", align.ToString(), (((_source as ContainerNode)?.Layout as StackLayout)?.MainAlign ?? MainAlignment.Start).ToString());
+        }
+    }
+
+    public StudioPropertyOption? CrossAlign {
+        get => CrossAlignOptions.FirstOrDefault(option => option.Value == _crossAlign.ToString());
+        set {
+            if (value is null || !Enum.TryParse<CrossAlignment>(value.Value, out var align) || align == _crossAlign) return;
+            _crossAlign = align;
+            OnPropertyChanged();
+            Input("crossAlign", align.ToString(), (((_source as ContainerNode)?.Layout as StackLayout)?.CrossAlign ?? CrossAlignment.Center).ToString());
+        }
+    }
+
     public string StackGap {
         get => _stackGap;
         set {
@@ -162,7 +203,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         if (candidate is ContainerNode { Layout: StackLayout stack } container) {
             if (!double.TryParse(StackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var gap)
                 || !double.IsFinite(gap) || gap < 0) throw new StudioInputException("Studio_InvalidGap", "Enter a finite nonnegative spacing value.");
-            candidate = container with { Layout = stack with { Direction = StackDirection, Gap = gap } };
+            candidate = container with { Layout = stack with { Direction = StackDirection, Gap = gap, MainAlign = _mainAlign, CrossAlign = _crossAlign } };
         }
         if (candidate is TextNode text) {
             if (_textMode == "literal") {

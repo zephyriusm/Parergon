@@ -32,7 +32,7 @@ public sealed class StudioCompleteEditorViewTests {
             var compositionExpanders = composition.GetVisualDescendants().OfType<Expander>().ToArray();
             Assert.Equal(2, compositionExpanders.Length);
             foreach (var expander in compositionExpanders) expander.IsExpanded = true;
-            var inspector = Assert.Single(view.GetLogicalDescendants().OfType<StudioDesignInspectorView>());
+            var inspector = Assert.Single(view.GetLogicalDescendants().OfType<StudioDesignInspectorView>().Distinct());
             var fullInspector = inspector.GetLogicalAncestors().OfType<Expander>().First();
             fullInspector.IsExpanded = true;
             workspace.DesignInspector!.ShowGroupCommand.Execute("all");

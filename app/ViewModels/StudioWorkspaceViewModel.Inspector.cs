@@ -33,7 +33,10 @@ public sealed partial class StudioWorkspaceViewModel {
             nodeId, placementId, SetInput, _activeDraft!.InputBuffers, _localization);
         // After a publish, keep the existing editors (focus, caret, expansion) when the shape is unchanged.
         var buffered = HasDraft && _activeDraft!.InputBuffers.Keys.Any(key => key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal));
-        if (sameDraft && !buffered && previous is not null && fresh is not null && previous.TryRebase(fresh)) return;
+        if (sameDraft && !buffered && previous is not null && fresh is not null && previous.TryRebase(fresh)) {
+            RefreshDesignTab();
+            return;
+        }
         _designInspector = fresh;
         if (sameDraft && previous is not null && _designInspector is not null) {
             _designInspector.SearchText = previous.SearchText;
@@ -41,6 +44,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 ?? _designInspector.SelectedGroup;
         }
         OnPropertyChanged(nameof(DesignInspector));
+        RefreshDesignTab();
     }
 
     private void ResetDesignInspector() {

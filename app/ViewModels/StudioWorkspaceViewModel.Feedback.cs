@@ -103,6 +103,7 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void LocateError() {
         if (!CanLocateError) return;
+        SelectedInspectorTab = 0;
         if (_errorControlName is { } name) ErrorFocusRequested?.Invoke(name);
         else if (_errorEditor is { } editor) _errorInspector!.RevealEditor(editor, ErrorMessage);
         else if (_errorPath is { } path) _errorInspector!.TryRevealPath(path, ErrorMessage);

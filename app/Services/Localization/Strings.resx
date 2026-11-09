@@ -1041,4 +1041,80 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_OutlineHint" xml:space="preserve"><value>Right-click for commands; drag to reorder; Ctrl or Shift selects several.</value></data>
   <data name="Studio_OutlineAdd" xml:space="preserve"><value>Add</value></data>
   <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Studio_StyleInherit" xml:space="preserve"><value>Inherit</value></data>
+  <data name="Studio_Weight100" xml:space="preserve"><value>Thin</value></data>
+  <data name="Studio_Weight200" xml:space="preserve"><value>Extra light</value></data>
+  <data name="Studio_Weight300" xml:space="preserve"><value>Light</value></data>
+  <data name="Studio_Weight400" xml:space="preserve"><value>Regular</value></data>
+  <data name="Studio_Weight500" xml:space="preserve"><value>Medium</value></data>
+  <data name="Studio_Weight600" xml:space="preserve"><value>Semibold</value></data>
+  <data name="Studio_Weight700" xml:space="preserve"><value>Bold</value></data>
+  <data name="Studio_Weight800" xml:space="preserve"><value>Extra bold</value></data>
+  <data name="Studio_Weight900" xml:space="preserve"><value>Black</value></data>
+  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>Enter a font size greater than zero, or leave it empty to inherit.</value></data>
+  <data name="Studio_InvalidColor" xml:space="preserve"><value>Enter a colour as #RRGGBB, or leave it empty to inherit.</value></data>
+  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>Enter a line height greater than zero, or leave it empty to inherit.</value></data>
+  <data name="Studio_TabDesign" xml:space="preserve"><value>Design</value></data>
+  <data name="Studio_TabGallery" xml:space="preserve"><value>Gallery</value></data>
+  <data name="Studio_GroupContent" xml:space="preserve"><value>Content</value></data>
+  <data name="Studio_GroupTextStyle" xml:space="preserve"><value>Text style</value></data>
+  <data name="Studio_GroupArrangement" xml:space="preserve"><value>Arrangement</value></data>
+  <data name="Studio_GroupBox" xml:space="preserve"><value>Box · size · position</value></data>
+  <data name="Studio_GroupAdvanced" xml:space="preserve"><value>Advanced: all properties</value></data>
+  <data name="Studio_FieldFont" xml:space="preserve"><value>Font</value></data>
+  <data name="Studio_FieldWeight" xml:space="preserve"><value>Weight</value></data>
+  <data name="Studio_FieldSlant" xml:space="preserve"><value>Slant</value></data>
+  <data name="Studio_FieldFontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="Studio_FieldColor" xml:space="preserve"><value>Colour</value></data>
+  <data name="Studio_FieldAlign" xml:space="preserve"><value>Paragraph alignment</value></data>
+  <data name="Studio_FieldLineHeight" xml:space="preserve"><value>Line height (×)</value></data>
+  <data name="Studio_FieldMainAlign" xml:space="preserve"><value>Along the direction</value></data>
+  <data name="Studio_FieldCrossAlign" xml:space="preserve"><value>Across the direction</value></data>
+  <data name="Studio_InheritPlaceholder" xml:space="preserve"><value>Inherit</value></data>
+  <data name="Studio_StyleHint" xml:space="preserve"><value>Empty fields inherit from the container, the shared style or the template.</value></data>
+  <data name="Studio_GalleryHint" xml:space="preserve"><value>What Gallery users may change on this object. Read-only shows the value; hidden leaves it out.</value></data>
+  <data name="Studio_GalleryNone" xml:space="preserve"><value>Nothing on this object is open to Gallery yet.</value></data>
+  <data name="Studio_GalleryAdd" xml:space="preserve"><value>Open to Gallery</value></data>
+  <data name="Studio_GalleryRange" xml:space="preserve"><value>Range</value></data>
+  <data name="Studio_GalleryRangeDu" xml:space="preserve"><value>Range (du)</value></data>
+  <data name="Studio_GalleryRangePt" xml:space="preserve"><value>Range (pt)</value></data>
+  <data name="Studio_GalleryMin" xml:space="preserve"><value>No minimum</value></data>
+  <data name="Studio_GalleryMax" xml:space="preserve"><value>No maximum</value></data>
+  <data name="Studio_GalleryRemove" xml:space="preserve"><value>Stop exposing</value></data>
+  <data name="StudioCap_text_content" xml:space="preserve"><value>Text</value></data>
+  <data name="StudioCap_text_font_familyId" xml:space="preserve"><value>Font</value></data>
+  <data name="StudioCap_text_font_weight" xml:space="preserve"><value>Weight</value></data>
+  <data name="StudioCap_text_font_slant" xml:space="preserve"><value>Italic</value></data>
+  <data name="StudioCap_text_font_fallbackFamilyIds" xml:space="preserve"><value>Fallback fonts</value></data>
+  <data name="StudioCap_text_fontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="StudioCap_text_lineHeight" xml:space="preserve"><value>Line height</value></data>
+  <data name="StudioCap_text_foreground" xml:space="preserve"><value>Colour</value></data>
+  <data name="StudioCap_text_align" xml:space="preserve"><value>Paragraph alignment</value></data>
+  <data name="StudioCap_node_enabled" xml:space="preserve"><value>Show or hide</value></data>
+  <data name="StudioCap_node_size_width" xml:space="preserve"><value>Width</value></data>
+  <data name="StudioCap_node_size_height" xml:space="preserve"><value>Height</value></data>
+  <data name="StudioCap_graphic_assetId" xml:space="preserve"><value>Graphic</value></data>
+  <data name="StudioCap_graphic_source" xml:space="preserve"><value>Logo</value></data>
+  <data name="StudioCap_graphic_tint" xml:space="preserve"><value>Tint</value></data>
+  <data name="StudioCap_graphic_opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="StudioCap_container_padding" xml:space="preserve"><value>Padding</value></data>
+  <data name="StudioCap_container_background" xml:space="preserve"><value>Background</value></data>
+  <data name="StudioCap_container_border" xml:space="preserve"><value>Border</value></data>
+  <data name="StudioCap_container_radius" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="StudioCap_stack_gap" xml:space="preserve"><value>Spacing</value></data>
+  <data name="StudioCap_stack_separator" xml:space="preserve"><value>Separator</value></data>
+  <data name="StudioCap_stack_direction" xml:space="preserve"><value>Direction</value></data>
+  <data name="StudioCap_stack_crossAlign" xml:space="preserve"><value>Alignment</value></data>
+  <data name="StudioCap_placement_width" xml:space="preserve"><value>Width</value></data>
+  <data name="StudioCap_placement_height" xml:space="preserve"><value>Height</value></data>
+  <data name="StudioCap_placement_thickness" xml:space="preserve"><value>Thickness</value></data>
+  <data name="StudioCap_placement_anchor" xml:space="preserve"><value>Anchor</value></data>
+  <data name="StudioCap_placement_offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="StudioCap_placement_reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="StudioCap_placement_clip" xml:space="preserve"><value>Clip</value></data>
+  <data name="StudioCap_placement_inset" xml:space="preserve"><value>Inset</value></data>
+  <data name="StudioCap_placement_emptyBehavior" xml:space="preserve"><value>When empty</value></data>
+  <data name="StudioCap_formatting_locale" xml:space="preserve"><value>Language</value></data>
+  <data name="StudioCap_formatting_cameraModelSymbols" xml:space="preserve"><value>Camera model symbols</value></data>
+  <data name="StudioCap_formatting_onMissing" xml:space="preserve"><value>Missing values</value></data>
 </root>

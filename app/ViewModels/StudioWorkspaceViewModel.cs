@@ -47,7 +47,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
         StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
-        StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null) {
+        StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null, Services.Fonts.FontRegistry? fonts = null) {
+        _fonts = fonts;
         _thumbnails = thumbnails;
         _repository = repository;
         _saveService = saveService;
@@ -263,11 +264,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (node is null) _nodeEditor = null;
         else if (buffered || _nodeEditor?.TryRebase(node.Node) != true) {
             _nodeEditor = new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
+            _nodeEditor.LocalizeOptions(_localization);
         }
+        RefreshTextStyleEditor(node);
         RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));
         OnPropertyChanged(nameof(HasSelectedNode));
+        RefreshDesignTab();
         OnPropertyChanged(nameof(DirectionHint));
         OnPropertyChanged(nameof(HasDirectionHint));
         RefreshCommands();
