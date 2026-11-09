@@ -42,7 +42,7 @@ public sealed class UserTemplateThumbnailStore {
         Directory.CreateDirectory(DirectoryPath);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
-            bitmap.Save(temporary);
+            bitmap.Save(temporary, PngBitmapEncoderOptions.Default);
             File.Move(temporary, path, overwrite: true);
         } finally {
             if (File.Exists(temporary)) File.Delete(temporary);

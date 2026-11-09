@@ -7,16 +7,23 @@ namespace Parergon.App.ViewModels;
 public sealed class StudioNodeViewModel {
     private readonly ILocalizationService _localization;
 
+    private readonly Func<DesignNode, string>? _name;
+    private readonly string? _rootName;
+
+    /// <param name="name">Names an object the way Gallery does (“Logo”, “Model”); null keeps the kind-based name.</param>
+    /// <param name="rootName">The info bar's name, such as “Bottom info bar”.</param>
     internal StudioNodeViewModel(DesignNode node, string infoBarId, string? parentNodeId, int index,
-        ILocalizationService localization) {
+        ILocalizationService localization, Func<DesignNode, string>? name = null, string? rootName = null) {
         _localization = localization;
+        _name = name;
+        _rootName = rootName;
         Node = node;
         InfoBarId = infoBarId;
         ParentNodeId = parentNodeId;
         Index = index;
         if (node is ContainerNode container) {
             for (var i = 0; i < container.Children.Length; i++) {
-                Children.Add(new StudioNodeViewModel(container.Children[i].Node, infoBarId, node.NodeId, i, localization));
+                Children.Add(new StudioNodeViewModel(container.Children[i].Node, infoBarId, node.NodeId, i, localization, name));
             }
         }
     }
@@ -27,23 +34,28 @@ public sealed class StudioNodeViewModel {
     public string? ParentNodeId { get; }
     public int Index { get; }
     public bool IsRoot => ParentNodeId is null;
-    public string DisplayName {
+    public bool IsCard => Node is ContainerNode { AsCard: true };
+    public bool IsContainer => Node is ContainerNode;
+
+    /// <summary>The outline's name: the info bar for a root, otherwise the name Gallery gives the object.</summary>
+    public string Name {
         get {
-            var kind = Node is ContainerNode { AsCard: true } ? "Card" : Node.GetType().Name.Replace("Node", "", StringComparison.Ordinal);
-            var label = _localization.Get("Studio_Node" + kind, kind);
-            if (!string.IsNullOrWhiteSpace(Node.DisplayName)) {
-                return IsRoot ? _localization.Get("Studio_InfoBar", "Info bar") + " · " + Node.DisplayName
-                    : Node.DisplayName + " · " + label;
-            }
-            if (IsRoot) return _localization.Get("Studio_InfoBar", "Info bar") + " · " + label;
-            if (Node is TextNode text) {
-                var summary = string.Join(text.Content.Separator, text.Content.Segments.Select(segment =>
-                    segment is LiteralSegment literal ? literal.Value : segment is MetadataBinding metadata ? "{" + metadata.Field + "}" : ""));
-                if (summary.Length > 28) summary = summary[..28] + "…";
-                if (summary.Length != 0) label += " · " + summary;
-            }
-            return label;
+            if (IsRoot) return !string.IsNullOrWhiteSpace(Node.DisplayName) ? Node.DisplayName
+                : _rootName ?? _localization.Get("Studio_InfoBar", "Info bar");
+            if (_name is not null) return _name(Node);
+            return !string.IsNullOrWhiteSpace(Node.DisplayName) ? Node.DisplayName : KindLabel;
         }
     }
+
+    /// <summary>What the object is: card, container, text, logo…</summary>
+    public string KindLabel {
+        get {
+            if (IsRoot) return _localization.Get("Studio_InfoBar", "Info bar");
+            var kind = IsCard ? "Card" : Node.GetType().Name.Replace("Node", "", StringComparison.Ordinal);
+            return _localization.Get("Studio_Node" + kind, kind);
+        }
+    }
+
+    public string DisplayName => Name + " · " + KindLabel;
     public ObservableCollection<StudioNodeViewModel> Children { get; } = [];
 }

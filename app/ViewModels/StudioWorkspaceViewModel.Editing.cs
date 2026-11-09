@@ -136,19 +136,30 @@ public sealed partial class StudioWorkspaceViewModel {
         RefreshDraftState();
     }
 
-    private RelayCommand AddCommand(StudioNewNodeKind kind) => new(() => AddNode(kind),
-        () => CanStructureEdit && SelectedNode?.Node is ContainerNode);
+    private RelayCommand AddCommand(StudioNewNodeKind kind) => new(() => AddNode(kind), () => CanAddNode);
+
+    /// <summary>
+    /// A new object goes right after the selected one, along its parent's direction. An info bar root or an
+    /// empty container takes it inside; to add into a filled container, select one of its objects or drag.
+    /// </summary>
+    private bool CanAddNode => CanStructureEdit && SelectedNode is { } node
+        && (AddsInside(node) || Parent(node)?.Node is ContainerNode { Layout: StackLayout });
+
+    private static bool AddsInside(StudioNodeViewModel node) => node.IsRoot || node.Node is ContainerNode { Children.Length: 0 };
 
     private void AddNode(StudioNewNodeKind kind) {
-        if (!CanStructureEdit || SelectedNode?.Node is not ContainerNode) return;
-        RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition,
-            capture.Capabilities, SelectedNode.NodeId, kind));
-    }
-
-    private void RemoveNode() {
-        if (!CanStructureEdit || SelectedNode is not { IsRoot: false }) return;
-        RunStructureEdit(capture => _structureEditor.RemoveNode(capture.Definition,
-            capture.Capabilities, SelectedNode.NodeId));
+        if (!CanAddNode) return;
+        var node = SelectedNode!;
+        if (AddsInside(node)) {
+            RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition, capture.Capabilities, node.NodeId, kind));
+            return;
+        }
+        var parentId = node.ParentNodeId!;
+        var index = node.Index + 1;
+        RunStructureEdit(capture => {
+            var added = _structureEditor.AddNode(capture.Definition, capture.Capabilities, parentId, kind);
+            return _structureEditor.MoveNode(added.Definition, added.Capabilities, added.SelectedNodeId!, parentId, index, new ChildLayout());
+        });
     }
 
     private bool CanMoveNode(int offset) {

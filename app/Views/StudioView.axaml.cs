@@ -21,6 +21,7 @@ public partial class StudioView : UserControl {
     public StudioView() {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        InitializeOutline();
         // Leaving a text field publishes what was typed and ends that undo step.
         AddHandler(LostFocusEvent, (_, e) => {
             if (e.Source is TextBox) _workspace?.CompleteTyping();
@@ -48,6 +49,7 @@ public partial class StudioView : UserControl {
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
         }
         ObserveInspector();
+        BindOutline(_workspace);
         InitializeWhenVisible();
     }
 

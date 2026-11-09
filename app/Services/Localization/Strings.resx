@@ -1031,4 +1031,14 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="PropertyEditor_Inherit" xml:space="preserve"><value>Inherit</value></data>
   <data name="PropertyEditor_Details" xml:space="preserve"><value>Details</value></data>
   <data name="PropertyEditor_AddItem" xml:space="preserve"><value>Add item</value></data>
+  <data name="Studio_InfoBarTop" xml:space="preserve"><value>Top info bar</value></data>
+  <data name="Studio_InfoBarRight" xml:space="preserve"><value>Right info bar</value></data>
+  <data name="Studio_InfoBarBottom" xml:space="preserve"><value>Bottom info bar</value></data>
+  <data name="Studio_InfoBarLeft" xml:space="preserve"><value>Left info bar</value></data>
+  <data name="Studio_InfoBarSides" xml:space="preserve"><value>Info bar · {0}</value></data>
+  <data name="Studio_InfoBarOverlay" xml:space="preserve"><value>Overlay info bar</value></data>
+  <data name="Studio_InfoBarUnplaced" xml:space="preserve"><value>Unplaced info bar</value></data>
+  <data name="Studio_OutlineHint" xml:space="preserve"><value>Right-click for commands; drag to reorder; Ctrl or Shift selects several.</value></data>
+  <data name="Studio_OutlineAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>Duplicate</value></data>
 </root>

@@ -85,7 +85,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         AddRuleCommand = AddCommand(StudioNewNodeKind.Rule);
         AddLogoCommand = AddCommand(StudioNewNodeKind.Logo);
         AddIconCommand = AddCommand(StudioNewNodeKind.Icon);
-        RemoveNodeCommand = new RelayCommand(RemoveNode, () => CanStructureEdit && SelectedNode is { IsRoot: false });
+        RemoveNodeCommand = new RelayCommand(RemoveSelection, () => CanStructureEdit && OutlineSelection.Any(node => !node.IsRoot));
         MoveUpCommand = new RelayCommand(() => MoveNode(-1), () => CanMoveNode(-1));
         MoveDownCommand = new RelayCommand(() => MoveNode(1), () => CanMoveNode(1));
         UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => CanUndo);
@@ -254,6 +254,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private void SetSelectedNode(StudioNodeViewModel? node) {
         ClearErrorLocation();
         _selectedNode = node;
+        // A selection made elsewhere (a command, the preview) replaces a multi-selection that does not include it.
+        if (node is null || !_outlineSelection.Any(item => item.NodeId == node.NodeId)) _outlineSelection = [];
         RefreshCompositionSelection(node);
         RefreshCards(node);
         // The same object after a publish keeps its editor, so the field being typed in keeps focus.
@@ -277,8 +279,12 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             RootNodes.Clear();
             _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
             if (_displayedDefinition is not null) {
-                foreach (var bar in _displayedDefinition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization));
+                var definition = _displayedDefinition;
+                foreach (var bar in definition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization,
+                    node => ObjectName(definition, node, _localization), InfoBarName(definition, bar.InfoBarId)));
             }
+            var kept = _outlineSelection.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
+            _outlineSelection = [.. Flatten(RootNodes).Where(node => kept.Contains(node.NodeId))];
             SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId) ?? RootNodes.FirstOrDefault());
         } finally {
             _isRebuildingTree = false;
@@ -397,6 +403,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshCompositionCommands();
         RefreshCardCommands();
         RefreshTemplateCommands();
+        RefreshOutlineCommands();
         ApplyDirectionSuggestionCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));

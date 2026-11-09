@@ -138,26 +138,45 @@ public sealed class StudioCardTests {
     }
 
     [Fact]
-    public Task Studio_inspector_shows_the_card_section_and_preview() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task The_outline_names_objects_like_gallery_and_combines_a_multi_selection() => AvaloniaTestRuntime.RunAsync(() => {
         _zh.Initialize();
         using var workspace = Workspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(ClassicDocument()));
-        Select(workspace, "identity-group");
         var view = new StudioView { DataContext = workspace };
         var window = new Window { Content = view, Width = 1280, Height = 900, ShowInTaskbar = false };
         try {
             window.Show();
             window.UpdateLayout();
-            Assert.True(view.FindControl<Button>("StudioSplitCardButton")!.IsEffectivelyVisible);
-            Assert.False(view.FindControl<Button>("StudioCombineCardButton")!.IsEffectivelyVisible);
-            Assert.Equal(3, view.FindControl<ItemsControl>("StudioCardPreview")!.ItemCount);
-            Capture(view, "studio-cards-in-card");
+            var root = Assert.Single(workspace.RootNodes);
+            Assert.Equal(["Logo", "型号", "参数"], root.Children.Select(node => node.Name));
+            Assert.DoesNotContain(root.Children, node => node.DisplayName.Contains('{'));
+            Assert.True(root.Children.Single(node => node.NodeId == "identity-group").IsCard);
+            var tree = view.FindControl<TreeView>("StudioStructureTree")!;
+            var menu = Assert.IsType<ContextMenu>(tree.ContextMenu);
+            menu.Open(tree);
+            window.UpdateLayout();
+            var commands = menu.Items.OfType<MenuItem>().Select(item => item.Command).ToArray();
+            Assert.Contains(workspace.CombineSelectionCommand, commands);
+            Assert.Contains(workspace.SplitCardCommand, commands);
+            Assert.Contains(workspace.DuplicateHereCommand, commands);
+            Assert.Contains(workspace.RemoveNodeCommand, commands);
+            menu.Close();
+            Assert.Null(view.FindControl<Control>("StudioGalleryCards"));
+            Capture(view, "studio-outline");
 
+            Select(workspace, "identity-group");
             workspace.SplitCardCommand.Execute(null);
             window.UpdateLayout();
-            Assert.True(view.FindControl<Button>("StudioCombineCardButton")!.IsEffectivelyVisible);
-            Assert.Equal(3, view.FindControl<ItemsControl>("StudioCardSiblings")!.ItemCount);
-            Capture(view, "studio-cards-combine");
+            root = Assert.Single(workspace.RootNodes);
+            tree.SelectedItems!.Clear();
+            tree.SelectedItems.Add(root.Children.Single(node => node.NodeId == "camera-brand"));
+            tree.SelectedItems.Add(root.Children.Single(node => node.NodeId == "identity-group"));
+            Assert.Equal(2, workspace.OutlineSelection.Count);
+            Assert.True(workspace.CombineSelectionCommand.CanExecute(null));
+            workspace.CombineSelectionCommand.Execute(null);
+            var card = Assert.IsType<ContainerNode>(Assert.Single(workspace.RootNodes).Children[0].Node);
+            Assert.True(card.AsCard);
+            Assert.Equal(["camera-brand", "identity-group"], card.Children.Select(slot => slot.Node.NodeId));
         } finally {
             window.Close();
         }

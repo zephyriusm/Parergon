@@ -1031,4 +1031,14 @@
   <data name="PropertyEditor_Inherit" xml:space="preserve"><value>继承</value></data>
   <data name="PropertyEditor_Details" xml:space="preserve"><value>展开</value></data>
   <data name="PropertyEditor_AddItem" xml:space="preserve"><value>添加项目</value></data>
+  <data name="Studio_InfoBarTop" xml:space="preserve"><value>顶部信息栏</value></data>
+  <data name="Studio_InfoBarRight" xml:space="preserve"><value>右侧信息栏</value></data>
+  <data name="Studio_InfoBarBottom" xml:space="preserve"><value>底部信息栏</value></data>
+  <data name="Studio_InfoBarLeft" xml:space="preserve"><value>左侧信息栏</value></data>
+  <data name="Studio_InfoBarSides" xml:space="preserve"><value>信息栏 · {0}</value></data>
+  <data name="Studio_InfoBarOverlay" xml:space="preserve"><value>叠加信息栏</value></data>
+  <data name="Studio_InfoBarUnplaced" xml:space="preserve"><value>未放置的信息栏</value></data>
+  <data name="Studio_OutlineHint" xml:space="preserve"><value>右键查看命令；拖动调整顺序；按住 Ctrl 或 Shift 可多选。</value></data>
+  <data name="Studio_OutlineAdd" xml:space="preserve"><value>新增</value></data>
+  <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>复制一份</value></data>
 </root>

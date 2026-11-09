@@ -115,5 +115,15 @@ public sealed partial class StudioWorkspaceViewModel {
         });
     }
 
+    /// <summary>An info bar named by where it sits: “Bottom info bar”, “Overlay info bar”.</summary>
+    private string InfoBarName(TemplateDefinition definition, string infoBarId) {
+        var sides = Sides(definition, infoBarId).ToArray();
+        if (sides.Length == 1) return Text("Studio_InfoBar" + sides[0], sides[0] + " info bar");
+        if (sides.Length > 1) return string.Format(_localization.Culture, Text("Studio_InfoBarSides", "Info bar · {0}"),
+            string.Join(" · ", sides.Select(SideText)));
+        return definition.Placements.Any(placement => placement.InfoBarId == infoBarId)
+            ? Text("Studio_InfoBarOverlay", "Overlay info bar") : Text("Studio_InfoBarUnplaced", "Unplaced info bar");
+    }
+
     private string SideText(FrameSide side) => Text("StudioEnum_FrameSide_" + side, side.ToString().ToLowerInvariant());
 }

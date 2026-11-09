@@ -8,6 +8,44 @@
         <Style Selector="TreeView#StudioStructureTree TreeViewItem">
             <Setter Property="IsExpanded" Value="True" />
         </Style>
+        <Style Selector="Border.outline-row">
+            <Setter Property="Padding" Value="2,3" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.outline-row.drop-before">
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+        </Style>
+        <Style Selector="Border.outline-row.drop-after">
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+        </Style>
+        <Style Selector="Border.outline-row.drop-inside">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        </Style>
+        <Style Selector="Border.outline-row.dragging">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="Rectangle.preview-hover">
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="StrokeDashArray" Value="4,3" />
+        </Style>
+        <Style Selector="Rectangle.preview-selected">
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
+        <Style Selector="Border.outline-card-badge">
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.outline-card-badge TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
         <Style Selector="TextBlock.draft-state.unsaved">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
         </Style>
@@ -52,37 +90,56 @@
             <Grid Grid.Row="1" ColumnDefinitions="280,*,300">
                 <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
                         Background="{DynamicResource Brush.Background.Panel}" Padding="12">
-                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
-                        <Border Grid.Row="1">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                        <StackPanel Spacing="2">
                             <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
-                        </Border>
-                        <ScrollViewer Grid.Row="2" MaxHeight="200" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
-                        <StackPanel Spacing="6">
-                            <WrapPanel Orientation="Horizontal">
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddText}" Command="{Binding AddTextCommand}" />
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddContainer}" Command="{Binding AddContainerCommand}" />
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddSpacer}" Command="{Binding AddSpacerCommand}" />
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddRule}" Command="{Binding AddRuleCommand}" />
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddLogo}" Command="{Binding AddLogoCommand}" />
-                                <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddIcon}" Command="{Binding AddIconCommand}" />
-                            </WrapPanel>
-                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                                <Button Content="{DynamicResource Studio_MoveUp}" Command="{Binding MoveUpCommand}" />
-                                <Button Grid.Column="1" Content="{DynamicResource Studio_MoveDown}" Command="{Binding MoveDownCommand}" />
-                                <Button Grid.Column="2" Content="{DynamicResource Studio_RemoveNode}" Command="{Binding RemoveNodeCommand}" />
-                            </Grid>
-                            <views:StudioCompositionView />
+                            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OutlineHint}" TextWrapping="Wrap" HorizontalAlignment="Left"
+                                       IsVisible="{Binding HasDraft}" />
                         </StackPanel>
-                        </ScrollViewer>
-                        <TreeView x:Name="StudioStructureTree" Grid.Row="3" ItemsSource="{Binding RootNodes}"
+                        <!-- The outline: Ctrl/Shift to select several, right-click for commands, drag to reorder or move. -->
+                        <TreeView x:Name="StudioStructureTree" Grid.Row="1" ItemsSource="{Binding RootNodes}" SelectionMode="Multiple"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
+                            <TreeView.ContextMenu>
+                                <ContextMenu x:Name="StudioOutlineMenu">
+                                    <MenuItem Header="{DynamicResource Studio_OutlineAdd}">
+                                        <MenuItem Header="{DynamicResource Studio_NodeText}" Command="{Binding AddTextCommand}" />
+                                        <MenuItem Header="{DynamicResource Studio_NodeContainer}" Command="{Binding AddContainerCommand}" />
+                                        <MenuItem Header="{DynamicResource Studio_NodeSpacer}" Command="{Binding AddSpacerCommand}" />
+                                        <MenuItem Header="{DynamicResource Studio_NodeRule}" Command="{Binding AddRuleCommand}" />
+                                        <MenuItem Header="{DynamicResource Studio_NodeLogo}" Command="{Binding AddLogoCommand}" />
+                                        <MenuItem Header="{DynamicResource Studio_NodeIcon}" Command="{Binding AddIconCommand}" />
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource Studio_OutlineDuplicate}" Command="{Binding DuplicateHereCommand}" />
+                                    <MenuItem Header="{DynamicResource Studio_RemoveNode}" Command="{Binding RemoveNodeCommand}" InputGesture="Delete" />
+                                    <Separator />
+                                    <MenuItem Header="{DynamicResource Studio_CombineCard}" Command="{Binding CombineSelectionCommand}" />
+                                    <MenuItem Header="{DynamicResource Studio_SplitCard}" Command="{Binding SplitCardCommand}" />
+                                    <MenuItem Header="{DynamicResource Studio_DissolveCard}" Command="{Binding DissolveCardCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="{DynamicResource Studio_MoveUp}" Command="{Binding MoveUpCommand}" />
+                                    <MenuItem Header="{DynamicResource Studio_MoveDown}" Command="{Binding MoveDownCommand}" />
+                                </ContextMenu>
+                            </TreeView.ContextMenu>
                             <TreeView.ItemTemplate>
                                 <TreeDataTemplate x:DataType="vm:StudioNodeViewModel" ItemsSource="{Binding Children}">
-                                    <TextBlock Text="{Binding DisplayName}" ToolTip.Tip="{Binding NodeId}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" TextAlignment="Left" />
+                                    <Border Classes="outline-row" ToolTip.Tip="{Binding DisplayName}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Classes.root="{Binding IsRoot}" />
+                                            <Border Classes="outline-card-badge" IsVisible="{Binding IsCard}">
+                                                <TextBlock Text="{DynamicResource Studio_NodeCard}" />
+                                            </Border>
+                                            <TextBlock Classes="panel-subtitle" Text="{Binding KindLabel}" VerticalAlignment="Center"
+                                                       IsVisible="{Binding !IsCard}" />
+                                        </StackPanel>
+                                    </Border>
                                 </TreeDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
+                        <ScrollViewer Grid.Row="2" MaxHeight="220" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
+                            <views:StudioCompositionView />
+                        </ScrollViewer>
                     </Grid>
                 </Border>
 
@@ -104,8 +161,10 @@
                             </Grid>
                         </Grid>
                     </Border>
-                    <Grid Grid.Row="1" ClipToBounds="True">
+                    <Grid x:Name="StudioPreviewArea" Grid.Row="1" ClipToBounds="True" Background="Transparent">
                         <Image x:Name="StudioPreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
+                        <!-- Outlines of the hovered (dashed) and selected (solid) objects; clicks pass through to the area. -->
+                        <Canvas x:Name="StudioPreviewHighlights" IsHitTestVisible="False" />
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24" Spacing="12" IsVisible="{Binding !HasPreviewBitmap}">
                             <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
                             <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_StartHint}" IsVisible="{Binding !HasDraft}" />
@@ -185,49 +244,6 @@
                                     </StackPanel>
                                     <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
                                                TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                    <Border x:Name="StudioGalleryCards" Classes="studio-card-section">
-                                        <StackPanel Spacing="8">
-                                            <TextBlock Text="{DynamicResource Studio_GalleryCards}" FontWeight="SemiBold" />
-                                            <StackPanel Spacing="8" IsVisible="{Binding IsInCard}">
-                                                <TextBlock Text="{Binding CardMembershipText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                                    <Button x:Name="StudioSplitCardButton" Content="{DynamicResource Studio_SplitCard}" Command="{Binding SplitCardCommand}"
-                                                            HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_SplitCardHint}" />
-                                                    <Button x:Name="StudioDissolveCardButton" Grid.Column="1" Content="{DynamicResource Studio_DissolveCard}" Command="{Binding DissolveCardCommand}"
-                                                            HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_DissolveCardHint}" />
-                                                </Grid>
-                                            </StackPanel>
-                                            <StackPanel Spacing="8" IsVisible="{Binding CanOfferCombine}">
-                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CombineHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                                <ItemsControl x:Name="StudioCardSiblings" ItemsSource="{Binding CardSiblings}" IsVisible="{Binding HasCardSiblings}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:StudioCardSiblingOption">
-                                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" IsEnabled="{Binding CanJoin}" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <Button x:Name="StudioCombineCardButton" Content="{DynamicResource Studio_CombineCard}" Command="{Binding CombineAsCardCommand}"
-                                                        HorizontalAlignment="Stretch" />
-                                            </StackPanel>
-                                            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CardPreviewHint}" TextWrapping="Wrap"
-                                                       IsVisible="{Binding HasCardPreview}" HorizontalAlignment="Left" />
-                                            <ItemsControl x:Name="StudioCardPreview" ItemsSource="{Binding CardPreview}">
-                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:StudioCardPreviewItem">
-                                                        <Button Classes="studio-card-preview" Classes.selected="{Binding IsSelected}"
-                                                                Command="{Binding $parent[ItemsControl].((vm:StudioWorkspaceViewModel)DataContext).SelectCardCommand}"
-                                                                CommandParameter="{Binding}">
-                                                            <StackPanel Spacing="2">
-                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Classes="panel-subtitle" Text="{Binding RowsText}" IsVisible="{Binding HasRows}" TextWrapping="Wrap" />
-                                                            </StackPanel>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
                                 </StackPanel>
                                 </Expander>
                                 <Expander x:Name="StudioFullInspector" Header="{DynamicResource Studio_FullDesignInspector}"
