@@ -1009,4 +1009,26 @@
   <data name="Studio_DirectionHintVertical" xml:space="preserve"><value>左右两侧的信息栏通常纵向排列。</value></data>
   <data name="Studio_DirectionHintHorizontal" xml:space="preserve"><value>上下两侧的信息栏通常横向排列。</value></data>
   <data name="Studio_PreviewRendering" xml:space="preserve"><value>正在生成预览…</value></data>
+  <data name="Studio_StateCopy" xml:space="preserve"><value>未保存的副本</value></data>
+  <data name="Studio_StateCopyHint" xml:space="preserve"><value>保存后加入“我的模板”；不保存直接关闭不会留下副本。</value></data>
+  <data name="Studio_BasedOn" xml:space="preserve"><value>基于 {0}</value></data>
+  <data name="Studio_Duplicated" xml:space="preserve"><value>已复制到“我的模板”：{0}</value></data>
+  <data name="Studio_Templates" xml:space="preserve"><value>模板</value></data>
+  <data name="Studio_MyTemplates" xml:space="preserve"><value>我的模板</value></data>
+  <data name="Studio_BuiltInTemplates" xml:space="preserve"><value>内置模板</value></data>
+  <data name="Studio_MyTemplatesEmpty" xml:space="preserve"><value>保存的模板会出现在这里。打开内置模板即可从它的副本开始创作。</value></data>
+  <data name="Studio_NewBlank" xml:space="preserve"><value>新建空白模板</value></data>
+  <data name="Studio_SearchTemplates" xml:space="preserve"><value>搜索模板</value></data>
+  <data name="Studio_NoTemplateMatches" xml:space="preserve"><value>没有匹配的模板。</value></data>
+  <data name="Studio_TemplateOpen" xml:space="preserve"><value>打开</value></data>
+  <data name="Studio_TemplateDerive" xml:space="preserve"><value>基于它创作</value></data>
+  <data name="Studio_TemplateDuplicate" xml:space="preserve"><value>复制</value></data>
+  <data name="Studio_StartTitle" xml:space="preserve"><value>选择模板</value></data>
+  <data name="Studio_StartSubtitle" xml:space="preserve"><value>内置模板会以你的副本打开。可从空白开始，也可基于任意模板创作。</value></data>
+  <data name="Gallery_FilterMine" xml:space="preserve"><value>我的</value></data>
+  <data name="PropertyEditor_RemoveItem" xml:space="preserve"><value>移除此项</value></data>
+  <data name="PropertyEditor_Specify" xml:space="preserve"><value>指定</value></data>
+  <data name="PropertyEditor_Inherit" xml:space="preserve"><value>继承</value></data>
+  <data name="PropertyEditor_Details" xml:space="preserve"><value>展开</value></data>
+  <data name="PropertyEditor_AddItem" xml:space="preserve"><value>添加项目</value></data>
 </root>

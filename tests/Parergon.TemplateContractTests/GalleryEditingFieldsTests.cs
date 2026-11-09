@@ -171,7 +171,7 @@ public sealed class GalleryEditingFieldsTests {
             input.SetCurrentValue(TextBox.TextProperty, "700");
             Assert.Equal(700, Assert.IsType<GalleryValue<int>>(missing.Capture().Value).Value);
             var inherit = Assert.Single(view.GetVisualDescendants().OfType<CheckBox>(), control =>
-                ReferenceEquals(control.DataContext, missing.TypedEditor) && control.Content?.ToString()?.StartsWith("Inherit", StringComparison.Ordinal) == true);
+                ReferenceEquals(control.DataContext, missing.TypedEditor) && control.Name == "PropertyInheritToggle");
             inherit.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
             Assert.IsType<GalleryInheritValue>(missing.Capture().Value);
             specify.SetCurrentValue(ToggleButton.IsCheckedProperty, false);

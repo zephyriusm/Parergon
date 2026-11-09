@@ -28,7 +28,7 @@ public sealed class StudioInteractionViewTests {
             Arrange(window, view);
             Assert.False(studio.IsLibraryExpanded);
             Assert.True(view.FindControl<Button>("StudioNewButton")!.IsEffectivelyVisible);
-            Assert.True(view.FindControl<Button>("StudioOpenButton")!.IsEffectivelyVisible);
+            Assert.True(view.FindControl<Button>("StudioTemplatesButton")!.IsEffectivelyVisible);
             var status = view.FindControl<TextBlock>("StudioDraftState")!;
             Assert.Equal(studio.DraftStateText, status.Text);
             var savedStatus = status.Text;

@@ -40,6 +40,7 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             if (_deleteLibraryEntry) {
                 await _repository.DeleteAsync(entry.TemplateId, entry.Document.EntryVersion, linked.Token);
+                _thumbnails?.Delete(entry.TemplateId);
                 if (_disposed) return;
                 LibraryEntries.Remove(entry);
                 SelectedLibraryEntry = LibraryBrowser.SelectedEntry;

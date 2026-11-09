@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
         services.AddSingleton<StudioSamplePhoto>();
+        services.AddSingleton(provider => new UserTemplateThumbnailStore(provider.GetRequiredService<TemplateLibraryStoreOptions>()));
         services.AddSingleton<StudioCompositionEditor>();
         services.AddSingleton<GalleryInstanceService>();
         services.AddSingleton<TemplatePreviewRegistry>();

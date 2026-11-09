@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Templates.Documents;
@@ -23,7 +25,7 @@ public sealed partial class StudioWorkspaceViewModel {
             var entries = results.Where(result => result.IsSuccess).Select(result => result.Document!)
                 .OrderBy(document => document.Name, StringComparer.Ordinal).ThenBy(document => document.TemplateId, StringComparer.Ordinal).ToArray();
             LibraryEntries.Clear();
-            foreach (var entry in entries) LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _previews, _localization));
+            foreach (var entry in entries) LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _previews, _localization, _thumbnails));
             SelectedLibraryEntry = LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryBrowser.VisibleEntries.FirstOrDefault();
             var failures = results.Where(result => !result.IsSuccess)
                 .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message).ToArray();
@@ -44,7 +46,7 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             var document = await _repository.LoadAsync(selected.TemplateId, linked.Token);
             if (_disposed) return;
-            var draft = StudioDraft.FromLibrary(document, _serializer);
+            var draft = CreateLibraryDraft(document);
             RequestDraftChange(() => ReplaceDraft(draft));
         } catch (OperationCanceledException) when (linked.IsCancellationRequested) {
         } catch (Exception exception) when (IsUserOperationFailure(exception)) {
@@ -102,6 +104,7 @@ public sealed partial class StudioWorkspaceViewModel {
             // A committed write remains successful even if cancellation arrived after its commit point.
             if (!_disposed) {
                 UpsertEntry(result.Document);
+                QueueThumbnail(result.Document);
                 if (ReferenceEquals(_activeDraft, draft)) {
                     SetNotification(operation == StudioSaveOperation.SaveCopy
                         ? Text("Studio_CopySucceeded", "Template copy saved.") : Text("Studio_SaveSucceeded", "Template saved."));
@@ -121,11 +124,36 @@ public sealed partial class StudioWorkspaceViewModel {
         }
     }
 
+    /// <summary>The thumbnail rendering started by the last save, for callers that wait on it.</summary>
+    public Task ThumbnailWork { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Each save of a user template re-renders its library thumbnail on the sample photo; failure keeps the old one.</summary>
+    private void QueueThumbnail(TemplateLibraryDocument document) {
+        if (_thumbnails is null || _previewService is null || document.Source != TemplateSourceKind.User
+            || _samplePhoto is not { IsAvailable: true } sample) return;
+        ThumbnailWork = RenderThumbnailAsync(document, sample, _thumbnails, _previewService);
+    }
+
+    private async Task RenderThumbnailAsync(TemplateLibraryDocument document, StudioSamplePhoto sample,
+        UserTemplateThumbnailStore store, ITemplatePreviewService previews) {
+        try {
+            var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, sample.Path, sample.Metadata,
+                ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
+            using var bitmap = result.Bitmap;
+            if (!_disposed) store.Save(document.TemplateId, bitmap);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            // A thumbnail is a convenience; the saved template stands without it.
+        }
+    }
+
+    private const double ThumbnailPpi = 300;
+    private const int ThumbnailLongEdge = 480;
+
     private void UpsertEntry(TemplateLibraryDocument document) {
         var old = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == document.TemplateId);
         var selectWritten = SelectedLibraryEntry is null || SelectedLibraryEntry.TemplateId == document.TemplateId;
         if (old is not null) LibraryEntries.Remove(old);
-        var entry = new StudioLibraryEntryViewModel(document, _previews, _localization);
+        var entry = new StudioLibraryEntryViewModel(document, _previews, _localization, _thumbnails);
         var index = 0;
         while (index < LibraryEntries.Count && StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0) index++;
         LibraryEntries.Insert(index, entry);

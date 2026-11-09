@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.StudioTemplateBrowserView"
+             x:DataType="vm:StudioWorkspaceViewModel">
+    <!-- The Studio template grid: “My templates” first (most recent), then the built-in templates. -->
+    <UserControl.Styles>
+        <Style Selector="Button.studio-filter">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.studio-filter:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        </Style>
+        <Style Selector="Button.studio-filter.selected">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.studio-template">
+            <Setter Property="Width" Value="168" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.studio-template:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.studio-template:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.studio-template-thumbnail">
+            <Setter Property="Height" Value="110" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Button.studio-template:pointerover Border.studio-template-thumbnail">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+        </Style>
+        <Style Selector="Button.studio-new-template Border.studio-template-thumbnail">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Spacing="12" Margin="24,20,24,12">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="preview-empty-title" Text="{DynamicResource Studio_StartTitle}" HorizontalAlignment="Left" />
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StartSubtitle}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <ItemsControl x:Name="StudioTemplateFilters" ItemsSource="{Binding TemplateFilters}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GalleryTemplateFilterViewModel">
+                            <Button Classes="studio-filter" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" Content="{Binding Label}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox x:Name="StudioTemplateSearch" Grid.Column="1" Width="200" Height="28" MinHeight="28" VerticalAlignment="Top"
+                         Text="{Binding TemplateSearchText, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_SearchTemplates}" />
+            </Grid>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24,0,12,24" Spacing="12">
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_MyTemplates}" HorizontalAlignment="Left" />
+                <WrapPanel Orientation="Horizontal">
+                    <Button x:Name="StudioNewBlankButton" Classes="studio-template studio-new-template" Command="{Binding NewCommand}">
+                        <StackPanel Spacing="6">
+                            <Border Classes="studio-template-thumbnail">
+                                <PathIcon Classes="lucide" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Data="{StaticResource Geometry.Plus}" />
+                            </Border>
+                            <TextBlock Text="{DynamicResource Studio_NewBlank}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <ItemsControl x:Name="StudioMyTemplates" ItemsSource="{Binding MyTemplates}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </WrapPanel>
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_MyTemplatesEmpty}" TextWrapping="Wrap"
+                           IsVisible="{Binding !HasMyTemplates}" HorizontalAlignment="Left" />
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_BuiltInTemplates}" HorizontalAlignment="Left"
+                           IsVisible="{Binding HasBuiltInTemplates}" Margin="0,8,0,0" />
+                <ItemsControl x:Name="StudioBuiltInTemplates" ItemsSource="{Binding BuiltInTemplates}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_NoTemplateMatches}" IsVisible="{Binding HasNoTemplateMatches}"
+                           HorizontalAlignment="Left" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="vm:StudioTemplateCardViewModel">
+            <Button Classes="studio-template" Command="{Binding OpenCommand}" CommandParameter="{Binding Entry}"
+                    ToolTip.Tip="{Binding Entry.Description}">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{DynamicResource Studio_TemplateOpen}" Command="{Binding OpenCommand}" CommandParameter="{Binding Entry}" />
+                        <MenuItem Header="{DynamicResource Studio_TemplateDerive}" Command="{Binding DeriveCommand}" CommandParameter="{Binding Entry}" />
+                        <MenuItem Header="{DynamicResource Studio_TemplateDuplicate}" Command="{Binding DuplicateCommand}" CommandParameter="{Binding Entry}" />
+                        <Separator IsVisible="{Binding IsUserTemplate}" />
+                        <MenuItem Header="{DynamicResource Library_Rename}" Command="{Binding RenameCommand}" CommandParameter="{Binding Entry}"
+                                  IsVisible="{Binding IsUserTemplate}" />
+                        <MenuItem Header="{DynamicResource Library_Delete}" Command="{Binding DeleteCommand}" CommandParameter="{Binding Entry}"
+                                  IsVisible="{Binding IsUserTemplate}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <StackPanel Spacing="4">
+                    <Border Classes="studio-template-thumbnail">
+                        <Image Source="{Binding Entry.Thumbnail}" Stretch="Uniform" />
+                    </Border>
+                    <TextBlock Text="{Binding Entry.Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                    <TextBlock Classes="panel-subtitle" Text="{Binding DetailLabel}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+</UserControl>

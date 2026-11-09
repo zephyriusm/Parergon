@@ -109,7 +109,7 @@ public sealed class GalleryWorkspaceLayoutTests {
             var studioToolbar = Assert.Single(studioView.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("workspace-toolbar"));
             Assert.Equal(52d, studioToolbar.Bounds.Height, 1);
-            foreach (var buttonName in new[] { "StudioNewButton", "StudioOpenButton", "StudioSaveButton", "StudioMoreActionsButton" }) {
+            foreach (var buttonName in new[] { "StudioTemplatesButton", "StudioNewButton", "StudioSaveButton", "StudioMoreActionsButton" }) {
                 AssertInside(studioView.FindControl<Button>(buttonName)!, studioToolbar);
             }
             var studioPreviewToolbar = studioView.FindControl<Button>("StudioChoosePreviewPhotoButton")!.Parent!;

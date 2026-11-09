@@ -72,17 +72,17 @@ public sealed class TemplateLibraryBrowserTests {
 
             workspace.ShowStudioCommand.Execute(null);
             await workspace.Studio.InitializeAsync(TestContext.Current.CancellationToken);
-            workspace.Studio.LibraryBrowser.SelectedSource = workspace.Studio.LibraryBrowser.SourceOptions.Single(option => option.Key == "user");
             Arrange();
-            var studioFilterView = window.FindControl<StudioView>("StudioWorkspaceView")!.GetVisualDescendants().OfType<TemplateLibraryFiltersView>().Single();
-            var sourceFilter = studioFilterView.FindControl<ComboBox>("LibrarySourceFilter")!;
-            Assert.Same(workspace.Studio.LibraryBrowser.SelectedSource, sourceFilter.SelectedItem);
-            Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<TemplateLibraryFilterOption>(sourceFilter.SelectedItem).Label));
-            workspace.Studio.DeleteLibraryEntryCommand.Execute(null);
+            // The Studio start page groups the library into the user's templates and the built-in ones.
+            var userEntry = workspace.Studio.LibraryEntries.First(entry => entry.IsUserTemplate);
+            Assert.Contains(workspace.Studio.MyTemplates, card => ReferenceEquals(card.Entry, userEntry));
+            Assert.All(workspace.Studio.BuiltInTemplates, card => Assert.False(card.IsUserTemplate));
+            Assert.False(workspace.Studio.DeleteTemplateCommand.CanExecute(workspace.Studio.BuiltInTemplates[0].Entry));
+            workspace.Studio.DeleteTemplateCommand.Execute(userEntry);
             Assert.True(workspace.Studio.IsLibraryDialogOpen);
             Capture("studio-user-delete-confirmation");
             workspace.Studio.CancelDialogCommand.Execute(null);
-            await workspace.Studio.OpenSelectedCommand.ExecuteAsync(null);
+            await workspace.Studio.OpenTemplateCommand.ExecuteAsync(userEntry);
             Assert.False(workspace.Studio.HasError, workspace.Studio.ErrorMessage);
             Arrange();
             Assert.False(workspace.Studio.IsLibraryExpanded);

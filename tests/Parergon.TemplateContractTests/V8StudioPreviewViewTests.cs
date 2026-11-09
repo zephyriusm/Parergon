@@ -26,8 +26,7 @@ public sealed class V8StudioPreviewViewTests {
         var studio = fixture.Workspace.Studio;
         await studio.InitializeAsync(TestContext.Current.CancellationToken);
         var builtin = studio.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
-        fixture.View.FindControl<ListBox>("StudioLibraryList")!.SelectedItem = builtin;
-        await studio.OpenSelectedCommand.ExecuteAsync(null);
+        await studio.OpenTemplateCommand.ExecuteAsync(builtin);
         var draft = studio.ActiveDraft!;
         var baseline = draft.Baseline;
         var hash = baseline!.Snapshot.ContentHash;

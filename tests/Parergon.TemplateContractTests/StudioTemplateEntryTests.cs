@@ -1,0 +1,171 @@
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+/// <summary>Phase 2: the template grid, copies of built-in templates and the recorded source template.</summary>
+[Collection(LocalizationTestCollection.Name)]
+public sealed class StudioTemplateEntryTests {
+    [Fact]
+    public async Task A_built_in_template_opens_as_a_clean_copy_that_saves_straight_into_my_templates() {
+        var builtIn = StudioTestFixtures.Document(builtIn: true);
+        var repository = new ControlledStudioRepository(builtIn);
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+
+        await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+        var draft = workspace.ActiveDraft!;
+        Assert.True(draft.IsCopy);
+        Assert.Equal("Camera copy", draft.Metadata.Name);
+        Assert.False(workspace.HasUnsavedChanges);
+        Assert.Equal("Unsaved copy", workspace.DraftStateText);
+        Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+        Assert.False(workspace.ShowsStartPage);
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsNamingDialogOpen);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(1, repository.Calls);
+        var origin = Assert.IsType<TemplateOrigin>(repository.CapturedMetadata!.Origin);
+        Assert.Equal(builtIn.TemplateId, origin.TemplateId);
+        Assert.Equal("Camera", origin.TemplateName);
+        Assert.Equal(3, origin.ContentRevision);
+        Assert.Equal("Camera copy", repository.Latest.Name);
+        Assert.Equal(repository.Latest.TemplateId, draft.SaveTarget!.TemplateId);
+        // The saved copy still reads as based on its source.
+        Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+    }
+
+    [Fact]
+    public async Task Closing_an_untouched_copy_asks_nothing_and_writes_nothing() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+        await workspace.OpenTemplateCommand.ExecuteAsync(workspace.LibraryEntries[0]);
+
+        workspace.CloseDraftCommand.Execute(null);
+        Assert.False(workspace.IsDraftChangeConfirmationOpen);
+        Assert.False(workspace.HasDraft);
+        Assert.True(workspace.ShowsStartPage);
+        Assert.Equal(0, repository.Calls);
+    }
+
+    [Fact]
+    public async Task A_user_template_opens_in_place_and_create_from_this_starts_a_copy() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+        var entry = workspace.LibraryEntries[0];
+
+        await workspace.OpenTemplateCommand.ExecuteAsync(entry);
+        Assert.False(workspace.ActiveDraft!.IsCopy);
+        Assert.Equal(entry.TemplateId, workspace.ActiveDraft.SaveTarget!.TemplateId);
+        Assert.Equal("", workspace.BasedOnText);
+
+        workspace.CloseDraftCommand.Execute(null);
+        await workspace.DeriveTemplateCommand.ExecuteAsync(entry);
+        Assert.True(workspace.ActiveDraft!.IsCopy);
+        Assert.Null(workspace.ActiveDraft.SaveTarget);
+        Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+    }
+
+    [Fact]
+    public async Task Duplicate_writes_a_based_on_copy_into_my_templates() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(workspace.MyTemplates);
+
+        await workspace.DuplicateTemplateCommand.ExecuteAsync(workspace.LibraryEntries[0]);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.False(workspace.HasDraft);
+        var card = Assert.Single(workspace.MyTemplates);
+        Assert.Equal("Camera copy", card.Entry.Name);
+        Assert.Equal("classic_camera", card.Entry.Document.Origin!.TemplateId);
+        Assert.Contains("Based on Camera", card.DetailLabel);
+    }
+
+    [Fact]
+    public void The_grid_lists_my_templates_newest_first_then_built_in_ones_and_search_narrows_both() {
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace();
+        var basis = StudioTestFixtures.Document();
+        StudioLibraryEntryViewModel Entry(string name, int day, bool builtIn) => new(basis with {
+            TemplateId = builtIn ? "builtin." + name.ToLowerInvariant() : Guid.NewGuid().ToString("N"), Name = name,
+            Source = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User, UpdatedAt = basis.CreatedAt.AddDays(day),
+        });
+        foreach (var entry in new[] { Entry("Older", 1, false), Entry("Newer", 5, false), Entry("Classic", 0, true) }) workspace.LibraryEntries.Add(entry);
+
+        Assert.Equal(["Newer", "Older"], workspace.MyTemplates.Select(card => card.Entry.Name));
+        Assert.Equal(["Classic"], workspace.BuiltInTemplates.Select(card => card.Entry.Name));
+        Assert.True(workspace.ShowsStartPage);
+
+        workspace.TemplateSearchText = "old";
+        Assert.Equal(["Older"], workspace.MyTemplates.Select(card => card.Entry.Name));
+        Assert.Empty(workspace.BuiltInTemplates);
+        workspace.TemplateSearchText = "nothing like it";
+        Assert.True(workspace.HasNoTemplateMatches);
+    }
+
+    [Fact]
+    public async Task Saving_a_user_template_renders_its_thumbnail_on_the_sample_and_a_failure_is_silent() {
+        var directory = Path.Combine(Path.GetTempPath(), "parergon-thumbs-" + Guid.NewGuid().ToString("N"));
+        var sample = Path.Combine(directory, "sample.png");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllBytesAsync(sample, [0], TestContext.Current.CancellationToken);
+        try {
+            var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+            var previews = new RecordingPreviews();
+            var serializer = new TemplateDocumentSerializer();
+            using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+                new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
+                new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null),
+                previews, samplePhoto: new StudioSamplePhoto { Path = sample }, thumbnails: new UserTemplateThumbnailStore(Path.Combine(directory, "thumbs")));
+            workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
+            workspace.MetadataDescription = "Changed";
+            await workspace.SaveCommand.ExecuteAsync(null);
+            await workspace.ThumbnailWork;
+
+            Assert.False(workspace.HasError, workspace.ErrorMessage);
+            var request = Assert.Single(previews.Requests, item => item.LongEdge == 480);
+            Assert.Equal(Path.GetFullPath(sample), Path.GetFullPath(request.Path));
+            Assert.Equal("ILCE-7M4", request.Metadata!.CameraModel);
+            Assert.False(File.Exists(Path.Combine(directory, "thumbs", repository.Latest.TemplateId + ".png")));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void An_origin_name_needs_the_source_id() {
+        var document = StudioTestFixtures.Document() with { Origin = new TemplateOrigin { DraftId = Guid.NewGuid().ToString("N"), TemplateName = "Orphan" } };
+        var serializer = new TemplateDocumentSerializer();
+        Assert.ThrowsAny<Exception>(() => serializer.Serialize(document));
+        var named = StudioTestFixtures.Document() with { Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic", ContentRevision = 6 } };
+        Assert.Equal("Classic", serializer.Deserialize(serializer.Serialize(named)).Origin!.TemplateName);
+    }
+
+    private sealed class RecordingPreviews : ITemplatePreviewService {
+        public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests { get; } = [];
+
+        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
+            int previewLongEdge = 1280, CancellationToken cancellationToken = default) => Record(photoPath, null, previewLongEdge);
+
+        public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
+            ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
+            CancellationToken cancellationToken = default) => Record(photoPath, metadataOverride, previewLongEdge);
+
+        private Task<TemplatePreviewResult> Record(string path, ImageMetadataOverride? metadata, int longEdge) {
+            Requests.Add((path, metadata, longEdge));
+            return Task.FromException<TemplatePreviewResult>(new InvalidOperationException("Recorded only."));
+        }
+    }
+}

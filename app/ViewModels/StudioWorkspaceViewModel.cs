@@ -20,6 +20,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private readonly TemplateDocumentSerializer _serializer;
     private readonly ILocalizationService _localization;
     private readonly TemplatePreviewRegistry? _previews;
+    private readonly UserTemplateThumbnailStore? _thumbnails;
     private readonly CancellationTokenSource _lifetime = new();
     private StudioDraft? _activeDraft;
     private TemplateDefinition? _displayedDefinition;
@@ -38,7 +39,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private StudioSaveOperation _namingOperation;
     private Action? _pendingDraftChange;
     private bool _isRebuildingTree;
-    private bool _isLibraryExpanded = true;
+    private bool _isLibraryExpanded;
     private CancellationTokenSource? _liveApplyCancellation;
     private long _liveSession;
 
@@ -46,7 +47,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
         StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
-        StudioSamplePhoto? samplePhoto = null) {
+        StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null) {
+        _thumbnails = thumbnails;
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
@@ -106,6 +108,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         ConvertToStackCommand = new RelayCommand(() => ConvertLayout(false), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: GridLayout });
         ConvertToGridCommand = new RelayCommand(() => ConvertLayout(true), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: StackLayout });
         InitializeCards();
+        InitializeTemplates();
         _localization.CultureChanged += OnCultureChanged;
     }
 
@@ -131,7 +134,11 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo && !HasPendingInputs;
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
     public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
-    public bool IsLibraryExpanded { get => _isLibraryExpanded; set => SetProperty(ref _isLibraryExpanded, value); }
+    /// <summary>While editing, whether the template drawer covers the outline.</summary>
+    public bool IsLibraryExpanded {
+        get => _isLibraryExpanded;
+        set { if (SetProperty(ref _isLibraryExpanded, value)) OnPropertyChanged(nameof(ShowsTemplateDrawer)); }
+    }
     public ObservableCollection<StudioNodeViewModel> RootNodes { get; } = [];
     public ObservableCollection<string> ValidationErrors { get; } = [];
     public StudioNodeEditorViewModel? NodeEditor => _nodeEditor;
@@ -389,6 +396,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(CanRedo));
         RefreshCompositionCommands();
         RefreshCardCommands();
+        RefreshTemplateCommands();
         ApplyDirectionSuggestionCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));

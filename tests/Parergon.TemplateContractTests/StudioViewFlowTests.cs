@@ -53,6 +53,10 @@ public sealed class StudioViewFlowTests {
         Assert.False(draft.HasUnsavedChanges);
         Assert.NotNull(draft.Baseline);
         var templateId = draft.SaveTarget!.TemplateId;
+        // Saving renders the library thumbnail on the built-in sample photo.
+        await fixture.Studio.ThumbnailWork;
+        Assert.True(File.Exists(fixture.ThumbnailPath(templateId)), fixture.ThumbnailPath(templateId));
+        Assert.NotNull(fixture.Studio.LibraryEntries.Single(entry => entry.TemplateId == templateId).Thumbnail);
         var saved = await fixture.Repository.LoadAsync(templateId, TestContext.Current.CancellationToken);
         Assert.Equal("Studio round trip", saved.Name);
         Assert.Equal("Saved from the actual Studio controls", Literal(Find(saved.CurrentRevision.Snapshot.Definition, textId)));
@@ -63,9 +67,13 @@ public sealed class StudioViewFlowTests {
         fixture.Studio.CloseDraftCommand.Execute(null);
         Assert.False(fixture.Studio.HasDraft);
         Assert.True(draft.IsClosed);
-        fixture.SelectLibraryEntry(templateId);
-        await fixture.ClickAsync("StudioOpenButton");
+        // With no draft open, the start page lists the saved template under “My templates”.
+        await fixture.OpenTemplateAsync(templateId);
 
+        fixture.Studio.IsLibraryExpanded = true;
+        fixture.Capture("studio-template-drawer");
+        Assert.True(fixture.View.FindControl<Border>("StudioTemplateDrawer")!.IsVisible);
+        fixture.Studio.IsLibraryExpanded = false;
         var reopened = fixture.Studio.ActiveDraft!;
         Assert.NotSame(draft, reopened);
         Assert.Equal(saved.CurrentRevision.Snapshot.ContentHash, reopened.Baseline!.Snapshot.ContentHash);
@@ -218,6 +226,7 @@ public sealed class StudioViewFlowTests {
         }
 
         public string DocumentPath(string templateId) => Path.Combine(_store, templateId + ".json");
+        public string ThumbnailPath(string templateId) => Path.Combine(_store, "thumbnails", templateId + ".png");
 
         public TextBox InputControl(string name) => View.FindControl<TextBox>(name)!;
 
@@ -232,10 +241,16 @@ public sealed class StudioViewFlowTests {
             Arrange();
         }
 
-        public void SelectLibraryEntry(string templateId) {
-            var entry = Studio.LibraryEntries.Single(item => item.TemplateId == templateId);
-            View.FindControl<ListBox>("StudioLibraryList")!.SelectedItem = entry;
-            Assert.Same(entry, Studio.SelectedLibraryEntry);
+        public async Task OpenTemplateAsync(string templateId) {
+            Arrange();
+            var page = View.FindControl<Border>("StudioStartPage")!;
+            Assert.True(page.IsVisible);
+            Capture("studio-start-page");
+            var card = page.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.DataContext is StudioTemplateCardViewModel item && item.Entry.TemplateId == templateId);
+            card.Command!.Execute(card.CommandParameter);
+            await Studio.OpenTemplateCommand.ExecutionTask!;
+            Arrange();
         }
 
         public void Click(string name) {

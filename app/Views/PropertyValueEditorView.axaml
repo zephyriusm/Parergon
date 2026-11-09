@@ -19,19 +19,19 @@
                         <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Breadcrumb}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="↑" Command="{Binding MoveUpItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" />
                         <Button Grid.Column="2" Content="↓" Command="{Binding MoveDownItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" />
-                        <Button Grid.Column="3" Content="−" Command="{Binding RemoveItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" ToolTip.Tip="Remove item / 移除此项" />
+                        <Button Grid.Column="3" Content="−" Command="{Binding RemoveItemCommand}" IsVisible="{Binding CanRemove}" Padding="6,2" ToolTip.Tip="{DynamicResource PropertyEditor_RemoveItem}" />
                     </Grid>
-                    <CheckBox Content="Specify / 指定" IsChecked="{Binding IsPresent, Mode=TwoWay}" IsVisible="{Binding IsOptional}" />
-                    <CheckBox Content="Inherit / 继承" IsChecked="{Binding IsInherited, Mode=TwoWay}" IsVisible="{Binding ShowInherit}" />
+                    <CheckBox Name="PropertySpecifyToggle" Content="{DynamicResource PropertyEditor_Specify}" IsChecked="{Binding IsPresent, Mode=TwoWay}" IsVisible="{Binding IsOptional}" />
+                    <CheckBox Name="PropertyInheritToggle" Content="{DynamicResource PropertyEditor_Inherit}" IsChecked="{Binding IsInherited, Mode=TwoWay}" IsVisible="{Binding ShowInherit}" />
                     <TextBlock Text="{Binding ReadOnlyValue}" IsVisible="{Binding IsReadOnly}" Opacity="0.65" TextWrapping="Wrap" />
                     <TextBox Text="{Binding TextValue, Mode=TwoWay}" IsVisible="{Binding ShowText}" TextWrapping="Wrap" MinWidth="0" />
                     <CheckBox IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding ShowBoolean}" />
                     <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsVisible="{Binding ShowOptions}" HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ToggleButton Content="Details / 展开" IsChecked="{Binding IsExpanded, Mode=TwoWay}" IsVisible="{Binding HasChildren}" HorizontalAlignment="Left" />
+                    <ToggleButton Content="{DynamicResource PropertyEditor_Details}" IsChecked="{Binding IsExpanded, Mode=TwoWay}" IsVisible="{Binding HasChildren}" HorizontalAlignment="Left" />
                     <ItemsControl ItemsSource="{Binding VisibleChildren}" />
-                    <Button Content="Add item / 添加项目" Command="{Binding AddItemCommand}" IsVisible="{Binding IsArray}" IsEnabled="{Binding IsPresent}" HorizontalAlignment="Left" />
+                    <Button Content="{DynamicResource PropertyEditor_AddItem}" Command="{Binding AddItemCommand}" IsVisible="{Binding IsArray}" IsEnabled="{Binding IsPresent}" HorizontalAlignment="Left" />
                     <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap"
                                Foreground="{DynamicResource Brush.Status.Error}" HorizontalAlignment="Left" />
                 </StackPanel>

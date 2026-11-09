@@ -18,8 +18,11 @@ public sealed record TemplateRevision {
 public enum TemplateSourceKind { BuiltIn, User }
 public enum TemplateCategory { None, Horizontal, Vertical, Overlay, Composite, Frame }
 
+/// <summary>Where a design came from. A derived template records it and never follows later changes to the source.</summary>
 public sealed record TemplateOrigin {
     public string? TemplateId { get; init; }
+    /// <summary>The source's name when the design was taken, shown as “based on …” even after the source changes or is deleted.</summary>
+    public string? TemplateName { get; init; }
     public long? ContentRevision { get; init; }
     public string? DraftId { get; init; }
     public string? InstanceId { get; init; }

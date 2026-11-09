@@ -8,14 +8,18 @@ namespace Parergon.App.ViewModels;
 
 public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
     private readonly TemplatePreviewRegistry? _previews;
+    private readonly UserTemplateThumbnailStore? _thumbnails;
     private readonly ILocalizationService _localization;
     private Bitmap? _thumbnail;
     private bool _thumbnailRequested;
     private bool _disposed;
     public StudioLibraryEntryViewModel(TemplateLibraryDocument document,
-        TemplatePreviewRegistry? previews = null, ILocalizationService? localization = null) {
+        TemplatePreviewRegistry? previews = null, ILocalizationService? localization = null,
+        UserTemplateThumbnailStore? thumbnails = null) {
         Document = document;
         _previews = previews;
+        _thumbnails = thumbnails;
+        if (_thumbnails is not null && IsUserTemplate) _thumbnails.Changed += OnThumbnailChanged;
         _localization = localization ?? LocalizationService.English;
         _localization.CultureChanged += OnCultureChanged;
     }
@@ -36,10 +40,23 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
         get {
             if (!_thumbnailRequested && !_disposed) {
                 _thumbnailRequested = true;
-                _thumbnail = _previews?.TryLoadFixedPreview(Document.ThumbnailId);
+                // A user template shows its own rendering; others (and a missing file) use the registered preview.
+                _thumbnail = (IsUserTemplate ? _thumbnails?.TryLoad(Document.TemplateId) : null)
+                    ?? _previews?.TryLoadFixedPreview(Document.ThumbnailId);
             }
             return _thumbnail;
         }
+    }
+
+    public DateTimeOffset UpdatedAt => Document.UpdatedAt;
+
+    private void OnThumbnailChanged(string templateId) {
+        if (_disposed || templateId != Document.TemplateId) return;
+        var previous = _thumbnail;
+        _thumbnail = null;
+        _thumbnailRequested = false;
+        OnPropertyChanged(nameof(Thumbnail));
+        previous?.Dispose();
     }
 
     private void OnCultureChanged(object? sender, EventArgs e) {
@@ -51,6 +68,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
         if (_disposed) return;
         _disposed = true;
         _localization.CultureChanged -= OnCultureChanged;
+        if (_thumbnails is not null) _thumbnails.Changed -= OnThumbnailChanged;
         _thumbnail?.Dispose();
         _thumbnail = null;
     }

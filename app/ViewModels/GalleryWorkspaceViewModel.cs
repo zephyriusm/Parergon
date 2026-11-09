@@ -25,6 +25,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly ILocalizationService _localization;
     private readonly LogoRegistry? _logos;
     private readonly TemplatePreviewRegistry? _previews;
+    private readonly UserTemplateThumbnailStore? _thumbnails;
     private readonly CancellationTokenSource _lifetime = new();
     private bool _initialized;
     private bool _disposed;
@@ -37,7 +38,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public GalleryWorkspaceViewModel(GalleryPhotoSessionViewModel session, ITemplateLibraryRepository repository,
         GalleryInstanceService instances, IGalleryTemplateRenderService renderer,
         ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null,
-        FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null) {
+        FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null, UserTemplateThumbnailStore? thumbnails = null) {
+        _thumbnails = thumbnails;
         Session = session ?? throw new ArgumentNullException(nameof(session));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _instances = instances ?? throw new ArgumentNullException(nameof(instances));
@@ -106,7 +108,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             _suppressTemplateActivation = true;
             try {
                 LibraryEntries.Clear();
-                foreach (var result in results.Where(result => result.Document is not null)) LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!, _previews, _localization));
+                foreach (var result in results.Where(result => result.Document is not null)) LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!, _previews, _localization, _thumbnails));
                 SelectedTemplate = LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryBrowser.VisibleEntries.FirstOrDefault();
             } finally { _suppressTemplateActivation = false; }
             InitializePhotosFromSelection();
@@ -125,6 +127,10 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private const double GalleryOutputPpi = 300;
 
     private static double? CapturePpi() => GalleryOutputPpi;
+
+    /// <summary>The previewed photo with its edited shooting data, so Studio can preview a template on it.</summary>
+    internal (string Path, ImageMetadataOverride? Metadata, double? Ppi)? CurrentPhotoContext() =>
+        Session.SelectedImage is { } photo ? (photo.SourcePath, Session.CaptureMetadataOverride(photo), CapturePpi()) : null;
 
     private void RefreshPreview() {
         _contextRevision = checked(_contextRevision + 1);

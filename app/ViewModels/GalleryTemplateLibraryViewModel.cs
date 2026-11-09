@@ -28,7 +28,7 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
         _localization = localization;
         _selectTemplate = selectTemplate;
         _editInStudioCommand = editInStudioCommand;
-        Filters = [new(null, localization, SelectFilter), .. CategoryOrder.Select(category => new GalleryTemplateFilterViewModel(category, localization, SelectFilter))];
+        Filters = [new(null, localization, SelectFilter), new(null, localization, SelectFilter, mine: true), .. CategoryOrder.Select(category => new GalleryTemplateFilterViewModel(category, localization, SelectFilter))];
         _selectedFilter = Filters[0];
         _selectedFilter.IsSelected = true;
         _browser.VisibleEntries.CollectionChanged += OnVisibleEntriesChanged;
@@ -38,7 +38,7 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
         RefreshEntries();
     }
 
-    /// <summary>Category chips for the style strip; the first entry shows every category.</summary>
+    /// <summary>Category chips for the style strip: every template, the user's own, then each category.</summary>
     public IReadOnlyList<GalleryTemplateFilterViewModel> Filters { get; }
     /// <summary>The style strip's card list for the selected chip, in category order.</summary>
     public ObservableCollection<GalleryTemplateCardViewModel> Cards { get; } = [];
@@ -79,7 +79,8 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
     private void RefreshCards() {
         Cards.Clear();
         foreach (var card in _allCards) {
-            if (_selectedFilter.Category is not { } category || card.Entry.Category == category) Cards.Add(card);
+            if (_selectedFilter.IsMine ? card.Entry.IsUserTemplate
+                : _selectedFilter.Category is not { } category || card.Entry.Category == category) Cards.Add(card);
         }
     }
 
@@ -115,16 +116,19 @@ public sealed class GalleryTemplateFilterViewModel : ViewModelBase {
     private bool _isSelected;
 
     internal GalleryTemplateFilterViewModel(TemplateCategory? category, ILocalizationService localization,
-        Action<GalleryTemplateFilterViewModel> select) {
+        Action<GalleryTemplateFilterViewModel> select, bool mine = false) {
         Category = category;
+        IsMine = mine;
         _localization = localization;
         SelectCommand = new RelayCommand(() => select(this));
     }
 
     /// <summary>The filtered category, or null for every category.</summary>
     public TemplateCategory? Category { get; }
+    /// <summary>Shows only the user's own templates (everything not built in, copies included).</summary>
+    public bool IsMine { get; }
     public RelayCommand SelectCommand { get; }
-    public string Label => Category is { } category
+    public string Label => IsMine ? _localization.Get("Gallery_FilterMine", "Mine") : Category is { } category
         ? _localization.Get("Gallery_Filter" + category, category.ToString())
         : _localization.Get("Library_All", "All");
     public bool IsSelected {

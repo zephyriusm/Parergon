@@ -26,6 +26,7 @@ public sealed partial class StudioWorkspaceViewModel {
             if (!HasDraft) return Text("Studio_StateNoDraft", "No template open");
             if (IsSaving) return Text("Studio_StateSaving", "Saving…");
             if (HasPendingInputs) return HasError ? Text("Studio_StateInvalid", "Input not valid") : Text("Studio_StatePending", "Updating preview…");
+            if (IsUntouchedCopy) return Text("Studio_StateCopy", "Unsaved copy");
             if (HasUnsavedChanges) return Text("Studio_StateUnsaved", "Unsaved changes");
             return IsBuiltInDraft ? Text("Studio_StateBuiltIn", "Built-in template") : Text("Studio_StateSaved", "All changes saved");
         }
@@ -40,12 +41,15 @@ public sealed partial class StudioWorkspaceViewModel {
             if (HasPendingInputs) return HasError
                 ? Text("Studio_StateInvalidHint", "Fix the highlighted input. The preview keeps the last valid design; leaving the object drops input that cannot be used.")
                 : Text("Studio_StatePendingHint", "Edits apply as you type. The preview keeps the last valid design until the new one is ready.");
+            if (IsUntouchedCopy) return Text("Studio_StateCopyHint", "Save adds this copy to My templates. Closing it without saving leaves nothing behind.");
             if (IsBuiltInDraft) return Text("Studio_StateBuiltInHint", "Save creates a personal copy; the built-in template remains unchanged.");
             if (_activeDraft!.SaveTarget is null) return Text("Studio_StateNewHint", "This draft has not been saved to the library. Save creates a new user template.");
             if (HasUnsavedChanges) return Text("Studio_StateUnsavedHint", "The preview includes applied edits. Save to update the library template.");
             return Text("Studio_StateSavedHint", "The current design matches its saved version. Preview settings do not change the template.");
         }
     }
+
+    private bool IsUntouchedCopy => HasDraft && _activeDraft!.IsCopy && _activeDraft.SaveTarget is null && !HasUnsavedChanges;
 
     private bool IsBuiltInDraft => HasDraft && _activeDraft!.SaveTarget is null
         && _activeDraft.Baseline?.PublishedDocument?.Source == TemplateSourceKind.BuiltIn;

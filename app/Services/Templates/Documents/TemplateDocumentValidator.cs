@@ -82,6 +82,10 @@ public sealed partial class TemplateDocumentValidator {
             if (document.Origin is { } origin) {
                 if (origin.TemplateId is not null) Id(origin.TemplateId, "$.origin.templateId");
                 if (origin.DraftId is not null) Id(origin.DraftId, "$.origin.draftId");
+                if (origin.TemplateName is not null) {
+                    Id(origin.TemplateName, "$.origin.templateName");
+                    if (origin.TemplateId is null) Error("$.origin.templateName", "An origin name requires a template ID.");
+                }
                 if (origin.InstanceId is not null) Id(origin.InstanceId, "$.origin.instanceId");
                 if (origin.ContentRevision is { } revision && (revision < 1 || origin.TemplateId is null)) {
                     Error("$.origin.contentRevision", "A positive origin revision requires a template ID.");

@@ -426,7 +426,7 @@ Studio 捕获固定定义、能力和已提交模板覆盖，生成完整设计�
 
 用户已切换草稿时，回调只能更新原草稿仍有效的会话，不能把当前界面切回。来源保存绑定已变或会话已关闭时，不让过期回调覆盖新状态；已提交文件仍按成功操作记录。写入失败不改保存目标/基线，提交前取消终止，提交后不能误报未保存。
 
-SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来源，不形成继承或自动更新。它们均不改原库文件或来源 Gallery 实例。普通 Save 无变化为 no-op；名称等元信息改变仍需存储提交。
+SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来源（templateId、可选 templateName 与 contentRevision），不形成继承或自动更新。templateName 是取得设计时来源的名称，用于显示“基于 …”，须同时有 templateId。它们均不改原库文件或来源 Gallery 实例。普通 Save 无变化为 no-op；名称等元信息改变仍需存储提交。
 
 ### 10.4 显式更新
 

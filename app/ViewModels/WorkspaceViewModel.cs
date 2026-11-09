@@ -125,8 +125,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     private void OpenSelectedTemplateInStudio(StudioLibraryEntryViewModel? entry) {
         if (!CanOpenSelectedTemplateInStudio(entry)) return;
         var selected = entry ?? Gallery.SelectedTemplate!;
-        var draft = StudioDraft.FromLibrary(selected.Document);
-        if (Studio.RequestOpenDraft(draft)) SetActiveWorkspace(ApplicationWorkspace.Studio);
+        // Built-in templates open as the user's own copy; the Gallery photo becomes the Studio sample.
+        var draft = Studio.CreateLibraryDraft(selected.Document);
+        var photo = Gallery.CurrentPhotoContext();
+        if (Studio.RequestOpenDraft(draft, photo?.Path, photo?.Metadata, photo?.Ppi)) SetActiveWorkspace(ApplicationWorkspace.Studio);
     }
 
     internal void CompleteClose() {

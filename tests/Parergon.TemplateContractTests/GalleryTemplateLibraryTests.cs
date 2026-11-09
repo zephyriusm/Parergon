@@ -137,7 +137,7 @@ public sealed class GalleryTemplateLibraryTests {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
-        Assert.Equal(6, library.Filters.Count);
+        Assert.Equal(7, library.Filters.Count);
         Assert.Null(library.SelectedFilter.Category);
         Assert.Equal(entries.Count, library.Cards.Count);
         var overlayCard = library.Cards.Single(card => card.Entry.Category == TemplateCategory.Overlay);
@@ -151,6 +151,21 @@ public sealed class GalleryTemplateLibraryTests {
 
         library.Filters[0].SelectCommand.Execute(null);
         Assert.Equal(entries.Count, library.Cards.Count);
+    }
+
+    [Fact]
+    public void Mine_shows_every_template_that_is_not_built_in() {
+        var entries = Entries();
+        var builtIn = new StudioLibraryEntryViewModel(entries[0].Document with { TemplateId = "classic_camera", Source = TemplateSourceKind.BuiltIn });
+        entries[0] = builtIn;
+        using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
+        using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
+        var mine = library.Filters[1];
+        Assert.True(mine.IsMine);
+        Assert.Equal("Mine", mine.Label);
+        mine.SelectCommand.Execute(null);
+        Assert.Equal(entries.Count - 1, library.Cards.Count);
+        Assert.DoesNotContain(library.Cards, card => ReferenceEquals(card.Entry, builtIn));
     }
 
     private static ObservableCollection<StudioLibraryEntryViewModel> Entries() => [

@@ -17,14 +17,16 @@
             <Border Classes="workspace-toolbar">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ToggleButton x:Name="StudioTemplatesButton" Content="{DynamicResource Studio_Templates}"
+                                      IsChecked="{Binding IsLibraryExpanded, Mode=TwoWay}" IsEnabled="{Binding HasDraft}" />
                         <Button x:Name="StudioNewButton" Content="{DynamicResource Studio_New}" Command="{Binding NewCommand}" />
-                        <Button x:Name="StudioOpenButton" Content="{DynamicResource Studio_Open}" Command="{Binding OpenSelectedCommand}"
-                                ToolTip.Tip="{Binding SelectedLibraryEntry.Name}" />
-                        <ToggleButton x:Name="StudioLibraryToggle" Content="{DynamicResource Studio_Library}"
-                                      IsChecked="{Binding IsLibraryExpanded, Mode=TwoWay}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="{Binding DraftDisplayName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding DraftDisplayName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="StudioBasedOn" Classes="panel-subtitle" Text="{Binding BasedOnText}" IsVisible="{Binding HasBasedOn}"
+                                       VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
                         <TextBlock x:Name="StudioDraftState" Classes="panel-subtitle draft-state" Classes.unsaved="{Binding HasUnsavedChanges}"
                                    Text="{Binding DraftStateText}" ToolTip.Tip="{Binding DraftStateHint}" TextTrimming="CharacterEllipsis"
                                    HorizontalAlignment="Left" />
@@ -51,28 +53,7 @@
                 <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
                         Background="{DynamicResource Brush.Background.Panel}" Padding="12">
                     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
-                        <Expander Header="{DynamicResource Studio_Library}" IsExpanded="{Binding IsLibraryExpanded, Mode=TwoWay}" HorizontalContentAlignment="Stretch">
-                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{DynamicResource Studio_Library}" />
-                            <Button Grid.Column="1" Content="{DynamicResource Studio_Refresh}" Command="{Binding RefreshLibraryCommand}" />
-                        </Grid>
-                        <views:TemplateLibraryFiltersView Grid.Row="1" DataContext="{Binding LibraryBrowser}" />
-                        <ListBox x:Name="StudioLibraryList" Grid.Row="2" MinHeight="72" MaxHeight="160"
-                                 ItemsSource="{Binding LibraryBrowser.VisibleEntries}" SelectedItem="{Binding SelectedLibraryEntry, Mode=TwoWay}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:StudioLibraryEntryViewModel">
-                                    <views:TemplateLibraryCardView />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
-                            <Button x:Name="StudioRenameLibraryButton" Content="{DynamicResource Library_Rename}" Command="{Binding RenameLibraryEntryCommand}" HorizontalAlignment="Stretch" />
-                            <Button x:Name="StudioDeleteLibraryButton" Grid.Column="1" Content="{DynamicResource Library_Delete}" Command="{Binding DeleteLibraryEntryCommand}" HorizontalAlignment="Stretch" />
-                        </Grid>
-                        </Grid>
-                        </Expander>
-                        <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <Border Grid.Row="1">
                             <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
                         </Border>
                         <ScrollViewer Grid.Row="2" MaxHeight="200" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
@@ -264,6 +245,23 @@
                             </StackPanel>
                         </ScrollViewer>
 
+                    </Grid>
+                </Border>
+                <!-- Start page: no draft open. -->
+                <Border x:Name="StudioStartPage" Grid.ColumnSpan="3" Background="{DynamicResource Brush.Background.Workspace}"
+                        IsVisible="{Binding ShowsStartPage}">
+                    <views:StudioTemplateBrowserView />
+                </Border>
+                <!-- Template drawer: covers the outline while editing; choosing a template closes it. -->
+                <Border x:Name="StudioTemplateDrawer" Grid.ColumnSpan="2" Width="560" HorizontalAlignment="Left"
+                        Background="{DynamicResource Brush.Background.Panel}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
+                        BoxShadow="4 0 16 0 #33000000" IsVisible="{Binding ShowsTemplateDrawer}">
+                    <Grid>
+                        <views:StudioTemplateBrowserView />
+                        <Button x:Name="StudioCloseDrawerButton" Classes="ghost" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
+                                Command="{Binding ToggleTemplateDrawerCommand}" ToolTip.Tip="{DynamicResource Action_Cancel}">
+                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Close}" />
+                        </Button>
                     </Grid>
                 </Border>
             </Grid>

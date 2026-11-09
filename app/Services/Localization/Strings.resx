@@ -1009,4 +1009,26 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_DirectionHintVertical" xml:space="preserve"><value>Side bars usually run vertically.</value></data>
   <data name="Studio_DirectionHintHorizontal" xml:space="preserve"><value>Top and bottom bars usually run horizontally.</value></data>
   <data name="Studio_PreviewRendering" xml:space="preserve"><value>Rendering the preview…</value></data>
+  <data name="Studio_StateCopy" xml:space="preserve"><value>Unsaved copy</value></data>
+  <data name="Studio_StateCopyHint" xml:space="preserve"><value>Save adds this copy to My templates. Closing it without saving leaves nothing behind.</value></data>
+  <data name="Studio_BasedOn" xml:space="preserve"><value>Based on {0}</value></data>
+  <data name="Studio_Duplicated" xml:space="preserve"><value>Copied to My templates as “{0}”.</value></data>
+  <data name="Studio_Templates" xml:space="preserve"><value>Templates</value></data>
+  <data name="Studio_MyTemplates" xml:space="preserve"><value>My templates</value></data>
+  <data name="Studio_BuiltInTemplates" xml:space="preserve"><value>Built-in templates</value></data>
+  <data name="Studio_MyTemplatesEmpty" xml:space="preserve"><value>Templates you save appear here. Open a built-in template to start from a copy.</value></data>
+  <data name="Studio_NewBlank" xml:space="preserve"><value>New blank template</value></data>
+  <data name="Studio_SearchTemplates" xml:space="preserve"><value>Search templates</value></data>
+  <data name="Studio_NoTemplateMatches" xml:space="preserve"><value>No templates match.</value></data>
+  <data name="Studio_TemplateOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="Studio_TemplateDerive" xml:space="preserve"><value>Create from this</value></data>
+  <data name="Studio_TemplateDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Studio_StartTitle" xml:space="preserve"><value>Choose a template</value></data>
+  <data name="Studio_StartSubtitle" xml:space="preserve"><value>Built-in templates open as your own copy. Start blank or from any template.</value></data>
+  <data name="Gallery_FilterMine" xml:space="preserve"><value>Mine</value></data>
+  <data name="PropertyEditor_RemoveItem" xml:space="preserve"><value>Remove item</value></data>
+  <data name="PropertyEditor_Specify" xml:space="preserve"><value>Specify</value></data>
+  <data name="PropertyEditor_Inherit" xml:space="preserve"><value>Inherit</value></data>
+  <data name="PropertyEditor_Details" xml:space="preserve"><value>Details</value></data>
+  <data name="PropertyEditor_AddItem" xml:space="preserve"><value>Add item</value></data>
 </root>

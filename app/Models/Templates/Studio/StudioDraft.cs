@@ -28,7 +28,7 @@ public sealed partial class StudioDraft {
     private bool _isClosed;
 
     private StudioDraft(TemplateSnapshot snapshot, TemplateEntryMetadata metadata, TemplateOrigin? source,
-        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer) {
+        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false) {
         _serializer = serializer;
         var captured = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
         DraftId = Guid.NewGuid().ToString("N");
@@ -42,13 +42,39 @@ public sealed partial class StudioDraft {
             _openedBuiltIn = published.Source == TemplateSourceKind.BuiltIn;
             if (!_openedBuiltIn) _saveTarget = new(published.TemplateId, published.EntryVersion);
         }
+        if (copy) {
+            // An untouched copy is clean: closing it leaves nothing behind in the library.
+            _baseline = new(captured, _metadata, null);
+            IsCopy = true;
+        }
     }
+
+    /// <summary>
+    /// Opens a library design as a new template of the user's, named <paramref name="copyName"/> and based on the
+    /// source. Nothing is written until the first save, which creates the entry; later changes to the source are not followed.
+    /// </summary>
+    public static StudioDraft CopyFromLibrary(TemplateLibraryDocument document, string copyName, TemplateDocumentSerializer? serializer = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(copyName);
+        serializer ??= new TemplateDocumentSerializer();
+        var captured = serializer.Deserialize(serializer.Serialize(document));
+        var origin = new TemplateOrigin {
+            TemplateId = captured.TemplateId,
+            TemplateName = captured.Name,
+            ContentRevision = captured.CurrentRevision.ContentRevision,
+        };
+        var metadata = TemplateEntryMetadata.FromDocument(captured) with { Name = copyName.Trim(), Origin = origin };
+        return new(captured.CurrentRevision.Snapshot, metadata, origin, null, serializer, copy: true);
+    }
+
+    /// <summary>An unsaved copy of a library template; its first save creates a new user entry.</summary>
+    public bool IsCopy { get; }
 
     public static StudioDraft FromLibrary(TemplateLibraryDocument document, TemplateDocumentSerializer? serializer = null) {
         serializer ??= new TemplateDocumentSerializer();
         var captured = serializer.Deserialize(serializer.Serialize(document));
         return new(captured.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(captured), new TemplateOrigin {
             TemplateId = captured.TemplateId,
+            TemplateName = captured.Name,
             ContentRevision = captured.CurrentRevision.ContentRevision,
         }, captured, serializer);
     }
@@ -165,6 +191,7 @@ public sealed partial class StudioDraft {
             var origin = _saveTarget is { } target
                 ? new TemplateOrigin {
                     TemplateId = target.TemplateId,
+                    TemplateName = _baseline?.PublishedDocument?.TemplateId == target.TemplateId ? _baseline.PublishedDocument.Name : null,
                     ContentRevision = _baseline?.PublishedDocument?.TemplateId == target.TemplateId
                         ? _baseline.PublishedDocument.CurrentRevision.ContentRevision : null,
                 }
