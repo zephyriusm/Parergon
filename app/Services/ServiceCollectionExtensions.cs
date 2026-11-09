@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
         services.AddSingleton<StudioSamplePhoto>();
+        services.AddSingleton<StudioOverflowCheckService>();
         services.AddSingleton(provider => new UserTemplateThumbnailStore(provider.GetRequiredService<TemplateLibraryStoreOptions>()));
         services.AddSingleton<StudioCompositionEditor>();
         services.AddSingleton<GalleryInstanceService>();
@@ -72,7 +73,10 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<IFontFallbackHintService, FontFallbackHintService>();
         services.AddSingleton<ContainerLayoutEngine>();
         services.AddSingleton<ContainerPlacementResolver>();
-        services.AddSingleton<ContainerNativePlanBuilder>();
+        // Exported and previewed images fit long text (see ContainerNativePlanBuilder.FitsText).
+        services.AddSingleton(provider => new ContainerNativePlanBuilder(provider.GetRequiredService<ContainerPlacementResolver>(),
+            provider.GetRequiredService<FontRegistry>(), provider.GetRequiredService<LogoRegistry>(),
+            provider.GetRequiredService<ITextMeasurementService>()) { FitsText = true });
         services.AddSingleton<ContainerNativeRenderer>();
         services.AddSingleton<TemplateDefinitionEvaluator>();
         services.AddSingleton<TemplatePreviewService>();

@@ -26,7 +26,9 @@ public sealed partial class StudioWorkspaceViewModel {
     public StudioTextStyleEditorViewModel? TextStyleEditor => _textStyleEditor;
     public bool HasTextStyle => _textStyleEditor is not null;
     /// <summary>The selected object as the inspector heads it: “Model · Card”.</summary>
-    public string InspectorTitle => SelectedNode is { } node ? node.Name + " · " + node.KindLabel : "";
+    public string InspectorTitle => SelectedNode is { } node ? node.Name + " · " + node.KindLabel
+        : IsCanvasSelected ? Text("Studio_CanvasNode", "Canvas & frame") : "";
+    public bool HasInspectorTitle => InspectorTitle.Length != 0;
     /// <summary>0 = design, 1 = Gallery.</summary>
     public int SelectedInspectorTab { get => _selectedInspectorTab; set => SetProperty(ref _selectedInspectorTab, value); }
     /// <summary>What a logo or graphic shows; text content has its own fields.</summary>
@@ -82,8 +84,11 @@ public sealed partial class StudioWorkspaceViewModel {
         _contentEditors = [.. content];
         _boxEditors = box;
         foreach (var name in new[] { nameof(ContentEditors), nameof(HasContentEditors), nameof(HasContentGroup), nameof(BoxEditors),
-            nameof(HasBoxEditors), nameof(InspectorTitle) }) OnPropertyChanged(name);
+            nameof(HasBoxEditors) }) OnPropertyChanged(name);
         RefreshExposures();
+        RefreshCanvas();
+        OnPropertyChanged(nameof(InspectorTitle));
+        OnPropertyChanged(nameof(HasInspectorTitle));
     }
 
     private void RefreshExposures() {

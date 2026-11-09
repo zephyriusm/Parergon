@@ -16,7 +16,7 @@ namespace Parergon.App.Services.Rendering;
 /// Semantic placement geometry stays in Layout; Native receives an ordered
 /// physical paint layer and does not interpret container layout or resources.
 /// </summary>
-public sealed class ContainerNativePlanBuilder(
+public sealed partial class ContainerNativePlanBuilder(
     ContainerPlacementResolver placementResolver,
     FontRegistry fonts,
     LogoRegistry logos,
@@ -45,8 +45,7 @@ public sealed class ContainerNativePlanBuilder(
                 throw new ContainerLayoutException("paint.frameColors", "Frame colors require an existing border side.");
             }
         }
-        var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
-        var layout = _placements.Resolve(document.Layout, output.TargetPhotoSize, measurer);
+        var (layout, measurer) = FitsText ? ResolveFitting(document.Layout, output, leaves) : ResolveRaw(document.Layout, output, leaves);
         ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys, surfaces.Keys, separators.Keys.Concat(glyphs.Keys));
         var commands = new List<NativeInfoBarItem>();
         var k = output.PixelsPerDu;

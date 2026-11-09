@@ -47,7 +47,13 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
         StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
-        StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null, Services.Fonts.FontRegistry? fonts = null) {
+        StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null, Services.Fonts.FontRegistry? fonts = null,
+        StudioOverflowCheckService? overflowCheck = null, Services.Templates.Gallery.GalleryInstanceService? galleryInstances = null,
+        Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null) {
+        _galleryInstances = galleryInstances;
+        _logos = logos;
+        _fontHints = fontHints;
+        _overflowCheck = overflowCheck;
         _fonts = fonts;
         _thumbnails = thumbnails;
         _repository = repository;
@@ -228,6 +234,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
         if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
         _activeDraft = draft;
+        _isCanvasSelected = false;
+        _overflowRows = [];
+        _overflowSummary = "";
         ClearErrorLocation();
         IsLibraryExpanded = false;
         _selectedPlacement = null;
@@ -244,6 +253,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var name in new[] { nameof(HasDraft), nameof(ShowsChoosePhotoHint), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
             nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
+        RefreshGalleryTrial();
         UpdatePreviewForDraft();
         RefreshFeedback();
         CheckDirectionAfterEdit();
@@ -255,6 +265,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private void SetSelectedNode(StudioNodeViewModel? node) {
         ClearErrorLocation();
         _selectedNode = node;
+        if (node is not null) _isCanvasSelected = false;
         // A selection made elsewhere (a command, the preview) replaces a multi-selection that does not include it.
         if (node is null || !_outlineSelection.Any(item => item.NodeId == node.NodeId)) _outlineSelection = [];
         RefreshCompositionSelection(node);
@@ -289,7 +300,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             }
             var kept = _outlineSelection.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
             _outlineSelection = [.. Flatten(RootNodes).Where(node => kept.Contains(node.NodeId))];
-            SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId) ?? RootNodes.FirstOrDefault());
+            SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId)
+                ?? (_isCanvasSelected ? null : RootNodes.FirstOrDefault()));
         } finally {
             _isRebuildingTree = false;
         }
@@ -418,6 +430,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         if (_disposed) return;
         _disposed = true;
         CancelLiveApply();
+        _galleryTrial?.Dispose();
         _pendingDraftChange = null;
         ClosePendingPhotoEffectDraft();
         ClearPreview();

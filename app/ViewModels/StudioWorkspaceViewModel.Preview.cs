@@ -126,14 +126,14 @@ public sealed partial class StudioWorkspaceViewModel {
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
-        var definition = draft.WorkingDefinition;
+        var (definition, capabilities) = PreviewDesign(draft);
         if (_previewIsSample) {
             var placeholders = StudioSamplePhoto.ShowMissingFields(definition);
             // A template whose rules forbid the placeholder is previewed with its own policy.
-            try { _serializer.CreateSnapshot(placeholders, draft.WorkingCapabilities); definition = placeholders; }
+            try { _serializer.CreateSnapshot(placeholders, capabilities); definition = placeholders; }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.Text.Json.JsonException) { }
         }
-        PreviewWork = RenderPreviewAsync(draft.DraftId, definition, draft.WorkingCapabilities,
+        PreviewWork = RenderPreviewAsync(draft.DraftId, definition, capabilities,
             photoPath, ppiText, metadataOverride, generation, cancellation);
         return PreviewWork;
     }

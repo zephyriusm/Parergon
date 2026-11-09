@@ -14,16 +14,6 @@ public sealed partial class GalleryWorkspaceViewModel {
     public IReadOnlyList<GalleryObjectCardGroupViewModel> ObjectCardGroups { get; private set; } = [];
     public int SelectedInspectorTabIndex { get => _selectedInspectorTabIndex; set => SetProperty(ref _selectedInspectorTabIndex, value); }
 
-    private static Dictionary<string, int> NodeOrder(Models.Templates.Documents.TemplateDefinition? definition) {
-        var order = new Dictionary<string, int>(StringComparer.Ordinal);
-        void Visit(Models.Templates.Documents.DesignNode node) {
-            order.TryAdd(node.NodeId, order.Count);
-            if (node is Models.Templates.Documents.ContainerNode container) foreach (var child in container.Children) Visit(child.Node);
-        }
-        foreach (var bar in definition?.InfoBars ?? []) Visit(bar.Root);
-        return order;
-    }
-
     private void RefreshObjectCards() {
         var previous = ObjectCards.ToDictionary(card => card.Target, card => card.IsExpanded);
         var previousSplit = ObjectCards.Where(card => card.IsComposite).ToDictionary(card => card.Target, card => card.IsSplit);
@@ -38,8 +28,6 @@ public sealed partial class GalleryWorkspaceViewModel {
         var photo = Session.SelectedImage;
         var metadata = photo is null ? null : Session.CaptureMetadataOverride(photo)?.ApplyTo(photo.Metadata) ?? photo.Metadata;
         var definition = instance?.Snapshot.Definition;
-        var order = NodeOrder(definition);
-        int Order(CapabilityTarget target) => target is NodeCapabilityTarget node && order.TryGetValue(node.NodeId, out var index) ? index : int.MaxValue;
         GalleryObjectCardViewModel Card(IReadOnlyList<GalleryFieldEditorViewModel> fields, CapabilityTarget target,
             IReadOnlyList<GalleryObjectCardViewModel>? rows = null) {
             var resettable = rows is null ? fields : [.. fields, .. rows.SelectMany(row => row.CardFields)];
@@ -49,20 +37,7 @@ public sealed partial class GalleryWorkspaceViewModel {
                 resetAppearance: selected => CanResetAppearance() ? ResetFieldsAsync(selected) : Task.CompletedTask,
                 canResetAppearance: CanResetAppearance, metadata: metadata, target: target, rows: rows);
         }
-        // A brand group's logos and separator are edited together on the group's card; the objects
-        // inside a container marked as a card become that card's rows.
-        var objects = allFields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).ToArray();
-        var cards = objects.GroupBy(group => GalleryCompositeCard.CardTarget(definition, group.Key)).Select(card => {
-            var own = card.FirstOrDefault(group => group.Key == card.Key)?.ToArray() ?? [];
-            var rows = card.Where(group => group.Key != card.Key).OrderBy(group => Order(group.Key)).ToArray();
-            if (rows.Length == 0) return Card(own, card.Key);
-            if (rows.Length == 1 && own.Length == 0) return Card(rows[0].ToArray(), rows[0].Key);
-            return Card(own, card.Key, rows.Select(row => Card(row.ToArray(), row.Key)).ToArray());
-        }).ToArray();
-        // Cards follow the template's own order (as drawn), not the order fields were exposed in.
-        cards = cards.OrderBy(card => Order(card.Target)).ToArray();
-        var groups = cards.GroupBy(card => card.Region).ToArray();
-        ObjectCardGroups = groups.Select(group => new GalleryObjectCardGroupViewModel(group.Key, group.ToArray(), groups.Length > 1)).ToArray();
+        ObjectCardGroups = GalleryObjectCardBuilder.Build(allFields, definition, Card);
         ObjectCards = ObjectCardGroups.SelectMany(group => group.Cards).ToArray();
         var firstCommon = ObjectCards.FirstOrDefault(card => card.HasTextContent) ?? ObjectCards.FirstOrDefault();
         // One card is open at a time: keep the one that was open, otherwise open the first text object.

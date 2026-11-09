@@ -1129,4 +1129,25 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>Right padding {0} du</value></data>
   <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>Bottom padding {0} du</value></data>
   <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>Left padding {0} du</value></data>
+  <data name="Studio_CanvasNode" xml:space="preserve"><value>Canvas &amp; frame</value></data>
+  <data name="Studio_PlacementDiagram" xml:space="preserve"><value>Where info bars sit</value></data>
+  <data name="Studio_CanvasSettings" xml:space="preserve"><value>Canvas, background, frame and text formatting</value></data>
+  <data name="Studio_SlotEmpty" xml:space="preserve"><value>Add info bar</value></data>
+  <data name="Studio_SlotOverlays" xml:space="preserve"><value>{0} overlay(s) · add another</value></data>
+  <data name="Studio_OverflowCheck" xml:space="preserve"><value>Overflow check</value></data>
+  <data name="Studio_OverflowHint" xml:space="preserve"><value>Lays the template out for 3:2, 2:3, 3:4 and 9:16 photos with long lens names and shooting data. Exported images shrink text that does not fit (to 80% at most), then trim filler words, then cut with an ellipsis.</value></data>
+  <data name="Studio_OverflowRun" xml:space="preserve"><value>Check</value></data>
+  <data name="Studio_OverflowNone" xml:space="preserve"><value>Every combination fits.</value></data>
+  <data name="Studio_OverflowSome" xml:space="preserve"><value>{0} of {1} combinations need fitting at export.</value></data>
+  <data name="Studio_OverflowFailed" xml:space="preserve"><value>The check could not lay the template out: {0}</value></data>
+  <data name="Studio_OverflowDetail" xml:space="preserve"><value>Overflow {0:0.#} du</value></data>
+  <data name="Studio_OverflowFits" xml:space="preserve"><value>Fits</value></data>
+  <data name="Studio_OverflowCut" xml:space="preserve"><value>Cut</value></data>
+  <data name="Studio_OverflowTrimmed" xml:space="preserve"><value>Trimmed</value></data>
+  <data name="Studio_OverflowScaled" xml:space="preserve"><value>{0:0}%</value></data>
+  <data name="Studio_PictureView" xml:space="preserve"><value>Picture</value></data>
+  <data name="Studio_GalleryView" xml:space="preserve"><value>Gallery view</value></data>
+  <data name="Studio_GalleryViewHint" xml:space="preserve"><value>The cards a Gallery user will see. Try values here: only the preview changes, the template does not, and the trial starts over when the template changes.</value></data>
+  <data name="Studio_GalleryViewReset" xml:space="preserve"><value>Clear the trial</value></data>
+  <data name="Studio_GalleryViewEmpty" xml:space="preserve"><value>This template opens nothing to Gallery yet.</value></data>
 </root>

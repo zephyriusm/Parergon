@@ -68,6 +68,28 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+        <Style Selector="Button.outline-canvas">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="8,5" />
+        </Style>
+        <Style Selector="Button.outline-canvas.selected">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        </Style>
+        <Style Selector="Button.placement-slot">
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+        <Style Selector="Border.overflow-cell">
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="Margin" Value="0,0,0,0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        </Style>
+        <Style Selector="Border.overflow-cell.fits">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.overflow-cell.cut">
+            <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
         <Style Selector="Border.outline-card-badge">
             <Setter Property="Padding" Value="6,0" />
             <Setter Property="CornerRadius" Value="8" />
@@ -129,6 +151,11 @@
                                        IsVisible="{Binding HasDraft}" />
                         </StackPanel>
                         <!-- The outline: Ctrl/Shift to select several, right-click for commands, drag to reorder or move. -->
+                        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="4">
+                        <Button x:Name="StudioCanvasNode" Classes="outline-canvas" Classes.selected="{Binding IsCanvasSelected}"
+                                Command="{Binding SelectCanvasCommand}" IsVisible="{Binding HasDraft}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                            <TextBlock Text="{DynamicResource Studio_CanvasNode}" FontWeight="SemiBold" />
+                        </Button>
                         <TreeView x:Name="StudioStructureTree" Grid.Row="1" ItemsSource="{Binding RootNodes}" SelectionMode="Multiple"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
@@ -169,6 +196,7 @@
                                 </TreeDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
+                        </Grid>
                         <ScrollViewer Grid.Row="2" MaxHeight="220" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
                             <views:StudioCompositionView />
                         </ScrollViewer>
@@ -179,6 +207,12 @@
                     <Border Padding="12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
                         <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                             <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanShowGalleryView}">
+                                    <RadioButton x:Name="StudioPictureViewButton" GroupName="StudioPreviewMode" Classes="inspector-segment" Content="{DynamicResource Studio_PictureView}"
+                                                 IsChecked="{Binding IsPictureView, Mode=OneWay}" Command="{Binding ShowPictureCommand}" />
+                                    <RadioButton x:Name="StudioGalleryViewButton" GroupName="StudioPreviewMode" Classes="inspector-segment" Content="{DynamicResource Studio_GalleryView}"
+                                                 IsChecked="{Binding IsGalleryView, Mode=OneWay}" Command="{Binding ShowGalleryViewCommand}" />
+                                </StackPanel>
                                 <Button x:Name="StudioChoosePreviewPhotoButton" Content="{DynamicResource Studio_ChoosePreviewPhoto}"
                                         IsEnabled="{Binding CanChoosePreviewPhoto}" Click="OnChoosePreviewPhotoClick" />
                                 <Button x:Name="StudioRefreshPreviewButton" Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
@@ -193,7 +227,32 @@
                             </Grid>
                         </Grid>
                     </Border>
-                    <Grid x:Name="StudioPreviewArea" Grid.Row="1" ClipToBounds="True" Background="Transparent" Focusable="True">
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                    <Border x:Name="StudioGalleryViewPanel" Grid.Column="1" Width="360" IsVisible="{Binding IsGalleryView}"
+                            Background="{DynamicResource Brush.Background.Panel}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Classes="gallery-workspace" Margin="12" Spacing="8" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
+                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryViewHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                <Button Content="{DynamicResource Studio_GalleryViewReset}" HorizontalAlignment="Left" IsVisible="{Binding HasTrialEdits}"
+                                        Command="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).ResetGalleryTrialCommand}" />
+                                <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Studio_GalleryViewEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                <ItemsControl x:Name="StudioGalleryViewCards" ItemsSource="{Binding Groups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
+                                            <StackPanel Classes="gallery-card-group">
+                                                <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" IsVisible="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
+                                                <ItemsControl ItemsSource="{Binding Cards}">
+                                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Grid x:Name="StudioPreviewArea" ClipToBounds="True" Background="Transparent" Focusable="True">
                         <Image x:Name="StudioPreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
                         <!-- Outlines of the hovered (dashed) and selected (solid) objects; clicks pass through to the area. -->
                         <Canvas x:Name="StudioPreviewHighlights" IsHitTestVisible="False" />
@@ -207,6 +266,7 @@
                             <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_PreviewRendering}" IsVisible="{Binding IsPreviewBusy}" />
                         </StackPanel>
                         <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsPreviewBusy}" />
+                    </Grid>
                     </Grid>
                     <Border Grid.Row="2" Padding="12,8">
                         <StackPanel Spacing="6">
@@ -238,10 +298,63 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
-                                           TextWrapping="Wrap" IsVisible="{Binding HasSelectedNode}" HorizontalAlignment="Left" />
+                                           TextWrapping="Wrap" IsVisible="{Binding HasInspectorTitle}" HorizontalAlignment="Left" />
                                 <TabControl x:Name="StudioInspectorTabs" SelectedIndex="{Binding SelectedInspectorTab, Mode=TwoWay}" Padding="0,8,0,0">
                                     <TabItem x:Name="StudioDesignTab" Header="{DynamicResource Studio_TabDesign}">
                                         <StackPanel x:Name="StudioQuickProperties" Spacing="14">
+                                            <!-- Canvas & frame: where info bars sit, template-wide settings, the overflow check. -->
+                                            <StackPanel x:Name="StudioCanvasPanel" Spacing="12" IsVisible="{Binding IsCanvasSelected}">
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_PlacementDiagram}" HorizontalAlignment="Left" />
+                                                <ItemsControl x:Name="StudioPlacementSlots" ItemsSource="{Binding PlacementSlots}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:StudioPlacementSlot">
+                                                            <Button Classes="placement-slot" Classes.occupied="{Binding IsOccupied}" Command="{Binding Command}"
+                                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,4">
+                                                                <Grid ColumnDefinitions="56,*" ColumnSpacing="8">
+                                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Occupant}" TextTrimming="CharacterEllipsis" Classes.panel-subtitle="{Binding !IsOccupied}" />
+                                                                </Grid>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_CanvasSettings}" HorizontalAlignment="Left" />
+                                                <ItemsControl x:Name="StudioCanvasEditors" ItemsSource="{Binding CanvasEditors}" />
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_OverflowCheck}" HorizontalAlignment="Left" />
+                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OverflowHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                <Button x:Name="StudioCheckOverflowButton" Content="{DynamicResource Studio_OverflowRun}" Command="{Binding CheckOverflowCommand}"
+                                                        IsVisible="{Binding CanCheckOverflow}" HorizontalAlignment="Left" />
+                                                <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsCheckingOverflow}" />
+                                                <TextBlock Text="{Binding OverflowSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                <Grid IsVisible="{Binding HasOverflowRows}" ColumnDefinitions="*,44,44,44,44">
+                                                    <TextBlock Grid.Column="1" Text="{Binding OverflowRatios[0]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding OverflowRatios[1]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding OverflowRatios[2]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding OverflowRatios[3]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+                                                </Grid>
+                                                <ItemsControl x:Name="StudioOverflowRows" ItemsSource="{Binding OverflowRows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:StudioOverflowRow">
+                                                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                                <TextBlock Text="{Binding LensModel}" TextTrimming="CharacterEllipsis" FontSize="12" ToolTip.Tip="{Binding LensModel}" VerticalAlignment="Center" />
+                                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:StudioOverflowCell">
+                                                                            <Border Width="44" Classes="overflow-cell" Classes.fits="{Binding Fits}" Classes.cut="{Binding Cut}" ToolTip.Tip="{Binding Detail}">
+                                                                                <TextBlock Text="{Binding Text}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
                                             <!-- The object: its name (a card's title) and whether it is shown. -->
                                             <StackPanel Spacing="8" IsVisible="{Binding HasSelectedNode}">
                                                 <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">

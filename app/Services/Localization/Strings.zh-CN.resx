@@ -1129,4 +1129,25 @@
   <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>右内边距 {0} du</value></data>
   <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>下内边距 {0} du</value></data>
   <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>左内边距 {0} du</value></data>
+  <data name="Studio_CanvasNode" xml:space="preserve"><value>画布与边框</value></data>
+  <data name="Studio_PlacementDiagram" xml:space="preserve"><value>信息栏位置</value></data>
+  <data name="Studio_CanvasSettings" xml:space="preserve"><value>画布、背景、边框与文字格式</value></data>
+  <data name="Studio_SlotEmpty" xml:space="preserve"><value>添加信息栏</value></data>
+  <data name="Studio_SlotOverlays" xml:space="preserve"><value>{0} 个叠加 · 再添加一个</value></data>
+  <data name="Studio_OverflowCheck" xml:space="preserve"><value>溢出检查</value></data>
+  <data name="Studio_OverflowHint" xml:space="preserve"><value>按 3:2、2:3、3:4、9:16 画幅与较长的镜头名、拍摄参数排版检查。出图时放不下的文字会整体缩小（最多到 80%），仍放不下则精简镜头名中的冗余词，再以省略号截断。</value></data>
+  <data name="Studio_OverflowRun" xml:space="preserve"><value>开始检查</value></data>
+  <data name="Studio_OverflowNone" xml:space="preserve"><value>所有组合都放得下。</value></data>
+  <data name="Studio_OverflowSome" xml:space="preserve"><value>{1} 个组合中有 {0} 个需要在出图时调整。</value></data>
+  <data name="Studio_OverflowFailed" xml:space="preserve"><value>无法完成排版检查：{0}</value></data>
+  <data name="Studio_OverflowDetail" xml:space="preserve"><value>超出 {0:0.#} du</value></data>
+  <data name="Studio_OverflowFits" xml:space="preserve"><value>放得下</value></data>
+  <data name="Studio_OverflowCut" xml:space="preserve"><value>截断</value></data>
+  <data name="Studio_OverflowTrimmed" xml:space="preserve"><value>精简</value></data>
+  <data name="Studio_OverflowScaled" xml:space="preserve"><value>{0:0}%</value></data>
+  <data name="Studio_PictureView" xml:space="preserve"><value>画面</value></data>
+  <data name="Studio_GalleryView" xml:space="preserve"><value>Gallery 视图</value></data>
+  <data name="Studio_GalleryViewHint" xml:space="preserve"><value>Gallery 用户将看到的卡片。可在此试改：只影响预览、不改模板，模板改动后试改会重新开始。</value></data>
+  <data name="Studio_GalleryViewReset" xml:space="preserve"><value>清除试改</value></data>
+  <data name="Studio_GalleryViewEmpty" xml:space="preserve"><value>此模板尚未向 Gallery 开放任何项。</value></data>
 </root>
