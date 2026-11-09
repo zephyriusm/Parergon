@@ -23,8 +23,8 @@ public sealed class StudioPropertyInputException(StudioPropertyEditorViewModel e
 /// <summary>A typed record editor. Its buffered text is independent of the published design.</summary>
 public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     private readonly Type _declaredType;
-    private readonly object? _source;
-    private readonly StudioPropertyContext _context;
+    private object? _source;
+    private StudioPropertyContext _context;
     private readonly Action _changed;
     private readonly Func<PropertyInfo, bool>? _include;
     private readonly bool _fixedKind;
@@ -269,6 +269,54 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         return candidate;
     }
 
+    /// <summary>
+    /// Takes the values of an editor built from the newly published design while keeping this
+    /// instance alive, so bound controls keep focus, caret and expansion. Fails when the shapes differ.
+    /// </summary>
+    internal bool TryAdopt(StudioPropertyEditorViewModel fresh) {
+        if (!SameShape(fresh)) return false;
+        Adopt(fresh);
+        NotifyAdopted();
+        return true;
+    }
+
+    internal bool SameShape(StudioPropertyEditorViewModel fresh) => Name == fresh.Name && _declaredType == fresh._declaredType
+        && _valueType == fresh._valueType && Children.Count == fresh.Children.Count
+        && Children.Zip(fresh.Children).All(pair => pair.First.SameShape(pair.Second));
+
+    private void Adopt(StudioPropertyEditorViewModel fresh) {
+        for (var index = 0; index < Children.Count; index++) Children[index].Adopt(fresh.Children[index]);
+        // A number typed as "24.0" stays as typed while it means the published value.
+        var keepText = StudioPropertySchema.IsNumber(_valueType) && _text != fresh._text
+            && double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed)
+            && double.TryParse(fresh._text, NumberStyles.Float, CultureInfo.InvariantCulture, out var published) && typed == published;
+        _source = fresh._source;
+        _workingSource = fresh._workingSource;
+        _context = fresh._context;
+        _present = fresh._present;
+        _inherited = fresh._inherited;
+        _boolean = fresh._boolean;
+        _itemToken = fresh._itemToken;
+        if (!keepText) _text = fresh._text;
+        IsReadOnly = fresh.IsReadOnly;
+        if (!Options.Select(option => (option.Value, option.Label)).SequenceEqual(fresh.Options.Select(option => (option.Value, option.Label)))) {
+            Options = fresh.Options;
+            _selectedOption = fresh._selectedOption;
+        } else {
+            _selectedOption = Options.FirstOrDefault(option => option.Value == fresh._selectedOption?.Value);
+        }
+        _errorMessage = "";
+        _originalState = SerializeState();
+    }
+
+    private void NotifyAdopted() {
+        foreach (var child in Children) child.NotifyAdopted();
+        foreach (var property in new[] { nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
+            nameof(Options), nameof(SelectedOption), nameof(HasChanges), nameof(IsReadOnly), nameof(ReadOnlyValue),
+            nameof(ErrorMessage), nameof(HasError) }) OnPropertyChanged(property);
+        NotifyShape();
+    }
+
     internal object? BuildBufferedValue() => BuildEditedValue(_source);
 
     internal string SerializeState() => JsonSerializer.Serialize(State());
@@ -323,8 +371,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
 
     private IReadOnlyList<StudioPropertyOption> BuildOptions() {
         if (HasTypeOptions) return StudioPropertySchema.Kinds(_valueType)
-            .Select(type => new StudioPropertyOption(type.Name, StudioPropertySchema.TypeLabel(type))).ToArray();
-        if (_valueType.IsEnum) return Enum.GetNames(_valueType).Select(value => new StudioPropertyOption(value, StudioPropertySchema.Label(value))).ToArray();
+            .Select(type => new StudioPropertyOption(type.Name, StudioPropertySchema.TypeLabel(type, _context))).ToArray();
+        if (_valueType.IsEnum) return Enum.GetNames(_valueType).Select(value => new StudioPropertyOption(value, StudioPropertySchema.EnumLabel(_valueType, value, _context))).ToArray();
         if (_valueType != typeof(string)) return [];
         if (_capabilityProperty == "text.font.fallbackFamilyIds") return _context.FontFamilies.Select(value => new StudioPropertyOption(value, value)).ToArray();
         return _context.Choices(Name, _parent?._valueType).Select(value => new StudioPropertyOption(value, value)).ToArray();
@@ -342,7 +390,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
             var type = _valueType.GenericTypeArguments[0];
             var source = (_inherited ? null : _workingSource!.GetType().GetProperty("Value")!.GetValue(_workingSource))
                 ?? StudioPropertySchema.Default(type, Name, _context);
-            Children.Add(new("Value", "Value / 值", type, source, _context, Changed) { _parent = this });
+            Children.Add(new("Value", _context.Localization is null ? "Value / 值" : StudioPropertySchema.Label("Value", _context), type, source, _context, Changed) { _parent = this });
         } else if (IsArray) {
             var items = _workingSource is IEnumerable values ? values.Cast<object?>().ToArray() : [];
             for (var index = 0; index < items.Length; index++) Children.Add(CreateItem(items[index], "original:" + index));
@@ -354,7 +402,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
                     || new NullabilityInfoContext().Create(property).ReadState == NullabilityState.Nullable;
                 var capabilityProperty = type == typeof(CapabilityRule)
                     ? (string?)type.GetProperty(nameof(CapabilityRule.Property))!.GetValue(_workingSource) : _capabilityProperty;
-                var child = new StudioPropertyEditorViewModel(property.Name, StudioPropertySchema.Label(property.Name),
+                var child = new StudioPropertyEditorViewModel(property.Name, StudioPropertySchema.Label(property.Name, _context),
                     property.PropertyType, property.GetValue(_workingSource), _context, Changed, optional,
                     fixedKind: property.PropertyType == typeof(ContainerLayoutSpec), capabilityProperty: capabilityProperty) { _parent = this };
                 // Structural identities are managed by explicit composition commands; capability targets are references.
@@ -379,7 +427,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
     }
 
     private StudioPropertyEditorViewModel CreateItem(object? value, string token) {
-        var child = new StudioPropertyEditorViewModel("Item", "Item / 项目", _valueType.GenericTypeArguments[0], value,
+        var child = new StudioPropertyEditorViewModel("Item", _context.Localization is null ? "Item / 项目" : StudioPropertySchema.Label("Item", _context), _valueType.GenericTypeArguments[0], value,
             _context, Changed, capabilityProperty: CurrentCapabilityProperty()) { _parent = this, _itemToken = token };
         child._originalState = child.SerializeState();
         return child;
@@ -440,8 +488,11 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
         string? Option, string Token, StudioPropertyBuffer[] Children);
 }
 
-internal sealed class StudioPropertyContext(TemplateDefinition? definition, IReadOnlyList<string>? fontFamilies = null) {
+internal sealed class StudioPropertyContext(TemplateDefinition? definition, IReadOnlyList<string>? fontFamilies = null,
+    Parergon.App.Services.Localization.ILocalizationService? localization = null) {
     public TemplateDefinition? Definition { get; } = definition;
+    /// <summary>When present, labels are shown in the interface language alone.</summary>
+    public Parergon.App.Services.Localization.ILocalizationService? Localization { get; } = localization;
     public IReadOnlyList<string> FontFamilies { get; } = fontFamilies ?? [];
     public IEnumerable<string> Choices(string name, Type? owner) => name switch {
         "Property" when owner == typeof(CapabilityRule) => StudioPropertySchema.Properties.Keys,
@@ -532,7 +583,20 @@ internal static class StudioPropertySchema {
         return value;
     }
 
-    public static string TypeLabel(Type type) => Label(type.Name.Replace("Spec", "", StringComparison.Ordinal));
+    public static string TypeLabel(Type type, StudioPropertyContext? context = null) {
+        var name = type.Name.Replace("Spec", "", StringComparison.Ordinal);
+        return context?.Localization is { } localization
+            ? localization.Get("StudioType_" + name, Words(name)) : Label(name);
+    }
+
+    public static string EnumLabel(Type type, string value, StudioPropertyContext? context = null) =>
+        context?.Localization is { } localization ? localization.Get("StudioEnum_" + type.Name + "_" + value, Words(value)) : Label(value);
+
+    public static string Label(string name, StudioPropertyContext? context) =>
+        context?.Localization is { } localization ? localization.Get("StudioProp_" + name, Words(name)) : Label(name);
+
+    private static string Words(string name) => Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", " $1");
+
     public static string Label(string name) => name switch {
         "Canvas" => "Canvas / 画布", "Background" => "Background / 背景", "RootTextStyle" => "Default text style / 默认文字样式",
         "TextStyles" => "Shared text styles / 共享文字样式", "Formatting" => "Formatting / 格式化", "Frame" => "Frame / 边框",

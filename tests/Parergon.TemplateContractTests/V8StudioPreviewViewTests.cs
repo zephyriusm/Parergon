@@ -77,9 +77,10 @@ public sealed class V8StudioPreviewViewTests {
         fixture.View.FindControl<TextBox>("StudioStackGapInput")!.SetCurrentValue(TextBox.TextProperty,
             (originalGap + 13).ToString("G", CultureInfo.InvariantCulture));
         Assert.True(studio.HasPendingInputs);
-        var apply = fixture.View.FindControl<Button>("StudioApplyInputsButton")!;
-        Assert.True(apply.Command!.CanExecute(apply.CommandParameter));
-        apply.Command.Execute(apply.CommandParameter);
+        // Edits publish on their own after a short pause; the old image stays until the new one is ready.
+        await studio.LiveApplyWork;
+        Assert.False(studio.HasPendingInputs);
+        Assert.Same(beforeEdit, studio.PreviewBitmap);
         await studio.PreviewWork;
 
         Assert.False(studio.HasPreviewError, studio.PreviewError);

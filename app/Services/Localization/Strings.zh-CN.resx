@@ -442,8 +442,6 @@
   <data name="Studio_TextContent" xml:space="preserve"><value>文字内容</value></data>
   <data name="Studio_Literal" xml:space="preserve"><value>静态文字</value></data>
   <data name="Studio_Metadata" xml:space="preserve"><value>元数据绑定</value></data>
-  <data name="Studio_ApplyInputs" xml:space="preserve"><value>应用输入</value></data>
-  <data name="Studio_DiscardInputs" xml:space="preserve"><value>放弃输入</value></data>
   <data name="Studio_Saving" xml:space="preserve"><value>正在保存模板…</value></data>
   <data name="Studio_ReplaceDraftMessage" xml:space="preserve"><value>当前草稿有未保存的更改。请返回保存，或丢弃更改后继续。</value></data>
   <data name="Studio_DiscardDraft" xml:space="preserve"><value>丢弃并继续</value></data>
@@ -462,7 +460,7 @@
   <data name="Studio_PreviewPpi" xml:space="preserve"><value>输出 PPI</value></data>
   <data name="Studio_OptionalPpi" xml:space="preserve"><value>可留空</value></data>
   <data name="Studio_PreviewPpiHint" xml:space="preserve"><value>参与布局的 pt 字号需要明确 PPI；仅使用 du 时可留空。</value></data>
-  <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>选择样片以预览模板。应用编辑后预览会更新。</value></data>
+  <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>选择样片以预览此模板，修改会实时显示在预览中。</value></data>
   <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>请输入有限正数 PPI，或留空。</value></data>
   <data name="Studio_PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
   <data name="Gallery_ApplyHint" xml:space="preserve"><value>应用到勾选的照片。每张照片独立保留模板与调整。</value></data>
@@ -580,9 +578,9 @@
   <data name="Studio_MoveToContainer" xml:space="preserve"><value>移动到此处</value></data>
   <data name="Studio_CopyNode" xml:space="preserve"><value>复制到此处</value></data>
   <data name="Studio_GridColumns" xml:space="preserve"><value>转换为网格的列数</value></data>
-  <data name="Studio_LayoutConversionHint" xml:space="preserve"><value>网格转换按行依次安放子节点；Stack 转换使用水平排列。请先调整与目标布局不兼容的能力规则。</value></data>
-  <data name="Studio_ConvertStack" xml:space="preserve"><value>转为 Stack</value></data>
-  <data name="Studio_ConvertGrid" xml:space="preserve"><value>转为 Grid</value></data>
+  <data name="Studio_LayoutConversionHint" xml:space="preserve"><value>转为网格时按行依次安放子对象；转为堆叠时横向排列。请先调整与目标排列不兼容的能力规则。</value></data>
+  <data name="Studio_ConvertStack" xml:space="preserve"><value>转为堆叠</value></data>
+  <data name="Studio_ConvertGrid" xml:space="preserve"><value>转为网格</value></data>
   <data name="Studio_InvalidIndex" xml:space="preserve"><value>请输入非负整数作为位置或网格行列。</value></data>
   <data name="Studio_InvalidGridColumns" xml:space="preserve"><value>网格列数应介于 1 和 64 之间。</value></data>
   <data name="Studio_FullDesignInspector" xml:space="preserve"><value>全部设计属性与 Gallery 编辑能力</value></data>
@@ -613,7 +611,6 @@
   <data name="Studio_QuickEdit" xml:space="preserve"><value>常用编辑</value></data>
   <data name="Studio_TemplateDetails" xml:space="preserve"><value>模板信息</value></data>
   <data name="Studio_LocateError" xml:space="preserve"><value>定位到字段</value></data>
-  <data name="Studio_PendingPreviewHint" xml:space="preserve"><value>应用输入后预览才会更新；保存时也会先应用有效输入。</value></data>
   <data name="Studio_InspectorCommon" xml:space="preserve"><value>常用</value></data>
   <data name="Studio_InspectorLayout" xml:space="preserve"><value>布局</value></data>
   <data name="Studio_InspectorText" xml:space="preserve"><value>文字样式</value></data>
@@ -626,14 +623,16 @@
   <data name="Studio_InspectorNoResults" xml:space="preserve"><value>没有匹配的属性。</value></data>
   <data name="Studio_StateNoDraft" xml:space="preserve"><value>尚未打开模板</value></data>
   <data name="Studio_StateSaving" xml:space="preserve"><value>正在保存…</value></data>
-  <data name="Studio_StatePending" xml:space="preserve"><value>输入待应用</value></data>
+  <data name="Studio_StatePending" xml:space="preserve"><value>正在更新预览…</value></data>
   <data name="Studio_StateUnsaved" xml:space="preserve"><value>修改未保存</value></data>
   <data name="Studio_StateBuiltIn" xml:space="preserve"><value>内置模板</value></data>
   <data name="Studio_StateSaved" xml:space="preserve"><value>更改已保存</value></data>
   <data name="Studio_StateNoDraftHint" xml:space="preserve"><value>新建模板或从模板库打开一个模板。</value></data>
   <data name="Studio_StateSavingPendingHint" xml:space="preserve"><value>正在保存已捕获的设计；期间的新输入会在保存后继续保留。</value></data>
   <data name="Studio_StateSavingHint" xml:space="preserve"><value>正在将已应用的设计保存到模板库。</value></data>
-  <data name="Studio_StatePendingHint" xml:space="preserve"><value>请应用或放弃待处理输入。预览仍显示上次应用的设计；保存时会先应用有效输入。</value></data>
+  <data name="Studio_StateInvalid" xml:space="preserve"><value>输入无效</value></data>
+  <data name="Studio_StateInvalidHint" xml:space="preserve"><value>请修正标出的输入。预览保留上一次的有效设计；切换对象时无法使用的输入会被放弃。</value></data>
+  <data name="Studio_StatePendingHint" xml:space="preserve"><value>修改随输入立即生效；新预览完成前保留显示上一次的有效设计。</value></data>
   <data name="Studio_StateBuiltInHint" xml:space="preserve"><value>保存会创建个人副本，内置模板保持不变。</value></data>
   <data name="Studio_StateNewHint" xml:space="preserve"><value>此草稿尚未保存到模板库；保存会创建新的用户模板。</value></data>
   <data name="Studio_StateUnsavedHint" xml:space="preserve"><value>已应用修改已进入预览；保存后更新模板库条目。</value></data>
@@ -783,4 +782,231 @@
   <data name="Studio_CombineHint" xml:space="preserve"><value>勾选要在 Gallery 中合为一张卡片的对象。只勾选一个容器时，直接把它标为卡片。</value></data>
   <data name="Studio_CombineCard" xml:space="preserve"><value>组合为卡片</value></data>
   <data name="Studio_CardPreviewHint" xml:space="preserve"><value>此信息栏在 Gallery 中的卡片：</value></data>
+  <data name="Studio_SamplePhotoName" xml:space="preserve"><value>默认样片 · Sony ILCE-7M4</value></data>
+  <data name="StudioProp_AlignSelf" xml:space="preserve"><value>自身对齐</value></data>
+  <data name="StudioProp_Alignment" xml:space="preserve"><value>段落对齐</value></data>
+  <data name="StudioProp_AllowedUnits" xml:space="preserve"><value>允许单位</value></data>
+  <data name="StudioProp_AllowedValues" xml:space="preserve"><value>允许值</value></data>
+  <data name="StudioProp_Anchor" xml:space="preserve"><value>锚点</value></data>
+  <data name="StudioProp_AsCard" xml:space="preserve"><value>作为 Gallery 卡片</value></data>
+  <data name="StudioProp_AssetId" xml:space="preserve"><value>素材</value></data>
+  <data name="StudioProp_Background" xml:space="preserve"><value>背景</value></data>
+  <data name="StudioProp_Blur" xml:space="preserve"><value>模糊</value></data>
+  <data name="StudioProp_Border" xml:space="preserve"><value>边框线</value></data>
+  <data name="StudioProp_Bottom" xml:space="preserve"><value>下</value></data>
+  <data name="StudioProp_CameraModelSymbols" xml:space="preserve"><value>型号符号</value></data>
+  <data name="StudioProp_Canvas" xml:space="preserve"><value>画布</value></data>
+  <data name="StudioProp_Category" xml:space="preserve"><value>分类</value></data>
+  <data name="StudioProp_Children" xml:space="preserve"><value>子对象</value></data>
+  <data name="StudioProp_Clip" xml:space="preserve"><value>裁剪范围</value></data>
+  <data name="StudioProp_Color" xml:space="preserve"><value>颜色</value></data>
+  <data name="StudioProp_Column" xml:space="preserve"><value>列</value></data>
+  <data name="StudioProp_ColumnGap" xml:space="preserve"><value>列间距</value></data>
+  <data name="StudioProp_Columns" xml:space="preserve"><value>列</value></data>
+  <data name="StudioProp_Content" xml:space="preserve"><value>文字内容</value></data>
+  <data name="StudioProp_CrossAlign" xml:space="preserve"><value>交叉对齐</value></data>
+  <data name="StudioProp_Description" xml:space="preserve"><value>描述</value></data>
+  <data name="StudioProp_Direction" xml:space="preserve"><value>方向</value></data>
+  <data name="StudioProp_DisplayGroup" xml:space="preserve"><value>显示分组</value></data>
+  <data name="StudioProp_DisplayName" xml:space="preserve"><value>名称</value></data>
+  <data name="StudioProp_Du" xml:space="preserve"><value>du</value></data>
+  <data name="StudioProp_EmptyBehavior" xml:space="preserve"><value>为空时</value></data>
+  <data name="StudioProp_Enabled" xml:space="preserve"><value>启用</value></data>
+  <data name="StudioProp_FallbackFamilyIds" xml:space="preserve"><value>回退字体</value></data>
+  <data name="StudioProp_FamilyId" xml:space="preserve"><value>字体族</value></data>
+  <data name="StudioProp_Field" xml:space="preserve"><value>元数据字段</value></data>
+  <data name="StudioProp_Font" xml:space="preserve"><value>字体</value></data>
+  <data name="StudioProp_FontSize" xml:space="preserve"><value>字号</value></data>
+  <data name="StudioProp_Foreground" xml:space="preserve"><value>前景</value></data>
+  <data name="StudioProp_Format" xml:space="preserve"><value>格式</value></data>
+  <data name="StudioProp_FormatVersion" xml:space="preserve"><value>格式版本</value></data>
+  <data name="StudioProp_Formatter" xml:space="preserve"><value>格式器</value></data>
+  <data name="StudioProp_Formatting" xml:space="preserve"><value>格式化</value></data>
+  <data name="StudioProp_Frame" xml:space="preserve"><value>边框</value></data>
+  <data name="StudioProp_Gap" xml:space="preserve"><value>间距</value></data>
+  <data name="StudioProp_Height" xml:space="preserve"><value>高度</value></data>
+  <data name="StudioProp_HorizontalAlign" xml:space="preserve"><value>水平对齐</value></data>
+  <data name="StudioProp_InfoBarId" xml:space="preserve"><value>信息栏</value></data>
+  <data name="StudioProp_InfoBars" xml:space="preserve"><value>信息栏</value></data>
+  <data name="StudioProp_Inherit" xml:space="preserve"><value>继承</value></data>
+  <data name="StudioProp_Inset" xml:space="preserve"><value>内缩</value></data>
+  <data name="StudioProp_Item" xml:space="preserve"><value>项目</value></data>
+  <data name="StudioProp_Layout" xml:space="preserve"><value>排列</value></data>
+  <data name="StudioProp_Left" xml:space="preserve"><value>左</value></data>
+  <data name="StudioProp_Length" xml:space="preserve"><value>长度</value></data>
+  <data name="StudioProp_LineHeight" xml:space="preserve"><value>行高</value></data>
+  <data name="StudioProp_Locale" xml:space="preserve"><value>语言</value></data>
+  <data name="StudioProp_MainAlign" xml:space="preserve"><value>主方向对齐</value></data>
+  <data name="StudioProp_Max" xml:space="preserve"><value>最大值</value></data>
+  <data name="StudioProp_Min" xml:space="preserve"><value>最小值</value></data>
+  <data name="StudioProp_MinimumAspectRatio" xml:space="preserve"><value>最小宽高比</value></data>
+  <data name="StudioProp_Mode" xml:space="preserve"><value>权限</value></data>
+  <data name="StudioProp_Multiplier" xml:space="preserve"><value>倍数</value></data>
+  <data name="StudioProp_Name" xml:space="preserve"><value>名称</value></data>
+  <data name="StudioProp_Node" xml:space="preserve"><value>对象</value></data>
+  <data name="StudioProp_NodeId" xml:space="preserve"><value>对象</value></data>
+  <data name="StudioProp_Offset" xml:space="preserve"><value>偏移</value></data>
+  <data name="StudioProp_OnMissing" xml:space="preserve"><value>缺失时</value></data>
+  <data name="StudioProp_Opacity" xml:space="preserve"><value>不透明度</value></data>
+  <data name="StudioProp_Origin" xml:space="preserve"><value>来源</value></data>
+  <data name="StudioProp_Overflow" xml:space="preserve"><value>超出部分</value></data>
+  <data name="StudioProp_Padding" xml:space="preserve"><value>内边距</value></data>
+  <data name="StudioProp_PhotoCornerRadius" xml:space="preserve"><value>照片圆角</value></data>
+  <data name="StudioProp_PlacementId" xml:space="preserve"><value>放置</value></data>
+  <data name="StudioProp_Placements" xml:space="preserve"><value>放置</value></data>
+  <data name="StudioProp_Precision" xml:space="preserve"><value>精度</value></data>
+  <data name="StudioProp_Prefix" xml:space="preserve"><value>前缀</value></data>
+  <data name="StudioProp_Property" xml:space="preserve"><value>属性</value></data>
+  <data name="StudioProp_Pt" xml:space="preserve"><value>pt</value></data>
+  <data name="StudioProp_Radius" xml:space="preserve"><value>圆角</value></data>
+  <data name="StudioProp_Range" xml:space="preserve"><value>范围</value></data>
+  <data name="StudioProp_Ranges" xml:space="preserve"><value>各单位范围</value></data>
+  <data name="StudioProp_Reference" xml:space="preserve"><value>参照</value></data>
+  <data name="StudioProp_Right" xml:space="preserve"><value>右</value></data>
+  <data name="StudioProp_Root" xml:space="preserve"><value>根容器</value></data>
+  <data name="StudioProp_RootTextStyle" xml:space="preserve"><value>默认文字样式</value></data>
+  <data name="StudioProp_Row" xml:space="preserve"><value>行</value></data>
+  <data name="StudioProp_RowGap" xml:space="preserve"><value>行间距</value></data>
+  <data name="StudioProp_Rows" xml:space="preserve"><value>行</value></data>
+  <data name="StudioProp_Rules" xml:space="preserve"><value>规则</value></data>
+  <data name="StudioProp_Segments" xml:space="preserve"><value>文字片段</value></data>
+  <data name="StudioProp_Separator" xml:space="preserve"><value>分隔符</value></data>
+  <data name="StudioProp_Size" xml:space="preserve"><value>尺寸</value></data>
+  <data name="StudioProp_Slant" xml:space="preserve"><value>倾斜</value></data>
+  <data name="StudioProp_Source" xml:space="preserve"><value>来源</value></data>
+  <data name="StudioProp_Span" xml:space="preserve"><value>覆盖范围</value></data>
+  <data name="StudioProp_StrokeWidth" xml:space="preserve"><value>线宽</value></data>
+  <data name="StudioProp_StyleId" xml:space="preserve"><value>共享样式</value></data>
+  <data name="StudioProp_Suffix" xml:space="preserve"><value>后缀</value></data>
+  <data name="StudioProp_Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="StudioProp_Target" xml:space="preserve"><value>目标</value></data>
+  <data name="StudioProp_Text" xml:space="preserve"><value>文字</value></data>
+  <data name="StudioProp_TextStyle" xml:space="preserve"><value>文字样式</value></data>
+  <data name="StudioProp_TextStyles" xml:space="preserve"><value>共享文字样式</value></data>
+  <data name="StudioProp_Thickness" xml:space="preserve"><value>厚度</value></data>
+  <data name="StudioProp_ThumbnailId" xml:space="preserve"><value>缩略图</value></data>
+  <data name="StudioProp_Tint" xml:space="preserve"><value>着色</value></data>
+  <data name="StudioProp_Top" xml:space="preserve"><value>上</value></data>
+  <data name="StudioProp_Unit" xml:space="preserve"><value>单位</value></data>
+  <data name="StudioProp_Value" xml:space="preserve"><value>值</value></data>
+  <data name="StudioProp_VerticalAlign" xml:space="preserve"><value>垂直对齐</value></data>
+  <data name="StudioProp_Visibility" xml:space="preserve"><value>显示条件</value></data>
+  <data name="StudioProp_Weight" xml:space="preserve"><value>粗细</value></data>
+  <data name="StudioProp_Width" xml:space="preserve"><value>宽度</value></data>
+  <data name="StudioProp_WidthExpansionSide" xml:space="preserve"><value>宽度扩展方向</value></data>
+  <data name="StudioProp_X" xml:space="preserve"><value>X</value></data>
+  <data name="StudioProp_Y" xml:space="preserve"><value>Y</value></data>
+  <data name="StudioType_AbsoluteLength" xml:space="preserve"><value>固定长度</value></data>
+  <data name="StudioType_RelativeLength" xml:space="preserve"><value>相对长度</value></data>
+  <data name="StudioType_AlwaysVisible" xml:space="preserve"><value>始终显示</value></data>
+  <data name="StudioType_MetadataPresentVisibility" xml:space="preserve"><value>有该元数据时显示</value></data>
+  <data name="StudioType_AutoContrastForeground" xml:space="preserve"><value>自动对比色</value></data>
+  <data name="StudioType_AutoLogoSource" xml:space="preserve"><value>按相机品牌自动</value></data>
+  <data name="StudioType_BlurredPhotoBackground" xml:space="preserve"><value>照片模糊</value></data>
+  <data name="StudioType_BorderFrameEdge" xml:space="preserve"><value>边框</value></data>
+  <data name="StudioType_CanvasOverlayReference" xml:space="preserve"><value>画布</value></data>
+  <data name="StudioType_ContainerNode" xml:space="preserve"><value>容器</value></data>
+  <data name="StudioType_ContentAxisSize" xml:space="preserve"><value>适应内容</value></data>
+  <data name="StudioType_DateTimeFormatter" xml:space="preserve"><value>日期时间</value></data>
+  <data name="StudioType_FallbackTextPolicy" xml:space="preserve"><value>显示替代文字</value></data>
+  <data name="StudioType_FillAxisSize" xml:space="preserve"><value>占满剩余空间</value></data>
+  <data name="StudioType_FixedAxisSize" xml:space="preserve"><value>固定</value></data>
+  <data name="StudioType_ForegroundGraphicTint" xml:space="preserve"><value>跟随文字颜色</value></data>
+  <data name="StudioType_FramePlacement" xml:space="preserve"><value>边框放置</value></data>
+  <data name="StudioType_FramePlacementOverlayReference" xml:space="preserve"><value>相对边框放置</value></data>
+  <data name="StudioType_GlyphSeparator" xml:space="preserve"><value>字符</value></data>
+  <data name="StudioType_GridLayout" xml:space="preserve"><value>网格</value></data>
+  <data name="StudioType_HideNodePolicy" xml:space="preserve"><value>隐藏对象</value></data>
+  <data name="StudioType_HideSegmentPolicy" xml:space="preserve"><value>隐藏该片段</value></data>
+  <data name="StudioType_IconNode" xml:space="preserve"><value>图标</value></data>
+  <data name="StudioType_InfoBarCapabilityTarget" xml:space="preserve"><value>信息栏</value></data>
+  <data name="StudioType_InfoBarFrameEdge" xml:space="preserve"><value>信息栏</value></data>
+  <data name="StudioType_LineSeparator" xml:space="preserve"><value>线条</value></data>
+  <data name="StudioType_LiteralSegment" xml:space="preserve"><value>固定文字</value></data>
+  <data name="StudioType_LogoNode" xml:space="preserve"><value>Logo</value></data>
+  <data name="StudioType_MetadataBinding" xml:space="preserve"><value>元数据字段</value></data>
+  <data name="StudioType_NoFrameEdge" xml:space="preserve"><value>无</value></data>
+  <data name="StudioType_NoGraphicTint" xml:space="preserve"><value>原色</value></data>
+  <data name="StudioType_NoLogoSource" xml:space="preserve"><value>无 Logo</value></data>
+  <data name="StudioType_NodeCapabilityTarget" xml:space="preserve"><value>对象</value></data>
+  <data name="StudioType_NumberFormatter" xml:space="preserve"><value>数字</value></data>
+  <data name="StudioType_OverlayPlacement" xml:space="preserve"><value>叠加</value></data>
+  <data name="StudioType_PhotoOverlayReference" xml:space="preserve"><value>照片</value></data>
+  <data name="StudioType_PlacementCapabilityTarget" xml:space="preserve"><value>放置</value></data>
+  <data name="StudioType_RegisteredLogoSource" xml:space="preserve"><value>指定 Logo</value></data>
+  <data name="StudioType_RuleNode" xml:space="preserve"><value>线条</value></data>
+  <data name="StudioType_ShutterSpeedFormatter" xml:space="preserve"><value>快门速度</value></data>
+  <data name="StudioType_SolidBackground" xml:space="preserve"><value>纯色</value></data>
+  <data name="StudioType_SolidForeground" xml:space="preserve"><value>纯色</value></data>
+  <data name="StudioType_SolidGraphicTint" xml:space="preserve"><value>纯色</value></data>
+  <data name="StudioType_SpacerNode" xml:space="preserve"><value>弹性空白</value></data>
+  <data name="StudioType_StackLayout" xml:space="preserve"><value>堆叠</value></data>
+  <data name="StudioType_TemplateCapabilityTarget" xml:space="preserve"><value>模板</value></data>
+  <data name="StudioType_TextFormatter" xml:space="preserve"><value>文本</value></data>
+  <data name="StudioType_TextNode" xml:space="preserve"><value>文字</value></data>
+  <data name="StudioEnum_WidthExpansionSide_Left" xml:space="preserve"><value>向左</value></data>
+  <data name="StudioEnum_WidthExpansionSide_Right" xml:space="preserve"><value>向右</value></data>
+  <data name="StudioEnum_FrameSide_Top" xml:space="preserve"><value>上</value></data>
+  <data name="StudioEnum_FrameSide_Right" xml:space="preserve"><value>右</value></data>
+  <data name="StudioEnum_FrameSide_Bottom" xml:space="preserve"><value>下</value></data>
+  <data name="StudioEnum_FrameSide_Left" xml:space="preserve"><value>左</value></data>
+  <data name="StudioEnum_PlacementSpan_Photo" xml:space="preserve"><value>照片</value></data>
+  <data name="StudioEnum_PlacementSpan_Canvas" xml:space="preserve"><value>画布</value></data>
+  <data name="StudioEnum_EmptyBehavior_Collapse" xml:space="preserve"><value>收起</value></data>
+  <data name="StudioEnum_EmptyBehavior_Keep" xml:space="preserve"><value>保留位置</value></data>
+  <data name="StudioEnum_OverflowMode_Clip" xml:space="preserve"><value>裁剪</value></data>
+  <data name="StudioEnum_OverflowMode_Visible" xml:space="preserve"><value>显示</value></data>
+  <data name="StudioEnum_FontSlant_Normal" xml:space="preserve"><value>正常</value></data>
+  <data name="StudioEnum_FontSlant_Italic" xml:space="preserve"><value>斜体</value></data>
+  <data name="StudioEnum_TextAlignment_Left" xml:space="preserve"><value>左对齐</value></data>
+  <data name="StudioEnum_TextAlignment_Center" xml:space="preserve"><value>居中</value></data>
+  <data name="StudioEnum_TextAlignment_Right" xml:space="preserve"><value>右对齐</value></data>
+  <data name="StudioEnum_FontSizeUnit_Du" xml:space="preserve"><value>du</value></data>
+  <data name="StudioEnum_FontSizeUnit_Pt" xml:space="preserve"><value>pt</value></data>
+  <data name="StudioEnum_LengthReference_ParentWidth" xml:space="preserve"><value>父容器宽度</value></data>
+  <data name="StudioEnum_LengthReference_ParentHeight" xml:space="preserve"><value>父容器高度</value></data>
+  <data name="StudioEnum_LengthReference_PhotoWidth" xml:space="preserve"><value>照片宽度</value></data>
+  <data name="StudioEnum_LengthReference_PhotoHeight" xml:space="preserve"><value>照片高度</value></data>
+  <data name="StudioEnum_StackDirection_Horizontal" xml:space="preserve"><value>横向</value></data>
+  <data name="StudioEnum_StackDirection_Vertical" xml:space="preserve"><value>纵向</value></data>
+  <data name="StudioEnum_MainAlignment_Start" xml:space="preserve"><value>起始</value></data>
+  <data name="StudioEnum_MainAlignment_Center" xml:space="preserve"><value>居中</value></data>
+  <data name="StudioEnum_MainAlignment_End" xml:space="preserve"><value>末尾</value></data>
+  <data name="StudioEnum_CrossAlignment_Start" xml:space="preserve"><value>起始</value></data>
+  <data name="StudioEnum_CrossAlignment_Center" xml:space="preserve"><value>居中</value></data>
+  <data name="StudioEnum_CrossAlignment_End" xml:space="preserve"><value>末尾</value></data>
+  <data name="StudioEnum_CrossAlignment_Stretch" xml:space="preserve"><value>拉伸</value></data>
+  <data name="StudioEnum_RuleDirection_Horizontal" xml:space="preserve"><value>横线</value></data>
+  <data name="StudioEnum_RuleDirection_Vertical" xml:space="preserve"><value>竖线</value></data>
+  <data name="StudioEnum_OverlayClip_Canvas" xml:space="preserve"><value>画布</value></data>
+  <data name="StudioEnum_OverlayClip_Reference" xml:space="preserve"><value>参照区域</value></data>
+  <data name="StudioEnum_OverlayAnchor_TopLeft" xml:space="preserve"><value>左上</value></data>
+  <data name="StudioEnum_OverlayAnchor_TopCenter" xml:space="preserve"><value>上中</value></data>
+  <data name="StudioEnum_OverlayAnchor_TopRight" xml:space="preserve"><value>右上</value></data>
+  <data name="StudioEnum_OverlayAnchor_CenterLeft" xml:space="preserve"><value>左中</value></data>
+  <data name="StudioEnum_OverlayAnchor_Center" xml:space="preserve"><value>正中</value></data>
+  <data name="StudioEnum_OverlayAnchor_CenterRight" xml:space="preserve"><value>右中</value></data>
+  <data name="StudioEnum_OverlayAnchor_BottomLeft" xml:space="preserve"><value>左下</value></data>
+  <data name="StudioEnum_OverlayAnchor_BottomCenter" xml:space="preserve"><value>下中</value></data>
+  <data name="StudioEnum_OverlayAnchor_BottomRight" xml:space="preserve"><value>右下</value></data>
+  <data name="StudioEnum_ContrastReference_Photo" xml:space="preserve"><value>照片</value></data>
+  <data name="StudioEnum_ContrastReference_PlacementBackground" xml:space="preserve"><value>放置背景</value></data>
+  <data name="StudioEnum_CapabilityMode_Editable" xml:space="preserve"><value>Gallery 可编辑</value></data>
+  <data name="StudioEnum_CapabilityMode_Readonly" xml:space="preserve"><value>只读</value></data>
+  <data name="StudioEnum_CapabilityMode_Hidden" xml:space="preserve"><value>隐藏</value></data>
+  <data name="Studio_SectionTemplate" xml:space="preserve"><value>模板设计</value></data>
+  <data name="Studio_SectionMetadata" xml:space="preserve"><value>模板信息</value></data>
+  <data name="Studio_SectionInfoBar" xml:space="preserve"><value>信息栏</value></data>
+  <data name="Studio_SectionNode" xml:space="preserve"><value>当前对象</value></data>
+  <data name="Studio_SectionSlot" xml:space="preserve"><value>在父容器中的位置</value></data>
+  <data name="Studio_SectionPlacement" xml:space="preserve"><value>当前放置</value></data>
+  <data name="Studio_SectionCapabilities" xml:space="preserve"><value>Gallery 编辑能力</value></data>
+  <data name="Studio_DirectionSuggestVertical" xml:space="preserve"><value>此信息栏移到了{0}侧，同时改为纵向排列？</value></data>
+  <data name="Studio_DirectionSuggestHorizontal" xml:space="preserve"><value>此信息栏移到了{0}侧，同时改为横向排列？</value></data>
+  <data name="Studio_DirectionMakeVertical" xml:space="preserve"><value>改为纵向</value></data>
+  <data name="Studio_DirectionMakeHorizontal" xml:space="preserve"><value>改为横向</value></data>
+  <data name="Studio_DirectionKeep" xml:space="preserve"><value>保持不变</value></data>
+  <data name="Studio_DirectionHintVertical" xml:space="preserve"><value>左右两侧的信息栏通常纵向排列。</value></data>
+  <data name="Studio_DirectionHintHorizontal" xml:space="preserve"><value>上下两侧的信息栏通常横向排列。</value></data>
+  <data name="Studio_PreviewRendering" xml:space="preserve"><value>正在生成预览…</value></data>
 </root>

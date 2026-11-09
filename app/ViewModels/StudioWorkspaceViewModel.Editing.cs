@@ -9,6 +9,11 @@ namespace Parergon.App.ViewModels;
 public sealed partial class StudioWorkspaceViewModel {
     private string ReadInput(string key, string original) => HasDraft && _activeDraft!.InputBuffers.TryGetValue(key, out var value) ? value : original;
 
+    /// <summary>Delay between the last keystroke and the live commit; tests may shorten it.</summary>
+    internal TimeSpan LiveApplyDelay { get; set; } = TimeSpan.FromMilliseconds(250);
+    /// <summary>The pending live commit, for callers that must observe its result.</summary>
+    public Task LiveApplyWork { get; private set; } = Task.CompletedTask;
+
     private void SetInput(string key, string value, string original) {
         if (!CanEdit) return;
         ClearErrorLocation();
@@ -19,9 +24,63 @@ public sealed partial class StudioWorkspaceViewModel {
         SetNotification("");
         RefreshCommands();
         RefreshFeedback();
+        ScheduleLiveApply();
     }
 
+    /// <summary>Ends the current typing run: the next live edit starts a new undo step.</summary>
+    public void SealLiveEdit() => _liveSession++;
+
+    /// <summary>A field was left or confirmed: publish it now and close its undo step.</summary>
+    public void CompleteTyping() {
+        CancelLiveApply();
+        if (HasPendingInputs && CanEdit && !IsSaving) ApplyInputs(live: true);
+        SealLiveEdit();
+    }
+
+    private void ScheduleLiveApply() {
+        CancelLiveApply();
+        if (!HasPendingInputs || IsSaving || _disposed) return;
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _liveApplyCancellation = cancellation;
+        LiveApplyWork = RunLiveApplyAsync(cancellation);
+    }
+
+    private async Task RunLiveApplyAsync(CancellationTokenSource cancellation) {
+        try {
+            await Task.Delay(LiveApplyDelay, cancellation.Token);
+        } catch (OperationCanceledException) {
+            return;
+        } finally {
+            if (ReferenceEquals(_liveApplyCancellation, cancellation)) _liveApplyCancellation = null;
+            cancellation.Dispose();
+        }
+        if (!_disposed && HasDraft && !IsSaving) ApplyInputs(live: true);
+    }
+
+    private void CancelLiveApply() {
+        var cancellation = _liveApplyCancellation;
+        _liveApplyCancellation = null;
+        cancellation?.Cancel();
+    }
+
+    /// <summary>
+    /// Publishes pending input before a command that needs the current design (selection,
+    /// structure, history). Input that does not validate is dropped: the design keeps its last valid state.
+    /// </summary>
+    private void SettleInputs() {
+        CancelLiveApply();
+        SealLiveEdit();
+        if (!HasPendingInputs || !CanEdit || IsSaving) return;
+        if (!ApplyInputs(live: true)) DiscardInputs();
+    }
+
+    /// <summary>Publishes pending input now; a failure is reported at its field.</summary>
     public bool TryApplyInputs() {
+        CancelLiveApply();
+        return ApplyInputs(live: false);
+    }
+
+    private bool ApplyInputs(bool live) {
         if (!HasDraft || IsBusy || IsSaving || IsModalOpen || _disposed) return false;
         if (!HasPendingInputs) return true;
         var draft = _activeDraft!;
@@ -51,19 +110,23 @@ public sealed partial class StudioWorkspaceViewModel {
                 capabilities = candidate.Capabilities;
                 metadata = candidate.Metadata;
             }
-            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.PlacementId);
+            var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
+                + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
+            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.PlacementId, mergeKey);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
             RefreshDraftState();
             return true;
         } catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException) {
-            ReportFailure(exception);
+            // While typing, the error is shown beside the field without moving focus or the inspector.
+            ReportFailure(exception, reveal: !live);
             return false;
         }
     }
 
     private void DiscardInputs() {
+        CancelLiveApply();
         if (!CanEdit) return;
         foreach (var key in _activeDraft!.InputBuffers.Keys) _activeDraft.RemoveInputBuffer(key);
         ValidationErrors.Clear();
@@ -101,6 +164,8 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit) {
+        SettleInputs();
+        if (!CanStructureEdit) return;
         try {
             var draft = _activeDraft!;
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);

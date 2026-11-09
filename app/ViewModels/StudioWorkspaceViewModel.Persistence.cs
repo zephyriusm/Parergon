@@ -138,10 +138,10 @@ public sealed partial class StudioWorkspaceViewModel {
     private string FailureText(string message) => string.Format(_localization.Culture,
         Text("Studio_OperationFailed", "Operation failed: {0}"), message);
 
-    private void ReportFailure(Exception exception) {
+    private void ReportFailure(Exception exception, bool reveal = true) {
         if (_disposed) return;
         SetError(exception is StudioInputException input ? Text(input.ResourceKey, input.Message) : FailureText(exception.Message));
-        CaptureErrorLocation(exception);
+        CaptureErrorLocation(exception, reveal);
         ValidationErrors.Clear();
         if (exception is JsonException json) ValidationErrors.Add((json.Path is { Length: > 0 } path ? path + ": " : "") + json.Message);
     }

@@ -19,7 +19,7 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     private readonly string? _placementId;
     private readonly string? _infoBarId;
     private readonly Dictionary<string, StudioPropertyEditorViewModel> _editors = new(StringComparer.Ordinal);
-    private readonly TemplateDefinition _definition;
+    private TemplateDefinition _definition;
     private StudioInspectorGroup? _selectedGroup;
     private string _searchText = "";
     private StudioPropertyEditorViewModel? _focusedEditor;
@@ -31,10 +31,11 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         _definition = definition;
         _nodeId = selectedNodeId;
         _placementId = selectedPlacementId;
-        var context = new StudioPropertyContext(definition);
-        Add("template", "Template / 模板设计", typeof(TemplateDefinition), definition,
+        var language = localization ?? LocalizationService.English;
+        var context = new StudioPropertyContext(definition, localization: language);
+        Add("template", language.Get("Studio_SectionTemplate", "Template"), typeof(TemplateDefinition), definition,
             property => property.Name is not (nameof(TemplateDefinition.FormatVersion) or nameof(TemplateDefinition.InfoBars) or nameof(TemplateDefinition.Placements)));
-        Add("metadata", "Library details / 模板信息", typeof(TemplateEntryMetadata), metadata,
+        Add("metadata", language.Get("Studio_SectionMetadata", "Library details"), typeof(TemplateEntryMetadata), metadata,
             property => property.Name is nameof(TemplateEntryMetadata.Name) or nameof(TemplateEntryMetadata.Description)
                 or nameof(TemplateEntryMetadata.Tags) or nameof(TemplateEntryMetadata.Category));
         var placement = definition.Placements.FirstOrDefault(placement => placement.PlacementId == selectedPlacementId);
@@ -42,22 +43,21 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
             : definition.InfoBars.FirstOrDefault(bar => Nodes(bar.Root).Any(node => node.NodeId == selectedNodeId));
         _infoBarId = bar?.InfoBarId;
         if (bar is not null) {
-            Add("infoBar." + bar.InfoBarId, "InfoBar / 内容栏", typeof(InfoBarDefinition), bar,
+            Add("infoBar." + bar.InfoBarId, language.Get("Studio_SectionInfoBar", "Info bar"), typeof(InfoBarDefinition), bar,
                 property => property.Name is not (nameof(InfoBarDefinition.InfoBarId) or nameof(InfoBarDefinition.Root)));
             var node = Nodes(bar.Root).FirstOrDefault(node => node.NodeId == selectedNodeId);
             if (node is not null) {
-                Add("node." + node.NodeId, "Selected node / 当前节点", typeof(DesignNode), node,
+                Add("node." + node.NodeId, language.Get("Studio_SectionNode", "Selected object"), typeof(DesignNode), node,
                     property => property.Name is not (nameof(DesignNode.NodeId) or nameof(ContainerNode.Children))
                         && (node.NodeId != bar.Root.NodeId || property.Name != nameof(DesignNode.Size)), fixedKind: true);
                 var slot = FindSlot(bar.Root, node.NodeId);
-                if (slot is not null) Add("childLayout." + node.NodeId, "Parent layout slot / 父布局位置", typeof(ChildLayout), slot.Layout);
+                if (slot is not null) Add("childLayout." + node.NodeId, language.Get("Studio_SectionSlot", "Position in parent"), typeof(ChildLayout), slot.Layout);
             }
         }
-        if (placement is not null) Add("placement." + placement.PlacementId, "Selected placement / 当前放置", typeof(InfoBarPlacement), placement,
+        if (placement is not null) Add("placement." + placement.PlacementId, language.Get("Studio_SectionPlacement", "Selected placement"), typeof(InfoBarPlacement), placement,
             property => property.Name is not (nameof(InfoBarPlacement.PlacementId) or nameof(InfoBarPlacement.InfoBarId)), fixedKind: true);
-        Add("capabilities", "Gallery editing policy / Gallery 编辑能力", typeof(TemplateCapabilities), capabilities,
+        Add("capabilities", language.Get("Studio_SectionCapabilities", "Gallery editing"), typeof(TemplateCapabilities), capabilities,
             property => property.Name != nameof(TemplateCapabilities.FormatVersion));
-        var language = localization ?? LocalizationService.English;
         var nodeEditor = _editors.GetValueOrDefault("node." + _nodeId);
         var barEditor = _editors.GetValueOrDefault("infoBar." + _infoBarId);
         var templateEditor = _editors["template"];
@@ -139,6 +139,21 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     public bool HasNoVisibleSections => VisibleSections.Count == 0;
     public bool HasChanges => Sections.Any(section => section.HasChanges);
     public StudioPropertyEditorViewModel? FindSection(string key) => _editors.GetValueOrDefault(key);
+    /// <summary>
+    /// Moves this inspector onto a newly published design built as <paramref name="fresh"/>, keeping
+    /// every editor instance (and so focus, expansion and search) when the property shapes still match.
+    /// </summary>
+    public bool TryRebase(StudioDesignInspectorViewModel fresh) {
+        if (fresh._nodeId != _nodeId || fresh._placementId != _placementId || fresh._infoBarId != _infoBarId
+            || !fresh._editors.Keys.Order(StringComparer.Ordinal).SequenceEqual(_editors.Keys.Order(StringComparer.Ordinal))
+            || !fresh.Groups.Select(group => group.Key).SequenceEqual(Groups.Select(group => group.Key))
+            || _editors.Any(pair => !pair.Value.SameShape(fresh._editors[pair.Key]))) return false;
+        foreach (var (key, editor) in _editors) editor.TryAdopt(fresh._editors[key]);
+        _definition = fresh._definition;
+        _focusedEditor = null;
+        OnPropertyChanged(nameof(HasChanges));
+        return true;
+    }
 
     public bool RevealEditor(StudioPropertyEditorViewModel editor, string message) {
         var path = Sections.Select(section => FindPath(section, editor)).FirstOrDefault(path => path is not null);
@@ -162,7 +177,8 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         OnPropertyChanged(nameof(FocusedEditor));
     }
 
-    public bool TryRevealPath(string path, string message = "") {
+    /// <param name="reveal">False marks the editor without changing group, search, expansion or focus.</param>
+    public bool TryRevealPath(string path, string message = "", bool reveal = true) {
         var names = Regex.Matches(path, @"[A-Za-z_][A-Za-z_0-9]*|\d+").Select(match => match.Value).ToList();
         var definitionIndex = names.FindIndex(name => name.Equals("definition", StringComparison.OrdinalIgnoreCase));
         if (definitionIndex >= 0) names = names.Skip(definitionIndex + 1).ToList();
@@ -219,7 +235,10 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
             }
             editor = child;
         }
-        return editor is not null && RevealEditor(editor, message);
+        if (editor is null) return false;
+        if (reveal) return RevealEditor(editor, message);
+        editor.SetError(message);
+        return true;
     }
 
     private void RefreshVisibleSections() {

@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<StudioSaveService>();
         services.AddSingleton<StudioDraftFactory>();
         services.AddSingleton<StudioStructureEditor>();
+        services.AddSingleton<StudioSamplePhoto>();
         services.AddSingleton<StudioCompositionEditor>();
         services.AddSingleton<GalleryInstanceService>();
         services.AddSingleton<TemplatePreviewRegistry>();

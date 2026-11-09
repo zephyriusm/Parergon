@@ -138,7 +138,7 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_block_composition_commands() {
+    public void Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_publish_before_composition_commands() {
         using var workspace = Open();
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
         workspace.DestinationIndex = "-1";
@@ -153,16 +153,24 @@ public sealed class StudioCompositionWorkspaceTests {
         workspace.ConvertToGridCommand.Execute(null);
         Assert.Equal(revision, workspace.ActiveDraft.EditRevision);
         Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.SelectedNode!.Node).Layout);
+        // Live editing: pending input never blocks a command; the command publishes it first.
         workspace.MetadataDescription = "Buffered description";
-        Assert.False(workspace.AddInfoBarCommand.CanExecute(null));
-        Assert.False(workspace.AddFramePlacementCommand.CanExecute(null));
-        Assert.False(workspace.DuplicatePlacementCommand.CanExecute(null));
-        Assert.False(workspace.ConvertToGridCommand.CanExecute(null));
-        workspace.AddInfoBarCommand.Execute(null);
-        Assert.Same(original, workspace.ActiveDraft.WorkingDefinition);
-        Assert.True(workspace.HasPendingInputs);
-        workspace.DiscardInputsCommand.Execute(null);
         Assert.True(workspace.AddInfoBarCommand.CanExecute(null));
+        var bars = workspace.ActiveDraft.WorkingDefinition.InfoBars.Length;
+        workspace.AddInfoBarCommand.Execute(null);
+        Assert.False(workspace.HasPendingInputs);
+        Assert.Equal("Buffered description", workspace.ActiveDraft.Metadata.Description);
+        Assert.Equal(bars + 1, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
+
+        // Input that cannot be used is dropped, leaving the last valid design.
+        workspace.SelectedNode = workspace.RootNodes[0];
+        workspace.NodeEditor!.StackGap = "not a number";
+        var beforeInvalid = workspace.ActiveDraft.WorkingDefinition;
+        workspace.AddInfoBarCommand.Execute(null);
+        Assert.False(workspace.HasPendingInputs);
+        Assert.Equal(Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(beforeInvalid.InfoBars[0].Root).Layout).Gap,
+            Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
+        Assert.Equal(bars + 2, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>Input intent for one stable node; changes are applied as a complete candidate.</summary>
 public sealed class StudioNodeEditorViewModel : ViewModelBase {
-    private readonly DesignNode _source;
+    private DesignNode _source;
     private readonly Action<string, string, string> _setInput;
     private string _displayName;
     private bool _enabled;
@@ -16,7 +16,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     private string _literalText;
     private string _metadataField;
     private string _textMode;
-    private readonly string _originalMode;
+    private string _originalMode;
 
     internal StudioNodeEditorViewModel(DesignNode source, Action<string, string, string> setInput,
         IReadOnlyDictionary<string, string>? inputs = null) {
@@ -28,8 +28,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         _stackDirection = stack?.Direction ?? StackDirection.Horizontal;
         _stackGap = (stack?.Gap ?? 0).ToString("G", CultureInfo.InvariantCulture);
         var segments = (source as TextNode)?.Content.Segments ?? [];
-        _originalMode = segments.Length == 1 && segments[0] is LiteralSegment ? "literal"
-            : segments.Length == 1 && segments[0] is MetadataBinding { Formatter: null } ? "metadata" : "original";
+        _originalMode = Mode(segments);
         _textMode = _originalMode;
         _literalText = segments.Length == 1 && segments[0] is LiteralSegment literal ? literal.Value : "";
         _metadataField = segments.Length == 1 && segments[0] is MetadataBinding binding ? binding.Field : MetadataFieldNames.CameraModel;
@@ -45,6 +44,37 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         UseMetadataCommand = new RelayCommand(() => SetTextMode("metadata"));
         SetHorizontalCommand = new RelayCommand(() => StackDirection = StackDirection.Horizontal);
         SetVerticalCommand = new RelayCommand(() => StackDirection = StackDirection.Vertical);
+    }
+
+    private static string Mode(System.Collections.Immutable.ImmutableArray<DesignTextSegment> segments) =>
+        segments.Length == 1 && segments[0] is LiteralSegment ? "literal"
+            : segments.Length == 1 && segments[0] is MetadataBinding { Formatter: null } ? "metadata" : "original";
+
+    /// <summary>Follows the published version of the same node without replacing this editor or its bound controls.</summary>
+    internal bool TryRebase(DesignNode node) {
+        if (node.NodeId != _source.NodeId || node.GetType() != _source.GetType()
+            || (node as ContainerNode)?.Layout.GetType() != (_source as ContainerNode)?.Layout.GetType()) return false;
+        _source = node;
+        _displayName = node.DisplayName ?? "";
+        _enabled = node.Enabled;
+        if (node is ContainerNode { Layout: StackLayout stack }) {
+            _stackDirection = stack.Direction;
+            // Keep "24.0" as typed while it equals the published 24.
+            if (!double.TryParse(_stackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) || typed != stack.Gap) {
+                _stackGap = stack.Gap.ToString("G", CultureInfo.InvariantCulture);
+            }
+        }
+        if (node is TextNode text) {
+            var segments = text.Content.Segments;
+            _originalMode = Mode(segments);
+            _textMode = _originalMode;
+            if (segments.Length == 1 && segments[0] is LiteralSegment literal) _literalText = literal.Value;
+            if (segments.Length == 1 && segments[0] is MetadataBinding binding) _metadataField = binding.Field;
+        }
+        foreach (var name in new[] { nameof(DisplayName), nameof(Enabled), nameof(StackDirection), nameof(StackGap), nameof(LiteralText),
+            nameof(MetadataField), nameof(IsHorizontalStack), nameof(IsVerticalStack), nameof(IsComplexText), nameof(CanEditLiteral),
+            nameof(CanEditMetadata), nameof(ContentSummary), nameof(IsCard), nameof(IsNotCard) }) OnPropertyChanged(name);
+        return true;
     }
 
     public bool IsText => _source is TextNode;

@@ -39,11 +39,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private Action? _pendingDraftChange;
     private bool _isRebuildingTree;
     private bool _isLibraryExpanded = true;
+    private CancellationTokenSource? _liveApplyCancellation;
+    private long _liveSession;
 
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
-        StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null) {
+        StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
+        StudioSamplePhoto? samplePhoto = null) {
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
@@ -51,6 +54,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _serializer = serializer;
         _localization = localization;
         _previews = previews;
+        _samplePhoto = samplePhoto;
         LibraryBrowser = new(LibraryEntries, localization);
         LibraryBrowser.SelectionChanged += entry => SelectedLibraryEntry = entry;
         _compositionEditor = compositionEditor ?? new StudioCompositionEditor(serializer);
@@ -121,9 +125,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool HasSelectedNode => SelectedNode is not null;
     private bool CanChangeDraft => !IsBusy && !IsSaving && !IsModalOpen && !_disposed;
     private bool CanSave => HasDraft && CanChangeDraft;
-    private bool CanStructureEdit => CanEdit && !IsSaving && !HasPendingInputs;
-    public bool CanUndo => CanStructureEdit && _activeDraft!.CanUndo;
-    public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo;
+    // Pending input is published (or dropped when invalid) before a command runs, so it never blocks one.
+    private bool CanStructureEdit => CanEdit && !IsSaving;
+    public bool CanUndo => CanStructureEdit && (_activeDraft!.CanUndo || HasPendingInputs);
+    public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo && !HasPendingInputs;
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
     public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
     public bool IsLibraryExpanded { get => _isLibraryExpanded; set => SetProperty(ref _isLibraryExpanded, value); }
@@ -152,12 +157,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         set {
             if (_isRebuildingTree) return;
             if (ReferenceEquals(_selectedNode, value)) return;
-            if (HasPendingInputs) {
-                SetError(Text("Studio_InputsPending", "Apply or discard pending input before selecting another node."));
-                OnPropertyChanged();
-                return;
-            }
-            SetSelectedNode(value);
+            var id = value?.NodeId;
+            SettleInputs();
+            // Publishing may have rebuilt the tree; select the same object in the current one.
+            SetSelectedNode(id is null ? null : Flatten(RootNodes).FirstOrDefault(node => node.NodeId == id) ?? value);
         }
     }
 
@@ -224,16 +227,18 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(ActiveDraft));
         RebuildTree(null);
         RefreshDraftState();
+        ShowSampleIfNoPhoto();
     }
 
     public void RefreshDraftState() {
         if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null)) RebuildTree(_selectedNode?.NodeId);
         RefreshDesignInspector();
-        foreach (var name in new[] { nameof(HasDraft), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
+        foreach (var name in new[] { nameof(HasDraft), nameof(ShowsChoosePhotoHint), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
             nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
         UpdatePreviewForDraft();
         RefreshFeedback();
+        CheckDirectionAfterEdit();
     }
 
     public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
@@ -244,11 +249,18 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _selectedNode = node;
         RefreshCompositionSelection(node);
         RefreshCards(node);
-        _nodeEditor = node is null ? null : new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
+        // The same object after a publish keeps its editor, so the field being typed in keeps focus.
+        var buffered = _activeDraft?.InputBuffers.Keys.Any(key => key.StartsWith("studio.node.", StringComparison.Ordinal)) == true;
+        if (node is null) _nodeEditor = null;
+        else if (buffered || _nodeEditor?.TryRebase(node.Node) != true) {
+            _nodeEditor = new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
+        }
         RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));
         OnPropertyChanged(nameof(HasSelectedNode));
+        OnPropertyChanged(nameof(DirectionHint));
+        OnPropertyChanged(nameof(HasDirectionHint));
         RefreshCommands();
     }
 
@@ -342,11 +354,18 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); RefreshDraftState(); }
-    private void SetSaving(bool value) { SetProperty(ref _isSaving, value, nameof(IsSaving)); RefreshDraftState(); }
+    private void SetSaving(bool value) {
+        SetProperty(ref _isSaving, value, nameof(IsSaving));
+        RefreshDraftState();
+        // Input typed while saving waited for the save; publish it now.
+        if (!value) ScheduleLiveApply();
+    }
     private void SetError(string value) {
         ClearErrorLocation();
         SetProperty(ref _errorMessage, value, nameof(ErrorMessage));
         OnPropertyChanged(nameof(HasError));
+        OnPropertyChanged(nameof(DraftStateText));
+        OnPropertyChanged(nameof(DraftStateHint));
     }
     private void SetNotification(string value) { SetProperty(ref _notificationMessage, value, nameof(NotificationMessage)); OnPropertyChanged(nameof(HasNotification)); }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
@@ -370,6 +389,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(CanRedo));
         RefreshCompositionCommands();
         RefreshCardCommands();
+        ApplyDirectionSuggestionCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
         RefreshErrorCommands();
@@ -378,6 +398,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        CancelLiveApply();
         _pendingDraftChange = null;
         ClosePendingPhotoEffectDraft();
         ClearPreview();

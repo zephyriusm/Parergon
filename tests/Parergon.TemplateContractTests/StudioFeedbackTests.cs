@@ -23,8 +23,8 @@ public sealed class StudioFeedbackTests {
         workspace.PropertyChanged += (_, args) => updates.Add(args.PropertyName);
 
         workspace.NodeEditor!.StackGap = "31";
-        Assert.Equal("Input awaiting Apply", workspace.DraftStateText);
-        Assert.Contains("last applied design", workspace.DraftStateHint);
+        Assert.Equal("Updating preview…", workspace.DraftStateText);
+        Assert.Contains("last valid design", workspace.DraftStateHint);
         Assert.Equal(0, draft.EditRevision);
         Assert.Contains(nameof(StudioWorkspaceViewModel.DraftStateText), updates);
         Assert.Contains(nameof(StudioWorkspaceViewModel.DraftStateHint), updates);
@@ -63,9 +63,14 @@ public sealed class StudioFeedbackTests {
         Assert.Contains("remain pending", workspace.DraftStateHint);
         repository.Release.SetResult();
         await saving;
-        Assert.Equal("Input awaiting Apply", workspace.DraftStateText);
+        // Input typed during the save is published by the live edit that follows it.
+        Assert.Equal("Updating preview…", workspace.DraftStateText);
         Assert.Equal(document.Description, repository.Latest.Description);
         Assert.Equal("Input after the save capture", workspace.MetadataDescription);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasPendingInputs);
+        Assert.Equal("Input after the save capture", workspace.ActiveDraft!.Metadata.Description);
+        Assert.Equal("Unsaved changes", workspace.DraftStateText);
     }
 
     [Fact]

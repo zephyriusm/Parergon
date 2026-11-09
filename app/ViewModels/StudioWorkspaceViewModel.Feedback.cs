@@ -25,7 +25,7 @@ public sealed partial class StudioWorkspaceViewModel {
         get {
             if (!HasDraft) return Text("Studio_StateNoDraft", "No template open");
             if (IsSaving) return Text("Studio_StateSaving", "Saving…");
-            if (HasPendingInputs) return Text("Studio_StatePending", "Input awaiting Apply");
+            if (HasPendingInputs) return HasError ? Text("Studio_StateInvalid", "Input not valid") : Text("Studio_StatePending", "Updating preview…");
             if (HasUnsavedChanges) return Text("Studio_StateUnsaved", "Unsaved changes");
             return IsBuiltInDraft ? Text("Studio_StateBuiltIn", "Built-in template") : Text("Studio_StateSaved", "All changes saved");
         }
@@ -37,7 +37,9 @@ public sealed partial class StudioWorkspaceViewModel {
             if (IsSaving) return HasPendingInputs
                 ? Text("Studio_StateSavingPendingHint", "Saving the captured design. New input will remain pending after saving.")
                 : Text("Studio_StateSavingHint", "Saving the applied design to the template library.");
-            if (HasPendingInputs) return Text("Studio_StatePendingHint", "Apply or discard the pending input. The preview still shows the last applied design; Save applies valid input first.");
+            if (HasPendingInputs) return HasError
+                ? Text("Studio_StateInvalidHint", "Fix the highlighted input. The preview keeps the last valid design; leaving the object drops input that cannot be used.")
+                : Text("Studio_StatePendingHint", "Edits apply as you type. The preview keeps the last valid design until the new one is ready.");
             if (IsBuiltInDraft) return Text("Studio_StateBuiltInHint", "Save creates a personal copy; the built-in template remains unchanged.");
             if (_activeDraft!.SaveTarget is null) return Text("Studio_StateNewHint", "This draft has not been saved to the library. Save creates a new user template.");
             if (HasUnsavedChanges) return Text("Studio_StateUnsavedHint", "The preview includes applied edits. Save to update the library template.");
@@ -71,7 +73,7 @@ public sealed partial class StudioWorkspaceViewModel {
         RefreshErrorCommands();
     }
 
-    private void CaptureErrorLocation(Exception exception) {
+    private void CaptureErrorLocation(Exception exception, bool reveal = true) {
         if (!HasDraft) return;
         if (exception is StudioPropertyInputException property && DesignInspector is { } inspector) {
             _errorInspector = inspector;
@@ -85,13 +87,14 @@ public sealed partial class StudioWorkspaceViewModel {
                 _ => null,
             };
         } else if (exception is JsonException { Path: { Length: > 0 } path } && DesignInspector is { } design
-            && design.TryRevealPath(path, ErrorMessage)) {
+            && design.TryRevealPath(path, ErrorMessage, reveal)) {
             _errorInspector = design;
             _errorPath = path;
         }
         _errorDraftId = _activeDraft!.DraftId;
         RefreshErrorCommands();
-        LocateError();
+        if (reveal) LocateError();
+        else _errorEditor?.SetError(ErrorMessage);
     }
 
     private void LocateError() {

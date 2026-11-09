@@ -38,6 +38,7 @@ public sealed partial class StudioDraft {
     private readonly List<StudioHistoryEntry> _undo = [];
     private readonly List<StudioHistoryEntry> _redo = [];
     private long _inputRevision;
+    private string? _lastMergeKey;
 
     public bool CanUndo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _undo.Count != 0; } }
     public bool CanRedo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _redo.Count != 0; } }
@@ -51,9 +52,13 @@ public sealed partial class StudioDraft {
     }
 
     /// <summary>Validates and publishes a whole command. Failure preserves content, inputs and history.</summary>
+    /// <param name="mergeKey">
+    /// Consecutive live edits with the same key fold into one undo step, so typing a value
+    /// is undone as a whole. Any other command, undo or redo ends the run.
+    /// </param>
     public bool CommitEdit(StudioEditCapture capture, TemplateDefinition definition,
         TemplateCapabilities capabilities, TemplateEntryMetadata metadata, string? selectedNodeId = null,
-        string? selectedPlacementId = null) {
+        string? selectedPlacementId = null, string? mergeKey = null) {
         ArgumentNullException.ThrowIfNull(capture);
         var snapshot = _serializer.CreateSnapshot(definition, capabilities);
         var capturedMetadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(snapshot.Definition) };
@@ -84,12 +89,27 @@ public sealed partial class StudioDraft {
                 var before = CurrentEditState();
                 var after = new StudioEditState(contentChanged ? snapshot.Definition : _definition,
                     contentChanged ? snapshot.Capabilities : _capabilities, capturedMetadata, snapshot.ContentHash);
-                _undo.Add(new(before, after, capture.SelectedNodeId, selectedNodeId,
-                    capture.SelectedPlacementId, selectedPlacementId));
-                if (_undo.Count > HistoryLimit) _undo.RemoveAt(0);
+                // _lastMergeKey is set only while the run's own entry is the newest undo step.
+                if (mergeKey is not null && mergeKey == _lastMergeKey && _undo.Count != 0 && _redo.Count == 0) {
+                    var previous = _undo[^1];
+                    if (string.Equals(previous.Before.Signature, after.Signature, StringComparison.OrdinalIgnoreCase)
+                        && previous.Before.Metadata.HasSameValues(after.Metadata)) {
+                        // The run returned to where it started: nothing is left to undo.
+                        _undo.RemoveAt(_undo.Count - 1);
+                        mergeKey = null;
+                    } else {
+                        _undo[^1] = previous with { After = after, AfterSelectedNodeId = selectedNodeId,
+                            AfterSelectedPlacementId = selectedPlacementId };
+                    }
+                } else {
+                    _undo.Add(new(before, after, capture.SelectedNodeId, selectedNodeId,
+                        capture.SelectedPlacementId, selectedPlacementId));
+                    if (_undo.Count > HistoryLimit) _undo.RemoveAt(0);
+                }
                 _redo.Clear();
                 PublishEditState(after, nextRevision);
-            }
+                _lastMergeKey = mergeKey;
+            } else if (mergeKey is null || mergeKey != _lastMergeKey) _lastMergeKey = null;
             _inputBuffers = ImmutableDictionary<string, string>.Empty;
             _inputRevision = nextInputRevision;
             return changed;
@@ -106,6 +126,7 @@ public sealed partial class StudioDraft {
             if (_inputBuffers.Count != 0) throw new InvalidOperationException("Apply or discard pending input before undo or redo.");
             if (source.Count == 0) return null;
             var nextRevision = checked(_editRevision + 1);
+            _lastMergeKey = null;
             var entry = source[^1];
             var from = undo ? entry.After : entry.Before;
             var to = undo ? entry.Before : entry.After;
@@ -157,6 +178,7 @@ public sealed partial class StudioDraft {
     };
 
     private void ClearHistory() {
+        _lastMergeKey = null;
         _undo.Clear();
         _redo.Clear();
     }

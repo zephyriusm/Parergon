@@ -55,16 +55,13 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public void Invalid_node_input_prevents_partial_metadata_or_content_application_and_selection_changes() {
+    public void Invalid_node_input_is_never_partially_applied_and_is_dropped_when_leaving_the_object() {
         using var workspace = CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var original = draft.WorkingDefinition;
-        var selected = workspace.SelectedNode;
         workspace.MetadataName = "Must stay buffered";
         workspace.NodeEditor!.StackGap = "NaN";
-        workspace.SelectedNode = workspace.RootNodes[0].Children[0];
-        Assert.Same(selected, workspace.SelectedNode);
         Assert.False(workspace.TryApplyInputs());
         Assert.Same(original, draft.WorkingDefinition);
         Assert.Equal("Camera", draft.Metadata.Name);
@@ -72,8 +69,11 @@ public sealed class StudioMinimumLoopTests {
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal("NaN", workspace.NodeEditor.StackGap);
         Assert.True(workspace.HasError);
-        workspace.DiscardInputsCommand.Execute(null);
+        var child = workspace.RootNodes[0].Children[0].NodeId;
+        workspace.SelectedNode = workspace.RootNodes[0].Children[0];
+        Assert.Equal(child, workspace.SelectedNode!.NodeId);
         Assert.False(workspace.HasPendingInputs);
+        Assert.Same(original, draft.WorkingDefinition);
         Assert.False(workspace.HasUnsavedChanges);
     }
 

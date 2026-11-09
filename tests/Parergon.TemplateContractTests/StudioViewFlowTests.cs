@@ -36,7 +36,7 @@ public sealed class StudioViewFlowTests {
         fixture.Input("StudioLiteralInput", "Saved from the actual Studio controls");
         Assert.Equal("Studio round trip", fixture.Studio.MetadataName);
         Assert.True(fixture.Studio.HasPendingInputs);
-        fixture.Click("StudioApplyInputsButton");
+        await fixture.Studio.LiveApplyWork;
         Assert.False(fixture.Studio.HasPendingInputs);
         Assert.Equal(textId, fixture.Studio.SelectedNode!.NodeId);
 
@@ -83,7 +83,7 @@ public sealed class StudioViewFlowTests {
         await fixture.InitializeAsync();
         fixture.Click("StudioNewButton");
         fixture.Input("StudioTemplateNameInput", "Protected save");
-        fixture.Click("StudioApplyInputsButton");
+        await fixture.Studio.LiveApplyWork;
         await fixture.SaveAsync();
         var draft = fixture.Studio.ActiveDraft!;
         var target = draft.SaveTarget!;
@@ -108,7 +108,7 @@ public sealed class StudioViewFlowTests {
         fixture.Capture("studio-invalid-input");
 
         fixture.Input("StudioStackGapInput", "28.5");
-        fixture.Click("StudioApplyInputsButton");
+        await fixture.Studio.LiveApplyWork;
         Assert.False(fixture.Studio.HasPendingInputs);
         Assert.True(fixture.Studio.HasUnsavedChanges);
         await fixture.SaveAsync();
@@ -128,7 +128,7 @@ public sealed class StudioViewFlowTests {
         await fixture.InitializeAsync();
         fixture.Click("StudioNewButton");
         fixture.Input("StudioTemplateNameInput", "Original entry");
-        fixture.Click("StudioApplyInputsButton");
+        await fixture.Studio.LiveApplyWork;
         await fixture.SaveAsync();
         var draft = fixture.Studio.ActiveDraft!;
         var sourceTarget = draft.SaveTarget!;
@@ -136,7 +136,7 @@ public sealed class StudioViewFlowTests {
         var originalBytes = await File.ReadAllBytesAsync(fixture.DocumentPath(sourceTarget.TemplateId), TestContext.Current.CancellationToken);
         fixture.SelectNode(Assert.Single(fixture.Studio.RootNodes).Children.Single());
         fixture.Input("StudioLiteralInput", "A newer working design");
-        fixture.Click("StudioApplyInputsButton");
+        await fixture.Studio.LiveApplyWork;
 
         fixture.Studio.SaveCopyCommand.Execute(null);
         Assert.True(fixture.Studio.IsNamingDialogOpen);

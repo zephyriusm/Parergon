@@ -47,7 +47,10 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
     public StudioCompositionEditResult AddPlacement(TemplateDefinition definition, TemplateCapabilities capabilities,
         FrameSide? side = null, string? infoBarId = null) {
         var source = Capture(definition, capabilities);
-        var bar = infoBarId is null ? NewInfoBar() : FindBar(source.Definition, infoBarId);
+        // A new bar runs along its edge: vertically on the left and right, horizontally elsewhere.
+        var bar = infoBarId is null
+            ? NewInfoBar(side is FrameSide.Left or FrameSide.Right ? StackDirection.Vertical : StackDirection.Horizontal)
+            : FindBar(source.Definition, infoBarId);
         var id = NewId();
         InfoBarPlacement placement = side is null
             ? new OverlayPlacement { PlacementId = id, InfoBarId = bar.InfoBarId, Reference = new PhotoOverlayReference() }
@@ -216,10 +219,10 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
         _ => false,
     };
 
-    private static InfoBarDefinition NewInfoBar() => new() {
+    private static InfoBarDefinition NewInfoBar(StackDirection direction = StackDirection.Horizontal) => new() {
         InfoBarId = NewId(), Background = new SolidBackground { Color = "#FFFFFFFF" },
         Root = new ContainerNode {
-            NodeId = NewId(), Layout = new StackLayout { Direction = StackDirection.Horizontal, MainAlign = MainAlignment.Center },
+            NodeId = NewId(), Layout = new StackLayout { Direction = direction, MainAlign = MainAlignment.Center },
             Children = [new ChildSlot { Node = new TextNode {
                 NodeId = NewId(), Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
             } }],

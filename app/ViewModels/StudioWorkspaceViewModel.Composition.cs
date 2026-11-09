@@ -35,11 +35,11 @@ public sealed partial class StudioWorkspaceViewModel {
         set {
             if (_isRebuildingTree || _isRefreshingComposition) return;
             if (_selectedPlacement?.PlacementId == value?.PlacementId) return;
-            if (!CanEdit || HasPendingInputs) {
-                if (HasPendingInputs) SetError(Text("Studio_InputsPending", "Apply or discard pending input before changing selection."));
+            if (!CanEdit) {
                 OnPropertyChanged();
                 return;
             }
+            SettleInputs();
             _selectedPlacement = value;
             var root = RootNodes.FirstOrDefault(node => node.InfoBarId == value?.InfoBarId);
             SetSelectedNode(root);
@@ -136,6 +136,7 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     private void RunCompositionEdit(Func<StudioCompositionEditResult> edit) {
+        SettleInputs();
         if (!CanStructureEdit) return;
         var draft = _activeDraft!;
         var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.PlacementId);

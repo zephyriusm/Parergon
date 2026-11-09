@@ -344,7 +344,7 @@ public sealed class StudioDesignInspectorTests {
             group.IsExpanded = true;
             window.UpdateLayout();
             Assert.NotEmpty(group.VisibleChildren);
-            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Canvas / 画布");
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Canvas");
             group.IsExpanded = false;
             Assert.Empty(group.VisibleChildren);
         } finally { window.Close(); }

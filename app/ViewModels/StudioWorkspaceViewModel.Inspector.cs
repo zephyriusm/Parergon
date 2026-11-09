@@ -29,8 +29,12 @@ public sealed partial class StudioWorkspaceViewModel {
         _inspectedMetadata = metadata;
         _inspectedNodeId = nodeId;
         _inspectedPlacementId = placementId;
-        _designInspector = definition is null ? null : new StudioDesignInspectorViewModel(definition, capabilities!, metadata!,
+        var fresh = definition is null ? null : new StudioDesignInspectorViewModel(definition, capabilities!, metadata!,
             nodeId, placementId, SetInput, _activeDraft!.InputBuffers, _localization);
+        // After a publish, keep the existing editors (focus, caret, expansion) when the shape is unchanged.
+        var buffered = HasDraft && _activeDraft!.InputBuffers.Keys.Any(key => key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal));
+        if (sameDraft && !buffered && previous is not null && fresh is not null && previous.TryRebase(fresh)) return;
+        _designInspector = fresh;
         if (sameDraft && previous is not null && _designInspector is not null) {
             _designInspector.SearchText = previous.SearchText;
             _designInspector.SelectedGroup = _designInspector.Groups.FirstOrDefault(group => group.Key == previous.SelectedGroup?.Key)

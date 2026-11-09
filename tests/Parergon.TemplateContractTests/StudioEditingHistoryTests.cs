@@ -63,23 +63,19 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public void Pending_input_blocks_history_and_invalid_application_keeps_it_available_after_discard() {
+    public void Undo_drops_unusable_pending_input_and_undoes_the_last_valid_step() {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.AddTextCommand.Execute(null);
         var addedId = workspace.SelectedNode!.NodeId;
         workspace.SelectedNode = workspace.RootNodes[0];
         workspace.NodeEditor!.StackGap = "invalid";
-        Assert.False(workspace.UndoCommand.CanExecute(null));
+        Assert.True(workspace.UndoCommand.CanExecute(null));
         Assert.False(workspace.RedoCommand.CanExecute(null));
         Assert.False(workspace.TryApplyInputs());
         Assert.Equal(1, workspace.ActiveDraft!.EditRevision);
         workspace.UndoCommand.Execute(null);
-        Assert.Contains(Root(workspace.ActiveDraft).Children, child => child.Node.NodeId == addedId);
-
-        workspace.DiscardInputsCommand.Execute(null);
-        Assert.True(workspace.UndoCommand.CanExecute(null));
-        workspace.UndoCommand.Execute(null);
+        Assert.False(workspace.HasPendingInputs);
         Assert.DoesNotContain(Root(workspace.ActiveDraft).Children, child => child.Node.NodeId == addedId);
         Assert.False(workspace.HasError);
     }
@@ -181,11 +177,16 @@ public sealed class StudioEditingHistoryTests {
             var revision = workspace.ActiveDraft!.EditRevision;
             view.RaiseEvent(HistoryKey(Key.Z));
             Assert.Equal(revision, workspace.ActiveDraft.EditRevision);
+            // Leaving the field publishes the typed name as one step, which undo then reverts.
+            var name = workspace.MetadataName;
+            workspace.MetadataName = "Buffered";
             workspace.MetadataName = "Buffered text";
             undo.Focus();
+            Assert.False(workspace.HasPendingInputs);
+            Assert.Equal("Buffered text", workspace.ActiveDraft.Metadata.Name);
             view.RaiseEvent(HistoryKey(Key.Z));
-            Assert.Equal(revision, workspace.ActiveDraft.EditRevision);
-            Assert.Equal("Buffered text", workspace.MetadataName);
+            Assert.Equal(name, workspace.ActiveDraft.Metadata.Name);
+            Assert.Equal(name, workspace.MetadataName);
         } finally {
             window.Close();
         }

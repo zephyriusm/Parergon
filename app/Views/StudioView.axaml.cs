@@ -21,6 +21,13 @@ public partial class StudioView : UserControl {
     public StudioView() {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        // Leaving a text field publishes what was typed and ends that undo step.
+        AddHandler(LostFocusEvent, (_, e) => {
+            if (e.Source is TextBox) _workspace?.CompleteTyping();
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(KeyDownEvent, (_, e) => {
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && e.Source is TextBox { AcceptsReturn: false }) _workspace?.CompleteTyping();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
@@ -170,7 +177,6 @@ public partial class StudioView : UserControl {
                 Key.S when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.SaveAsCommand,
                 Key.S => _workspace.SaveCommand,
                 Key.N => _workspace.NewCommand,
-                Key.Enter => _workspace.ApplyInputsCommand,
                 _ => null,
             };
         }
