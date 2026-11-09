@@ -1,0 +1,188 @@
+using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Rendering.Containers;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels;
+using Xunit;
+
+namespace Parergon.TemplateContractTests;
+
+/// <summary>Phase 5: dragging in a real rendered preview — drop zones, combining, snapping, bars and handles.</summary>
+[Collection(LocalizationTestCollection.Name)]
+public sealed class StudioPreviewDragTests {
+    private static readonly TemplateDocumentSerializer Serializer = new();
+
+    [Fact]
+    public Task An_objects_outer_quarters_insert_beside_it_and_its_middle_combines() => Run(Classic(), async workspace => {
+        var settings = Region(workspace, "metadata-group");
+        var y = settings.Y + settings.Height / 2;
+        var before = workspace.PlanPreviewDrop("camera-brand", settings.X + settings.Width * 0.1, y, siblingsOnly: false)!;
+        Assert.Equal(StudioPreviewDropKind.Before, before.Kind);
+        Assert.Equal("metadata-group", before.TargetNodeId);
+        Assert.Equal("插在「参数」前", workspace.PreviewDropLabel(before));
+        // The middle of a row combines with that row.
+        var row = Region(workspace, "exposure");
+        var middle = workspace.PlanPreviewDrop("camera-brand", row.X + row.Width / 2, row.Y + row.Height / 2, siblingsOnly: false)!;
+        Assert.Equal(StudioPreviewDropKind.Combine, middle.Kind);
+        Assert.Equal("exposure", middle.TargetNodeId);
+        // Alt keeps the object beside its neighbours.
+        Assert.Equal(StudioPreviewDropKind.After, workspace.PlanPreviewDrop("camera-brand", settings.X + settings.Width * 0.6, y, siblingsOnly: true)!.Kind);
+
+        // Logo before Settings: “model, logo, settings” without combining anything.
+        workspace.ApplyPreviewDrop("camera-brand", before);
+        Assert.Equal(["identity-group", "camera-brand", "metadata-group"], RootIds(workspace));
+        Assert.Equal("camera-brand", workspace.SelectedNode!.NodeId);
+        workspace.UndoCommand.Execute(null);
+        Assert.Equal(["camera-brand", "identity-group", "metadata-group"], RootIds(workspace));
+
+        workspace.ApplyPreviewDrop("camera-brand", middle);
+        var card = (ContainerNode)Root(workspace).Children.Single(slot => slot.Node.NodeId == "metadata-group").Node;
+        var group = Assert.IsType<ContainerNode>(card.Children[0].Node);
+        Assert.False(group.AsCard);
+        // The group runs across its vertical card.
+        Assert.Equal(StackDirection.Horizontal, Assert.IsType<StackLayout>(group.Layout).Direction);
+        Assert.Equal(["camera-brand", "exposure"], group.Children.Select(slot => slot.Node.NodeId).Order());
+        workspace.UndoCommand.Execute(null);
+        Assert.Equal(["camera-brand", "identity-group", "metadata-group"], RootIds(workspace));
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Between_two_rows_of_a_vertical_card_the_object_becomes_a_row() => Run(Classic(), async workspace => {
+        var settings = (ContainerNode)Root(workspace).Children.Single(slot => slot.Node.NodeId == "metadata-group").Node;
+        var first = Region(workspace, settings.Children[0].Node.NodeId);
+        var second = Region(workspace, settings.Children[1].Node.NodeId);
+        var card = Region(workspace, "metadata-group");
+        var drop = workspace.PlanPreviewDrop("camera-model", card.X + card.Width / 2, (first.Bottom + second.Y) / 2, siblingsOnly: false)!;
+        Assert.Equal(StudioPreviewDropKind.Inside, drop.Kind);
+        Assert.Equal("metadata-group", drop.ParentNodeId);
+        Assert.Equal(1, drop.Index);
+        Assert.True(drop.IsLine);
+        workspace.ApplyPreviewDrop("camera-model", drop);
+        settings = (ContainerNode)Root(workspace).Children.Single(slot => slot.Node.NodeId == "metadata-group").Node;
+        Assert.Equal("camera-model", settings.Children[1].Node.NodeId);
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Dropping_in_free_space_snaps_the_containers_alignment() => Run(StudioTestFixtures.Document(), async workspace => {
+        workspace.SelectedNode = Assert.Single(workspace.RootNodes);
+        workspace.AddTextCommand.Execute(null);
+        await workspace.PreviewWork;
+        var root = Assert.Single(workspace.RootNodes);
+        var bar = Assert.Single(workspace.PreviewRegions(root.NodeId));
+        var first = root.Children[0].NodeId;
+        var drop = workspace.PlanPreviewDrop(first, bar.Right - 2, bar.Y + bar.Height / 2, siblingsOnly: false)!;
+        Assert.Equal(StudioPreviewDropKind.Align, drop.Kind);
+        Assert.Equal(MainAlignment.End, drop.Align);
+        workspace.ApplyPreviewDrop(first, drop);
+        var layout = Assert.IsType<StackLayout>(Root(workspace).Layout);
+        Assert.Equal(MainAlignment.End, layout.MainAlign);
+        Assert.Equal(first, Root(workspace).Children[^1].Node.NodeId);
+    });
+
+    [Fact]
+    public Task A_frame_bar_dragged_to_another_edge_moves_there_and_offers_to_turn() => Run(Classic(), async workspace => {
+        var definition = workspace.ActiveDraft!.WorkingDefinition;
+        var placement = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).PlacementId;
+        var canvas = workspace.PreviewPlan!.Layout.Canvas;
+        var drop = workspace.PlanPlacementDrop(placement, 0, 0, canvas.X + 1, canvas.Y + canvas.Height / 2)!;
+        Assert.Equal(FrameSide.Left, drop.Side);
+        Assert.Equal("移到左侧", workspace.PlacementDropLabel(drop));
+        workspace.ApplyPlacementDrop(drop);
+        definition = workspace.ActiveDraft.WorkingDefinition;
+        Assert.Equal(placement, Assert.IsType<InfoBarFrameEdge>(definition.Frame.Left).PlacementId);
+        Assert.IsNotType<InfoBarFrameEdge>(definition.Frame.Bottom);
+        Assert.True(workspace.HasDirectionSuggestion);
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task An_overlay_snaps_to_the_nearest_anchor_and_arrows_nudge_its_offset() => Run(StudioTestFixtures.Document(), async workspace => {
+        workspace.AddOverlayPlacementCommand.Execute(null);
+        await workspace.PreviewWork;
+        var overlay = workspace.ActiveDraft!.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
+        var bounds = workspace.PreviewPlan!.Layout.Placements.Single(item => item.Id == overlay.PlacementId).Bounds;
+        var photo = workspace.PreviewPlan.Layout.Photo;
+        var drop = workspace.PlanPlacementDrop(overlay.PlacementId, photo.Right - bounds.Right - 5, photo.Bottom - bounds.Bottom - 7, 0, 0)!;
+        Assert.Equal(OverlayAnchor.BottomRight, drop.Anchor);
+        Assert.Equal(-5, drop.OffsetX);
+        Assert.Equal(-7, drop.OffsetY);
+        workspace.ApplyPlacementDrop(drop);
+        await workspace.PreviewWork;
+        overlay = workspace.ActiveDraft.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
+        Assert.Equal(OverlayAnchor.BottomRight, overlay.Anchor);
+
+        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.PlacementId == overlay.PlacementId);
+        Assert.True(workspace.NudgeOverlay(1, 0));
+        overlay = workspace.ActiveDraft.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
+        Assert.Equal(-4, ((AbsoluteLength)overlay.Offset.X).Value);
+        Assert.Equal(OverlayAnchor.BottomRight, overlay.Anchor);
+    });
+
+    [Fact]
+    public Task Spacing_handles_change_the_gap_and_padding_of_the_selected_stack() => Run(Classic(), async workspace => {
+        workspace.SelectedNode = Assert.Single(workspace.RootNodes).Children.Single(node => node.NodeId == "metadata-group");
+        var handles = workspace.PreviewHandles();
+        Assert.Single(handles, handle => handle.Kind == StudioHandleKind.Gap);
+        Assert.Equal(4, handles.Count(handle => handle.Kind != StudioHandleKind.Gap));
+        var card = (ContainerNode)workspace.SelectedNode.Node;
+        var gap = ((StackLayout)card.Layout).Gap;
+
+        var value = workspace.HandleValue(StudioHandleKind.Gap, 0, 5.4)!.Value;
+        Assert.Equal(Math.Round(gap + 5.4), value);
+        workspace.ApplyHandle(StudioHandleKind.Gap, value);
+        Assert.Equal(value, ((StackLayout)((ContainerNode)workspace.SelectedNode!.Node).Layout).Gap);
+
+        var left = workspace.HandleValue(StudioHandleKind.PaddingLeft, 3, 0)!.Value;
+        workspace.ApplyHandle(StudioHandleKind.PaddingLeft, left);
+        Assert.Equal(left, ((ContainerNode)workspace.SelectedNode!.Node).Padding.Left);
+        Assert.Equal(0, workspace.HandleValue(StudioHandleKind.PaddingRight, 1000, 0));
+        await Task.CompletedTask;
+    });
+
+    private static Task Run(TemplateLibraryDocument document, Func<StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () => {
+        var store = Path.Combine(Path.GetTempPath(), "parergon-drag-" + Guid.NewGuid().ToString("N"));
+        var localization = new LocalizationService("zh-CN", preferencePath: null);
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton<ILocalizationService>(localization)
+            .AddSingleton(new ApplicationConfigurationService(null, null))
+            .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
+            .BuildServiceProvider();
+        try {
+            var repository = new ControlledStudioRepository(document);
+            using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+                new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
+                Serializer, localization, services.GetRequiredService<ITemplatePreviewService>());
+            workspace.OpenDraft(StudioDraft.FromLibrary(document));
+            var sample = new StudioSamplePhoto();
+            await workspace.SetPreviewPhotoAsync(sample.Path, TestContext.Current.CancellationToken, sample.Metadata);
+            Assert.False(workspace.HasPreviewError, workspace.PreviewError);
+            await test(workspace);
+        } finally {
+            if (Directory.Exists(store)) Directory.Delete(store, recursive: true);
+        }
+    });
+
+    private static DuRect Region(StudioWorkspaceViewModel workspace, string nodeId) => Assert.Single(workspace.PreviewRegions(nodeId));
+
+    private static ContainerNode Root(StudioWorkspaceViewModel workspace) =>
+        Assert.IsType<ContainerNode>(Assert.Single(workspace.ActiveDraft!.WorkingDefinition.InfoBars).Root);
+
+    private static string[] RootIds(StudioWorkspaceViewModel workspace) => [.. Root(workspace).Children.Select(slot => slot.Node.NodeId)];
+
+    private static TemplateLibraryDocument Classic() {
+        var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
+        var snapshot = Serializer.CreateSnapshot(
+            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))),
+            Serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json"))));
+        var document = StudioTestFixtures.Document();
+        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+    }
+}

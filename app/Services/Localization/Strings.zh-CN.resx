@@ -1117,4 +1117,16 @@
   <data name="StudioCap_formatting_locale" xml:space="preserve"><value>语言</value></data>
   <data name="StudioCap_formatting_cameraModelSymbols" xml:space="preserve"><value>型号符号</value></data>
   <data name="StudioCap_formatting_onMissing" xml:space="preserve"><value>缺失值</value></data>
+  <data name="Studio_DropBefore" xml:space="preserve"><value>插在「{0}」前</value></data>
+  <data name="Studio_DropAfter" xml:space="preserve"><value>插在「{0}」后</value></data>
+  <data name="Studio_DropInside" xml:space="preserve"><value>放进「{0}」</value></data>
+  <data name="Studio_DropCombine" xml:space="preserve"><value>与「{0}」组合</value></data>
+  <data name="Studio_DropAlign" xml:space="preserve"><value>「{0}」对齐：{1}</value></data>
+  <data name="Studio_DropSide" xml:space="preserve"><value>移到{0}侧</value></data>
+  <data name="Studio_DropAnchor" xml:space="preserve"><value>{0} · 偏移 {1}, {2} du</value></data>
+  <data name="Studio_HandleGap" xml:space="preserve"><value>间距 {0} du</value></data>
+  <data name="Studio_HandlePaddingTop" xml:space="preserve"><value>上内边距 {0} du</value></data>
+  <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>右内边距 {0} du</value></data>
+  <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>下内边距 {0} du</value></data>
+  <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>左内边距 {0} du</value></data>
 </root>

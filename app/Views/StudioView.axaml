@@ -41,6 +41,33 @@
             <Setter Property="StrokeThickness" Value="2" />
             <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
         </Style>
+        <Style Selector="Rectangle.preview-handle">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="Rectangle.drop-line">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
+        <Style Selector="Rectangle.drop-area">
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Rectangle.drag-source">
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeDashArray" Value="2,2" />
+        </Style>
+        <Style Selector="Border.drop-label">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,2" />
+        </Style>
+        <Style Selector="Border.drop-label TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
         <Style Selector="Border.outline-card-badge">
             <Setter Property="Padding" Value="6,0" />
             <Setter Property="CornerRadius" Value="8" />
@@ -166,10 +193,12 @@
                             </Grid>
                         </Grid>
                     </Border>
-                    <Grid x:Name="StudioPreviewArea" Grid.Row="1" ClipToBounds="True" Background="Transparent">
+                    <Grid x:Name="StudioPreviewArea" Grid.Row="1" ClipToBounds="True" Background="Transparent" Focusable="True">
                         <Image x:Name="StudioPreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
                         <!-- Outlines of the hovered (dashed) and selected (solid) objects; clicks pass through to the area. -->
                         <Canvas x:Name="StudioPreviewHighlights" IsHitTestVisible="False" />
+                        <!-- While dragging: where the object would land, and what that means. -->
+                        <Canvas x:Name="StudioPreviewDragLayer" IsHitTestVisible="False" />
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24" Spacing="12" IsVisible="{Binding !HasPreviewBitmap}">
                             <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
                             <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_StartHint}" IsVisible="{Binding !HasDraft}" />

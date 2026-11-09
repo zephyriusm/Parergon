@@ -1117,4 +1117,16 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioCap_formatting_locale" xml:space="preserve"><value>Language</value></data>
   <data name="StudioCap_formatting_cameraModelSymbols" xml:space="preserve"><value>Camera model symbols</value></data>
   <data name="StudioCap_formatting_onMissing" xml:space="preserve"><value>Missing values</value></data>
+  <data name="Studio_DropBefore" xml:space="preserve"><value>Insert before “{0}”</value></data>
+  <data name="Studio_DropAfter" xml:space="preserve"><value>Insert after “{0}”</value></data>
+  <data name="Studio_DropInside" xml:space="preserve"><value>Put into “{0}”</value></data>
+  <data name="Studio_DropCombine" xml:space="preserve"><value>Combine with “{0}”</value></data>
+  <data name="Studio_DropAlign" xml:space="preserve"><value>Align “{0}”: {1}</value></data>
+  <data name="Studio_DropSide" xml:space="preserve"><value>Move to the {0} edge</value></data>
+  <data name="Studio_DropAnchor" xml:space="preserve"><value>{0} · offset {1}, {2} du</value></data>
+  <data name="Studio_HandleGap" xml:space="preserve"><value>Spacing {0} du</value></data>
+  <data name="Studio_HandlePaddingTop" xml:space="preserve"><value>Top padding {0} du</value></data>
+  <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>Right padding {0} du</value></data>
+  <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>Bottom padding {0} du</value></data>
+  <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>Left padding {0} du</value></data>
 </root>

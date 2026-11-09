@@ -31,9 +31,8 @@ public partial class StudioView {
         StudioStructureTree.AddHandler(PointerReleasedEvent, OnOutlinePointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         StudioStructureTree.AddHandler(PointerCaptureLostEvent, (_, _) => EndOutlineDrag(), RoutingStrategies.Direct);
         StudioStructureTree.KeyDown += OnOutlineKeyDown;
-        StudioPreviewArea.PointerMoved += OnPreviewPointerMoved;
+        InitializePreviewDrag();
         StudioPreviewArea.PointerExited += (_, _) => SetHoveredNode(null);
-        StudioPreviewArea.PointerReleased += OnPreviewPointerReleased;
         StudioPreviewArea.SizeChanged += (_, _) => UpdatePreviewHighlights();
     }
 
@@ -164,14 +163,6 @@ public partial class StudioView {
 
     // The preview: hover draws a dashed outline, a click selects the object under the pointer.
 
-    private void OnPreviewPointerMoved(object? sender, PointerEventArgs e) =>
-        SetHoveredNode(PreviewPointToDu(e.GetPosition(StudioPreviewArea)) is { } du ? _workspace?.NodeAtPreviewPoint(du.X, du.Y) : null);
-
-    private void OnPreviewPointerReleased(object? sender, PointerReleasedEventArgs e) {
-        if (e.InitialPressMouseButton != MouseButton.Left || _workspace is null) return;
-        if (PreviewPointToDu(e.GetPosition(StudioPreviewArea)) is { } du && _workspace.SelectNodeAtPreviewPoint(du.X, du.Y)) e.Handled = true;
-    }
-
     private void SetHoveredNode(string? nodeId) {
         if (_hoveredNodeId == nodeId) return;
         _hoveredNodeId = nodeId;
@@ -213,6 +204,13 @@ public partial class StudioView {
         }
         var selected = _workspace.SelectedNode?.NodeId;
         Draw(selected, "preview-selected");
+        foreach (var handle in _workspace.PreviewHandles()) {
+            var rect = HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY);
+            var marker = new Rectangle { Width = rect.Width, Height = rect.Height, Classes = { "preview-handle" } };
+            Canvas.SetLeft(marker, rect.X);
+            Canvas.SetTop(marker, rect.Y);
+            StudioPreviewHighlights.Children.Add(marker);
+        }
         if (_hoveredNodeId != selected) Draw(_hoveredNodeId, "preview-hover");
     }
 }

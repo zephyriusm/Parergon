@@ -67,6 +67,36 @@ public sealed partial class StudioStructureEditor {
     }
 
     /// <summary>
+    /// Wraps adjacent objects of one stack in a new plain container at the first one's place. The group runs
+    /// across its parent (a horizontal bar's group stacks vertically) and keeps its own spacing.
+    /// </summary>
+    public StudioStructureEditResult GroupNodes(TemplateDefinition definition, TemplateCapabilities capabilities,
+        IReadOnlyList<string> nodeIds) {
+        ArgumentNullException.ThrowIfNull(nodeIds);
+        if (nodeIds.Count < 2) throw new InvalidOperationException("Choose at least two objects to group.");
+        var source = Capture(definition, capabilities);
+        var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id)).OrderBy(entry => entry.ChildIndex).ToArray();
+        if (entries.Any(entry => entry.Parent is null)) throw new InvalidOperationException("An InfoBar root cannot be grouped.");
+        var parent = entries[0].Parent!;
+        if (entries.Any(entry => entry.Parent!.NodeId != parent.NodeId)) throw new InvalidOperationException("Only objects in the same container can be grouped.");
+        if (parent.Layout is not StackLayout stack) throw new InvalidOperationException("Objects can be grouped only inside a stack.");
+        var group = new ContainerNode {
+            NodeId = Guid.NewGuid().ToString("N"),
+            Layout = new StackLayout {
+                Direction = stack.Direction == StackDirection.Horizontal ? StackDirection.Vertical : StackDirection.Horizontal,
+                CrossAlign = CrossAlignment.Start,
+            },
+            Children = [.. entries.Select(entry => new ChildSlot { Node = entry.Node, Layout = new ChildLayout() })],
+        };
+        var removed = entries.Select(entry => entry.Node.NodeId).ToHashSet(StringComparer.Ordinal);
+        var children = parent.Children.Where(slot => !removed.Contains(slot.Node.NodeId)).ToList();
+        var at = parent.Children.Take(entries[0].ChildIndex).Count(slot => !removed.Contains(slot.Node.NodeId));
+        children.Insert(at, new ChildSlot { Node = group, Layout = parent.Children[entries[0].ChildIndex].Layout });
+        var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with { Children = [.. children] });
+        return Complete(candidate, source.Capabilities, nodeIds[0]);
+    }
+
+    /// <summary>
     /// Removes the card mark and what the card opened on its container. Dissolving also puts the
     /// container's objects back in its place, carrying down the text style they inherited from it.
     /// </summary>
