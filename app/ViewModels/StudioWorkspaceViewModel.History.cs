@@ -12,7 +12,7 @@ public sealed partial class StudioWorkspaceViewModel {
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
-            RestoreCompositionSelection(result.SelectedPlacementId);
+            RestoreCompositionSelection(result.SelectedInfoBarId);
             // Stepping through history never asks again about a direction already answered.
             _suppressDirectionSuggestion = true;
             try {

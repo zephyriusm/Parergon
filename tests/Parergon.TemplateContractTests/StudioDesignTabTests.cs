@@ -104,7 +104,7 @@ public sealed class StudioDesignTabTests {
 
     private static CapabilityRule Rule(StudioWorkspaceViewModel workspace, string nodeId, string property) =>
         workspace.ActiveDraft!.WorkingCapabilities.Rules.Single(rule => rule.Property == property
-            && rule.Target is NodeCapabilityTarget { PlacementId: null } target && target.NodeId == nodeId);
+            && rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId);
 
     private static StudioWorkspaceViewModel Open() {
         var repository = new ControlledStudioRepository(Classic());

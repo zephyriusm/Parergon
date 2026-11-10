@@ -25,26 +25,26 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     private StudioPropertyEditorViewModel? _focusedEditor;
 
     public StudioDesignInspectorViewModel(TemplateDefinition definition, TemplateCapabilities capabilities,
-        TemplateEntryMetadata metadata, string? selectedNodeId, string? selectedPlacementId,
+        TemplateEntryMetadata metadata, string? selectedNodeId, string? selectedInfoBarId,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs = null,
         ILocalizationService? localization = null) {
         _definition = definition;
         _nodeId = selectedNodeId;
-        _placementId = selectedPlacementId;
+        _placementId = selectedInfoBarId;
         var language = localization ?? LocalizationService.English;
         var context = new StudioPropertyContext(definition, localization: language);
         Add("template", language.Get("Studio_SectionTemplate", "Template"), typeof(TemplateDefinition), definition,
-            property => property.Name is not (nameof(TemplateDefinition.FormatVersion) or nameof(TemplateDefinition.InfoBars) or nameof(TemplateDefinition.Placements)));
+            property => property.Name is not (nameof(TemplateDefinition.FormatVersion) or nameof(TemplateDefinition.Overlays) or nameof(TemplateDefinition.InfoBars)));
         Add("metadata", language.Get("Studio_SectionMetadata", "Library details"), typeof(TemplateEntryMetadata), metadata,
             property => property.Name is nameof(TemplateEntryMetadata.Name) or nameof(TemplateEntryMetadata.Description)
                 or nameof(TemplateEntryMetadata.Tags) or nameof(TemplateEntryMetadata.Category));
-        var placement = definition.Placements.FirstOrDefault(placement => placement.PlacementId == selectedPlacementId);
-        var bar = selectedNodeId is null ? definition.InfoBars.FirstOrDefault(bar => bar.InfoBarId == placement?.InfoBarId)
+        var bar = selectedNodeId is null ? definition.FindBar(selectedInfoBarId)
             : definition.InfoBars.FirstOrDefault(bar => Nodes(bar.Root).Any(node => node.NodeId == selectedNodeId));
-        _infoBarId = bar?.InfoBarId;
+        _infoBarId = bar?.Id;
+        // The InfoBar's surface and text defaults, and its position and size, are shown as two sections of one object.
+        var placement = selectedInfoBarId is not null && bar?.Id == selectedInfoBarId ? bar : null;
         if (bar is not null) {
-            Add("infoBar." + bar.InfoBarId, language.Get("Studio_SectionInfoBar", "Info bar"), typeof(InfoBarDefinition), bar,
-                property => property.Name is not (nameof(InfoBarDefinition.InfoBarId) or nameof(InfoBarDefinition.Root)));
+            Add("infoBar." + bar.Id, language.Get("Studio_SectionInfoBar", "Info bar"), typeof(InfoBar), bar, IsSurfaceProperty, fixedKind: true);
             var node = Nodes(bar.Root).FirstOrDefault(node => node.NodeId == selectedNodeId);
             if (node is not null) {
                 Add("node." + node.NodeId, language.Get("Studio_SectionNode", "Selected object"), typeof(DesignNode), node,
@@ -54,8 +54,8 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
                 if (slot is not null) Add("childLayout." + node.NodeId, language.Get("Studio_SectionSlot", "Position in parent"), typeof(ChildLayout), slot.Layout);
             }
         }
-        if (placement is not null) Add("placement." + placement.PlacementId, language.Get("Studio_SectionPlacement", "Selected placement"), typeof(InfoBarPlacement), placement,
-            property => property.Name is not (nameof(InfoBarPlacement.PlacementId) or nameof(InfoBarPlacement.InfoBarId)), fixedKind: true);
+        if (placement is not null) Add("placement." + placement.Id, language.Get("Studio_SectionPlacement", "Selected placement"), typeof(InfoBar), placement,
+            property => property.Name is not (nameof(InfoBar.Id) or nameof(InfoBar.Root)) && !IsSurfaceProperty(property), fixedKind: true);
         Add("capabilities", language.Get("Studio_SectionCapabilities", "Gallery editing"), typeof(TemplateCapabilities), capabilities,
             property => property.Name != nameof(TemplateCapabilities.FormatVersion));
         var nodeEditor = _editors.GetValueOrDefault("node." + _nodeId);
@@ -190,11 +190,12 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         } else if (names[0].Equals("metadata", StringComparison.OrdinalIgnoreCase)) {
             editor = _editors["metadata"];
             names.RemoveAt(0);
-        } else if (names[0].Equals("infoBars", StringComparison.OrdinalIgnoreCase)) {
-            if (names.Count < 2 || !int.TryParse(names[1], out var index) || index >= _definition.InfoBars.Length) return false;
-            var bar = _definition.InfoBars[index];
-            names.RemoveRange(0, 2);
-            editor = _editors.GetValueOrDefault("infoBar." + bar.InfoBarId);
+        } else if (BarAt(names) is { } bar) {
+            // Surface and text defaults live in the InfoBar section; position and size in the placement section.
+            editor = names.Count != 0 && names[0] is var first && (first.Equals("background", StringComparison.OrdinalIgnoreCase)
+                || first.Equals("styleId", StringComparison.OrdinalIgnoreCase) || first.Equals("textStyle", StringComparison.OrdinalIgnoreCase))
+                ? _editors.GetValueOrDefault("infoBar." + bar.Id)
+                : _editors.GetValueOrDefault("placement." + bar.Id) ?? _editors.GetValueOrDefault("infoBar." + bar.Id);
             if (names.FirstOrDefault()?.Equals("root", StringComparison.OrdinalIgnoreCase) == true) {
                 DesignNode node = bar.Root;
                 names.RemoveAt(0);
@@ -214,10 +215,6 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
                 }
                 if (!slot) editor = _editors.GetValueOrDefault("node." + node.NodeId);
             }
-        } else if (names[0].Equals("placements", StringComparison.OrdinalIgnoreCase)) {
-            if (names.Count < 2 || !int.TryParse(names[1], out var index) || index >= _definition.Placements.Length) return false;
-            editor = _editors.GetValueOrDefault("placement." + _definition.Placements[index].PlacementId);
-            names.RemoveRange(0, 2);
         } else {
             editor = names[0].Equals("name", StringComparison.OrdinalIgnoreCase) || names[0].Equals("description", StringComparison.OrdinalIgnoreCase)
                 ? _editors["metadata"] : _editors["template"];
@@ -264,28 +261,46 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     private static IEnumerable<StudioPropertyEditorViewModel> Properties(StudioPropertyEditorViewModel? editor, params string[] names) =>
         names.Select(name => editor?.Find(name)).OfType<StudioPropertyEditorViewModel>();
 
+    private static bool IsSurfaceProperty(System.Reflection.PropertyInfo property) =>
+        property.Name is nameof(InfoBar.Background) or nameof(InfoBar.StyleId) or nameof(InfoBar.TextStyle);
+
+    /// <summary>Consumes a leading frame.&lt;side&gt;.bar or overlays[n] path and returns the InfoBar it names.</summary>
+    private InfoBar? BarAt(List<string> names) {
+        if (names.Count >= 3 && names[0].Equals("frame", StringComparison.OrdinalIgnoreCase)
+            && names[2].Equals("bar", StringComparison.OrdinalIgnoreCase)
+            && Enum.TryParse<FrameSide>(names[1], ignoreCase: true, out var side)
+            && _definition.Frame.Edge(side) is InfoBarFrameEdge edge) {
+            names.RemoveRange(0, 3);
+            return edge.Bar;
+        }
+        if (names.Count >= 2 && names[0].Equals("overlays", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(names[1], out var index) && index < _definition.Overlays.Length) {
+            names.RemoveRange(0, 2);
+            return _definition.Overlays[index];
+        }
+        return null;
+    }
+
     public StudioDesignInspectorCandidate BuildCandidate(TemplateDefinition definition,
         TemplateCapabilities capabilities, TemplateEntryMetadata metadata) {
         definition = (TemplateDefinition)_editors["template"].BuildValue(definition)!;
         metadata = (TemplateEntryMetadata)_editors["metadata"].BuildValue(metadata)!;
         capabilities = (TemplateCapabilities)_editors["capabilities"].BuildValue(capabilities)!;
         if (_infoBarId is not null && _editors.TryGetValue("infoBar." + _infoBarId, out var barEditor) && barEditor.HasChanges) {
-            definition = definition with { InfoBars = definition.InfoBars.Select(bar => bar.InfoBarId == _infoBarId
-                ? (InfoBarDefinition)barEditor.BuildValue(bar)! : bar).ToImmutableArray() };
+            definition = definition.ReplaceBar(_infoBarId, bar => (InfoBar)barEditor.BuildValue(bar)!);
         }
         if (_placementId is not null && _editors.TryGetValue("placement." + _placementId, out var placementEditor) && placementEditor.HasChanges) {
-            definition = definition with { Placements = definition.Placements.Select(placement => placement.PlacementId == _placementId
-                ? (InfoBarPlacement)placementEditor.BuildValue(placement)! : placement).ToImmutableArray() };
+            definition = definition.ReplaceBar(_placementId, bar => (InfoBar)placementEditor.BuildValue(bar)!);
         }
         if (_nodeId is not null && _editors.TryGetValue("node." + _nodeId, out var nodeEditor) && nodeEditor.HasChanges) {
-            definition = definition with { InfoBars = definition.InfoBars.Select(bar => bar with {
+            definition = definition.MapBars(bar => bar with {
                 Root = ReplaceNode(bar.Root, _nodeId, node => (DesignNode)nodeEditor.BuildValue(node)!),
-            }).ToImmutableArray() };
+            });
         }
         if (_nodeId is not null && _editors.TryGetValue("childLayout." + _nodeId, out var slotEditor) && slotEditor.HasChanges) {
-            definition = definition with { InfoBars = definition.InfoBars.Select(bar => bar with {
+            definition = definition.MapBars(bar => bar with {
                 Root = ReplaceSlot(bar.Root, _nodeId, slot => slot with { Layout = (ChildLayout)slotEditor.BuildValue(slot.Layout)! }),
-            }).ToImmutableArray() };
+            });
         }
         return new(definition, capabilities, metadata);
     }

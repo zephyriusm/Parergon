@@ -184,7 +184,7 @@ public sealed class StudioCardTests {
     });
 
     private IReadOnlyList<StudioCardPreviewItem> Preview(TemplateDefinition definition, TemplateCapabilities capabilities) =>
-        StudioWorkspaceViewModel.BuildCardPreview(definition, capabilities, definition.InfoBars[0].InfoBarId, null, _zh);
+        StudioWorkspaceViewModel.BuildCardPreview(definition, capabilities, definition.InfoBars[0].Id, null, _zh);
 
     private List<string> Names(TemplateDefinition definition, TemplateCapabilities capabilities) =>
         [.. Preview(definition, capabilities).Select(item => item.Name)];

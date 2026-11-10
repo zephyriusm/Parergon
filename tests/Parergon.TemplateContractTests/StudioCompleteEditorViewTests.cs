@@ -22,7 +22,7 @@ public sealed class StudioCompleteEditorViewTests {
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.TargetFrameSide = FrameSide.Right;
-        workspace.LinkPlacementCommand.Execute(null);
+        workspace.AddFramePlacementCommand.Execute(null);
         var view = new StudioView { DataContext = workspace };
         var window = new Window { Content = view, Width = 1360, Height = 900, ShowInTaskbar = false };
         try {

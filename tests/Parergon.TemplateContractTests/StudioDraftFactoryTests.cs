@@ -25,12 +25,11 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         Assert.Null(first.Baseline);
         Assert.Equal(first.DraftId, first.Source.DraftId);
         Assert.NotEqual(first.DraftId, second.DraftId);
-        Assert.NotEqual(first.WorkingDefinition.InfoBars[0].InfoBarId, second.WorkingDefinition.InfoBars[0].InfoBarId);
+        Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Id, second.WorkingDefinition.InfoBars[0].Id);
         Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Root.NodeId, second.WorkingDefinition.InfoBars[0].Root.NodeId);
-        Assert.NotEqual(first.WorkingDefinition.Placements[0].PlacementId, second.WorkingDefinition.Placements[0].PlacementId);
         Assert.Null(first.WorkingDefinition.InfoBars[0].Root.Size);
-        Assert.Equal(8, first.WorkingDefinition.FormatVersion);
-        Assert.Equal(2, first.WorkingCapabilities.FormatVersion);
+        Assert.Equal(9, first.WorkingDefinition.FormatVersion);
+        Assert.Equal(3, first.WorkingCapabilities.FormatVersion);
         Assert.Empty(new TemplateDocumentValidator().Validate(first.WorkingDefinition, first.WorkingCapabilities));
         Assert.NotEmpty(serializer.SerializeSnapshot(serializer.CreateSnapshot(first.WorkingDefinition, first.WorkingCapabilities)));
         Assert.Throws<ArgumentException>(() => factory.Create(" "));

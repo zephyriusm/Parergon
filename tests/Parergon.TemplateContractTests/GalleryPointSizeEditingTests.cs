@@ -231,7 +231,7 @@ public sealed class GalleryPointSizeEditingTests {
             RootTextStyle = source.RootTextStyle with { FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 26, Unit = FontSizeUnit.Du }) },
             InfoBars = [bar with { Root = root with { Children = root.Children.SetItem(0, root.Children[0] with { Node = text }) } }],
         };
-        var target = new NodeCapabilityTarget { NodeId = text.NodeId, PlacementId = definition.Placements[0].PlacementId };
+        var target = new NodeCapabilityTarget { NodeId = text.NodeId };
         var rule = new CapabilityRule { Target = target, Property = "text.fontSize", Mode = mode,
             AllowedUnits = onlyPoints ? [FontSizeUnit.Pt] : [FontSizeUnit.Du, FontSizeUnit.Pt], Ranges = ranges,
             AllowedValues = allowedValues is null ? [] : [.. allowedValues.Select(value => JsonSerializer.SerializeToElement(value, TemplateDocumentSerializer.Options))],

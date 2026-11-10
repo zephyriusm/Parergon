@@ -1,5 +1,5 @@
 {
-    "formatVersion": 2,
+    "formatVersion": 3,
     "rules": [
         {
             "target": {
@@ -133,8 +133,8 @@
         },
         {
             "target": {
-                "kind": "placement",
-                "placementId": "overlay-photo"
+                "kind": "infoBar",
+                "infoBarId": "overlay-info"
             },
             "property": "placement.anchor",
             "mode": "editable"

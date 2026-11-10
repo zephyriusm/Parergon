@@ -161,7 +161,7 @@ public static class StudioPreviewDropPlanner {
 
         bool NodeOf(LayoutBox box, ContainerPlacementLayout placement, out string id) {
             id = "";
-            if (!plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) || occurrence.PlacementId != placement.Id) return false;
+            if (!plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) || occurrence.InfoBarId != placement.Id) return false;
             id = occurrence.NodeId;
             return true;
         }

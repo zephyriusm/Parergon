@@ -13,7 +13,6 @@ public sealed class GalleryV8InstanceTests {
     private GalleryInstanceService Service => new(_serializer);
     private const string BarId = "camera-info";
     private const string NodeId = "camera-model";
-    private const string PlacementId = "bottom-placement";
 
     [Fact]
     public void Missing_local_style_and_explicit_inherit_are_distinct_and_reset_restores_missing() {
@@ -48,8 +47,8 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Fields_expand_occurrences_show_readonly_and_omit_hidden_without_granting_write_access() {
-        var document = Document(shared: true);
+    public void Fields_show_readonly_and_omit_hidden_without_granting_write_access() {
+        var document = Document();
         var rules = document.CurrentRevision.Snapshot.Capabilities.Rules.Add(new CapabilityRule {
             Target = new TemplateCapabilityTarget(), Property = "formatting.locale", Mode = CapabilityMode.Readonly,
         }).Add(new CapabilityRule {
@@ -59,7 +58,7 @@ public sealed class GalleryV8InstanceTests {
         var service = Service;
         var instance = service.Apply(document, "photo");
         var fields = service.GetFields(instance);
-        Assert.Equal(2, fields.Count(field => field.Rule.Property == "text.content"));
+        Assert.Single(fields, field => field.Rule.Property == "text.content");
         Assert.Contains(fields, field => field.Rule.Property == "formatting.locale" && field.Rule.Mode == CapabilityMode.Readonly);
         Assert.DoesNotContain(fields, field => field.Rule.Property == "formatting.cameraModelSymbols");
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [new(new TemplateCapabilityTarget(), "formatting.locale", new GalleryValue<string>("en-US"))]));
@@ -92,7 +91,7 @@ public sealed class GalleryV8InstanceTests {
         var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 5, Unit = FontSizeUnit.Pt }));
         Assert.Throws<JsonException>(() => service.CaptureCandidate(instance, [size]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Value = new GalleryValue<double>(24) }]));
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Target = Node("wrong-placement") }]));
+        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Target = new NodeCapabilityTarget { NodeId = "missing-node" } }]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [Text("one"), Text("two")]));
         Assert.Empty(instance.Overrides);
         Assert.Equal(0, instance.EditRevision);
@@ -117,49 +116,6 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Different_appearance_configurations_split_shared_trees_and_rewrite_global_and_scoped_capabilities_stably() {
-        var service = Service;
-        var document = Document(shared: true);
-        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition,
-            document.CurrentRevision.Snapshot.Capabilities.Rules.Add(new CapabilityRule {
-                Target = new InfoBarCapabilityTarget { InfoBarId = BarId, PlacementId = PlacementId },
-                Property = "text.font.weight", Mode = CapabilityMode.Readonly,
-            }));
-        var instance = service.Apply(document, "photo");
-        service.Commit(instance, service.CaptureCandidate(instance, [Text("Only bottom")]));
-        var first = service.Materialize(instance);
-        var second = service.Materialize(instance);
-        Assert.Equal(first.Snapshot.ContentHash, second.Snapshot.ContentHash);
-        Assert.Equal(first.NodeIds.OrderBy(pair => pair.Key.PlacementId), second.NodeIds.OrderBy(pair => pair.Key.PlacementId));
-        Assert.Equal(2, first.Snapshot.Definition.InfoBars.Length);
-        var bottomNode = NodeAt(first, PlacementId);
-        var overlayNode = NodeAt(first, "overlay");
-        Assert.NotEqual(bottomNode.NodeId, overlayNode.NodeId);
-        Assert.Equal("Only bottom", Assert.IsType<LiteralSegment>(Assert.Single(bottomNode.Content.Segments)).Value);
-        Assert.IsType<MetadataBinding>(Assert.Single(overlayNode.Content.Segments));
-        Assert.Equal(2, first.Snapshot.Capabilities.Rules.Count(rule => rule.Property == "text.content"));
-        var scoped = Assert.IsType<InfoBarCapabilityTarget>(Assert.Single(first.Snapshot.Capabilities.Rules,
-            rule => rule.Property == "text.font.weight").Target);
-        Assert.Equal(PlacementId, scoped.PlacementId);
-        Assert.Equal(first.InfoBarIds[PlacementId], scoped.InfoBarId);
-        Assert.Empty(new TemplateDocumentValidator().Validate(first.Snapshot.Definition, first.Snapshot.Capabilities));
-        Assert.Single(instance.Snapshot.Definition.InfoBars);
-        Assert.IsType<MetadataBinding>(Assert.Single(TextNode(instance.Snapshot.Definition).Content.Segments));
-    }
-
-    [Fact]
-    public void Identical_appearance_overrides_continue_to_share_one_content_tree() {
-        var service = Service;
-        var instance = service.Apply(Document(shared: true), "photo");
-        service.Commit(instance, service.CaptureCandidate(instance, [Text("Same"), Text("Same", "overlay")]));
-        var materialized = service.Materialize(instance);
-        Assert.Single(materialized.Snapshot.Definition.InfoBars);
-        Assert.Equal(materialized.InfoBarIds[PlacementId], materialized.InfoBarIds["overlay"]);
-        Assert.Equal(materialized.NodeIds[new(PlacementId, NodeId)], materialized.NodeIds[new("overlay", NodeId)]);
-        Assert.Single(materialized.Snapshot.Capabilities.Rules.Where(rule => rule.Property == "text.content"));
-    }
-
-    [Fact]
     public void Node_disable_and_numeric_zero_are_real_values_and_do_not_remove_overrides() {
         var document = Document();
         var root = (ContainerNode)document.CurrentRevision.Snapshot.Definition.InfoBars[0].Root;
@@ -170,7 +126,7 @@ public sealed class GalleryV8InstanceTests {
         var service = Service;
         var instance = service.Apply(document, "photo");
         service.Commit(instance, service.CaptureCandidate(instance, [
-            new(new NodeCapabilityTarget { NodeId = root.NodeId, PlacementId = PlacementId }, "stack.gap", new GalleryValue<double>(0)),
+            new(new NodeCapabilityTarget { NodeId = root.NodeId }, "stack.gap", new GalleryValue<double>(0)),
             new(Node(), "node.enabled", new GalleryValue<bool>(false)),
         ]));
         var materialized = service.Materialize(instance);
@@ -190,7 +146,7 @@ public sealed class GalleryV8InstanceTests {
         document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules);
         var service = Service;
         var instance = service.Apply(document, "photo");
-        var scoped = target with { PlacementId = PlacementId };
+        var scoped = target;
         var stack = (StackLayout)root.Layout;
         Assert.Contains(service.GetFields(instance), field => field.Rule.Property == "stack.direction");
         Assert.Equal(stack.Direction, Assert.IsType<GalleryValue<StackDirection>>(service.GetDeclaredValue(instance, scoped, "stack.direction")).Value);
@@ -238,13 +194,9 @@ public sealed class GalleryV8InstanceTests {
         Assert.Empty(instance.Overrides);
     }
 
-    private TemplateLibraryDocument Document(bool shared = false) {
+    private TemplateLibraryDocument Document() {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition;
-        if (shared) definition = definition with { Placements = definition.Placements.Add(new OverlayPlacement {
-            PlacementId = "overlay", InfoBarId = BarId, Reference = new PhotoOverlayReference(),
-            Width = new FixedAxisSize { Value = new AbsoluteLength(400) }, Height = new FixedAxisSize { Value = new AbsoluteLength(100) },
-        }) };
         return WithSnapshot(document, definition, [
             new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = NodeId }, Property = "text.content", Mode = CapabilityMode.Editable },
             new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = NodeId }, Property = "text.fontSize", Mode = CapabilityMode.Editable,
@@ -256,12 +208,10 @@ public sealed class GalleryV8InstanceTests {
 
     private TemplateLibraryDocument WithSnapshot(TemplateLibraryDocument document, TemplateDefinition definition, ImmutableArray<CapabilityRule> rules) =>
         document with { CurrentRevision = document.CurrentRevision with { Snapshot = _serializer.CreateSnapshot(definition,
-            new TemplateCapabilities { FormatVersion = 2, Rules = rules }) } };
-    private static NodeCapabilityTarget Node(string placement = PlacementId) => new() { NodeId = NodeId, PlacementId = placement };
-    private static GalleryFieldOverride Text(string value, string placement = PlacementId) => new(Node(placement), "text.content",
+            new TemplateCapabilities { FormatVersion = 3, Rules = rules }) } };
+    private static NodeCapabilityTarget Node() => new() { NodeId = NodeId };
+    private static GalleryFieldOverride Text(string value) => new(Node(), "text.content",
         new GalleryValue<DesignTextContent>(new() { Segments = [new LiteralSegment { Value = value }] }));
     private static TextNode TextNode(TemplateDefinition definition) => (TextNode)((ContainerNode)definition.InfoBars[0].Root).Children[0].Node;
-    private static TextNode NodeAt(GalleryMaterialization materialized, string placement) => (TextNode)((ContainerNode)materialized.Snapshot.Definition.InfoBars
-        .Single(bar => bar.InfoBarId == materialized.InfoBarIds[placement]).Root).Children[0].Node;
     private static string Literal(TemplateDefinition definition) => ((LiteralSegment)TextNode(definition).Content.Segments[0]).Value;
 }

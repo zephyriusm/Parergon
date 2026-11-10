@@ -145,7 +145,7 @@ public sealed class ImageMetadataPipelineTests {
         } };
         return serializer.CreateSnapshot(snapshot.Definition with { InfoBars = [bar with { Root = root with {
             Children = [slot with { Node = lens }, slot with { Node = details }, slot with { Node = captured }],
-        } }] }, new TemplateCapabilities { FormatVersion = 2, Rules = [] });
+        } }] }, new TemplateCapabilities { FormatVersion = 3, Rules = [] });
     }
 
     private static string[] Text(NativeCompositionPlan composition) {

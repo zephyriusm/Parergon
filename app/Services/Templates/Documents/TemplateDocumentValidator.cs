@@ -43,8 +43,8 @@ public sealed partial class TemplateDocumentValidator {
 
     private sealed partial class Validation {
         public List<TemplateDocumentError> Errors { get; } = [];
-        private readonly Dictionary<string, InfoBarDefinition> _bars = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, InfoBarPlacement> _placements = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, InfoBar> _bars = new(StringComparer.Ordinal);
+        private DesignFrame? _frame;
         private readonly Dictionary<string, NodeEntry> _nodes = new(StringComparer.Ordinal);
         private readonly HashSet<string> _styles = new(StringComparer.Ordinal);
 

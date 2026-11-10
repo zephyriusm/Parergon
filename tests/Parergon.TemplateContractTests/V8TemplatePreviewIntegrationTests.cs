@@ -44,7 +44,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             var texts = Texts(result.Plan);
             Assert.Contains(texts, text => text.Text.Length > 0);
             Assert.All(texts, text => { Assert.False(text.SyntheticItalic); Assert.False(text.SyntheticBold); });
-            Assert.Equal(8, document.CurrentRevision.Snapshot.Definition.FormatVersion);
+            Assert.Equal(9, document.CurrentRevision.Snapshot.Definition.FormatVersion);
             bitmap.Save(Path.Combine(fixture.Artifacts, Path.GetFileNameWithoutExtension(file) + "-v8-preview.png"), PngBitmapEncoderOptions.Default);
         });
 
@@ -111,7 +111,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             };
             var definition = document.Definition with { InfoBars = [bar] };
             var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-            var policy = new TemplateCapabilities { FormatVersion = 2, Rules = [] };
+            var policy = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
             var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
             var context = new ContainerOutputContext(source.PixelSize, source.PixelSize);
             var placementPlan = service.BuildPlan(serializer.CreateSnapshot(definition, policy), source, context, TestContext.Current.CancellationToken);
@@ -139,7 +139,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             Children = [new ChildSlot { Node = new TextNode { NodeId = "ppi", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "24 pt" }] } } }],
         }}] };
         var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-        snapshot = serializer.CreateSnapshot(definition, new TemplateCapabilities { FormatVersion = 2, Rules = [] });
+        snapshot = serializer.CreateSnapshot(definition, new TemplateCapabilities { FormatVersion = 3, Rules = [] });
         var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
         Assert.Throws<ContainerLayoutException>(() => service.BuildPlan(snapshot, source, new ContainerOutputContext(source.PixelSize, source.PixelSize), TestContext.Current.CancellationToken));
         var result = await service.RenderAsync(snapshot, source.SourcePath, 300, 300, TestContext.Current.CancellationToken);

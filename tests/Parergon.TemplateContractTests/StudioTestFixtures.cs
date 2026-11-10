@@ -5,6 +5,20 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.TemplateContractTests;
 
 internal static class StudioTestFixtures {
+    /// <summary>An empty overlay InfoBar on the photo, with node IDs derived from its own ID.</summary>
+    public static OverlayInfoBar Overlay(string id = "overlay") => new() {
+        Id = id, Background = new SolidBackground { Color = "#FFFFFFFF" }, Reference = new PhotoOverlayReference(),
+        Root = new ContainerNode { NodeId = id + "-root", Layout = new StackLayout { Direction = StackDirection.Horizontal } },
+    };
+
+    /// <summary>The fixture's frame InfoBar moved to the given side, or removed when no side is given.</summary>
+    public static TemplateDefinition OnSide(TemplateDefinition definition, FrameSide? side) {
+        var bar = definition.FrameBars().Single();
+        var empty = new NoFrameEdge();
+        var frame = new DesignFrame { Top = empty, Right = empty, Bottom = empty, Left = empty };
+        return definition with { Frame = side is { } target ? frame.WithEdge(target, new InfoBarFrameEdge { Bar = bar.Bar }) : frame };
+    }
+
     public static TemplateLibraryDocument Document(bool builtIn = false) {
         var serializer = new TemplateDocumentSerializer();
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(

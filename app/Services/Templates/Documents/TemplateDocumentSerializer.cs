@@ -7,13 +7,13 @@ using Parergon.App.Models.Templates.Documents;
 namespace Parergon.App.Services.Templates.Documents;
 
 /// <summary>
-/// Strict, detached persistence boundary for library schema 2, definition 8 and capability 2.
+/// Strict, detached persistence boundary for library schema 2, definition 9 and capability 3.
 /// It validates design documents without loading fonts, photos or an output context.
 /// </summary>
 public sealed class TemplateDocumentSerializer {
     public const int LibrarySchemaVersion = 2;
-    public const int DefinitionFormatVersion = 8;
-    public const int CapabilityFormatVersion = 2;
+    public const int DefinitionFormatVersion = 9;
+    public const int CapabilityFormatVersion = 3;
 
     internal static JsonSerializerOptions Options { get; } = CreateOptions();
     private readonly TemplateDocumentValidator _validator = new();
@@ -102,9 +102,8 @@ public sealed class TemplateDocumentSerializer {
         };
     }
 
-    private static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) => definition with {
-        InfoBars = definition.InfoBars.Select(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) }).ToImmutableArray(),
-    };
+    private static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
+        definition.MapBars(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) });
 
     private static DesignNode NormalizeNode(DesignNode node, bool isRoot) {
         var normalized = node with { Size = isRoot ? node.Size : node.Size ?? new NodeSize() };

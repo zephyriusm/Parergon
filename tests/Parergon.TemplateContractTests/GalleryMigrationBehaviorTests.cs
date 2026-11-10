@@ -33,9 +33,9 @@ public sealed class GalleryMigrationBehaviorTests {
     public void Published_text_field_offers_manufacturer_metadata_without_the_retired_content_picker(string culture) {
         var localization = new LocalizationService(culture, preferencePath: null);
         var editor = new GalleryFieldEditorViewModel(new GalleryEditableField(
-            new NodeCapabilityTarget { NodeId = "caption", PlacementId = "bottom" },
+            new NodeCapabilityTarget { NodeId = "caption" },
             new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = "caption", PlacementId = "bottom" },
+                Target = new NodeCapabilityTarget { NodeId = "caption" },
                 Property = "text.content", Mode = CapabilityMode.Editable,
             }), new GalleryValue<DesignTextContent>(new DesignTextContent {
                 Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraMake }],

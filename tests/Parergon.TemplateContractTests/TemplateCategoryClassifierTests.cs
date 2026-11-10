@@ -29,14 +29,13 @@ public sealed class TemplateCategoryClassifierTests {
     }
 
     [Fact]
-    public void Borders_and_unplaced_content_remain_a_plain_frame() {
+    public void Borders_without_infoBars_remain_a_plain_frame() {
         var definition = OnSide(null) with {
             Frame = EmptyFrame() with {
                 Top = new BorderFrameEdge { Thickness = new AbsoluteLength(20), Color = "#FFFFFFFF" },
             },
         };
-        Assert.NotEmpty(definition.InfoBars);
-        Assert.Empty(definition.Placements);
+        Assert.Empty(definition.InfoBars);
         Assert.Equal(TemplateCategory.Frame, TemplateCategoryClassifier.Classify(definition));
         Assert.True(TemplateCategoryClassifier.IsFrame(TemplateCategory.Frame));
         Assert.True(TemplateCategoryClassifier.IsFrame(TemplateCategory.Horizontal));
@@ -45,25 +44,20 @@ public sealed class TemplateCategoryClassifierTests {
     }
 
     [Fact]
-    public void Overlay_and_mixed_structures_are_distinct_even_when_they_share_content() {
-        var definition = OnSide(null);
-        var overlay = new OverlayPlacement {
-            PlacementId = "overlay", InfoBarId = definition.InfoBars[0].InfoBarId,
-            Reference = new PhotoOverlayReference(),
-        };
-        Assert.Equal(TemplateCategory.Overlay, TemplateCategoryClassifier.Classify(definition with { Placements = [overlay] }));
-        definition = OnSide(FrameSide.Bottom);
+    public void Overlay_and_mixed_structures_are_distinct() {
+        var overlay = StudioTestFixtures.Overlay();
+        Assert.Equal(TemplateCategory.Overlay, TemplateCategoryClassifier.Classify(OnSide(null) with { Overlays = [overlay] }));
+        var definition = OnSide(FrameSide.Bottom);
+        Assert.Equal(TemplateCategory.Composite, TemplateCategoryClassifier.Classify(definition with { Overlays = [overlay] }));
+        var bottom = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
+        var side = new InfoBarFrameEdge { Bar = bottom with {
+            Id = "side", Root = new ContainerNode { NodeId = "side-root", Layout = new StackLayout { Direction = StackDirection.Vertical } },
+        } };
         Assert.Equal(TemplateCategory.Composite, TemplateCategoryClassifier.Classify(definition with {
-            Placements = definition.Placements.Add(overlay),
-        }));
-        var side = ((FramePlacement)definition.Placements[0]) with { PlacementId = "side" };
-        Assert.Equal(TemplateCategory.Composite, TemplateCategoryClassifier.Classify(definition with {
-            Frame = definition.Frame with { Left = new InfoBarFrameEdge { PlacementId = side.PlacementId } },
-            Placements = definition.Placements.Add(side),
+            Frame = definition.Frame with { Left = side },
         }));
         Assert.Equal(TemplateCategory.Horizontal, TemplateCategoryClassifier.Classify(definition with {
-            Frame = definition.Frame with { Top = new InfoBarFrameEdge { PlacementId = side.PlacementId } },
-            Placements = definition.Placements.Add(side),
+            Frame = definition.Frame with { Top = side },
         }));
     }
 
@@ -119,18 +113,6 @@ public sealed class TemplateCategoryClassifierTests {
         Top = new NoFrameEdge(), Right = new NoFrameEdge(), Bottom = new NoFrameEdge(), Left = new NoFrameEdge(),
     };
 
-    private static TemplateDefinition OnSide(FrameSide? side) {
-        var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var placement = definition.Placements[0];
-        var edge = new InfoBarFrameEdge { PlacementId = placement.PlacementId };
-        var frame = EmptyFrame();
-        frame = side switch {
-            FrameSide.Top => frame with { Top = edge },
-            FrameSide.Right => frame with { Right = edge },
-            FrameSide.Bottom => frame with { Bottom = edge },
-            FrameSide.Left => frame with { Left = edge },
-            _ => frame,
-        };
-        return definition with { Frame = frame, Placements = side is null ? [] : ImmutableArray.Create(placement) };
-    }
+    private static TemplateDefinition OnSide(FrameSide? side) =>
+        StudioTestFixtures.OnSide(StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition, side);
 }

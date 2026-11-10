@@ -18,18 +18,18 @@ public sealed class TemplateDocumentContractTests {
 
         Assert.Equal(snapshot.ContentHash, restored.ContentHash);
         Assert.Equal(json, _serializer.SerializeSnapshot(restored));
-        Assert.Equal(8, restored.Definition.FormatVersion);
-        Assert.Equal(2, restored.Capabilities.FormatVersion);
+        Assert.Equal(9, restored.Definition.FormatVersion);
+        Assert.Equal(3, restored.Capabilities.FormatVersion);
         Assert.DoesNotContain("defaultsSnapshot", json, StringComparison.Ordinal);
         Assert.DoesNotContain("savedOverrides", json, StringComparison.Ordinal);
         Assert.DoesNotContain("faceId", json, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Structure_edits_and_shared_infoBar_references_survive_a_snapshot_round_trip() {
+    public void Structure_edits_and_an_added_overlay_survive_a_snapshot_round_trip() {
         var content = ReadExample();
         var definition = content["definition"]!;
-        var children = definition["infoBars"]![0]!["root"]!["children"]!.AsArray();
+        var children = definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray();
         children.Insert(0, JsonNode.Parse("""
             {
                 "layout": {},
@@ -43,25 +43,28 @@ public sealed class TemplateDocumentContractTests {
                 }
             }
             """));
-        var top = definition["placements"]![0]!.DeepClone();
-        top["placementId"] = "top-placement";
-        definition["placements"]!.AsArray().Add(top);
-        definition["frame"]!["top"] = JsonNode.Parse("""
-            { "type": "infoBar", "placementId": "top-placement" }
-            """);
+        definition["overlays"]!.AsArray().Add(JsonNode.Parse("""
+            {
+                "id": "caption",
+                "reference": { "kind": "frame", "side": "bottom" },
+                "background": { "mode": "solid", "color": "#FFFFFFFF" },
+                "root": { "kind": "container", "nodeId": "caption-root", "layout": { "type": "stack", "direction": "horizontal" } }
+            }
+            """));
 
         var snapshot = Capture(content);
         var restored = JsonNode.Parse(_serializer.SerializeSnapshot(
             _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot))))!;
         var savedDefinition = restored["definition"]!;
-        var savedChildren = savedDefinition["infoBars"]![0]!["root"]!["children"]!;
+        var savedChildren = savedDefinition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!;
 
         Assert.Equal("new-title", savedChildren[0]!["node"]!["nodeId"]!.GetValue<string>());
         Assert.Equal("camera-model", savedChildren[1]!["node"]!["nodeId"]!.GetValue<string>());
-        Assert.Single(savedDefinition["infoBars"]!.AsArray());
-        Assert.Equal(2, savedDefinition["placements"]!.AsArray().Count);
-        Assert.All(savedDefinition["placements"]!.AsArray(), placement =>
-            Assert.Equal("camera-info", placement!["infoBarId"]!.GetValue<string>()));
+        Assert.Equal("camera-info", savedDefinition["frame"]!["bottom"]!["bar"]!["id"]!.GetValue<string>());
+        var overlay = Assert.Single(savedDefinition["overlays"]!.AsArray());
+        Assert.Equal("bottom", overlay!["reference"]!["side"]!.GetValue<string>());
+        Assert.Null(savedDefinition["placements"]);
+        Assert.Null(savedDefinition["infoBars"]);
         Assert.Equal(2, restored["capabilities"]!["rules"]!.AsArray().Count);
         Assert.NotEqual(Capture(ReadExample()).ContentHash, snapshot.ContentHash);
     }
@@ -69,7 +72,7 @@ public sealed class TemplateDocumentContractTests {
     [Fact]
     public void Removing_a_node_requires_removing_its_capability_targets_in_the_same_candidate() {
         var content = ReadExample();
-        content["definition"]!["infoBars"]![0]!["root"]!["children"]!.AsArray().Clear();
+        content["definition"]!["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray().Clear();
 
         var error = Assert.Throws<JsonException>(() => Capture(content));
         Assert.Contains("capabilities", error.Message, StringComparison.OrdinalIgnoreCase);

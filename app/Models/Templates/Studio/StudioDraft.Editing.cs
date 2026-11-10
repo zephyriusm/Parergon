@@ -8,7 +8,7 @@ namespace Parergon.App.Models.Templates.Studio;
 public sealed class StudioEditCapture {
     internal StudioEditCapture(StudioDraft owner, long bindingGeneration, long editRevision, long inputRevision,
         TemplateDefinition definition, TemplateCapabilities capabilities, TemplateEntryMetadata metadata,
-        string? selectedNodeId, string? selectedPlacementId) {
+        string? selectedNodeId, string? selectedInfoBarId) {
         Owner = owner;
         BindingGeneration = bindingGeneration;
         EditRevision = editRevision;
@@ -17,21 +17,21 @@ public sealed class StudioEditCapture {
         Capabilities = capabilities;
         Metadata = metadata;
         SelectedNodeId = selectedNodeId;
-        SelectedPlacementId = selectedPlacementId;
+        SelectedInfoBarId = selectedInfoBarId;
     }
 
     internal StudioDraft Owner { get; }
     internal long BindingGeneration { get; }
     internal long InputRevision { get; }
     internal string? SelectedNodeId { get; }
-    internal string? SelectedPlacementId { get; }
+    internal string? SelectedInfoBarId { get; }
     public long EditRevision { get; }
     public TemplateDefinition Definition { get; }
     public TemplateCapabilities Capabilities { get; }
     public TemplateEntryMetadata Metadata { get; }
 }
 
-public sealed record StudioHistoryResult(string? SelectedNodeId, string? SelectedPlacementId = null);
+public sealed record StudioHistoryResult(string? SelectedNodeId, string? SelectedInfoBarId = null);
 
 public sealed partial class StudioDraft {
     private const int HistoryLimit = 100;
@@ -43,11 +43,11 @@ public sealed partial class StudioDraft {
     public bool CanUndo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _undo.Count != 0; } }
     public bool CanRedo { get { lock (_sync) return !_isClosed && _inputBuffers.Count == 0 && _redo.Count != 0; } }
 
-    public StudioEditCapture CaptureEdit(string? selectedNodeId = null, string? selectedPlacementId = null) {
+    public StudioEditCapture CaptureEdit(string? selectedNodeId = null, string? selectedInfoBarId = null) {
         lock (_sync) {
             EnsureOpen();
             return new(this, _bindingGeneration, _editRevision, _inputRevision,
-                _definition, _capabilities, _metadata, selectedNodeId, selectedPlacementId);
+                _definition, _capabilities, _metadata, selectedNodeId, selectedInfoBarId);
         }
     }
 
@@ -58,7 +58,7 @@ public sealed partial class StudioDraft {
     /// </param>
     public bool CommitEdit(StudioEditCapture capture, TemplateDefinition definition,
         TemplateCapabilities capabilities, TemplateEntryMetadata metadata, string? selectedNodeId = null,
-        string? selectedPlacementId = null, string? mergeKey = null) {
+        string? selectedInfoBarId = null, string? mergeKey = null) {
         ArgumentNullException.ThrowIfNull(capture);
         var snapshot = _serializer.CreateSnapshot(definition, capabilities);
         var capturedMetadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(snapshot.Definition) };
@@ -66,12 +66,12 @@ public sealed partial class StudioDraft {
         if (selectedNodeId is not null && !ContainsNode(snapshot.Definition, selectedNodeId)) {
             throw new InvalidOperationException("The command selection is not in the resulting design.");
         }
-        if (selectedPlacementId is not null) {
-            var placement = snapshot.Definition.Placements.FirstOrDefault(item => item.PlacementId == selectedPlacementId)
-                ?? throw new InvalidOperationException("The command placement is not in the resulting design.");
-            if (selectedNodeId is not null && !ContainsNode(snapshot.Definition with {
-                InfoBars = snapshot.Definition.InfoBars.Where(bar => bar.InfoBarId == placement.InfoBarId).ToImmutableArray(),
-            }, selectedNodeId)) throw new InvalidOperationException("The selected node does not belong to the command placement.");
+        if (selectedInfoBarId is not null) {
+            var bar = snapshot.Definition.FindBar(selectedInfoBarId)
+                ?? throw new InvalidOperationException("The command InfoBar is not in the resulting design.");
+            if (selectedNodeId is not null && !ContainsNode(bar.Root, selectedNodeId)) {
+                throw new InvalidOperationException("The selected node does not belong to the command InfoBar.");
+            }
         }
         lock (_sync) {
             EnsureOpen();
@@ -99,11 +99,11 @@ public sealed partial class StudioDraft {
                         mergeKey = null;
                     } else {
                         _undo[^1] = previous with { After = after, AfterSelectedNodeId = selectedNodeId,
-                            AfterSelectedPlacementId = selectedPlacementId };
+                            AfterSelectedInfoBarId = selectedInfoBarId };
                     }
                 } else {
                     _undo.Add(new(before, after, capture.SelectedNodeId, selectedNodeId,
-                        capture.SelectedPlacementId, selectedPlacementId));
+                        capture.SelectedInfoBarId, selectedInfoBarId));
                     if (_undo.Count > HistoryLimit) _undo.RemoveAt(0);
                 }
                 _redo.Clear();
@@ -140,7 +140,7 @@ public sealed partial class StudioDraft {
             destination.Add(undo ? entry with { Before = restored, After = current }
                 : entry with { Before = current, After = restored });
             return new(undo ? entry.BeforeSelectedNodeId : entry.AfterSelectedNodeId,
-                undo ? entry.BeforeSelectedPlacementId : entry.AfterSelectedPlacementId);
+                undo ? entry.BeforeSelectedInfoBarId : entry.AfterSelectedInfoBarId);
         }
     }
 
@@ -196,15 +196,15 @@ public sealed partial class StudioDraft {
         });
     }
 
-    private static bool ContainsNode(TemplateDefinition definition, string id) {
-        bool Find(DesignNode node) => node.NodeId == id
-            || node is ContainerNode container && container.Children.Any(child => Find(child.Node));
-        return definition.InfoBars.Any(bar => Find(bar.Root));
-    }
+    private static bool ContainsNode(TemplateDefinition definition, string id) =>
+        definition.InfoBars.Any(bar => ContainsNode(bar.Root, id));
+
+    private static bool ContainsNode(DesignNode node, string id) => node.NodeId == id
+        || node is ContainerNode container && container.Children.Any(child => ContainsNode(child.Node, id));
 
     private sealed record StudioEditState(TemplateDefinition Definition, TemplateCapabilities Capabilities,
         TemplateEntryMetadata Metadata, string Signature);
     private sealed record StudioHistoryEntry(StudioEditState Before, StudioEditState After,
         string? BeforeSelectedNodeId, string? AfterSelectedNodeId,
-        string? BeforeSelectedPlacementId, string? AfterSelectedPlacementId);
+        string? BeforeSelectedInfoBarId, string? AfterSelectedInfoBarId);
 }

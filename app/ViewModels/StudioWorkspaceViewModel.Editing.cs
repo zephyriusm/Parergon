@@ -85,7 +85,7 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!HasPendingInputs) return true;
         var draft = _activeDraft!;
         try {
-            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
             var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode", "mainAlign", "crossAlign" };
             var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
@@ -119,7 +119,7 @@ public sealed partial class StudioWorkspaceViewModel {
             }
             var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
-            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.PlacementId, mergeKey);
+            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
@@ -186,10 +186,13 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!CanStructureEdit) return;
         try {
             var draft = _activeDraft!;
-            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.PlacementId);
+            var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             var result = edit(capture);
-            var placement = result.Definition.Placements.FirstOrDefault(item => item.PlacementId == SelectedPlacement?.PlacementId);
-            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId, placement?.PlacementId);
+            // The selection scope follows the selected node, which a structure command may move to another InfoBar.
+            var owner = result.SelectedNodeId is { } selectedId
+                ? result.Definition.InfoBars.FirstOrDefault(bar => ContainsNode(bar.Root, selectedId))
+                : result.Definition.FindBar(SelectedPlacement?.InfoBarId);
+            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId, owner?.Id);
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();

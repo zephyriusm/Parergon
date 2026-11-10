@@ -110,7 +110,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 }
             }
             _exposures = rows;
-            var taken = capabilities.Rules.Where(rule => rule.Target is NodeCapabilityTarget { PlacementId: null } target && target.NodeId == node.NodeId)
+            var taken = capabilities.Rules.Where(rule => rule.Target is NodeCapabilityTarget target && target.NodeId == node.NodeId)
                 .Select(rule => rule.Property).ToHashSet(StringComparer.Ordinal);
             _exposureChoices = [.. ExposableProperties(node.Node).Where(property => !taken.Contains(property))
                 .Select(property => new StudioPropertyOption(property, ExposureLabel(property)))];
@@ -157,9 +157,9 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!CanStructureEdit) return;
         try {
             var draft = _activeDraft!;
-            var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.PlacementId);
+            var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             draft.CommitEdit(capture, capture.Definition, change(capture.Capabilities), capture.Metadata,
-                SelectedNode?.NodeId, SelectedPlacement?.PlacementId);
+                SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             SetError("");
             _displayedDefinition = null;
             RefreshDraftState();

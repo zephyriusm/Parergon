@@ -1,8 +1,13 @@
 {
     "definition": {
-        "formatVersion": 8,
-        "canvas": { "photoCornerRadius": 0 },
-        "background": { "mode": "solid", "color": "#FFFFFFFF" },
+        "formatVersion": 9,
+        "canvas": {
+            "photoCornerRadius": 0
+        },
+        "background": {
+            "mode": "solid",
+            "color": "#FFFFFFFF"
+        },
         "rootTextStyle": {
             "font": {
                 "familyId": "montserrat",
@@ -10,81 +15,119 @@
                 "slant": "normal",
                 "fallbackFamilyIds": []
             },
-            "fontSize": { "value": 24, "unit": "du" },
+            "fontSize": {
+                "value": 24,
+                "unit": "du"
+            },
             "lineHeight": "natural",
-            "foreground": { "mode": "solid", "color": "#FF111111" }
+            "foreground": {
+                "mode": "solid",
+                "color": "#FF111111"
+            }
         },
         "textStyles": [],
         "formatting": {
             "locale": "invariant",
             "cameraModelSymbols": false,
-            "onMissing": { "mode": "hideSegment" }
+            "onMissing": {
+                "mode": "hideSegment"
+            }
         },
         "frame": {
-            "top": { "type": "none" },
-            "right": { "type": "none" },
-            "bottom": { "type": "infoBar", "placementId": "bottom-placement" },
-            "left": { "type": "none" }
-        },
-        "placements": [
-            {
-                "placementId": "bottom-placement",
-                "kind": "frame",
-                "infoBarId": "camera-info",
-                "thickness": { "mode": "content", "min": 64, "max": 160 },
-                "inset": { "top": 12, "right": 20, "bottom": 12, "left": 20 },
-                "emptyBehavior": "keep"
-            }
-        ],
-        "infoBars": [
-            {
-                "infoBarId": "camera-info",
-                "background": { "mode": "solid", "color": "#FFFFFFFF" },
-                "root": {
-                    "nodeId": "camera-root",
-                    "kind": "container",
-                    "layout": {
-                        "type": "stack",
-                        "direction": "horizontal",
-                        "gap": 18,
-                        "mainAlign": "center",
-                        "crossAlign": "center"
+            "top": {
+                "type": "none"
+            },
+            "right": {
+                "type": "none"
+            },
+            "bottom": {
+                "type": "infoBar",
+                "bar": {
+                    "id": "camera-info",
+                    "thickness": {
+                        "mode": "content",
+                        "min": 64,
+                        "max": 160
                     },
-                    "children": [
-                        {
-                            "layout": {},
-                            "node": {
-                                "nodeId": "camera-model",
-                                "kind": "text",
-                                "content": {
-                                    "segments": [
-                                        { "type": "metadata", "field": "camera.model" }
-                                    ],
-                                    "separator": " "
+                    "inset": {
+                        "top": 12,
+                        "right": 20,
+                        "bottom": 12,
+                        "left": 20
+                    },
+                    "emptyBehavior": "keep",
+                    "background": {
+                        "mode": "solid",
+                        "color": "#FFFFFFFF"
+                    },
+                    "root": {
+                        "nodeId": "camera-root",
+                        "kind": "container",
+                        "layout": {
+                            "type": "stack",
+                            "direction": "horizontal",
+                            "gap": 18,
+                            "mainAlign": "center",
+                            "crossAlign": "center"
+                        },
+                        "children": [
+                            {
+                                "layout": {},
+                                "node": {
+                                    "nodeId": "camera-model",
+                                    "kind": "text",
+                                    "content": {
+                                        "segments": [
+                                            {
+                                                "type": "metadata",
+                                                "field": "camera.model"
+                                            }
+                                        ],
+                                        "separator": " "
+                                    }
                                 }
                             }
-                        }
-                    ]
+                        ]
+                    }
                 }
+            },
+            "left": {
+                "type": "none"
             }
-        ]
+        },
+        "overlays": []
     },
     "capabilities": {
-        "formatVersion": 2,
+        "formatVersion": 3,
         "rules": [
             {
-                "target": { "kind": "node", "nodeId": "camera-model" },
+                "target": {
+                    "kind": "node",
+                    "nodeId": "camera-model"
+                },
                 "property": "text.content",
                 "mode": "editable"
             },
             {
-                "target": { "kind": "node", "nodeId": "camera-model" },
+                "target": {
+                    "kind": "node",
+                    "nodeId": "camera-model"
+                },
                 "property": "text.fontSize",
                 "mode": "editable",
-                "allowedUnits": ["du", "pt"],
+                "allowedUnits": [
+                    "du",
+                    "pt"
+                ],
                 "ranges": {
-                    "du": { "min": 8, "max": 72 },
-                    "pt": { "min": 6, "max": 72 }
+                    "du": {
+                        "min": 8,
+                        "max": 72
+                    },
+                    "pt": {
+                        "min": 6,
+                        "max": 72
+                    }
                 }
             }
         ]

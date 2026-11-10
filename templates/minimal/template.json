@@ -1,5 +1,5 @@
 {
-    "formatVersion": 8,
+    "formatVersion": 9,
     "canvas": {
         "photoCornerRadius": 0
     },
@@ -57,6 +57,5 @@
             "color": "#FFFFFFFF"
         }
     },
-    "placements": [],
-    "infoBars": []
+    "overlays": []
 }

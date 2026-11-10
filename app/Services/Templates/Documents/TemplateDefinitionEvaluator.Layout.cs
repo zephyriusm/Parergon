@@ -12,36 +12,38 @@ public sealed partial class TemplateDefinitionEvaluator {
     private sealed partial class Evaluation {
         private sealed record EvaluatedNode(LayoutNode Node, bool Participates, bool HasSemanticContent);
 
-        private ContainerPlacement Placement(InfoBarPlacement source, string infoBarId) {
+        // The layout engine keeps its own placement/InfoBar pair; both carry the single design InfoBar ID.
+        private ContainerPlacement Placement(InfoBar source, string infoBarId) {
             ContainerPlacement result = source switch {
-                FramePlacement frame => new FrameContainerPlacement(frame.PlacementId, infoBarId, Axis(frame.Thickness)) {
+                FrameInfoBar frame => new FrameContainerPlacement(frame.Id, infoBarId, Axis(frame.Thickness)) {
                     Span = frame.Span == PlacementSpan.Canvas ? LayoutFrameSpan.Canvas : LayoutFrameSpan.Photo,
                 },
-                OverlayPlacement overlay => new OverlayContainerPlacement(overlay.PlacementId, infoBarId) {
+                OverlayInfoBar overlay => new OverlayContainerPlacement(overlay.Id, infoBarId) {
                     Width = Axis(overlay.Width), Height = Axis(overlay.Height),
                     Anchor = Enum.Parse<TemplateModels.OverlayAnchor>(overlay.Anchor.ToString()),
                     Reference = overlay.Reference switch {
                         PhotoOverlayReference => LayoutOverlayReference.Photo,
                         CanvasOverlayReference => LayoutOverlayReference.Canvas,
-                        FramePlacementOverlayReference reference => LayoutOverlayReference.FramePlacement(reference.PlacementId),
-                        _ => throw Failure("$.definition.placements[" + source.PlacementId + "].reference", "Unsupported overlay reference."),
+                        FrameSideOverlayReference reference when _definition.Frame.Edge(reference.Side) is InfoBarFrameEdge edge
+                            => LayoutOverlayReference.FramePlacement(edge.Bar.Id),
+                        _ => throw Failure("$.definition.infoBars[" + source.Id + "].reference", "Unsupported overlay reference."),
                     },
                     Clip = overlay.Clip == OverlayClip.Canvas ? LayoutOverlayClip.Canvas : LayoutOverlayClip.Reference,
                     OffsetXLength = Length(overlay.Offset.X), OffsetYLength = Length(overlay.Offset.Y),
                 },
-                _ => throw Failure("$.definition.placements[" + source.PlacementId + "]", "Unsupported placement kind."),
+                _ => throw Failure("$.definition.infoBars[" + source.Id + "]", "Unsupported InfoBar kind."),
             };
             return result with { Inset = Insets(source.Inset), EmptyBehavior = Empty(source.EmptyBehavior) };
         }
 
-        private EvaluatedNode Node(DesignNode source, string placementId, string infoBarId, ResolvedStyle parent, string path) {
-            var id = Key(placementId, source.NodeId);
-            _occurrences.Add(id, new(placementId, infoBarId, source.NodeId));
+        private EvaluatedNode Node(DesignNode source, string infoBarId, ResolvedStyle parent, string path) {
+            var id = Key(infoBarId, source.NodeId);
+            _occurrences.Add(id, new(infoBarId, source.NodeId));
             if (!source.Enabled || source is LogoNode { Source: NoLogoSource }) return Inactive(source, id);
             if (source.Visibility is MetadataPresentVisibility condition
                 && ReadField(condition.Field, path + ".visibility.field") is null) return Inactive(source, id);
             var style = Cascade(parent, source.StyleId, source.TextStyle);
-            if (source is ContainerNode container) return Container(container, id, placementId, infoBarId, style, path);
+            if (source is ContainerNode container) return Container(container, id, infoBarId, style, path);
             var empty = Empty(source.EmptyBehavior);
             switch (source) {
                 case TextNode text:
@@ -49,7 +51,7 @@ public sealed partial class TemplateDefinitionEvaluator {
                     if (content.HideNode || string.IsNullOrWhiteSpace(content.Value) && source.EmptyBehavior == EmptyBehavior.Collapse) {
                         return Inactive(source, id);
                     }
-                    _leaves.Add(id, TextPaint(content.Value, style, id, placementId, path));
+                    _leaves.Add(id, TextPaint(content.Value, style, id, infoBarId, path));
                     return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true, !string.IsNullOrWhiteSpace(content.Value));
                 case LogoNode logo:
                     var assetId = logo.Source switch {
@@ -59,13 +61,13 @@ public sealed partial class TemplateDefinitionEvaluator {
                         _ => null,
                     };
                     if (assetId is null) throw Failure(path + ".source", "No registered Logo is available for this photo's camera make.");
-                    return Graphic(source, id, placementId, style, ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
+                    return Graphic(source, id, infoBarId, style, ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
                         logo.Tint, logo.Opacity, path);
                 case IconNode icon:
-                    return Graphic(source, id, placementId, style, ResolveGraphic(() => _owner._icons.ResolveRequired(icon.AssetId), path + ".assetId"),
+                    return Graphic(source, id, infoBarId, style, ResolveGraphic(() => _owner._icons.ResolveRequired(icon.AssetId), path + ".assetId"),
                         icon.Tint, icon.Opacity, path);
                 case RuleNode rule:
-                    _leaves.Add(id, new ContainerRectanglePaint(DuSize.Zero, Foreground(rule.Foreground, id, placementId)) {
+                    _leaves.Add(id, new ContainerRectanglePaint(DuSize.Zero, Foreground(rule.Foreground, id, infoBarId)) {
                         StrokeWidthDu = rule.StrokeWidth, HorizontalRule = rule.Direction == RuleDirection.Horizontal,
                     });
                     return new(new LayoutLeaf(id, LayoutLeafKind.Rule) { EmptyBehavior = empty }, true, false);
@@ -80,14 +82,14 @@ public sealed partial class TemplateDefinitionEvaluator {
             ? new LayoutContainer(id) { Visible = false }
             : new LayoutLeaf(id) { Visible = false }, false, false);
 
-        private EvaluatedNode Graphic(DesignNode source, string id, string placementId, ResolvedStyle style,
+        private EvaluatedNode Graphic(DesignNode source, string id, string infoBarId, ResolvedStyle style,
             ResolvedLogo resource, GraphicTint tint, double opacity, string path) {
             var ratio = (double)resource.IntrinsicSize.WidthPx / (double)resource.IntrinsicSize.HeightPx;
             if (!double.IsFinite(ratio) || ratio <= 0) throw Failure(path, "The registered graphic has an invalid intrinsic ratio.");
             TemplateModels.ArgbColor? color = tint switch {
                 NoGraphicTint => null,
                 SolidGraphicTint solid => Color(solid.Color),
-                ForegroundGraphicTint => Foreground(style.Foreground, id, placementId),
+                ForegroundGraphicTint => Foreground(style.Foreground, id, infoBarId),
                 _ => throw Failure(path + ".tint", "Unsupported graphic tint."),
             };
             _leaves.Add(id, new ContainerGraphicPaint(resource.AssetId, DuSize.Zero) {
@@ -103,12 +105,12 @@ public sealed partial class TemplateDefinitionEvaluator {
             }
         }
 
-        private EvaluatedNode Container(ContainerNode source, string id, string placementId, string infoBarId, ResolvedStyle style, string path) {
+        private EvaluatedNode Container(ContainerNode source, string id, string infoBarId, ResolvedStyle style, string path) {
             var children = new List<LayoutChildSlot>();
             var evaluatedChildren = new List<EvaluatedNode>();
             for (var index = 0; index < source.Children.Length; index++) {
                 var slot = source.Children[index];
-                var child = Node(slot.Node, placementId, infoBarId, style, path + ".children[" + index + "].node");
+                var child = Node(slot.Node, infoBarId, style, path + ".children[" + index + "].node");
                 evaluatedChildren.Add(child);
                 var size = slot.Node.Size ?? new NodeSize();
                 var horizontal = slot.Layout.HorizontalAlign;
@@ -136,7 +138,7 @@ public sealed partial class TemplateDefinitionEvaluator {
                 };
                 var visible = evaluatedChildren.Where(child => child.Participates).ToArray();
                 if (stackLayout.Separator is not null && visible.Zip(visible.Skip(1)).Any(pair => pair.First.HasSemanticContent && pair.Second.HasSemanticContent)) {
-                    result = result with { Separator = Separator(stackLayout, style, id, placementId, path + ".layout.separator") };
+                    result = result with { Separator = Separator(stackLayout, style, id, infoBarId, path + ".layout.separator") };
                 }
             } else if (source.Layout is GridLayout grid) {
                 result = result with {
@@ -151,13 +153,13 @@ public sealed partial class TemplateDefinitionEvaluator {
             return new(result, participates, semantic);
         }
 
-        private LayoutSeparator Separator(StackLayout stack, ResolvedStyle style, string id, string placementId, string path) {
+        private LayoutSeparator Separator(StackLayout stack, ResolvedStyle style, string id, string infoBarId, string path) {
             if (stack.Separator is LineSeparator line) {
-                _separatorColors.Add(id, Foreground(line.Foreground, id, placementId));
+                _separatorColors.Add(id, Foreground(line.Foreground, id, infoBarId));
                 return new LayoutSeparator(line.Width) { CrossLength = Length(line.Length) };
             }
             var glyph = (GlyphSeparator)stack.Separator!;
-            var paint = TextPaint(glyph.Text, style, id, placementId, path);
+            var paint = TextPaint(glyph.Text, style, id, infoBarId, path);
             _glyphSeparators.Add(id, paint);
             var pixels = _output.ResolveFontSizeDu(paint.FontSize, path + ".fontSize") * _output.PixelsPerDu;
             var font = paint.ResolvedFont!;

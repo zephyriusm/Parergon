@@ -95,28 +95,8 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
             instance.Source with { InstanceId = instance.InstanceId }, _serializer);
     }
 
-    private static IEnumerable<GalleryEditableField> Fields(TemplateSnapshot snapshot) {
-        foreach (var rule in snapshot.Capabilities.Rules) {
-            switch (rule.Target) {
-                case NodeCapabilityTarget node:
-                    var bar = snapshot.Definition.InfoBars.Single(bar => Flatten(bar.Root).Any(item => item.NodeId == node.NodeId));
-                    foreach (var placement in snapshot.Definition.Placements.Where(placement => placement.InfoBarId == bar.InfoBarId
-                        && (node.PlacementId is null || placement.PlacementId == node.PlacementId))) {
-                        yield return new(node with { PlacementId = placement.PlacementId }, rule);
-                    }
-                    break;
-                case InfoBarCapabilityTarget infoBar:
-                    foreach (var placement in snapshot.Definition.Placements.Where(placement => placement.InfoBarId == infoBar.InfoBarId
-                        && (infoBar.PlacementId is null || placement.PlacementId == infoBar.PlacementId))) {
-                        yield return new(infoBar with { PlacementId = placement.PlacementId }, rule);
-                    }
-                    break;
-                default:
-                    yield return new(rule.Target, rule);
-                    break;
-            }
-        }
-    }
+    private static IEnumerable<GalleryEditableField> Fields(TemplateSnapshot snapshot) =>
+        snapshot.Capabilities.Rules.Select(rule => new GalleryEditableField(rule.Target, rule));
 
     private static IEnumerable<DesignNode> Flatten(DesignNode node) {
         yield return node;

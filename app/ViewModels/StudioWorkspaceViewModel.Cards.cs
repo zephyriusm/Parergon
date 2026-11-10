@@ -118,7 +118,7 @@ public sealed partial class StudioWorkspaceViewModel {
     /// </summary>
     internal static IReadOnlyList<StudioCardPreviewItem> BuildCardPreview(TemplateDefinition definition, TemplateCapabilities capabilities,
         string infoBarId, string? selectedNodeId, ILocalizationService localization) {
-        var bar = definition.InfoBars.FirstOrDefault(item => item.InfoBarId == infoBarId);
+        var bar = definition.FindBar(infoBarId);
         if (bar is null) return [];
         var order = new Dictionary<string, int>(StringComparer.Ordinal);
         var subtree = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

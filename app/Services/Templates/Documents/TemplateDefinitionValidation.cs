@@ -22,8 +22,8 @@ public sealed partial class TemplateDocumentValidator {
                 Error(path, "A complete definition is required.");
                 return;
             }
-            if (definition.FormatVersion != 8) {
-                Error(path + ".formatVersion", "Only definition format version 8 is supported.");
+            if (definition.FormatVersion != 9) {
+                Error(path + ".formatVersion", "Only definition format version 9 is supported.");
             }
             if (definition.Canvas is { } canvas) {
                 Nonnegative(canvas.PhotoCornerRadius, path + ".canvas.photoCornerRadius");
@@ -49,78 +49,48 @@ public sealed partial class TemplateDocumentValidator {
                     Style(style, stylePath, allowShared: true);
                 }
             }
-            if (Array(definition.InfoBars, path + ".infoBars")) {
-                var ownedNodes = new HashSet<DesignNode>(ReferenceEqualityComparer.Instance);
-                for (var i = 0; i < definition.InfoBars.Length; i++) {
-                    var barPath = $"{path}.infoBars[{i}]";
-                    var bar = definition.InfoBars[i];
-                    if (bar is null) {
-                        Error(barPath, "An InfoBar definition is required.");
+            _frame = definition.Frame;
+            var ownedNodes = new HashSet<DesignNode>(ReferenceEqualityComparer.Instance);
+            Frame(definition.Frame, definition.Canvas, path, ownedNodes);
+            if (Array(definition.Overlays, path + ".overlays")) {
+                for (var i = 0; i < definition.Overlays.Length; i++) {
+                    var overlayPath = $"{path}.overlays[{i}]";
+                    var overlay = definition.Overlays[i];
+                    if (overlay is null) {
+                        Error(overlayPath, "An overlay InfoBar is required.");
                         continue;
                     }
-                    if (Id(bar.InfoBarId, barPath + ".infoBarId") && !_bars.TryAdd(bar.InfoBarId, bar)) {
-                        Error(barPath + ".infoBarId", "The InfoBar ID is duplicated.");
-                    }
-                    Background(bar.Background, barPath + ".background");
-                    StyleReference(bar.StyleId, barPath + ".styleId");
-                    if (bar.TextStyle is not null) Style(bar.TextStyle, barPath + ".textStyle");
-                    if (bar.Root is not ContainerNode) {
-                        Error(barPath + ".root", "An InfoBar must own a container root.");
-                    }
-                    Nodes(bar.Root, bar.InfoBarId, barPath + ".root", ownedNodes);
+                    Bar(overlay, overlayPath, ownedNodes);
+                    Axis(overlay.Width, overlayPath + ".width");
+                    Axis(overlay.Height, overlayPath + ".height");
+                    OverlayReference(overlay.Reference, definition.Frame, overlayPath + ".reference");
+                    EnumValue(overlay.Anchor, overlayPath + ".anchor");
+                    EnumValue(overlay.Clip, overlayPath + ".clip");
+                    Offset(overlay.Offset, overlayPath + ".offset");
                 }
             }
-            if (Array(definition.Placements, path + ".placements")) {
-                for (var i = 0; i < definition.Placements.Length; i++) {
-                    var placementPath = $"{path}.placements[{i}]";
-                    var placement = definition.Placements[i];
-                    if (placement is null) {
-                        Error(placementPath, "A placement declaration is required.");
-                        continue;
-                    }
-                    if (Id(placement.PlacementId, placementPath + ".placementId")
-                        && !_placements.TryAdd(placement.PlacementId, placement)) {
-                        Error(placementPath + ".placementId", "The placement ID is duplicated.");
-                    }
-                    if (Id(placement.InfoBarId, placementPath + ".infoBarId") && !_bars.ContainsKey(placement.InfoBarId)) {
-                        Error(placementPath + ".infoBarId", "The referenced InfoBar does not exist.");
-                    }
-                    Insets(placement.Inset, placementPath + ".inset");
-                    EnumValue(placement.EmptyBehavior, placementPath + ".emptyBehavior");
-                    switch (placement) {
-                        case FramePlacement frame:
-                            Axis(frame.Thickness, placementPath + ".thickness", photoOnly: true, allowFill: false);
-                            EnumValue(frame.Span, placementPath + ".span");
-                            break;
-                        case OverlayPlacement overlay:
-                            Axis(overlay.Width, placementPath + ".width");
-                            Axis(overlay.Height, placementPath + ".height");
-                            OverlayReference(overlay.Reference, placementPath + ".reference", requireExisting: false);
-                            EnumValue(overlay.Anchor, placementPath + ".anchor");
-                            EnumValue(overlay.Clip, placementPath + ".clip");
-                            Offset(overlay.Offset, placementPath + ".offset");
-                            break;
-                        default:
-                            Error(placementPath, "The placement kind is unsupported.");
-                            break;
-                    }
-                }
-                // Resolve Overlay references after all placements have been indexed.
-                for (var i = 0; i < definition.Placements.Length; i++) {
-                    if (definition.Placements[i] is OverlayPlacement overlay) {
-                        OverlayReference(overlay.Reference, $"{path}.placements[{i}].reference", requireExisting: true);
-                    }
-                }
-            }
-            Frame(definition.Frame, definition.Canvas, path);
         }
 
-        private void Frame(DesignFrame? frame, DesignCanvas? canvas, string path) {
+        private void Bar(InfoBar bar, string path, HashSet<DesignNode> ownedNodes) {
+            if (Id(bar.Id, path + ".id") && !_bars.TryAdd(bar.Id, bar)) {
+                Error(path + ".id", "The InfoBar ID is duplicated.");
+            }
+            Insets(bar.Inset, path + ".inset");
+            EnumValue(bar.EmptyBehavior, path + ".emptyBehavior");
+            Background(bar.Background, path + ".background");
+            StyleReference(bar.StyleId, path + ".styleId");
+            if (bar.TextStyle is not null) Style(bar.TextStyle, path + ".textStyle");
+            if (bar.Root is not ContainerNode) {
+                Error(path + ".root", "An InfoBar must own a container root.");
+            }
+            Nodes(bar.Root, bar.Id ?? "", path + ".root", ownedNodes);
+        }
+
+        private void Frame(DesignFrame? frame, DesignCanvas? canvas, string path, HashSet<DesignNode> ownedNodes) {
             if (frame is null) {
                 Error(path + ".frame", "All four frame sides must be declared.");
                 return;
             }
-            var references = new Dictionary<string, int>(StringComparer.Ordinal);
             var edges = new[] { frame.Top, frame.Right, frame.Bottom, frame.Left };
             var names = new[] { "top", "right", "bottom", "left" };
             for (var i = 0; i < edges.Length; i++) {
@@ -132,34 +102,26 @@ public sealed partial class TemplateDocumentValidator {
                         Length(border.Thickness, edgePath + ".thickness", photoOnly: true);
                         Color(border.Color, edgePath + ".color");
                         break;
-                    case InfoBarFrameEdge infoBar:
-                        if (!Id(infoBar.PlacementId, edgePath + ".placementId")) break;
-                        references.TryGetValue(infoBar.PlacementId, out var count);
-                        references[infoBar.PlacementId] = count + 1;
-                        if (!_placements.TryGetValue(infoBar.PlacementId, out var referenced) || referenced is not FramePlacement placed) {
-                            Error(edgePath + ".placementId", "A frame side must reference a structural placement.");
-                        } else if ((i == 0 || i == 2) && placed.Span == PlacementSpan.Canvas) {
-                            Error(edgePath + ".placementId", "Only left and right structural placements may span the canvas.");
+                    case InfoBarFrameEdge { Bar: { } bar }:
+                        Bar(bar, edgePath + ".bar", ownedNodes);
+                        Axis(bar.Thickness, edgePath + ".bar.thickness", photoOnly: true, allowFill: false);
+                        EnumValue(bar.Span, edgePath + ".bar.span");
+                        if ((i == 0 || i == 2) && bar.Span == PlacementSpan.Canvas) {
+                            Error(edgePath + ".bar.span", "Only left and right InfoBars may span the canvas.");
                         }
+                        break;
+                    case InfoBarFrameEdge:
+                        Error(edgePath + ".bar", "An InfoBar side must own its InfoBar.");
                         break;
                     default:
                         Error(edgePath, "A supported frame side is required.");
                         break;
                 }
             }
-            foreach (var (id, placement) in _placements) {
-                references.TryGetValue(id, out var count);
-                if ((placement is FramePlacement && count != 1) || (placement is OverlayPlacement && count != 0)) {
-                    Error(path + ".frame", $"Placement '{id}' must be referenced by exactly one side if structural, and no sides if Overlay.");
-                }
-            }
             if (canvas?.MinimumAspectRatio is not null) {
                 var target = canvas.WidthExpansionSide == WidthExpansionSide.Left ? frame.Left : frame.Right;
-                if (target is not InfoBarFrameEdge edge
-                    || edge.PlacementId is null
-                    || !_placements.TryGetValue(edge.PlacementId, out var placement)
-                    || placement is not FramePlacement { Thickness: ContentAxisSize }) {
-                    Error(path + ".canvas.widthExpansionSide", "Aspect-ratio expansion requires a content structural placement on the selected side.");
+                if (target is not InfoBarFrameEdge { Bar.Thickness: ContentAxisSize }) {
+                    Error(path + ".canvas.widthExpansionSide", "Aspect-ratio expansion requires a content-sized InfoBar on the selected side.");
                 }
             }
         }
@@ -386,18 +348,18 @@ public sealed partial class TemplateDocumentValidator {
             Length(offset.Y, path + ".y", signed: true);
         }
 
-        private void OverlayReference(OverlayReference? reference, string path, bool requireExisting) {
+        private void OverlayReference(OverlayReference? reference, DesignFrame? frame, string path) {
             switch (reference) {
                 case PhotoOverlayReference or CanvasOverlayReference:
                     break;
-                case FramePlacementOverlayReference frame:
-                    if (!requireExisting) Id(frame.PlacementId, path + ".placementId");
-                    else if (frame.PlacementId is null || !_placements.TryGetValue(frame.PlacementId, out var target) || target is not FramePlacement) {
-                        Error(path + ".placementId", "An Overlay may reference only an existing structural placement.");
+                case FrameSideOverlayReference side:
+                    EnumValue(side.Side, path + ".side");
+                    if (frame is not null && Enum.IsDefined(side.Side) && frame.Edge(side.Side) is not InfoBarFrameEdge) {
+                        Error(path + ".side", "An Overlay may reference only a frame side that holds an InfoBar.");
                     }
                     break;
                 default:
-                    if (!requireExisting) Error(path, "A photo, canvas, or structural placement reference is required.");
+                    Error(path, "A photo, canvas, or frame side reference is required.");
                     break;
             }
         }

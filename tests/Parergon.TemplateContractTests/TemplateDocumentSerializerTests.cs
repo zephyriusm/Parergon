@@ -12,7 +12,7 @@ public sealed class TemplateDocumentSerializerTests {
 
     private const string EmptyDefinitionJson = """
         {
-          "formatVersion":8,
+          "formatVersion":9,
           "canvas":{"photoCornerRadius":0},
           "background":{"mode":"solid","color":"#FFFFFFFF"},
           "rootTextStyle":{
@@ -24,18 +24,18 @@ public sealed class TemplateDocumentSerializerTests {
           "textStyles":[],
           "formatting":{"locale":"invariant","cameraModelSymbols":false,"onMissing":{"mode":"hideSegment"}},
           "frame":{"top":{"type":"none"},"right":{"type":"none"},"bottom":{"type":"none"},"left":{"type":"none"}},
-          "placements":[],"infoBars":[]
+          "overlays":[]
         }
         """;
 
     [Fact]
     public void Content_hash_matches_an_independently_written_canonical_vector() {
         var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
-        var capabilities = new TemplateCapabilities { FormatVersion = 2, Rules = [] };
+        var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
 
         // SHA-256 of an independently written canonical document. The expected
         // digest is fixed here rather than computed by the serializer under test.
-        Assert.Equal("ff14d2a407c0fff43398fe069748e5f2e74a40cc30685129f42cb6d5a764b9e5",
+        Assert.Equal("3650c01a9af111330314a67023828dcb1f3d7f70e69e2c08f94ef9c840dcc6ad",
             _serializer.ComputeContentHash(definition, capabilities));
     }
 
@@ -62,7 +62,7 @@ public sealed class TemplateDocumentSerializerTests {
         second["definition"]!["canvas"]!["widthExpansionSide"] = "left";
         second["definition"]!["canvas"]!["photoCornerRadius"] = JsonNode.Parse("-0e4");
         second["definition"]!["rootTextStyle"]!["fontSize"]!["value"] = JsonNode.Parse("2.400e1");
-        second["definition"]!["infoBars"]![0]!["root"]!["children"]![0]!["node"]!["size"] = JsonNode.Parse("""
+        second["definition"]!["frame"]!["bottom"]!["bar"]!["root"]!["children"]![0]!["node"]!["size"] = JsonNode.Parse("""
             {"height":{"min":0,"mode":"content"},"width":{"mode":"content","min":0}}
             """);
         var reordered = JsonNode.Parse(second.ToJsonString(), documentOptions: new JsonDocumentOptions())!;
@@ -182,7 +182,7 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void Deep_unknown_and_duplicate_members_report_their_document_path() {
         var definition = Content()["definition"]!;
-        definition["infoBars"]![0]!["root"]!["children"]![0]!["node"]!["content"]!["unexpected"] = true;
+        definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]![0]!["node"]!["content"]!["unexpected"] = true;
         var unknown = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(definition.ToJsonString()));
         Assert.Contains("content", unknown.Path!);
 
@@ -215,7 +215,7 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void In_memory_invalid_unicode_and_enum_values_are_rejected_before_capture() {
         var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
-        var capabilities = new TemplateCapabilities { FormatVersion = 2, Rules = [] };
+        var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
         var invalidUnicode = definition with {
             RootTextStyle = definition.RootTextStyle with {
                 Font = definition.RootTextStyle.Font! with { FamilyId = StyleValue<string>.Explicit("\ud800") },
@@ -229,14 +229,14 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void Relative_length_and_inherit_converter_failures_keep_outer_paths() {
         var first = Content()["definition"]!;
-        first["placements"]![0]!["thickness"]!["min"] = JsonNode.Parse("""{"ratio":0.1,"reference":"unknown"}""");
+        first["frame"]!["bottom"]!["bar"]!["thickness"]!["min"] = JsonNode.Parse("""{"ratio":0.1,"reference":"unknown"}""");
         var reference = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(first.ToJsonString()));
-        Assert.Contains("placements[0].thickness.min", reference.Path!);
+        Assert.Contains("frame.bottom.bar.thickness.min", reference.Path!);
 
         var second = Content()["definition"]!;
-        second["infoBars"]![0]!["root"]!["textStyle"] = JsonNode.Parse("""{"fontSize":{"mode":"inherit","value":4}}""");
+        second["frame"]!["bottom"]!["bar"]!["root"]!["textStyle"] = JsonNode.Parse("""{"fontSize":{"mode":"inherit","value":4}}""");
         var inherit = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(second.ToJsonString()));
-        Assert.Contains("infoBars[0].root.textStyle.fontSize", inherit.Path!);
+        Assert.Contains("frame.bottom.bar.root.textStyle.fontSize", inherit.Path!);
     }
 
     [Theory]

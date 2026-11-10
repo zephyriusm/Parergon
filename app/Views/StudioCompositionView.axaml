@@ -11,21 +11,14 @@
                               SelectedItem="{Binding SelectedPlacement, Mode=TwoWay}" HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPlacementOption"><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Text="{Binding SharedInfoBarNotice}" IsVisible="{Binding HasSharedInfoBar}" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Studio_TargetSide}" />
                     <ComboBox ItemsSource="{Binding FrameSides}" SelectedItem="{Binding TargetFrameSide, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                     <WrapPanel>
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddInfoBar}" Command="{Binding AddInfoBarCommand}" />
                         <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddFramePlacement}" Command="{Binding AddFramePlacementCommand}" />
                         <Button Margin="0,0,4,4" Content="{DynamicResource Studio_AddOverlayPlacement}" Command="{Binding AddOverlayPlacementCommand}" />
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_PlaceInfoBarFrame}" Command="{Binding PlaceInfoBarAsFrameCommand}" />
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_PlaceInfoBarOverlay}" Command="{Binding PlaceInfoBarAsOverlayCommand}" />
                         <Button Margin="0,0,4,4" Content="{DynamicResource Studio_CopyPlacement}" Command="{Binding DuplicatePlacementCommand}" />
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_LinkPlacement}" Command="{Binding LinkPlacementCommand}" />
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_DetachPlacement}" Command="{Binding DetachPlacementCommand}" />
                         <Button Margin="0,0,4,4" Content="{DynamicResource Studio_RemovePlacement}" Command="{Binding RemovePlacementCommand}" />
                         <Button Margin="0,0,4,4" Content="{DynamicResource Studio_RemovePlacementDependents}" Command="{Binding RemovePlacementWithDependentsCommand}" />
-                        <Button Margin="0,0,4,4" Content="{DynamicResource Studio_RemoveUnusedInfoBar}" Command="{Binding RemoveInfoBarCommand}" />
                     </WrapPanel>
                 </StackPanel>
             </ScrollViewer>

@@ -35,8 +35,8 @@ public sealed class TemplateDirectoryUnificationTests {
             Assert.Equal(template.Directory switch { "minimal" => 1, "classic_camera" => 6, "overlay_frame" => 4, _ => 3 }, entry.RootElement.GetProperty("contentRevision").GetInt64());
             var definition = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
             var capabilities = serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json")));
-            Assert.Equal(8, definition.FormatVersion);
-            Assert.Equal(2, capabilities.FormatVersion);
+            Assert.Equal(9, definition.FormatVersion);
+            Assert.Equal(3, capabilities.FormatVersion);
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
             if (template.Directory == "minimal") Assert.Empty(fontSizes);
             else Assert.NotEmpty(fontSizes);

@@ -50,7 +50,7 @@ public sealed class StudioEditTransactionTests {
         Assert.Throws<JsonException>(() => draft.CommitEdit(capture,
             capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = 8 } },
             capture.Capabilities, capture.Metadata with { Name = "" }));
-        Assert.Throws<JsonException>(() => draft.CommitEdit(capture, capture.Definition with { Placements = [] },
+        Assert.Throws<JsonException>(() => draft.CommitEdit(capture, capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = -1 } },
             capture.Capabilities, capture.Metadata with { Name = "Valid" }));
         Assert.Equal(1, draft.EditRevision);
         Assert.Equal("", draft.InputBuffers["studio.name"]);

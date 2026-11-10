@@ -14,8 +14,8 @@ public sealed class GalleryObjectCardTests {
     public void Explicit_child_style_can_inherit_a_live_parent_override_without_crossing_placement_scope() {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var parent = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(700));
-        var otherOccurrence = Editor(new NodeCapabilityTarget { NodeId = "camera-root", PlacementId = "other-placement" }, new GalleryValue<int>(900));
-        var child = Editor(new NodeCapabilityTarget { NodeId = "camera-model", PlacementId = "bottom-placement" }, new GalleryValue<int>(400));
+        var otherOccurrence = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(900));
+        var child = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400));
         using var card = new GalleryObjectCardViewModel([child], [parent,otherOccurrence,child], definition, null, LocalizationService.English);
         Assert.False(card.IsBold);
         child.TypedEditor.IsInherited = true;

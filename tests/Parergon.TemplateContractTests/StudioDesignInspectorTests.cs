@@ -34,7 +34,7 @@ public sealed class StudioDesignInspectorTests {
         Assert.NotNull(node.Find("Content", "Segments"));
         Assert.Null(node.Find("NodeId"));
         Assert.NotNull(inspector.FindSection("childLayout.camera-model")!.Find("AlignSelf"));
-        Assert.False(inspector.FindSection("placement.bottom-placement")!.HasTypeOptions);
+        Assert.False(inspector.FindSection("placement.camera-info")!.HasTypeOptions);
         Assert.NotNull(inspector.FindSection("capabilities")!.Find("Rules"));
         var candidate = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
         Assert.Same(snapshot.Definition, candidate.Definition);
@@ -127,7 +127,7 @@ public sealed class StudioDesignInspectorTests {
         var source = document.CurrentRevision.Snapshot;
         var metadata = TemplateEntryMetadata.FromDocument(document);
         var inspector = new StudioDesignInspectorViewModel(source.Definition, source.Capabilities, metadata,
-            "camera-root", "bottom-placement", (_, _, _) => { });
+            "camera-root", "camera-info", (_, _, _) => { });
         var definition = source.Definition;
         if (property == "name") {
             inspector.FindSection("metadata")!.Find("Name")!.TextValue = "Full editor name";
@@ -148,7 +148,7 @@ public sealed class StudioDesignInspectorTests {
         var source = document.CurrentRevision.Snapshot;
         var metadata = TemplateEntryMetadata.FromDocument(document);
         var inspector = new StudioDesignInspectorViewModel(source.Definition, source.Capabilities, metadata,
-            "camera-root", "bottom-placement", (_, _, _) => { });
+            "camera-root", "camera-info", (_, _, _) => { });
         var definition = source.Definition;
         if (property == "name") {
             inspector.FindSection("metadata")!.Find("Name")!.TextValue = "Shared intent";
@@ -317,7 +317,7 @@ public sealed class StudioDesignInspectorTests {
     public void Missing_content_groups_do_not_prevent_editing_template_policy() {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition with {
-            InfoBars = [], Placements = [], Frame = new DesignFrame {
+            Overlays = [], Frame = new DesignFrame {
                 Top = new NoFrameEdge(), Right = new NoFrameEdge(), Bottom = new NoFrameEdge(), Left = new NoFrameEdge(),
             },
         };
@@ -353,7 +353,7 @@ public sealed class StudioDesignInspectorTests {
     private static StudioDesignInspectorViewModel Create(TemplateSnapshot snapshot,
         Action<string, string, string>? setInput = null, IReadOnlyDictionary<string, string>? inputs = null) => new(
             snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(StudioTestFixtures.Document()),
-            "camera-model", "bottom-placement", setInput ?? ((_, _, _) => { }), inputs);
+            "camera-model", "camera-info", setInput ?? ((_, _, _) => { }), inputs);
 
     private static void Select(StudioPropertyEditorViewModel editor, string value) =>
         editor.SelectedOption = Assert.Single(editor.Options, option => option.Value == value);

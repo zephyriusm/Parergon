@@ -126,7 +126,7 @@ public sealed class GalleryFieldEditorTests {
     [Fact]
     public void Logo_modes_capture_complete_atomic_values_and_the_picker_uses_registered_display_names() {
         var logos = new LogoRegistry();
-        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo", PlacementId = "bottom" }, Rule("graphic.source")),
+        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
             Localization(), logos);
         Assert.False(editor.IsDirty);
@@ -148,7 +148,7 @@ public sealed class GalleryFieldEditorTests {
     [Fact]
     public void Logo_picker_offers_automatic_for_the_photo_brand_none_and_every_logo_as_one_step_choices() {
         var logos = new LogoRegistry();
-        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo", PlacementId = "bottom" }, Rule("graphic.source")),
+        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
             Localization(), logos) { CameraMake = "SONY" };
         Assert.True(editor.IsLogoPicker);
@@ -280,7 +280,7 @@ public sealed class GalleryFieldEditorTests {
     private static GalleryFieldEditorViewModel Editor(CapabilityRule rule, GalleryOverrideValue current) => new(
         new GalleryEditableField(rule.Target, rule), current, _ => Task.CompletedTask, _ => Task.CompletedTask, Localization());
     private static CapabilityRule Rule(string property) => new() {
-        Target = new NodeCapabilityTarget { NodeId = "camera-model", PlacementId = "bottom" }, Property = property, Mode = CapabilityMode.Editable,
+        Target = new NodeCapabilityTarget { NodeId = "camera-model" }, Property = property, Mode = CapabilityMode.Editable,
     };
     private static ILocalizationService Localization() => new LocalizationService("en-US", preferencePath: null);
 }

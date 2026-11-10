@@ -68,70 +68,69 @@ public sealed class TemplateDocumentValidatorTests {
         var (definition, capabilities) = Example();
         var root = Root(definition);
         var child = (TextNode)root.Children[0].Node;
-        var other = definition.InfoBars[0] with {
-            InfoBarId = "other-bar",
+        var other = StudioTestFixtures.Overlay("other-bar") with {
             Root = root with { NodeId = "other-root", Children = [new ChildSlot { Node = child with { } }] },
         };
-        AssertError(definition with { InfoBars = definition.InfoBars.Add(other) }, capabilities, ".nodeId");
+        AssertError(definition with { Overlays = [other] }, capabilities, ".nodeId");
         other = other with {
             Root = root with { NodeId = "other-root", Children = [new ChildSlot { Node = child with { NodeId = "Camera-model" } }] },
         };
-        Assert.Empty(_validator.Validate(definition with { InfoBars = definition.InfoBars.Add(other) }, capabilities));
+        Assert.Empty(_validator.Validate(definition with { Overlays = [other] }, capabilities));
     }
 
     [Fact]
-    public void Every_frame_placement_requires_exactly_one_side_reference() {
+    public void Every_infoBar_has_one_owner_and_a_unique_id() {
         var (definition, capabilities) = Example();
+        // The same InfoBar object on two sides is owned twice.
         AssertError(definition with {
             Frame = definition.Frame with { Top = definition.Frame.Bottom },
-        }, capabilities, ".frame");
+        }, capabilities, ".bar.id");
+        var bottom = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
         AssertError(definition with {
-            Frame = definition.Frame with { Bottom = new NoFrameEdge() },
-        }, capabilities, ".frame");
+            Overlays = [StudioTestFixtures.Overlay(bottom.Id)],
+        }, capabilities, ".overlays[0].id");
         AssertError(definition with {
-            Frame = definition.Frame with { Bottom = new InfoBarFrameEdge { PlacementId = "missing" } },
-        }, capabilities, ".frame.bottom.placementId");
+            Frame = definition.Frame with { Bottom = new InfoBarFrameEdge { Bar = null! } },
+        }, capabilities, ".frame.bottom.bar");
     }
 
     [Fact]
-    public void Canvas_span_and_aspect_expansion_require_a_content_side_placement() {
+    public void Canvas_span_and_aspect_expansion_require_a_content_side_infoBar() {
         var (definition, capabilities) = Example();
-        var placement = (FramePlacement)definition.Placements[0];
-        var spanning = placement with { Span = PlacementSpan.Canvas };
-        AssertError(definition with { Placements = [spanning] }, capabilities, ".frame.bottom.placementId");
+        var bar = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
+        var spanning = new InfoBarFrameEdge { Bar = bar with { Span = PlacementSpan.Canvas } };
+        AssertError(definition with { Frame = definition.Frame with { Bottom = spanning } }, capabilities, ".frame.bottom.bar.span");
         var left = definition with {
-            Placements = [spanning],
-            Frame = definition.Frame with { Bottom = new NoFrameEdge(), Left = definition.Frame.Bottom },
+            Frame = definition.Frame with { Bottom = new NoFrameEdge(), Left = spanning },
             Canvas = definition.Canvas with { MinimumAspectRatio = 1.05 },
         };
         Assert.Empty(_validator.Validate(left, capabilities));
-        AssertError(left with { Placements = [spanning with { Thickness = new FixedAxisSize { Value = new AbsoluteLength(50) } }] },
+        AssertError(left with { Frame = left.Frame with { Left = new InfoBarFrameEdge { Bar = spanning.Bar with {
+            Thickness = new FixedAxisSize { Value = new AbsoluteLength(50) } } } } },
             capabilities, ".canvas.widthExpansionSide");
     }
 
     [Fact]
     public void Structural_thickness_disallows_fill_and_parent_references() {
         var (definition, capabilities) = Example();
-        var placement = (FramePlacement)definition.Placements[0];
-        AssertError(definition with { Placements = [placement with { Thickness = new FillAxisSize() }] },
+        var bar = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
+        AssertError(definition with { InfoBars = [bar with { Thickness = new FillAxisSize() }] },
             capabilities, ".thickness");
-        AssertError(definition with { Placements = [placement with {
+        AssertError(definition with { InfoBars = [bar with {
             Thickness = new FixedAxisSize { Value = new RelativeLength(0.2, LengthReference.ParentWidth) },
         }] }, capabilities, ".thickness.value.reference");
     }
 
     [Fact]
-    public void Overlay_reference_requires_a_structural_placement() {
+    public void Overlay_reference_requires_a_side_that_holds_an_infoBar() {
         var (definition, capabilities) = Example();
-        var overlay = new OverlayPlacement {
-            PlacementId = "overlay",
-            InfoBarId = "camera-info",
-            Reference = new FramePlacementOverlayReference { PlacementId = "overlay" },
+        var overlay = StudioTestFixtures.Overlay() with {
+            Reference = new FrameSideOverlayReference { Side = FrameSide.Top },
             Offset = new DesignOffset { X = new AbsoluteLength(-20), Y = new RelativeLength(-0.1, LengthReference.PhotoHeight) },
         };
-        AssertError(definition with { Placements = definition.Placements.Add(overlay) }, capabilities, ".reference.placementId");
-        overlay = overlay with { Reference = new FramePlacementOverlayReference { PlacementId = "bottom-placement" } };
-        Assert.Empty(_validator.Validate(definition with { Placements = definition.Placements.Add(overlay) }, capabilities));
+        AssertError(definition with { Overlays = [overlay] }, capabilities, ".reference.side");
+        overlay = overlay with { Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom } };
+        Assert.Empty(_validator.Validate(definition with { Overlays = [overlay] }, capabilities));
     }
 
     [Fact]
@@ -188,7 +187,7 @@ public sealed class TemplateDocumentValidatorTests {
     [Fact]
     public void Graphics_require_a_design_axis_and_an_atomic_source() {
         var (definition, _) = Example();
-        var capabilities = new TemplateCapabilities { FormatVersion = 2, Rules = [] };
+        var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
         var logo = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() };
         var root = Root(definition) with { Children = [new ChildSlot { Node = logo }] };
         AssertError(WithRoot(definition, root), capabilities, ".size");
@@ -229,14 +228,12 @@ public sealed class TemplateDocumentValidatorTests {
     }
 
     [Fact]
-    public void Capability_rules_reject_global_and_appearance_overlap_even_when_unplaced() {
+    public void Capability_rules_reject_a_repeated_target_and_property() {
         var (definition, capabilities) = Example();
         var rule = capabilities.Rules[0];
         AssertError(definition, capabilities with { Rules = [rule, rule] }, ".rules[1]");
-        AssertError(definition with { Placements = [], Frame = definition.Frame with { Bottom = new NoFrameEdge() } },
-            capabilities with { Rules = [rule, rule] }, ".rules[1]");
-        var appearance = rule with { Target = new NodeCapabilityTarget { NodeId = "camera-model", PlacementId = "bottom-placement" } };
-        AssertError(definition, capabilities with { Rules = [rule, appearance] }, ".rules[1]");
+        var same = rule with { Target = new NodeCapabilityTarget { NodeId = "camera-model" } };
+        AssertError(definition, capabilities with { Rules = [rule, same] }, ".rules[1]");
     }
 
     [Theory]
@@ -256,7 +253,7 @@ public sealed class TemplateDocumentValidatorTests {
             Mode = CapabilityMode.Editable,
             AllowedValues = [parsed.RootElement],
         };
-        AssertError(definition, new TemplateCapabilities { FormatVersion = 2, Rules = [capability] }, ".allowedValues[0]");
+        AssertError(definition, new TemplateCapabilities { FormatVersion = 3, Rules = [capability] }, ".allowedValues[0]");
     }
 
     [Fact]

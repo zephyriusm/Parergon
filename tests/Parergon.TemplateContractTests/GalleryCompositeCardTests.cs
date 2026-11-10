@@ -12,7 +12,7 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class GalleryCompositeCardTests {
     private readonly TemplateDocumentSerializer _serializer = new();
-    private static TemplateCapabilities Policy => new() { FormatVersion = 2, Rules = [] };
+    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
 
     [Fact]
     public void Card_marker_is_written_only_when_set_and_cannot_nest() {

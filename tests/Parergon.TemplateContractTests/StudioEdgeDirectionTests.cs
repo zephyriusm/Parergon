@@ -16,10 +16,10 @@ public sealed class StudioEdgeDirectionTests {
         workspace.OpenDraft(draft);
         workspace.TargetFrameSide = side;
         Assert.True(workspace.AddFramePlacementCommand.CanExecute(null));
-        var before = draft.WorkingDefinition.InfoBars.Select(bar => bar.InfoBarId).ToHashSet();
+        var before = draft.WorkingDefinition.InfoBars.Select(bar => bar.Id).ToHashSet();
         workspace.AddFramePlacementCommand.Execute(null);
 
-        var added = Assert.Single(draft.WorkingDefinition.InfoBars, bar => !before.Contains(bar.InfoBarId));
+        var added = Assert.Single(draft.WorkingDefinition.InfoBars, bar => !before.Contains(bar.Id));
         Assert.Equal(expected, Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(added.Root).Layout).Direction);
         Assert.False(workspace.HasDirectionSuggestion);
         Assert.False(workspace.HasDirectionHint);
@@ -72,7 +72,7 @@ public sealed class StudioEdgeDirectionTests {
     private static (string InfoBarId, FrameSide Side) FrameBar(TemplateDefinition definition) {
         foreach (var (side, edge) in new[] { (FrameSide.Top, definition.Frame.Top), (FrameSide.Right, definition.Frame.Right),
             (FrameSide.Bottom, definition.Frame.Bottom), (FrameSide.Left, definition.Frame.Left) }) {
-            if (edge is InfoBarFrameEdge frame) return (definition.Placements.Single(item => item.PlacementId == frame.PlacementId).InfoBarId, side);
+            if (edge is InfoBarFrameEdge frame) return (frame.Bar.Id, side);
         }
         throw new InvalidOperationException("The fixture has no frame info bar.");
     }
@@ -96,5 +96,5 @@ public sealed class StudioEdgeDirectionTests {
     };
 
     private static StackDirection RootDirection(StudioDraft draft, string bar) => Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(
-        draft.WorkingDefinition.InfoBars.Single(item => item.InfoBarId == bar).Root).Layout).Direction;
+        draft.WorkingDefinition.InfoBars.Single(item => item.Id == bar).Root).Layout).Direction;
 }

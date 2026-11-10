@@ -225,20 +225,12 @@ public sealed class TemplateLibraryBrowserTests {
     private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category, bool builtIn, string name, string tag = "") {
         var document = StudioTestFixtures.Document(builtIn);
         var definition = document.CurrentRevision.Snapshot.Definition;
-        var structural = (FramePlacement)definition.Placements[0];
-        var overlay = new OverlayPlacement { PlacementId = "overlay", InfoBarId = structural.InfoBarId, Reference = new PhotoOverlayReference() };
-        var empty = new NoFrameEdge();
-        definition = definition with {
-            Frame = new DesignFrame { Top = empty, Right = empty, Bottom = empty, Left = empty },
-            Placements = [],
-        };
-        if (category is TemplateCategory.Horizontal or TemplateCategory.Composite) definition = definition with {
-            Frame = definition.Frame with { Bottom = new InfoBarFrameEdge { PlacementId = structural.PlacementId } }, Placements = [structural],
-        };
-        if (category == TemplateCategory.Vertical) definition = definition with {
-            Frame = definition.Frame with { Left = new InfoBarFrameEdge { PlacementId = structural.PlacementId } }, Placements = [structural],
-        };
-        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with { Placements = definition.Placements.Add(overlay) };
+        definition = StudioTestFixtures.OnSide(definition, category switch {
+            TemplateCategory.Horizontal or TemplateCategory.Composite => FrameSide.Bottom,
+            TemplateCategory.Vertical => FrameSide.Left,
+            _ => null,
+        });
+        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with { Overlays = [StudioTestFixtures.Overlay()] };
         return new StudioLibraryEntryViewModel(document with {
             TemplateId = id, Name = name, Description = "Camera layout", Tags = tag.Length == 0 ? [] : [tag],
             CurrentRevision = document.CurrentRevision with { Snapshot = document.CurrentRevision.Snapshot with { Definition = definition } },

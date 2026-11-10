@@ -66,17 +66,17 @@ public sealed partial class StudioWorkspaceViewModel {
         var definition = _activeDraft!.WorkingDefinition;
         var slots = new List<StudioPlacementSlot>();
         foreach (var side in new[] { FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left }) {
-            var edge = Edge(definition.Frame, side);
-            var placement = edge is InfoBarFrameEdge bar ? definition.Placements.FirstOrDefault(item => item.PlacementId == bar.PlacementId) : null;
-            var occupant = placement is not null ? InfoBarName(definition, placement.InfoBarId)
+            var edge = definition.Frame.Edge(side);
+            var placed = (edge as InfoBarFrameEdge)?.Bar;
+            var occupant = placed is not null ? InfoBarName(definition, placed.Id)
                 : edge is BorderFrameEdge ? Text("StudioType_BorderFrameEdge", "Border") : Text("Studio_SlotEmpty", "Add info bar");
             var captured = side;
-            slots.Add(new(side.ToString(), SideText(side), occupant, placement is not null, new RelayCommand(() => {
-                if (placement is not null) SelectBar(placement.InfoBarId, placement.PlacementId);
+            slots.Add(new(side.ToString(), SideText(side), occupant, placed is not null, new RelayCommand(() => {
+                if (placed is not null) SelectBar(placed.Id);
                 else AddBarAt(captured);
             }, () => CanStructureEdit)));
         }
-        var overlays = definition.Placements.OfType<OverlayPlacement>().ToArray();
+        var overlays = definition.Overlays;
         slots.Add(new("overlay", Text("StudioType_OverlayPlacement", "Overlay"),
             overlays.Length == 0 ? Text("Studio_SlotEmpty", "Add info bar")
                 : string.Format(_localization.Culture, Text("Studio_SlotOverlays", "{0} overlay(s) · add another"), overlays.Length),
@@ -84,10 +84,9 @@ public sealed partial class StudioWorkspaceViewModel {
         return slots;
     }
 
-    private void SelectBar(string infoBarId, string placementId) {
+    private void SelectBar(string infoBarId) {
         _isCanvasSelected = false;
         if (RootNodes.FirstOrDefault(node => node.InfoBarId == infoBarId) is { } root) SelectedNode = root;
-        SelectedPlacement = PlacementOptions.FirstOrDefault(option => option.PlacementId == placementId) ?? SelectedPlacement;
     }
 
     private void AddBarAt(FrameSide side) {

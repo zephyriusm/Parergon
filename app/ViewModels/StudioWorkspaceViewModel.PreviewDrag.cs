@@ -6,7 +6,7 @@ using Parergon.App.Services.Templates.Studio;
 namespace Parergon.App.ViewModels;
 
 /// <summary>Moving a whole info bar: an overlay's new anchor and offset, or a frame bar's new edge.</summary>
-public sealed record StudioPlacementDrop(string PlacementId, DuRect Indicator, OverlayAnchor? Anchor = null,
+public sealed record StudioPlacementDrop(string InfoBarId, DuRect Indicator, OverlayAnchor? Anchor = null,
     double OffsetX = 0, double OffsetY = 0, FrameSide? Side = null);
 
 public enum StudioHandleKind { Gap, PaddingTop, PaddingRight, PaddingBottom, PaddingLeft }
@@ -71,12 +71,13 @@ public sealed partial class StudioWorkspaceViewModel {
         if (PreviewPlan is not { } plan || !HasDraft || !CanStructureEdit) return null;
         var definition = _activeDraft!.WorkingDefinition;
         var layout = plan.Layout.Placements.FirstOrDefault(item => item.Id == placementId);
-        var placement = definition.Placements.FirstOrDefault(item => item.PlacementId == placementId);
+        var placement = definition.FindBar(placementId);
         if (layout is null || placement is null) return null;
-        if (placement is OverlayPlacement overlay) {
+        if (placement is OverlayInfoBar overlay) {
             var reference = overlay.Reference switch {
                 PhotoOverlayReference => plan.Layout.Photo,
-                FramePlacementOverlayReference frame => plan.Layout.Placements.FirstOrDefault(item => item.Id == frame.PlacementId)?.Bounds ?? plan.Layout.Canvas,
+                FrameSideOverlayReference frame when definition.Frame.Edge(frame.Side) is InfoBarFrameEdge edge
+                    => plan.Layout.Placements.FirstOrDefault(item => item.Id == edge.Bar.Id)?.Bounds ?? plan.Layout.Canvas,
                 _ => plan.Layout.Canvas,
             };
             var target = new DuRect(layout.Bounds.X + dxDu, layout.Bounds.Y + dyDu, layout.Bounds.Width, layout.Bounds.Height);
@@ -94,7 +95,7 @@ public sealed partial class StudioWorkspaceViewModel {
             (Side: FrameSide.Left, Distance: pxDu - canvas.X), (Side: FrameSide.Right, Distance: canvas.Right - pxDu),
         };
         var side = distances.OrderBy(item => item.Distance).First().Side;
-        if (SideOf(definition.Frame, placementId) == side) return null;
+        if (definition.SideOf(placementId) == side) return null;
         var band = Math.Max(Math.Min(canvas.Width, canvas.Height) / 12, 1);
         var indicator = side switch {
             FrameSide.Top => new DuRect(canvas.X, canvas.Y, canvas.Width, band),
@@ -112,24 +113,20 @@ public sealed partial class StudioWorkspaceViewModel {
 
     /// <summary>Moves the info bar as planned; a frame bar swaps with whatever held the new edge.</summary>
     public void ApplyPlacementDrop(StudioPlacementDrop drop) => CommitDefinition(definition => {
-        var placement = definition.Placements.First(item => item.PlacementId == drop.PlacementId);
-        if (placement is OverlayPlacement overlay && drop.Anchor is { } anchor) {
-            var moved = overlay with { Anchor = anchor, Offset = new DesignOffset { X = new AbsoluteLength(drop.OffsetX), Y = new AbsoluteLength(drop.OffsetY) } };
-            return definition with { Placements = definition.Placements.Replace(placement, moved) };
+        if (definition.FindBar(drop.InfoBarId) is OverlayInfoBar overlay && drop.Anchor is { } anchor) {
+            return definition.ReplaceBar(overlay.Id, _ => overlay with {
+                Anchor = anchor, Offset = new DesignOffset { X = new AbsoluteLength(drop.OffsetX), Y = new AbsoluteLength(drop.OffsetY) },
+            });
         }
-        if (drop.Side is not { } side || SideOf(definition.Frame, drop.PlacementId) is not { } from) return definition;
-        var frame = definition.Frame;
-        var displaced = Edge(frame, side);
-        frame = With(With(frame, side, new InfoBarFrameEdge { PlacementId = drop.PlacementId }), from, displaced is InfoBarFrameEdge ? displaced : new NoFrameEdge());
-        return definition with { Frame = frame };
+        return drop.Side is { } side && definition.SideOf(drop.InfoBarId) is { } from ? definition.MoveFrameBar(from, side) : definition;
     });
 
     /// <summary>Arrow keys move the selected overlay by 1 du (10 with Shift), keeping its anchor.</summary>
     public bool NudgeOverlay(double dx, double dy) {
         if (SelectedPlacement is not { } selected || !HasDraft
-            || _activeDraft!.WorkingDefinition.Placements.FirstOrDefault(item => item.PlacementId == selected.PlacementId) is not OverlayPlacement overlay
-            || PreviewPlan?.Layout.Placements.FirstOrDefault(item => item.Id == overlay.PlacementId) is null) return false;
-        var drop = PlanPlacementDrop(overlay.PlacementId, dx, dy, 0, 0);
+            || _activeDraft!.WorkingDefinition.FindBar(selected.InfoBarId) is not OverlayInfoBar overlay
+            || PreviewPlan?.Layout.Placements.FirstOrDefault(item => item.Id == overlay.Id) is null) return false;
+        var drop = PlanPlacementDrop(overlay.Id, dx, dy, 0, 0);
         if (drop is null) return false;
         // A nudge keeps the anchor; only the offset changes.
         var x = (overlay.Offset.X as AbsoluteLength)?.Value ?? 0;
@@ -199,9 +196,9 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!CanStructureEdit) return;
         try {
             var draft = _activeDraft!;
-            var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.PlacementId);
+            var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             draft.CommitEdit(capture, change(capture.Definition), capture.Capabilities, capture.Metadata,
-                SelectedNode?.NodeId, SelectedPlacement?.PlacementId);
+                SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             SetError("");
             _displayedDefinition = null;
             RefreshDraftState();
@@ -219,18 +216,6 @@ public sealed partial class StudioWorkspaceViewModel {
         OverlayAnchor.BottomLeft => (0, 1), OverlayAnchor.BottomCenter => (0.5, 1), _ => (1, 1),
     };
 
-    private static FrameSide? SideOf(DesignFrame frame, string placementId) =>
-        Enum.GetValues<FrameSide>().Cast<FrameSide?>().FirstOrDefault(side => Edge(frame, side!.Value) is InfoBarFrameEdge edge && edge.PlacementId == placementId);
-
-    private static FrameEdge Edge(DesignFrame frame, FrameSide side) => side switch {
-        FrameSide.Top => frame.Top, FrameSide.Right => frame.Right, FrameSide.Bottom => frame.Bottom, _ => frame.Left,
-    };
-
-    private static DesignFrame With(DesignFrame frame, FrameSide side, FrameEdge edge) => side switch {
-        FrameSide.Top => frame with { Top = edge }, FrameSide.Right => frame with { Right = edge },
-        FrameSide.Bottom => frame with { Bottom = edge }, _ => frame with { Left = edge },
-    };
-
     private static LayoutBox? FindBox(ContainerNativePlan plan, string nodeId) {
         foreach (var placement in plan.Layout.Placements) {
             var found = Find(placement.Root, placement.Id);
@@ -239,7 +224,7 @@ public sealed partial class StudioWorkspaceViewModel {
         return null;
 
         LayoutBox? Find(LayoutBox box, string placementId) {
-            if (plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) && occurrence.PlacementId == placementId && occurrence.NodeId == nodeId) return box;
+            if (plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) && occurrence.InfoBarId == placementId && occurrence.NodeId == nodeId) return box;
             return box.Children.Select(child => Find(child, placementId)).FirstOrDefault(found => found is not null);
         }
     }

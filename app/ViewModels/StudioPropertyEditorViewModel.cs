@@ -406,10 +406,9 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase {
                     property.PropertyType, property.GetValue(_workingSource), _context, Changed, optional,
                     fixedKind: property.PropertyType == typeof(ContainerLayoutSpec), capabilityProperty: capabilityProperty) { _parent = this };
                 // Structural identities are managed by explicit composition commands; capability targets are references.
-                if (property.Name is "NodeId" or "InfoBarId" or "PlacementId"
-                    && !typeof(CapabilityTarget).IsAssignableFrom(type) && type != typeof(FramePlacementOverlayReference)
-                    && type != typeof(InfoBarFrameEdge)) continue;
-                if (property.Name is "Children" or "Root") continue;
+                if (property.Name is "NodeId" or "InfoBarId" && !typeof(CapabilityTarget).IsAssignableFrom(type)) continue;
+                // An InfoBar and its content tree are edited in their own sections, not inside the frame side.
+                if (property.Name is "Children" or "Root" || type == typeof(InfoBarFrameEdge) && property.Name == nameof(InfoBarFrameEdge.Bar)) continue;
                 if (type == typeof(SharedTextStyle) && property.Name == nameof(SharedTextStyle.StyleId)) child.IsReadOnly = true;
                 if (type == typeof(TemplateEntryMetadata) && property.Name == nameof(TemplateEntryMetadata.Category)) {
                     child.IsReadOnly = true;
@@ -499,9 +498,7 @@ internal sealed class StudioPropertyContext(TemplateDefinition? definition, IRea
         "Field" => MetadataFieldNames.All,
         "FamilyId" => FontFamilies,
         "NodeId" => Definition?.InfoBars.SelectMany(bar => Nodes(bar.Root)).Select(node => node.NodeId) ?? [],
-        "InfoBarId" => Definition?.InfoBars.Select(bar => bar.InfoBarId) ?? [],
-        "PlacementId" when owner == typeof(InfoBarFrameEdge) || owner == typeof(FramePlacementOverlayReference) => Definition?.Placements.OfType<FramePlacement>().Select(placement => placement.PlacementId) ?? [],
-        "PlacementId" => Definition?.Placements.Select(placement => placement.PlacementId) ?? [],
+        "InfoBarId" => Definition?.InfoBars.Select(bar => bar.Id) ?? [],
         "StyleId" when owner != typeof(SharedTextStyle) => Definition?.TextStyles.Select(style => style.StyleId) ?? [],
         _ => [],
     };
@@ -549,8 +546,8 @@ internal static class StudioPropertySchema {
         if (type == typeof(string)) return name switch {
             "Color" => "#FF111111", "Locale" => "en-US", "Format" => "G", "Unit" => "none", "Field" => MetadataFieldNames.CameraModel,
             "Property" => "formatting.cameraModelSymbols", "StyleId" => Guid.NewGuid().ToString("N"),
-            "NodeId" => context.Definition?.InfoBars.FirstOrDefault()?.Root.NodeId ?? "", "InfoBarId" => context.Definition?.InfoBars.FirstOrDefault()?.InfoBarId ?? "",
-            "PlacementId" => context.Definition?.Placements.FirstOrDefault()?.PlacementId ?? "", "FamilyId" => "montserrat", _ => "",
+            "NodeId" => context.Definition?.InfoBars.FirstOrDefault()?.Root.NodeId ?? "", "InfoBarId" => context.Definition?.InfoBars.FirstOrDefault()?.Id ?? "",
+            "FamilyId" => "montserrat", _ => "",
         };
         if (type == typeof(bool)) return false;
         if (type.IsEnum) return Activator.CreateInstance(type);
@@ -565,6 +562,12 @@ internal static class StudioPropertySchema {
         if (type == typeof(MetadataPresentVisibility)) return new MetadataPresentVisibility(MetadataFieldNames.CameraModel);
         if (type == typeof(CapabilityRule)) return new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "formatting.cameraModelSymbols", Mode = CapabilityMode.Editable };
         if (type == typeof(DateTimeFormatter)) return new DateTimeFormatter { Format = "yyyy-MM-dd" };
+        // Choosing "InfoBar" for a frame side creates the InfoBar that side owns.
+        if (type == typeof(InfoBarFrameEdge)) return new InfoBarFrameEdge { Bar = new FrameInfoBar {
+            Id = Guid.NewGuid().ToString("N"), Background = new SolidBackground { Color = "#FFFFFFFF" },
+            Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
+            Root = new ContainerNode { NodeId = Guid.NewGuid().ToString("N"), Layout = new StackLayout { Direction = StackDirection.Horizontal } },
+        } };
         var value = Activator.CreateInstance(type) ?? throw new InvalidOperationException("This property has no editable value.");
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.SetMethod is not null)) {
             var existing = property.GetValue(value);

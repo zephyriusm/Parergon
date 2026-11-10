@@ -13,11 +13,7 @@ public sealed record GalleryFieldOverride(CapabilityTarget Target, string Proper
     public GalleryFieldKey Key => new(Target, Property);
 }
 public sealed record GalleryEditableField(CapabilityTarget Target, CapabilityRule Rule);
-public sealed record GalleryNodeOccurrence(string PlacementId, string NodeId);
-
-public sealed record GalleryMaterialization(TemplateSnapshot Snapshot,
-    ImmutableDictionary<GalleryNodeOccurrence, string> NodeIds,
-    ImmutableDictionary<string, string> InfoBarIds);
+public sealed record GalleryMaterialization(TemplateSnapshot Snapshot);
 
 /// <summary>A detached photo-owned published snapshot and its complete sparse configuration.</summary>
 public sealed class GalleryWatermarkInstance {

@@ -172,29 +172,18 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Cross_InfoBar_moves_keep_unscoped_rules_and_reject_invalid_placement_scopes_atomically() {
+    public void Cross_InfoBar_moves_keep_node_rules() {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var definition = source.Definition with {
-            InfoBars = source.Definition.InfoBars.Add(new InfoBarDefinition {
-                InfoBarId = "other-info", Background = new SolidBackground { Color = "#FFFFFFFF" },
+            Overlays = source.Definition.Overlays.Add(new OverlayInfoBar {
+                Id = "other-info", Background = new SolidBackground { Color = "#FFFFFFFF" }, Reference = new PhotoOverlayReference(),
                 Root = new ContainerNode { NodeId = "other-root", Layout = new StackLayout { Direction = StackDirection.Vertical } },
-            }),
-            Placements = source.Definition.Placements.Add(new OverlayPlacement {
-                PlacementId = "other-placement", InfoBarId = "other-info", Reference = new PhotoOverlayReference(),
             }),
         };
         var result = Editor.MoveNode(definition, source.Capabilities, "camera-model", "other-root", 0, new ChildLayout());
         Assert.Empty(Root(result.Definition).Children);
         Assert.Equal("camera-model", Assert.Single(Root(result.Definition, 1).Children).Node.NodeId);
         AssertPolicy(source.Capabilities, result.Capabilities);
-
-        var policy = source.Capabilities with { Rules = source.Capabilities.Rules.Add(new CapabilityRule {
-            Target = new NodeCapabilityTarget { NodeId = "camera-model", PlacementId = "bottom-placement" },
-            Property = "node.enabled", Mode = CapabilityMode.Editable,
-        }) };
-        var before = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(definition, policy));
-        Assert.Throws<JsonException>(() => Editor.MoveNode(definition, policy, "camera-model", "other-root", 0, new ChildLayout()));
-        Assert.Equal(before, _serializer.SerializeSnapshot(_serializer.CreateSnapshot(definition, policy)));
     }
 
     private TemplateSnapshot NestedSource() {

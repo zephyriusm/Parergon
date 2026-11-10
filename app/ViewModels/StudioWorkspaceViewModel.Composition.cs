@@ -8,7 +8,8 @@ using Parergon.App.Services.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
 
-public sealed record StudioPlacementOption(string PlacementId, string InfoBarId, string DisplayName);
+/// <summary>One InfoBar offered in the composition panel, named by where it sits.</summary>
+public sealed record StudioPlacementOption(string InfoBarId, string DisplayName);
 public sealed record StudioContainerOption(string NodeId, string DisplayName);
 
 public sealed partial class StudioWorkspaceViewModel {
@@ -34,7 +35,7 @@ public sealed partial class StudioWorkspaceViewModel {
         get => _selectedPlacement;
         set {
             if (_isRebuildingTree || _isRefreshingComposition) return;
-            if (_selectedPlacement?.PlacementId == value?.PlacementId) return;
+            if (_selectedPlacement?.InfoBarId == value?.InfoBarId) return;
             if (!CanEdit) {
                 OnPropertyChanged();
                 return;
@@ -63,14 +64,6 @@ public sealed partial class StudioWorkspaceViewModel {
     public string DestinationRow { get => _destinationRow; set => SetProperty(ref _destinationRow, value); }
     public string DestinationColumn { get => _destinationColumn; set => SetProperty(ref _destinationColumn, value); }
     public string GridColumnCount { get => _gridColumnCount; set => SetProperty(ref _gridColumnCount, value); }
-    public string SharedInfoBarNotice {
-        get {
-            var count = PlacementOptions.Count(option => option.InfoBarId == SelectedNode?.InfoBarId);
-            return count > 1 ? string.Format(_localization.Culture,
-                Text("Studio_SharedInfoBar", "This content is shared by {0} placements. Detach a placement to edit it independently."), count) : "";
-        }
-    }
-    public bool HasSharedInfoBar => SharedInfoBarNotice.Length != 0;
     public IAsyncRelayCommand? ApplyToGalleryCommand {
         get => _applyToGalleryCommand;
         internal set => SetProperty(ref _applyToGalleryCommand, value);
@@ -78,15 +71,9 @@ public sealed partial class StudioWorkspaceViewModel {
 
     public RelayCommand AddFramePlacementCommand { get; }
     public RelayCommand AddOverlayPlacementCommand { get; }
-    public RelayCommand AddInfoBarCommand { get; }
-    public RelayCommand PlaceInfoBarAsFrameCommand { get; }
-    public RelayCommand PlaceInfoBarAsOverlayCommand { get; }
     public RelayCommand DuplicatePlacementCommand { get; }
-    public RelayCommand LinkPlacementCommand { get; }
-    public RelayCommand DetachPlacementCommand { get; }
     public RelayCommand RemovePlacementCommand { get; }
     public RelayCommand RemovePlacementWithDependentsCommand { get; }
-    public RelayCommand RemoveInfoBarCommand { get; }
     public RelayCommand DuplicateNodeCommand { get; }
     public RelayCommand MoveToContainerCommand { get; }
     public RelayCommand ConvertToStackCommand { get; }
@@ -96,17 +83,12 @@ public sealed partial class StudioWorkspaceViewModel {
         _isRefreshingComposition = true;
         try {
             var definition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-            var previousPlacement = _selectedPlacement?.PlacementId;
-            var placements = definition is null ? [] : definition.Placements.Select(placement => {
-                var side = FrameSides.FirstOrDefault(side => FrameEdgeAt(definition.Frame, side) is InfoBarFrameEdge edge
-                    && edge.PlacementId == placement.PlacementId);
-                var kind = placement is FramePlacement ? side.ToString() : Text("Studio_Overlay", "Overlay");
-                return new StudioPlacementOption(placement.PlacementId, placement.InfoBarId,
-                    kind + " · " + placement.PlacementId[..Math.Min(8, placement.PlacementId.Length)]);
+            var placements = definition is null ? [] : definition.InfoBars.Select(bar => {
+                var kind = definition.SideOf(bar.Id) is { } side ? side.ToString() : Text("Studio_Overlay", "Overlay");
+                return new StudioPlacementOption(bar.Id, kind + " · " + bar.Id[..Math.Min(8, bar.Id.Length)]);
             }).ToArray();
-            SynchronizeOptions(PlacementOptions, placements, option => option.PlacementId);
-            _selectedPlacement = PlacementOptions.FirstOrDefault(option => option.PlacementId == previousPlacement
-                && option.InfoBarId == node?.InfoBarId) ?? PlacementOptions.FirstOrDefault(option => option.InfoBarId == node?.InfoBarId);
+            SynchronizeOptions(PlacementOptions, placements, option => option.InfoBarId);
+            _selectedPlacement = PlacementOptions.FirstOrDefault(option => option.InfoBarId == node?.InfoBarId);
             var containers = Flatten(RootNodes).Where(item => item.Node is ContainerNode)
                 .Select(item => new StudioContainerOption(item.NodeId,
                     item.DisplayName + " · " + item.NodeId[..Math.Min(8, item.NodeId.Length)])).ToArray();
@@ -115,8 +97,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 ?? ContainerOptions.FirstOrDefault(option => option.NodeId != node?.NodeId);
             _destinationIndex = Math.Max(0, node?.Index ?? 0).ToString(CultureInfo.InvariantCulture);
             foreach (var property in new[] { nameof(PlacementOptions), nameof(SelectedPlacement), nameof(ContainerOptions),
-                nameof(MoveDestination), nameof(DestinationIndex), nameof(IsDestinationGrid), nameof(SharedInfoBarNotice),
-                nameof(HasSharedInfoBar) }) OnPropertyChanged(property);
+                nameof(MoveDestination), nameof(DestinationIndex), nameof(IsDestinationGrid) }) OnPropertyChanged(property);
         } finally {
             _isRefreshingComposition = false;
         }
@@ -139,12 +120,12 @@ public sealed partial class StudioWorkspaceViewModel {
         SettleInputs();
         if (!CanStructureEdit) return;
         var draft = _activeDraft!;
-        var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.PlacementId);
+        var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
         try {
             var result = edit();
             draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata,
-                result.SelectedNodeId, result.SelectedPlacementId);
-            RestoreCompositionSelection(result.SelectedPlacementId);
+                result.SelectedNodeId, result.SelectedInfoBarId);
+            RestoreCompositionSelection(result.SelectedInfoBarId);
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
@@ -155,37 +136,27 @@ public sealed partial class StudioWorkspaceViewModel {
         }
     }
 
-    private void RestoreCompositionSelection(string? placementId) {
-        var placement = _activeDraft?.WorkingDefinition.Placements.FirstOrDefault(item => item.PlacementId == placementId);
-        _selectedPlacement = placement is null ? null : new(placement.PlacementId, placement.InfoBarId, "");
+    private void RestoreCompositionSelection(string? infoBarId) {
+        var bar = _activeDraft?.WorkingDefinition.FindBar(infoBarId);
+        _selectedPlacement = bar is null ? null : new(bar.Id, "");
     }
 
-    private bool IsFrameSideAvailable => HasDraft && FrameEdgeAt(_activeDraft!.WorkingDefinition.Frame, TargetFrameSide) is not InfoBarFrameEdge;
+    private bool IsFrameSideAvailable => HasDraft && _activeDraft!.WorkingDefinition.Frame.Edge(TargetFrameSide) is not InfoBarFrameEdge;
     private bool CanCopyPlacement => CanStructureEdit && SelectedPlacement is not null
-        && (_activeDraft!.WorkingDefinition.Placements.First(item => item.PlacementId == SelectedPlacement.PlacementId) is OverlayPlacement
-            || IsFrameSideAvailable);
+        && (_activeDraft!.WorkingDefinition.FindBar(SelectedPlacement.InfoBarId) is OverlayInfoBar || IsFrameSideAvailable);
 
-    private void AddPlacement(bool overlay) => RunCompositionEdit(() => _compositionEditor.AddPlacement(
+    private void AddPlacement(bool overlay) => RunCompositionEdit(() => _compositionEditor.AddInfoBar(
         _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, overlay ? null : TargetFrameSide));
 
-    private void PlaceSelectedInfoBar(bool overlay) => RunCompositionEdit(() => _compositionEditor.AddPlacement(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, overlay ? null : TargetFrameSide, SelectedNode!.InfoBarId));
-
-    private void CopyPlacement(bool linked) => RunCompositionEdit(() => {
+    private void CopyPlacement() => RunCompositionEdit(() => {
         var draft = _activeDraft!;
-        var placement = draft.WorkingDefinition.Placements.First(item => item.PlacementId == SelectedPlacement!.PlacementId);
-        return _compositionEditor.DuplicatePlacement(draft.WorkingDefinition, draft.WorkingCapabilities,
-            placement.PlacementId, placement is FramePlacement ? TargetFrameSide : null, linked);
+        var bar = draft.WorkingDefinition.FindBar(SelectedPlacement!.InfoBarId)!;
+        return _compositionEditor.DuplicateInfoBar(draft.WorkingDefinition, draft.WorkingCapabilities,
+            bar.Id, bar is FrameInfoBar ? TargetFrameSide : null);
     });
 
-    private void DetachPlacement() => RunCompositionEdit(() => _compositionEditor.DetachPlacement(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, SelectedPlacement!.PlacementId));
-
-    private void RemovePlacement(bool cascade) => RunCompositionEdit(() => _compositionEditor.RemovePlacement(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, SelectedPlacement!.PlacementId, cascade));
-
-    private void RemoveInfoBar() => RunCompositionEdit(() => _compositionEditor.RemoveInfoBar(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, SelectedNode!.InfoBarId));
+    private void RemovePlacement(bool cascade) => RunCompositionEdit(() => _compositionEditor.RemoveInfoBar(
+        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, SelectedPlacement!.InfoBarId, cascade));
 
     private void TransferNode(bool duplicate) {
         if (!CanStructureEdit || SelectedNode is not { IsRoot: false } node || MoveDestination is null) return;
@@ -196,19 +167,14 @@ public sealed partial class StudioWorkspaceViewModel {
                 ? new ChildLayout { Row = ParseIndex(DestinationRow), Column = ParseIndex(DestinationColumn) }
                 : new ChildLayout();
             if (duplicate) {
-                var copied = _compositionEditor.DuplicateNode(draft.WorkingDefinition, draft.WorkingCapabilities,
+                return _compositionEditor.DuplicateNode(draft.WorkingDefinition, draft.WorkingCapabilities,
                     node.NodeId, MoveDestination.NodeId, index, layout);
-                var copiedBar = copied.Definition.InfoBars.First(item => ContainsNode(item.Root, copied.SelectedNodeId!));
-                return SelectedPlacement?.InfoBarId == copiedBar.InfoBarId
-                    ? copied with { SelectedPlacementId = SelectedPlacement.PlacementId } : copied;
             }
             var result = _structureEditor.MoveNode(draft.WorkingDefinition, draft.WorkingCapabilities,
                 node.NodeId, MoveDestination.NodeId, index, layout);
             var bar = result.Definition.InfoBars.First(item => ContainsNode(item.Root, node.NodeId));
-            var placement = result.Definition.Placements.FirstOrDefault(item => item.PlacementId == SelectedPlacement?.PlacementId
-                && item.InfoBarId == bar.InfoBarId) ?? result.Definition.Placements.FirstOrDefault(item => item.InfoBarId == bar.InfoBarId);
             return new StudioCompositionEditResult(result.Definition, result.Capabilities, node.NodeId,
-                placement?.PlacementId, ImmutableDictionary<string, string>.Empty);
+                bar.Id, ImmutableDictionary<string, string>.Empty);
         });
     }
 
@@ -235,16 +201,10 @@ public sealed partial class StudioWorkspaceViewModel {
     private static bool ContainsNode(DesignNode node, string id) => node.NodeId == id
         || node is ContainerNode container && container.Children.Any(child => ContainsNode(child.Node, id));
 
-    private static FrameEdge FrameEdgeAt(DesignFrame frame, FrameSide side) => side switch {
-        FrameSide.Top => frame.Top, FrameSide.Right => frame.Right, FrameSide.Bottom => frame.Bottom, FrameSide.Left => frame.Left,
-        _ => throw new ArgumentOutOfRangeException(nameof(side)),
-    };
-
     private void RefreshCompositionCommands() {
-        foreach (var command in new[] { AddFramePlacementCommand, AddOverlayPlacementCommand, AddInfoBarCommand,
-            PlaceInfoBarAsFrameCommand, PlaceInfoBarAsOverlayCommand, DuplicatePlacementCommand,
-            LinkPlacementCommand, DetachPlacementCommand, RemovePlacementCommand, RemovePlacementWithDependentsCommand,
-            RemoveInfoBarCommand, DuplicateNodeCommand, MoveToContainerCommand, ConvertToStackCommand, ConvertToGridCommand }) {
+        foreach (var command in new[] { AddFramePlacementCommand, AddOverlayPlacementCommand, DuplicatePlacementCommand,
+            RemovePlacementCommand, RemovePlacementWithDependentsCommand,
+            DuplicateNodeCommand, MoveToContainerCommand, ConvertToStackCommand, ConvertToGridCommand }) {
             command.NotifyCanExecuteChanged();
         }
     }

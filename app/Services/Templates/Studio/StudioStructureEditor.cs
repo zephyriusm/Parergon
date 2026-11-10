@@ -216,30 +216,27 @@ public sealed partial class StudioStructureEditor {
 
     private static NodeLocation Locate(TemplateDefinition definition, string nodeId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
-        for (var barIndex = 0; barIndex < definition.InfoBars.Length; barIndex++) {
-            var found = Find(definition.InfoBars[barIndex].Root, null, -1, barIndex, nodeId);
+        foreach (var bar in definition.InfoBars) {
+            var found = Find(bar.Root, null, -1, bar.Id, nodeId);
             if (found is not null) return found;
         }
         throw new InvalidOperationException("The selected node is no longer in the draft.");
     }
 
-    private static NodeLocation? Find(DesignNode node, ContainerNode? parent, int childIndex, int barIndex, string id) {
-        if (node.NodeId == id) return new(node, parent, childIndex, barIndex);
+    private static NodeLocation? Find(DesignNode node, ContainerNode? parent, int childIndex, string barId, string id) {
+        if (node.NodeId == id) return new(node, parent, childIndex, barId);
         if (node is not ContainerNode container) return null;
         for (var i = 0; i < container.Children.Length; i++) {
-            var found = Find(container.Children[i].Node, container, i, barIndex, id);
+            var found = Find(container.Children[i].Node, container, i, barId, id);
             if (found is not null) return found;
         }
         return null;
     }
 
     private static TemplateDefinition Replace(TemplateDefinition definition, NodeLocation entry, DesignNode replacement) {
-        var bar = definition.InfoBars[entry.BarIndex];
-        return definition with {
-            InfoBars = definition.InfoBars.SetItem(entry.BarIndex, bar with {
-                Root = ReplaceInTree(bar.Root, entry.Node.NodeId, replacement),
-            }),
-        };
+        return definition.ReplaceBar(entry.BarId, bar => bar with {
+            Root = ReplaceInTree(bar.Root, entry.Node.NodeId, replacement),
+        });
     }
 
     private static DesignNode ReplaceInTree(DesignNode node, string id, DesignNode replacement) {
@@ -259,5 +256,5 @@ public sealed partial class StudioStructureEditor {
         }
     }
 
-    private sealed record NodeLocation(DesignNode Node, ContainerNode? Parent, int ChildIndex, int BarIndex);
+    private sealed record NodeLocation(DesignNode Node, ContainerNode? Parent, int ChildIndex, string BarId);
 }

@@ -225,7 +225,7 @@ public sealed class GalleryContinuousFieldEditingTests {
         text = text with { TextStyle = style, Content = content ?? text.Content };
         definition = definition with { InfoBars = [definition.InfoBars[0] with { Root = root with { Children = [root.Children[0] with { Node = text }] } }] };
         var snapshot = serializer.CreateSnapshot(definition, new TemplateCapabilities {
-            FormatVersion = 2, Rules = [new CapabilityRule {
+            FormatVersion = 3, Rules = [new CapabilityRule {
                 Target = new NodeCapabilityTarget { NodeId = text.NodeId }, Property = property, Mode = CapabilityMode.Editable,
             }],
         });

@@ -1,5 +1,5 @@
 {
-    "formatVersion": 8,
+    "formatVersion": 9,
     "canvas": {
         "photoCornerRadius": 6
     },
@@ -48,7 +48,91 @@
         },
         "bottom": {
             "type": "infoBar",
-            "placementId": "journal-bottom"
+            "bar": {
+                "id": "journal-footer",
+                "thickness": {
+                    "mode": "content",
+                    "min": 90,
+                    "max": 170
+                },
+                "inset": {
+                    "top": 20,
+                    "right": 20,
+                    "bottom": 20,
+                    "left": 20
+                },
+                "emptyBehavior": "keep",
+                "background": {
+                    "mode": "solid",
+                    "color": "#FFFFFFFF"
+                },
+                "root": {
+                    "nodeId": "journal-footer-root",
+                    "kind": "container",
+                    "layout": {
+                        "type": "stack",
+                        "direction": "vertical",
+                        "gap": 8,
+                        "mainAlign": "center",
+                        "crossAlign": "center"
+                    },
+                    "children": [
+                        {
+                            "node": {
+                                "nodeId": "journal-title",
+                                "kind": "text",
+                                "content": {
+                                    "segments": [
+                                        {
+                                            "type": "literal",
+                                            "value": "TRAVEL JOURNAL"
+                                        }
+                                    ],
+                                    "separator": "  "
+                                },
+                                "textStyle": {
+                                    "fontSize": {
+                                        "value": 25,
+                                        "unit": "du"
+                                    },
+                                    "font": {
+                                        "weight": 700,
+                                        "fallbackFamilyIds": [
+                                            "source-han-sans-sc"
+                                        ]
+                                    }
+                                }
+                            },
+                            "layout": {}
+                        },
+                        {
+                            "node": {
+                                "nodeId": "journal-camera",
+                                "kind": "text",
+                                "content": {
+                                    "segments": [
+                                        {
+                                            "type": "metadata",
+                                            "field": "camera.model"
+                                        },
+                                        {
+                                            "type": "metadata",
+                                            "field": "exposure.focalLength",
+                                            "formatter": {
+                                                "type": "number",
+                                                "format": "0.#",
+                                                "unit": "mm"
+                                            }
+                                        }
+                                    ],
+                                    "separator": "  "
+                                }
+                            },
+                            "layout": {}
+                        }
+                    ]
+                }
+            }
         },
         "left": {
             "type": "border",
@@ -56,28 +140,9 @@
             "color": "#FFFFFFFF"
         }
     },
-    "placements": [
+    "overlays": [
         {
-            "placementId": "journal-bottom",
-            "infoBarId": "journal-footer",
-            "kind": "frame",
-            "thickness": {
-                "mode": "content",
-                "min": 90,
-                "max": 170
-            },
-            "inset": {
-                "top": 20,
-                "right": 20,
-                "bottom": 20,
-                "left": 20
-            },
-            "emptyBehavior": "keep"
-        },
-        {
-            "placementId": "journal-caption",
-            "infoBarId": "journal-caption-info",
-            "kind": "overlay",
+            "id": "journal-caption-info",
             "width": {
                 "mode": "content",
                 "min": 0,
@@ -103,85 +168,7 @@
                 "x": 30,
                 "y": 30
             },
-            "emptyBehavior": "collapse"
-        }
-    ],
-    "infoBars": [
-        {
-            "infoBarId": "journal-footer",
-            "background": {
-                "mode": "solid",
-                "color": "#FFFFFFFF"
-            },
-            "root": {
-                "nodeId": "journal-footer-root",
-                "kind": "container",
-                "layout": {
-                    "type": "stack",
-                    "direction": "vertical",
-                    "gap": 8,
-                    "mainAlign": "center",
-                    "crossAlign": "center"
-                },
-                "children": [
-                    {
-                        "node": {
-                            "nodeId": "journal-title",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "literal",
-                                        "value": "TRAVEL JOURNAL"
-                                    }
-                                ],
-                                "separator": "  "
-                            },
-                            "textStyle": {
-                                "fontSize": {
-                                    "value": 25,
-                                    "unit": "du"
-                                },
-                                "font": {
-                                    "weight": 700,
-                                    "fallbackFamilyIds": [
-                                        "source-han-sans-sc"
-                                    ]
-                                }
-                            }
-                        },
-                        "layout": {}
-                    },
-                    {
-                        "node": {
-                            "nodeId": "journal-camera",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "camera.model"
-                                    },
-                                    {
-                                        "type": "metadata",
-                                        "field": "exposure.focalLength",
-                                        "formatter": {
-                                            "type": "number",
-                                            "format": "0.#",
-                                            "unit": "mm"
-                                        }
-                                    }
-                                ],
-                                "separator": "  "
-                            }
-                        },
-                        "layout": {}
-                    }
-                ]
-            }
-        },
-        {
-            "infoBarId": "journal-caption-info",
+            "emptyBehavior": "collapse",
             "background": {
                 "mode": "solid",
                 "color": "#00000000"

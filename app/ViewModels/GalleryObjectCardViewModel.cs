@@ -169,33 +169,26 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     private T Effective<T>(string property, T fallback) => EffectiveObject(property) is T value ? value : fallback;
     private object? EffectiveObject(string property) {
         if (_definition is null) return null;
-        var placementId = Target switch { NodeCapabilityTarget node => node.PlacementId, InfoBarCapabilityTarget info => info.PlacementId,
-            PlacementCapabilityTarget placement => placement.PlacementId, _ => null };
         object? result = ApplyBuffered(Select(_definition.RootTextStyle, property), null,
             _allFields.FirstOrDefault(editor => editor.Field.Target is TemplateCapabilityTarget && editor.Field.Rule.Property == property));
         var nodeId = (Target as NodeCapabilityTarget)?.NodeId;
         var barId = (Target as InfoBarCapabilityTarget)?.InfoBarId;
-        var bar = _definition.InfoBars.FirstOrDefault(item => item.InfoBarId == barId || nodeId is not null && FindPath(item.Root, nodeId) is not null);
+        var bar = _definition.InfoBars.FirstOrDefault(item => item.Id == barId || nodeId is not null && FindPath(item.Root, nodeId) is not null);
         if (bar is not null) {
             var parent = result;
-            var barField = MatchingStyleField(property, placementId, target => target is InfoBarCapabilityTarget info && info.InfoBarId == bar.InfoBarId);
+            var barField = MatchingStyleField(property, target => target is InfoBarCapabilityTarget info && info.InfoBarId == bar.Id);
             result = ApplyBuffered(Cascade(parent, bar.StyleId, bar.TextStyle, property), parent, barField);
             if (nodeId is not null && FindPath(bar.Root, nodeId) is { } nodes) foreach (var node in nodes) {
                 parent = result;
-                var nodeField = MatchingStyleField(property, placementId, target => target is NodeCapabilityTarget item && item.NodeId == node.NodeId);
+                var nodeField = MatchingStyleField(property, target => target is NodeCapabilityTarget item && item.NodeId == node.NodeId);
                 result = ApplyBuffered(Cascade(parent, node.StyleId, node.TextStyle, property), parent, nodeField);
             }
         }
         return result;
     }
 
-    private GalleryFieldEditorViewModel? MatchingStyleField(string property, string? placementId, Func<CapabilityTarget, bool> matches) =>
-        _allFields.Where(editor => editor.Field.Rule.Property == property && matches(editor.Field.Target))
-            .Where(editor => ScopePlacement(editor.Field.Target) is null || ScopePlacement(editor.Field.Target) == placementId)
-            .OrderByDescending(editor => ScopePlacement(editor.Field.Target) is not null).FirstOrDefault();
-    private static string? ScopePlacement(CapabilityTarget target) => target switch {
-        NodeCapabilityTarget node => node.PlacementId, InfoBarCapabilityTarget bar => bar.PlacementId, _ => null,
-    };
+    private GalleryFieldEditorViewModel? MatchingStyleField(string property, Func<CapabilityTarget, bool> matches) =>
+        _allFields.FirstOrDefault(editor => editor.Field.Rule.Property == property && matches(editor.Field.Target));
     private static object? ApplyBuffered(object? declared, object? parent, GalleryFieldEditorViewModel? editor) {
         if (editor is null) return declared;
         try {

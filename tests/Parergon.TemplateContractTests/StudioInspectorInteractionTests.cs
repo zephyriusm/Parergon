@@ -117,8 +117,8 @@ public sealed class StudioInspectorInteractionTests {
     [Theory]
     [InlineData("$.definition.canvas.photoCornerRadius", "template", "Canvas", "PhotoCornerRadius")]
     [InlineData("$.metadata.name", "metadata", "Name", "")]
-    [InlineData("$.definition.infoBars[0].root.children[0].node.enabled", "node.camera-model", "Enabled", "")]
-    [InlineData("$.definition.infoBars[0].root.children[0].layout.alignSelf", "childLayout.camera-model", "AlignSelf", "")]
+    [InlineData("$.definition.frame.bottom.bar.root.children[0].node.enabled", "node.camera-model", "Enabled", "")]
+    [InlineData("$.definition.frame.bottom.bar.root.children[0].layout.alignSelf", "childLayout.camera-model", "AlignSelf", "")]
     [InlineData("$.capabilities.rules[0].property", "capabilities", "Rules", "")]
     public void Document_paths_reveal_the_current_field_without_applying_an_edit(string path, string section, string field, string nested) {
         var document = StudioTestFixtures.Document();
@@ -136,7 +136,7 @@ public sealed class StudioInspectorInteractionTests {
     private static StudioDesignInspectorViewModel Create(TemplateLibraryDocument document, Dictionary<string, string> buffers) {
         var snapshot = document.CurrentRevision.Snapshot;
         return new(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document),
-            "camera-model", "bottom-placement", (key, value, original) => {
+            "camera-model", "camera-info", (key, value, original) => {
                 if (value == original) buffers.Remove(key); else buffers[key] = value;
             }, buffers);
     }

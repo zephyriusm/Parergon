@@ -1,5 +1,5 @@
 {
-    "formatVersion": 8,
+    "formatVersion": 9,
     "canvas": {
         "photoCornerRadius": 4
     },
@@ -48,7 +48,86 @@
         },
         "bottom": {
             "type": "infoBar",
-            "placementId": "card-bottom"
+            "bar": {
+                "id": "card-info",
+                "thickness": {
+                    "mode": "content",
+                    "min": 100,
+                    "max": 160
+                },
+                "inset": {
+                    "top": 14,
+                    "right": 14,
+                    "bottom": 14,
+                    "left": 14
+                },
+                "emptyBehavior": "keep",
+                "background": {
+                    "mode": "solid",
+                    "color": "#FFFFFFFF"
+                },
+                "root": {
+                    "nodeId": "card-root",
+                    "kind": "container",
+                    "layout": {
+                        "type": "stack",
+                        "direction": "horizontal",
+                        "gap": 18,
+                        "mainAlign": "center",
+                        "crossAlign": "center"
+                    },
+                    "children": [
+                        {
+                            "node": {
+                                "nodeId": "card-logo",
+                                "kind": "logo",
+                                "source": {
+                                    "mode": "auto"
+                                },
+                                "size": {
+                                    "width": {
+                                        "mode": "fixed",
+                                        "value": 80
+                                    },
+                                    "height": {
+                                        "mode": "fixed",
+                                        "value": 48
+                                    }
+                                }
+                            },
+                            "layout": {}
+                        },
+                        {
+                            "node": {
+                                "nodeId": "card-camera",
+                                "kind": "text",
+                                "content": {
+                                    "segments": [
+                                        {
+                                            "type": "metadata",
+                                            "field": "camera.make"
+                                        }
+                                    ],
+                                    "separator": "  "
+                                },
+                                "textStyle": {
+                                    "fontSize": {
+                                        "value": 26,
+                                        "unit": "du"
+                                    },
+                                    "font": {
+                                        "weight": 700,
+                                        "fallbackFamilyIds": [
+                                            "source-han-sans-sc"
+                                        ]
+                                    }
+                                }
+                            },
+                            "layout": {}
+                        }
+                    ]
+                }
+            }
         },
         "left": {
             "type": "border",
@@ -56,93 +135,5 @@
             "color": "#FFFFFFFF"
         }
     },
-    "placements": [
-        {
-            "placementId": "card-bottom",
-            "infoBarId": "card-info",
-            "kind": "frame",
-            "thickness": {
-                "mode": "content",
-                "min": 100,
-                "max": 160
-            },
-            "inset": {
-                "top": 14,
-                "right": 14,
-                "bottom": 14,
-                "left": 14
-            },
-            "emptyBehavior": "keep"
-        }
-    ],
-    "infoBars": [
-        {
-            "infoBarId": "card-info",
-            "background": {
-                "mode": "solid",
-                "color": "#FFFFFFFF"
-            },
-            "root": {
-                "nodeId": "card-root",
-                "kind": "container",
-                "layout": {
-                    "type": "stack",
-                    "direction": "horizontal",
-                    "gap": 18,
-                    "mainAlign": "center",
-                    "crossAlign": "center"
-                },
-                "children": [
-                    {
-                        "node": {
-                            "nodeId": "card-logo",
-                            "kind": "logo",
-                            "source": {
-                                "mode": "auto"
-                            },
-                            "size": {
-                                "width": {
-                                    "mode": "fixed",
-                                    "value": 80
-                                },
-                                "height": {
-                                    "mode": "fixed",
-                                    "value": 48
-                                }
-                            }
-                        },
-                        "layout": {}
-                    },
-                    {
-                        "node": {
-                            "nodeId": "card-camera",
-                            "kind": "text",
-                            "content": {
-                                "segments": [
-                                    {
-                                        "type": "metadata",
-                                        "field": "camera.make"
-                                    }
-                                ],
-                                "separator": "  "
-                            },
-                            "textStyle": {
-                                "fontSize": {
-                                    "value": 26,
-                                    "unit": "du"
-                                },
-                                "font": {
-                                    "weight": 700,
-                                    "fallbackFamilyIds": [
-                                        "source-han-sans-sc"
-                                    ]
-                                }
-                            }
-                        },
-                        "layout": {}
-                    }
-                ]
-            }
-        }
-    ]
+    "overlays": []
 }

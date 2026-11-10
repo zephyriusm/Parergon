@@ -99,17 +99,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => CanRedo);
         AddFramePlacementCommand = new RelayCommand(() => AddPlacement(false), () => CanStructureEdit && IsFrameSideAvailable);
         AddOverlayPlacementCommand = new RelayCommand(() => AddPlacement(true), () => CanStructureEdit);
-        AddInfoBarCommand = new RelayCommand(() => RunCompositionEdit(() => _compositionEditor.AddInfoBar(
-            _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities)), () => CanStructureEdit);
-        PlaceInfoBarAsFrameCommand = new RelayCommand(() => PlaceSelectedInfoBar(false), () => CanStructureEdit && HasSelectedNode && IsFrameSideAvailable);
-        PlaceInfoBarAsOverlayCommand = new RelayCommand(() => PlaceSelectedInfoBar(true), () => CanStructureEdit && HasSelectedNode);
-        DuplicatePlacementCommand = new RelayCommand(() => CopyPlacement(false), () => CanCopyPlacement);
-        LinkPlacementCommand = new RelayCommand(() => CopyPlacement(true), () => CanCopyPlacement);
-        DetachPlacementCommand = new RelayCommand(DetachPlacement, () => CanStructureEdit && SelectedPlacement is not null && HasSharedInfoBar);
+        DuplicatePlacementCommand = new RelayCommand(CopyPlacement, () => CanCopyPlacement);
         RemovePlacementCommand = new RelayCommand(() => RemovePlacement(false), () => CanStructureEdit && SelectedPlacement is not null);
         RemovePlacementWithDependentsCommand = new RelayCommand(() => RemovePlacement(true), () => CanStructureEdit && SelectedPlacement is not null);
-        RemoveInfoBarCommand = new RelayCommand(RemoveInfoBar, () => CanStructureEdit && SelectedNode is not null
-            && !PlacementOptions.Any(option => option.InfoBarId == SelectedNode.InfoBarId));
         DuplicateNodeCommand = new RelayCommand(() => TransferNode(true), () => CanStructureEdit && SelectedNode is { IsRoot: false } && MoveDestination is not null);
         MoveToContainerCommand = new RelayCommand(() => TransferNode(false), () => CanStructureEdit && SelectedNode is { IsRoot: false } && MoveDestination is not null);
         ConvertToStackCommand = new RelayCommand(() => ConvertLayout(false), () => CanStructureEdit && SelectedNode?.Node is ContainerNode { Layout: GridLayout });
@@ -125,7 +117,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool HasPendingInputs => HasDraft && _activeDraft!.InputBuffers.Count != 0;
     public string DraftDisplayName => HasDraft ? _activeDraft!.Metadata.Name : "";
     public string DraftDescription => HasDraft ? _activeDraft!.Metadata.Description : "";
-    public ImmutableArray<InfoBarDefinition> InfoBars => HasDraft ? _activeDraft!.WorkingDefinition.InfoBars : [];
+    public ImmutableArray<InfoBar> InfoBars => HasDraft ? [.. _activeDraft!.WorkingDefinition.InfoBars] : [];
     public bool IsBusy => _isBusy;
     public bool IsSaving => _isSaving;
     public bool IsModalOpen => IsNamingDialogOpen || IsDraftChangeConfirmationOpen || IsLibraryDialogOpen;
@@ -295,8 +287,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
             if (_displayedDefinition is not null) {
                 var definition = _displayedDefinition;
-                foreach (var bar in definition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.InfoBarId, null, 0, _localization,
-                    node => ObjectName(definition, node, _localization), InfoBarName(definition, bar.InfoBarId)));
+                foreach (var bar in definition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.Id, null, 0, _localization,
+                    node => ObjectName(definition, node, _localization), InfoBarName(definition, bar.Id)));
             }
             var kept = _outlineSelection.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
             _outlineSelection = [.. Flatten(RootNodes).Where(node => kept.Contains(node.NodeId))];

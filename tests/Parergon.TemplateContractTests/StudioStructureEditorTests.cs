@@ -87,7 +87,7 @@ public sealed class StudioStructureEditorTests {
         var definition = WithRoot(source.Definition, root with { Children = [new ChildSlot { Node = subtree }] });
         var capabilities = source.Capabilities with {
             Rules = source.Capabilities.Rules.Add(new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = root.Children[0].Node.NodeId, PlacementId = source.Definition.Placements[0].PlacementId },
+                Target = new NodeCapabilityTarget { NodeId = root.Children[0].Node.NodeId },
                 Property = "node.enabled", Mode = CapabilityMode.Editable,
             }).Add(new CapabilityRule {
                 Target = new NodeCapabilityTarget { NodeId = root.NodeId }, Property = "node.enabled", Mode = CapabilityMode.Readonly,

@@ -12,8 +12,53 @@ public sealed record TemplateDefinition {
     public required ImmutableArray<SharedTextStyle> TextStyles { get; init; }
     public required FormattingPolicy Formatting { get; init; }
     public required DesignFrame Frame { get; init; }
-    public required ImmutableArray<InfoBarPlacement> Placements { get; init; }
-    public required ImmutableArray<InfoBarDefinition> InfoBars { get; init; }
+    /// <summary>InfoBars drawn over the photo or canvas, in paint order. Later entries paint on top.</summary>
+    public required ImmutableArray<OverlayInfoBar> Overlays { get; init; }
+
+    /// <summary>
+    /// Every InfoBar: frame sides in top, right, bottom, left order, then overlays in paint order.
+    /// It is a view over <see cref="Frame"/> and <see cref="Overlays"/> and is not persisted.
+    /// Assigning it replaces the listed InfoBars where they already live, matched by ID; it cannot add,
+    /// remove, move or change the kind of an InfoBar, which is done through the frame side or the overlay list.
+    /// </summary>
+    [JsonIgnore]
+    public ImmutableArray<InfoBar> InfoBars {
+        get {
+            var bars = ImmutableArray.CreateBuilder<InfoBar>();
+            if (Frame is not null) {
+                foreach (var edge in new[] { Frame.Top, Frame.Right, Frame.Bottom, Frame.Left }) {
+                    if (edge is InfoBarFrameEdge { Bar: { } bar }) bars.Add(bar);
+                }
+            }
+            if (!Overlays.IsDefault) bars.AddRange(Overlays.Where(overlay => overlay is not null));
+            return bars.ToImmutable();
+        }
+        init {
+            if (value.IsDefault) throw new ArgumentException("InfoBars cannot be a default array.", nameof(value));
+            foreach (var replacement in value) {
+                ArgumentNullException.ThrowIfNull(replacement);
+                if (Frame is { } frame && Replace(frame, replacement) is { } replaced) {
+                    Frame = replaced;
+                    continue;
+                }
+                var index = Overlays.IsDefault ? -1 : Overlays.ToList().FindIndex(overlay => overlay?.Id == replacement.Id);
+                if (index < 0 || replacement is not OverlayInfoBar overlay) {
+                    throw new ArgumentException($"InfoBar '{replacement.Id}' is not in this definition with the same kind.", nameof(value));
+                }
+                Overlays = Overlays.SetItem(index, overlay);
+            }
+
+            static DesignFrame? Replace(DesignFrame frame, InfoBar replacement) {
+                if (replacement is not FrameInfoBar bar) return null;
+                InfoBarFrameEdge owned = new() { Bar = bar };
+                if (frame.Top is InfoBarFrameEdge top && top.Bar?.Id == bar.Id) return frame with { Top = owned };
+                if (frame.Right is InfoBarFrameEdge right && right.Bar?.Id == bar.Id) return frame with { Right = owned };
+                if (frame.Bottom is InfoBarFrameEdge bottom && bottom.Bar?.Id == bar.Id) return frame with { Bottom = owned };
+                if (frame.Left is InfoBarFrameEdge left && left.Bar?.Id == bar.Id) return frame with { Left = owned };
+                return null;
+            }
+        }
+    }
 }
 
 public sealed record DesignCanvas {
@@ -106,26 +151,31 @@ public sealed record BorderFrameEdge : FrameEdge {
     public required DesignLength Thickness { get; init; }
     public required string Color { get; init; }
 }
+/// <summary>A frame side that owns its InfoBar: where it sits and what it contains are one object.</summary>
 public sealed record InfoBarFrameEdge : FrameEdge {
-    public required string PlacementId { get; init; }
+    public required FrameInfoBar Bar { get; init; }
 }
 
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(FramePlacement), "frame")]
-[JsonDerivedType(typeof(OverlayPlacement), "overlay")]
-public abstract record InfoBarPlacement {
-    public required string PlacementId { get; init; }
-    public required string InfoBarId { get; init; }
+/// <summary>
+/// One InfoBar with its own surface, text defaults and content. It is owned by exactly one frame side
+/// or by the overlay list; there are no shared or unplaced InfoBars.
+/// </summary>
+public abstract record InfoBar {
+    public required string Id { get; init; }
     public Insets Inset { get; init; } = new();
     public EmptyBehavior EmptyBehavior { get; init; } = EmptyBehavior.Keep;
+    public required BackgroundSpec Background { get; init; }
+    public string? StyleId { get; init; }
+    public TextStyle? TextStyle { get; init; }
+    public required DesignNode Root { get; init; }
 }
 
-public sealed record FramePlacement : InfoBarPlacement {
+public sealed record FrameInfoBar : InfoBar {
     public required AxisSize Thickness { get; init; }
     public PlacementSpan Span { get; init; } = PlacementSpan.Photo;
 }
 
-public sealed record OverlayPlacement : InfoBarPlacement {
+public sealed record OverlayInfoBar : InfoBar {
     public AxisSize Width { get; init; } = new ContentAxisSize();
     public AxisSize Height { get; init; } = new ContentAxisSize();
     public required OverlayReference Reference { get; init; }
@@ -137,20 +187,13 @@ public sealed record OverlayPlacement : InfoBarPlacement {
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(PhotoOverlayReference), "photo")]
 [JsonDerivedType(typeof(CanvasOverlayReference), "canvas")]
-[JsonDerivedType(typeof(FramePlacementOverlayReference), "framePlacement")]
+[JsonDerivedType(typeof(FrameSideOverlayReference), "frame")]
 public abstract record OverlayReference;
 public sealed record PhotoOverlayReference : OverlayReference;
 public sealed record CanvasOverlayReference : OverlayReference;
-public sealed record FramePlacementOverlayReference : OverlayReference {
-    public required string PlacementId { get; init; }
-}
-
-public sealed record InfoBarDefinition {
-    public required string InfoBarId { get; init; }
-    public required BackgroundSpec Background { get; init; }
-    public string? StyleId { get; init; }
-    public TextStyle? TextStyle { get; init; }
-    public required DesignNode Root { get; init; }
+/// <summary>Positions an overlay against the InfoBar on one frame side; each side holds at most one.</summary>
+public sealed record FrameSideOverlayReference : OverlayReference {
+    public required FrameSide Side { get; init; }
 }
 
 public sealed record StyleValue<T> {

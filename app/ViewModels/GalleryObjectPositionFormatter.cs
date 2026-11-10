@@ -18,51 +18,21 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         if (target is TemplateCapabilityTarget) return localization.Get("Gallery_ObjectTemplate", "Template");
         if (definition is null) return localization.Get("Gallery_PositionUnplaced", "Unplaced content");
         var formatter = new GalleryObjectPositionFormatter(definition, localization);
-        var placements = formatter.Placements(target);
-        return placements.Length == 0 ? formatter.Text("Gallery_PositionUnplaced", "Unplaced content")
-            : string.Join(" / ", placements.Select(formatter.PlacementName).Distinct());
+        return formatter.Owner(target) is { } bar ? formatter.BarName(bar)
+            : formatter.Text("Gallery_PositionUnplaced", "Unplaced content");
     }
 
-    private InfoBarPlacement[] Placements(CapabilityTarget target) {
-        var placementId = target switch {
-            NodeCapabilityTarget node => node.PlacementId,
-            InfoBarCapabilityTarget bar => bar.PlacementId,
-            PlacementCapabilityTarget placement => placement.PlacementId,
-            _ => null,
-        };
-        var infoBar = target switch {
-            NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar => FindPath(bar.Root, node.NodeId) is not null),
-            InfoBarCapabilityTarget bar => definition.InfoBars.FirstOrDefault(item => item.InfoBarId == bar.InfoBarId),
-            PlacementCapabilityTarget => definition.InfoBars.FirstOrDefault(bar => definition.Placements.Any(
-                placement => placement.PlacementId == placementId && placement.InfoBarId == bar.InfoBarId)),
-            _ => null,
-        };
-        return infoBar is null ? [] : definition.Placements.Where(placement => placement.InfoBarId == infoBar.InfoBarId
-            && (placementId is null || placement.PlacementId == placementId)).ToArray();
-    }
+    private InfoBar? Owner(CapabilityTarget target) => target switch {
+        NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar => FindPath(bar.Root, node.NodeId) is not null),
+        InfoBarCapabilityTarget bar => definition.FindBar(bar.InfoBarId),
+        _ => null,
+    };
 
     private string Describe(CapabilityTarget target) {
-        var placementId = target switch {
-            NodeCapabilityTarget node => node.PlacementId,
-            InfoBarCapabilityTarget bar => bar.PlacementId,
-            PlacementCapabilityTarget placement => placement.PlacementId,
-            _ => null,
-        };
-        var infoBar = target switch {
-            NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar => FindPath(bar.Root, node.NodeId) is not null),
-            InfoBarCapabilityTarget bar => definition.InfoBars.FirstOrDefault(item => item.InfoBarId == bar.InfoBarId),
-            PlacementCapabilityTarget => definition.InfoBars.FirstOrDefault(bar => definition.Placements.Any(
-                placement => placement.PlacementId == placementId && placement.InfoBarId == bar.InfoBarId)),
-            _ => null,
-        };
-        if (infoBar is null) return Text("Gallery_PositionUnplaced", "Unplaced content");
+        if (Owner(target) is not { } infoBar) return Text("Gallery_PositionUnplaced", "Unplaced content");
         IReadOnlyList<string> relative = target is NodeCapabilityTarget nodeTarget
             ? NodePath(infoBar.Root, nodeTarget.NodeId) : [];
-        var placements = definition.Placements.Where(placement => placement.InfoBarId == infoBar.InfoBarId
-            && (placementId is null || placement.PlacementId == placementId)).ToArray();
-        if (placements.Length == 0) return Text("Gallery_PositionUnplaced", "Unplaced content");
-        return string.Join(" / ", placements.Select(placement => string.Join(" · ",
-            new[] { PlacementName(placement) }.Concat(relative))));
+        return string.Join(" · ", new[] { BarName(infoBar) }.Concat(relative));
     }
 
     private IReadOnlyList<string> NodePath(DesignNode root, string nodeId) {
@@ -136,33 +106,32 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
             node is ContainerNode ? "Column {0}" : "Item {0}", step.Index + 1);
     }
 
-    private string PlacementName(InfoBarPlacement placement) {
-        var label = PlacementRegion(placement);
-        if (definition.Placements.Count(item => PlacementRegion(item) == label) > 1) {
-            var index = definition.Placements.IndexOf(placement);
-            label += " · " + Number("Gallery_PositionPlacementNumber", "Placement {0}", index + 1);
+    private string BarName(InfoBar bar) {
+        var label = BarRegion(bar);
+        var all = definition.InfoBars.ToList();
+        if (all.Count(item => BarRegion(item) == label) > 1) {
+            label += " · " + Number("Gallery_PositionPlacementNumber", "Placement {0}", all.IndexOf(bar) + 1);
         }
         return label;
     }
 
-    private string PlacementRegion(InfoBarPlacement placement) {
-        if (placement is not OverlayPlacement overlay) return FramePosition(placement.PlacementId);
+    private string BarRegion(InfoBar bar) {
+        if (bar is not OverlayInfoBar overlay) return FramePosition(definition.SideOf(bar.Id));
         var region = overlay.Reference switch {
             CanvasOverlayReference => Text("Gallery_PositionCanvasOverlay", "Canvas overlay"),
-            FramePlacementOverlayReference reference => Number("Gallery_PositionBarOverlay", "Overlay on {0}", FramePosition(reference.PlacementId)),
+            FrameSideOverlayReference reference => Number("Gallery_PositionBarOverlay", "Overlay on {0}", FramePosition(reference.Side)),
             _ => Text("Gallery_PositionOverlay", "Over photo"),
         };
         return region + " · " + Text("OverlayPosition_" + overlay.Anchor, overlay.Anchor.ToString());
     }
 
-    private string FramePosition(string placementId) {
-        var frame = definition.Frame;
-        if (frame.Top is InfoBarFrameEdge top && top.PlacementId == placementId) return Text("Gallery_PositionTopBar", "Top bar");
-        if (frame.Bottom is InfoBarFrameEdge bottom && bottom.PlacementId == placementId) return Text("Gallery_PositionBottomBar", "Bottom bar");
-        if (frame.Left is InfoBarFrameEdge left && left.PlacementId == placementId) return Text("Gallery_PositionLeftBar", "Left bar");
-        if (frame.Right is InfoBarFrameEdge right && right.PlacementId == placementId) return Text("Gallery_PositionRightBar", "Right bar");
-        return Text("Gallery_PositionUnplaced", "Unplaced content");
-    }
+    private string FramePosition(FrameSide? side) => side switch {
+        FrameSide.Top => Text("Gallery_PositionTopBar", "Top bar"),
+        FrameSide.Bottom => Text("Gallery_PositionBottomBar", "Bottom bar"),
+        FrameSide.Left => Text("Gallery_PositionLeftBar", "Left bar"),
+        FrameSide.Right => Text("Gallery_PositionRightBar", "Right bar"),
+        _ => Text("Gallery_PositionUnplaced", "Unplaced content"),
+    };
 
     private static List<PathStep>? FindPath(DesignNode node, string nodeId) {
         if (node.NodeId == nodeId) return [];

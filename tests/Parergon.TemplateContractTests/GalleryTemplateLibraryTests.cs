@@ -179,25 +179,12 @@ public sealed class GalleryTemplateLibraryTests {
     private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category) {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition;
-        var structural = (FramePlacement)definition.Placements[0];
-        var empty = new NoFrameEdge();
-        definition = definition with {
-            Frame = new DesignFrame { Top = empty, Right = empty, Bottom = empty, Left = empty },
-            Placements = [],
-        };
-        if (category is TemplateCategory.Horizontal or TemplateCategory.Composite) definition = definition with {
-            Frame = definition.Frame with { Bottom = new InfoBarFrameEdge { PlacementId = structural.PlacementId } },
-            Placements = [structural],
-        };
-        if (category == TemplateCategory.Vertical) definition = definition with {
-            Frame = definition.Frame with { Left = new InfoBarFrameEdge { PlacementId = structural.PlacementId } },
-            Placements = [structural],
-        };
-        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with {
-            Placements = definition.Placements.Add(new OverlayPlacement {
-                PlacementId = "overlay", InfoBarId = structural.InfoBarId, Reference = new PhotoOverlayReference(),
-            }),
-        };
+        definition = StudioTestFixtures.OnSide(definition, category switch {
+            TemplateCategory.Horizontal or TemplateCategory.Composite => FrameSide.Bottom,
+            TemplateCategory.Vertical => FrameSide.Left,
+            _ => null,
+        });
+        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with { Overlays = [StudioTestFixtures.Overlay()] };
         return new(document with {
             TemplateId = id, Name = category + " camera", Description = "",
             CurrentRevision = document.CurrentRevision with { Snapshot = document.CurrentRevision.Snapshot with { Definition = definition } },

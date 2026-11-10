@@ -11,91 +11,75 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class StudioCompositionWorkspaceTests {
     [Fact]
-    public void Copy_and_link_use_the_explicit_side_and_detach_history_restores_the_selected_occurrence() {
+    public void Copy_uses_the_explicit_side_and_history_restores_the_selected_infoBar() {
         using var workspace = Open();
         var originalRoot = workspace.SelectedNode!.NodeId;
-        var originalPlacement = workspace.SelectedPlacement!.PlacementId;
+        var originalBar = workspace.SelectedPlacement!.InfoBarId;
         workspace.TargetFrameSide = FrameSide.Bottom;
         Assert.False(workspace.DuplicatePlacementCommand.CanExecute(null));
         workspace.TargetFrameSide = FrameSide.Top;
         workspace.DuplicatePlacementCommand.Execute(null);
-        var copiedPlacement = workspace.SelectedPlacement!;
+        var copiedBar = workspace.SelectedPlacement!.InfoBarId;
         var copiedRoot = workspace.SelectedNode!.NodeId;
         Assert.NotEqual(originalRoot, copiedRoot);
-        Assert.NotEqual(originalPlacement, copiedPlacement.PlacementId);
-        Assert.Equal(copiedPlacement.PlacementId,
-            Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Top).PlacementId);
-        Assert.False(workspace.HasSharedInfoBar);
+        Assert.NotEqual(originalBar, copiedBar);
+        Assert.Equal(copiedBar, Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Top).Bar.Id);
 
-        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.PlacementId == originalPlacement);
+        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.InfoBarId == originalBar);
         Assert.Equal(originalRoot, workspace.SelectedNode!.NodeId);
-        workspace.TargetFrameSide = FrameSide.Left;
-        workspace.LinkPlacementCommand.Execute(null);
-        var linkedPlacement = workspace.SelectedPlacement!.PlacementId;
-        Assert.Equal(originalRoot, workspace.SelectedNode!.NodeId);
-        Assert.True(workspace.HasSharedInfoBar);
-        Assert.Contains("2", workspace.SharedInfoBarNotice);
-        workspace.DetachPlacementCommand.Execute(null);
-        var detachedRoot = workspace.SelectedNode!.NodeId;
-        Assert.NotEqual(originalRoot, detachedRoot);
-        Assert.Equal(linkedPlacement, workspace.SelectedPlacement!.PlacementId);
-        Assert.False(workspace.HasSharedInfoBar);
-
         workspace.UndoCommand.Execute(null);
-        Assert.Equal(linkedPlacement, workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal(originalBar, workspace.SelectedPlacement!.InfoBarId);
         Assert.Equal(originalRoot, workspace.SelectedNode!.NodeId);
-        Assert.True(workspace.HasSharedInfoBar);
+        Assert.Single(workspace.PlacementOptions);
         workspace.RedoCommand.Execute(null);
-        Assert.Equal(linkedPlacement, workspace.SelectedPlacement!.PlacementId);
-        Assert.Equal(detachedRoot, workspace.SelectedNode!.NodeId);
-        Assert.False(workspace.HasSharedInfoBar);
+        Assert.Equal(copiedBar, workspace.SelectedPlacement!.InfoBarId);
+        Assert.Equal(copiedRoot, workspace.SelectedNode!.NodeId);
     }
 
     [Fact]
-    public void Unplaced_InfoBars_can_be_created_placed_removed_and_then_deleted_explicitly() {
+    public void An_added_infoBar_is_selected_and_removing_it_takes_its_content_with_it() {
         using var workspace = Open();
-        workspace.AddInfoBarCommand.Execute(null);
+        var originalRoot = workspace.SelectedNode!.NodeId;
+        workspace.TargetFrameSide = FrameSide.Right;
+        workspace.AddFramePlacementCommand.Execute(null);
         var barId = workspace.SelectedNode!.InfoBarId;
         var rootId = workspace.SelectedNode.NodeId;
-        Assert.Null(workspace.SelectedPlacement);
-        Assert.True(workspace.RemoveInfoBarCommand.CanExecute(null));
-        workspace.TargetFrameSide = FrameSide.Right;
-        workspace.PlaceInfoBarAsFrameCommand.Execute(null);
-        var placementId = workspace.SelectedPlacement!.PlacementId;
-        Assert.Equal(barId, workspace.SelectedPlacement.InfoBarId);
-        Assert.False(workspace.RemoveInfoBarCommand.CanExecute(null));
-        Assert.Equal(2, workspace.ActiveDraft!.WorkingDefinition.InfoBars.Length);
+        Assert.Equal(barId, workspace.SelectedPlacement!.InfoBarId);
+        Assert.Equal(barId, Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Right).Bar.Id);
+        Assert.False(workspace.AddFramePlacementCommand.CanExecute(null));
+        Assert.Equal(2, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
+
         workspace.RemovePlacementCommand.Execute(null);
-        Assert.DoesNotContain(workspace.PlacementOptions, option => option.PlacementId == placementId);
-        Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Right);
-        workspace.SelectedNode = workspace.RootNodes.Single(node => node.NodeId == rootId);
-        Assert.Null(workspace.SelectedPlacement);
-        Assert.True(workspace.RemoveInfoBarCommand.CanExecute(null));
-        workspace.RemoveInfoBarCommand.Execute(null);
+        Assert.DoesNotContain(workspace.PlacementOptions, option => option.InfoBarId == barId);
         Assert.DoesNotContain(workspace.RootNodes, node => node.InfoBarId == barId);
+        Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Right);
+        Assert.Equal(originalRoot, workspace.SelectedNode!.NodeId);
         workspace.UndoCommand.Execute(null);
         Assert.Equal(rootId, workspace.SelectedNode!.NodeId);
-        Assert.Null(workspace.SelectedPlacement);
+        Assert.Equal(barId, workspace.SelectedPlacement!.InfoBarId);
+
+        workspace.AddOverlayPlacementCommand.Execute(null);
+        var overlay = Assert.Single(workspace.ActiveDraft.WorkingDefinition.Overlays);
+        Assert.Equal(overlay.Id, workspace.SelectedPlacement!.InfoBarId);
+        Assert.Equal(3, workspace.PlacementOptions.Count);
     }
 
     [Fact]
-    public void Copying_inside_shared_content_keeps_the_selected_placement_occurrence() {
+    public void Copying_a_node_keeps_the_selection_in_its_infoBar() {
         using var workspace = Open();
-        workspace.TargetFrameSide = FrameSide.Top;
-        workspace.LinkPlacementCommand.Execute(null);
-        var occurrence = workspace.SelectedPlacement!.PlacementId;
+        var bar = workspace.SelectedPlacement!.InfoBarId;
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
-        Assert.Equal(occurrence, workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal(bar, workspace.SelectedPlacement!.InfoBarId);
         workspace.DestinationIndex = "1";
         workspace.DuplicateNodeCommand.Execute(null);
         var copiedId = workspace.SelectedNode!.NodeId;
         Assert.NotEqual("camera-model", copiedId);
-        Assert.Equal(occurrence, workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal(bar, workspace.SelectedPlacement!.InfoBarId);
         workspace.UndoCommand.Execute(null);
-        Assert.Equal(occurrence, workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal(bar, workspace.SelectedPlacement!.InfoBarId);
         Assert.Equal("camera-model", workspace.SelectedNode!.NodeId);
         workspace.RedoCommand.Execute(null);
-        Assert.Equal(occurrence, workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal(bar, workspace.SelectedPlacement!.InfoBarId);
         Assert.Equal(copiedId, workspace.SelectedNode!.NodeId);
     }
 
@@ -155,9 +139,9 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.SelectedNode!.Node).Layout);
         // Live editing: pending input never blocks a command; the command publishes it first.
         workspace.MetadataDescription = "Buffered description";
-        Assert.True(workspace.AddInfoBarCommand.CanExecute(null));
+        Assert.True(workspace.AddOverlayPlacementCommand.CanExecute(null));
         var bars = workspace.ActiveDraft.WorkingDefinition.InfoBars.Length;
-        workspace.AddInfoBarCommand.Execute(null);
+        workspace.AddOverlayPlacementCommand.Execute(null);
         Assert.False(workspace.HasPendingInputs);
         Assert.Equal("Buffered description", workspace.ActiveDraft.Metadata.Description);
         Assert.Equal(bars + 1, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
@@ -166,7 +150,7 @@ public sealed class StudioCompositionWorkspaceTests {
         workspace.SelectedNode = workspace.RootNodes[0];
         workspace.NodeEditor!.StackGap = "not a number";
         var beforeInvalid = workspace.ActiveDraft.WorkingDefinition;
-        workspace.AddInfoBarCommand.Execute(null);
+        workspace.AddOverlayPlacementCommand.Execute(null);
         Assert.False(workspace.HasPendingInputs);
         Assert.Equal(Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(beforeInvalid.InfoBars[0].Root).Layout).Gap,
             Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
@@ -178,17 +162,16 @@ public sealed class StudioCompositionWorkspaceTests {
         var serializer = new TemplateDocumentSerializer();
         var source = StudioTestFixtures.Document();
         var definition = source.CurrentRevision.Snapshot.Definition;
-        definition = definition with { Placements = definition.Placements.Add(new OverlayPlacement {
-            PlacementId = "dependent", InfoBarId = "camera-info",
-            Reference = new FramePlacementOverlayReference { PlacementId = "bottom-placement" },
-        }) };
+        definition = definition with { Overlays = [StudioTestFixtures.Overlay("dependent") with {
+            Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
+        }] };
         source = source with { CurrentRevision = source.CurrentRevision with {
             Snapshot = serializer.CreateSnapshot(definition, source.CurrentRevision.Snapshot.Capabilities),
         } };
         using var workspace = Open(source);
         workspace.RemovePlacementCommand.Execute(null);
         Assert.True(workspace.HasError);
-        Assert.Equal("bottom-placement", workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal("camera-info", workspace.SelectedPlacement!.InfoBarId);
         Assert.Equal(0, workspace.ActiveDraft!.EditRevision);
         Assert.False(workspace.CanUndo);
         workspace.RemovePlacementWithDependentsCommand.Execute(null);
@@ -196,7 +179,7 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         workspace.UndoCommand.Execute(null);
         Assert.Equal(2, workspace.PlacementOptions.Count);
-        Assert.Equal("bottom-placement", workspace.SelectedPlacement!.PlacementId);
+        Assert.Equal("camera-info", workspace.SelectedPlacement!.InfoBarId);
     }
 
     [Fact]
@@ -214,8 +197,7 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.True(workspace.TryApplyInputs());
         workspace.TargetFrameSide = FrameSide.Left;
         workspace.DuplicatePlacementCommand.Execute(null);
-        var placementId = workspace.SelectedPlacement!.PlacementId;
-        var barId = workspace.SelectedPlacement.InfoBarId;
+        var barId = workspace.SelectedPlacement!.InfoBarId;
         var copiedRootId = workspace.SelectedNode!.NodeId;
         await workspace.SaveCommand.ExecuteAsync(null);
         Assert.False(workspace.HasError, workspace.ErrorMessage);
@@ -227,12 +209,12 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.False(workspace.HasUnsavedChanges);
         Assert.Equal(savedHash, new TemplateDocumentSerializer().ComputeContentHash(
             workspace.ActiveDraft!.WorkingDefinition, workspace.ActiveDraft.WorkingCapabilities));
-        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.PlacementId == placementId);
+        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.InfoBarId == barId);
         Assert.Equal(barId, workspace.SelectedNode!.InfoBarId);
         Assert.Equal(copiedRootId, workspace.SelectedNode.NodeId);
         var copiedRoot = Assert.IsType<ContainerNode>(workspace.SelectedNode.Node);
         Assert.Equal(27.5, Assert.IsType<StackLayout>(copiedRoot.Layout).Gap);
-        Assert.Contains(Assert.IsType<ContainerNode>(workspace.RootNodes[0].Node).Children, slot => slot.Node.NodeId == iconId);
+        Assert.Contains(Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node).Children, slot => slot.Node.NodeId == iconId);
         Assert.IsType<IconNode>(copiedRoot.Children.Single(slot => slot.Node is IconNode).Node);
     }
 
@@ -247,19 +229,19 @@ public sealed class StudioCompositionWorkspaceTests {
             var selector = view.FindControl<ComboBox>("StudioPlacementSelector")!;
             Assert.Equal(workspace.SelectedPlacement, selector.SelectedItem);
             workspace.TargetFrameSide = FrameSide.Top;
-            workspace.LinkPlacementCommand.Execute(null);
+            workspace.AddFramePlacementCommand.Execute(null);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
             window.UpdateLayout();
             Assert.Equal(workspace.SelectedPlacement, selector.SelectedItem);
-            var selectedId = workspace.SelectedPlacement!.PlacementId;
+            var selectedId = workspace.SelectedPlacement!.InfoBarId;
             workspace.UndoCommand.Execute(null);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
             window.UpdateLayout();
-            Assert.Equal("bottom-placement", Assert.IsType<StudioPlacementOption>(selector.SelectedItem).PlacementId);
+            Assert.Equal("camera-info", Assert.IsType<StudioPlacementOption>(selector.SelectedItem).InfoBarId);
             workspace.RedoCommand.Execute(null);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
             window.UpdateLayout();
-            Assert.Equal(selectedId, Assert.IsType<StudioPlacementOption>(selector.SelectedItem).PlacementId);
+            Assert.Equal(selectedId, Assert.IsType<StudioPlacementOption>(selector.SelectedItem).InfoBarId);
         } finally {
             window.Close();
         }

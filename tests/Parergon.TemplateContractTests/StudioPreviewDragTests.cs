@@ -90,14 +90,14 @@ public sealed class StudioPreviewDragTests {
     [Fact]
     public Task A_frame_bar_dragged_to_another_edge_moves_there_and_offers_to_turn() => Run(Classic(), async workspace => {
         var definition = workspace.ActiveDraft!.WorkingDefinition;
-        var placement = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).PlacementId;
+        var placement = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar.Id;
         var canvas = workspace.PreviewPlan!.Layout.Canvas;
         var drop = workspace.PlanPlacementDrop(placement, 0, 0, canvas.X + 1, canvas.Y + canvas.Height / 2)!;
         Assert.Equal(FrameSide.Left, drop.Side);
         Assert.Equal("移到左侧", workspace.PlacementDropLabel(drop));
         workspace.ApplyPlacementDrop(drop);
         definition = workspace.ActiveDraft.WorkingDefinition;
-        Assert.Equal(placement, Assert.IsType<InfoBarFrameEdge>(definition.Frame.Left).PlacementId);
+        Assert.Equal(placement, Assert.IsType<InfoBarFrameEdge>(definition.Frame.Left).Bar.Id);
         Assert.IsNotType<InfoBarFrameEdge>(definition.Frame.Bottom);
         Assert.True(workspace.HasDirectionSuggestion);
         await Task.CompletedTask;
@@ -107,21 +107,21 @@ public sealed class StudioPreviewDragTests {
     public Task An_overlay_snaps_to_the_nearest_anchor_and_arrows_nudge_its_offset() => Run(StudioTestFixtures.Document(), async workspace => {
         workspace.AddOverlayPlacementCommand.Execute(null);
         await workspace.PreviewWork;
-        var overlay = workspace.ActiveDraft!.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
-        var bounds = workspace.PreviewPlan!.Layout.Placements.Single(item => item.Id == overlay.PlacementId).Bounds;
+        var overlay = workspace.ActiveDraft!.WorkingDefinition.Overlays.Single();
+        var bounds = workspace.PreviewPlan!.Layout.Placements.Single(item => item.Id == overlay.Id).Bounds;
         var photo = workspace.PreviewPlan.Layout.Photo;
-        var drop = workspace.PlanPlacementDrop(overlay.PlacementId, photo.Right - bounds.Right - 5, photo.Bottom - bounds.Bottom - 7, 0, 0)!;
+        var drop = workspace.PlanPlacementDrop(overlay.Id, photo.Right - bounds.Right - 5, photo.Bottom - bounds.Bottom - 7, 0, 0)!;
         Assert.Equal(OverlayAnchor.BottomRight, drop.Anchor);
         Assert.Equal(-5, drop.OffsetX);
         Assert.Equal(-7, drop.OffsetY);
         workspace.ApplyPlacementDrop(drop);
         await workspace.PreviewWork;
-        overlay = workspace.ActiveDraft.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
+        overlay = workspace.ActiveDraft.WorkingDefinition.Overlays.Single();
         Assert.Equal(OverlayAnchor.BottomRight, overlay.Anchor);
 
-        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.PlacementId == overlay.PlacementId);
+        workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.InfoBarId == overlay.Id);
         Assert.True(workspace.NudgeOverlay(1, 0));
-        overlay = workspace.ActiveDraft.WorkingDefinition.Placements.OfType<OverlayPlacement>().Single();
+        overlay = workspace.ActiveDraft.WorkingDefinition.Overlays.Single();
         Assert.Equal(-4, ((AbsoluteLength)overlay.Offset.X).Value);
         Assert.Equal(OverlayAnchor.BottomRight, overlay.Anchor);
     });

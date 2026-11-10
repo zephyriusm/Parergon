@@ -12,7 +12,7 @@ using TemplateModels = Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Templates.Documents;
 
-/// <summary>Evaluates captured v8 design intent against one photo and explicit output context.</summary>
+/// <summary>Evaluates captured design intent against one photo and explicit output context.</summary>
 public sealed partial class TemplateDefinitionEvaluator {
     private readonly TemplateDocumentSerializer _serializer;
     private readonly FontRegistry _fonts;
@@ -66,22 +66,19 @@ public sealed partial class TemplateDefinitionEvaluator {
         }
 
         public TemplateEvaluationResult Build() {
-            var bars = _definition.InfoBars.ToDictionary(bar => bar.InfoBarId, StringComparer.Ordinal);
             var layoutBars = new List<LayoutInfoBar>();
             var placements = new List<ContainerPlacement>();
             var rootStyle = RootStyle(_definition.RootTextStyle);
-            foreach (var placement in _definition.Placements) {
-                var bar = bars[placement.InfoBarId];
-                var path = "$.definition.placements[" + placement.PlacementId + "]";
+            foreach (var bar in _definition.InfoBars) {
+                var path = "$.definition.infoBars[" + bar.Id + "]";
                 var infoBarStyle = Cascade(rootStyle, bar.StyleId, bar.TextStyle);
-                var evaluated = Node(bar.Root, placement.PlacementId, bar.InfoBarId, infoBarStyle,
-                    path + ".infoBar[" + bar.InfoBarId + "].root");
-                var appearanceBarId = Key(placement.PlacementId, bar.InfoBarId, 'b');
+                var evaluated = Node(bar.Root, bar.Id, infoBarStyle, path + ".root");
+                var appearanceBarId = Key(bar.Id, bar.Id, 'b');
                 layoutBars.Add(new LayoutInfoBar(appearanceBarId, (LayoutContainer)evaluated.Node));
-                if (evaluated.Participates || placement.EmptyBehavior == EmptyBehavior.Keep) {
-                    _surfaces.Add(placement.PlacementId, Surface(bar.Background, path + ".background"));
+                if (evaluated.Participates || bar.EmptyBehavior == EmptyBehavior.Keep) {
+                    _surfaces.Add(bar.Id, Surface(bar.Background, path + ".background"));
                 }
-                placements.Add(Placement(placement, appearanceBarId));
+                placements.Add(Placement(bar, appearanceBarId));
             }
             var frame = new ContainerFrame {
                 Top = Frame(_definition.Frame.Top, TemplateModels.CanvasSide.Top),
@@ -114,7 +111,7 @@ public sealed partial class TemplateDefinitionEvaluator {
 
         private ContainerFrameEdge Frame(FrameEdge edge, TemplateModels.CanvasSide side) => edge switch {
             NoFrameEdge => ContainerFrameEdge.None,
-            InfoBarFrameEdge bar => ContainerFrameEdge.InfoBar(bar.PlacementId),
+            InfoBarFrameEdge owner => ContainerFrameEdge.InfoBar(owner.Bar.Id),
             BorderFrameEdge border => Border(border, side),
             _ => throw Failure("$.definition.frame", "The frame edge kind is unsupported."),
         };

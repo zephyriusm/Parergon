@@ -18,15 +18,18 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateDefinitionEvaluatorTests {
     private readonly TemplateDocumentSerializer _serializer = new();
     private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-    private static TemplateCapabilities Policy => new() { FormatVersion = 2, Rules = [] };
+    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
     private static ContainerOutputContext Output => new(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000));
 
     [Fact]
-    public void Shared_infoBar_placements_receive_distinct_stable_appearance_ids_without_mutating_the_snapshot() {
+    public void Each_infoBar_receives_stable_appearance_ids_without_mutating_the_snapshot() {
         var definition = Source;
-        definition = definition with { Placements = definition.Placements.Add(new OverlayPlacement {
-            PlacementId = "overlay/appearance", InfoBarId = definition.InfoBars[0].InfoBarId,
+        definition = definition with { Overlays = definition.Overlays.Add(new OverlayInfoBar {
+            Id = "overlay/appearance", Background = new SolidBackground { Color = "#FFFFFFFF" },
             Width = Fixed(300), Height = Fixed(100), Reference = new PhotoOverlayReference(),
+            Root = new ContainerNode { NodeId = "overlay-root", Layout = new StackLayout { Direction = StackDirection.Horizontal },
+                Children = [new ChildSlot { Node = new TextNode { NodeId = "overlay-text",
+                    Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Overlay" }] } } }] },
         }) };
         var snapshot = _serializer.CreateSnapshot(definition, Policy);
         var original = _serializer.SerializeSnapshot(snapshot);
@@ -36,9 +39,9 @@ public sealed class TemplateDefinitionEvaluatorTests {
         Assert.Equal(2, first.Document.Layout.InfoBars.Count);
         Assert.Equal(2, first.Document.Leaves.Count);
         Assert.Equal(first.Document.Leaves.Keys, second.Document.Leaves.Keys);
-        Assert.Equal(2, first.Occurrences.Values.Where(value => value.NodeId == "camera-model").Select(value => value.PlacementId).Distinct().Count());
+        Assert.Equal("overlay/appearance", first.Occurrences.Values.Single(value => value.NodeId == "overlay-text").InfoBarId);
         Assert.Equal(original, _serializer.SerializeSnapshot(snapshot));
-        Assert.Single(snapshot.Definition.InfoBars);
+        Assert.Equal(2, snapshot.Definition.InfoBars.Length);
     }
 
     [Fact]
@@ -153,17 +156,6 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     [Fact]
-    public void Unplaced_infoBars_do_not_resolve_their_declared_missing_resources() {
-        var definition = Source;
-        var unused = definition.InfoBars[0] with { InfoBarId = "unused", Root = Root(definition) with {
-            NodeId = "unused-root", TextStyle = new TextStyle { Font = new FontRequest { FamilyId = StyleValue<string>.Explicit("absent-family") } },
-            Children = [new ChildSlot { Node = new TextNode { NodeId = "unused-text", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Missing font" }] } } }],
-        } };
-        definition = definition with { InfoBars = definition.InfoBars.Add(unused) };
-        Assert.Single(Evaluate(definition, new ImageMetadata { CameraModel = "Camera" }).Document.Leaves);
-    }
-
-    [Fact]
     public void Primary_fonts_require_an_exact_registered_weight_and_declared_glyph_fallbacks_keep_their_order() {
         var definition = Source;
         definition = definition with { RootTextStyle = definition.RootTextStyle with {
@@ -215,7 +207,9 @@ public sealed class TemplateDefinitionEvaluatorTests {
                 Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) },
             } } }, new ChildSlot { Node = first with { NodeId = "second-text" } }],
         };
-        definition = WithRoot(definition, root) with { Frame = definition.Frame with {
+        // The InfoBar lives in the frame, so the border is added to the frame that already holds the new root.
+        definition = WithRoot(definition, root);
+        definition = definition with { Frame = definition.Frame with {
             Top = new BorderFrameEdge { Thickness = new AbsoluteLength(12), Color = "#FF123456" },
         } };
         var result = Evaluate(definition, new ImageMetadata { CameraModel = "Camera" });

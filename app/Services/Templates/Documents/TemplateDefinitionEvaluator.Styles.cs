@@ -36,7 +36,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             return shared is null || shared.Inherit ? parent : shared.Value!;
         }
 
-        private ContainerTextPaint TextPaint(string text, ResolvedStyle style, string id, string placementId, string path) {
+        private ContainerTextPaint TextPaint(string text, ResolvedStyle style, string id, string infoBarId, string path) {
             var primary = Font(style.FamilyId, style.Weight, style.Slant, path + ".font");
             var fallbacks = style.FallbackFamilyIds.Select(family => Font(family, style.Weight, style.Slant,
                 path + ".font.fallbackFamilyIds[" + family + "]"))
@@ -44,7 +44,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             var size = new ContainerFontSize(style.FontSize.Value,
                 style.FontSize.Unit == FontSizeUnit.Du ? ContainerFontSizeUnit.Du : ContainerFontSizeUnit.Pt);
             _ = _output.ResolveFontSizeDu(size, path + ".fontSize");
-            return new ContainerTextPaint(text, primary.Id, size, Foreground(style.Foreground, id, placementId)) {
+            return new ContainerTextPaint(text, primary.Id, size, Foreground(style.Foreground, id, infoBarId)) {
                 ResolvedFont = primary,
                 LineHeightMultiplier = style.LineHeightMultiplier,
                 Alignment = style.Alignment,
@@ -62,10 +62,10 @@ public sealed partial class TemplateDefinitionEvaluator {
                 + "', weight " + weight + " and slant '" + slant.ToString().ToLowerInvariant() + "'.");
         }
 
-        private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string placementId) {
+        private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string infoBarId) {
             if (source is SolidForeground solid) return Color(solid.Color);
             var automatic = (AutoContrastForeground)source;
-            _automatic[id] = new(automatic.Reference, placementId);
+            _automatic[id] = new(automatic.Reference, infoBarId);
             // Actual color is selected only after final placement geometry and its content-free base exist.
             return new TemplateModels.ArgbColor(255, 0, 0, 0);
         }

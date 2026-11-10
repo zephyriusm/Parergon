@@ -131,8 +131,10 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     public string TargetLabel => !string.IsNullOrWhiteSpace(Field.Rule.DisplayGroup) ? Field.Rule.DisplayGroup : Field.Target switch {
         TemplateCapabilityTarget => Text("Gallery_TargetWatermark", "Photo watermark"),
+        // An InfoBar's own position and size read as its placement; its text defaults as the bar itself.
+        InfoBarCapabilityTarget when Field.Rule.Property.StartsWith("placement.", StringComparison.Ordinal)
+            => Text("Gallery_TargetPlacement", "Placement"),
         InfoBarCapabilityTarget => Text("Gallery_TargetInfoBar", "Information bar"),
-        PlacementCapabilityTarget => Text("Gallery_TargetPlacement", "Placement"),
         NodeCapabilityTarget node => ReadableName(node.NodeId, Text("Gallery_TargetElement", "Element")),
         _ => Text("Gallery_TargetElement", "Element"),
     };

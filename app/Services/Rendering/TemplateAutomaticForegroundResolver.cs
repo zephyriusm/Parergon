@@ -25,12 +25,12 @@ internal static class TemplateAutomaticForegroundResolver {
         try {
             foreach (var (appearance, request) in evaluated.AutomaticForegrounds) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var placement = plan.Layout.Placements.Single(item => item.Id == request.PlacementId);
+                var placement = plan.Layout.Placements.Single(item => item.Id == request.InfoBarId);
                 if (!placement.Bounds.HasArea || !placement.Clip.HasArea) {
                     colors.Add(appearance, Dark);
                     continue;
                 }
-                var key = request.Reference == ContrastReference.Photo ? "photo" : "placement:" + request.PlacementId;
+                var key = request.Reference == ContrastReference.Photo ? "photo" : "placement:" + request.InfoBarId;
                 if (!references.TryGetValue(key, out var color)) {
                     if (request.Reference == ContrastReference.Photo) {
                         photo ??= renderer.RenderPreview(PhotoBase(plan), source, cancellationToken);

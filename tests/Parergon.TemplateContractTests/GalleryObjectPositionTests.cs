@@ -18,7 +18,7 @@ public sealed class GalleryObjectPositionTests {
         Assert.Equal(logo, Position(definition, "brand", localization));
         Assert.Equal(identity, Position(definition, "identity-one", localization));
         Assert.Equal(parameter, Position(definition, "parameter-two", localization));
-        var target = new NodeCapabilityTarget { NodeId = "identity-one", PlacementId = definition.Placements[0].PlacementId };
+        var target = new NodeCapabilityTarget { NodeId = "identity-one" };
         var field = new GalleryFieldEditorViewModel(new(target, new CapabilityRule {
             Target = target, Property = "text.font.weight", Mode = CapabilityMode.Editable,
         }), new GalleryValue<int>(400), _ => Task.CompletedTask, _ => Task.CompletedTask, localization);
@@ -79,43 +79,33 @@ public sealed class GalleryObjectPositionTests {
     }
 
     [Fact]
-    public void Reused_content_reports_each_placement_and_respects_explicit_scope() {
+    public void Content_is_named_by_the_side_or_overlay_that_owns_its_infoBar() {
         var definition = Example();
-        var bottom = definition.Placements[0];
-        var top = bottom with { PlacementId = "second-occurrence" };
-        definition = definition with {
-            Placements = [bottom, top], Frame = definition.Frame with { Top = new InfoBarFrameEdge { PlacementId = top.PlacementId } },
-        };
-        var all = Position(definition, "identity-one");
-        Assert.Contains("Bottom bar · Left information · Row 1", all);
-        Assert.Contains("Top bar · Left information · Row 1", all);
-        var scoped = GalleryObjectPositionFormatter.Format(definition,
-            new NodeCapabilityTarget { NodeId = "identity-one", PlacementId = top.PlacementId }, LocalizationService.English);
-        Assert.Equal("Top bar · Left information · Row 1", scoped);
+        var bottom = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom);
+        definition = definition.MoveFrameBar(FrameSide.Bottom, FrameSide.Top);
+        Assert.Equal("Top bar · Left information · Row 1", Position(definition, "identity-one"));
         Assert.Equal("Top bar", GalleryObjectPositionFormatter.Format(definition,
-            new InfoBarCapabilityTarget { InfoBarId = top.InfoBarId, PlacementId = top.PlacementId }, LocalizationService.English));
+            new InfoBarCapabilityTarget { InfoBarId = bottom.Bar.Id }, LocalizationService.English));
 
-        var firstOverlay = new OverlayPlacement { PlacementId = "overlay-one", InfoBarId = bottom.InfoBarId,
+        var firstOverlay = new OverlayInfoBar { Id = "overlay-one", Background = bottom.Bar.Background, Root = bottom.Bar.Root,
             Reference = new PhotoOverlayReference(), Anchor = OverlayAnchor.TopRight };
-        var secondOverlay = firstOverlay with { PlacementId = "overlay-two" };
-        definition = definition with { Placements = [firstOverlay, secondOverlay], Frame = definition.Frame with { Top = new NoFrameEdge(), Bottom = new NoFrameEdge() } };
-        var repeated = Position(definition, "identity-one");
-        Assert.Contains("Placement 1", repeated);
-        Assert.Contains("Placement 2", repeated);
-        Assert.Equal("Over photo · Top right · Placement 2 · Left information · Row 1",
-            GalleryObjectPositionFormatter.Format(definition,
-                new NodeCapabilityTarget { NodeId = "identity-one", PlacementId = secondOverlay.PlacementId }, LocalizationService.English));
+        var secondOverlay = firstOverlay with { Id = "overlay-two", Root = new ContainerNode {
+            NodeId = "second-root", Layout = new StackLayout { Direction = StackDirection.Horizontal } } };
+        definition = definition with { Overlays = [firstOverlay, secondOverlay], Frame = definition.Frame with { Top = new NoFrameEdge(), Bottom = new NoFrameEdge() } };
+        Assert.Equal("Over photo · Top right · Placement 1 · Left information · Row 1", Position(definition, "identity-one"));
+        Assert.Equal("Over photo · Top right · Placement 2", GalleryObjectPositionFormatter.Format(definition,
+            new InfoBarCapabilityTarget { InfoBarId = "overlay-two" }, LocalizationService.English));
     }
 
     [Fact]
     public void Unplaced_or_ambiguous_content_is_not_assumed_to_be_on_the_right() {
         var definition = Example();
-        var placement = definition.Placements[0];
+        var removed = definition.InfoBars[0].Id;
         var unplaced = definition with { Frame = definition.Frame with { Bottom = new NoFrameEdge() } };
         Assert.Equal("Unplaced content", GalleryObjectPositionFormatter.Format(unplaced,
-            new PlacementCapabilityTarget { PlacementId = placement.PlacementId }, LocalizationService.English));
+            new InfoBarCapabilityTarget { InfoBarId = removed }, LocalizationService.English));
         Assert.Equal("Unplaced content", GalleryObjectPositionFormatter.Format(definition,
-            new NodeCapabilityTarget { NodeId = "identity-one", PlacementId = "missing-placement" }, LocalizationService.English));
+            new NodeCapabilityTarget { NodeId = "not-in-the-design" }, LocalizationService.English));
         Assert.Equal("Unplaced content", GalleryObjectPositionFormatter.Format(null,
             new NodeCapabilityTarget { NodeId = "identity-one" }, LocalizationService.English));
         var compact = new ContainerNode { NodeId = "compact", Layout = new StackLayout { Direction = StackDirection.Horizontal },

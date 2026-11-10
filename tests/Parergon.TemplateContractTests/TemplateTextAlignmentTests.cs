@@ -20,7 +20,7 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateTextAlignmentTests {
     private readonly TemplateDocumentSerializer _serializer = new();
     private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-    private static TemplateCapabilities Policy => new() { FormatVersion = 2, Rules = [] };
+    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
 
     [Fact]
     public void Older_v8_documents_omit_new_optional_declarations_and_keep_their_left_alignment() {

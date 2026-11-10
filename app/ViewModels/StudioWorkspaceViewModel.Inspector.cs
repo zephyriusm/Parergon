@@ -18,7 +18,7 @@ public sealed partial class StudioWorkspaceViewModel {
         var capabilities = HasDraft ? _activeDraft!.WorkingCapabilities : null;
         var metadata = HasDraft ? _activeDraft!.Metadata : null;
         var nodeId = SelectedNode?.NodeId;
-        var placementId = SelectedPlacement?.PlacementId;
+        var placementId = SelectedPlacement?.InfoBarId;
         if (ReferenceEquals(definition, _inspectedDefinition) && ReferenceEquals(capabilities, _inspectedCapabilities)
             && ReferenceEquals(metadata, _inspectedMetadata) && nodeId == _inspectedNodeId && placementId == _inspectedPlacementId) return;
         var previous = _designInspector;

@@ -12,13 +12,12 @@ public static class GalleryPreviewObjectLocator {
         var regions = new List<DuRect>();
         foreach (var placement in plan.Layout.Placements) {
             if (!IsVisible(placement)) continue;
-            if (target is PlacementCapabilityTarget placed && placed.PlacementId == placement.Id
-                || target is InfoBarCapabilityTarget bar && MatchesBar(plan, placement, bar)) {
+            if (target is InfoBarCapabilityTarget bar && bar.InfoBarId == placement.Id) {
                 Add(placement.Bounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas));
-            } else if (target is NodeCapabilityTarget node && MatchesScope(node.PlacementId, placement)) {
+            } else if (target is NodeCapabilityTarget node) {
                 foreach (var item in Boxes(placement.Root)) {
                     if (plan.Occurrences.TryGetValue(item.Box.NodeId, out var occurrence)
-                        && occurrence.PlacementId == placement.Id && occurrence.NodeId == node.NodeId) {
+                        && occurrence.InfoBarId == placement.Id && occurrence.NodeId == node.NodeId) {
                         Add(VisibleBounds(plan, placement, item.Box));
                     }
                 }
@@ -45,32 +44,19 @@ public static class GalleryPreviewObjectLocator {
                 .OrderByDescending(item => item.Depth).ThenByDescending(item => item.Index)) {
                 if (!Contains(VisibleBounds(plan, placement, item.Box), xDu, yDu)
                     || !plan.Occurrences.TryGetValue(item.Box.NodeId, out var occurrence)
-                    || occurrence.PlacementId != placement.Id) continue;
-                var target = candidates.OfType<NodeCapabilityTarget>()
-                    .Where(target => target.NodeId == occurrence.NodeId && MatchesScope(target.PlacementId, placement))
-                    .OrderByDescending(target => target.PlacementId is not null).FirstOrDefault();
+                    || occurrence.InfoBarId != placement.Id) continue;
+                var target = candidates.OfType<NodeCapabilityTarget>().FirstOrDefault(target => target.NodeId == occurrence.NodeId);
                 if (target is not null) return target;
             }
             var bounds = placement.Bounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas);
             if (!Contains(bounds, xDu, yDu)) continue;
-            var bar = candidates.OfType<InfoBarCapabilityTarget>().Where(target => MatchesBar(plan, placement, target))
-                .OrderByDescending(target => target.PlacementId is not null).FirstOrDefault();
+            var bar = candidates.OfType<InfoBarCapabilityTarget>().FirstOrDefault(target => target.InfoBarId == placement.Id);
             if (bar is not null) return bar;
-            var placed = candidates.OfType<PlacementCapabilityTarget>().FirstOrDefault(target => target.PlacementId == placement.Id);
-            if (placed is not null) return placed;
         }
         // The template card can highlight the canvas, but the photo and empty
         // canvas space are not objects to select merely because it exists.
         return null;
     }
-
-    private static bool MatchesBar(ContainerNativePlan plan, ContainerPlacementLayout placement, InfoBarCapabilityTarget target) =>
-        MatchesScope(target.PlacementId, placement)
-        && plan.Occurrences.TryGetValue(placement.Root.NodeId, out var occurrence)
-        && occurrence.PlacementId == placement.Id && occurrence.InfoBarId == target.InfoBarId;
-
-    private static bool MatchesScope(string? placementId, ContainerPlacementLayout placement) =>
-        placementId is null || placementId == placement.Id;
 
     private static bool IsVisible(ContainerPlacementLayout placement) =>
         placement.Bounds.HasArea && placement.Clip.HasArea && placement.Root.Participates;

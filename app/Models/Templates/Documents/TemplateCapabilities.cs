@@ -34,18 +34,13 @@ public sealed record FontSizeRanges {
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(TemplateCapabilityTarget), "template")]
 [JsonDerivedType(typeof(InfoBarCapabilityTarget), "infoBar")]
-[JsonDerivedType(typeof(PlacementCapabilityTarget), "placement")]
 [JsonDerivedType(typeof(NodeCapabilityTarget), "node")]
 public abstract record CapabilityTarget;
 public sealed record TemplateCapabilityTarget : CapabilityTarget;
+/// <summary>Targets an InfoBar's text defaults and its own position and size properties.</summary>
 public sealed record InfoBarCapabilityTarget : CapabilityTarget {
     public required string InfoBarId { get; init; }
-    public string? PlacementId { get; init; }
-}
-public sealed record PlacementCapabilityTarget : CapabilityTarget {
-    public required string PlacementId { get; init; }
 }
 public sealed record NodeCapabilityTarget : CapabilityTarget {
     public required string NodeId { get; init; }
-    public string? PlacementId { get; init; }
 }

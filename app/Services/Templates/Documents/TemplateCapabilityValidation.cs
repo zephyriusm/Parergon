@@ -11,97 +11,58 @@ public sealed partial class TemplateDocumentValidator {
                 Error(path, "A complete capabilities document is required.");
                 return;
             }
-            if (capabilities.FormatVersion != 2) Error(path + ".formatVersion", "Only capabilities format version 2 is supported.");
+            if (capabilities.FormatVersion != 3) Error(path + ".formatVersion", "Only capabilities format version 3 is supported.");
             if (!Array(capabilities.Rules, path + ".rules")) return;
-            var declared = new HashSet<(string Kind, string Id, string? Placement, string Property)>();
-            var expanded = new HashSet<(string Kind, string Id, string Placement, string Property)>();
+            var declared = new HashSet<(string Kind, string Id, string Property)>();
             for (var i = 0; i < capabilities.Rules.Length; i++) {
                 var rule = capabilities.Rules[i];
                 var rulePath = $"{path}.rules[{i}]";
                 if (rule is null) { Error(rulePath, "A capability rule is required."); continue; }
                 EnumValue(rule.Mode, rulePath + ".mode");
                 if (rule.DisplayGroup is not null) Id(rule.DisplayGroup, rulePath + ".displayGroup");
-                var targetValid = Target(rule.Target, rule.Property, rulePath + ".target", out var targetKind,
-                    out var targetId, out var placementId, out var appearances);
+                var targetValid = Target(rule.Target, rule.Property, rulePath + ".target", out var targetKind, out var targetId);
                 if (!KnownProperty(rule.Property)) Error(rulePath + ".property", "The property is not in the fixed capability catalog.");
-                if (targetValid && KnownProperty(rule.Property)) {
-                    if (!declared.Add((targetKind, targetId, placementId, rule.Property))) {
-                        Error(rulePath, "The same target/property is declared more than once.");
-                    }
-                    foreach (var appearance in appearances) {
-                        if (!expanded.Add((targetKind, targetId, appearance, rule.Property))) {
-                            Error(rulePath, "Capability rules overlap after expanding placement appearances.");
-                        }
-                    }
+                if (targetValid && KnownProperty(rule.Property) && !declared.Add((targetKind, targetId, rule.Property!))) {
+                    Error(rulePath, "The same target/property is declared more than once.");
                 }
                 CapabilityConstraints(rule, rulePath);
             }
         }
 
-        private bool Target(CapabilityTarget? target, string? property, string path, out string kind,
-            out string id, out string? placementId, out IEnumerable<string> appearances) {
+        private bool Target(CapabilityTarget? target, string? property, string path, out string kind, out string id) {
             kind = "";
             id = "";
-            placementId = null;
-            appearances = [];
             switch (target) {
                 case TemplateCapabilityTarget:
                     kind = "template";
-                    appearances = [""];
                     if (property is not ("formatting.locale" or "formatting.cameraModelSymbols" or "formatting.onMissing")) {
                         Error(path, "This property cannot target the template.");
                     }
                     return true;
-                case PlacementCapabilityTarget placement:
-                    kind = "placement";
-                    id = placement.PlacementId ?? "";
-                    if (!Id(placement.PlacementId, path + ".placementId") || !_placements.TryGetValue(placement.PlacementId, out var placed)) {
-                        Error(path + ".placementId", "The target placement does not exist.");
-                        return false;
-                    }
-                    appearances = [""];
-                    if (!PlacementProperty(property, placed)) Error(path, "This property is not supported by the target placement kind.");
-                    return true;
                 case InfoBarCapabilityTarget bar:
                     kind = "infoBar";
                     id = bar.InfoBarId ?? "";
-                    placementId = bar.PlacementId;
-                    if (!Id(bar.InfoBarId, path + ".infoBarId") || !_bars.ContainsKey(bar.InfoBarId)) {
+                    if (!Id(bar.InfoBarId, path + ".infoBarId") || !_bars.TryGetValue(bar.InfoBarId, out var owned)) {
                         Error(path + ".infoBarId", "The target InfoBar does not exist.");
                         return false;
                     }
-                    if (!StyleProperty(property)) Error(path, "Only text style properties may target an InfoBar.");
-                    appearances = Appearances(bar.InfoBarId, bar.PlacementId, path);
+                    if (!StyleProperty(property) && !InfoBarProperty(property, owned)) {
+                        Error(path, "This property is not supported by the target InfoBar kind.");
+                    }
                     return true;
                 case NodeCapabilityTarget node:
                     kind = "node";
                     id = node.NodeId ?? "";
-                    placementId = node.PlacementId;
                     if (!Id(node.NodeId, path + ".nodeId") || !_nodes.TryGetValue(node.NodeId, out var entry)) {
                         Error(path + ".nodeId", "The target node does not exist.");
                         return false;
                     }
                     if (!NodeProperty(property, entry)) Error(path, "This property is not supported by the target node kind or root.");
-                    appearances = Appearances(entry.InfoBarId, node.PlacementId, path);
                     return true;
                 default:
-                    Error(path, "A typed template, InfoBar, placement, or node target is required.");
+                    Error(path, "A typed template, InfoBar, or node target is required.");
                     return false;
             }
-        }
-
-        private IEnumerable<string> Appearances(string infoBarId, string? placementId, string path) {
-            if (placementId is null) {
-                return _placements.Values.Where(p => string.Equals(p.InfoBarId, infoBarId, StringComparison.Ordinal))
-                    .Select(p => p.PlacementId);
-            }
-            if (!Id(placementId, path + ".placementId")
-                || !_placements.TryGetValue(placementId, out var placement)
-                || !string.Equals(placement.InfoBarId, infoBarId, StringComparison.Ordinal)) {
-                Error(path + ".placementId", "The target is not owned by the InfoBar referenced by this placement.");
-                return [];
-            }
-            return [placementId];
         }
 
         private static bool StyleProperty(string? property) => property is "text.font.familyId" or "text.font.weight"
@@ -119,9 +80,9 @@ public sealed partial class TemplateDocumentValidator {
             _ => StyleProperty(property),
         };
 
-        private static bool PlacementProperty(string? property, InfoBarPlacement placement) => property switch {
-            "placement.thickness" => placement is FramePlacement,
-            "placement.width" or "placement.height" or "placement.anchor" or "placement.offset" or "placement.reference" or "placement.clip" => placement is OverlayPlacement,
+        private static bool InfoBarProperty(string? property, InfoBar bar) => property switch {
+            "placement.thickness" => bar is FrameInfoBar,
+            "placement.width" or "placement.height" or "placement.anchor" or "placement.offset" or "placement.reference" or "placement.clip" => bar is OverlayInfoBar,
             "placement.inset" or "placement.emptyBehavior" => true,
             _ => false,
         };
@@ -286,7 +247,7 @@ public sealed partial class TemplateDocumentValidator {
                 case "stack.crossAlign": Read<CrossAlignment>(value, path, EnumValue); break;
                 case "placement.anchor": Read<OverlayAnchor>(value, path, EnumValue); break;
                 case "placement.offset": Read<DesignOffset>(value, path, Offset); break;
-                case "placement.reference": Read<OverlayReference>(value, path, (reference, p) => OverlayReference(reference, p, requireExisting: true)); break;
+                case "placement.reference": Read<OverlayReference>(value, path, (reference, p) => OverlayReference(reference, _frame, p)); break;
                 case "placement.clip": Read<OverlayClip>(value, path, EnumValue); break;
                 case "placement.emptyBehavior": Read<EmptyBehavior>(value, path, EnumValue); break;
                 case "formatting.locale": Read<string>(value, path, Locale); break;

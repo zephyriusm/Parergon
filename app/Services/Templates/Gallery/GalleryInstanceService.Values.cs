@@ -133,22 +133,22 @@ public sealed partial class GalleryInstanceService {
             "formatting.onMissing" => new GalleryValue<MissingValuePolicy>(definition.Formatting.OnMissing),
             _ => throw new InvalidOperationException("Unsupported template field."),
         };
-        if (target is PlacementCapabilityTarget placementTarget) {
-            var placement = definition.Placements.Single(item => item.PlacementId == placementTarget.PlacementId);
+        if (target is InfoBarCapabilityTarget barTarget) {
+            var bar = definition.FindBar(barTarget.InfoBarId) ?? throw new InvalidOperationException("The target InfoBar does not exist.");
+            if (IsStyle(property)) return Style(bar.TextStyle, property);
             return property switch {
-                "placement.thickness" => new GalleryValue<AxisSize>(((FramePlacement)placement).Thickness),
-                "placement.width" => new GalleryValue<AxisSize>(((OverlayPlacement)placement).Width),
-                "placement.height" => new GalleryValue<AxisSize>(((OverlayPlacement)placement).Height),
-                "placement.anchor" => new GalleryValue<OverlayAnchor>(((OverlayPlacement)placement).Anchor),
-                "placement.offset" => new GalleryValue<DesignOffset>(((OverlayPlacement)placement).Offset),
-                "placement.reference" => new GalleryValue<OverlayReference>(((OverlayPlacement)placement).Reference),
-                "placement.clip" => new GalleryValue<OverlayClip>(((OverlayPlacement)placement).Clip),
-                "placement.inset" => new GalleryValue<Insets>(placement.Inset),
-                "placement.emptyBehavior" => new GalleryValue<EmptyBehavior>(placement.EmptyBehavior),
-                _ => throw new InvalidOperationException("Unsupported placement field."),
+                "placement.thickness" => new GalleryValue<AxisSize>(((FrameInfoBar)bar).Thickness),
+                "placement.width" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Width),
+                "placement.height" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Height),
+                "placement.anchor" => new GalleryValue<OverlayAnchor>(((OverlayInfoBar)bar).Anchor),
+                "placement.offset" => new GalleryValue<DesignOffset>(((OverlayInfoBar)bar).Offset),
+                "placement.reference" => new GalleryValue<OverlayReference>(((OverlayInfoBar)bar).Reference),
+                "placement.clip" => new GalleryValue<OverlayClip>(((OverlayInfoBar)bar).Clip),
+                "placement.inset" => new GalleryValue<Insets>(bar.Inset),
+                "placement.emptyBehavior" => new GalleryValue<EmptyBehavior>(bar.EmptyBehavior),
+                _ => throw new InvalidOperationException("Unsupported InfoBar field."),
             };
         }
-        if (target is InfoBarCapabilityTarget barTarget) return Style(definition.InfoBars.Single(bar => bar.InfoBarId == barTarget.InfoBarId).TextStyle, property);
         var nodeTarget = (NodeCapabilityTarget)target;
         var node = definition.InfoBars.SelectMany(bar => Flatten(bar.Root)).Single(node => node.NodeId == nodeTarget.NodeId);
         if (IsStyle(property)) return Style(node.TextStyle, property);

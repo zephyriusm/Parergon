@@ -77,9 +77,9 @@ public sealed class StudioDraftTests {
     public void Incomplete_designs_remain_working_state_and_can_be_repaired() {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var original = draft.WorkingDefinition;
-        draft.UpdateContent(original with { Placements = [] }, draft.WorkingCapabilities);
+        draft.UpdateContent(original with { Canvas = original.Canvas with { PhotoCornerRadius = -1 } }, draft.WorkingCapabilities);
         Assert.True(draft.HasUnsavedChanges);
-        Assert.Empty(draft.WorkingDefinition.Placements);
+        Assert.Equal(-1, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
         draft.UpdateContent(original, draft.WorkingCapabilities);
         Assert.False(draft.HasUnsavedChanges);
     }

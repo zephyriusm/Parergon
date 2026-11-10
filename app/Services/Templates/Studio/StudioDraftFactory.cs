@@ -21,8 +21,6 @@ public sealed class StudioDraftFactory {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         var configuration = _configuration.Configuration;
         var defaults = configuration.TemplateDefaults;
-        var placementId = Guid.NewGuid().ToString("N");
-        var infoBarId = Guid.NewGuid().ToString("N");
         // A percentage of the photo long edge converts to ten du per percent.
         FrameEdge edge = defaults.BorderPercent == 0 ? new NoFrameEdge() : new BorderFrameEdge {
             Thickness = new AbsoluteLength((double)defaults.BorderPercent * 10),
@@ -55,24 +53,21 @@ public sealed class StudioDraftFactory {
             },
             Frame = new DesignFrame {
                 Top = edge, Right = edge, Left = edge,
-                Bottom = new InfoBarFrameEdge { PlacementId = placementId },
-            },
-            Placements = [new FramePlacement {
-                PlacementId = placementId, InfoBarId = infoBarId,
-                Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
-                Inset = new Insets { Top = 12, Right = 20, Bottom = 12, Left = 20 },
-            }],
-            InfoBars = [new InfoBarDefinition {
-                InfoBarId = infoBarId, Background = new SolidBackground { Color = "#FFFFFFFF" },
-                Root = new ContainerNode {
-                    NodeId = Guid.NewGuid().ToString("N"),
-                    Layout = new StackLayout { Direction = StackDirection.Horizontal, MainAlign = MainAlignment.Center },
-                    Children = [new ChildSlot { Node = new TextNode {
+                Bottom = new InfoBarFrameEdge { Bar = new FrameInfoBar {
+                    Id = Guid.NewGuid().ToString("N"), Background = new SolidBackground { Color = "#FFFFFFFF" },
+                    Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
+                    Inset = new Insets { Top = 12, Right = 20, Bottom = 12, Left = 20 },
+                    Root = new ContainerNode {
                         NodeId = Guid.NewGuid().ToString("N"),
-                        Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
-                    }}],
-                },
-            }],
+                        Layout = new StackLayout { Direction = StackDirection.Horizontal, MainAlign = MainAlignment.Center },
+                        Children = [new ChildSlot { Node = new TextNode {
+                            NodeId = Guid.NewGuid().ToString("N"),
+                            Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
+                        }}],
+                    },
+                } },
+            },
+            Overlays = [],
         };
         var capabilities = new TemplateCapabilities {
             FormatVersion = TemplateDocumentSerializer.CapabilityFormatVersion, Rules = [],

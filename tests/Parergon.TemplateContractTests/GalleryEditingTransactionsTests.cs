@@ -181,7 +181,7 @@ public sealed class GalleryEditingTransactionsTests {
             var second = first with { NodeId = "caption-two" };
             root = root with { Children = [new ChildSlot { Node = first }, new ChildSlot { Node = second }] };
             definition = definition with { InfoBars = [bar with { Root = root }] };
-            var capabilities = new TemplateCapabilities { FormatVersion = 2, Rules = [
+            var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [
                 Rule(first.NodeId, "text.content"), Rule(second.NodeId, "text.content"),
                 Rule(first.NodeId, "text.fontSize") with { Ranges = new FontSizeRanges { Du = new NumericRange { Min = 8, Max = 72 } } },
                 Rule(second.NodeId, "text.fontSize") with { Ranges = new FontSizeRanges { Du = new NumericRange { Min = 8, Max = secondMaximum } } },

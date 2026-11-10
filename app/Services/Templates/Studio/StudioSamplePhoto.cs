@@ -40,10 +40,8 @@ public sealed class StudioSamplePhoto {
     /// </summary>
     public static TemplateDefinition ShowMissingFields(TemplateDefinition definition) {
         var placeholder = new FallbackTextPolicy { Text = MissingText };
-        return definition with {
-            Formatting = definition.Formatting with { OnMissing = placeholder },
-            InfoBars = definition.InfoBars.Select(bar => bar with { Root = Node(bar.Root) }).ToImmutableArray(),
-        };
+        return (definition with { Formatting = definition.Formatting with { OnMissing = placeholder } })
+            .MapBars(bar => bar with { Root = Node(bar.Root) });
 
         DesignNode Node(DesignNode node) => node switch {
             TextNode text => text with { Content = text.Content with {

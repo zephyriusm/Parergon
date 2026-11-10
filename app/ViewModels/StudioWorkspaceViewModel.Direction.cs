@@ -43,21 +43,11 @@ public sealed partial class StudioWorkspaceViewModel {
     public bool HasDirectionHint => DirectionHint.Length != 0;
 
     /// <summary>The direction a bar's edges imply, or null when it is not on an edge or sits on both axes.</summary>
-    internal static StackDirection? EdgeDirection(TemplateDefinition definition, string infoBarId) {
-        var sides = Sides(definition, infoBarId).ToArray();
-        if (sides.Length == 0) return null;
-        var vertical = sides.All(side => side is FrameSide.Left or FrameSide.Right);
-        var horizontal = sides.All(side => side is FrameSide.Top or FrameSide.Bottom);
-        return vertical ? StackDirection.Vertical : horizontal ? StackDirection.Horizontal : null;
-    }
-
-    private static IEnumerable<FrameSide> Sides(TemplateDefinition definition, string infoBarId) {
-        foreach (var (side, edge) in new[] { (FrameSide.Top, definition.Frame.Top), (FrameSide.Right, definition.Frame.Right),
-            (FrameSide.Bottom, definition.Frame.Bottom), (FrameSide.Left, definition.Frame.Left) }) {
-            if (edge is InfoBarFrameEdge bar && definition.Placements.Any(placement => placement.PlacementId == bar.PlacementId
-                && placement.InfoBarId == infoBarId)) yield return side;
-        }
-    }
+    internal static StackDirection? EdgeDirection(TemplateDefinition definition, string infoBarId) => definition.SideOf(infoBarId) switch {
+        FrameSide.Left or FrameSide.Right => StackDirection.Vertical,
+        FrameSide.Top or FrameSide.Bottom => StackDirection.Horizontal,
+        _ => null,
+    };
 
     /// <summary>Compares the design with the one last checked and offers to turn a bar that changed axis.</summary>
     private void CheckDirectionAfterEdit() {
@@ -73,13 +63,12 @@ public sealed partial class StudioWorkspaceViewModel {
         _directionCheckedDraftId = draftId;
         DirectionSuggestion? suggestion = null;
         if (definition is not null && previous is not null && !_suppressDirectionSuggestion) {
-            foreach (var bar in definition.InfoBars) {
+            foreach (var (side, bar) in definition.FrameBars()) {
                 if (bar.Root is not ContainerNode { Layout: StackLayout stack } root) continue;
-                var before = previous.InfoBars.Any(item => item.InfoBarId == bar.InfoBarId) ? Sides(previous, bar.InfoBarId).ToHashSet() : [];
-                var after = Sides(definition, bar.InfoBarId).ToArray();
-                if (after.Length == 0 || before.SetEquals(after)) continue;
-                if (EdgeDirection(definition, bar.InfoBarId) is { } expected && expected != stack.Direction) {
-                    suggestion = new(bar.InfoBarId, root.NodeId, expected, after.First(side => !before.Contains(side)));
+                // Only a bar that moved to another side is asked about; a new bar is created along its edge.
+                if (previous.SideOf(bar.Id) is not { } before || before == side) continue;
+                if (EdgeDirection(definition, bar.Id) is { } expected && expected != stack.Direction) {
+                    suggestion = new(bar.Id, root.NodeId, expected, side);
                     break;
                 }
             }
@@ -91,7 +80,7 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     private static bool StillApplies(DirectionSuggestion suggestion, TemplateDefinition? definition) => definition is not null
-        && definition.InfoBars.FirstOrDefault(bar => bar.InfoBarId == suggestion.InfoBarId)?.Root is ContainerNode { Layout: StackLayout stack } root
+        && definition.FindBar(suggestion.InfoBarId)?.Root is ContainerNode { Layout: StackLayout stack } root
         && root.NodeId == suggestion.RootNodeId && stack.Direction != suggestion.Direction
         && EdgeDirection(definition, suggestion.InfoBarId) == suggestion.Direction;
 
@@ -107,7 +96,7 @@ public sealed partial class StudioWorkspaceViewModel {
         if (_directionSuggestion is not { } suggestion) return;
         SetDirectionSuggestion(null);
         RunStructureEdit(capture => {
-            var bar = capture.Definition.InfoBars.First(item => item.InfoBarId == suggestion.InfoBarId);
+            var bar = capture.Definition.FindBar(suggestion.InfoBarId)!;
             var root = (ContainerNode)bar.Root;
             var stack = (StackLayout)root.Layout;
             return _structureEditor.UpdateNode(capture.Definition, capture.Capabilities,
@@ -116,14 +105,9 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     /// <summary>An info bar named by where it sits: “Bottom info bar”, “Overlay info bar”.</summary>
-    private string InfoBarName(TemplateDefinition definition, string infoBarId) {
-        var sides = Sides(definition, infoBarId).ToArray();
-        if (sides.Length == 1) return Text("Studio_InfoBar" + sides[0], sides[0] + " info bar");
-        if (sides.Length > 1) return string.Format(_localization.Culture, Text("Studio_InfoBarSides", "Info bar · {0}"),
-            string.Join(" · ", sides.Select(SideText)));
-        return definition.Placements.Any(placement => placement.InfoBarId == infoBarId)
-            ? Text("Studio_InfoBarOverlay", "Overlay info bar") : Text("Studio_InfoBarUnplaced", "Unplaced info bar");
-    }
+    private string InfoBarName(TemplateDefinition definition, string infoBarId) => definition.SideOf(infoBarId) is { } side
+        ? Text("Studio_InfoBar" + side, side + " info bar")
+        : Text("Studio_InfoBarOverlay", "Overlay info bar");
 
     private string SideText(FrameSide side) => Text("StudioEnum_FrameSide_" + side, side.ToString().ToLowerInvariant());
 }
