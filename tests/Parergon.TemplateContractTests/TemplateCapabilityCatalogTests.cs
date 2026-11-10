@@ -58,24 +58,6 @@ public sealed class TemplateCapabilityCatalogTests {
     }
 
     [Fact]
-    public void A_text_that_is_the_only_content_of_a_bordered_box_is_a_label_not_an_object() {
-        var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var bar = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
-        var root = (ContainerNode)bar.Root;
-        var label = new TextNode { NodeId = "label", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "F" }] } };
-        ContainerNode Box(ContainerBorder? border) => new() {
-            NodeId = "box", Layout = new StackLayout { Direction = StackDirection.Horizontal }, Border = border,
-            Children = [new ChildSlot { Node = label }],
-        };
-        TemplateDefinition With(ContainerNode box) => source with {
-            InfoBars = [bar with { Root = root with { Children = [.. root.Children, new ChildSlot { Node = box }] } }],
-        };
-
-        Assert.Empty(Of(TemplateCapabilityCatalog.Derive(With(Box(new ContainerBorder { Width = 4, Color = "#FFFFFFFF" }))).Rules, "label"));
-        Assert.Equal(TextFields, Of(TemplateCapabilityCatalog.Derive(With(Box(null))).Rules, "label"));
-    }
-
-    [Fact]
     public void The_same_design_yields_the_same_result_and_a_snapshot_exposes_it() {
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         Assert.Same(TemplateCapabilityCatalog.Derive(snapshot.Definition), TemplateCapabilityCatalog.Derive(snapshot.Definition));

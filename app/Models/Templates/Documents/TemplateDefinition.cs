@@ -349,6 +349,20 @@ public sealed record GlyphSeparator : SeparatorSpec {
 
 public sealed record TextNode : DesignNode {
     public required DesignTextContent Content { get; init; }
+    /// <summary>
+    /// A short fixed caption drawn before the text, such as F, S or ISO. It belongs to the text: it uses the
+    /// text's font family, weight and colour, scales with its size, and disappears with it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TextLabel? Label { get; init; }
+}
+
+public enum TextLabelBox { None, Outline }
+
+public sealed record TextLabel {
+    public required string Text { get; init; }
+    /// <summary>None draws the caption alone; Outline draws it inside a rounded frame.</summary>
+    public TextLabelBox Box { get; init; } = TextLabelBox.None;
 }
 public sealed record DesignTextContent {
     public required ImmutableArray<DesignTextSegment> Segments { get; init; }

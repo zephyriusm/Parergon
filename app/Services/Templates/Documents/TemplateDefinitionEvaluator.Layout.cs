@@ -36,7 +36,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             return result with { Inset = Insets(source.Inset), EmptyBehavior = Empty(source.EmptyBehavior) };
         }
 
-        private EvaluatedNode Node(DesignNode source, string infoBarId, ResolvedStyle parent, string path) {
+        private EvaluatedNode Node(DesignNode source, string infoBarId, ResolvedStyle parent, string path, double labelColumn = 0) {
             var id = Key(infoBarId, source.NodeId);
             _occurrences.Add(id, new(infoBarId, source.NodeId));
             if (!source.Enabled || source is LogoNode { Source: NoLogoSource }) return Inactive(source, id);
@@ -51,6 +51,7 @@ public sealed partial class TemplateDefinitionEvaluator {
                     if (content.HideNode || string.IsNullOrWhiteSpace(content.Value) && source.EmptyBehavior == EmptyBehavior.Collapse) {
                         return Inactive(source, id);
                     }
+                    if (text.Label is { } label) return Labelled(label, content.Value, style, parent, source.NodeId, id, infoBarId, empty, path, labelColumn);
                     _leaves.Add(id, TextPaint(content.Value, style, id, infoBarId, path));
                     return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true, !string.IsNullOrWhiteSpace(content.Value));
                 case LogoNode logo:
@@ -75,6 +76,95 @@ public sealed partial class TemplateDefinitionEvaluator {
                     return new(new LayoutLeaf(id, LayoutLeafKind.Spacer) { EmptyBehavior = empty }, true, false);
                 default:
                     throw Failure(path, "Unsupported node kind.");
+            }
+        }
+
+        // Label geometry in multiples of the text's own size, so a label keeps its proportions at any size.
+        private const double LabelFontScale = 0.8;
+        private const double LabelGap = 40d / 35;
+        private const double PlainLabelGap = 0.35;
+        private const double LabelPaddingX = 14d / 35;
+        private const double LabelPaddingY = 11d / 35;
+        private const double LabelStroke = 4d / 35;
+        private const double LabelRadius = 13d / 35;
+        private const double LabelMinimumWidth = 75d / 35;
+        private const double LabelMinimumHeight = 54d / 35;
+
+        /// <summary>
+        /// A labelled text is one design object drawn as a caption and a value side by side. The object's own
+        /// layout ID is the pair, so selection and highlighting cover both; the parts get derived IDs.
+        /// </summary>
+        private EvaluatedNode Labelled(TextLabel label, string value, ResolvedStyle style, ResolvedStyle container, string nodeId, string id,
+            string infoBarId, LayoutEmptyBehavior empty, string path, double labelColumn) {
+            var em = style.FontSize.Value;
+            var valueId = Key(infoBarId, nodeId, 'v');
+            var captionId = Key(infoBarId, nodeId, 'c');
+            var boxId = Key(infoBarId, nodeId, 'x');
+            _leaves.Add(valueId, TextPaint(value, style, valueId, infoBarId, path));
+            _leaves.Add(captionId, TextPaint(label.Text, CaptionStyle(style, container), captionId, infoBarId, path + ".label"));
+            var outlined = label.Box == TextLabelBox.Outline;
+            var box = new LayoutContainer(boxId) {
+                MainAlignment = LayoutAlignment.Center, CrossAlignment = LayoutAlignment.Center,
+                Padding = outlined ? new DuInsets(em * LabelPaddingX, em * LabelPaddingY, em * LabelPaddingX, em * LabelPaddingY) : DuInsets.Zero,
+                Children = [new LayoutChildSlot(new LayoutLeaf(captionId))],
+            };
+            if (outlined) {
+                _decorations.Add(boxId, new ContainerDecoration(null, Foreground(style.Foreground, boxId, infoBarId), em * LabelStroke, em * LabelRadius));
+            }
+            var pair = new LayoutContainer(id) {
+                // The parts are clipped by the container that holds the text, as a plain text would be.
+                Overflow = LayoutOverflow.Visible,
+                Gap = em * (outlined ? LabelGap : PlainLabelGap), CrossAlignment = LayoutAlignment.Center, EmptyBehavior = empty,
+                Children = [
+                    new LayoutChildSlot(box) {
+                        Width = outlined ? LayoutAxisSize.Content(Math.Max(em * LabelMinimumWidth, labelColumn)) : LayoutAxisSize.Content(),
+                        Height = outlined ? LayoutAxisSize.Content(em * LabelMinimumHeight) : LayoutAxisSize.Content(),
+                    },
+                    new LayoutChildSlot(new LayoutLeaf(valueId)),
+                ],
+            };
+            return new(pair, true, !string.IsNullOrWhiteSpace(value));
+        }
+
+        /// <summary>
+        /// The caption takes the text's family, weight and colour at a smaller, upright size. Its fallback fonts
+        /// come from the surrounding container, because a text may narrow its own fallbacks to suit its value.
+        /// </summary>
+        private static ResolvedStyle CaptionStyle(ResolvedStyle style, ResolvedStyle container) => style with {
+            FontSize = new DesignFontSize { Value = style.FontSize.Value * LabelFontScale }, Slant = FontSlant.Normal,
+            FallbackFamilyIds = container.FallbackFamilyIds,
+        };
+
+        /// <summary>
+        /// Framed labels stacked in one column share the width of the widest, so the values beside them line up.
+        /// Returns zero when the container is not a column or holds fewer than two framed labels.
+        /// </summary>
+        private double LabelColumn(ContainerNode source, string infoBarId, ResolvedStyle style, string path) {
+            if (source.Layout is not StackLayout { Direction: StackDirection.Vertical }) return 0;
+            var widest = 0d;
+            var count = 0;
+            for (var index = 0; index < source.Children.Length; index++) {
+                if (source.Children[index].Node is not TextNode { Enabled: true, Label: { Box: TextLabelBox.Outline } label } text) continue;
+                var own = Cascade(style, text.StyleId, text.TextStyle);
+                var captionPath = path + ".children[" + index + "].node.label";
+                var paint = TextPaint(label.Text, CaptionStyle(own, style), Key(infoBarId, text.NodeId, 'c'), infoBarId, captionPath);
+                widest = Math.Max(widest, TextWidthDu(paint, label.Text, captionPath) + 2 * own.FontSize.Value * LabelPaddingX);
+                count++;
+            }
+            return count >= 2 ? widest : 0;
+        }
+
+        /// <summary>The natural width the layout engine gives one line of this text.</summary>
+        private double TextWidthDu(ContainerTextPaint paint, string text, string path) {
+            var pixels = _output.ResolveFontSizeDu(paint.FontSize, path + ".fontSize") * _output.PixelsPerDu;
+            var font = paint.ResolvedFont!;
+            try {
+                var measured = _owner._measurement.Measure(font.AbsolutePath, text, pixels, font.FreeTypeFaceIndex,
+                    fontFallbacks: paint.FontFallbacks);
+                return (measured.AdvanceWidthPx + Math.Max(0, -measured.InkBounds.LeftPx)
+                    + Math.Max(0, measured.InkBounds.RightPx - measured.AdvanceWidthPx)) / _output.PixelsPerDu;
+            } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException) {
+                throw Failure(path, "The label cannot be measured: " + exception.Message, exception);
             }
         }
 
@@ -108,9 +198,10 @@ public sealed partial class TemplateDefinitionEvaluator {
         private EvaluatedNode Container(ContainerNode source, string id, string infoBarId, ResolvedStyle style, string path) {
             var children = new List<LayoutChildSlot>();
             var evaluatedChildren = new List<EvaluatedNode>();
+            var labelColumn = LabelColumn(source, infoBarId, style, path);
             for (var index = 0; index < source.Children.Length; index++) {
                 var slot = source.Children[index];
-                var child = Node(slot.Node, infoBarId, style, path + ".children[" + index + "].node");
+                var child = Node(slot.Node, infoBarId, style, path + ".children[" + index + "].node", labelColumn);
                 evaluatedChildren.Add(child);
                 var size = slot.Node.Size ?? new NodeSize();
                 var horizontal = slot.Layout.HorizontalAlign;

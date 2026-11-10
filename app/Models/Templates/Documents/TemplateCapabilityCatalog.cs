@@ -42,7 +42,7 @@ public static class TemplateCapabilityCatalog {
         if (node.NodeId is null) return;
         var target = new NodeCapabilityTarget { NodeId = node.NodeId };
         switch (node) {
-            case TextNode when !IsBoxedLabel(parent):
+            case TextNode:
                 foreach (var property in TextProperties) rules.Add(Rule(target, property));
                 break;
             case LogoNode:
@@ -61,13 +61,6 @@ public static class TemplateCapabilityCatalog {
                 break;
         }
     }
-
-    /// <summary>
-    /// A text that is the only content of a bordered box is a drawn label such as F, S or ISO, not an
-    /// object of its own. This shape stays recognised until labels become part of the text they describe.
-    /// </summary>
-    private static bool IsBoxedLabel(ContainerNode? parent) =>
-        parent is { Border: not null, AsCard: false } && !parent.Children.IsDefault && parent.Children.Length == 1;
 
     private static CapabilityRule Rule(CapabilityTarget target, string property) => property switch {
         "stack.gap" => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable, Range = CardGapRange },

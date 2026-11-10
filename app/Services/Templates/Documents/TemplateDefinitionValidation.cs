@@ -186,6 +186,12 @@ public sealed partial class TemplateDocumentValidator {
                         break;
                     case TextNode text:
                         Content(text.Content, item.Path + ".content");
+                        if (text.Label is { } label) {
+                            if (string.IsNullOrWhiteSpace(label.Text) || label.Text.Any(char.IsControl)) {
+                                Error(item.Path + ".label.text", "A label must contain visible text without control characters.");
+                            } else Unicode(label.Text, item.Path + ".label.text");
+                            EnumValue(label.Box, item.Path + ".label.box");
+                        }
                         break;
                     case LogoNode logo:
                         LogoSource(logo.Source, item.Path + ".source");
