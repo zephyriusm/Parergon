@@ -82,7 +82,7 @@ public sealed class StudioEdgeDirectionTests {
         var frame = capture.Definition.Frame;
         var edge = Edge(frame, from);
         frame = With(With(frame, from, new NoFrameEdge()), to, edge);
-        draft.CommitEdit(capture, capture.Definition with { Frame = frame }, capture.Capabilities, capture.Metadata);
+        draft.CommitEdit(capture, capture.Definition with { Frame = frame }, capture.Metadata);
         workspace.RefreshDraftState();
     }
 

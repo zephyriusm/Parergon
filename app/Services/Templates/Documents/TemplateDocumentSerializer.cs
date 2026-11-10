@@ -7,13 +7,12 @@ using Parergon.App.Models.Templates.Documents;
 namespace Parergon.App.Services.Templates.Documents;
 
 /// <summary>
-/// Strict, detached persistence boundary for library schema 2, definition 9 and capability 3.
+/// Strict, detached persistence boundary for library schema 2 and definition 9.
 /// It validates design documents without loading fonts, photos or an output context.
 /// </summary>
 public sealed class TemplateDocumentSerializer {
     public const int LibrarySchemaVersion = 2;
     public const int DefinitionFormatVersion = 9;
-    public const int CapabilityFormatVersion = 3;
 
     internal static JsonSerializerOptions Options { get; } = CreateOptions();
     private readonly TemplateDocumentValidator _validator = new();
@@ -26,7 +25,6 @@ public sealed class TemplateDocumentSerializer {
             CurrentRevision = document.CurrentRevision with {
                 Snapshot = document.CurrentRevision.Snapshot with {
                     Definition = NormalizeDefinition(document.CurrentRevision.Snapshot.Definition),
-                    Capabilities = NormalizeCapabilities(document.CurrentRevision.Snapshot.Capabilities),
                 },
             },
         };
@@ -43,63 +41,40 @@ public sealed class TemplateDocumentSerializer {
 
     public string SerializeSnapshot(TemplateSnapshot snapshot) {
         ArgumentNullException.ThrowIfNull(snapshot);
-        RequireValid(_validator.Validate(snapshot.Definition, snapshot.Capabilities));
+        RequireValid(_validator.Validate(snapshot.Definition));
         return Write(DeserializeSnapshot(Write(snapshot)));
     }
 
     public TemplateDefinition DeserializeDefinition(string json) {
         var definition = Read<TemplateDefinition>(json);
-        RequireValid(_validator.Validate(definition, EmptyCapabilities()));
+        RequireValid(_validator.Validate(definition));
         return NormalizeDefinition(definition);
     }
 
-    public TemplateCapabilities DeserializeCapabilities(string json) {
-        var capabilities = Read<TemplateCapabilities>(json);
-        if (capabilities.FormatVersion != CapabilityFormatVersion) {
-            throw TemplateJsonGuard.Error("$.formatVersion", $"Expected capability format {CapabilityFormatVersion}.");
-        }
-        if (capabilities.Rules.IsDefault) {
-            throw TemplateJsonGuard.Error("$.rules", "Rules must be an array.");
-        }
-        return capabilities;
+    public TemplateSnapshot CreateSnapshot(TemplateDefinition definition) {
+        var content = CaptureContent(definition);
+        return new TemplateSnapshot { ContentHash = Hash(content), Definition = content.Definition };
     }
 
-    public TemplateSnapshot CreateSnapshot(TemplateDefinition definition, TemplateCapabilities capabilities) {
-        var content = CaptureContent(definition, capabilities);
-        return new TemplateSnapshot {
-            ContentHash = Hash(content),
-            Definition = content.Definition,
-            Capabilities = content.Capabilities,
-        };
-    }
-
-    public string ComputeContentHash(TemplateDefinition definition, TemplateCapabilities capabilities) => Hash(CaptureContent(definition, capabilities));
+    public string ComputeContentHash(TemplateDefinition definition) => Hash(CaptureContent(definition));
 
     private TemplateSnapshot ValidateSnapshot(TemplateSnapshot snapshot) {
-        RequireValid(_validator.Validate(snapshot.Definition, snapshot.Capabilities));
-        var content = new ContentPayload {
-            Definition = NormalizeDefinition(snapshot.Definition),
-            Capabilities = NormalizeCapabilities(snapshot.Capabilities),
-        };
+        RequireValid(_validator.Validate(snapshot.Definition));
+        var content = new ContentPayload { Definition = NormalizeDefinition(snapshot.Definition) };
         var expected = Hash(content);
         if (snapshot.ContentHash is null || !string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase)) {
-            throw TemplateJsonGuard.Error("$.contentHash", "Content hash does not match the complete definition and capabilities.");
+            throw TemplateJsonGuard.Error("$.contentHash", "Content hash does not match the complete definition.");
         }
-        return snapshot with { Definition = content.Definition, Capabilities = content.Capabilities };
+        return snapshot with { Definition = content.Definition };
     }
 
-    private ContentPayload CaptureContent(TemplateDefinition definition, TemplateCapabilities capabilities) {
+    private ContentPayload CaptureContent(TemplateDefinition definition) {
         ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(capabilities);
-        RequireValid(_validator.Validate(definition, capabilities));
-        // The round trip also rejects invalid in-memory enum values, nulls and Unicode,
-        // and detaches every JsonElement from caller-owned JsonDocuments.
-        var captured = Read<ContentPayload>(Write(new ContentPayload { Definition = definition, Capabilities = capabilities }));
-        RequireValid(_validator.Validate(captured.Definition, captured.Capabilities));
-        return captured with {
-            Definition = NormalizeDefinition(captured.Definition),
-            Capabilities = NormalizeCapabilities(captured.Capabilities),
-        };
+        RequireValid(_validator.Validate(definition));
+        // The round trip also rejects invalid in-memory enum values, nulls and Unicode.
+        var captured = Read<ContentPayload>(Write(new ContentPayload { Definition = definition }));
+        RequireValid(_validator.Validate(captured.Definition));
+        return captured with { Definition = NormalizeDefinition(captured.Definition) };
     }
 
     private static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
@@ -114,68 +89,10 @@ public sealed class TemplateDocumentSerializer {
             : normalized;
     }
 
-    private static TemplateCapabilities NormalizeCapabilities(TemplateCapabilities capabilities) => capabilities with {
-        Rules = capabilities.Rules.Select((rule, ruleIndex) => {
-            var values = rule.AllowedValues.Select(value => NormalizeAllowedValue(rule.Property, value)).ToImmutableArray();
-            for (var i = 0; i < values.Length; i++) {
-                for (var j = 0; j < i; j++) {
-                    if (JsonElement.DeepEquals(values[i], values[j])) {
-                        throw TemplateJsonGuard.Error($"$.capabilities.rules[{ruleIndex}].allowedValues[{i}]",
-                            "Allowed values must remain distinct after applying fixed schema defaults.");
-                    }
-                }
-            }
-            return rule with { AllowedValues = values };
-        }).ToImmutableArray(),
-    };
-
-    private static JsonElement NormalizeAllowedValue(string property, JsonElement value) {
-        if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("mode", out var mode)
-            && mode.ValueKind == JsonValueKind.String && mode.GetString() == "inherit") {
-            return value.Clone();
-        }
-        return property switch {
-            "text.content" => NormalizeValue<DesignTextContent>(value),
-            "text.font.familyId" or "graphic.assetId" or "formatting.locale" => NormalizeValue<string>(value),
-            "text.font.weight" => NormalizeValue<int>(value),
-            "text.font.slant" => NormalizeValue<FontSlant>(value),
-            "text.font.fallbackFamilyIds" => NormalizeValue<ImmutableArray<string>>(value),
-            "text.fontSize" => NormalizeValue<DesignFontSize>(value),
-            "text.lineHeight" => NormalizeValue<LineHeight>(value),
-            "text.foreground" => NormalizeValue<ForegroundSpec>(value),
-            "text.align" => NormalizeValue<TextAlignment>(value),
-            "node.enabled" or "formatting.cameraModelSymbols" => NormalizeValue<bool>(value),
-            "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness" => NormalizeValue<AxisSize>(value),
-            "graphic.source" => NormalizeValue<LogoSourceSpec>(value),
-            "graphic.tint" => NormalizeValue<GraphicTint>(value),
-            "graphic.opacity" or "container.radius" or "stack.gap" => NormalizeValue<double>(value),
-            "container.padding" or "placement.inset" => NormalizeValue<Insets>(value),
-            "container.background" => NormalizeValue<BackgroundSpec>(value),
-            "container.border" => NormalizeValue<ContainerBorder>(value),
-            "stack.separator" => NormalizeValue<SeparatorSpec>(value),
-            "stack.direction" => NormalizeValue<StackDirection>(value),
-            "stack.crossAlign" => NormalizeValue<CrossAlignment>(value),
-            "placement.anchor" => NormalizeValue<OverlayAnchor>(value),
-            "placement.offset" => NormalizeValue<DesignOffset>(value),
-            "placement.reference" => NormalizeValue<OverlayReference>(value),
-            "placement.clip" => NormalizeValue<OverlayClip>(value),
-            "placement.emptyBehavior" => NormalizeValue<EmptyBehavior>(value),
-            "formatting.onMissing" => NormalizeValue<MissingValuePolicy>(value),
-            _ => throw TemplateJsonGuard.Error("$.capabilities", "Unknown capability property."),
-        };
-    }
-
-    private static JsonElement NormalizeValue<T>(JsonElement value) =>
-        JsonSerializer.SerializeToElement(value.Deserialize<T>(Options), Options);
-
-    private static TemplateCapabilities EmptyCapabilities() => new() { FormatVersion = CapabilityFormatVersion, Rules = [] };
-
     // Only callers that have completed structural validation may use this path.
     // It does not re-enter the validator, so library integrity checks are acyclic.
-    internal static string ComputeValidatedContentHash(TemplateDefinition definition, TemplateCapabilities capabilities) => Hash(new ContentPayload {
-        Definition = NormalizeDefinition(definition),
-        Capabilities = NormalizeCapabilities(capabilities),
-    });
+    internal static string ComputeValidatedContentHash(TemplateDefinition definition) =>
+        Hash(new ContentPayload { Definition = NormalizeDefinition(definition) });
 
     private static string Hash(ContentPayload content) {
         var element = JsonSerializer.SerializeToElement(content, Options);
@@ -231,6 +148,5 @@ public sealed class TemplateDocumentSerializer {
 
     private sealed record ContentPayload {
         public required TemplateDefinition Definition { get; init; }
-        public required TemplateCapabilities Capabilities { get; init; }
     }
 }

@@ -58,7 +58,7 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     /// <summary>The design the preview draws: the trial in the Gallery view, otherwise the draft.</summary>
-    private (TemplateDefinition Definition, TemplateCapabilities Capabilities) PreviewDesign(Models.Templates.Studio.StudioDraft draft) =>
-        _isGalleryView && _galleryTrial?.TrialSnapshot is { } trial ? (trial.Definition, trial.Capabilities)
-            : (draft.WorkingDefinition, draft.WorkingCapabilities);
+    private TemplateDefinition PreviewDesign(Models.Templates.Studio.StudioDraft draft) =>
+        _isGalleryView && _galleryTrial?.TrialSnapshot is { } trial ? trial.Definition
+            : draft.WorkingDefinition;
 }

@@ -47,13 +47,13 @@ public sealed partial class StudioWorkspaceViewModel {
             var parent = (ContainerNode)FindNode(capture.Definition, source.ParentNodeId!)!;
             var layout = source.ParentNodeId == drop.ParentNodeId ? parent.Children[source.Index].Layout : new ChildLayout();
             var at = drop.Kind == StudioPreviewDropKind.Combine && drop.CombineAfter ? drop.Index + 1 : drop.Index;
-            var moved = _structureEditor.MoveNode(capture.Definition, capture.Capabilities, nodeId, drop.ParentNodeId, Adjust(at), layout);
+            var moved = _structureEditor.MoveNode(capture.Definition, nodeId, drop.ParentNodeId, Adjust(at), layout);
             if (drop.Kind == StudioPreviewDropKind.Align && FindNode(moved.Definition, drop.ParentNodeId) is ContainerNode { Layout: StackLayout stack } container) {
-                moved = _structureEditor.UpdateNode(moved.Definition, moved.Capabilities,
+                moved = _structureEditor.UpdateNode(moved.Definition,
                     container with { Layout = stack with { MainAlign = drop.Align!.Value } }) with { SelectedNodeId = nodeId };
             }
             if (drop.Kind == StudioPreviewDropKind.Combine) {
-                moved = _structureEditor.GroupNodes(moved.Definition, moved.Capabilities, [nodeId, drop.TargetNodeId]) with { SelectedNodeId = nodeId };
+                moved = _structureEditor.GroupNodes(moved.Definition, [nodeId, drop.TargetNodeId]) with { SelectedNodeId = nodeId };
             }
             return moved;
         });
@@ -187,7 +187,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 StudioHandleKind.PaddingTop => container with { Padding = container.Padding with { Top = value } },
                 _ => container with { Padding = container.Padding with { Bottom = value } },
             };
-            return _structureEditor.UpdateNode(capture.Definition, capture.Capabilities, updated);
+            return _structureEditor.UpdateNode(capture.Definition, updated);
         });
     }
 
@@ -197,7 +197,7 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             var draft = _activeDraft!;
             var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
-            draft.CommitEdit(capture, change(capture.Definition), capture.Capabilities, capture.Metadata,
+            draft.CommitEdit(capture, change(capture.Definition), capture.Metadata,
                 SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             SetError("");
             _displayedDefinition = null;

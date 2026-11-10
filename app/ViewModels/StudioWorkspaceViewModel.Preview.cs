@@ -17,7 +17,6 @@ public sealed partial class StudioWorkspaceViewModel {
     private long _previewGeneration;
     private string? _previewDraftId;
     private TemplateDefinition? _previewDefinition;
-    private TemplateCapabilities? _previewCapabilities;
     private WriteableBitmap? _previewBitmap;
     private ContainerNativePlan? _previewPlan;
     private string _previewPhotoPath = "";
@@ -98,12 +97,9 @@ public sealed partial class StudioWorkspaceViewModel {
     private void UpdatePreviewForDraft() {
         var draftId = HasDraft ? _activeDraft!.DraftId : null;
         var definition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-        var capabilities = HasDraft ? _activeDraft!.WorkingCapabilities : null;
-        if (_previewDraftId == draftId && ReferenceEquals(_previewDefinition, definition)
-            && ReferenceEquals(_previewCapabilities, capabilities)) return;
+        if (_previewDraftId == draftId && ReferenceEquals(_previewDefinition, definition)) return;
         _previewDraftId = draftId;
         _previewDefinition = definition;
-        _previewCapabilities = capabilities;
         QueuePreview();
     }
 
@@ -126,19 +122,19 @@ public sealed partial class StudioWorkspaceViewModel {
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
-        var (definition, capabilities) = PreviewDesign(draft);
+        var definition = PreviewDesign(draft);
         if (_previewIsSample) {
             var placeholders = StudioSamplePhoto.ShowMissingFields(definition);
             // A template whose rules forbid the placeholder is previewed with its own policy.
-            try { _serializer.CreateSnapshot(placeholders, capabilities); definition = placeholders; }
+            try { _serializer.CreateSnapshot(placeholders); definition = placeholders; }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.Text.Json.JsonException) { }
         }
-        PreviewWork = RenderPreviewAsync(draft.DraftId, definition, capabilities,
+        PreviewWork = RenderPreviewAsync(draft.DraftId, definition,
             photoPath, ppiText, metadataOverride, generation, cancellation);
         return PreviewWork;
     }
 
-    private async Task RenderPreviewAsync(string draftId, TemplateDefinition definition, TemplateCapabilities capabilities,
+    private async Task RenderPreviewAsync(string draftId, TemplateDefinition definition,
         string photoPath, string ppiText, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation) {
         try {
             double? ppi = null;
@@ -149,7 +145,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 }
                 ppi = parsed;
             }
-            var snapshot = _serializer.CreateSnapshot(definition, capabilities);
+            var snapshot = _serializer.CreateSnapshot(definition);
             var result = metadataOverride is null
                 ? await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
                 : await _previewService!.RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, ppi, 1280, cancellation.Token);

@@ -460,51 +460,6 @@
                                             </Expander>
                                         </StackPanel>
                                     </TabItem>
-                                    <TabItem x:Name="StudioGalleryTab" Header="{DynamicResource Studio_TabGallery}">
-                                        <StackPanel Spacing="10">
-                                            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                            <TextBlock Text="{DynamicResource Studio_GalleryNone}" IsVisible="{Binding !HasExposures}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                            <ItemsControl x:Name="StudioExposures" ItemsSource="{Binding Exposures}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:StudioExposureRowViewModel">
-                                                        <Border Classes="studio-card-section" Margin="0,0,0,8">
-                                                            <StackPanel Spacing="6">
-                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                                    <StackPanel>
-                                                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                                                                        <TextBlock Classes="panel-subtitle" Text="{Binding ObjectName}" IsVisible="{Binding HasObjectName}" />
-                                                                    </StackPanel>
-                                                                    <Button Grid.Column="1" Classes="ghost" Content="{DynamicResource Studio_GalleryRemove}" Command="{Binding RemoveCommand}" />
-                                                                </Grid>
-                                                                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                                </ComboBox>
-                                                                <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6" IsVisible="{Binding HasRange}">
-                                                                    <TextBlock Text="{DynamicResource Studio_GalleryRange}" VerticalAlignment="Center" />
-                                                                    <TextBox Grid.Column="1" Text="{Binding Min, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
-                                                                    <TextBox Grid.Column="2" Text="{Binding Max, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
-                                                                </Grid>
-                                                                <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6" IsVisible="{Binding HasFontSizeRanges}">
-                                                                    <TextBlock Text="{DynamicResource Studio_GalleryRangeDu}" VerticalAlignment="Center" />
-                                                                    <TextBox Grid.Column="1" Text="{Binding DuMin, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
-                                                                    <TextBox Grid.Column="2" Text="{Binding DuMax, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
-                                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_GalleryRangePt}" VerticalAlignment="Center" />
-                                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PtMin, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMin}" />
-                                                                    <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding PtMax, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{DynamicResource Studio_GalleryMax}" />
-                                                                </Grid>
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasExposureChoices}">
-                                                <ComboBox x:Name="StudioExposureChoice" ItemsSource="{Binding ExposureChoices}" SelectedItem="{Binding ExposureToAdd, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                </ComboBox>
-                                                <Button x:Name="StudioAddExposureButton" Grid.Column="1" Content="{DynamicResource Studio_GalleryAdd}" Command="{Binding AddExposureCommand}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </TabItem>
                                 </TabControl>
                                 <Expander x:Name="StudioTemplateDetails" Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
                                     <StackPanel Spacing="8">

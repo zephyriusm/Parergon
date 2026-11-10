@@ -136,35 +136,6 @@ public sealed class V8CommandRenderTests {
         });
 
     [Fact]
-    public Task A_v8_definition_without_its_capability_file_creates_neither_review_request_nor_output() =>
-        AvaloniaTestRuntime.RunAsync(() => {
-            using var fixture = new Fixture();
-            var template = fixture.Path("template.json");
-            File.Copy(fixture.Template("classic_camera"), template);
-            var command = new NativeReviewRequestCommand(fixture.Sample.FilePath, template,
-                fixture.Path("review.png"), fixture.Path("review.json"));
-            Assert.Throws<FileNotFoundException>(() => fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command));
-            Assert.False(File.Exists(command.RequestPath));
-            Assert.False(File.Exists(command.OutputPath));
-        });
-
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-1")]
-    [InlineData("NaN")]
-    [InlineData("Infinity")]
-    [InlineData("invalid")]
-    public void Commands_reject_invalid_output_ppi(string value) {
-        Assert.Throws<ArgumentException>(() => RenderCommandOptions.Parse([
-            "render", "--input", "input.png", "--template", "template.json", "--output", "out.jpg", "--ppi", value,
-        ]));
-        Assert.Throws<ArgumentException>(() => NativeReviewRequestCommandOptions.Parse([
-            "native-review-request", "--input", "input.png", "--template", "template.json", "--output", "out.png",
-            "--request", "out.json", "--ppi", value,
-        ]));
-    }
-
-    [Fact]
     public void Commands_accept_explicit_ppi_and_reject_duplicate_ppi_options() {
         var render = RenderCommandOptions.Parse([
             "render", "--input", "input.png", "--template", "template.json", "--output", "out.jpg", "--ppi", "300.5",

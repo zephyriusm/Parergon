@@ -158,21 +158,6 @@ public sealed class GalleryRealtimeEditingTests {
     });
 
     [Fact]
-    public Task A_schema_invalid_typed_neighbour_gets_a_field_error_without_blocking_valid_text() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture();
-        await fixture.InitializeAsync();
-        var photo = fixture.AddPhoto("schema-error");
-        fixture.Gallery.Session.SelectedImage = photo;
-        var padding = fixture.Field("container.padding");
-        padding.TypedEditor.Find("Left")!.TextValue = "-1";
-        fixture.SetCaption("Valid neighbour");
-        await fixture.Gallery.AutoEditWork;
-        Assert.True(padding.HasValidationError);
-        Assert.Equal("-1", padding.TypedEditor.Find("Left")!.TextValue);
-        Assert.Equal("Valid neighbour", fixture.Caption(photo));
-    });
-
-    [Fact]
     public Task Undo_targets_the_current_photo_and_template_undo_keeps_library_selection_in_sync() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
@@ -426,12 +411,6 @@ public sealed class GalleryRealtimeEditingTests {
         public Fixture() {
             var document = StudioTestFixtures.Document();
             var snapshot = document.CurrentRevision.Snapshot;
-            var padding = new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = snapshot.Definition.InfoBars[0].Root.NodeId },
-                Property = "container.padding", Mode = CapabilityMode.Editable,
-            };
-            snapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition,
-                snapshot.Capabilities with { Rules = snapshot.Capabilities.Rules.Add(padding) });
             document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(document))

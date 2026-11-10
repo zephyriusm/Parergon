@@ -39,7 +39,7 @@ public sealed class V8AutomaticForegroundTests {
                 Foreground = StyleValue<ForegroundSpec>.Explicit(foreground),
             } } }] },
         }] };
-        var snapshot = new TemplateDocumentSerializer().CreateSnapshot(definition, original.Capabilities);
+        var snapshot = new TemplateDocumentSerializer().CreateSnapshot(definition);
         var plan = V8PipelineTestFixtures.Plan(services, source, snapshot);
         var painted = Assert.Single(plan.Composition.InfoBarPlacements.SelectMany(item => item.Items).OfType<NativeTextInfoBarItem>());
         Assert.Equal(ArgbColor.Parse(expected), painted.Color);

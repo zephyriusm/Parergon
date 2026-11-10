@@ -69,10 +69,7 @@ public sealed class StudioDraftFactory {
             },
             Overlays = [],
         };
-        var capabilities = new TemplateCapabilities {
-            FormatVersion = TemplateDocumentSerializer.CapabilityFormatVersion, Rules = [],
-        };
-        return StudioDraft.Create(_serializer.CreateSnapshot(definition, capabilities),
+        return StudioDraft.Create(_serializer.CreateSnapshot(definition),
             new TemplateEntryMetadata { Name = name.Trim(), ThumbnailId = "v8.minimal" }, serializer: _serializer);
     }
 }

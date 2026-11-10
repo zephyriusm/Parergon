@@ -42,7 +42,7 @@ public sealed class StudioApplyDraftTests {
         var originalHash = first.Snapshot.ContentHash;
         draft.UpdateContent(draft.WorkingDefinition with {
             Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 7 },
-        }, draft.WorkingCapabilities);
+        });
         draft.Close();
         Assert.Equal(originalHash, service.ApplyDraft(capture, "three").Snapshot.ContentHash);
         Assert.Equal(originalHash, first.Snapshot.ContentHash);
@@ -167,7 +167,7 @@ public sealed class StudioApplyDraftTests {
         fixture.Session.SelectedImage = third;
         fixture.Draft.UpdateContent(fixture.Draft.WorkingDefinition with {
             Canvas = fixture.Draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 7 },
-        }, fixture.Draft.WorkingCapabilities);
+        });
         fixture.Draft.UpdateMetadata(fixture.Draft.Metadata with { Name = "Edited while applying" });
         release.SetResult(null!);
 

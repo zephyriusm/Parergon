@@ -34,7 +34,7 @@ public sealed class ImageExportFormattingSnapshotTests {
         });
         var enabledSnapshot = serializer.CreateSnapshot(snapshot.Definition with {
             Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = configuration.Configuration.Global.CameraModelSymbols },
-        }, snapshot.Capabilities);
+        });
         var source = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var directory = Directory.CreateTempSubdirectory("ParergonExportSnapshot-").FullName;
         var enabledDirectory = Directory.CreateDirectory(Path.Combine(directory, "enabled")).FullName;
@@ -59,7 +59,7 @@ public sealed class ImageExportFormattingSnapshotTests {
                 // batch has already captured both its inputs and their published formatting.
                 var changed = serializer.CreateSnapshot(snapshot.Definition with {
                     Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = false },
-                }, snapshot.Capabilities);
+                });
                 inputs[1] = inputs[1] with { Snapshot = changed };
             }
         });

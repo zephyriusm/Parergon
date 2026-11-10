@@ -172,7 +172,7 @@ public sealed class GalleryV8RenderServiceTests {
             var node = (TextNode)slot.Node;
             return Serializer.CreateSnapshot(snapshot.Definition with { InfoBars = [bar with { Root = root with {
                 Children = [slot with { Node = node with { Content = new DesignTextContent { Segments = [new LiteralSegment { Value = text }] } } }],
-            } }] }, snapshot.Capabilities);
+            } }] });
         }
 
         public string Source(string name, SKEncodedImageFormat format) {

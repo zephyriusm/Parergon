@@ -12,16 +12,15 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class GalleryCompositeCardTests {
     private readonly TemplateDocumentSerializer _serializer = new();
-    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
 
     [Fact]
     public void Card_marker_is_written_only_when_set_and_cannot_nest() {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        Assert.DoesNotContain("\"asCard\"", _serializer.SerializeSnapshot(_serializer.CreateSnapshot(source, Policy)));
+        Assert.DoesNotContain("\"asCard\"", _serializer.SerializeSnapshot(_serializer.CreateSnapshot(source)));
 
         var root = (ContainerNode)source.InfoBars[0].Root;
         var marked = WithRoot(source, root with { AsCard = true });
-        var json = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(marked, Policy));
+        var json = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(marked));
         Assert.Contains("\"asCard\": true", json);
         Assert.True(((ContainerNode)_serializer.DeserializeSnapshot(json).Definition.InfoBars[0].Root).AsCard);
 
@@ -29,10 +28,10 @@ public sealed class GalleryCompositeCardTests {
             NodeId = "inner-card", AsCard = true, Layout = new StackLayout { Direction = StackDirection.Vertical }, Children = root.Children,
         };
         var nested = WithRoot(source, root with { AsCard = true, Children = [new ChildSlot { Node = inner }] });
-        var error = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(nested, Policy));
+        var error = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(nested));
         Assert.Contains("asCard", error.Message);
         // The same inner card under an unmarked root is fine.
-        _serializer.CreateSnapshot(WithRoot(source, root with { Children = [new ChildSlot { Node = inner }] }), Policy);
+        _serializer.CreateSnapshot(WithRoot(source, root with { Children = [new ChildSlot { Node = inner }] }));
     }
 
     [Fact]

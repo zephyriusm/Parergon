@@ -20,7 +20,7 @@ public sealed class StudioCanvasAndCheckTests {
     public Task The_overflow_check_finds_the_narrow_portrait_and_phone_lens_cases_and_fitting_resolves_them() => Run(async (services, workspace) => {
         var check = services.GetRequiredService<StudioOverflowCheckService>();
         var draft = workspace.ActiveDraft!;
-        var cases = check.Check(draft.WorkingDefinition, draft.WorkingCapabilities, TestContext.Current.CancellationToken);
+        var cases = check.Check(draft.WorkingDefinition, TestContext.Current.CancellationToken);
         Assert.Equal(StudioOverflowCheckService.Ratios.Count * StudioOverflowCheckService.LensModels.Count, cases.Count);
         // Landscape photos have room for every name; a usual zoom fits camera portraits too.
         Assert.All(cases.Where(item => item.Ratio == "3:2"), item => Assert.True(item.Report.Fits, item.LensModel));
@@ -112,8 +112,7 @@ public sealed class StudioCanvasAndCheckTests {
     private static TemplateLibraryDocument Classic() {
         var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
         var snapshot = Serializer.CreateSnapshot(
-            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))),
-            Serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json"))));
+            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
         return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
     }

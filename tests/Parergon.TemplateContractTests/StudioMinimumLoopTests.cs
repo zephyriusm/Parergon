@@ -51,7 +51,7 @@ public sealed class StudioMinimumLoopTests {
         await workspace.OpenSelectedCommand.ExecuteAsync(null);
         Assert.False(workspace.HasUnsavedChanges);
         Assert.Equal(saved.CurrentRevision.Snapshot.ContentHash,
-            new TemplateDocumentSerializer().ComputeContentHash(workspace.ActiveDraft!.WorkingDefinition, workspace.ActiveDraft.WorkingCapabilities));
+            new TemplateDocumentSerializer().ComputeContentHash(workspace.ActiveDraft!.WorkingDefinition));
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class StudioMinimumLoopTests {
             Children = [root.Children[0] with { Node = complexText }],
         } }] };
         var serializer = new TemplateDocumentSerializer();
-        var draft = StudioDraft.Create(serializer.CreateSnapshot(definition, source.CurrentRevision.Snapshot.Capabilities),
+        var draft = StudioDraft.Create(serializer.CreateSnapshot(definition),
             TemplateEntryMetadata.FromDocument(source));
         using var workspace = CreateWorkspace();
         workspace.OpenDraft(draft);

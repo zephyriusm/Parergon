@@ -17,7 +17,7 @@ public sealed class StudioPropertyLabelTests {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var definition = draft.WorkingDefinition;
         var root = definition.InfoBars[0].Root;
-        var inspector = new StudioDesignInspectorViewModel(definition, draft.WorkingCapabilities, draft.Metadata,
+        var inspector = new StudioDesignInspectorViewModel(definition, draft.Metadata,
             root.NodeId, null, (_, _, _) => { }, localization: localization);
 
         var section = inspector.FindSection("node." + root.NodeId)!;

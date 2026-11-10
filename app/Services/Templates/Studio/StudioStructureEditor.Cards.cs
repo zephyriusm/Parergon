@@ -5,25 +5,19 @@ namespace Parergon.App.Services.Templates.Studio;
 
 /// <summary>
 /// Gallery cards: a container marked "as card" shows its objects as one card in Gallery. Combining
-/// wraps sibling objects in such a container (or marks a single container) and opens the shared
-/// text style and arrangement to Gallery; splitting removes the mark, and can dissolve the container.
+/// wraps sibling objects in such a container (or marks a single container); Gallery then offers the
+/// card's shared text style and arrangement. Splitting removes the mark, and can dissolve the container.
 /// </summary>
 public sealed partial class StudioStructureEditor {
-    /// <summary>What a card opens to Gallery on its container: the shared text style and the arrangement.</summary>
-    internal static readonly IReadOnlyList<string> CardProperties = [
-        "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
-        "stack.direction", "stack.crossAlign", "stack.gap",
-    ];
-
     /// <summary>
     /// One container keeps its layout and is marked; several siblings (or one non-container) are wrapped
     /// in a new container at the first one's place, laid out like their parent so the drawing stays the same.
     /// </summary>
-    public StudioStructureEditResult CombineAsCard(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult CombineAsCard(TemplateDefinition definition,
         IReadOnlyCollection<string> nodeIds) {
         ArgumentNullException.ThrowIfNull(nodeIds);
         if (nodeIds.Count == 0) throw new InvalidOperationException("Choose the objects to combine.");
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id)).OrderBy(entry => entry.ChildIndex).ToArray();
         if (entries.Any(entry => entry.Parent is null)) throw new InvalidOperationException("An InfoBar root cannot become a card.");
         var parent = entries[0].Parent!;
@@ -57,24 +51,18 @@ public sealed partial class StudioStructureEditor {
             children.Insert(at, new ChildSlot { Node = card, Layout = parent.Children[entries[0].ChildIndex].Layout });
             candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with { Children = [.. children] });
         }
-        var target = new NodeCapabilityTarget { NodeId = card.NodeId };
-        var existing = source.Capabilities.Rules.Where(rule => rule.Target == target).Select(rule => rule.Property).ToHashSet(StringComparer.Ordinal);
-        var added = CardProperties.Where(property => !existing.Contains(property)).Select(property => new CapabilityRule {
-            Target = target, Property = property, Mode = CapabilityMode.Editable,
-            Range = property == "stack.gap" ? new NumericRange { Min = 0, Max = 40 } : null,
-        });
-        return Complete(candidate, source.Capabilities with { Rules = source.Capabilities.Rules.AddRange(added) }, card.NodeId);
+        return Complete(candidate, card.NodeId);
     }
 
     /// <summary>
     /// Wraps adjacent objects of one stack in a new plain container at the first one's place. The group runs
     /// across its parent (a horizontal bar's group stacks vertically) and keeps its own spacing.
     /// </summary>
-    public StudioStructureEditResult GroupNodes(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult GroupNodes(TemplateDefinition definition,
         IReadOnlyList<string> nodeIds) {
         ArgumentNullException.ThrowIfNull(nodeIds);
         if (nodeIds.Count < 2) throw new InvalidOperationException("Choose at least two objects to group.");
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id)).OrderBy(entry => entry.ChildIndex).ToArray();
         if (entries.Any(entry => entry.Parent is null)) throw new InvalidOperationException("An InfoBar root cannot be grouped.");
         var parent = entries[0].Parent!;
@@ -93,24 +81,20 @@ public sealed partial class StudioStructureEditor {
         var at = parent.Children.Take(entries[0].ChildIndex).Count(slot => !removed.Contains(slot.Node.NodeId));
         children.Insert(at, new ChildSlot { Node = group, Layout = parent.Children[entries[0].ChildIndex].Layout });
         var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with { Children = [.. children] });
-        return Complete(candidate, source.Capabilities, nodeIds[0]);
+        return Complete(candidate, nodeIds[0]);
     }
 
     /// <summary>
-    /// Removes the card mark and what the card opened on its container. Dissolving also puts the
+    /// Removes the card mark. Dissolving also puts the
     /// container's objects back in its place, carrying down the text style they inherited from it.
     /// </summary>
-    public StudioStructureEditResult SplitCard(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult SplitCard(TemplateDefinition definition,
         string nodeId, bool dissolve) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var card = CardAncestor(source.Definition, nodeId) ?? throw new InvalidOperationException("The object is not in a card.");
         var entry = Locate(source.Definition, card.NodeId);
         var unmarked = card with { AsCard = false };
-        var target = new NodeCapabilityTarget { NodeId = card.NodeId };
-        var rules = source.Capabilities.Rules.Where(rule => rule.Target != target || !CardProperties.Contains(rule.Property)).ToImmutableArray();
-        if (!dissolve) {
-            return Complete(Replace(source.Definition, entry, unmarked), source.Capabilities with { Rules = rules }, card.NodeId);
-        }
+        if (!dissolve) return Complete(Replace(source.Definition, entry, unmarked), card.NodeId);
         if (entry.Parent is not { } parent) throw new InvalidOperationException("An InfoBar root cannot be dissolved.");
         var slot = parent.Children[entry.ChildIndex];
         if (parent.Layout is not StackLayout && card.Children.Length != 1) {
@@ -123,10 +107,8 @@ public sealed partial class StudioStructureEditor {
             Layout = parent.Layout is StackLayout ? new ChildLayout { AlignSelf = child.Layout.AlignSelf } : slot.Layout,
         });
         var children = parent.Children.RemoveAt(entry.ChildIndex).InsertRange(entry.ChildIndex, moved);
-        // The container is gone, so nothing may target it any more.
-        rules = [.. rules.Where(rule => rule.Target != target)];
         var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with { Children = children });
-        return Complete(candidate, source.Capabilities with { Rules = rules }, card.Children.FirstOrDefault()?.Node.NodeId ?? parent.NodeId);
+        return Complete(candidate, card.Children.FirstOrDefault()?.Node.NodeId ?? parent.NodeId);
     }
 
     /// <summary>The card container holding (or being) the node.</summary>

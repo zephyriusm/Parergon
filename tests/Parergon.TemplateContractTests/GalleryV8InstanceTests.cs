@@ -47,25 +47,6 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Fields_show_readonly_and_omit_hidden_without_granting_write_access() {
-        var document = Document();
-        var rules = document.CurrentRevision.Snapshot.Capabilities.Rules.Add(new CapabilityRule {
-            Target = new TemplateCapabilityTarget(), Property = "formatting.locale", Mode = CapabilityMode.Readonly,
-        }).Add(new CapabilityRule {
-            Target = new TemplateCapabilityTarget(), Property = "formatting.cameraModelSymbols", Mode = CapabilityMode.Hidden,
-        });
-        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules);
-        var service = Service;
-        var instance = service.Apply(document, "photo");
-        var fields = service.GetFields(instance);
-        Assert.Single(fields, field => field.Rule.Property == "text.content");
-        Assert.Contains(fields, field => field.Rule.Property == "formatting.locale" && field.Rule.Mode == CapabilityMode.Readonly);
-        Assert.DoesNotContain(fields, field => field.Rule.Property == "formatting.cameraModelSymbols");
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [new(new TemplateCapabilityTarget(), "formatting.locale", new GalleryValue<string>("en-US"))]));
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [new(new TemplateCapabilityTarget(), "formatting.cameraModelSymbols", new GalleryValue<bool>(false))]));
-    }
-
-    [Fact]
     public void Explicit_equal_values_and_inherit_remain_sparse_intent_until_reset_removes_the_field() {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
@@ -88,7 +69,7 @@ public sealed class GalleryV8InstanceTests {
     public void Typed_values_capability_units_ranges_and_allowed_values_are_checked_before_any_state_changes() {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
-        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 5, Unit = FontSizeUnit.Pt }));
+        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 4, Unit = FontSizeUnit.Pt }));
         Assert.Throws<JsonException>(() => service.CaptureCandidate(instance, [size]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Value = new GalleryValue<double>(24) }]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Target = new NodeCapabilityTarget { NodeId = "missing-node" } }]));
@@ -116,34 +97,13 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Node_disable_and_numeric_zero_are_real_values_and_do_not_remove_overrides() {
-        var document = Document();
-        var root = (ContainerNode)document.CurrentRevision.Snapshot.Definition.InfoBars[0].Root;
-        var rules = document.CurrentRevision.Snapshot.Capabilities.Rules.Add(new CapabilityRule {
-            Target = new NodeCapabilityTarget { NodeId = root.NodeId }, Property = "stack.gap", Mode = CapabilityMode.Editable,
-        }).Add(new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = NodeId }, Property = "node.enabled", Mode = CapabilityMode.Editable });
-        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules);
-        var service = Service;
-        var instance = service.Apply(document, "photo");
-        service.Commit(instance, service.CaptureCandidate(instance, [
-            new(new NodeCapabilityTarget { NodeId = root.NodeId }, "stack.gap", new GalleryValue<double>(0)),
-            new(Node(), "node.enabled", new GalleryValue<bool>(false)),
-        ]));
-        var materialized = service.Materialize(instance);
-        Assert.Equal(2, instance.Overrides.Length);
-        Assert.False(TextNode(materialized.Snapshot.Definition).Enabled);
-        Assert.Equal(0, ((StackLayout)((ContainerNode)materialized.Snapshot.Definition.InfoBars[0].Root).Layout).Gap);
-    }
-
-    [Fact]
     public void Stack_direction_and_cross_alignment_are_photo_overrides_that_rearrange_the_container() {
         var document = Document();
         var root = (ContainerNode)document.CurrentRevision.Snapshot.Definition.InfoBars[0].Root;
         var target = new NodeCapabilityTarget { NodeId = root.NodeId };
-        var rules = document.CurrentRevision.Snapshot.Capabilities.Rules
-            .Add(new CapabilityRule { Target = target, Property = "stack.direction", Mode = CapabilityMode.Editable })
-            .Add(new CapabilityRule { Target = target, Property = "stack.crossAlign", Mode = CapabilityMode.Editable });
-        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules);
+        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition with {
+            InfoBars = [document.CurrentRevision.Snapshot.Definition.InfoBars[0] with { Root = root with { AsCard = true } }],
+        });
         var service = Service;
         var instance = service.Apply(document, "photo");
         var scoped = target;
@@ -178,37 +138,14 @@ public sealed class GalleryV8InstanceTests {
         Assert.Equal(1, instance.EditRevision);
     }
 
-    [Fact]
-    public void Allowed_values_compare_complete_typed_intent_and_do_not_allow_an_unlisted_inherit_marker() {
-        var document = Document();
-        var rules = document.CurrentRevision.Snapshot.Capabilities.Rules.Select(rule => rule.Property == "text.fontSize"
-            ? rule with { AllowedValues = [JsonSerializer.SerializeToElement(new { value = 12, unit = "pt" })] } : rule).ToImmutableArray();
-        var service = Service;
-        var instance = service.Apply(WithSnapshot(document, document.CurrentRevision.Snapshot.Definition, rules), "photo");
-        var edit = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 12, Unit = FontSizeUnit.Pt }));
-        service.CaptureCandidate(instance, [edit]);
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [edit with {
-            Value = new GalleryValue<DesignFontSize>(new() { Value = 12, Unit = FontSizeUnit.Du }),
-        }]));
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [edit with { Value = new GalleryInheritValue() }]));
-        Assert.Empty(instance.Overrides);
-    }
-
     private TemplateLibraryDocument Document() {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition;
-        return WithSnapshot(document, definition, [
-            new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = NodeId }, Property = "text.content", Mode = CapabilityMode.Editable },
-            new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = NodeId }, Property = "text.fontSize", Mode = CapabilityMode.Editable,
-                AllowedUnits = [FontSizeUnit.Du, FontSizeUnit.Pt], Ranges = new FontSizeRanges {
-                    Du = new NumericRange { Min = 8, Max = 48 }, Pt = new NumericRange { Min = 6, Max = 36 },
-                } },
-        ]);
+        return WithSnapshot(document, definition);
     }
 
-    private TemplateLibraryDocument WithSnapshot(TemplateLibraryDocument document, TemplateDefinition definition, ImmutableArray<CapabilityRule> rules) =>
-        document with { CurrentRevision = document.CurrentRevision with { Snapshot = _serializer.CreateSnapshot(definition,
-            new TemplateCapabilities { FormatVersion = 3, Rules = rules }) } };
+    private TemplateLibraryDocument WithSnapshot(TemplateLibraryDocument document, TemplateDefinition definition) =>
+        document with { CurrentRevision = document.CurrentRevision with { Snapshot = _serializer.CreateSnapshot(definition) } };
     private static NodeCapabilityTarget Node() => new() { NodeId = NodeId };
     private static GalleryFieldOverride Text(string value) => new(Node(), "text.content",
         new GalleryValue<DesignTextContent>(new() { Segments = [new LiteralSegment { Value = value }] }));

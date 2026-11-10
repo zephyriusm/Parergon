@@ -72,36 +72,6 @@ public sealed class StudioDesignTabTests {
         Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
     }
 
-    [Fact]
-    public void The_gallery_tab_lists_a_card_and_its_rows_and_edits_permission_range_and_membership() {
-        using var workspace = Open();
-        Select(workspace, "identity-group");
-        Assert.True(workspace.HasExposures);
-        Assert.Contains(workspace.Exposures, row => !row.HasObjectName && row.Rule.Property == "stack.gap");
-        Assert.Contains(workspace.Exposures, row => row.HasObjectName);
-        var rules = workspace.ActiveDraft!.WorkingCapabilities.Rules.Length;
-
-        var gap = workspace.Exposures.Single(row => !row.HasObjectName && row.Rule.Property == "stack.gap");
-        Assert.True(gap.HasRange);
-        gap.Max = "40";
-        Assert.Equal(40, Rule(workspace, "identity-group", "stack.gap").Range!.Max);
-
-        gap = workspace.Exposures.Single(row => !row.HasObjectName && row.Rule.Property == "stack.gap");
-        gap.Mode = gap.ModeOptions.Single(option => option.Value == nameof(CapabilityMode.Readonly));
-        Assert.Equal(CapabilityMode.Readonly, Rule(workspace, "identity-group", "stack.gap").Mode);
-
-        Assert.DoesNotContain(workspace.ExposureChoices, option => option.Value == "stack.gap");
-        workspace.ExposureToAdd = workspace.ExposureChoices.Single(option => option.Value == "container.radius");
-        workspace.AddExposureCommand.Execute(null);
-        Assert.Equal(rules + 1, workspace.ActiveDraft.WorkingCapabilities.Rules.Length);
-        Assert.Equal(CapabilityMode.Editable, Rule(workspace, "identity-group", "container.radius").Mode);
-
-        workspace.Exposures.Single(row => row.Rule.Property == "container.radius").RemoveCommand.Execute(null);
-        Assert.Equal(rules, workspace.ActiveDraft.WorkingCapabilities.Rules.Length);
-        workspace.UndoCommand.Execute(null);
-        Assert.Equal(rules + 1, workspace.ActiveDraft.WorkingCapabilities.Rules.Length);
-    }
-
     private static CapabilityRule Rule(StudioWorkspaceViewModel workspace, string nodeId, string property) =>
         workspace.ActiveDraft!.WorkingCapabilities.Rules.Single(rule => rule.Property == property
             && rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId);
@@ -118,8 +88,7 @@ public sealed class StudioDesignTabTests {
     private static TemplateLibraryDocument Classic() {
         var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
         var snapshot = Serializer.CreateSnapshot(
-            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))),
-            Serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json"))));
+            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
         return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
     }

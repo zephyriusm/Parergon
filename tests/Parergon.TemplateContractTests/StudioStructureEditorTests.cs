@@ -19,7 +19,7 @@ public sealed class StudioStructureEditorTests {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
-        var result = editor.AddNode(source.Definition, source.Capabilities, root.NodeId, kind);
+        var result = editor.AddNode(source.Definition, root.NodeId, kind);
         var next = Root(result.Definition);
 
         Assert.Equal(2, next.Children.Length);
@@ -28,9 +28,8 @@ public sealed class StudioStructureEditorTests {
         Assert.True(Guid.TryParseExact(result.SelectedNodeId, "N", out var newId));
         Assert.NotEqual(Guid.Empty, newId);
         Assert.Equal(result.SelectedNodeId, next.Children[1].Node.NodeId);
-        Assert.Equal(source.Capabilities.Rules.Length, result.Capabilities.Rules.Length);
         Assert.Single(root.Children);
-        Assert.Empty(new TemplateDocumentValidator().Validate(result.Definition, result.Capabilities));
+        Assert.Empty(new TemplateDocumentValidator().Validate(result.Definition));
     }
 
     [Fact]
@@ -43,16 +42,16 @@ public sealed class StudioStructureEditorTests {
         };
         var definition = WithRoot(source.Definition, grid);
         var editor = new StudioStructureEditor(_serializer);
-        var result = editor.AddNode(definition, source.Capabilities, grid.NodeId, StudioNewNodeKind.Text);
+        var result = editor.AddNode(definition, grid.NodeId, StudioNewNodeKind.Text);
         var added = Root(result.Definition).Children[1];
         Assert.Equal(0, added.Layout.Row);
         Assert.Equal(1, added.Layout.Column);
-        var bytes = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(result.Definition, result.Capabilities));
-        Assert.Throws<InvalidOperationException>(() => editor.AddNode(result.Definition, result.Capabilities,
+        var bytes = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(result.Definition));
+        Assert.Throws<InvalidOperationException>(() => editor.AddNode(result.Definition,
             grid.NodeId, StudioNewNodeKind.Text));
-        Assert.Throws<InvalidOperationException>(() => editor.MoveNode(result.Definition, result.Capabilities,
+        Assert.Throws<InvalidOperationException>(() => editor.MoveNode(result.Definition,
             added.Node.NodeId, -1));
-        Assert.Equal(bytes, _serializer.SerializeSnapshot(_serializer.CreateSnapshot(result.Definition, result.Capabilities)));
+        Assert.Equal(bytes, _serializer.SerializeSnapshot(_serializer.CreateSnapshot(result.Definition)));
     }
 
     [Fact]
@@ -63,43 +62,32 @@ public sealed class StudioStructureEditorTests {
             Children = [root.Children[0] with { Layout = new ChildLayout { AlignSelf = CrossAlignment.End } }],
         });
         var editor = new StudioStructureEditor(_serializer);
-        var added = editor.AddNode(definition, source.Capabilities, root.NodeId, StudioNewNodeKind.Text);
-        var moved = editor.MoveNode(added.Definition, added.Capabilities, added.SelectedNodeId!, -1);
+        var added = editor.AddNode(definition, root.NodeId, StudioNewNodeKind.Text);
+        var moved = editor.MoveNode(added.Definition, added.SelectedNodeId!, -1);
         var children = Root(moved.Definition).Children;
         Assert.Equal(added.SelectedNodeId, children[0].Node.NodeId);
         Assert.Equal(root.Children[0].Node.NodeId, children[1].Node.NodeId);
         Assert.Equal(CrossAlignment.End, children[1].Layout.AlignSelf);
-        Assert.Equal(source.Capabilities.Rules.Length, moved.Capabilities.Rules.Length);
-        var unchanged = editor.MoveNode(moved.Definition, moved.Capabilities, added.SelectedNodeId!, -1);
-        Assert.Equal(_serializer.ComputeContentHash(moved.Definition, moved.Capabilities),
-            _serializer.ComputeContentHash(unchanged.Definition, unchanged.Capabilities));
-        Assert.Throws<ArgumentOutOfRangeException>(() => editor.MoveNode(definition, source.Capabilities,
+        var unchanged = editor.MoveNode(moved.Definition, added.SelectedNodeId!, -1);
+        Assert.Equal(_serializer.ComputeContentHash(moved.Definition),
+            _serializer.ComputeContentHash(unchanged.Definition));
+        Assert.Throws<ArgumentOutOfRangeException>(() => editor.MoveNode(definition,
             root.Children[0].Node.NodeId, 2));
     }
 
     [Fact]
-    public void Removing_a_subtree_cleans_all_descendant_targets_including_placement_specific_rules() {
+    public void Removing_a_subtree_selects_its_parent_and_leaves_the_source_untouched() {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var subtree = new ContainerNode {
             NodeId = "group", Layout = new StackLayout { Direction = StackDirection.Vertical }, Children = root.Children,
         };
         var definition = WithRoot(source.Definition, root with { Children = [new ChildSlot { Node = subtree }] });
-        var capabilities = source.Capabilities with {
-            Rules = source.Capabilities.Rules.Add(new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = root.Children[0].Node.NodeId },
-                Property = "node.enabled", Mode = CapabilityMode.Editable,
-            }).Add(new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = root.NodeId }, Property = "node.enabled", Mode = CapabilityMode.Readonly,
-            }),
-        };
         var editor = new StudioStructureEditor(_serializer);
-        var result = editor.RemoveNode(definition, capabilities, subtree.NodeId);
+        var result = editor.RemoveNode(definition, subtree.NodeId);
         Assert.Empty(Root(result.Definition).Children);
         Assert.Equal(root.NodeId, result.SelectedNodeId);
-        Assert.Equal(root.NodeId, Assert.IsType<NodeCapabilityTarget>(Assert.Single(result.Capabilities.Rules).Target).NodeId);
         Assert.Single(Root(definition).Children);
-        Assert.Equal(4, capabilities.Rules.Length);
     }
 
     [Fact]
@@ -108,11 +96,11 @@ public sealed class StudioStructureEditorTests {
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
         var before = _serializer.SerializeSnapshot(source);
-        Assert.Throws<InvalidOperationException>(() => editor.RemoveNode(source.Definition, source.Capabilities, root.NodeId));
-        Assert.Throws<InvalidOperationException>(() => editor.MoveNode(source.Definition, source.Capabilities, root.NodeId, 1));
-        Assert.Throws<InvalidOperationException>(() => editor.AddNode(source.Definition, source.Capabilities,
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveNode(source.Definition, root.NodeId));
+        Assert.Throws<InvalidOperationException>(() => editor.MoveNode(source.Definition, root.NodeId, 1));
+        Assert.Throws<InvalidOperationException>(() => editor.AddNode(source.Definition,
             root.Children[0].Node.NodeId, StudioNewNodeKind.Text));
-        Assert.Throws<InvalidOperationException>(() => editor.RemoveNode(source.Definition, source.Capabilities, "missing"));
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveNode(source.Definition, "missing"));
         Assert.Equal(before, _serializer.SerializeSnapshot(source));
     }
 
@@ -121,22 +109,22 @@ public sealed class StudioStructureEditorTests {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
-        var changed = editor.UpdateNode(source.Definition, source.Capabilities, root with {
+        var changed = editor.UpdateNode(source.Definition, root with {
             Enabled = false, Layout = (StackLayout)root.Layout with { Direction = StackDirection.Vertical, Gap = 12 },
         });
         Assert.False(Root(changed.Definition).Enabled);
         Assert.Equal(12, Assert.IsType<StackLayout>(Root(changed.Definition).Layout).Gap);
         Assert.True(root.Enabled);
-        Assert.Throws<JsonException>(() => editor.UpdateNode(source.Definition, source.Capabilities,
+        Assert.Throws<JsonException>(() => editor.UpdateNode(source.Definition,
             root with { Layout = (StackLayout)root.Layout with { Gap = -1 } }));
-        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition, source.Capabilities,
+        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
             root with { Children = [] }));
-        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition, source.Capabilities,
+        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
             root with { Size = new NodeSize() }));
-        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition, source.Capabilities,
+        Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
             new SpacerNode { NodeId = root.Children[0].Node.NodeId }));
         var text = (TextNode)root.Children[0].Node;
-        var literal = editor.UpdateNode(source.Definition, source.Capabilities, text with {
+        var literal = editor.UpdateNode(source.Definition, text with {
             Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Edited" }] },
         });
         Assert.Equal("Edited", Assert.IsType<LiteralSegment>(((TextNode)Root(literal.Definition).Children[0].Node).Content.Segments[0]).Value);

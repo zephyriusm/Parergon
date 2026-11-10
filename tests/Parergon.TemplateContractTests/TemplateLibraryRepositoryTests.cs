@@ -33,7 +33,7 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable {
             InfoBars = [bar with { Root = root with { Children = root.Children.Add(new ChildSlot {
                 Node = new TextNode { NodeId = "added-node", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Added" }] } },
             }) } }],
-        }, original.Capabilities);
+        });
         var updated = await repository.SaveAsync(created.TemplateId, created.EntryVersion,
             TemplateEntryMetadata.FromDocument(created), updatedSnapshot, TestContext.Current.CancellationToken);
         var loaded = await repository.LoadAsync(created.TemplateId, TestContext.Current.CancellationToken);
@@ -159,35 +159,6 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable {
     }
 
     [Fact]
-    public async Task Snapshot_candidates_are_detached_before_waiting_for_the_store_lease() {
-        Directory.CreateDirectory(_directoryPath);
-        var lockPath = Path.Combine(_directoryPath, TemplateLibraryRepository.LockFileName);
-        var lease = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        Task<TemplateLibraryDocument> pending;
-        try {
-            var snapshot = Snapshot();
-            using (var allowed = JsonDocument.Parse("\"demo\"")) {
-                var capabilities = snapshot.Capabilities with { Rules = snapshot.Capabilities.Rules.Add(new CapabilityRule {
-                    Target = new NodeCapabilityTarget { NodeId = "camera-model" },
-                    Property = "text.font.familyId",
-                    Mode = CapabilityMode.Editable,
-                    AllowedValues = [allowed.RootElement],
-                }) };
-                pending = Repository().CreateAsync(Metadata(), snapshot with {
-                    Capabilities = capabilities,
-                    ContentHash = _serializer.ComputeContentHash(snapshot.Definition, capabilities),
-                }, TestContext.Current.CancellationToken);
-                Assert.False(pending.IsCompleted);
-            }
-        }
-        finally {
-            lease.Dispose();
-        }
-        var created = await pending;
-        Assert.Contains("demo", _serializer.Serialize(await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task Deleting_an_entry_preserves_other_entries_resources_and_captured_snapshots() {
         var repository = Repository();
         var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
@@ -281,8 +252,7 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable {
 
     private TemplateSnapshot Snapshot() {
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
-        return _serializer.CreateSnapshot(_serializer.DeserializeDefinition(json.RootElement.GetProperty("definition").GetRawText()),
-            _serializer.DeserializeCapabilities(json.RootElement.GetProperty("capabilities").GetRawText()));
+        return _serializer.CreateSnapshot(_serializer.DeserializeDefinition(json.RootElement.GetProperty("definition").GetRawText()));
     }
 
     public void Dispose() {

@@ -33,9 +33,9 @@ public sealed class StudioOverflowCheckService(TemplateDefinitionEvaluator evalu
         "iPhone 15 Pro Max back triple camera 6.86mm f/1.78",
     ];
 
-    public IReadOnlyList<StudioOverflowCase> Check(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public IReadOnlyList<StudioOverflowCase> Check(TemplateDefinition definition,
         CancellationToken cancellationToken = default) {
-        var snapshot = serializer.CreateSnapshot(definition, capabilities);
+        var snapshot = serializer.CreateSnapshot(definition);
         var results = new List<StudioOverflowCase>();
         foreach (var lens in LensModels) {
             var metadata = new ImageMetadataOverride {

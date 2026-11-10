@@ -5,7 +5,7 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.App.Services.Templates.Studio;
 
 /// <summary>Maps use node: and infoBar: prefixes because identity domains may share a spelling.</summary>
-public sealed record StudioCompositionEditResult(TemplateDefinition Definition, TemplateCapabilities Capabilities,
+public sealed record StudioCompositionEditResult(TemplateDefinition Definition,
     string? SelectedNodeId, string? SelectedInfoBarId, ImmutableDictionary<string, string> IdMap);
 
 /// <summary>
@@ -16,30 +16,26 @@ public sealed record StudioCompositionEditResult(TemplateDefinition Definition, 
 public sealed class StudioCompositionEditor(TemplateDocumentSerializer serializer) {
     private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
 
-    public StudioCompositionEditResult DuplicateNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioCompositionEditResult DuplicateNode(TemplateDefinition definition,
         string nodeId, string parentId, int index, ChildLayout layout) {
         ArgumentNullException.ThrowIfNull(layout);
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var original = FindNode(source.Definition, nodeId);
         var destination = FindNode(source.Definition, parentId);
         if (destination.Node is not ContainerNode parent) throw new InvalidOperationException("Choose a container as the copy destination.");
         if (index < 0 || index > parent.Children.Length) throw new ArgumentOutOfRangeException(nameof(index));
         var map = NodeMap(original.Node);
-        var copiedRules = source.Capabilities.Rules.Where(rule => rule.Target is NodeCapabilityTarget target && map.ContainsKey(target.NodeId))
-            .Select(rule => rule with { Target = new NodeCapabilityTarget { NodeId = map[((NodeCapabilityTarget)rule.Target).NodeId] } })
-            .ToImmutableArray();
         var clone = CloneNode(original.Node, map);
         var candidate = ReplaceNode(source.Definition, parentId, parent with {
             Children = parent.Children.Insert(index, new ChildSlot { Node = clone, Layout = layout }),
         });
-        return Complete(candidate, source.Capabilities with { Rules = source.Capabilities.Rules.AddRange(copiedRules) },
-            clone.NodeId, destination.Bar.Id, ToMap(map));
+        return Complete(candidate, clone.NodeId, destination.Bar.Id, ToMap(map));
     }
 
     /// <summary>Adds a new InfoBar on a frame side, or as an overlay on the photo when no side is given.</summary>
-    public StudioCompositionEditResult AddInfoBar(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioCompositionEditResult AddInfoBar(TemplateDefinition definition,
         FrameSide? side = null) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var id = NewId();
         // A new bar runs along its edge: vertically on the left and right, horizontally elsewhere.
         var root = NewRoot(side is FrameSide.Left or FrameSide.Right ? StackDirection.Vertical : StackDirection.Horizontal);
@@ -60,13 +56,13 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
                 }),
             };
         }
-        return Complete(candidate, source.Capabilities, root.NodeId, id);
+        return Complete(candidate, root.NodeId, id);
     }
 
     /// <summary>Copies an InfoBar with fresh identities: a frame bar to a free side, an overlay to a new overlay.</summary>
-    public StudioCompositionEditResult DuplicateInfoBar(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioCompositionEditResult DuplicateInfoBar(TemplateDefinition definition,
         string sourceId, FrameSide? targetSide = null) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var bar = FindBar(source.Definition, sourceId);
         if ((bar is FrameInfoBar) != targetSide.HasValue) {
             throw new InvalidOperationException("A frame copy requires an explicit target side; an overlay copy does not take a frame side.");
@@ -83,27 +79,15 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             },
             _ => throw new InvalidOperationException("The InfoBar kind is unsupported."),
         };
-        var rules = source.Capabilities.Rules.ToBuilder();
-        foreach (var rule in source.Capabilities.Rules) {
-            switch (rule.Target) {
-                case InfoBarCapabilityTarget target when target.InfoBarId == sourceId:
-                    rules.Add(rule with { Target = new InfoBarCapabilityTarget { InfoBarId = cloneId } });
-                    break;
-                case NodeCapabilityTarget target when nodes.TryGetValue(target.NodeId, out var mapped):
-                    rules.Add(rule with { Target = new NodeCapabilityTarget { NodeId = mapped } });
-                    break;
-            }
-        }
         var ids = ToMap(nodes).Add("infoBar:" + sourceId, cloneId);
-        return Complete(candidate, source.Capabilities with { Rules = rules.ToImmutable() }, root.NodeId, cloneId, ids);
+        return Complete(candidate, root.NodeId, cloneId, ids);
     }
 
     /// <summary>Removes an InfoBar with its content. Overlays positioned against it block the removal unless included.</summary>
-    public StudioCompositionEditResult RemoveInfoBar(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioCompositionEditResult RemoveInfoBar(TemplateDefinition definition,
         string infoBarId, bool cascadeDependents = false) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var bar = FindBar(source.Definition, infoBarId);
-        var removed = new List<InfoBar> { bar };
         var frame = source.Definition.Frame;
         var overlays = source.Definition.Overlays;
         if (source.Definition.SideOf(infoBarId) is { } side) {
@@ -111,29 +95,21 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             if (dependents.Length != 0 && !cascadeDependents) {
                 throw new InvalidOperationException("This InfoBar is referenced by an overlay. Remove or redirect that overlay first, or explicitly include its removal.");
             }
-            removed.AddRange(dependents);
             overlays = overlays.RemoveRange(dependents);
             frame = frame.WithEdge(side, new NoFrameEdge());
         } else {
             overlays = overlays.Remove((OverlayInfoBar)bar);
         }
         var candidate = source.Definition with { Frame = frame, Overlays = overlays };
-        var barIds = removed.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
-        var nodeIds = removed.SelectMany(item => Flatten(item.Root)).Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
-        var rules = source.Capabilities.Rules.Where(rule => rule.Target switch {
-            InfoBarCapabilityTarget target => !barIds.Contains(target.InfoBarId),
-            NodeCapabilityTarget target => !nodeIds.Contains(target.NodeId),
-            _ => true,
-        }).ToImmutableArray();
         var next = candidate.InfoBars.FirstOrDefault();
-        return Complete(candidate, source.Capabilities with { Rules = rules }, next?.Root.NodeId, next?.Id);
+        return Complete(candidate, next?.Root.NodeId, next?.Id);
     }
 
     /// <summary>Replaces an InfoBar's own properties; its identity, kind and content tree stay unchanged.</summary>
-    public StudioCompositionEditResult UpdateInfoBar(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioCompositionEditResult UpdateInfoBar(TemplateDefinition definition,
         InfoBar replacement) {
         ArgumentNullException.ThrowIfNull(replacement);
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var original = FindBar(definition, replacement.Id);
         if (original.GetType() != replacement.GetType()) {
             throw new InvalidOperationException("An InfoBar property edit cannot change whether it is a frame bar or an overlay.");
@@ -142,16 +118,16 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             throw new InvalidOperationException("Use a structure command to change the InfoBar content tree.");
         }
         var candidate = definition.ReplaceBar(original.Id, _ => replacement);
-        return Complete(candidate, source.Capabilities, replacement.Root.NodeId, replacement.Id);
+        return Complete(candidate, replacement.Root.NodeId, replacement.Id);
     }
 
-    private TemplateSnapshot Capture(TemplateDefinition definition, TemplateCapabilities capabilities) =>
-        _serializer.CreateSnapshot(definition, capabilities);
+    private TemplateSnapshot Capture(TemplateDefinition definition) =>
+        _serializer.CreateSnapshot(definition);
 
-    private StudioCompositionEditResult Complete(TemplateDefinition definition, TemplateCapabilities capabilities,
+    private StudioCompositionEditResult Complete(TemplateDefinition definition,
         string? selectedNodeId, string? infoBarId, ImmutableDictionary<string, string>? ids = null) {
-        var snapshot = Capture(definition, capabilities);
-        return new(snapshot.Definition, snapshot.Capabilities, selectedNodeId, infoBarId,
+        var snapshot = Capture(definition);
+        return new(snapshot.Definition, selectedNodeId, infoBarId,
             ids ?? ImmutableDictionary<string, string>.Empty);
     }
 

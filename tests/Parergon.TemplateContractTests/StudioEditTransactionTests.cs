@@ -11,7 +11,7 @@ public sealed class StudioEditTransactionTests {
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Fact]
-    public void Content_capabilities_and_metadata_commit_as_one_undoable_revision() {
+    public void Content_and_metadata_commit_as_one_undoable_revision() {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var baseline = draft.Baseline;
         var capture = draft.CaptureEdit("camera-model");
@@ -19,18 +19,16 @@ public sealed class StudioEditTransactionTests {
         capture = draft.CaptureEdit("camera-model");
         Assert.True(draft.CommitEdit(capture, capture.Definition with {
             Canvas = capture.Definition.Canvas with { PhotoCornerRadius = 9 },
-        }, capture.Capabilities with { Rules = [] }, capture.Metadata with { Name = "Changed" }, "camera-model"));
+        }, capture.Metadata with { Name = "Changed" }, "camera-model"));
 
         Assert.Equal(1, draft.EditRevision);
         Assert.Empty(draft.InputBuffers);
-        Assert.Empty(draft.WorkingCapabilities.Rules);
         Assert.Equal("Changed", draft.Metadata.Name);
         Assert.True(draft.CanUndo);
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal("camera-model", draft.Undo()!.SelectedNodeId);
         Assert.Equal(2, draft.EditRevision);
         Assert.Equal(capture.Definition.Canvas.PhotoCornerRadius, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
-        Assert.Equal(capture.Capabilities.Rules.Length, draft.WorkingCapabilities.Rules.Length);
         Assert.Equal(capture.Metadata.Name, draft.Metadata.Name);
         Assert.Same(baseline, draft.Baseline);
         Assert.False(draft.HasUnsavedChanges);
@@ -46,15 +44,13 @@ public sealed class StudioEditTransactionTests {
         EditRadius(draft, 4);
         draft.SetInputBuffer("studio.name", "");
         var capture = draft.CaptureEdit();
-        var hash = _serializer.ComputeContentHash(draft.WorkingDefinition, draft.WorkingCapabilities);
+        var hash = _serializer.ComputeContentHash(draft.WorkingDefinition);
         Assert.Throws<JsonException>(() => draft.CommitEdit(capture,
-            capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = 8 } },
-            capture.Capabilities, capture.Metadata with { Name = "" }));
-        Assert.Throws<JsonException>(() => draft.CommitEdit(capture, capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = -1 } },
-            capture.Capabilities, capture.Metadata with { Name = "Valid" }));
+            capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = 8 } }, capture.Metadata with { Name = "" }));
+        Assert.Throws<JsonException>(() => draft.CommitEdit(capture, capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = -1 } }, capture.Metadata with { Name = "Valid" }));
         Assert.Equal(1, draft.EditRevision);
         Assert.Equal("", draft.InputBuffers["studio.name"]);
-        Assert.Equal(hash, _serializer.ComputeContentHash(draft.WorkingDefinition, draft.WorkingCapabilities));
+        Assert.Equal(hash, _serializer.ComputeContentHash(draft.WorkingDefinition));
         Assert.False(draft.CanUndo);
         Assert.Throws<InvalidOperationException>(() => draft.Undo());
         draft.RemoveInputBuffer("studio.name");
@@ -154,7 +150,7 @@ public sealed class StudioEditTransactionTests {
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         var draft = StudioDraft.FromLibrary(source);
         var capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, capture.Definition, capture.Capabilities, capture.Metadata with { Name = "Edited" });
+        draft.CommitEdit(capture, capture.Definition, capture.Metadata with { Name = "Edited" });
         var saving = new StudioSaveService(repository).SaveAsAsync(draft, "Saved copy", TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
         draft.Undo();
@@ -179,23 +175,6 @@ public sealed class StudioEditTransactionTests {
     }
 
     [Fact]
-    public void Studio_can_change_gallery_readonly_policy_and_detaches_allowed_values() {
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
-        var capture = draft.CaptureEdit();
-        using (var json = JsonDocument.Parse("false")) {
-            var capabilities = capture.Capabilities with { Rules = [new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = "camera-model" }, Property = "node.enabled",
-                Mode = CapabilityMode.Readonly, AllowedValues = [json.RootElement],
-            }] };
-            draft.CommitEdit(capture, capture.Definition, capabilities, capture.Metadata);
-        }
-        Assert.False(draft.WorkingCapabilities.Rules[0].AllowedValues[0].GetBoolean());
-        draft.Undo();
-        draft.Redo();
-        Assert.False(draft.WorkingCapabilities.Rules[0].AllowedValues[0].GetBoolean());
-    }
-
-    [Fact]
     public async Task Successful_save_invalidates_an_older_metadata_capture_even_without_a_rebind() {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
@@ -211,9 +190,8 @@ public sealed class StudioEditTransactionTests {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, capture.Definition, capture.Capabilities, capture.Metadata with { Name = "Edited" });
+        draft.CommitEdit(capture, capture.Definition, capture.Metadata with { Name = "Edited" });
         Assert.Same(capture.Definition, draft.WorkingDefinition);
-        Assert.Same(capture.Capabilities, draft.WorkingCapabilities);
         await new StudioSaveService(new ControlledStudioRepository(source)).SaveAsAsync(draft, "Saved name", TestContext.Current.CancellationToken);
         draft.Undo();
         Assert.Equal(source.Name, draft.Metadata.Name);
@@ -227,7 +205,7 @@ public sealed class StudioEditTransactionTests {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, capture.Definition, capture.Capabilities, capture.Metadata with { Name = "Edited" });
+        draft.CommitEdit(capture, capture.Definition, capture.Metadata with { Name = "Edited" });
         draft.Undo();
         await new StudioSaveService(new ControlledStudioRepository(source)).SaveAsAsync(draft, "Saved name", TestContext.Current.CancellationToken);
         draft.Redo();
@@ -239,11 +217,10 @@ public sealed class StudioEditTransactionTests {
     }
 
     private static bool Commit(StudioDraft draft, StudioEditCapture capture) =>
-        draft.CommitEdit(capture, capture.Definition, capture.Capabilities, capture.Metadata);
+        draft.CommitEdit(capture, capture.Definition, capture.Metadata);
 
     private static void EditRadius(StudioDraft draft, double radius) {
         var capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = radius } },
-            capture.Capabilities, capture.Metadata);
+        draft.CommitEdit(capture, capture.Definition with { Canvas = capture.Definition.Canvas with { PhotoCornerRadius = radius } }, capture.Metadata);
     }
 }

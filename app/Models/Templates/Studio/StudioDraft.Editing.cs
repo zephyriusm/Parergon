@@ -7,14 +7,13 @@ namespace Parergon.App.Models.Templates.Studio;
 /// <summary>A command's immutable source, including its draft, save binding and input generation.</summary>
 public sealed class StudioEditCapture {
     internal StudioEditCapture(StudioDraft owner, long bindingGeneration, long editRevision, long inputRevision,
-        TemplateDefinition definition, TemplateCapabilities capabilities, TemplateEntryMetadata metadata,
+        TemplateDefinition definition, TemplateEntryMetadata metadata,
         string? selectedNodeId, string? selectedInfoBarId) {
         Owner = owner;
         BindingGeneration = bindingGeneration;
         EditRevision = editRevision;
         InputRevision = inputRevision;
         Definition = definition;
-        Capabilities = capabilities;
         Metadata = metadata;
         SelectedNodeId = selectedNodeId;
         SelectedInfoBarId = selectedInfoBarId;
@@ -27,7 +26,6 @@ public sealed class StudioEditCapture {
     internal string? SelectedInfoBarId { get; }
     public long EditRevision { get; }
     public TemplateDefinition Definition { get; }
-    public TemplateCapabilities Capabilities { get; }
     public TemplateEntryMetadata Metadata { get; }
 }
 
@@ -47,7 +45,7 @@ public sealed partial class StudioDraft {
         lock (_sync) {
             EnsureOpen();
             return new(this, _bindingGeneration, _editRevision, _inputRevision,
-                _definition, _capabilities, _metadata, selectedNodeId, selectedInfoBarId);
+                _definition, _metadata, selectedNodeId, selectedInfoBarId);
         }
     }
 
@@ -56,11 +54,10 @@ public sealed partial class StudioDraft {
     /// Consecutive live edits with the same key fold into one undo step, so typing a value
     /// is undone as a whole. Any other command, undo or redo ends the run.
     /// </param>
-    public bool CommitEdit(StudioEditCapture capture, TemplateDefinition definition,
-        TemplateCapabilities capabilities, TemplateEntryMetadata metadata, string? selectedNodeId = null,
+    public bool CommitEdit(StudioEditCapture capture, TemplateDefinition definition, TemplateEntryMetadata metadata, string? selectedNodeId = null,
         string? selectedInfoBarId = null, string? mergeKey = null) {
         ArgumentNullException.ThrowIfNull(capture);
-        var snapshot = _serializer.CreateSnapshot(definition, capabilities);
+        var snapshot = _serializer.CreateSnapshot(definition);
         var capturedMetadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(snapshot.Definition) };
         ValidateEditMetadata(snapshot, capturedMetadata);
         if (selectedNodeId is not null && !ContainsNode(snapshot.Definition, selectedNodeId)) {
@@ -77,7 +74,7 @@ public sealed partial class StudioDraft {
             EnsureOpen();
             if (!ReferenceEquals(capture.Owner, this) || capture.BindingGeneration != _bindingGeneration
                 || capture.EditRevision != _editRevision || capture.InputRevision != _inputRevision
-                || !ReferenceEquals(capture.Definition, _definition) || !ReferenceEquals(capture.Capabilities, _capabilities)
+                || !ReferenceEquals(capture.Definition, _definition)
                 || !ReferenceEquals(capture.Metadata, _metadata)) {
                 throw new InvalidOperationException("The Studio draft or pending input changed after this command was captured.");
             }
@@ -88,7 +85,7 @@ public sealed partial class StudioDraft {
             if (changed) {
                 var before = CurrentEditState();
                 var after = new StudioEditState(contentChanged ? snapshot.Definition : _definition,
-                    contentChanged ? snapshot.Capabilities : _capabilities, capturedMetadata, snapshot.ContentHash);
+                    capturedMetadata, snapshot.ContentHash);
                 // _lastMergeKey is set only while the run's own entry is the newest undo step.
                 if (mergeKey is not null && mergeKey == _lastMergeKey && _undo.Count != 0 && _redo.Count == 0) {
                     var previous = _undo[^1];
@@ -144,13 +141,12 @@ public sealed partial class StudioDraft {
         }
     }
 
-    private StudioEditState CurrentEditState() => new(_definition, _capabilities, _metadata, _contentSignature);
+    private StudioEditState CurrentEditState() => new(_definition, _metadata, _contentSignature);
 
     private void PublishEditState(StudioEditState state, long revision) {
         var metadata = state.Metadata with { Category = TemplateCategoryClassifier.Classify(state.Definition) };
         TrackMetadataChanges(metadata, revision);
         _definition = state.Definition;
-        _capabilities = state.Capabilities;
         _metadata = metadata;
         _contentSignature = state.Signature;
         _editRevision = revision;
@@ -202,7 +198,7 @@ public sealed partial class StudioDraft {
     private static bool ContainsNode(DesignNode node, string id) => node.NodeId == id
         || node is ContainerNode container && container.Children.Any(child => ContainsNode(child.Node, id));
 
-    private sealed record StudioEditState(TemplateDefinition Definition, TemplateCapabilities Capabilities,
+    private sealed record StudioEditState(TemplateDefinition Definition,
         TemplateEntryMetadata Metadata, string Signature);
     private sealed record StudioHistoryEntry(StudioEditState Before, StudioEditState After,
         string? BeforeSelectedNodeId, string? AfterSelectedNodeId,

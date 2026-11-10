@@ -27,16 +27,15 @@ public sealed class TemplateDirectoryUnificationTests {
         var serializer = new TemplateDocumentSerializer();
         foreach (var template in BundledTemplates) {
             var directory = Path.Combine(templates, template.Directory);
-            Assert.Equal(new[] { "capabilities.json", "entry.json", "template.json" },
+            Assert.Equal(new[] { "entry.json", "template.json" },
                 Directory.GetFiles(directory, "*.json").Select(path => Path.GetFileName(path)!).Order(StringComparer.Ordinal));
             using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "entry.json")));
             Assert.Equal(template.TemplateId, entry.RootElement.GetProperty("templateId").GetString());
             Assert.Equal(template.ThumbnailId, entry.RootElement.GetProperty("thumbnailId").GetString());
             Assert.Equal(template.Directory switch { "minimal" => 1, "classic_camera" => 6, "overlay_frame" => 4, _ => 3 }, entry.RootElement.GetProperty("contentRevision").GetInt64());
             var definition = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
-            var capabilities = serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json")));
+            var capabilities = TemplateCapabilityCatalog.Derive(definition);
             Assert.Equal(9, definition.FormatVersion);
-            Assert.Equal(3, capabilities.FormatVersion);
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
             if (template.Directory == "minimal") Assert.Empty(fontSizes);
             else Assert.NotEmpty(fontSizes);
@@ -48,14 +47,14 @@ public sealed class TemplateDirectoryUnificationTests {
                 Assert.Contains(FontSizeUnit.Du, rule.AllowedUnits);
                 Assert.Contains(FontSizeUnit.Pt, rule.AllowedUnits);
             });
-            Assert.False(string.IsNullOrEmpty(serializer.CreateSnapshot(definition, capabilities).ContentHash));
+            Assert.False(string.IsNullOrEmpty(serializer.CreateSnapshot(definition).ContentHash));
         }
     }
 
     [Fact]
     public void Retired_template_data_is_absent_from_sources_and_copy_items() {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
-        Assert.Equal(21, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
+        Assert.Equal(14, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
         var root = RepositoryRoot();
         var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
         if (Directory.Exists(retired)) Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));

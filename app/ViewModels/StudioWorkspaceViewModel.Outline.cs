@@ -62,7 +62,7 @@ public sealed partial class StudioWorkspaceViewModel {
             var draft = _activeDraft!;
             var parent = (ContainerNode)FindNode(draft.WorkingDefinition, node.ParentNodeId!)!;
             var layout = parent.Children[node.Index].Layout;
-            return _compositionEditor.DuplicateNode(draft.WorkingDefinition, draft.WorkingCapabilities,
+            return _compositionEditor.DuplicateNode(draft.WorkingDefinition,
                 node.NodeId, parent.NodeId, node.Index + 1, layout);
         });
     }
@@ -71,7 +71,7 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!CanCombineSelection) return;
         var ids = OutlineSelection.Select(node => node.NodeId).ToArray();
         _outlineSelection = [];
-        RunStructureEdit(capture => _structureEditor.CombineAsCard(capture.Definition, capture.Capabilities, ids));
+        RunStructureEdit(capture => _structureEditor.CombineAsCard(capture.Definition, ids));
     }
 
     /// <summary>Removes every selected object (an info bar root stays).</summary>
@@ -81,12 +81,12 @@ public sealed partial class StudioWorkspaceViewModel {
         _outlineSelection = [];
         RunStructureEdit(capture => {
             StudioStructureEditResult? result = null;
-            var (definition, capabilities) = (capture.Definition, capture.Capabilities);
+            var definition = capture.Definition;
             // A selected object inside another selected one goes with its ancestor.
             foreach (var id in ids.Where(id => FindNode(definition, id) is not null)) {
                 if (FindNode(definition, id) is null) continue;
-                result = _structureEditor.RemoveNode(definition, capabilities, id);
-                (definition, capabilities) = (result.Definition, result.Capabilities);
+                result = _structureEditor.RemoveNode(definition, id);
+                definition = result.Definition;
             }
             return result!;
         });
@@ -109,7 +109,7 @@ public sealed partial class StudioWorkspaceViewModel {
         RunStructureEdit(capture => {
             var parent = (ContainerNode)FindNode(capture.Definition, source.ParentNodeId!)!;
             var layout = parent.Children[source.Index].Layout;
-            return _structureEditor.MoveNode(capture.Definition, capture.Capabilities, nodeId, parentId, index, layout);
+            return _structureEditor.MoveNode(capture.Definition, nodeId, parentId, index, layout);
         });
     }
 

@@ -52,7 +52,7 @@ public sealed class StudioInspectorInteractionTests {
         Assert.Empty(style.VisibleChildren);
         Assert.DoesNotContain(style.Find("FontSize")!, inspector.VisibleSections);
         Assert.Empty(buffers);
-        var unchanged = inspector.BuildCandidate(definition, document.CurrentRevision.Snapshot.Capabilities,
+        var unchanged = inspector.BuildCandidate(definition,
             TemplateEntryMetadata.FromDocument(document));
         Assert.Same(definition, unchanged.Definition);
 
@@ -74,8 +74,7 @@ public sealed class StudioInspectorInteractionTests {
         var radius = inspector.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
         radius.TextValue = "unfinished radius";
         var snapshot = document.CurrentRevision.Snapshot;
-        var error = Assert.Throws<StudioPropertyInputException>(() => inspector.BuildCandidate(snapshot.Definition,
-            snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        var error = Assert.Throws<StudioPropertyInputException>(() => inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document)));
         Assert.Same(radius, error.Editor);
         inspector.SearchText = "irrelevant filter";
         var requests = 0;
@@ -119,7 +118,6 @@ public sealed class StudioInspectorInteractionTests {
     [InlineData("$.metadata.name", "metadata", "Name", "")]
     [InlineData("$.definition.frame.bottom.bar.root.children[0].node.enabled", "node.camera-model", "Enabled", "")]
     [InlineData("$.definition.frame.bottom.bar.root.children[0].layout.alignSelf", "childLayout.camera-model", "AlignSelf", "")]
-    [InlineData("$.capabilities.rules[0].property", "capabilities", "Rules", "")]
     public void Document_paths_reveal_the_current_field_without_applying_an_edit(string path, string section, string field, string nested) {
         var document = StudioTestFixtures.Document();
         var buffers = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -135,7 +133,7 @@ public sealed class StudioInspectorInteractionTests {
 
     private static StudioDesignInspectorViewModel Create(TemplateLibraryDocument document, Dictionary<string, string> buffers) {
         var snapshot = document.CurrentRevision.Snapshot;
-        return new(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document),
+        return new(snapshot.Definition, TemplateEntryMetadata.FromDocument(document),
             "camera-model", "camera-info", (key, value, original) => {
                 if (value == original) buffers.Remove(key); else buffers[key] = value;
             }, buffers);

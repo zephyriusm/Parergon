@@ -20,11 +20,10 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateTextAlignmentTests {
     private readonly TemplateDocumentSerializer _serializer = new();
     private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
 
     [Fact]
     public void Older_v8_documents_omit_new_optional_declarations_and_keep_their_left_alignment() {
-        var snapshot = _serializer.CreateSnapshot(Source, Policy);
+        var snapshot = _serializer.CreateSnapshot(Source);
         var json = _serializer.SerializeSnapshot(snapshot);
         var roundTrip = _serializer.DeserializeSnapshot(json);
 
@@ -41,7 +40,7 @@ public sealed class TemplateTextAlignmentTests {
     public void Explicit_alignment_round_trips_as_a_strict_style_and_reaches_evaluated_paint(TextAlignment alignment, string jsonValue) {
         var source = Source;
         source = source with { RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Explicit(alignment) } };
-        var snapshot = _serializer.CreateSnapshot(source, Policy);
+        var snapshot = _serializer.CreateSnapshot(source);
         var json = _serializer.SerializeSnapshot(snapshot);
 
         Assert.Contains("\"alignment\": \"" + jsonValue + "\"", json);
@@ -61,11 +60,11 @@ public sealed class TemplateTextAlignmentTests {
             } }],
         };
         source = WithRoot(source with { TextStyles = [shared] }, root);
-        Assert.Equal(TextAlignment.Center, Paint(_serializer.CreateSnapshot(source, Policy)).Alignment);
+        Assert.Equal(TextAlignment.Center, Paint(_serializer.CreateSnapshot(source)).Alignment);
 
         var child = (TextNode)root.Children[0].Node;
         root = root with { Children = [root.Children[0] with { Node = child with { TextStyle = null } }] };
-        Assert.Equal(TextAlignment.Right, Paint(_serializer.CreateSnapshot(WithRoot(source, root), Policy)).Alignment);
+        Assert.Equal(TextAlignment.Right, Paint(_serializer.CreateSnapshot(WithRoot(source, root))).Alignment);
     }
 
     [Fact]
@@ -73,30 +72,24 @@ public sealed class TemplateTextAlignmentTests {
         var source = Source;
         Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(source with {
             RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Inherited() },
-        }, Policy));
+        }));
         Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(source with {
             RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Explicit((TextAlignment)99) },
-        }, Policy));
+        }));
     }
 
     [Fact]
-    public void Gallery_alignment_obeys_allowed_values_inherit_and_reset_and_keeps_the_published_snapshot_isolated() {
+    public void Gallery_alignment_obeys_inherit_and_reset_and_keeps_the_published_snapshot_isolated() {
         var document = StudioTestFixtures.Document();
         var source = document.CurrentRevision.Snapshot.Definition;
         source = source with { RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Explicit(TextAlignment.Center) } };
-        var policy = Policy with { Rules = [new CapabilityRule {
-            Target = new NodeCapabilityTarget { NodeId = "camera-model" }, Property = "text.align", Mode = CapabilityMode.Editable,
-            AllowedValues = [JsonSerializer.SerializeToElement("right"), JsonSerializer.SerializeToElement(new { mode = "inherit" })],
-        }] };
-        var snapshot = _serializer.CreateSnapshot(source, policy);
+        var snapshot = _serializer.CreateSnapshot(source);
         document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
         var service = new GalleryInstanceService(_serializer);
         var instance = service.Apply(document, "photo");
-        var target = Assert.Single(service.GetFields(instance)).Target;
+        var target = service.GetFields(instance).First(field => field.Rule.Property == "text.align").Target;
 
         Assert.IsType<GalleryMissingValue>(service.GetDeclaredValue(instance, target, "text.align"));
-        Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance,
-            [new(target, "text.align", new GalleryValue<TextAlignment>(TextAlignment.Left))]));
         service.Commit(instance, service.CaptureCandidate(instance,
             [new(target, "text.align", new GalleryValue<TextAlignment>(TextAlignment.Right))]));
         Assert.Equal(TextAlignment.Right, Paint(service.Materialize(instance).Snapshot).Alignment);

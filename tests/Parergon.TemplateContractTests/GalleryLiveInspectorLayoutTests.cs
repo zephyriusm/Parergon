@@ -31,7 +31,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
         var definition = document.CurrentRevision.Snapshot.Definition;
         draft.UpdateContent(definition with { RootTextStyle = definition.RootTextStyle with {
             Font = definition.RootTextStyle.Font! with { FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([]) },
-        } }, document.CurrentRevision.Snapshot.Capabilities);
+        } });
         Assert.True(await gallery.ApplyDraftAsync(draft), gallery.Error);
         // The classic template's text objects are rows of composite cards: split one open to reach its own controls.
         var card = gallery.ObjectCards.SelectMany(item => item.Rows.Prepend(item))

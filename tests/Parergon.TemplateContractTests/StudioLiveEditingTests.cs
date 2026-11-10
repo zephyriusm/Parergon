@@ -113,12 +113,12 @@ public sealed class StudioLiveEditingTests {
         workspace.OpenDraft(draft);
         var original = Gap(draft);
         var capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, WithGap(capture.Definition, original + 5), capture.Capabilities, capture.Metadata, mergeKey: "run");
+        draft.CommitEdit(capture, WithGap(capture.Definition, original + 5), capture.Metadata, mergeKey: "run");
         capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, WithGap(capture.Definition, original), capture.Capabilities, capture.Metadata, mergeKey: "run");
+        draft.CommitEdit(capture, WithGap(capture.Definition, original), capture.Metadata, mergeKey: "run");
         Assert.False(draft.CanUndo);
         capture = draft.CaptureEdit();
-        draft.CommitEdit(capture, WithGap(capture.Definition, original + 1), capture.Capabilities, capture.Metadata, mergeKey: "run");
+        draft.CommitEdit(capture, WithGap(capture.Definition, original + 1), capture.Metadata, mergeKey: "run");
         Assert.True(draft.CanUndo);
         draft.Undo();
         Assert.Equal(original, Gap(draft));

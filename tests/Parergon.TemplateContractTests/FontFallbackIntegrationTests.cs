@@ -27,7 +27,7 @@ public sealed class FontFallbackIntegrationTests {
             snapshot.Definition with { RootTextStyle = snapshot.Definition.RootTextStyle with { Font = snapshot.Definition.RootTextStyle.Font! with {
                 FallbackFamilyIds = StyleValue<System.Collections.Immutable.ImmutableArray<string>>.Explicit(
                     ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc", "noto-sans-math"]),
-            } } }, snapshot.Capabilities);
+            } } });
         var source = new LoadedImage("source.png", ImageFileFormat.Png,
             new RasterImageSize(1000, 500), null, new ImageMetadata());
         var plan = V8PipelineTestFixtures.Plan(services, source, snapshot);

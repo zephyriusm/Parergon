@@ -43,17 +43,6 @@ public sealed class GalleryEditingTransactionsTests {
     });
 
     [Fact]
-    public Task Readonly_and_hidden_targets_cannot_be_edited() => AvaloniaTestRuntime.RunAsync(() => {
-        using var fixture = new Fixture();
-        Assert.DoesNotContain(fixture.Gallery.Fields, editor => editor.Field.Rule.Mode == CapabilityMode.Hidden);
-        var readOnly = fixture.Field("caption-two", "node.enabled");
-        readOnly.BooleanValue = false;
-        Assert.False(readOnly.IsDirty);
-        Assert.False(readOnly.ApplyCommand.CanExecute(null));
-        Assert.Throws<InvalidOperationException>(() => readOnly.Capture());
-    });
-
-    [Fact]
     public Task Object_appearance_reset_is_one_undoable_transaction_and_preserves_content_and_other_objects() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         var gallery = fixture.Gallery;
@@ -63,10 +52,9 @@ public sealed class GalleryEditingTransactionsTests {
         fixture.Field("camera-model", "text.foreground").SetForegroundColor("#FF336699");
         fixture.Field("camera-model", "text.content").LiteralText = "Keep committed content";
         fixture.Field("caption-two", "text.fontSize").FontSizeText = "28";
-        fixture.Field("camera-root", "container.padding").TypedEditor.Find("Left")!.TextValue = "12";
         await fixture.Field("camera-model", "text.fontSize").ApplyCommand.ExecuteAsync(null);
         Assert.False(gallery.HasError, gallery.Error);
-        Assert.Equal(6, instance.Overrides.Length);
+        Assert.Equal(5, instance.Overrides.Length);
         var originalSnapshot = instance.Snapshot;
         var revision = instance.EditRevision;
         fixture.Field("camera-model", "text.content").LiteralText = "Keep pending content";
@@ -80,16 +68,16 @@ public sealed class GalleryEditingTransactionsTests {
         Assert.Equal(revision + 1, instance.EditRevision);
         Assert.Same(instance, fixture.Photo.WatermarkInstance);
         Assert.Same(originalSnapshot, instance.Snapshot);
-        Assert.Equal(3, instance.Overrides.Length);
+        Assert.Equal(2, instance.Overrides.Length);
         Assert.DoesNotContain(instance.Overrides, edit => edit.Target is NodeCapabilityTarget { NodeId: "camera-model" } && edit.Property != "text.content");
         Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
         Assert.False(card.ResetAppearanceCommand.CanExecute(null));
 
         gallery.UndoCommand.Execute(null);
-        Assert.Equal(6, instance.Overrides.Length);
+        Assert.Equal(5, instance.Overrides.Length);
         Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
         gallery.RedoCommand.Execute(null);
-        Assert.Equal(3, instance.Overrides.Length);
+        Assert.Equal(2, instance.Overrides.Length);
         Assert.Equal("Keep pending content", fixture.Field("camera-model", "text.content").LiteralText);
         Assert.Equal(0, fixture.Repository.Calls);
     });
@@ -181,16 +169,7 @@ public sealed class GalleryEditingTransactionsTests {
             var second = first with { NodeId = "caption-two" };
             root = root with { Children = [new ChildSlot { Node = first }, new ChildSlot { Node = second }] };
             definition = definition with { InfoBars = [bar with { Root = root }] };
-            var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [
-                Rule(first.NodeId, "text.content"), Rule(second.NodeId, "text.content"),
-                Rule(first.NodeId, "text.fontSize") with { Ranges = new FontSizeRanges { Du = new NumericRange { Min = 8, Max = 72 } } },
-                Rule(second.NodeId, "text.fontSize") with { Ranges = new FontSizeRanges { Du = new NumericRange { Min = 8, Max = secondMaximum } } },
-                Rule(first.NodeId, "text.font.weight"), Rule(second.NodeId, "text.font.weight"),
-                Rule(first.NodeId, "text.foreground"), Rule(root.NodeId, "container.padding"),
-                Rule(first.NodeId, "node.enabled") with { Mode = CapabilityMode.Hidden },
-                Rule(second.NodeId, "node.enabled") with { Mode = CapabilityMode.Readonly },
-            ] };
-            var snapshot = new TemplateDocumentSerializer().CreateSnapshot(definition, capabilities);
+            var snapshot = new TemplateDocumentSerializer().CreateSnapshot(definition);
             document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
             Repository = new ControlledStudioRepository(document);
             _services = new ServiceCollection().AddWatermarkApplication()

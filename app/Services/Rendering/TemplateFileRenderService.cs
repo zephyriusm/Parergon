@@ -21,14 +21,11 @@ public sealed class TemplateFileRenderService(
 
     public TemplateSnapshot LoadSnapshot(string templatePath) {
         var path = Path.GetFullPath(templatePath);
-        var directory = Path.GetDirectoryName(path)!;
-        var capabilityPath = Path.Combine(directory, "capabilities.json");
         var definition = ReadDocument(path, _serializer.DeserializeDefinition);
-        var capabilities = ReadDocument(capabilityPath, _serializer.DeserializeCapabilities);
         try {
-            return _serializer.CreateSnapshot(definition, capabilities);
+            return _serializer.CreateSnapshot(definition);
         } catch (JsonException exception) {
-            throw new JsonException($"Template snapshot '{path}' with capabilities '{capabilityPath}' is invalid: {exception.Message}", exception);
+            throw new JsonException($"Template snapshot '{path}' is invalid: {exception.Message}", exception);
         }
     }
 

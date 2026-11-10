@@ -84,7 +84,7 @@ public sealed class V8TemplatePreviewGenerationTests {
         var registry = Path.Combine(fixture.OutputDirectory, "library-previews.json");
         File.WriteAllText(registry, "previous registry");
         var exception = Assert.Throws<ArgumentException>(() => fixture.Service.Generate(fixture.Command(force: true)));
-        Assert.Contains("cannot be mixed", exception.Message);
+        Assert.Contains("requires entry.json", exception.Message);
         Assert.Equal("previous registry", File.ReadAllText(registry));
         Assert.Single(Directory.GetFiles(fixture.OutputDirectory));
     }

@@ -123,7 +123,7 @@ public sealed partial class StudioWorkspaceViewModel {
         var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
         try {
             var result = edit();
-            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata,
+            draft.CommitEdit(capture, result.Definition, capture.Metadata,
                 result.SelectedNodeId, result.SelectedInfoBarId);
             RestoreCompositionSelection(result.SelectedInfoBarId);
             SetError("");
@@ -146,17 +146,17 @@ public sealed partial class StudioWorkspaceViewModel {
         && (_activeDraft!.WorkingDefinition.FindBar(SelectedPlacement.InfoBarId) is OverlayInfoBar || IsFrameSideAvailable);
 
     private void AddPlacement(bool overlay) => RunCompositionEdit(() => _compositionEditor.AddInfoBar(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, overlay ? null : TargetFrameSide));
+        _activeDraft!.WorkingDefinition, overlay ? null : TargetFrameSide));
 
     private void CopyPlacement() => RunCompositionEdit(() => {
         var draft = _activeDraft!;
         var bar = draft.WorkingDefinition.FindBar(SelectedPlacement!.InfoBarId)!;
-        return _compositionEditor.DuplicateInfoBar(draft.WorkingDefinition, draft.WorkingCapabilities,
+        return _compositionEditor.DuplicateInfoBar(draft.WorkingDefinition,
             bar.Id, bar is FrameInfoBar ? TargetFrameSide : null);
     });
 
     private void RemovePlacement(bool cascade) => RunCompositionEdit(() => _compositionEditor.RemoveInfoBar(
-        _activeDraft!.WorkingDefinition, _activeDraft.WorkingCapabilities, SelectedPlacement!.InfoBarId, cascade));
+        _activeDraft!.WorkingDefinition, SelectedPlacement!.InfoBarId, cascade));
 
     private void TransferNode(bool duplicate) {
         if (!CanStructureEdit || SelectedNode is not { IsRoot: false } node || MoveDestination is null) return;
@@ -167,13 +167,13 @@ public sealed partial class StudioWorkspaceViewModel {
                 ? new ChildLayout { Row = ParseIndex(DestinationRow), Column = ParseIndex(DestinationColumn) }
                 : new ChildLayout();
             if (duplicate) {
-                return _compositionEditor.DuplicateNode(draft.WorkingDefinition, draft.WorkingCapabilities,
+                return _compositionEditor.DuplicateNode(draft.WorkingDefinition,
                     node.NodeId, MoveDestination.NodeId, index, layout);
             }
-            var result = _structureEditor.MoveNode(draft.WorkingDefinition, draft.WorkingCapabilities,
+            var result = _structureEditor.MoveNode(draft.WorkingDefinition,
                 node.NodeId, MoveDestination.NodeId, index, layout);
             var bar = result.Definition.InfoBars.First(item => ContainsNode(item.Root, node.NodeId));
-            return new StudioCompositionEditResult(result.Definition, result.Capabilities, node.NodeId,
+            return new StudioCompositionEditResult(result.Definition, node.NodeId,
                 bar.Id, ImmutableDictionary<string, string>.Empty);
         });
     }
@@ -191,7 +191,7 @@ public sealed partial class StudioWorkspaceViewModel {
             var slots = container.Children.Select((child, index) => (child.Node.NodeId,
                 Layout: grid ? new ChildLayout { Row = index / columns, Column = index % columns } : new ChildLayout()))
                 .ToDictionary(item => item.NodeId, item => item.Layout, StringComparer.Ordinal);
-            return _structureEditor.ConvertLayout(capture.Definition, capture.Capabilities, container.NodeId, layout, slots);
+            return _structureEditor.ConvertLayout(capture.Definition, container.NodeId, layout, slots);
         });
     }
 

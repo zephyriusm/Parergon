@@ -54,7 +54,7 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
                 EnsureWritable(fields, edit.Key);
                 if (!written.Add(edit.Key)) throw new InvalidOperationException("A target/property occurs more than once in the command.");
                 var captured = Capture(edit);
-                ValidateValue(instance.Snapshot, fields[edit.Key].Rule, captured);
+                ValidateValue(fields[edit.Key].Rule, captured);
                 pending[edit.Key] = captured;
             }
             var overrides = pending.Values.OrderBy(item => Key(item.Key), StringComparer.Ordinal).ToImmutableArray();
@@ -110,17 +110,32 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
         }
     }
 
-    private void ValidateValue(TemplateSnapshot snapshot, CapabilityRule rule, GalleryFieldOverride edit) {
-        var json = Element(edit.Value, edit.Property);
-        if (!rule.AllowedValues.IsDefaultOrEmpty && !rule.AllowedValues.Any(value => JsonElement.DeepEquals(value, json))) {
-            throw new InvalidOperationException("The field value is not in the capability's allowed values.");
+    /// <summary>
+    /// Checks the limits Gallery itself places on a field. Whether the value is a valid design value is
+    /// decided when the candidate is materialized into a complete, validated snapshot.
+    /// </summary>
+    private static void ValidateValue(CapabilityRule rule, GalleryFieldOverride edit) {
+        switch (edit.Value) {
+            case GalleryValue<double> number when rule.Range is { } range:
+                InRange(number.Value, range);
+                break;
+            case GalleryValue<int> number when rule.Range is { } range:
+                InRange(number.Value, range);
+                break;
+            case GalleryValue<DesignFontSize> size:
+                if (!rule.AllowedUnits.IsDefaultOrEmpty && !rule.AllowedUnits.Contains(size.Value.Unit)) {
+                    throw new JsonException("The font size uses a unit this field does not offer.");
+                }
+                var unitRange = size.Value.Unit == FontSizeUnit.Du ? rule.Ranges?.Du : rule.Ranges?.Pt;
+                if (unitRange is not null) InRange(size.Value.Value, unitRange);
+                break;
         }
-        // Reuse the fixed catalog's type, domain, numeric and per-unit constraints.
-        var policy = snapshot.Capabilities with {
-            Rules = snapshot.Capabilities.Rules.Select(existing => ReferenceEquals(existing, rule)
-                ? existing with { AllowedValues = [json] } : existing).ToImmutableArray(),
-        };
-        _serializer.CreateSnapshot(snapshot.Definition, policy);
+
+        static void InRange(double value, NumericRange range) {
+            if ((range.Min is { } min && value < min) || (range.Max is { } max && value > max)) {
+                throw new JsonException("The field value lies outside the range Gallery offers.");
+            }
+        }
     }
 
     private static bool SameOverrides(ImmutableArray<GalleryFieldOverride> left, ImmutableArray<GalleryFieldOverride> right) =>

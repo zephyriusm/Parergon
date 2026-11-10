@@ -107,7 +107,6 @@ public sealed class TemplateLibraryDocumentContractTests {
         using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var definition = _serializer.DeserializeDefinition(example.RootElement.GetProperty("definition").GetRawText());
-        var capabilities = _serializer.DeserializeCapabilities(example.RootElement.GetProperty("capabilities").GetRawText());
         const string id = "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument {
             SchemaVersion = 2,
@@ -118,7 +117,7 @@ public sealed class TemplateLibraryDocumentContractTests {
             CurrentRevision = new TemplateRevision {
                 TemplateId = id,
                 ContentRevision = 3,
-                Snapshot = _serializer.CreateSnapshot(definition, capabilities),
+                Snapshot = _serializer.CreateSnapshot(definition),
             },
             EntryVersion = 7,
             CreatedAt = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),

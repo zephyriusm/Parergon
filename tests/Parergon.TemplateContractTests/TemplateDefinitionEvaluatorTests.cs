@@ -18,7 +18,6 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateDefinitionEvaluatorTests {
     private readonly TemplateDocumentSerializer _serializer = new();
     private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-    private static TemplateCapabilities Policy => new() { FormatVersion = 3, Rules = [] };
     private static ContainerOutputContext Output => new(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000));
 
     [Fact]
@@ -31,7 +30,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
                 Children = [new ChildSlot { Node = new TextNode { NodeId = "overlay-text",
                     Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Overlay" }] } } }] },
         }) };
-        var snapshot = _serializer.CreateSnapshot(definition, Policy);
+        var snapshot = _serializer.CreateSnapshot(definition);
         var original = _serializer.SerializeSnapshot(snapshot);
         var first = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
         var second = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
@@ -227,7 +226,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4" };
         TemplateEvaluationResult Run(LogoSourceSpec secondary, SeparatorSpec? separator = null) {
             var definition = classic with { InfoBars = [.. classic.InfoBars.Select(bar => bar with { Root = Rewrite(bar.Root, secondary, separator) })] };
-            return Evaluator().Evaluate(_serializer.CreateSnapshot(definition, Policy), metadata, Output);
+            return Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
         }
         static IEnumerable<string> Ids(TemplateEvaluationResult result, string nodeId) =>
             result.Occurrences.Where(pair => pair.Value.NodeId == nodeId).Select(pair => pair.Key);
@@ -268,7 +267,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
             Layout = new StackLayout { Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" } },
             Children = [root.Children[0], new ChildSlot { Node = root.Children[0].Node with { NodeId = "second-text" } }],
         });
-        var snapshot = _serializer.CreateSnapshot(definition, Policy);
+        var snapshot = _serializer.CreateSnapshot(definition);
         var result = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
         Assert.Single(result.Document.GlyphSeparators);
         Assert.NotNull(Assert.Single(result.Document.GlyphSeparators).Value.ResolvedFont);
@@ -317,7 +316,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
             FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 12, Unit = FontSizeUnit.Pt }),
         } };
         Assert.Contains("PPI", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Message);
-        var result = Evaluator().Evaluate(_serializer.CreateSnapshot(definition, Policy), new ImageMetadata { CameraModel = "Camera" },
+        var result = Evaluator().Evaluate(_serializer.CreateSnapshot(definition), new ImageMetadata { CameraModel = "Camera" },
             new ContainerOutputContext(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000), 300));
         Assert.Equal(ContainerFontSizeUnit.Pt, TextPaint(result).FontSize.Unit);
         definition = Source;
@@ -326,7 +325,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     private TemplateDefinitionEvaluator Evaluator() => new(_serializer, new FontRegistry(), new LogoRegistry(), new IconRegistry(), new Measurement());
-    private TemplateEvaluationResult Evaluate(TemplateDefinition definition, ImageMetadata metadata) => Evaluator().Evaluate(_serializer.CreateSnapshot(definition, Policy), metadata, Output);
+    private TemplateEvaluationResult Evaluate(TemplateDefinition definition, ImageMetadata metadata) => Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
     private static ContainerTextPaint TextPaint(TemplateEvaluationResult result) => Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
     private static ContainerNode Root(TemplateDefinition definition) => (ContainerNode)definition.InfoBars[0].Root;
     private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with { InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }) };

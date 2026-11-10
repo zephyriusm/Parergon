@@ -22,7 +22,7 @@ public sealed class StudioObjectNamingTests {
 
         var serializer = new TemplateDocumentSerializer();
         var draft = workspace.ActiveDraft!;
-        var snapshot = serializer.CreateSnapshot(draft.WorkingDefinition, draft.WorkingCapabilities);
+        var snapshot = serializer.CreateSnapshot(draft.WorkingDefinition);
         var restored = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
         var child = Assert.IsType<ContainerNode>(restored.Definition.InfoBars[0].Root).Children[0].Node;
         Assert.Equal(identity, child.NodeId);

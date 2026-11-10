@@ -52,7 +52,7 @@ public sealed class StudioSaveServiceTests {
         draft.UpdateMetadata(draft.Metadata with { Description = "Newer description", ThumbnailId = "preview.newer" });
         draft.UpdateContent(draft.WorkingDefinition with {
             Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 9 },
-        }, draft.WorkingCapabilities);
+        });
         draft.SetInputBuffer("text", "pending");
         repository.Release.SetResult();
 
@@ -243,7 +243,7 @@ public sealed class StudioSaveServiceTests {
         draft.SetInputBuffer("fontSize", "2.");
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(draft, TestContext.Current.CancellationToken));
         draft.RemoveInputBuffer("fontSize");
-        draft.UpdateContent(draft.WorkingDefinition with { Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = -1 } }, draft.WorkingCapabilities);
+        draft.UpdateContent(draft.WorkingDefinition with { Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = -1 } });
         await Assert.ThrowsAsync<JsonException>(() => service.SaveAsync(draft, TestContext.Current.CancellationToken));
         Assert.Equal(0, repository.Calls);
         Assert.True(draft.HasUnsavedChanges);

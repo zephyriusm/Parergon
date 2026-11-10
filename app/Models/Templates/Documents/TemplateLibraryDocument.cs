@@ -2,11 +2,13 @@ using System.Collections.Immutable;
 
 namespace Parergon.App.Models.Templates.Documents;
 
-/// <summary>A detached, complete design and editing policy. Resource bytes are deliberately external.</summary>
+/// <summary>A detached, complete design. Resource bytes are deliberately external.</summary>
 public sealed record TemplateSnapshot {
     public required string ContentHash { get; init; }
     public required TemplateDefinition Definition { get; init; }
-    public required TemplateCapabilities Capabilities { get; init; }
+    /// <summary>The fields Gallery offers for this design; derived from it, not persisted.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public TemplateCapabilities Capabilities => TemplateCapabilityCatalog.Derive(Definition);
 }
 
 public sealed record TemplateRevision {

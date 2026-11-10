@@ -16,7 +16,6 @@ public sealed partial class StudioDraft {
     private readonly TemplateDocumentSerializer _serializer;
     private readonly bool _openedBuiltIn;
     private TemplateDefinition _definition;
-    private TemplateCapabilities _capabilities;
     private TemplateEntryMetadata _metadata;
     private string _contentSignature;
     private StudioSaveBaseline? _baseline;
@@ -34,7 +33,6 @@ public sealed partial class StudioDraft {
         DraftId = Guid.NewGuid().ToString("N");
         Source = source ?? new TemplateOrigin { DraftId = DraftId };
         _definition = captured.Definition;
-        _capabilities = captured.Capabilities;
         _metadata = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(_definition) };
         _contentSignature = captured.ContentHash.ToLowerInvariant();
         if (published is not null) {
@@ -86,7 +84,8 @@ public sealed partial class StudioDraft {
     public string DraftId { get; }
     public TemplateOrigin Source { get; }
     public TemplateDefinition WorkingDefinition { get { lock (_sync) return _definition; } }
-    public TemplateCapabilities WorkingCapabilities { get { lock (_sync) return _capabilities; } }
+    /// <summary>The fields Gallery would offer for the working design; derived, never edited.</summary>
+    public TemplateCapabilities WorkingCapabilities => TemplateCapabilityCatalog.Derive(WorkingDefinition);
     public TemplateEntryMetadata Metadata { get { lock (_sync) return _metadata; } }
     public StudioSaveBaseline? Baseline { get { lock (_sync) return _baseline; } }
     public StudioSaveTarget? SaveTarget { get { lock (_sync) return _saveTarget; } }
@@ -104,16 +103,14 @@ public sealed partial class StudioDraft {
 
     internal SemaphoreSlim SaveGate { get; } = new(1, 1);
 
-    public void UpdateContent(TemplateDefinition definition, TemplateCapabilities capabilities) {
+    public void UpdateContent(TemplateDefinition definition) {
         var capturedDefinition = Capture(definition);
-        var capturedCapabilities = Capture(capabilities);
-        var signature = ContentSignature(capturedDefinition, capturedCapabilities);
+        var signature = ContentSignature(capturedDefinition);
         lock (_sync) {
             EnsureOpen();
             if (_contentSignature == signature) return;
             var nextRevision = checked(_editRevision + 1);
             _definition = capturedDefinition;
-            _capabilities = capturedCapabilities;
             var metadata = _metadata with { Category = TemplateCategoryClassifier.Classify(capturedDefinition) };
             TrackMetadataChanges(metadata, nextRevision);
             _metadata = metadata;
@@ -187,7 +184,7 @@ public sealed partial class StudioDraft {
         lock (_sync) {
             EnsureOpen();
             if (_inputBuffers.Count != 0) throw new InvalidOperationException("Apply or discard input buffers before saving.");
-            var snapshot = _serializer.CreateSnapshot(_definition, _capabilities);
+            var snapshot = _serializer.CreateSnapshot(_definition);
             var origin = _saveTarget is { } target
                 ? new TemplateOrigin {
                     TemplateId = target.TemplateId,
@@ -231,15 +228,14 @@ public sealed partial class StudioDraft {
         if (_isClosed) throw new ObjectDisposedException(nameof(StudioDraft));
     }
 
-    private string ContentSignature(TemplateDefinition definition, TemplateCapabilities capabilities) {
+    private string ContentSignature(TemplateDefinition definition) {
         try {
-            return _serializer.ComputeContentHash(definition, capabilities);
+            return _serializer.ComputeContentHash(definition);
         }
         catch (JsonException) {
             // A structurally incomplete design is a valid editor working state.
             // It remains dirty and cannot become a published snapshot until repaired.
-            return "invalid:" + JsonSerializer.Serialize(definition, TemplateDocumentSerializer.Options)
-                + JsonSerializer.Serialize(capabilities, TemplateDocumentSerializer.Options);
+            return "invalid:" + JsonSerializer.Serialize(definition, TemplateDocumentSerializer.Options);
         }
     }
 

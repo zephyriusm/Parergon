@@ -76,7 +76,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
             var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
             var before = service.BuildPlan(saved.CurrentRevision.Snapshot, source, context, TestContext.Current.CancellationToken);
-            var after = service.BuildPlan(serializer.CreateSnapshot(studio.ActiveDraft.WorkingDefinition, studio.ActiveDraft.WorkingCapabilities),
+            var after = service.BuildPlan(serializer.CreateSnapshot(studio.ActiveDraft.WorkingDefinition),
                 source, context, TestContext.Current.CancellationToken);
             var native = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
             Assert.Equal(native.SerializeCompositionUtf8(before.Composition), native.SerializeCompositionUtf8(after.Composition));
@@ -111,16 +111,15 @@ public sealed class V8TemplatePreviewIntegrationTests {
             };
             var definition = document.Definition with { InfoBars = [bar] };
             var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-            var policy = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
             var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
             var context = new ContainerOutputContext(source.PixelSize, source.PixelSize);
-            var placementPlan = service.BuildPlan(serializer.CreateSnapshot(definition, policy), source, context, TestContext.Current.CancellationToken);
+            var placementPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context, TestContext.Current.CancellationToken);
             Assert.Equal(new ArgbColor(255, 0, 0, 0), Assert.Single(Texts(placementPlan)).Color);
             text = text with { TextStyle = new TextStyle {
                 Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground { Reference = ContrastReference.Photo }),
             }};
             definition = definition with { InfoBars = [bar with { Root = root with { Children = [new ChildSlot { Node = text }] } }] };
-            var photoPlan = service.BuildPlan(serializer.CreateSnapshot(definition, policy), source, context, TestContext.Current.CancellationToken);
+            var photoPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context, TestContext.Current.CancellationToken);
             Assert.Equal(new ArgbColor(255, 255, 255, 255), Assert.Single(Texts(photoPlan)).Color);
         });
 
@@ -139,7 +138,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             Children = [new ChildSlot { Node = new TextNode { NodeId = "ppi", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "24 pt" }] } } }],
         }}] };
         var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-        snapshot = serializer.CreateSnapshot(definition, new TemplateCapabilities { FormatVersion = 3, Rules = [] });
+        snapshot = serializer.CreateSnapshot(definition);
         var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
         Assert.Throws<ContainerLayoutException>(() => service.BuildPlan(snapshot, source, new ContainerOutputContext(source.PixelSize, source.PixelSize), TestContext.Current.CancellationToken));
         var result = await service.RenderAsync(snapshot, source.SourcePath, 300, 300, TestContext.Current.CancellationToken);
@@ -183,7 +182,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
         var definition = snapshot.Definition with { Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = 300 } };
-        snapshot = serializer.CreateSnapshot(definition, snapshot.Capabilities);
+        snapshot = serializer.CreateSnapshot(definition);
         var plan = fixture.Services.GetRequiredService<TemplatePreviewService>().BuildPlan(snapshot, source,
             new ContainerOutputContext(source.PixelSize, source.PixelSize), TestContext.Current.CancellationToken);
         using var preview = fixture.Services.GetRequiredService<ContainerNativeRenderer>().RenderPreview(plan, source, 102,

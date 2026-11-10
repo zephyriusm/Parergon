@@ -224,15 +224,11 @@ public sealed class GalleryContinuousFieldEditingTests {
         var text = (TextNode)root.Children[0].Node;
         text = text with { TextStyle = style, Content = content ?? text.Content };
         definition = definition with { InfoBars = [definition.InfoBars[0] with { Root = root with { Children = [root.Children[0] with { Node = text }] } }] };
-        var snapshot = serializer.CreateSnapshot(definition, new TemplateCapabilities {
-            FormatVersion = 3, Rules = [new CapabilityRule {
-                Target = new NodeCapabilityTarget { NodeId = text.NodeId }, Property = property, Mode = CapabilityMode.Editable,
-            }],
-        });
+        var snapshot = serializer.CreateSnapshot(definition);
         document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
         var service = new GalleryInstanceService(serializer);
         var instance = service.Apply(document, "photo");
-        var field = Assert.Single(service.GetFields(instance));
+        var field = service.GetFields(instance).Single(item => item.Rule.Property == property);
         var editor = new GalleryFieldEditorViewModel(field, service.GetDeclaredValue(instance, field.Target, property),
             _ => Task.CompletedTask, _ => Task.CompletedTask, LocalizationService.English, definition: definition, fonts: new FontRegistry());
         return new(editor, instance, service);

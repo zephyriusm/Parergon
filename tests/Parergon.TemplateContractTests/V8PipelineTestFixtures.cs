@@ -30,7 +30,7 @@ internal static class V8PipelineTestFixtures {
             },
             InfoBars = [bar with { Root = root with { Children = [slot with { Node = text with { Content = content ?? text.Content } }] } }],
         };
-        return new TemplateDocumentSerializer().CreateSnapshot(definition, snapshot.Capabilities);
+        return new TemplateDocumentSerializer().CreateSnapshot(definition);
     }
 
     public static ContainerNativePlan Plan(IServiceProvider services, LoadedImage source, TemplateSnapshot snapshot) {

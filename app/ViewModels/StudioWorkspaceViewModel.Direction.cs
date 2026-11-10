@@ -99,7 +99,7 @@ public sealed partial class StudioWorkspaceViewModel {
             var bar = capture.Definition.FindBar(suggestion.InfoBarId)!;
             var root = (ContainerNode)bar.Root;
             var stack = (StackLayout)root.Layout;
-            return _structureEditor.UpdateNode(capture.Definition, capture.Capabilities,
+            return _structureEditor.UpdateNode(capture.Definition,
                 root with { Layout = stack with { Direction = suggestion.Direction } });
         });
     }

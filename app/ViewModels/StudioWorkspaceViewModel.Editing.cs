@@ -99,27 +99,23 @@ public sealed partial class StudioWorkspaceViewModel {
                 throw new StudioInputException("Studio_InvalidName", "Enter a nonempty template name without control characters.");
             }
             var definition = capture.Definition;
-            var capabilities = capture.Capabilities;
             if (_nodeEditor is not null) {
-                var result = _structureEditor.UpdateNode(definition, capabilities, _nodeEditor.BuildCandidate());
+                var result = _structureEditor.UpdateNode(definition, _nodeEditor.BuildCandidate());
                 definition = result.Definition;
-                capabilities = result.Capabilities;
             }
             if (_textStyleEditor is { HasChanges: true } style && _selectedNode is not null
                 && FindNode(definition, _selectedNode.NodeId) is { } styled) {
-                var result = _structureEditor.UpdateNode(definition, capabilities, style.BuildCandidate(styled));
+                var result = _structureEditor.UpdateNode(definition, style.BuildCandidate(styled));
                 definition = result.Definition;
-                capabilities = result.Capabilities;
             }
             if (_designInspector is not null) {
-                var candidate = _designInspector.BuildCandidate(definition, capabilities, metadata);
+                var candidate = _designInspector.BuildCandidate(definition, metadata);
                 definition = candidate.Definition;
-                capabilities = candidate.Capabilities;
                 metadata = candidate.Metadata;
             }
             var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
-            draft.CommitEdit(capture, definition, capabilities, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
+            draft.CommitEdit(capture, definition, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
@@ -158,14 +154,14 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!CanAddNode) return;
         var node = SelectedNode!;
         if (AddsInside(node)) {
-            RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition, capture.Capabilities, node.NodeId, kind));
+            RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition, node.NodeId, kind));
             return;
         }
         var parentId = node.ParentNodeId!;
         var index = node.Index + 1;
         RunStructureEdit(capture => {
-            var added = _structureEditor.AddNode(capture.Definition, capture.Capabilities, parentId, kind);
-            return _structureEditor.MoveNode(added.Definition, added.Capabilities, added.SelectedNodeId!, parentId, index, new ChildLayout());
+            var added = _structureEditor.AddNode(capture.Definition, parentId, kind);
+            return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index, new ChildLayout());
         });
     }
 
@@ -177,8 +173,7 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void MoveNode(int offset) {
         if (!CanMoveNode(offset)) return;
-        RunStructureEdit(capture => _structureEditor.MoveNode(capture.Definition,
-            capture.Capabilities, SelectedNode!.NodeId, offset));
+        RunStructureEdit(capture => _structureEditor.MoveNode(capture.Definition, SelectedNode!.NodeId, offset));
     }
 
     private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit) {
@@ -192,7 +187,7 @@ public sealed partial class StudioWorkspaceViewModel {
             var owner = result.SelectedNodeId is { } selectedId
                 ? result.Definition.InfoBars.FirstOrDefault(bar => ContainsNode(bar.Root, selectedId))
                 : result.Definition.FindBar(SelectedPlacement?.InfoBarId);
-            draft.CommitEdit(capture, result.Definition, result.Capabilities, capture.Metadata, result.SelectedNodeId, owner?.Id);
+            draft.CommitEdit(capture, result.Definition, capture.Metadata, result.SelectedNodeId, owner?.Id);
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();

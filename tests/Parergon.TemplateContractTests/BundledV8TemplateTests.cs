@@ -21,7 +21,6 @@ public sealed class BundledV8TemplateTests : IDisposable {
         var second = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.BuiltIn, first.Source);
         Assert.Equal(9, first.CurrentRevision.Snapshot.Definition.FormatVersion);
-        Assert.Equal(3, first.CurrentRevision.Snapshot.Capabilities.FormatVersion);
         Assert.Equal(6, first.CurrentRevision.ContentRevision);
         Assert.Equal("v8.classic-camera", first.ThumbnailId);
         Assert.Equal(_serializer.Serialize(first), _serializer.Serialize(second));
@@ -115,7 +114,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
 
     private static void CopyFormalTemplate(string destination) {
         Directory.CreateDirectory(destination);
-        foreach (var name in new[] { "entry.json", "template.json", "capabilities.json" }) {
+        foreach (var name in new[] { "entry.json", "template.json" }) {
             File.Copy(Path.Combine(BundledDirectory, "classic_camera", name), Path.Combine(destination, name));
         }
     }

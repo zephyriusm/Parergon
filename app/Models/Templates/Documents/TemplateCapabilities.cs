@@ -4,8 +4,11 @@ using System.Text.Json.Serialization;
 
 namespace Parergon.App.Models.Templates.Documents;
 
+/// <summary>
+/// The fields Gallery offers for one design. It is derived by <see cref="TemplateCapabilityCatalog"/>
+/// and never stored: a template does not declare what may be edited.
+/// </summary>
 public sealed record TemplateCapabilities {
-    public required int FormatVersion { get; init; }
     public required ImmutableArray<CapabilityRule> Rules { get; init; }
 }
 

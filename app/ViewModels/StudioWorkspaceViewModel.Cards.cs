@@ -72,7 +72,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 child.NodeId == node!.NodeId, child.Node is not ContainerNode { AsCard: true }))];
         foreach (var option in _cardSiblings) option.PropertyChanged += OnCardSiblingChanged;
         _cardPreview = definition is null || node is null || !HasDraft ? []
-            : BuildCardPreview(definition, _activeDraft!.WorkingCapabilities, node.InfoBarId, node.NodeId, _localization);
+            : BuildCardPreview(definition, node.InfoBarId, node.NodeId, _localization);
         foreach (var name in new[] { nameof(CardSiblings), nameof(HasCardSiblings), nameof(CardPreview), nameof(HasCardPreview),
             nameof(IsInCard), nameof(CanOfferCombine), nameof(CardMembershipText) }) OnPropertyChanged(name);
         RefreshCardCommands();
@@ -88,12 +88,12 @@ public sealed partial class StudioWorkspaceViewModel {
     private void CombineAsCard() {
         var ids = _cardSiblings.Where(option => option.IsChecked).Select(option => option.NodeId).ToArray();
         if (ids.Length == 0) return;
-        RunStructureEdit(capture => _structureEditor.CombineAsCard(capture.Definition, capture.Capabilities, ids));
+        RunStructureEdit(capture => _structureEditor.CombineAsCard(capture.Definition, ids));
     }
 
     private void SplitCard(bool dissolve) {
         if (_selectedCard is not { } card) return;
-        RunStructureEdit(capture => _structureEditor.SplitCard(capture.Definition, capture.Capabilities, card.NodeId, dissolve));
+        RunStructureEdit(capture => _structureEditor.SplitCard(capture.Definition, card.NodeId, dissolve));
     }
 
     private string CardName(ContainerNode card) => _cardPreview.FirstOrDefault(item => item.NodeId == card.NodeId)?.Name
@@ -116,7 +116,7 @@ public sealed partial class StudioWorkspaceViewModel {
     /// Groups the info bar's exposed objects the way Gallery does: a brand group is one object, the
     /// objects inside a card container are its rows, and cards follow the order they are drawn in.
     /// </summary>
-    internal static IReadOnlyList<StudioCardPreviewItem> BuildCardPreview(TemplateDefinition definition, TemplateCapabilities capabilities,
+    internal static IReadOnlyList<StudioCardPreviewItem> BuildCardPreview(TemplateDefinition definition,
         string infoBarId, string? selectedNodeId, ILocalizationService localization) {
         var bar = definition.FindBar(infoBarId);
         if (bar is null) return [];
@@ -131,7 +131,7 @@ public sealed partial class StudioWorkspaceViewModel {
             return subtree[node.NodeId] = ids;
         }
         Walk(bar.Root);
-        var rules = capabilities.Rules.Where(rule => rule.Mode != CapabilityMode.Hidden && rule.Target is NodeCapabilityTarget target
+        var rules = TemplateCapabilityCatalog.Derive(definition).Rules.Where(rule => rule.Mode != CapabilityMode.Hidden && rule.Target is NodeCapabilityTarget target
             && nodes.ContainsKey(target.NodeId)).ToArray();
         string Id(CapabilityTarget target) => ((NodeCapabilityTarget)target).NodeId;
         string? Group(IEnumerable<CapabilityRule> items) => items.Select(rule => rule.DisplayGroup).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));

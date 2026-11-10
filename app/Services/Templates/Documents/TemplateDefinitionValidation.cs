@@ -49,7 +49,6 @@ public sealed partial class TemplateDocumentValidator {
                     Style(style, stylePath, allowShared: true);
                 }
             }
-            _frame = definition.Frame;
             var ownedNodes = new HashSet<DesignNode>(ReferenceEqualityComparer.Instance);
             Frame(definition.Frame, definition.Canvas, path, ownedNodes);
             if (Array(definition.Overlays, path + ".overlays")) {

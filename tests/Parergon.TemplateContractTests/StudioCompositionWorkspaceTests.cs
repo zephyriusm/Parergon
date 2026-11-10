@@ -166,7 +166,7 @@ public sealed class StudioCompositionWorkspaceTests {
             Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
         }] };
         source = source with { CurrentRevision = source.CurrentRevision with {
-            Snapshot = serializer.CreateSnapshot(definition, source.CurrentRevision.Snapshot.Capabilities),
+            Snapshot = serializer.CreateSnapshot(definition),
         } };
         using var workspace = Open(source);
         workspace.RemovePlacementCommand.Execute(null);
@@ -208,7 +208,7 @@ public sealed class StudioCompositionWorkspaceTests {
         await workspace.OpenSelectedCommand.ExecuteAsync(null);
         Assert.False(workspace.HasUnsavedChanges);
         Assert.Equal(savedHash, new TemplateDocumentSerializer().ComputeContentHash(
-            workspace.ActiveDraft!.WorkingDefinition, workspace.ActiveDraft.WorkingCapabilities));
+            workspace.ActiveDraft!.WorkingDefinition));
         workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.InfoBarId == barId);
         Assert.Equal(barId, workspace.SelectedNode!.InfoBarId);
         Assert.Equal(copiedRootId, workspace.SelectedNode.NodeId);

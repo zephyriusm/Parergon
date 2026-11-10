@@ -116,10 +116,9 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
                     throw new JsonException("A bundled template ID must use the reserved builtin. namespace.");
                 }
                 var definition = _serializer.DeserializeDefinition(await ReadTextAsync(Path.Combine(directory, "template.json"), cancellationToken).ConfigureAwait(false));
-                var capabilities = _serializer.DeserializeCapabilities(await ReadTextAsync(Path.Combine(directory, "capabilities.json"), cancellationToken).ConfigureAwait(false));
                 var revision = TemplateJsonGuard.Required(entry, "contentRevision").GetInt64();
                 if (!TemplateJsonGuard.Required(entry, "createdAt").TryGetDateTimeOffset(out var createdAt)) throw new JsonException("A bundled creation timestamp is required.");
-                var snapshot = _serializer.CreateSnapshot(definition, capabilities);
+                var snapshot = _serializer.CreateSnapshot(definition);
                 var document = new TemplateLibraryDocument {
                     SchemaVersion = TemplateDocumentSerializer.LibrarySchemaVersion,
                     TemplateId = identity,

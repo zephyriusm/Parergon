@@ -158,7 +158,7 @@ public sealed class GalleryCandidatePreviewTests {
         var snapshot = original.Document.CurrentRevision.Snapshot;
         var updatedSnapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition with {
             Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = snapshot.Definition.Canvas.PhotoCornerRadius + 1 },
-        }, snapshot.Capabilities);
+        });
         await fixture.Repository.SaveAsync(original.TemplateId, original.Document.EntryVersion,
             TemplateEntryMetadata.FromDocument(original.Document), updatedSnapshot, TestContext.Current.CancellationToken);
         await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);

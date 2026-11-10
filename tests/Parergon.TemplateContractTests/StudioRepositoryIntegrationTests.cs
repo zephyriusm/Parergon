@@ -124,15 +124,14 @@ public sealed class StudioRepositoryIntegrationTests : IDisposable {
             InfoBars = [bar with { Root = root with { Children = root.Children.Add(new ChildSlot {
                 Node = new TextNode { NodeId = "studio-added", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "New structure" }] } },
             }) } }],
-        }, draft.WorkingCapabilities);
+        });
     }
 
     private static async Task<TemplateLibraryDocument> CreateAsync(TemplateLibraryRepository repository) {
         var serializer = new TemplateDocumentSerializer();
         using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var snapshot = serializer.CreateSnapshot(
-            serializer.DeserializeDefinition(example.RootElement.GetProperty("definition").GetRawText()),
-            serializer.DeserializeCapabilities(example.RootElement.GetProperty("capabilities").GetRawText()));
+            serializer.DeserializeDefinition(example.RootElement.GetProperty("definition").GetRawText()));
         return await repository.CreateAsync(new TemplateEntryMetadata { Name = "Original", ThumbnailId = "preview.classic" },
             snapshot, TestContext.Current.CancellationToken);
     }

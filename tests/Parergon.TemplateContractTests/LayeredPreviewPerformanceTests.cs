@@ -150,10 +150,10 @@ public sealed class LayeredPreviewPerformanceTests {
             using var proxy = V8PipelineTestFixtures.Proxy(source);
             var snapshot = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
             var initial = V8PipelineTestFixtures.Plan(services, source, snapshot);
-            var largerFont = serializer.CreateSnapshot(ChangeFontSize(snapshot.Definition), snapshot.Capabilities);
+            var largerFont = serializer.CreateSnapshot(ChangeFontSize(snapshot.Definition));
             var rounded = serializer.CreateSnapshot(snapshot.Definition with {
                 Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = 24 },
-            }, snapshot.Capabilities);
+            });
             var edited = source.WithMetadata(new ImageMetadata {
                 CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z fc", Iso = 800,
                 FocalLengthMillimeters = 50, Aperture = 8, ShutterSpeedSeconds = 0.008m,

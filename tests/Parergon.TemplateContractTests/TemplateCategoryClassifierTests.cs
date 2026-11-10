@@ -80,7 +80,7 @@ public sealed class TemplateCategoryClassifierTests {
         Assert.Equal(TemplateCategory.Horizontal, draft.Metadata.Category);
         var capture = draft.CaptureEdit();
         var definition = OnSide(FrameSide.Left);
-        draft.CommitEdit(capture, definition, capture.Capabilities, capture.Metadata);
+        draft.CommitEdit(capture, definition, capture.Metadata);
         Assert.Equal(TemplateCategory.Vertical, draft.Metadata.Category);
         draft.Undo();
         Assert.Equal(TemplateCategory.Horizontal, draft.Metadata.Category);
@@ -99,7 +99,7 @@ public sealed class TemplateCategoryClassifierTests {
         var created = await repository.CreateAsync(TemplateEntryMetadata.FromDocument(document) with { Category = TemplateCategory.Overlay },
             document.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateCategory.Horizontal, created.Category);
-        var vertical = _serializer.CreateSnapshot(OnSide(FrameSide.Left), document.CurrentRevision.Snapshot.Capabilities);
+        var vertical = _serializer.CreateSnapshot(OnSide(FrameSide.Left));
         var saved = await repository.SaveAsync(created.TemplateId, created.EntryVersion,
             TemplateEntryMetadata.FromDocument(created), vertical, TestContext.Current.CancellationToken);
         var loaded = await repository.LoadAsync(saved.TemplateId, TestContext.Current.CancellationToken);

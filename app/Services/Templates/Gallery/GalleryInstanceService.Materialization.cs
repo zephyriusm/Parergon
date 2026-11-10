@@ -27,7 +27,7 @@ public sealed partial class GalleryInstanceService {
             }
             return bar with { Root = Rewrite(bar.Root, overrides) };
         });
-        return new(_serializer.CreateSnapshot(definition, snapshot.Capabilities));
+        return new(_serializer.CreateSnapshot(definition));
     }
 
     private static DesignNode Rewrite(DesignNode original, IReadOnlyList<GalleryFieldOverride> edits) {

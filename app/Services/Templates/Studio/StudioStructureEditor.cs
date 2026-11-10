@@ -6,8 +6,7 @@ namespace Parergon.App.Services.Templates.Studio;
 
 public enum StudioNewNodeKind { Text, Container, Spacer, Rule, Logo, Icon }
 
-public sealed record StudioStructureEditResult(TemplateDefinition Definition,
-    TemplateCapabilities Capabilities, string? SelectedNodeId);
+public sealed record StudioStructureEditResult(TemplateDefinition Definition, string? SelectedNodeId);
 
 /// <summary>Applies one structure transaction to an isolated, validated candidate.</summary>
 public sealed partial class StudioStructureEditor {
@@ -17,9 +16,9 @@ public sealed partial class StudioStructureEditor {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
     }
 
-    public StudioStructureEditResult AddNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult AddNode(TemplateDefinition definition,
         string parentNodeId, StudioNewNodeKind kind) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var parent = Locate(source.Definition, parentNodeId);
         if (parent.Node is not ContainerNode container) {
             throw new InvalidOperationException("Choose a container before adding a node.");
@@ -29,28 +28,23 @@ public sealed partial class StudioStructureEditor {
         var candidate = Replace(source.Definition, parent, container with {
             Children = container.Children.Add(new ChildSlot { Node = node, Layout = layout }),
         });
-        return Complete(candidate, source.Capabilities, node.NodeId);
+        return Complete(candidate, node.NodeId);
     }
 
-    public StudioStructureEditResult RemoveNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult RemoveNode(TemplateDefinition definition,
         string nodeId) {
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entry = Locate(source.Definition, nodeId);
         if (entry.Parent is null) throw new InvalidOperationException("An InfoBar root cannot be deleted.");
-        var removed = Descendants(entry.Node).Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
         var nextParent = entry.Parent with { Children = entry.Parent.Children.RemoveAt(entry.ChildIndex) };
         var candidate = Replace(source.Definition, Locate(source.Definition, entry.Parent.NodeId), nextParent);
-        var policy = source.Capabilities with {
-            Rules = source.Capabilities.Rules.Where(rule => rule.Target is not NodeCapabilityTarget target
-                || !removed.Contains(target.NodeId)).ToImmutableArray(),
-        };
-        return Complete(candidate, policy, entry.Parent.NodeId);
+        return Complete(candidate, entry.Parent.NodeId);
     }
 
-    public StudioStructureEditResult MoveNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult MoveNode(TemplateDefinition definition,
         string nodeId, int offset) {
         if (offset is not (-1 or 1)) throw new ArgumentOutOfRangeException(nameof(offset), "Move one sibling at a time.");
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entry = Locate(source.Definition, nodeId);
         if (entry.Parent is null) throw new InvalidOperationException("An InfoBar root cannot be moved.");
         if (entry.Parent.Layout is not StackLayout) {
@@ -58,19 +52,19 @@ public sealed partial class StudioStructureEditor {
         }
         var destination = entry.ChildIndex + offset;
         if (destination < 0 || destination >= entry.Parent.Children.Length) {
-            return Complete(source.Definition, source.Capabilities, nodeId);
+            return Complete(source.Definition, nodeId);
         }
         var children = entry.Parent.Children.RemoveAt(entry.ChildIndex)
             .Insert(destination, entry.Parent.Children[entry.ChildIndex]);
         var candidate = Replace(source.Definition, Locate(source.Definition, entry.Parent.NodeId),
             entry.Parent with { Children = children });
-        return Complete(candidate, source.Capabilities, nodeId);
+        return Complete(candidate, nodeId);
     }
 
-    public StudioStructureEditResult UpdateChildLayout(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult UpdateChildLayout(TemplateDefinition definition,
         string parentNodeId, string nodeId, ChildLayout layout) {
         ArgumentNullException.ThrowIfNull(layout);
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var parent = Locate(source.Definition, parentNodeId);
         var child = Locate(source.Definition, nodeId);
         if (parent.Node is not ContainerNode container || child.Parent?.NodeId != parentNodeId) {
@@ -80,15 +74,15 @@ public sealed partial class StudioStructureEditor {
             Children = container.Children.SetItem(child.ChildIndex,
                 container.Children[child.ChildIndex] with { Layout = layout }),
         });
-        return Complete(candidate, source.Capabilities, nodeId);
+        return Complete(candidate, nodeId);
     }
 
     /// <summary>Converts a layout only with an explicit replacement slot for every existing child.</summary>
-    public StudioStructureEditResult ConvertLayout(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult ConvertLayout(TemplateDefinition definition,
         string containerId, ContainerLayoutSpec layout, IReadOnlyDictionary<string, ChildLayout> childLayouts) {
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(childLayouts);
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entry = Locate(source.Definition, containerId);
         if (entry.Node is not ContainerNode container) {
             throw new InvalidOperationException("Choose a container before changing its layout.");
@@ -104,14 +98,14 @@ public sealed partial class StudioStructureEditor {
             return slot with { Layout = childLayout };
         }).ToImmutableArray();
         var candidate = Replace(source.Definition, entry, container with { Layout = layout, Children = children });
-        return Complete(candidate, source.Capabilities, containerId);
+        return Complete(candidate, containerId);
     }
 
     /// <summary>The insertion index addresses the destination after removing the source node.</summary>
-    public StudioStructureEditResult MoveNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult MoveNode(TemplateDefinition definition,
         string nodeId, string newParentId, int index, ChildLayout layout) {
         ArgumentNullException.ThrowIfNull(layout);
-        var source = Capture(definition, capabilities);
+        var source = Capture(definition);
         var entry = Locate(source.Definition, nodeId);
         if (entry.Parent is null) throw new InvalidOperationException("An InfoBar root cannot be moved.");
         var destination = Locate(source.Definition, newParentId);
@@ -132,14 +126,14 @@ public sealed partial class StudioStructureEditor {
         candidate = Replace(candidate, destination, target with {
             Children = target.Children.Insert(index, new ChildSlot { Node = entry.Node, Layout = layout }),
         });
-        return Complete(candidate, source.Capabilities, nodeId);
+        return Complete(candidate, nodeId);
     }
 
-    public StudioStructureEditResult UpdateNode(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioStructureEditResult UpdateNode(TemplateDefinition definition,
         DesignNode replacement) {
         ArgumentNullException.ThrowIfNull(replacement);
         // Check structural ownership before capturing: callers must use Add/Remove/Move for children.
-        var original = LocateValidated(definition, capabilities, replacement.NodeId);
+        var original = LocateValidated(definition, replacement.NodeId);
         if (original.Node.GetType() != replacement.GetType()) {
             throw new InvalidOperationException("A property edit cannot change a node kind.");
         }
@@ -155,21 +149,21 @@ public sealed partial class StudioStructureEditor {
             throw new InvalidOperationException("An InfoBar root receives its size from its Placement.");
         }
         var candidate = Replace(definition, original, replacement);
-        return Complete(candidate, capabilities, replacement.NodeId);
+        return Complete(candidate, replacement.NodeId);
     }
 
-    private TemplateSnapshot Capture(TemplateDefinition definition, TemplateCapabilities capabilities) =>
-        _serializer.CreateSnapshot(definition, capabilities);
+    private TemplateSnapshot Capture(TemplateDefinition definition) =>
+        _serializer.CreateSnapshot(definition);
 
-    private NodeLocation LocateValidated(TemplateDefinition definition, TemplateCapabilities capabilities, string nodeId) {
-        _ = Capture(definition, capabilities);
+    private NodeLocation LocateValidated(TemplateDefinition definition, string nodeId) {
+        _ = Capture(definition);
         return Locate(definition, nodeId);
     }
 
-    private StudioStructureEditResult Complete(TemplateDefinition definition, TemplateCapabilities capabilities,
+    private StudioStructureEditResult Complete(TemplateDefinition definition,
         string? selectedNodeId) {
-        var snapshot = Capture(definition, capabilities);
-        return new(snapshot.Definition, snapshot.Capabilities, selectedNodeId);
+        var snapshot = Capture(definition);
+        return new(snapshot.Definition, selectedNodeId);
     }
 
     private static DesignNode CreateNode(StudioNewNodeKind kind) {

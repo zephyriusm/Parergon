@@ -51,7 +51,7 @@ public sealed class ExifToolPortableMetadataTests {
         };
         snapshot = services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with {
             InfoBars = [bar with { Root = root with { Children = [slot with { Node = node with { Content = content } }] } }],
-        }, snapshot.Capabilities);
+        });
         var evaluated = services.GetRequiredService<TemplateDefinitionEvaluator>().Evaluate(snapshot, image.Metadata,
             new ContainerOutputContext(image.PixelSize, image.PixelSize));
         var text = Assert.IsType<ContainerTextPaint>(Assert.Single(evaluated.Document.Leaves).Value);

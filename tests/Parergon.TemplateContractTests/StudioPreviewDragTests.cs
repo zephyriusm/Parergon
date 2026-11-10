@@ -180,8 +180,7 @@ public sealed class StudioPreviewDragTests {
     private static TemplateLibraryDocument Classic() {
         var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
         var snapshot = Serializer.CreateSnapshot(
-            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))),
-            Serializer.DeserializeCapabilities(File.ReadAllText(Path.Combine(directory, "capabilities.json"))));
+            Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
         return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
     }

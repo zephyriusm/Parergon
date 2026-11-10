@@ -31,12 +31,11 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void Content_hash_matches_an_independently_written_canonical_vector() {
         var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
-        var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
 
         // SHA-256 of an independently written canonical document. The expected
         // digest is fixed here rather than computed by the serializer under test.
-        Assert.Equal("3650c01a9af111330314a67023828dcb1f3d7f70e69e2c08f94ef9c840dcc6ad",
-            _serializer.ComputeContentHash(definition, capabilities));
+        Assert.Equal("77d914e972b0cda27252a5ae77c646872b44ece8f3d2a042dd08cc5cde3490c9",
+            _serializer.ComputeContentHash(definition));
     }
 
     [Fact]
@@ -72,36 +71,6 @@ public sealed class TemplateDocumentSerializerTests {
         definition["formatVersion"] = version;
 
         Assert.Equal(Snapshot(first).ContentHash, Snapshot(reordered).ContentHash);
-    }
-
-    [Fact]
-    public void Fixed_defaults_inside_capability_values_are_normalized_before_hashing() {
-        var first = Content();
-        first["capabilities"]!["rules"] = JsonNode.Parse("""
-            [{"target":{"kind":"node","nodeId":"camera-model"},"property":"node.size.width",
-              "mode":"editable","allowedValues":[{"mode":"content"}]}]
-            """);
-        var second = first.DeepClone();
-        second["capabilities"]!["rules"]![0]!["allowedValues"]![0]!["min"] = 0;
-
-        var snapshot = Snapshot(first);
-        Assert.Equal(snapshot.ContentHash, Snapshot(second).ContentHash);
-        Assert.Equal(0, snapshot.Capabilities.Rules[0].AllowedValues[0].GetProperty("min").GetDouble());
-        Assert.Equal(snapshot.ContentHash, _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot)).ContentHash);
-    }
-
-    [Theory]
-    [InlineData("{\"mode\":\"content\",\"min\":0}")]
-    [InlineData("{\"min\":0.0,\"mode\":\"content\"}")]
-    public void Defaults_cannot_hide_duplicate_allowed_values(string duplicate) {
-        var content = Content();
-        content["capabilities"]!["rules"] = JsonNode.Parse("""
-            [{"target":{"kind":"node","nodeId":"camera-model"},"property":"node.size.width",
-              "mode":"editable","allowedValues":[{"mode":"content"}]}]
-            """);
-        content["capabilities"]!["rules"]![0]!["allowedValues"]!.AsArray().Add(JsonNode.Parse(duplicate));
-        var error = Assert.Throws<JsonException>(() => Snapshot(content));
-        Assert.Contains("allowedValues[1]", error.Path!);
     }
 
     [Theory]
@@ -145,29 +114,6 @@ public sealed class TemplateDocumentSerializerTests {
         second = first.DeepClone();
         second["definition"]!["rootTextStyle"]!["font"]!["fallbackFamilyIds"] = new JsonArray("two", "one");
         Assert.NotEqual(Snapshot(first).ContentHash, Snapshot(second).ContentHash);
-    }
-
-    [Fact]
-    public void Snapshot_capture_detaches_capability_allowed_values_from_the_callers_json_document() {
-        var content = Content();
-        var definition = _serializer.DeserializeDefinition(content["definition"]!.ToJsonString());
-        var capabilities = _serializer.DeserializeCapabilities(content["capabilities"]!.ToJsonString());
-        TemplateSnapshot snapshot;
-        using (var allowed = JsonDocument.Parse("\"demo\"")) {
-            capabilities = capabilities with {
-                Rules = capabilities.Rules.Add(new CapabilityRule {
-                    Target = new NodeCapabilityTarget { NodeId = "camera-model" },
-                    Property = "text.font.familyId",
-                    Mode = CapabilityMode.Editable,
-                    AllowedValues = [allowed.RootElement],
-                }),
-            };
-            snapshot = _serializer.CreateSnapshot(definition, capabilities);
-        }
-
-        Assert.Contains("demo", _serializer.SerializeSnapshot(snapshot), StringComparison.Ordinal);
-        Assert.NotSame(definition, snapshot.Definition);
-        Assert.NotSame(capabilities, snapshot.Capabilities);
     }
 
     [Theory]
@@ -215,15 +161,14 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void In_memory_invalid_unicode_and_enum_values_are_rejected_before_capture() {
         var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
-        var capabilities = new TemplateCapabilities { FormatVersion = 3, Rules = [] };
         var invalidUnicode = definition with {
             RootTextStyle = definition.RootTextStyle with {
                 Font = definition.RootTextStyle.Font! with { FamilyId = StyleValue<string>.Explicit("\ud800") },
             },
         };
-        Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(invalidUnicode, capabilities));
+        Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(invalidUnicode));
         Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(
-            definition with { Canvas = definition.Canvas with { WidthExpansionSide = (WidthExpansionSide)100 } }, capabilities));
+            definition with { Canvas = definition.Canvas with { WidthExpansionSide = (WidthExpansionSide)100 } }));
     }
 
     [Fact]
@@ -253,6 +198,5 @@ public sealed class TemplateDocumentSerializerTests {
         Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")))!;
 
     private TemplateSnapshot Snapshot(JsonNode content) => _serializer.CreateSnapshot(
-        _serializer.DeserializeDefinition(content["definition"]!.ToJsonString()),
-        _serializer.DeserializeCapabilities(content["capabilities"]!.ToJsonString()));
+        _serializer.DeserializeDefinition(content["definition"]!.ToJsonString()));
 }

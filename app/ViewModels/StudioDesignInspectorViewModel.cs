@@ -7,8 +7,7 @@ using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
 
-public sealed record StudioDesignInspectorCandidate(TemplateDefinition Definition,
-    TemplateCapabilities Capabilities, TemplateEntryMetadata Metadata);
+public sealed record StudioDesignInspectorCandidate(TemplateDefinition Definition, TemplateEntryMetadata Metadata);
 
 public sealed record StudioInspectorGroup(string Key, string Label, IReadOnlyList<StudioPropertyEditorViewModel> Editors);
 
@@ -24,7 +23,7 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
     private string _searchText = "";
     private StudioPropertyEditorViewModel? _focusedEditor;
 
-    public StudioDesignInspectorViewModel(TemplateDefinition definition, TemplateCapabilities capabilities,
+    public StudioDesignInspectorViewModel(TemplateDefinition definition,
         TemplateEntryMetadata metadata, string? selectedNodeId, string? selectedInfoBarId,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs = null,
         ILocalizationService? localization = null) {
@@ -56,8 +55,6 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         }
         if (placement is not null) Add("placement." + placement.Id, language.Get("Studio_SectionPlacement", "Selected placement"), typeof(InfoBar), placement,
             property => property.Name is not (nameof(InfoBar.Id) or nameof(InfoBar.Root)) && !IsSurfaceProperty(property), fixedKind: true);
-        Add("capabilities", language.Get("Studio_SectionCapabilities", "Gallery editing"), typeof(TemplateCapabilities), capabilities,
-            property => property.Name != nameof(TemplateCapabilities.FormatVersion));
         var nodeEditor = _editors.GetValueOrDefault("node." + _nodeId);
         var barEditor = _editors.GetValueOrDefault("infoBar." + _infoBarId);
         var templateEditor = _editors["template"];
@@ -72,7 +69,6 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
                 .Concat(Properties(templateEditor, "RootTextStyle", "TextStyles")));
         Group("template", "Studio_InspectorTemplate", "Template", templateEditor.Children);
         Group("metadata", "Studio_InspectorMetadata", "Library details", _editors["metadata"].Children);
-        Group("capabilities", "Studio_InspectorCapabilities", "Gallery policy", _editors["capabilities"].Children);
         Group("all", "Studio_InspectorAll", "All properties", Sections);
         _selectedGroup = Groups.FirstOrDefault();
         ShowGroupCommand = new RelayCommand<string>(key => {
@@ -184,10 +180,7 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         if (definitionIndex >= 0) names = names.Skip(definitionIndex + 1).ToList();
         StudioPropertyEditorViewModel? editor;
         if (names.Count == 0) return false;
-        if (names[0].Equals("capabilities", StringComparison.OrdinalIgnoreCase)) {
-            editor = _editors["capabilities"];
-            names.RemoveAt(0);
-        } else if (names[0].Equals("metadata", StringComparison.OrdinalIgnoreCase)) {
+        if (names[0].Equals("metadata", StringComparison.OrdinalIgnoreCase)) {
             editor = _editors["metadata"];
             names.RemoveAt(0);
         } else if (BarAt(names) is { } bar) {
@@ -281,11 +274,9 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
         return null;
     }
 
-    public StudioDesignInspectorCandidate BuildCandidate(TemplateDefinition definition,
-        TemplateCapabilities capabilities, TemplateEntryMetadata metadata) {
+    public StudioDesignInspectorCandidate BuildCandidate(TemplateDefinition definition, TemplateEntryMetadata metadata) {
         definition = (TemplateDefinition)_editors["template"].BuildValue(definition)!;
         metadata = (TemplateEntryMetadata)_editors["metadata"].BuildValue(metadata)!;
-        capabilities = (TemplateCapabilities)_editors["capabilities"].BuildValue(capabilities)!;
         if (_infoBarId is not null && _editors.TryGetValue("infoBar." + _infoBarId, out var barEditor) && barEditor.HasChanges) {
             definition = definition.ReplaceBar(_infoBarId, bar => (InfoBar)barEditor.BuildValue(bar)!);
         }
@@ -302,7 +293,7 @@ public sealed class StudioDesignInspectorViewModel : ViewModelBase {
                 Root = ReplaceSlot(bar.Root, _nodeId, slot => slot with { Layout = (ChildLayout)slotEditor.BuildValue(slot.Layout)! }),
             });
         }
-        return new(definition, capabilities, metadata);
+        return new(definition, metadata);
     }
 
     private static IEnumerable<DesignNode> Nodes(DesignNode node) {

@@ -54,7 +54,7 @@ public sealed partial class TemplatePreviewGenerationService {
         }
         var inputPaths = sourceChoices.Values.SelectMany(choice => new[] { choice.FilePath, choice.ManifestPath })
             .Where(path => path is not null).Cast<string>().ToList();
-        inputPaths.AddRange(presets.SelectMany(preset => new[] { preset.DefinitionPath, preset.EntryPath, preset.CapabilityPath }));
+        inputPaths.AddRange(presets.SelectMany(preset => new[] { preset.DefinitionPath, preset.EntryPath }));
         var updatesConfiguration = configurationPath is not null && PathsEqual(configurationPath, manifestPath);
         if (configurationPath is not null && !updatesConfiguration) inputPaths.Add(configurationPath);
         ValidateOutputPaths(outputNames, inputPaths, outputDirectory);
@@ -169,10 +169,7 @@ public sealed partial class TemplatePreviewGenerationService {
             var definitionPath = Path.Combine(child, "template.json");
             if (!File.Exists(definitionPath)) continue;
             var entryPath = Path.Combine(child, "entry.json");
-            var capabilityPath = Path.Combine(child, "capabilities.json");
-            if (!File.Exists(entryPath) || !File.Exists(capabilityPath)) {
-                throw new ArgumentException("Every v8 template requires entry.json and capabilities.json; legacy and v8 definitions cannot be mixed.");
-            }
+            if (!File.Exists(entryPath)) throw new ArgumentException("Every bundled template requires entry.json beside template.json.");
             using var entry = JsonDocument.Parse(File.ReadAllText(entryPath, encoding));
             var id = TemplateJsonGuard.Required(entry.RootElement, "templateId").GetString();
             var thumbnail = TemplateJsonGuard.Required(entry.RootElement, "thumbnailId").GetString();
@@ -180,9 +177,8 @@ public sealed partial class TemplatePreviewGenerationService {
                 throw new ArgumentException("A bundled template must have a distinct builtin. identity.");
             }
             if (string.IsNullOrWhiteSpace(thumbnail)) throw new ArgumentException("A bundled thumbnail ID is required.");
-            var snapshot = _documents.CreateSnapshot(_documents.DeserializeDefinition(File.ReadAllText(definitionPath, encoding)),
-                _documents.DeserializeCapabilities(File.ReadAllText(capabilityPath, encoding)));
-            templates.Add(new(id, thumbnail, snapshot, "v8/" + Path.GetFileName(child) + ".png", definitionPath, entryPath, capabilityPath));
+            var snapshot = _documents.CreateSnapshot(_documents.DeserializeDefinition(File.ReadAllText(definitionPath, encoding)));
+            templates.Add(new(id, thumbnail, snapshot, "v8/" + Path.GetFileName(child) + ".png", definitionPath, entryPath));
         }
         return templates.ToArray();
     }
@@ -205,5 +201,5 @@ public sealed partial class TemplatePreviewGenerationService {
     }
 
     private sealed record BundledPreviewPreset(string TemplateId, string ThumbnailId, TemplateSnapshot Snapshot,
-        string File, string DefinitionPath, string EntryPath, string CapabilityPath);
+        string File, string DefinitionPath, string EntryPath);
 }

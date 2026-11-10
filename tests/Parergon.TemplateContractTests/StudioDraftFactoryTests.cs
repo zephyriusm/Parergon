@@ -29,9 +29,8 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Root.NodeId, second.WorkingDefinition.InfoBars[0].Root.NodeId);
         Assert.Null(first.WorkingDefinition.InfoBars[0].Root.Size);
         Assert.Equal(9, first.WorkingDefinition.FormatVersion);
-        Assert.Equal(3, first.WorkingCapabilities.FormatVersion);
-        Assert.Empty(new TemplateDocumentValidator().Validate(first.WorkingDefinition, first.WorkingCapabilities));
-        Assert.NotEmpty(serializer.SerializeSnapshot(serializer.CreateSnapshot(first.WorkingDefinition, first.WorkingCapabilities)));
+        Assert.Empty(new TemplateDocumentValidator().Validate(first.WorkingDefinition));
+        Assert.NotEmpty(serializer.SerializeSnapshot(serializer.CreateSnapshot(first.WorkingDefinition)));
         Assert.Throws<ArgumentException>(() => factory.Create(" "));
     }
 
@@ -44,7 +43,7 @@ public sealed class StudioDraftFactoryTests : IDisposable {
             Name = draft.Metadata.Name,
             ThumbnailId = draft.Metadata.ThumbnailId,
             CurrentRevision = original.CurrentRevision with {
-                Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition, draft.WorkingCapabilities),
+                Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition),
             },
         };
         var registry = new TemplatePreviewRegistry();

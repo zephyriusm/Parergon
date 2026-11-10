@@ -36,7 +36,7 @@ public sealed class StudioDraftTests {
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal(draft.DraftId, draft.Source.DraftId);
         Assert.Equal(document.CurrentRevision.Snapshot.ContentHash,
-            new TemplateDocumentSerializer().ComputeContentHash(draft.WorkingDefinition, draft.WorkingCapabilities));
+            new TemplateDocumentSerializer().ComputeContentHash(draft.WorkingDefinition));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class StudioDraftTests {
         } };
         var draft = StudioDraft.FromLibrary(source);
         Assert.False(draft.HasUnsavedChanges);
-        draft.UpdateContent(draft.WorkingDefinition, draft.WorkingCapabilities);
+        draft.UpdateContent(draft.WorkingDefinition);
         Assert.Equal(0, draft.EditRevision);
         Assert.False(draft.HasUnsavedChanges);
     }
@@ -56,7 +56,7 @@ public sealed class StudioDraftTests {
     public void Committed_edits_advance_revision_but_input_buffers_only_affect_dirty_state() {
         var document = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(document);
-        draft.UpdateContent(draft.WorkingDefinition, draft.WorkingCapabilities);
+        draft.UpdateContent(draft.WorkingDefinition);
         draft.UpdateMetadata(draft.Metadata with { });
         Assert.Equal(0, draft.EditRevision);
 
@@ -77,27 +77,11 @@ public sealed class StudioDraftTests {
     public void Incomplete_designs_remain_working_state_and_can_be_repaired() {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var original = draft.WorkingDefinition;
-        draft.UpdateContent(original with { Canvas = original.Canvas with { PhotoCornerRadius = -1 } }, draft.WorkingCapabilities);
+        draft.UpdateContent(original with { Canvas = original.Canvas with { PhotoCornerRadius = -1 } });
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal(-1, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
-        draft.UpdateContent(original, draft.WorkingCapabilities);
+        draft.UpdateContent(original);
         Assert.False(draft.HasUnsavedChanges);
-    }
-
-    [Fact]
-    public void Draft_capture_detaches_allowed_values_from_caller_json_documents() {
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
-        using (var document = JsonDocument.Parse("\"demo\"")) {
-            draft.UpdateContent(draft.WorkingDefinition, draft.WorkingCapabilities with {
-                Rules = draft.WorkingCapabilities.Rules.Add(new CapabilityRule {
-                    Target = new NodeCapabilityTarget { NodeId = "camera-model" },
-                    Property = "text.font.familyId",
-                    Mode = CapabilityMode.Editable,
-                    AllowedValues = [document.RootElement],
-                }),
-            });
-        }
-        Assert.Equal("demo", draft.WorkingCapabilities.Rules[^1].AllowedValues[0].GetString());
     }
 
     [Fact]

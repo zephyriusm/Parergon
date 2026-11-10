@@ -14,11 +14,9 @@ public sealed record TemplateDocumentError(string Path, string Message);
 /// resource registries, a photograph, or an output context.
 /// </summary>
 public sealed partial class TemplateDocumentValidator {
-    public IReadOnlyList<TemplateDocumentError> Validate(
-        TemplateDefinition definition, TemplateCapabilities capabilities) {
+    public IReadOnlyList<TemplateDocumentError> Validate(TemplateDefinition definition) {
         var validation = new Validation();
         validation.Definition(definition, "$.definition");
-        validation.Capabilities(capabilities, "$.capabilities");
         return validation.Errors;
     }
 
@@ -28,10 +26,10 @@ public sealed partial class TemplateDocumentValidator {
         if (validation.Errors.Count == 0) {
             try {
                 var snapshot = document.CurrentRevision.Snapshot;
-                var expected = TemplateDocumentSerializer.ComputeValidatedContentHash(snapshot.Definition, snapshot.Capabilities);
+                var expected = TemplateDocumentSerializer.ComputeValidatedContentHash(snapshot.Definition);
                 if (!string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase)) {
                     validation.Errors.Add(new("$.currentRevision.snapshot.contentHash",
-                        "Content hash does not match the complete definition and capabilities."));
+                        "Content hash does not match the complete definition."));
                 }
             }
             catch (JsonException exception) {
@@ -44,7 +42,6 @@ public sealed partial class TemplateDocumentValidator {
     private sealed partial class Validation {
         public List<TemplateDocumentError> Errors { get; } = [];
         private readonly Dictionary<string, InfoBar> _bars = new(StringComparer.Ordinal);
-        private DesignFrame? _frame;
         private readonly Dictionary<string, NodeEntry> _nodes = new(StringComparer.Ordinal);
         private readonly HashSet<string> _styles = new(StringComparer.Ordinal);
 
@@ -113,7 +110,6 @@ public sealed partial class TemplateDocumentValidator {
                 Error("$.currentRevision.snapshot.contentHash", "The content hash must be a SHA-256 hexadecimal digest.");
             }
             Definition(snapshot.Definition, "$.currentRevision.snapshot.definition");
-            Capabilities(snapshot.Capabilities, "$.currentRevision.snapshot.capabilities");
         }
 
         private void Error(string path, string message) => Errors.Add(new(path, message));

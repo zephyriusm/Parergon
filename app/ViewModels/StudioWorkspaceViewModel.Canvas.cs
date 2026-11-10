@@ -101,7 +101,7 @@ public sealed partial class StudioWorkspaceViewModel {
         var capabilities = _activeDraft.WorkingCapabilities;
         SetCheckingOverflow(true);
         try {
-            var cases = await Task.Run(() => check.Check(definition, capabilities, _lifetime.Token), _lifetime.Token);
+            var cases = await Task.Run(() => check.Check(definition, _lifetime.Token), _lifetime.Token);
             if (_disposed) return;
             _overflowRows = [.. cases.GroupBy(item => item.LensModel).Select(group => new StudioOverflowRow(group.Key,
                 [.. OverflowRatios.Select(ratio => Cell(group.Single(item => item.Ratio == ratio).Report))]))];

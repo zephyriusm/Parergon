@@ -35,10 +35,8 @@ public sealed class StudioDesignInspectorTests {
         Assert.Null(node.Find("NodeId"));
         Assert.NotNull(inspector.FindSection("childLayout.camera-model")!.Find("AlignSelf"));
         Assert.False(inspector.FindSection("placement.camera-info")!.HasTypeOptions);
-        Assert.NotNull(inspector.FindSection("capabilities")!.Find("Rules"));
-        var candidate = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var candidate = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         Assert.Same(snapshot.Definition, candidate.Definition);
-        Assert.Same(snapshot.Capabilities, candidate.Capabilities);
     }
 
     [Fact]
@@ -52,7 +50,7 @@ public sealed class StudioDesignInspectorTests {
             new MetadataBinding { Field = "exposure.iso", Prefix = "[", Suffix = "]", Formatter = new NumberFormatter { Format = "F0" } },
         ], Separator = " " } };
         var definition = WithText(snapshot.Definition, text);
-        snapshot = _serializer.CreateSnapshot(definition, snapshot.Capabilities);
+        snapshot = _serializer.CreateSnapshot(definition);
         var inspector = Create(snapshot);
         inspector.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!.TextValue = "12.5";
         var style = inspector.FindSection("node.camera-model")!.Find("TextStyle")!;
@@ -62,7 +60,7 @@ public sealed class StudioDesignInspectorTests {
         size.Find("Value", "Value")!.TextValue = "14";
         Select(size.Find("Value", "Unit")!, "Pt");
         var basicCandidate = WithText(snapshot.Definition, text with { Enabled = false });
-        var result = inspector.BuildCandidate(basicCandidate, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var result = inspector.BuildCandidate(basicCandidate, TemplateEntryMetadata.FromDocument(document));
         var actual = Text(result.Definition);
         Assert.False(actual.Enabled);
         Assert.Equal(12.5, result.Definition.Canvas.PhotoCornerRadius);
@@ -70,7 +68,7 @@ public sealed class StudioDesignInspectorTests {
         Assert.Equal(FontSizeUnit.Pt, actual.TextStyle.FontSize.Value.Unit);
         Assert.Equal(JsonSerializer.Serialize(text.Content, TemplateDocumentSerializer.Options),
             JsonSerializer.Serialize(actual.Content, TemplateDocumentSerializer.Options));
-        _serializer.CreateSnapshot(result.Definition, result.Capabilities);
+        _serializer.CreateSnapshot(result.Definition);
     }
 
     [Fact]
@@ -86,8 +84,8 @@ public sealed class StudioDesignInspectorTests {
         Assert.Single(buffers);
         var rebound = Create(snapshot, Set, buffers);
         Assert.Equal("NaN", rebound.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!.TextValue);
-        Assert.ThrowsAny<InvalidOperationException>(() => rebound.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document)));
-        Assert.Equal(document.CurrentRevision.Snapshot.ContentHash, _serializer.ComputeContentHash(snapshot.Definition, snapshot.Capabilities));
+        Assert.ThrowsAny<InvalidOperationException>(() => rebound.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document)));
+        Assert.Equal(document.CurrentRevision.Snapshot.ContentHash, _serializer.ComputeContentHash(snapshot.Definition));
         Assert.Single(buffers);
     }
 
@@ -98,7 +96,7 @@ public sealed class StudioDesignInspectorTests {
         var text = Text(source.Definition) with { Content = new DesignTextContent { Segments = [
             new LiteralSegment { Value = "Before" }, new MetadataBinding { Field = "camera.model" }, new LiteralSegment { Value = "After" },
         ] } };
-        source = _serializer.CreateSnapshot(WithText(source.Definition, text), source.Capabilities);
+        source = _serializer.CreateSnapshot(WithText(source.Definition, text));
         var buffers = new Dictionary<string, string>(StringComparer.Ordinal);
         var inspector = Create(source, (key, value, _) => buffers[key] = value);
         var segments = inspector.FindSection("node.camera-model")!.Find("Content", "Segments")!;
@@ -106,17 +104,17 @@ public sealed class StudioDesignInspectorTests {
         var basic = WithText(source.Definition, text with { Content = text.Content with {
             Segments = [new LiteralSegment { Value = "Basic replacement" }],
         } });
-        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(basic, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(basic, TemplateEntryMetadata.FromDocument(document)));
         Assert.Contains("both editors", error.Message);
         Assert.Single(buffers);
-        Assert.Equal(source.ContentHash, _serializer.ComputeContentHash(source.Definition, source.Capabilities));
+        Assert.Equal(source.ContentHash, _serializer.ComputeContentHash(source.Definition));
 
         var matching = WithText(source.Definition, text with { Content = text.Content with {
             Segments = [text.Content.Segments[0], text.Content.Segments[2]],
         } });
-        var result = inspector.BuildCandidate(matching, source.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var result = inspector.BuildCandidate(matching, TemplateEntryMetadata.FromDocument(document));
         Assert.Equal(2, Text(result.Definition).Content.Segments.Length);
-        _serializer.CreateSnapshot(result.Definition, result.Capabilities);
+        _serializer.CreateSnapshot(result.Definition);
     }
 
     [Theory]
@@ -126,7 +124,7 @@ public sealed class StudioDesignInspectorTests {
         var document = StudioTestFixtures.Document();
         var source = document.CurrentRevision.Snapshot;
         var metadata = TemplateEntryMetadata.FromDocument(document);
-        var inspector = new StudioDesignInspectorViewModel(source.Definition, source.Capabilities, metadata,
+        var inspector = new StudioDesignInspectorViewModel(source.Definition, metadata,
             "camera-root", "camera-info", (_, _, _) => { });
         var definition = source.Definition;
         if (property == "name") {
@@ -136,7 +134,7 @@ public sealed class StudioDesignInspectorTests {
             inspector.FindSection("node.camera-root")!.Find("Layout", "Gap")!.TextValue = "12";
             definition = WithGap(definition, 16);
         }
-        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(definition, source.Capabilities, metadata));
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(definition, metadata));
         Assert.Contains("both editors", error.Message);
     }
 
@@ -147,7 +145,7 @@ public sealed class StudioDesignInspectorTests {
         var document = StudioTestFixtures.Document();
         var source = document.CurrentRevision.Snapshot;
         var metadata = TemplateEntryMetadata.FromDocument(document);
-        var inspector = new StudioDesignInspectorViewModel(source.Definition, source.Capabilities, metadata,
+        var inspector = new StudioDesignInspectorViewModel(source.Definition, metadata,
             "camera-root", "camera-info", (_, _, _) => { });
         var definition = source.Definition;
         if (property == "name") {
@@ -157,11 +155,11 @@ public sealed class StudioDesignInspectorTests {
             inspector.FindSection("node.camera-root")!.Find("Layout", "Gap")!.TextValue = "12";
             definition = WithGap(definition, 12);
         }
-        var candidate = inspector.BuildCandidate(definition, source.Capabilities, metadata);
+        var candidate = inspector.BuildCandidate(definition, metadata);
         Assert.Equal(property == "name" ? "Shared intent" : document.Name, candidate.Metadata.Name);
         Assert.Equal(property == "gap" ? 12 : ((StackLayout)((ContainerNode)source.Definition.InfoBars[0].Root).Layout).Gap,
             ((StackLayout)((ContainerNode)candidate.Definition.InfoBars[0].Root).Layout).Gap);
-        _serializer.CreateSnapshot(candidate.Definition, candidate.Capabilities);
+        _serializer.CreateSnapshot(candidate.Definition);
     }
 
     [Fact]
@@ -171,108 +169,36 @@ public sealed class StudioDesignInspectorTests {
         var text = Text(source.Definition) with { TextStyle = new TextStyle {
             FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24, Unit = FontSizeUnit.Du }),
         } };
-        source = _serializer.CreateSnapshot(WithText(source.Definition, text), source.Capabilities);
+        source = _serializer.CreateSnapshot(WithText(source.Definition, text));
         var inspector = Create(source);
         inspector.FindSection("node.camera-model")!.Find("TextStyle")!.IsPresent = false;
         var external = WithText(source.Definition, text with { TextStyle = text.TextStyle! with {
             FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 30, Unit = FontSizeUnit.Du }),
         } });
-        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
+        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, TemplateEntryMetadata.FromDocument(document)));
 
         inspector = Create(source);
         Select(inspector.FindSection("node.camera-model")!.Find("Visibility")!, nameof(MetadataPresentVisibility));
         external = WithText(source.Definition, text with { Visibility = new MetadataPresentVisibility("lens.model") });
-        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, source.Capabilities, TemplateEntryMetadata.FromDocument(document)));
-    }
-
-    [Fact]
-    public void Capability_values_are_typed_by_the_property_and_support_units_ranges_and_inherit() {
-        var document = StudioTestFixtures.Document();
-        var snapshot = _serializer.CreateSnapshot(document.CurrentRevision.Snapshot.Definition,
-            document.CurrentRevision.Snapshot.Capabilities with { Rules = [] });
-        var inspector = Create(snapshot);
-        var rules = inspector.FindSection("capabilities")!.Find("Rules")!;
-        rules.AddItemCommand.Execute(null);
-        var rule = Assert.Single(rules.Children);
-        var target = rule.Find("Target")!;
-        Select(target, nameof(NodeCapabilityTarget));
-        Select(target.Find("NodeId")!, "camera-model");
-        Select(rule.Find("Property")!, "text.fontSize");
-        Select(rule.Find("Mode")!, "Editable");
-        var units = rule.Find("AllowedUnits")!;
-        units.AddItemCommand.Execute(null);
-        Select(Assert.Single(units.Children), "Pt");
-        var values = rule.Find("AllowedValues")!;
-        values.AddItemCommand.Execute(null);
-        var value = Assert.Single(values.Children);
-        Assert.False(value.ShowText);
-        value.Find("Value")!.TextValue = "14";
-        Select(value.Find("Unit")!, "Pt");
-        values.AddItemCommand.Execute(null);
-        values.Children[1].IsInherited = true;
-        var ranges = rule.Find("Ranges")!;
-        ranges.IsPresent = true;
-        var pt = ranges.Find("Pt")!;
-        pt.IsPresent = true;
-        pt.Find("Min")!.IsPresent = true;
-        pt.Find("Min")!.TextValue = "10";
-        pt.Find("Max")!.IsPresent = true;
-        pt.Find("Max")!.TextValue = "20";
-        var candidate = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
-        var captured = _serializer.CreateSnapshot(candidate.Definition, candidate.Capabilities);
-        var actual = Assert.Single(captured.Capabilities.Rules);
-        Assert.Equal("camera-model", Assert.IsType<NodeCapabilityTarget>(actual.Target).NodeId);
-        Assert.Equal(FontSizeUnit.Pt, Assert.Single(actual.AllowedUnits));
-        Assert.Equal(14, actual.AllowedValues[0].GetProperty("value").GetDouble());
-        Assert.Equal("inherit", actual.AllowedValues[1].GetProperty("mode").GetString());
-        Assert.Equal(10, actual.Ranges!.Pt!.Min);
-        Assert.Equal(20, actual.Ranges.Pt.Max);
+        Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, TemplateEntryMetadata.FromDocument(document)));
     }
 
     [Fact]
     public void Shared_style_collection_creates_fresh_readonly_identities_and_removes_only_selected_items() {
         var document = StudioTestFixtures.Document();
-        var snapshot = _serializer.CreateSnapshot(document.CurrentRevision.Snapshot.Definition with { TextStyles = [] }, document.CurrentRevision.Snapshot.Capabilities);
+        var snapshot = _serializer.CreateSnapshot(document.CurrentRevision.Snapshot.Definition with { TextStyles = [] });
         var inspector = Create(snapshot);
         var styles = inspector.FindSection("template")!.Find("TextStyles")!;
         styles.AddItemCommand.Execute(null);
         styles.AddItemCommand.Execute(null);
         Assert.Equal(2, styles.Children.Count);
         Assert.All(styles.Children, style => Assert.True(style.Find("StyleId")!.IsReadOnly));
-        var before = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var before = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         Assert.NotEqual(before.Definition.TextStyles[0].StyleId, before.Definition.TextStyles[1].StyleId);
         styles.Children[1].RemoveItemCommand.Execute(null);
-        var after = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var after = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         Assert.Equal(before.Definition.TextStyles[0].StyleId, Assert.Single(after.Definition.TextStyles).StyleId);
-        _serializer.CreateSnapshot(after.Definition, after.Capabilities);
-    }
-
-    [Fact]
-    public void Buffered_new_styles_keep_their_identity_and_typed_policy_values_survive_rebinding() {
-        var document = StudioTestFixtures.Document();
-        var snapshot = _serializer.CreateSnapshot(document.CurrentRevision.Snapshot.Definition with { TextStyles = [] },
-            document.CurrentRevision.Snapshot.Capabilities with { Rules = [] });
-        var buffers = new Dictionary<string, string>(StringComparer.Ordinal);
-        void Set(string key, string value, string original) {
-            if (value == original) buffers.Remove(key); else buffers[key] = value;
-        }
-        var inspector = Create(snapshot, Set, buffers);
-        inspector.FindSection("template")!.Find("TextStyles")!.AddItemCommand.Execute(null);
-        var rules = inspector.FindSection("capabilities")!.Find("Rules")!;
-        rules.AddItemCommand.Execute(null);
-        var rule = Assert.Single(rules.Children);
-        Select(rule.Find("Target")!, nameof(NodeCapabilityTarget));
-        Select(rule.Find("Target", "NodeId")!, "camera-model");
-        Select(rule.Find("Property")!, "text.fontSize");
-        var values = rule.Find("AllowedValues")!;
-        values.AddItemCommand.Execute(null);
-        Assert.Single(values.Children).Find("Value")!.TextValue = "18";
-        var initial = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
-        var rebound = Create(snapshot, Set, buffers);
-        var candidate = rebound.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
-        Assert.Equal(Assert.Single(initial.Definition.TextStyles).StyleId, Assert.Single(candidate.Definition.TextStyles).StyleId);
-        Assert.Equal(18, Assert.Single(Assert.Single(candidate.Capabilities.Rules).AllowedValues).GetProperty("value").GetDouble());
-        _serializer.CreateSnapshot(candidate.Definition, candidate.Capabilities);
+        _serializer.CreateSnapshot(after.Definition);
     }
 
     [Fact]
@@ -283,19 +209,19 @@ public sealed class StudioDesignInspectorTests {
             TextStyle = new TextStyle { FontSize = StyleValue<DesignFontSize>.Inherited(),
                 Font = new FontRequest { FamilyId = StyleValue<string>.Inherited(), Weight = StyleValue<int>.Inherited() } },
         });
-        snapshot = _serializer.CreateSnapshot(definition, snapshot.Capabilities);
+        snapshot = _serializer.CreateSnapshot(definition);
         var inspector = Create(snapshot);
         var style = inspector.FindSection("node.camera-model")!.Find("TextStyle")!;
         style.Find("FontSize")!.IsInherited = false;
         style.Find("Font", "FamilyId")!.IsInherited = false;
         style.Find("Font", "Weight")!.IsInherited = false;
-        var candidate = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var candidate = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         var actual = Text(candidate.Definition).TextStyle!;
         Assert.Equal(24, actual.FontSize!.Value!.Value);
         Assert.Equal(FontSizeUnit.Du, actual.FontSize.Value.Unit);
         Assert.Equal("montserrat", actual.Font!.FamilyId!.Value);
         Assert.Equal(400, actual.Font.Weight!.Value);
-        _serializer.CreateSnapshot(candidate.Definition, candidate.Capabilities);
+        _serializer.CreateSnapshot(candidate.Definition);
     }
 
     [Fact]
@@ -306,28 +232,11 @@ public sealed class StudioDesignInspectorTests {
         var align = inspector.FindSection("childLayout.camera-model")!.Find("AlignSelf")!;
         align.IsPresent = true;
         Select(align, "End");
-        var candidate = inspector.BuildCandidate(snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(document));
+        var candidate = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         var child = Assert.Single(((ContainerNode)candidate.Definition.InfoBars[0].Root).Children);
         Assert.Equal("camera-model", child.Node.NodeId);
         Assert.Equal(CrossAlignment.End, child.Layout.AlignSelf);
-        _serializer.CreateSnapshot(candidate.Definition, candidate.Capabilities);
-    }
-
-    [Fact]
-    public void Missing_content_groups_do_not_prevent_editing_template_policy() {
-        var document = StudioTestFixtures.Document();
-        var definition = document.CurrentRevision.Snapshot.Definition with {
-            Overlays = [], Frame = new DesignFrame {
-                Top = new NoFrameEdge(), Right = new NoFrameEdge(), Bottom = new NoFrameEdge(), Left = new NoFrameEdge(),
-            },
-        };
-        var inspector = new StudioDesignInspectorViewModel(definition, document.CurrentRevision.Snapshot.Capabilities with { Rules = [] },
-            TemplateEntryMetadata.FromDocument(document), null, null, (_, _, _) => { });
-        var rules = inspector.FindSection("capabilities")!.Find("Rules")!;
-        rules.AddItemCommand.Execute(null);
-        Select(Assert.Single(rules.Children).Find("Target")!, nameof(NodeCapabilityTarget));
-        Assert.NotNull(inspector.FindSection("template"));
-        Assert.Equal("", Assert.Single(rules.Children).Find("Target", "NodeId")!.TextValue);
+        _serializer.CreateSnapshot(candidate.Definition);
     }
 
     [Fact]
@@ -352,7 +261,7 @@ public sealed class StudioDesignInspectorTests {
 
     private static StudioDesignInspectorViewModel Create(TemplateSnapshot snapshot,
         Action<string, string, string>? setInput = null, IReadOnlyDictionary<string, string>? inputs = null) => new(
-            snapshot.Definition, snapshot.Capabilities, TemplateEntryMetadata.FromDocument(StudioTestFixtures.Document()),
+            snapshot.Definition, TemplateEntryMetadata.FromDocument(StudioTestFixtures.Document()),
             "camera-model", "camera-info", setInput ?? ((_, _, _) => { }), inputs);
 
     private static void Select(StudioPropertyEditorViewModel editor, string value) =>

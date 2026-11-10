@@ -19,7 +19,6 @@ public sealed class TemplateDocumentContractTests {
         Assert.Equal(snapshot.ContentHash, restored.ContentHash);
         Assert.Equal(json, _serializer.SerializeSnapshot(restored));
         Assert.Equal(9, restored.Definition.FormatVersion);
-        Assert.Equal(3, restored.Capabilities.FormatVersion);
         Assert.DoesNotContain("defaultsSnapshot", json, StringComparison.Ordinal);
         Assert.DoesNotContain("savedOverrides", json, StringComparison.Ordinal);
         Assert.DoesNotContain("faceId", json, StringComparison.Ordinal);
@@ -65,22 +64,8 @@ public sealed class TemplateDocumentContractTests {
         Assert.Equal("bottom", overlay!["reference"]!["side"]!.GetValue<string>());
         Assert.Null(savedDefinition["placements"]);
         Assert.Null(savedDefinition["infoBars"]);
-        Assert.Equal(2, restored["capabilities"]!["rules"]!.AsArray().Count);
+        Assert.Null(restored["capabilities"]);
         Assert.NotEqual(Capture(ReadExample()).ContentHash, snapshot.ContentHash);
-    }
-
-    [Fact]
-    public void Removing_a_node_requires_removing_its_capability_targets_in_the_same_candidate() {
-        var content = ReadExample();
-        content["definition"]!["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray().Clear();
-
-        var error = Assert.Throws<JsonException>(() => Capture(content));
-        Assert.Contains("capabilities", error.Message, StringComparison.OrdinalIgnoreCase);
-
-        content["capabilities"]!["rules"]!.AsArray().Clear();
-        var snapshot = Capture(content);
-        var restored = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
-        Assert.Equal(snapshot.ContentHash, restored.ContentHash);
     }
 
     [Fact]
@@ -120,7 +105,7 @@ public sealed class TemplateDocumentContractTests {
         definition = definition with { InfoBars = [definition.InfoBars[0] with {
             Root = root with { Children = root.Children.Add(new ChildSlot { Node = grid }) },
         }] };
-        var snapshot = _serializer.CreateSnapshot(definition, original.Capabilities);
+        var snapshot = _serializer.CreateSnapshot(definition);
 
         var json = _serializer.SerializeSnapshot(snapshot);
         var restored = _serializer.DeserializeSnapshot(json);
@@ -153,8 +138,7 @@ public sealed class TemplateDocumentContractTests {
 
     private TemplateSnapshot Capture(JsonObject content) {
         var definition = _serializer.DeserializeDefinition(content["definition"]!.ToJsonString());
-        var capabilities = _serializer.DeserializeCapabilities(content["capabilities"]!.ToJsonString());
-        return _serializer.CreateSnapshot(definition, capabilities);
+        return _serializer.CreateSnapshot(definition);
     }
 
     private static JsonObject ReadExample() => JsonNode.Parse(File.ReadAllText(Path.Combine(
