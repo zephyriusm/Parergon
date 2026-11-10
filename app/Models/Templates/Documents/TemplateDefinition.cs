@@ -74,7 +74,6 @@ public enum EmptyBehavior { Collapse, Keep }
 public enum OverflowMode { Clip, Visible }
 public enum FontSlant { Normal, Italic }
 public enum TextAlignment { Left, Center, Right }
-public enum FontSizeUnit { Du, Pt }
 public enum LengthReference { ParentWidth, ParentHeight, PhotoWidth, PhotoHeight }
 public enum StackDirection { Horizontal, Vertical }
 public enum MainAlignment { Start, Center, End }
@@ -223,9 +222,12 @@ public sealed record FontRequest {
     public StyleValue<ImmutableArray<string>>? FallbackFamilyIds { get; init; }
 }
 
+/// <summary>
+/// Text size in du, where the photo's long edge is 1000 du. Points are a read-out Gallery computes
+/// for the photo at hand and are never stored. Persisted as a bare number.
+/// </summary>
 public sealed record DesignFontSize {
     public required double Value { get; init; }
-    public required FontSizeUnit Unit { get; init; }
 }
 
 public sealed record LineHeight {

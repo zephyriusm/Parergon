@@ -17,7 +17,7 @@ public sealed class TemplateDocumentSerializerTests {
           "background":{"mode":"solid","color":"#FFFFFFFF"},
           "rootTextStyle":{
             "font":{"familyId":"demo","weight":400,"slant":"normal","fallbackFamilyIds":[]},
-            "fontSize":{"value":24,"unit":"du"},
+            "fontSize":24,
             "lineHeight":"natural",
             "foreground":{"mode":"solid","color":"#FF111111"}
           },
@@ -34,7 +34,7 @@ public sealed class TemplateDocumentSerializerTests {
 
         // SHA-256 of an independently written canonical document. The expected
         // digest is fixed here rather than computed by the serializer under test.
-        Assert.Equal("77d914e972b0cda27252a5ae77c646872b44ece8f3d2a042dd08cc5cde3490c9",
+        Assert.Equal("2964863b83ec7ec06f2350fde014b5567976e851654b4fc96330a50c361cd69e",
             _serializer.ComputeContentHash(definition));
     }
 
@@ -60,7 +60,7 @@ public sealed class TemplateDocumentSerializerTests {
         var second = Content();
         second["definition"]!["canvas"]!["widthExpansionSide"] = "left";
         second["definition"]!["canvas"]!["photoCornerRadius"] = JsonNode.Parse("-0e4");
-        second["definition"]!["rootTextStyle"]!["fontSize"]!["value"] = JsonNode.Parse("2.400e1");
+        second["definition"]!["rootTextStyle"]!["fontSize"] = JsonNode.Parse("2.400e1");
         second["definition"]!["frame"]!["bottom"]!["bar"]!["root"]!["children"]![0]!["node"]!["size"] = JsonNode.Parse("""
             {"height":{"min":0,"mode":"content"},"width":{"mode":"content","min":0}}
             """);
@@ -98,7 +98,7 @@ public sealed class TemplateDocumentSerializerTests {
         Assert.Equal(json, _serializer.SerializeSnapshot(loaded));
 
         var tampered = JsonNode.Parse(json)!;
-        tampered["definition"]!["rootTextStyle"]!["fontSize"]!["value"] = 30;
+        tampered["definition"]!["rootTextStyle"]!["fontSize"] = 30;
         var error = Assert.Throws<JsonException>(() => _serializer.DeserializeSnapshot(tampered.ToJsonString()));
         Assert.Equal("$.contentHash", error.Path);
     }
@@ -149,12 +149,12 @@ public sealed class TemplateDocumentSerializerTests {
     }
 
     [Theory]
-    [InlineData("\"DU\"")]
-    [InlineData("\"Du\"")]
+    [InlineData("\"NORMAL\"")]
+    [InlineData("\"Normal\"")]
     [InlineData("0")]
-    [InlineData("\"du, pt\"")]
+    [InlineData("\"normal, italic\"")]
     public void Enum_declarations_require_exact_strings(string replacement) {
-        var invalid = EmptyDefinitionJson.Replace("\"du\"", replacement, StringComparison.Ordinal);
+        var invalid = EmptyDefinitionJson.Replace("\"normal\"", replacement, StringComparison.Ordinal);
         Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(invalid));
     }
 

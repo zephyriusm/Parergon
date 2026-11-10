@@ -15,10 +15,7 @@
                 "slant": "normal",
                 "fallbackFamilyIds": []
             },
-            "fontSize": {
-                "value": 24,
-                "unit": "du"
-            },
+            "fontSize": 24,
             "lineHeight": "natural",
             "foreground": {
                 "mode": "solid",

@@ -26,7 +26,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     private readonly LogoRegistry? _logos;
     private DesignTextContent? _textContent;
     private GalleryFieldOption _selectedMode;
-    private GalleryFieldOption _selectedFontUnit;
     private string _fontSizeText = "24";
     private string _assetId = "";
     private bool _booleanValue;
@@ -63,10 +62,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
                 AutoLogoSource => "auto", NoLogoSource => "none", _ => "registered",
             } : "";
         _selectedMode = ModeOptions.FirstOrDefault(option => option.Value == mode) ?? new("", "");
-        FontUnitOptions = [new("du", "du"), new("pt", "pt")];
         var fontSize = (current as GalleryValue<DesignFontSize>)?.Value;
         if (fontSize is not null) _fontSizeText = fontSize.Value.ToString("G", CultureInfo.InvariantCulture);
-        _selectedFontUnit = FontUnitOptions[fontSize?.Unit == FontSizeUnit.Pt ? 1 : 0];
         if (current is GalleryValue<LogoSourceSpec> { Value: RegisteredLogoSource registered }) _assetId = registered.AssetId;
         if (current is GalleryValue<bool> boolean) _booleanValue = boolean.Value;
         if (current is GalleryValue<double> number) _numberText = number.Value.ToString("G", CultureInfo.InvariantCulture);
@@ -92,7 +89,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
     public bool IsRegisteredGraphic => IsGraphicSource && SelectedMode.Value == "registered";
     public IReadOnlyList<GalleryFieldOption> ModeOptions { get; private set; }
     public bool HasModeOptions => ModeOptions.Count != 0;
-    public IReadOnlyList<GalleryFieldOption> FontUnitOptions { get; }
     public IReadOnlyList<GalleryFieldOption> AssetOptions { get; }
     public IReadOnlyList<string> MetadataFields => MetadataFieldNames.All;
     public IReadOnlyList<GalleryFieldOption> MetadataOptions => MetadataFields.Select(name => new GalleryFieldOption(name,
@@ -178,14 +174,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         }
     }
 
-    public GalleryFieldOption SelectedFontUnit {
-        get => _selectedFontUnit;
-        set {
-            if (!IsEditable || value is null || FontUnitOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option) return;
-            if (SetProperty(ref _selectedFontUnit, option)) Changed();
-        }
-    }
-
     public string FontSizeText {
         get => _fontSizeText;
         set { if (IsEditable && SetProperty(ref _fontSizeText, value ?? "")) Changed(); }
@@ -225,12 +213,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         if (!IsEditable) throw new InvalidOperationException(Text("Gallery_FieldReadonly", "This field cannot be edited."));
         var value = CandidateValue();
         if (value is GalleryMissingValue) throw new InvalidOperationException(Text("Gallery_FieldTemplateStyle", "Use template style"));
-        if (value is GalleryValue<DesignFontSize> font) {
-            if (Field.Rule.AllowedUnits.Length != 0 && !Field.Rule.AllowedUnits.Contains(font.Value.Unit)) {
-                throw new InvalidOperationException(Text("Gallery_InvalidFontUnit", "Choose an allowed font size unit."));
-            }
-            CheckRange(font.Value.Value, font.Value.Unit == FontSizeUnit.Du ? Field.Rule.Ranges?.Du : Field.Rule.Ranges?.Pt);
-        }
         if (value is GalleryValue<double> number) CheckRange(number.Value, Field.Rule.Range);
         if (value is GalleryValue<int> integer) CheckRange(integer.Value, Field.Rule.Range);
         CheckAllowed(value);
@@ -251,9 +233,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
             if (SelectedMode.Value == "inherit") return new GalleryInheritValue();
             var size = ParseNumber(FontSizeText);
             if (size <= 0) throw new InvalidOperationException(Text("Gallery_InvalidFontSize", "Enter a positive finite font size."));
-            return new GalleryValue<DesignFontSize>(new DesignFontSize {
-                Value = size, Unit = SelectedFontUnit.Value == "pt" ? FontSizeUnit.Pt : FontSizeUnit.Du,
-            });
+            return new GalleryValue<DesignFontSize>(new DesignFontSize { Value = size });
         }
         if (IsGraphicSource) return new GalleryValue<LogoSourceSpec>(SelectedMode.Value switch {
             "auto" => new AutoLogoSource(),

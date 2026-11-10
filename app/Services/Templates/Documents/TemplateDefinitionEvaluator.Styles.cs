@@ -41,8 +41,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             var fallbacks = style.FallbackFamilyIds.Select(family => Font(family, style.Weight, style.Slant,
                 path + ".font.fallbackFamilyIds[" + family + "]"))
                 .Select(font => new NativeFontFace(font.AbsolutePath, font.FreeTypeFaceIndex)).ToArray();
-            var size = new ContainerFontSize(style.FontSize.Value,
-                style.FontSize.Unit == FontSizeUnit.Du ? ContainerFontSizeUnit.Du : ContainerFontSizeUnit.Pt);
+            var size = new ContainerFontSize(style.FontSize.Value, ContainerFontSizeUnit.Du);
             _ = _output.ResolveFontSizeDu(size, path + ".fontSize");
             return new ContainerTextPaint(text, primary.Id, size, Foreground(style.Foreground, id, infoBarId)) {
                 ResolvedFont = primary,

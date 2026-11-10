@@ -45,17 +45,13 @@ public sealed class TemplateCapabilityCatalogTests {
     }
 
     [Fact]
-    public void Font_size_is_offered_in_points_and_card_spacing_within_fixed_ranges() {
+    public void Card_spacing_is_offered_within_a_fixed_range() {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var bar = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
         var definition = source with { InfoBars = [bar with { Root = (ContainerNode)bar.Root with { AsCard = true } }] };
         var rules = TemplateCapabilityCatalog.Derive(definition).Rules;
 
-        var size = Assert.Single(rules, rule => rule.Property == "text.fontSize");
-        Assert.Equal([FontSizeUnit.Du, FontSizeUnit.Pt], size.AllowedUnits);
-        Assert.Null(size.Ranges!.Du);
-        Assert.Equal(5, size.Ranges.Pt!.Min);
-        Assert.Equal(48, size.Ranges.Pt.Max);
+        Assert.Null(Assert.Single(rules, rule => rule.Property == "text.fontSize").Range);
         var gap = Assert.Single(rules, rule => rule.Property == "stack.gap");
         Assert.Equal(0, gap.Range!.Min);
         Assert.Equal(40, gap.Range.Max);

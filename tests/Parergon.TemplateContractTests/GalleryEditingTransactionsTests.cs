@@ -160,7 +160,7 @@ public sealed class GalleryEditingTransactionsTests {
             var first = (TextNode)root.Children[0].Node;
             first = first with {
                 TextStyle = new TextStyle {
-                    FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 24, Unit = FontSizeUnit.Du }),
+                    FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 24 }),
                     Font = new FontRequest { Weight = StyleValue<int>.Explicit(400) },
                     Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF111111" }),
                 },

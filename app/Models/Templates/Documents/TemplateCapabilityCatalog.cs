@@ -8,8 +8,6 @@ namespace Parergon.App.Models.Templates.Documents;
 /// every text, logo, card container, separator and overlay offers the same fixed set of fields.
 /// </summary>
 public static class TemplateCapabilityCatalog {
-    /// <summary>Text size offered in points; the design value stays in du.</summary>
-    public static readonly NumericRange FontSizePointRange = new() { Min = 5, Max = 48 };
     /// <summary>Spacing between the rows of a card, in du.</summary>
     public static readonly NumericRange CardGapRange = new() { Min = 0, Max = 40 };
 
@@ -72,10 +70,6 @@ public static class TemplateCapabilityCatalog {
         parent is { Border: not null, AsCard: false } && !parent.Children.IsDefault && parent.Children.Length == 1;
 
     private static CapabilityRule Rule(CapabilityTarget target, string property) => property switch {
-        "text.fontSize" => new CapabilityRule {
-            Target = target, Property = property, Mode = CapabilityMode.Editable,
-            AllowedUnits = [FontSizeUnit.Du, FontSizeUnit.Pt], Ranges = new FontSizeRanges { Pt = FontSizePointRange },
-        },
         "stack.gap" => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable, Range = CardGapRange },
         _ => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable },
     };

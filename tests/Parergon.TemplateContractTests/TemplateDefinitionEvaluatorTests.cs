@@ -49,7 +49,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         var root = Root(definition);
         var child = (TextNode)root.Children[0].Node;
         var shared = new SharedTextStyle {
-            StyleId = "shared", FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 70, Unit = FontSizeUnit.Du }),
+            StyleId = "shared", FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 70 }),
             Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FFFF0000" }),
         };
         child = child with {
@@ -60,7 +60,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         };
         root = root with {
             TextStyle = new TextStyle {
-                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 40, Unit = FontSizeUnit.Du }),
+                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 40 }),
                 Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF0000FF" }),
             },
             Children = [root.Children[0] with { Node = child }],
@@ -78,7 +78,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
     public void InfoBar_inherit_uses_the_template_root_before_the_root_container() {
         var definition = Source;
         var shared = new SharedTextStyle {
-            StyleId = "bar-shared", FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 80, Unit = FontSizeUnit.Du }),
+            StyleId = "bar-shared", FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 80 }),
         };
         definition = definition with {
             TextStyles = [shared], InfoBars = [definition.InfoBars[0] with {
@@ -310,16 +310,8 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     [Fact]
-    public void Participating_pt_text_requires_explicit_ppi_and_local_blur_reports_a_context_diagnostic() {
+    public void Local_blur_reports_a_context_diagnostic() {
         var definition = Source;
-        definition = definition with { RootTextStyle = definition.RootTextStyle with {
-            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 12, Unit = FontSizeUnit.Pt }),
-        } };
-        Assert.Contains("PPI", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Message);
-        var result = Evaluator().Evaluate(_serializer.CreateSnapshot(definition), new ImageMetadata { CameraModel = "Camera" },
-            new ContainerOutputContext(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000), 300));
-        Assert.Equal(ContainerFontSizeUnit.Pt, TextPaint(result).FontSize.Unit);
-        definition = Source;
         definition = definition with { InfoBars = [definition.InfoBars[0] with { Background = new BlurredPhotoBackground() }] };
         Assert.Contains("background", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
     }

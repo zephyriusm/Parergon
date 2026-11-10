@@ -41,7 +41,7 @@ public sealed class StudioDraftFactory {
                     Slant = StyleValue<FontSlant>.Explicit(FontSlant.Normal),
                     FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([]),
                 },
-                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24, Unit = FontSizeUnit.Du }),
+                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24 }),
                 LineHeight = StyleValue<LineHeight>.Explicit(new LineHeight()),
                 Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF111111" }),
             },

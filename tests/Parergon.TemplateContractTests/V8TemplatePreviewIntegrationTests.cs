@@ -123,32 +123,6 @@ public sealed class V8TemplatePreviewIntegrationTests {
             Assert.Equal(new ArgbColor(255, 255, 255, 255), Assert.Single(Texts(photoPlan)).Color);
         });
 
-    [Fact]
-    public Task Pt_requires_output_ppi_and_proxy_scaling_never_changes_layout_or_saved_intent() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var fixture = new Fixture();
-        var source = fixture.SolidSource("ppi-source.png", new ArgbColor(255, 100, 130, 170));
-        var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
-        var definition = snapshot.Definition with {
-            RootTextStyle = snapshot.Definition.RootTextStyle with {
-                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24, Unit = FontSizeUnit.Pt }),
-            },
-        };
-        var root = (ContainerNode)definition.InfoBars[0].Root;
-        definition = definition with { InfoBars = [definition.InfoBars[0] with { Root = root with {
-            Children = [new ChildSlot { Node = new TextNode { NodeId = "ppi", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "24 pt" }] } } }],
-        }}] };
-        var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-        snapshot = serializer.CreateSnapshot(definition);
-        var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
-        Assert.Throws<ContainerLayoutException>(() => service.BuildPlan(snapshot, source, new ContainerOutputContext(source.PixelSize, source.PixelSize), TestContext.Current.CancellationToken));
-        var result = await service.RenderAsync(snapshot, source.SourcePath, 300, 300, TestContext.Current.CancellationToken);
-        using var display = result.Bitmap;
-        Assert.Equal(100, Assert.Single(Texts(result.Plan)).FontSizePx, 6);
-        Assert.Equal(300, Math.Max(display.PixelSize.Width, display.PixelSize.Height));
-        Assert.Equal(FontSizeUnit.Pt, snapshot.Definition.RootTextStyle.FontSize!.Value!.Unit);
-        Assert.Equal(24, snapshot.Definition.RootTextStyle.FontSize.Value.Value);
-    });
-
     [Theory]
     [InlineData(5)]
     [InlineData(6)]

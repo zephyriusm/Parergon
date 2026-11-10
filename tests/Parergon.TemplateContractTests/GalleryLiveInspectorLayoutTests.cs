@@ -67,7 +67,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
 
         var photoSize = gallery.Session.SelectedImage!.NormalizedPixelSize;
         var output = new ContainerOutputContext(photoSize, photoSize, 300);
-        var pointSize = GalleryFontSizeConverter.ToPoints(new DesignFontSize { Value = 30, Unit = FontSizeUnit.Du }, output);
+        var pointSize = GalleryFontSizeConverter.ToPoints(new DesignFontSize { Value = 30 }, output);
         var pointText = GalleryFontSizeInputPolicy.Format(pointSize);
         pointSize = double.Parse(pointText, System.Globalization.CultureInfo.InvariantCulture);
         var sizeInput = cardView.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
@@ -77,22 +77,21 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
         var roundedInitial = double.Parse(initialPointText, System.Globalization.CultureInfo.InvariantCulture);
         var normalizedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField!.Capture().Value).Value;
-        Assert.Equal(GalleryFontSizeConverter.FromPoints(roundedInitial, FontSizeUnit.Du, output), normalizedSize.Value, 10);
+        Assert.Equal(GalleryFontSizeConverter.FromPoints(roundedInitial, output), normalizedSize.Value, 10);
         sizeInput.DraftText = pointText;
         Assert.True(sizeInput.CommitEdit());
         Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
         Assert.Equal(pointText, card.FontSizeText);
         Assert.Equal(pointText, sizeInput.Text);
         var storedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField!.Capture().Value).Value;
-        Assert.Equal(FontSizeUnit.Du, storedSize.Unit);
-        Assert.Equal(GalleryFontSizeConverter.FromPoints(pointSize, FontSizeUnit.Du, output), storedSize.Value, 10);
+        Assert.Equal(GalleryFontSizeConverter.FromPoints(pointSize, output), storedSize.Value, 10);
         foreach (var (draftText, normalizedText, normalizedPointSize) in new[] { ("4.90000", "5", 5d), ("72.222", "48", 48d) }) {
             sizeInput.DraftText = draftText;
             Assert.True(sizeInput.CommitEdit());
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Equal(normalizedText, sizeInput.Text);
             var boundedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField.Capture().Value).Value;
-            Assert.Equal(GalleryFontSizeConverter.FromPoints(normalizedPointSize, FontSizeUnit.Du, output), boundedSize.Value, 10);
+            Assert.Equal(GalleryFontSizeConverter.FromPoints(normalizedPointSize, output), boundedSize.Value, 10);
         }
         sizeInput.DraftText = pointText;
         Assert.True(sizeInput.CommitEdit());

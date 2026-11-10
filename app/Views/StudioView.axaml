@@ -408,9 +408,7 @@
                                                         <TextBlock Grid.Row="3" Text="{DynamicResource Studio_FieldFontSize}" VerticalAlignment="Center" />
                                                         <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,72" ColumnSpacing="6">
                                                             <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
-                                                            <ComboBox Grid.Column="1" ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding FontSizeUnit, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                            </ComboBox>
+                                                            <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" />
                                                         </Grid>
                                                         <TextBlock Grid.Row="4" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
                                                         <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">

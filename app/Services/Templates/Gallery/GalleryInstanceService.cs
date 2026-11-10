@@ -122,13 +122,6 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
             case GalleryValue<int> number when rule.Range is { } range:
                 InRange(number.Value, range);
                 break;
-            case GalleryValue<DesignFontSize> size:
-                if (!rule.AllowedUnits.IsDefaultOrEmpty && !rule.AllowedUnits.Contains(size.Value.Unit)) {
-                    throw new JsonException("The font size uses a unit this field does not offer.");
-                }
-                var unitRange = size.Value.Unit == FontSizeUnit.Du ? rule.Ranges?.Du : rule.Ranges?.Pt;
-                if (unitRange is not null) InRange(size.Value.Value, unitRange);
-                break;
         }
 
         static void InRange(double value, NumericRange range) {

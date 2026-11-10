@@ -51,7 +51,7 @@ public sealed class GalleryV8InstanceTests {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
         var target = Node();
-        var explicitSize = new GalleryFieldOverride(target, "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 24, Unit = FontSizeUnit.Du }));
+        var explicitSize = new GalleryFieldOverride(target, "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 24 }));
         service.Commit(instance, service.CaptureCandidate(instance, [explicitSize]));
         Assert.Single(instance.Overrides);
         service.Commit(instance, service.CaptureCandidate(instance, [explicitSize]));
@@ -69,7 +69,7 @@ public sealed class GalleryV8InstanceTests {
     public void Typed_values_capability_units_ranges_and_allowed_values_are_checked_before_any_state_changes() {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
-        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 4, Unit = FontSizeUnit.Pt }));
+        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = -1 }));
         Assert.Throws<JsonException>(() => service.CaptureCandidate(instance, [size]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Value = new GalleryValue<double>(24) }]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Target = new NodeCapabilityTarget { NodeId = "missing-node" } }]));
@@ -125,7 +125,7 @@ public sealed class GalleryV8InstanceTests {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
         var candidate = service.CaptureCandidate(instance, [new(Node(), "text.fontSize",
-            new GalleryValue<DesignFontSize>(new() { Value = 18, Unit = FontSizeUnit.Pt }))]);
+            new GalleryValue<DesignFontSize>(new() { Value = 18 }))]);
         service.Commit(instance, candidate);
         var draft = service.CreateDraft(instance);
         Assert.Null(draft.Baseline);
@@ -133,7 +133,7 @@ public sealed class GalleryV8InstanceTests {
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal(instance.InstanceId, draft.Source.InstanceId);
         Assert.IsType<MetadataBinding>(Assert.Single(TextNode(draft.WorkingDefinition).Content.Segments));
-        Assert.Equal(FontSizeUnit.Pt, TextNode(draft.WorkingDefinition).TextStyle!.FontSize!.Value!.Unit);
+        Assert.Equal(18, TextNode(draft.WorkingDefinition).TextStyle!.FontSize!.Value!.Value);
         Assert.NotSame(instance.Snapshot.Definition, draft.WorkingDefinition);
         Assert.Equal(1, instance.EditRevision);
     }

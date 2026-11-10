@@ -122,10 +122,9 @@ public sealed class TemplateDocumentContractTests {
     }
 
     [Fact]
-    public void Unregistered_font_requests_and_pt_sizes_do_not_require_a_render_context_to_persist() {
+    public void Unregistered_font_requests_do_not_require_a_render_context_to_persist() {
         var content = ReadExample();
         content["definition"]!["rootTextStyle"]!["font"]!["familyId"] = "not-yet-registered";
-        content["definition"]!["rootTextStyle"]!["fontSize"]!["unit"] = "pt";
 
         var snapshot = Capture(content);
         var restored = JsonNode.Parse(_serializer.SerializeSnapshot(
@@ -133,7 +132,7 @@ public sealed class TemplateDocumentContractTests {
 
         Assert.Equal("not-yet-registered",
             restored["definition"]!["rootTextStyle"]!["font"]!["familyId"]!.GetValue<string>());
-        Assert.Equal("pt", restored["definition"]!["rootTextStyle"]!["fontSize"]!["unit"]!.GetValue<string>());
+        Assert.Equal(24, restored["definition"]!["rootTextStyle"]!["fontSize"]!.GetValue<double>());
     }
 
     private TemplateSnapshot Capture(JsonObject content) {

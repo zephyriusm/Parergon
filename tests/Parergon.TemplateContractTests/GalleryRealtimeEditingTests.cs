@@ -339,7 +339,6 @@ public sealed class GalleryRealtimeEditingTests {
         fixture.SetCaption("Second export");
         var font = fixture.Field("text.fontSize");
         font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
-        font.SelectedFontUnit = font.FontUnitOptions.Single(option => option.Value == "pt");
         font.FontSizeText = "12";
         await fixture.Gallery.AutoEditWork;
         // Checking the first photo after its edits were committed keeps each photo's own caption.
@@ -352,7 +351,6 @@ public sealed class GalleryRealtimeEditingTests {
         Assert.Equal(2, fixture.Renderer.Exported.Count);
         Assert.All(fixture.Renderer.Exported, input => Assert.Equal(300d, input.OutputPpi));
         var size = Assert.IsType<GalleryValue<DesignFontSize>>(fixture.Instances.GetDeclaredValue(second.WatermarkInstance!, font.Field.Target, "text.fontSize")).Value;
-        Assert.Equal(FontSizeUnit.Pt, size.Unit);
         Assert.Equal(12, size.Value);
     });
 

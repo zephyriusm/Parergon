@@ -17,10 +17,7 @@
                 "noto-sans-math"
             ]
         },
-        "fontSize": {
-            "value": 16,
-            "unit": "du"
-        },
+        "fontSize": 16,
         "lineHeight": "natural",
         "foreground": {
             "mode": "solid",
@@ -111,10 +108,7 @@
                                     "separator": "  "
                                 },
                                 "textStyle": {
-                                    "fontSize": {
-                                        "value": 26,
-                                        "unit": "du"
-                                    },
+                                    "fontSize": 26,
                                     "font": {
                                         "weight": 700,
                                         "fallbackFamilyIds": [

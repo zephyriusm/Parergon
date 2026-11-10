@@ -17,10 +17,7 @@
                 "noto-sans-math"
             ]
         },
-        "fontSize": {
-            "value": 16,
-            "unit": "du"
-        },
+        "fontSize": 16,
         "lineHeight": "natural",
         "foreground": {
             "mode": "solid",
@@ -30,17 +27,11 @@
     "textStyles": [
         {
             "styleId": "title",
-            "fontSize": {
-                "value": 26,
-                "unit": "du"
-            }
+            "fontSize": 26
         },
         {
             "styleId": "body",
-            "fontSize": {
-                "value": 15,
-                "unit": "du"
-            }
+            "fontSize": 15
         }
     ],
     "formatting": {
@@ -108,10 +99,7 @@
                                     }
                                 },
                                 "textStyle": {
-                                    "fontSize": {
-                                        "value": 32,
-                                        "unit": "du"
-                                    },
+                                    "fontSize": 32,
                                     "foreground": {
                                         "mode": "solid",
                                         "color": "#FF9A9A9A"

@@ -201,7 +201,6 @@ public sealed class GalleryV8TransactionTests {
         Assert.Empty(fixture.Renderer.Validations);
 
         editor.FontSizeText = "18";
-        editor.SelectedFontUnit = editor.FontUnitOptions.Single(option => option.Value == "pt");
         fixture.Renderer.Validation = (input, _) => input.OutputPpi is null
             ? Task.FromException<GalleryPhotoValidationResult>(new ContainerLayoutException("outputContext.outputPpi", "A PPI is required for pt text."))
             : Task.FromResult<GalleryPhotoValidationResult>(null!);
@@ -214,7 +213,6 @@ public sealed class GalleryV8TransactionTests {
         Assert.False(fixture.Gallery.HasPendingInputs);
         Assert.Equal(300d, Assert.Single(fixture.Renderer.Validations).OutputPpi);
         var applied = Assert.IsType<GalleryValue<DesignFontSize>>(Assert.Single(instance.Overrides).Value).Value;
-        Assert.Equal(FontSizeUnit.Pt, applied.Unit);
         Assert.Equal(18, applied.Value);
     });
 

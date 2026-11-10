@@ -21,72 +21,17 @@ public sealed class GalleryPointSizeEditingTests {
         Assert.Equal("25", session.Card.FontSizeText);
         Assert.Equal(revision, session.Field.InputRevision);
         Assert.False(session.Field.IsDirty);
-        AssertSize(session.Field, FontSizeUnit.Du, 26);
+        AssertSize(session.Field, 26);
     }
 
-    [Theory]
-    [InlineData(FontSizeUnit.Du, false, FontSizeUnit.Du, 26.041666666666668)]
-    [InlineData(FontSizeUnit.Pt, false, FontSizeUnit.Du, 26.041666666666668)]
-    [InlineData(FontSizeUnit.Pt, true, FontSizeUnit.Pt, 25)]
-    public void Point_input_uses_du_when_allowed_and_keeps_pt_for_pt_only_capabilities(
-        FontSizeUnit originalUnit, bool onlyPoints, FontSizeUnit storedUnit, double storedValue) {
-        var original = new DesignFontSize { Value = originalUnit == FontSizeUnit.Du ? 26 : 24.96, Unit = originalUnit };
-        using var session = Create(original, onlyPoints: onlyPoints);
+    [Fact]
+    public void Point_input_is_stored_as_the_equivalent_du_value() {
+        using var session = Create();
         Assert.False(session.Field.IsDirty);
         session.Card.FontSizeText = "25";
         Assert.Equal("25", session.Card.FontSizeText);
         Assert.True(session.Field.IsDirty);
-        AssertSize(session.Field, storedUnit, storedValue);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Point_input_is_validated_in_the_actual_storage_unit(bool onlyPoints) {
-        var size = new DesignFontSize { Value = onlyPoints ? 18 : 26, Unit = onlyPoints ? FontSizeUnit.Pt : FontSizeUnit.Du };
-        using var session = Create(size, onlyPoints: onlyPoints, ranges: new FontSizeRanges {
-            Du = new NumericRange { Min = 1, Max = onlyPoints ? 1000 : 26 },
-            Pt = new NumericRange { Min = 1, Max = onlyPoints ? 24 : 1000 },
-        });
-        session.Card.FontSizeText = "25.1";
-        Assert.Equal("25.1", session.Card.FontSizeText);
-        Assert.True(session.Field.IsDirty);
-        Assert.Throws<InvalidOperationException>(() => session.Field.Capture());
-        session.Card.FontSizeText = "23";
-        AssertSize(session.Field, onlyPoints ? FontSizeUnit.Pt : FontSizeUnit.Du,
-            onlyPoints ? 23 : 23 * 300d / 72 / 4);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Round_trip_noise_does_not_reject_an_exact_allowed_du_value_or_range_boundary(bool rangeBoundary) {
-        var sevenDu = new DesignFontSize { Value = 7, Unit = FontSizeUnit.Du };
-        using var session = Create(sevenDu, outputContext: Context(6000),
-            allowedValues: rangeBoundary ? null : [sevenDu],
-            ranges: rangeBoundary ? new FontSizeRanges { Du = new NumericRange { Min = 1, Max = 7 } } : null);
-        session.Card.FontSizeText = "10.08";
-        var captured = Assert.IsType<GalleryValue<DesignFontSize>>(session.Field.Capture().Value).Value;
-        Assert.Equal(FontSizeUnit.Du, captured.Unit);
-        Assert.Equal(7d, captured.Value);
-    }
-
-    [Fact]
-    public void Mixed_allowed_units_preserve_the_exact_permitted_value_selected_through_points() {
-        var twentyDu = new DesignFontSize { Value = 20, Unit = FontSizeUnit.Du };
-        var twelvePt = new DesignFontSize { Value = 12, Unit = FontSizeUnit.Pt };
-        using var session = Create(twentyDu, allowedValues: [twentyDu, twelvePt]);
-        session.Card.FontSizeText = "12";
-        var first = session.Field.Capture().Value;
-        var points = Assert.IsType<GalleryValue<DesignFontSize>>(first).Value;
-        Assert.Equal(FontSizeUnit.Pt, points.Unit);
-        Assert.Equal(12d, points.Value);
-        session.Field.AcceptCommittedValue(first);
-
-        session.Card.FontSizeText = "19.2";
-        var designUnits = Assert.IsType<GalleryValue<DesignFontSize>>(session.Field.Capture().Value).Value;
-        Assert.Equal(FontSizeUnit.Du, designUnits.Unit);
-        Assert.Equal(20d, designUnits.Value);
+        AssertSize(session.Field, 26.041666666666668);
     }
 
     [Fact]
@@ -103,11 +48,11 @@ public sealed class GalleryPointSizeEditingTests {
             var value = session.Field.Capture().Value;
             Assert.True(GalleryFontSizeInputPolicy.TryNormalize(text, out var normalized));
             var expected = double.Parse(normalized, CultureInfo.InvariantCulture) * 300d / 72 / 4;
-            AssertSize(session.Field, FontSizeUnit.Du, expected);
+            AssertSize(session.Field, expected);
             session.Field.AcceptCommittedValue(value);
             Assert.False(session.Field.IsDirty);
             Assert.Equal(normalized, session.Card.FontSizeText);
-            AssertSize(session.Field, FontSizeUnit.Du, expected);
+            AssertSize(session.Field, expected);
         }
     }
 
@@ -128,7 +73,7 @@ public sealed class GalleryPointSizeEditingTests {
         Assert.Equal(text == "12." ? "12" : text, card.FontSizeText);
         Assert.True(rebound.IsDirty);
         if (text == "-") Assert.Throws<InvalidOperationException>(() => rebound.Capture());
-        else AssertSize(rebound, FontSizeUnit.Du, 12.5);
+        else AssertSize(rebound, 12.5);
     }
 
     [Theory]
@@ -144,7 +89,7 @@ public sealed class GalleryPointSizeEditingTests {
         else Assert.IsType<GalleryInheritValue>(session.Field.Capture().Value);
 
         session.Card.FontSizeText = "25";
-        AssertSize(session.Field, FontSizeUnit.Du, 26.041666666666668);
+        AssertSize(session.Field, 26.041666666666668);
     }
 
     [Fact]
@@ -165,16 +110,14 @@ public sealed class GalleryPointSizeEditingTests {
         Assert.Equal(editableBefore, editable.Field.CaptureInputBuffer());
     }
 
-    [Theory]
-    [InlineData(FontSizeUnit.Du, "48")]
-    [InlineData(FontSizeUnit.Pt, "25")]
-    public void A_new_photo_context_changes_only_the_display_of_du_declarations(FontSizeUnit unit, string largerDisplay) {
-        using var session = Create(new DesignFontSize { Value = unit == FontSizeUnit.Du ? 26 : 24.96, Unit = unit });
+    [Fact]
+    public void A_new_photo_context_changes_only_the_points_shown_for_the_same_du_value() {
+        using var session = Create();
         using var larger = Card(session.Field, session.Definition, Context(8000));
         Assert.Equal("25", session.Card.FontSizeText);
-        Assert.Equal(largerDisplay, larger.FontSizeText);
+        Assert.Equal("48", larger.FontSizeText);
         Assert.False(session.Field.IsDirty);
-        AssertSize(session.Field, unit, unit == FontSizeUnit.Du ? 26 : 24.96);
+        AssertSize(session.Field, 26);
     }
 
     [Theory]
@@ -191,15 +134,14 @@ public sealed class GalleryPointSizeEditingTests {
         session.Card.FontSizeText = input;
         Assert.Equal(expected, session.Card.FontSizeText);
         var points = double.Parse(expected, CultureInfo.InvariantCulture);
-        AssertSize(session.Field, FontSizeUnit.Du, GalleryFontSizeConverter.FromPoints(points, FontSizeUnit.Du, Context(4000)));
+        AssertSize(session.Field, GalleryFontSizeConverter.FromPoints(points, Context(4000)));
         session.Field.AcceptCommittedValue(session.Field.Capture().Value);
         Assert.Equal(expected, session.Card.FontSizeText);
         Assert.False(session.Field.IsDirty);
     }
 
-    private static void AssertSize(GalleryFieldEditorViewModel field, FontSizeUnit unit, double expected) {
+    private static void AssertSize(GalleryFieldEditorViewModel field, double expected) {
         var size = Assert.IsType<GalleryValue<DesignFontSize>>(field.Capture().Value).Value;
-        Assert.Equal(unit, size.Unit);
         Assert.Equal(expected, size.Value, 10);
     }
 
@@ -213,10 +155,9 @@ public sealed class GalleryPointSizeEditingTests {
         TemplateDefinition definition) => new(new(target, rule), value, _ => Task.CompletedTask, _ => Task.CompletedTask,
             LocalizationService.English, definition: definition);
 
-    private static Session Create(DesignFontSize? size = null, bool onlyPoints = false, string declaration = "explicit",
-        CapabilityMode mode = CapabilityMode.Editable, FontSizeRanges? ranges = null,
-        ContainerOutputContext? outputContext = null, IReadOnlyList<DesignFontSize>? allowedValues = null) {
-        size ??= new() { Value = 26, Unit = FontSizeUnit.Du };
+    private static Session Create(DesignFontSize? size = null, string declaration = "explicit",
+        CapabilityMode mode = CapabilityMode.Editable, ContainerOutputContext? outputContext = null) {
+        size ??= new() { Value = 26 };
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var bar = source.InfoBars[0];
         var root = (ContainerNode)bar.Root;
@@ -228,14 +169,11 @@ public sealed class GalleryPointSizeEditingTests {
         };
         text = text with { TextStyle = style };
         var definition = source with {
-            RootTextStyle = source.RootTextStyle with { FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 26, Unit = FontSizeUnit.Du }) },
+            RootTextStyle = source.RootTextStyle with { FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 26 }) },
             InfoBars = [bar with { Root = root with { Children = root.Children.SetItem(0, root.Children[0] with { Node = text }) } }],
         };
         var target = new NodeCapabilityTarget { NodeId = text.NodeId };
-        var rule = new CapabilityRule { Target = target, Property = "text.fontSize", Mode = mode,
-            AllowedUnits = onlyPoints ? [FontSizeUnit.Pt] : [FontSizeUnit.Du, FontSizeUnit.Pt], Ranges = ranges,
-            AllowedValues = allowedValues is null ? [] : [.. allowedValues.Select(value => JsonSerializer.SerializeToElement(value, TemplateDocumentSerializer.Options))],
-        };
+        var rule = new CapabilityRule { Target = target, Property = "text.fontSize", Mode = mode };
         GalleryOverrideValue current = declaration switch {
             "missing" => new GalleryMissingValue(), "inherit" => new GalleryInheritValue(), _ => new GalleryValue<DesignFontSize>(size),
         };

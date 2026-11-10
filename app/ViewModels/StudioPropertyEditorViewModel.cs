@@ -556,7 +556,7 @@ internal static class StudioPropertySchema {
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ImmutableArray<>)) return Array(type.GenericTypeArguments[0], []);
         if (type == typeof(AxisSize)) return new ContentAxisSize();
         if (type.IsAbstract) return Default(Kinds(type)[0], name, context, depth + 1);
-        if (type == typeof(DesignFontSize)) return new DesignFontSize { Value = 24, Unit = FontSizeUnit.Du };
+        if (type == typeof(DesignFontSize)) return new DesignFontSize { Value = 24 };
         if (type == typeof(AbsoluteLength)) return new AbsoluteLength(0);
         if (type == typeof(RelativeLength)) return new RelativeLength(0, LengthReference.ParentWidth);
         if (type == typeof(MetadataPresentVisibility)) return new MetadataPresentVisibility(MetadataFieldNames.CameraModel);

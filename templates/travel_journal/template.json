@@ -17,10 +17,7 @@
                 "noto-sans-math"
             ]
         },
-        "fontSize": {
-            "value": 16,
-            "unit": "du"
-        },
+        "fontSize": 16,
         "lineHeight": "natural",
         "foreground": {
             "mode": "solid",
@@ -91,10 +88,7 @@
                                     "separator": "  "
                                 },
                                 "textStyle": {
-                                    "fontSize": {
-                                        "value": 25,
-                                        "unit": "du"
-                                    },
+                                    "fontSize": 25,
                                     "font": {
                                         "weight": 700,
                                         "fallbackFamilyIds": [
@@ -202,10 +196,7 @@
                                 "separator": "  "
                             },
                             "textStyle": {
-                                "fontSize": {
-                                    "value": 18,
-                                    "unit": "du"
-                                },
+                                "fontSize": 18,
                                 "foreground": {
                                     "mode": "solid",
                                     "color": "#FFFFFFFF"

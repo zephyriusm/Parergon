@@ -58,14 +58,12 @@ public sealed class StudioDesignInspectorTests {
         var size = style.Find("FontSize")!;
         size.IsPresent = true;
         size.Find("Value", "Value")!.TextValue = "14";
-        Select(size.Find("Value", "Unit")!, "Pt");
         var basicCandidate = WithText(snapshot.Definition, text with { Enabled = false });
         var result = inspector.BuildCandidate(basicCandidate, TemplateEntryMetadata.FromDocument(document));
         var actual = Text(result.Definition);
         Assert.False(actual.Enabled);
         Assert.Equal(12.5, result.Definition.Canvas.PhotoCornerRadius);
         Assert.Equal(14, actual.TextStyle!.FontSize!.Value!.Value);
-        Assert.Equal(FontSizeUnit.Pt, actual.TextStyle.FontSize.Value.Unit);
         Assert.Equal(JsonSerializer.Serialize(text.Content, TemplateDocumentSerializer.Options),
             JsonSerializer.Serialize(actual.Content, TemplateDocumentSerializer.Options));
         _serializer.CreateSnapshot(result.Definition);
@@ -167,13 +165,13 @@ public sealed class StudioDesignInspectorTests {
         var document = StudioTestFixtures.Document();
         var source = document.CurrentRevision.Snapshot;
         var text = Text(source.Definition) with { TextStyle = new TextStyle {
-            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24, Unit = FontSizeUnit.Du }),
+            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24 }),
         } };
         source = _serializer.CreateSnapshot(WithText(source.Definition, text));
         var inspector = Create(source);
         inspector.FindSection("node.camera-model")!.Find("TextStyle")!.IsPresent = false;
         var external = WithText(source.Definition, text with { TextStyle = text.TextStyle! with {
-            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 30, Unit = FontSizeUnit.Du }),
+            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 30 }),
         } });
         Assert.ThrowsAny<InvalidOperationException>(() => inspector.BuildCandidate(external, TemplateEntryMetadata.FromDocument(document)));
 
@@ -218,7 +216,6 @@ public sealed class StudioDesignInspectorTests {
         var candidate = inspector.BuildCandidate(snapshot.Definition, TemplateEntryMetadata.FromDocument(document));
         var actual = Text(candidate.Definition).TextStyle!;
         Assert.Equal(24, actual.FontSize!.Value!.Value);
-        Assert.Equal(FontSizeUnit.Du, actual.FontSize.Value.Unit);
         Assert.Equal("montserrat", actual.Font!.FamilyId!.Value);
         Assert.Equal(400, actual.Font.Weight!.Value);
         _serializer.CreateSnapshot(candidate.Definition);

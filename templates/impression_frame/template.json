@@ -19,10 +19,7 @@
                 "noto-sans-math"
             ]
         },
-        "fontSize": {
-            "value": 35,
-            "unit": "du"
-        },
+        "fontSize": 35,
         "lineHeight": "natural",
         "foreground": {
             "mode": "solid",
@@ -202,10 +199,7 @@
                                                             "separator": "  "
                                                         },
                                                         "textStyle": {
-                                                            "fontSize": {
-                                                                "value": 28,
-                                                                "unit": "du"
-                                                            }
+                                                            "fontSize": 28
                                                         }
                                                     },
                                                     "layout": {}
@@ -301,10 +295,7 @@
                                                             "separator": "  "
                                                         },
                                                         "textStyle": {
-                                                            "fontSize": {
-                                                                "value": 28,
-                                                                "unit": "du"
-                                                            }
+                                                            "fontSize": 28
                                                         }
                                                     },
                                                     "layout": {}
@@ -400,10 +391,7 @@
                                                             "separator": "  "
                                                         },
                                                         "textStyle": {
-                                                            "fontSize": {
-                                                                "value": 28,
-                                                                "unit": "du"
-                                                            }
+                                                            "fontSize": 28
                                                         }
                                                     },
                                                     "layout": {}

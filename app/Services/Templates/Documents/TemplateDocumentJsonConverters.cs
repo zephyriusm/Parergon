@@ -43,6 +43,19 @@ internal sealed class DesignLengthJsonConverter : JsonConverter<DesignLength> {
     }
 }
 
+/// <summary>A font size is a bare du number in the document.</summary>
+internal sealed class DesignFontSizeJsonConverter : JsonConverter<DesignFontSize> {
+    public override DesignFontSize Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var value) && double.IsFinite(value)
+            ? new DesignFontSize { Value = value }
+            : throw new JsonException("A font size must be a finite number of du.");
+
+    public override void Write(Utf8JsonWriter writer, DesignFontSize value, JsonSerializerOptions options) {
+        if (!double.IsFinite(value.Value)) throw new JsonException("A font size must be finite.");
+        writer.WriteNumberValue(value.Value);
+    }
+}
+
 internal sealed class LengthReferenceJsonConverter : JsonConverter<LengthReference> {
     public override LengthReference Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.String
         ? reader.GetString() switch {

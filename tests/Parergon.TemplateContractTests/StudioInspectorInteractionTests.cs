@@ -98,7 +98,6 @@ public sealed class StudioInspectorInteractionTests {
 
     [Theory]
     [InlineData("$.definition.rootTextStyle.foreground.color", "Foreground", "Color")]
-    [InlineData("$.definition.rootTextStyle.fontSize.unit", "FontSize", "Unit")]
     [InlineData("$.definition.rootTextStyle.fontSize.value", "FontSize", "Value")]
     public void Style_declaration_paths_transparently_cross_the_editor_only_value_wrapper(string path, string declaration, string field) {
         var document = StudioTestFixtures.Document();

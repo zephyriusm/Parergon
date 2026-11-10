@@ -84,23 +84,17 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Font_size_keeps_unit_and_inherit_intent_and_enforces_per_unit_ranges_without_losing_invalid_input() {
-        var rule = Rule("text.fontSize") with {
-            AllowedUnits = [FontSizeUnit.Du, FontSizeUnit.Pt],
-            Ranges = new FontSizeRanges { Du = new NumericRange { Min = 8, Max = 48 }, Pt = new NumericRange { Min = 6, Max = 20 } },
-        };
-        var editor = Editor(rule, new GalleryInheritValue());
+    public void Font_size_keeps_inherit_intent_without_losing_invalid_input() {
+        var editor = Editor(Rule("text.fontSize"), new GalleryInheritValue());
         Assert.False(editor.IsDirty);
         Assert.IsType<GalleryInheritValue>(editor.Capture().Value);
         editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "explicit");
         editor.FontSizeText = "18";
-        editor.SelectedFontUnit = editor.FontUnitOptions.Single(option => option.Value == "pt");
         var font = Assert.IsType<GalleryValue<DesignFontSize>>(editor.Capture().Value).Value;
         Assert.Equal(18, font.Value);
-        Assert.Equal(FontSizeUnit.Pt, font.Unit);
         Assert.True(editor.IsDirty);
 
-        foreach (var invalid in new[] { "NaN", "0", "21", "unfinished" }) {
+        foreach (var invalid in new[] { "NaN", "0", "unfinished" }) {
             editor.FontSizeText = invalid;
             Assert.True(editor.IsDirty);
             Assert.Throws<InvalidOperationException>(() => editor.Capture());
@@ -112,15 +106,13 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Equivalent_numeric_typing_is_not_an_edit_and_disallowed_units_are_rejected() {
-        var editor = Editor(Rule("text.fontSize") with { AllowedUnits = [FontSizeUnit.Du] },
-            new GalleryValue<DesignFontSize>(new DesignFontSize { Value = 24, Unit = FontSizeUnit.Du }));
+    public void Equivalent_numeric_typing_is_not_an_edit() {
+        var editor = Editor(Rule("text.fontSize"), new GalleryValue<DesignFontSize>(new DesignFontSize { Value = 24 }));
         editor.FontSizeText = "24.0";
         Assert.False(editor.IsDirty);
-        editor.SelectedFontUnit = editor.FontUnitOptions.Single(option => option.Value == "pt");
-        Assert.True(editor.IsDirty);
-        Assert.Throws<InvalidOperationException>(() => editor.Capture());
         Assert.Equal("24.0", editor.FontSizeText);
+        editor.FontSizeText = "25";
+        Assert.True(editor.IsDirty);
     }
 
     [Fact]

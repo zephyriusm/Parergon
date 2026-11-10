@@ -39,14 +39,6 @@ public sealed class TemplateDirectoryUnificationTests {
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
             if (template.Directory == "minimal") Assert.Empty(fontSizes);
             else Assert.NotEmpty(fontSizes);
-            Assert.All(fontSizes, rule => {
-                Assert.Null(rule.Ranges?.Du);
-                var points = Assert.IsType<NumericRange>(rule.Ranges?.Pt);
-                Assert.Equal(5d, points.Min);
-                Assert.Equal(48d, points.Max);
-                Assert.Contains(FontSizeUnit.Du, rule.AllowedUnits);
-                Assert.Contains(FontSizeUnit.Pt, rule.AllowedUnits);
-            });
             Assert.False(string.IsNullOrEmpty(serializer.CreateSnapshot(definition).ContentHash));
         }
     }

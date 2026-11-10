@@ -21,19 +21,12 @@ public sealed record CapabilityRule {
     /// <summary>Values are interpreted by the fixed property catalog and detached when a snapshot is captured.</summary>
     public ImmutableArray<JsonElement> AllowedValues { get; init; } = [];
     public NumericRange? Range { get; init; }
-    public ImmutableArray<FontSizeUnit> AllowedUnits { get; init; } = [];
-    public FontSizeRanges? Ranges { get; init; }
 }
 
 public sealed record NumericRange {
     public double? Min { get; init; }
     public double? Max { get; init; }
 }
-public sealed record FontSizeRanges {
-    public NumericRange? Du { get; init; }
-    public NumericRange? Pt { get; init; }
-}
-
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(TemplateCapabilityTarget), "template")]
 [JsonDerivedType(typeof(InfoBarCapabilityTarget), "infoBar")]

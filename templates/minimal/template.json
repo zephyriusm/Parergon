@@ -17,10 +17,7 @@
                 "noto-sans-math"
             ]
         },
-        "fontSize": {
-            "value": 16,
-            "unit": "du"
-        },
+        "fontSize": 16,
         "lineHeight": "natural",
         "foreground": {
             "mode": "solid",

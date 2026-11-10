@@ -135,6 +135,7 @@ public sealed class TemplateDocumentSerializer {
             WriteIndented = true,
         };
         options.Converters.Add(new DesignLengthJsonConverter());
+        options.Converters.Add(new DesignFontSizeJsonConverter());
         options.Converters.Add(new LengthReferenceJsonConverter());
         options.Converters.Add(new LineHeightJsonConverter());
         options.Converters.Add(new VisibilityJsonConverter());

@@ -3,14 +3,16 @@ using Parergon.App.Models.Templates.Documents;
 
 namespace Parergon.App.Services.Rendering;
 
-/// <summary>Converts the stored font unit using the photo's output context, independently of preview geometry.</summary>
+/// <summary>
+/// Converts between the stored du size and the points Gallery shows for one photo. The conversion uses
+/// the photo's output context only, independently of preview geometry; points are never stored.
+/// </summary>
 public static class GalleryFontSizeConverter {
     public static double ToPoints(DesignFontSize size, ContainerOutputContext context) {
         ArgumentNullException.ThrowIfNull(size);
         ArgumentNullException.ThrowIfNull(context);
-        Validate(size.Value, size.Unit);
+        Validate(size.Value);
         var ppi = RequirePpi(context);
-        if (size.Unit == FontSizeUnit.Pt) return size.Value;
 
         // Normalize before applying du * pixels/du * 72 / PPI so a finite
         // result survives intermediate overflow and subnormal scale factors.
@@ -27,20 +29,20 @@ public static class GalleryFontSizeConverter {
         return points;
     }
 
-    public static double FromPoints(double points, FontSizeUnit storageUnit, ContainerOutputContext context) {
+    /// <summary>The du size that reads as the given points on this photo.</summary>
+    public static double FromPoints(double points, ContainerOutputContext context) {
         ArgumentNullException.ThrowIfNull(context);
-        Validate(points, storageUnit);
+        Validate(points);
         RequirePpi(context);
-        return storageUnit == FontSizeUnit.Pt ? points
-            : context.ResolveFontSizeDu(new ContainerFontSize(points, ContainerFontSizeUnit.Pt));
+        return context.ResolveFontSizeDu(new ContainerFontSize(points, ContainerFontSizeUnit.Pt));
     }
 
-    private static void Validate(double value, FontSizeUnit unit) {
-        if (!Enum.IsDefined(unit) || !double.IsFinite(value) || value <= 0) {
-            throw new ContainerLayoutException("fontSize", "Font size requires a positive finite value and a supported du/pt unit.");
+    private static void Validate(double value) {
+        if (!double.IsFinite(value) || value <= 0) {
+            throw new ContainerLayoutException("fontSize", "Font size requires a positive finite value.");
         }
     }
 
     private static double RequirePpi(ContainerOutputContext context) => context.OutputPpi
-        ?? throw new ContainerLayoutException("fontSize", "A font size in pt requires an explicit output PPI.");
+        ?? throw new ContainerLayoutException("fontSize", "Showing a font size in pt requires an explicit output PPI.");
 }

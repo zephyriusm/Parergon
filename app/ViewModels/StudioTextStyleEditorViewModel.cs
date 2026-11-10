@@ -19,7 +19,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     private Fields _original;
     private Fields _current;
 
-    private sealed record Fields(string Family, string Weight, string Slant, string Size, string Unit, string Color, string Align, string LineHeight);
+    private sealed record Fields(string Family, string Weight, string Slant, string Size, string Color, string Align, string LineHeight);
 
     internal StudioTextStyleEditorViewModel(DesignNode source, IReadOnlyList<StudioPropertyOption> families,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs, ILocalizationService localization) {
@@ -36,7 +36,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
                 weight.ToString(CultureInfo.InvariantCulture) + " " + Text("Studio_Weight" + weight, ""))) ];
         SlantOptions = [inherit, new(nameof(FontSlant.Normal), Text("StudioEnum_FontSlant_Normal", "Upright")),
             new(nameof(FontSlant.Italic), Text("StudioEnum_FontSlant_Italic", "Italic"))];
-        UnitOptions = [new("Du", "du"), new("Pt", "pt")];
         AlignOptions = [inherit, .. Enum.GetNames<TextAlignment>().Select(value => new StudioPropertyOption(value,
             Text("StudioEnum_TextAlignment_" + value, value)))];
     }
@@ -45,7 +44,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     public IReadOnlyList<StudioPropertyOption> FamilyOptions { get; }
     public IReadOnlyList<StudioPropertyOption> WeightOptions { get; }
     public IReadOnlyList<StudioPropertyOption> SlantOptions { get; }
-    public IReadOnlyList<StudioPropertyOption> UnitOptions { get; }
     public IReadOnlyList<StudioPropertyOption> AlignOptions { get; }
 
     public StudioPropertyOption? Family {
@@ -62,10 +60,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     }
     /// <summary>Empty inherits the size.</summary>
     public string FontSize { get => _current.Size; set => Set(_current with { Size = value?.Trim() ?? "" }, nameof(FontSize)); }
-    public StudioPropertyOption? FontSizeUnit {
-        get => Option(UnitOptions, _current.Unit);
-        set { if (value is not null) Set(_current with { Unit = value.Value }, nameof(FontSizeUnit)); }
-    }
     /// <summary>A #RRGGBB or #AARRGGBB colour; empty inherits it.</summary>
     public string Color { get => _current.Color; set => Set(_current with { Color = value?.Trim() ?? "" }, nameof(Color), nameof(PickerColor)); }
     /// <summary>The swatch shows black while the colour is inherited.</summary>
@@ -95,7 +89,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
             Explicit(style?.Font?.Weight, value => value.ToString(CultureInfo.InvariantCulture)),
             Explicit(style?.Font?.Slant, value => value.ToString()),
             Explicit(style?.FontSize, value => value.Value.ToString("G", CultureInfo.InvariantCulture)),
-            style?.FontSize?.Value?.Unit.ToString() ?? nameof(Models.Templates.Documents.FontSizeUnit.Du),
             Explicit(style?.Foreground, value => value is SolidForeground solid ? solid.Color : ""),
             Explicit(style?.Alignment, value => value.ToString()),
             Explicit(style?.LineHeight, value => value.Multiplier?.ToString("G", CultureInfo.InvariantCulture) ?? ""));
@@ -110,12 +103,11 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
         if (_current.Weight != _original.Weight) font = font with { Weight = _current.Weight.Length == 0 ? null : StyleValue<int>.Explicit(int.Parse(_current.Weight, CultureInfo.InvariantCulture)) };
         if (_current.Slant != _original.Slant) font = font with { Slant = _current.Slant.Length == 0 ? null : StyleValue<FontSlant>.Explicit(Enum.Parse<FontSlant>(_current.Slant)) };
         style = style with { Font = font.FamilyId is null && font.Weight is null && font.Slant is null && font.FallbackFamilyIds is null ? null : font };
-        if (_current.Size != _original.Size || _current.Unit != _original.Unit) {
+        if (_current.Size != _original.Size) {
             if (_current.Size.Length == 0) style = style with { FontSize = null };
             else if (!double.TryParse(_current.Size, NumberStyles.Float, CultureInfo.InvariantCulture, out var size) || !double.IsFinite(size) || size <= 0) {
                 throw new StudioInputException("Studio_InvalidFontSize", "Enter a font size greater than zero, or leave it empty to inherit.");
-            } else style = style with { FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize {
-                Value = size, Unit = Enum.Parse<Models.Templates.Documents.FontSizeUnit>(_current.Unit) }) };
+            } else style = style with { FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = size }) };
         }
         if (_current.Color != _original.Color) {
             if (_current.Color.Length == 0) style = style with { Foreground = null };
@@ -152,7 +144,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
             LineHeight = SameNumber(typed.LineHeight, published.LineHeight) ? typed.LineHeight : published.LineHeight,
         };
         _original = _current;
-        foreach (var name in new[] { nameof(Family), nameof(Weight), nameof(Slant), nameof(FontSize), nameof(FontSizeUnit),
+        foreach (var name in new[] { nameof(Family), nameof(Weight), nameof(Slant), nameof(FontSize),
             nameof(Color), nameof(PickerColor), nameof(Align), nameof(LineHeight) }) OnPropertyChanged(name);
         return true;
     }

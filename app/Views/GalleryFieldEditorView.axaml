@@ -118,11 +118,7 @@
                 <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
                 <Grid ColumnDefinitions="*,80" ColumnSpacing="8" IsVisible="{Binding IsExplicitFontSize}">
                     <TextBox Text="{Binding FontSizeText}" />
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding FontUnitOptions}" SelectedItem="{Binding SelectedFontUnit}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" />
                 </Grid>
                 <Button x:Name="GalleryLogoPickerButton" Classes="gallery-logo-trigger" IsVisible="{Binding IsLogoPicker}"
                         ToolTip.Tip="{Binding SelectedLogo.Description}" AutomationProperties.Name="{Binding Label}">

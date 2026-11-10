@@ -256,7 +256,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     private void RefreshStyleSummaries() {
         foreach (var editor in Fields.Where(editor => editor.ShowEffectiveStyleSummary)) {
             var value = EffectiveObject(editor.Field.Rule.Property);
-            editor.EffectiveStyleSummary = value switch { DesignFontSize size => size.Value.ToString("G", CultureInfo.InvariantCulture) + " " + size.Unit.ToString().ToLowerInvariant(),
+            editor.EffectiveStyleSummary = value switch { DesignFontSize size => size.Value.ToString("G", CultureInfo.InvariantCulture) + " du",
                 SolidForeground solid => solid.Color, null => "", _ => value.ToString() ?? "" };
         }
         var familyField = Fields.FirstOrDefault(editor => editor.IsFontFamily);

@@ -410,8 +410,7 @@ public sealed partial class TemplateDocumentValidator {
 
         private void FontSize(DesignFontSize? size, string path) {
             if (size is null) { Error(path, "A font size is required."); return; }
-            Positive(size.Value, path + ".value");
-            EnumValue(size.Unit, path + ".unit");
+            Positive(size.Value, path);
         }
 
         private void LineHeight(LineHeight? height, string path) {
