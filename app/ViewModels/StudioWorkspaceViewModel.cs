@@ -269,6 +269,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         }
         RefreshTextStyleEditor(node);
         RefreshObjectPanel(node);
+        RefreshContentEditor(node);
         RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));

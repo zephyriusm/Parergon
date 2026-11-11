@@ -87,7 +87,7 @@ public sealed partial class StudioWorkspaceViewModel {
         try {
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
-            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode", "mainAlign", "crossAlign" };
+            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "content", "mainAlign", "crossAlign" };
             var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
             var panelPrefix = _selectedNode is null ? null : StudioObjectPanelViewModel.InputPrefix + _selectedNode.NodeId + ".";
             if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
@@ -104,6 +104,12 @@ public sealed partial class StudioWorkspaceViewModel {
             if (_nodeEditor is not null) {
                 var result = _structureEditor.UpdateNode(definition, _nodeEditor.BuildCandidate());
                 definition = result.Definition;
+            }
+            if (_selectedNode is not null && draft.InputBuffers.TryGetValue(ContentKey(_selectedNode.NodeId), out var contentJson)
+                && FindNode(definition, _selectedNode.NodeId) is TextNode written) {
+                var content = System.Text.Json.JsonSerializer.Deserialize<DesignTextContent>(contentJson, Services.Templates.Documents.TemplateDocumentSerializer.Options)!;
+                if (content.Segments.Length == 0) throw new StudioInputException("Studio_InvalidContent", "Add at least one field or piece of text.");
+                definition = _structureEditor.UpdateNode(definition, written with { Content = content }).Definition;
             }
             if (_textStyleEditor is { HasChanges: true } style && _selectedNode is not null
                 && FindNode(definition, _selectedNode.NodeId) is { } styled) {

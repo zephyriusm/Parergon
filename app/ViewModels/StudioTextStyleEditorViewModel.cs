@@ -56,7 +56,12 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     }
     public StudioPropertyOption? Slant {
         get => Option(SlantOptions, _current.Slant);
-        set { if (value is not null) Set(_current with { Slant = value.Value }, nameof(Slant)); }
+        set { if (value is not null) Set(_current with { Slant = value.Value }, nameof(Slant), nameof(IsItalic)); }
+    }
+    /// <summary>Italic on, or off to take whatever the container, shared style or template says.</summary>
+    public bool IsItalic {
+        get => _current.Slant == nameof(FontSlant.Italic);
+        set { if (value != IsItalic) Set(_current with { Slant = value ? nameof(FontSlant.Italic) : "" }, nameof(Slant), nameof(IsItalic)); }
     }
     /// <summary>Empty inherits the size.</summary>
     public string FontSize { get => _current.Size; set => Set(_current with { Size = value?.Trim() ?? "" }, nameof(FontSize)); }
@@ -144,7 +149,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
             LineHeight = SameNumber(typed.LineHeight, published.LineHeight) ? typed.LineHeight : published.LineHeight,
         };
         _original = _current;
-        foreach (var name in new[] { nameof(Family), nameof(Weight), nameof(Slant), nameof(FontSize),
+        foreach (var name in new[] { nameof(Family), nameof(Weight), nameof(Slant), nameof(IsItalic), nameof(FontSize),
             nameof(Color), nameof(PickerColor), nameof(Align), nameof(LineHeight) }) OnPropertyChanged(name);
         return true;
     }

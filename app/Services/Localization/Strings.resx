@@ -1182,4 +1182,5 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidThickness" xml:space="preserve"><value>Enter a thickness greater than zero.</value></data>
   <data name="Studio_InvalidLength" xml:space="preserve"><value>Enter a length greater than zero.</value></data>
   <data name="Studio_InvalidLabel" xml:space="preserve"><value>Enter the label's text, such as F or ISO.</value></data>
+  <data name="Studio_InvalidContent" xml:space="preserve"><value>Add at least one field or piece of text.</value></data>
 </root>

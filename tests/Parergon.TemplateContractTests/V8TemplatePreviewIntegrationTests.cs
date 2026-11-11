@@ -58,7 +58,7 @@ public sealed class V8TemplatePreviewIntegrationTests {
             studio.SelectedNode = studio.RootNodes[0];
             studio.AddTextCommand.Execute(null);
             var id = studio.SelectedNode!.NodeId;
-            studio.NodeEditor!.LiteralText = "V8 ROUND TRIP";
+            studio.ContentEditor!.LiteralText = "V8 ROUND TRIP";
             Assert.True(studio.TryApplyInputs());
             studio.SaveAsCommand.Execute(null);
             studio.SaveName = "V8 real-photo acceptance";

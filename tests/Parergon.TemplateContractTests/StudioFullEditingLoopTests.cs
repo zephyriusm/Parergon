@@ -38,8 +38,7 @@ public sealed class StudioFullEditingLoopTests {
             workspace.ShowStudioCommand.Execute(null);
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             var textId = studio.SelectedNode!.NodeId;
-            studio.NodeEditor!.UseLiteralCommand.Execute(null);
-            studio.NodeEditor.LiteralText = "STUDIO COMPLETE LOOP";
+            studio.ContentEditor!.LiteralText = "STUDIO COMPLETE LOOP";
             var canvas = studio.DesignInspector!.FindSection("template")!.Children.Single(item => item.Name == nameof(TemplateDefinition.Canvas));
             canvas.Children.Single(item => item.Name == nameof(DesignCanvas.PhotoCornerRadius)).TextValue = "6";
             Assert.True(studio.TryApplyInputs(), studio.ErrorMessage);

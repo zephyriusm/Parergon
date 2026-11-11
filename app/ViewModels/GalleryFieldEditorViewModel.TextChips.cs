@@ -270,6 +270,10 @@ public sealed partial class GalleryFieldEditorViewModel {
         }
     }
 
+    /// <summary>The chips as serialized content, for an owner that buffers it; empty when this is not text content.</summary>
+    internal string ContentState => ChipState();
+    internal void RestoreContentState(string state) => RestoreChipState(state);
+
     private string ChipState() => ChipContent is { } content ? JsonSerializer.Serialize(content, TemplateDocumentSerializer.Options) : "";
 
     private void RestoreChipState(string? state) {

@@ -29,7 +29,7 @@ public sealed partial class StudioWorkspaceViewModel {
     /// <summary>What a logo or graphic shows; text content has its own fields.</summary>
     public IReadOnlyList<StudioPropertyEditorViewModel> ContentEditors => _contentEditors;
     public bool HasContentEditors => _contentEditors.Count != 0;
-    public bool HasContentGroup => NodeEditor?.IsText == true;
+    public bool HasContentGroup => HasContentEditor;
     /// <summary>Size, padding, background, border, corner radius, visibility and the slot in the parent.</summary>
     public IReadOnlyList<StudioPropertyEditorViewModel> BoxEditors => _boxEditors;
     public bool HasBoxEditors => _boxEditors.Count != 0;
@@ -51,6 +51,58 @@ public sealed partial class StudioWorkspaceViewModel {
             _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers, _localization);
         }
         OnPropertyChanged(nameof(ObjectPanel));
+    }
+
+    private GalleryFieldEditorViewModel? _contentEditor;
+    private string? _contentEditorNodeId;
+
+    /// <summary>
+    /// The selected text's content as ordered chips: photo fields and typed text. It is the same editor a
+    /// Gallery text card uses, so what the author arranges here is what the Gallery user sees.
+    /// </summary>
+    public GalleryFieldEditorViewModel? ContentEditor => _contentEditor;
+    public bool HasContentEditor => _contentEditor is not null;
+
+    private static string ContentKey(string nodeId) => "studio.node." + nodeId + ".content";
+    private static string ContentJson(DesignTextContent content) =>
+        System.Text.Json.JsonSerializer.Serialize(content, Services.Templates.Documents.TemplateDocumentSerializer.Options);
+
+    private void RefreshContentEditor(StudioNodeViewModel? node) {
+        if (node?.Node is not TextNode text || _activeDraft is null) {
+            DropContentEditor();
+        } else {
+            var published = ContentJson(text.Content);
+            var buffered = _activeDraft.InputBuffers.TryGetValue(ContentKey(node.NodeId), out var pending) ? pending : null;
+            if (_contentEditor is not null && _contentEditorNodeId == node.NodeId && _contentEditor.ContentState == (buffered ?? published)) {
+                // The same object after a publish keeps its chips, so the chip being typed in keeps focus.
+                if (buffered is null) _contentEditor.AcceptCommittedValue(new Models.Templates.Gallery.GalleryValue<DesignTextContent>(text.Content));
+            } else {
+                DropContentEditor();
+                var definition = _activeDraft.WorkingDefinition;
+                var rule = TemplateCapabilityCatalog.Derive(definition).Rules.First(rule => rule.Property == "text.content"
+                    && rule.Target is NodeCapabilityTarget target && target.NodeId == node.NodeId);
+                _contentEditor = new GalleryFieldEditorViewModel(new Models.Templates.Gallery.GalleryEditableField(rule.Target, rule),
+                    new Models.Templates.Gallery.GalleryValue<DesignTextContent>(text.Content), _ => Task.CompletedTask, _ => Task.CompletedTask,
+                    _localization, _logos, definition, _fonts);
+                if (buffered is not null) _contentEditor.RestoreContentState(buffered);
+                _contentEditorNodeId = node.NodeId;
+                _contentEditor.PropertyChanged += OnContentEditorChanged;
+            }
+        }
+        OnPropertyChanged(nameof(ContentEditor));
+        OnPropertyChanged(nameof(HasContentEditor));
+    }
+
+    private void DropContentEditor() {
+        if (_contentEditor is not null) _contentEditor.PropertyChanged -= OnContentEditorChanged;
+        _contentEditor = null;
+        _contentEditorNodeId = null;
+    }
+
+    private void OnContentEditorChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+        if (e.PropertyName != nameof(GalleryFieldEditorViewModel.IsDirty) || !ReferenceEquals(sender, _contentEditor)
+            || _contentEditorNodeId is not { } id || SelectedNode?.Node is not TextNode text || SelectedNode.NodeId != id) return;
+        SetInput(ContentKey(id), _contentEditor!.ContentState, ContentJson(text.Content));
     }
 
     private IReadOnlyList<StudioPropertyOption> FamilyOptions => _familyOptions ??= _fonts is null ? []

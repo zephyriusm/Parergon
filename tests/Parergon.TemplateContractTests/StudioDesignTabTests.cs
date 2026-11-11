@@ -57,6 +57,54 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
+    public async Task Text_content_is_edited_as_ordered_chips_of_fields_and_typed_text() {
+        using var workspace = Open();
+        Select(workspace, "exposure");
+        var editor = workspace.ContentEditor!;
+        Assert.True(editor.IsTextContent && editor.IsEditable);
+        Assert.Equal(["焦距", "光圈", "快门速度"], editor.TextChips.Select(chip => chip.Label));
+
+        // Add a field, add typed text, move it to the front, and change the separator.
+        editor.ToggleChipField(Parergon.App.Models.Images.MetadataFieldNames.ExposureIso);
+        var typed = editor.AddLiteralChip("@")!;
+        editor.MoveChip(typed, 0);
+        editor.TextSeparator = " · ";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var content = ((TextNode)Node(workspace, "exposure")).Content;
+        Assert.Equal(" · ", content.Separator);
+        Assert.Equal("@", Assert.IsType<LiteralSegment>(content.Segments[0]).Value);
+        Assert.Equal(["exposure.focalLength", "exposure.aperture", "exposure.shutterSpeed", "exposure.iso"],
+            content.Segments.Skip(1).Cast<MetadataBinding>().Select(binding => binding.Field));
+        // A field the template already formats keeps that formatting; a new one gets its usual wording.
+        Assert.Equal("f/", ((MetadataBinding)content.Segments[2]).Prefix);
+        Assert.Equal("ISO ", ((MetadataBinding)content.Segments[4]).Prefix);
+        // The chips stay the same objects after publishing, so a chip being typed in keeps focus.
+        Assert.Same(editor, workspace.ContentEditor);
+        Assert.Same(typed, editor.TextChips[0]);
+
+        // Leaving the field ends the typing run, so the next change is its own undo step.
+        workspace.SealLiveEdit();
+        typed.Text = "at";
+        await workspace.LiveApplyWork;
+        Assert.Equal("at", ((LiteralSegment)((TextNode)Node(workspace, "exposure")).Content.Segments[0]).Value);
+
+        // Undo reloads the chips from the design.
+        workspace.UndoCommand.Execute(null);
+        Assert.Equal("@", workspace.ContentEditor!.TextChips[0].Text);
+
+        // Content cannot be emptied.
+        foreach (var chip in workspace.ContentEditor.TextChips.ToArray()) workspace.ContentEditor.RemoveChip(chip);
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.Equal(5, ((TextNode)Node(workspace, "exposure")).Content.Segments.Length);
+
+        // Other kinds of object have no content editor.
+        Select(workspace, "camera-logo");
+        Assert.Null(workspace.ContentEditor);
+    }
+
+    [Fact]
     public async Task A_logo_panel_sets_its_source_box_tint_and_opacity() {
         using var workspace = Open();
         Select(workspace, "camera-logo");

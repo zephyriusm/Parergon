@@ -1182,4 +1182,5 @@
   <data name="Studio_InvalidThickness" xml:space="preserve"><value>请输入大于 0 的粗细。</value></data>
   <data name="Studio_InvalidLength" xml:space="preserve"><value>请输入大于 0 的长度。</value></data>
   <data name="Studio_InvalidLabel" xml:space="preserve"><value>请输入标签文字，如 F 或 ISO。</value></data>
+  <data name="Studio_InvalidContent" xml:space="preserve"><value>请至少添加一个字段或一段文字。</value></data>
 </root>

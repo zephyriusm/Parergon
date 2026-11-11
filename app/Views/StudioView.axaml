@@ -367,20 +367,7 @@
                                             <!-- Content -->
                                             <StackPanel Spacing="8" IsVisible="{Binding HasContentGroup}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
-                                                <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsText}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <Button Content="{DynamicResource Studio_Literal}" Command="{Binding UseLiteralCommand}" />
-                                                        <Button Content="{DynamicResource Studio_Metadata}" Command="{Binding UseMetadataCommand}" />
-                                                    </StackPanel>
-                                                    <TextBox x:Name="StudioLiteralInput" Text="{Binding LiteralText, Mode=TwoWay}" IsVisible="{Binding CanEditLiteral}"
-                                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" />
-                                                    <ComboBox x:Name="StudioMetadataFieldInput" ItemsSource="{Binding MetadataFields}" SelectedItem="{Binding MetadataField, Mode=TwoWay}"
-                                                              IsVisible="{Binding CanEditMetadata}" HorizontalAlignment="Stretch" />
-                                                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{Binding ContentSummary}"
-                                                               IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
-                                                    <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_ComplexContentHint}"
-                                                               IsVisible="{Binding IsComplexText}" HorizontalAlignment="Left" />
-                                                </StackPanel>
+                                                <views:GalleryFieldEditorView x:Name="StudioContentChips" DataContext="{Binding ContentEditor}" />
                                             </StackPanel>
                                             <!-- The object's own values: a logo, a line or a spacer. -->
                                             <StackPanel x:Name="StudioObjectPanel" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
@@ -406,7 +393,7 @@
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsSpacer}">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupSpacer}" HorizontalAlignment="Left" />
                                                 </StackPanel>
-                                                <Grid ColumnDefinitions="96,*,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasBox}">
+                                                <Grid ColumnDefinitions="96,*,72" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasBox}">
                                                     <TextBlock Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
                                                     <ComboBox x:Name="StudioBoxWidthMode" Grid.Column="1" ItemsSource="{Binding WidthOptions}" SelectedItem="{Binding WidthMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
@@ -445,37 +432,36 @@
                                             <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">
                                                 <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
-                                                    <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                                        <TextBlock Text="{DynamicResource Studio_FieldFont}" VerticalAlignment="Center" />
-                                                        <ComboBox x:Name="StudioStyleFamily" Grid.Column="1" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Stretch">
+                                                    <!-- Font and weight; size, italic and alignment; colour and line height. -->
+                                                    <Grid ColumnDefinitions="3*,2*" ColumnSpacing="6">
+                                                        <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldFont}">
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                                         </ComboBox>
-                                                        <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldWeight}" VerticalAlignment="Center" />
-                                                        <ComboBox x:Name="StudioStyleWeight" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding Weight, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Stretch">
+                                                        <ComboBox x:Name="StudioStyleWeight" Grid.Column="1" ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding Weight, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldWeight}">
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                                         </ComboBox>
-                                                        <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldSlant}" VerticalAlignment="Center" />
-                                                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SlantOptions}" SelectedItem="{Binding Slant, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="64,Auto,Auto,*" ColumnSpacing="6">
+                                                        <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}"
+                                                                 ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" />
+                                                        <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                        <ToggleButton x:Name="StudioStyleItalic" Grid.Column="2" IsChecked="{Binding IsItalic, Mode=TwoWay}" MinWidth="32"
+                                                                      ToolTip.Tip="{DynamicResource Studio_FieldSlant}">
+                                                            <TextBlock Text="I" FontStyle="Italic" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                                        </ToggleButton>
+                                                        <ComboBox x:Name="StudioStyleAlign" Grid.Column="3" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding Align, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldAlign}">
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                                         </ComboBox>
-                                                        <TextBlock Grid.Row="3" Text="{DynamicResource Studio_FieldFontSize}" VerticalAlignment="Center" />
-                                                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,72" ColumnSpacing="6">
-                                                            <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
-                                                            <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" />
-                                                        </Grid>
-                                                        <TextBlock Grid.Row="4" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
-                                                        <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                                            <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" />
-                                                            <TextBox x:Name="StudioStyleColor" Grid.Column="1" Text="{Binding Color, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
-                                                        </Grid>
-                                                        <TextBlock Grid.Row="5" Text="{DynamicResource Studio_FieldAlign}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding Align, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
-                                                        <TextBlock Grid.Row="6" Text="{DynamicResource Studio_FieldLineHeight}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,64" ColumnSpacing="6">
+                                                        <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" />
+                                                        <TextBox x:Name="StudioStyleColor" Grid.Column="1" Text="{Binding Color, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}"
+                                                                 ToolTip.Tip="{DynamicResource Studio_FieldColor}" />
+                                                        <TextBlock Grid.Column="2" Text="{DynamicResource Studio_FieldLineHeight}" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                        <TextBox x:Name="StudioStyleLineHeight" Grid.Column="3" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
                                                     </Grid>
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StyleHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                 </StackPanel>
@@ -520,7 +506,7 @@
                                             <Expander x:Name="StudioMoreGroup" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch"
                                                       IsVisible="{Binding HasSelectedNode}">
                                                 <StackPanel Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel">
-                                                    <Grid ColumnDefinitions="96,*,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasSizeUnderMore}">
+                                                    <Grid ColumnDefinitions="96,*,72" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasSizeUnderMore}">
                                                         <TextBlock Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
                                                         <ComboBox x:Name="StudioSizeWidthMode" Grid.Column="1" ItemsSource="{Binding WidthOptions}" SelectedItem="{Binding WidthMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>

@@ -31,7 +31,7 @@ public sealed class StudioMinimumLoopTests {
         Assert.True(workspace.TryApplyInputs());
         workspace.AddTextCommand.Execute(null);
         var newTextId = workspace.SelectedNode!.NodeId;
-        workspace.NodeEditor!.LiteralText = "Saved structure";
+        workspace.ContentEditor!.LiteralText = "Saved structure";
         Assert.True(workspace.TryApplyInputs());
         workspace.MoveUpCommand.Execute(null);
         await workspace.SaveCommand.ExecuteAsync(null);
@@ -222,14 +222,13 @@ public sealed class StudioMinimumLoopTests {
         using var workspace = CreateWorkspace();
         workspace.OpenDraft(draft);
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
-        Assert.True(workspace.NodeEditor!.IsComplexText);
-        Assert.False(workspace.NodeEditor.CanEditMetadata);
-        workspace.NodeEditor.Enabled = false;
+        // Two pieces of content are two chips; changing something else leaves them as they are.
+        Assert.Equal(2, workspace.ContentEditor!.TextChips.Count);
+        workspace.NodeEditor!.Enabled = false;
         Assert.True(workspace.TryApplyInputs());
         var unchanged = (TextNode)((ContainerNode)draft.WorkingDefinition.InfoBars[0].Root).Children[0].Node;
         Assert.Equal(2, unchanged.Content.Segments.Length);
-        workspace.NodeEditor!.UseMetadataCommand.Execute(null);
-        workspace.NodeEditor.MetadataField = "lens.model";
+        workspace.ContentEditor!.MetadataField = "lens.model";
         Assert.True(workspace.TryApplyInputs());
         var converted = (TextNode)((ContainerNode)draft.WorkingDefinition.InfoBars[0].Root).Children[0].Node;
         Assert.Equal("lens.model", Assert.IsType<MetadataBinding>(Assert.Single(converted.Content.Segments)).Field);

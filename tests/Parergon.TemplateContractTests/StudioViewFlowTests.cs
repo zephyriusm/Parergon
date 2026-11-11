@@ -33,7 +33,7 @@ public sealed class StudioViewFlowTests {
         fixture.Capture("studio-new");
 
         fixture.Input("StudioTemplateNameInput", "Studio round trip");
-        fixture.Input("StudioLiteralInput", "Saved from the actual Studio controls");
+        fixture.Studio.ContentEditor!.LiteralText = "Saved from the actual Studio controls";
         Assert.Equal("Studio round trip", fixture.Studio.MetadataName);
         Assert.True(fixture.Studio.HasPendingInputs);
         await fixture.Studio.LiveApplyWork;
@@ -143,7 +143,7 @@ public sealed class StudioViewFlowTests {
         var baseline = draft.Baseline;
         var originalBytes = await File.ReadAllBytesAsync(fixture.DocumentPath(sourceTarget.TemplateId), TestContext.Current.CancellationToken);
         fixture.SelectNode(Assert.Single(fixture.Studio.RootNodes).Children.Single());
-        fixture.Input("StudioLiteralInput", "A newer working design");
+        fixture.Studio.ContentEditor!.LiteralText = "A newer working design";
         await fixture.Studio.LiveApplyWork;
 
         fixture.Studio.SaveCopyCommand.Execute(null);
