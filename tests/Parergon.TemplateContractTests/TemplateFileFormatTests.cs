@@ -11,7 +11,7 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateFileFormatTests {
     private readonly TemplateDocumentSerializer _serializer = new();
 
-    private static readonly string Base = """
+    internal static readonly string Base = """
         {
           "formatVersion": 9,
           "background": "#FFFFFFFF",
@@ -143,7 +143,7 @@ public sealed class TemplateFileFormatTests {
         }
     }
 
-    private static TemplateDefinition Generate(Random random) {
+    internal static TemplateDefinition Generate(Random random) {
         var counter = 0;
         string NextId() => "n" + counter++;
         T Pick<T>(params T[] values) => values[random.Next(values.Length)];

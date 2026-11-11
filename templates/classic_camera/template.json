@@ -1,4 +1,5 @@
 {
+  "$schema": "../template.schema.json",
   "formatVersion": 9,
   "id": "builtin.classic-camera-v8",
   "name": "Classic Camera",

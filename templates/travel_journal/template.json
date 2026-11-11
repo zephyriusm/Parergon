@@ -1,4 +1,5 @@
 {
+  "$schema": "../template.schema.json",
   "formatVersion": 9,
   "id": "builtin.travel-journal-v8",
   "name": "Travel Journal",

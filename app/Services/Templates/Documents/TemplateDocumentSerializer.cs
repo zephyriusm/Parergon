@@ -51,19 +51,22 @@ public sealed class TemplateDocumentSerializer {
     /// <summary>Reads a template file: its optional library header and its design.</summary>
     public TemplateFile DeserializeTemplateFile(string json, string? file = null) {
         ArgumentNullException.ThrowIfNull(json);
-        var (header, full) = Compact.TemplateFileCodec.Read(json, file);
+        var (schema, header, full) = Compact.TemplateFileCodec.Read(json, file);
         var definition = Read<TemplateDefinition>(full.ToJsonString());
         RequireValid(_validator.Validate(definition));
-        return new TemplateFile(header is null ? null : Read<TemplateFileHeader>(header.ToJsonString()), NormalizeDefinition(definition));
+        return new TemplateFile(header is null ? null : Read<TemplateFileHeader>(header.ToJsonString()), NormalizeDefinition(definition)) { Schema = schema };
     }
 
     /// <summary>Writes the one canonical text of a template file for this definition.</summary>
     public string SerializeDefinition(TemplateDefinition definition) => SerializeTemplateFile(new TemplateFile(null, definition));
 
+    /// <summary>The JSON Schema of a template file, generated from the table that reads and writes it.</summary>
+    public static string TemplateFileSchema() => Compact.TemplateFileSchema.Generate();
+
     public string SerializeTemplateFile(TemplateFile file) {
         ArgumentNullException.ThrowIfNull(file);
         var content = CaptureContent(file.Definition);
-        return Compact.TemplateFileCodec.Write(
+        return Compact.TemplateFileCodec.Write(file.Schema,
             file.Header is null ? null : JsonSerializer.SerializeToNode(file.Header, Options),
             JsonSerializer.SerializeToNode(content.Definition, Options)!);
     }

@@ -13,7 +13,10 @@ public sealed record TemplateFileHeader {
 }
 
 /// <summary>A template file: an optional library header and the design.</summary>
-public sealed record TemplateFile(TemplateFileHeader? Header, TemplateDefinition Definition);
+public sealed record TemplateFile(TemplateFileHeader? Header, TemplateDefinition Definition) {
+    /// <summary>Where an editor finds the JSON Schema for this file. It is kept as written and means nothing to the reader.</summary>
+    public string? Schema { get; init; }
+}
 
 /// <summary>A detached, complete design. Resource bytes are deliberately external.</summary>
 public sealed record TemplateSnapshot {

@@ -46,7 +46,7 @@ public sealed class TemplateDirectoryUnificationTests {
     [Fact]
     public void Retired_template_data_is_absent_from_sources_and_copy_items() {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
-        Assert.Equal(7, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
+        Assert.Equal(8, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
         var root = RepositoryRoot();
         var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
         if (Directory.Exists(retired)) Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));

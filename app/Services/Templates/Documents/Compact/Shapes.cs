@@ -27,6 +27,7 @@ internal abstract class Shape {
 internal sealed class LazyShape(Func<Shape> source) : Shape {
     private Shape? _shape;
     private Shape Inner => _shape ??= source();
+    public Shape Target => Inner;
     public override JsonNode? Read(PNode node, string path, PositionedDocument document) => Inner.Read(node, path, document);
     public override JsonNode? Write(JsonNode? full, string path) => Inner.Write(full, path);
     public override JsonObject WriteAsObject(JsonNode? full, string path) => Inner.WriteAsObject(full, path);

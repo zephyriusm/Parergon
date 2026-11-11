@@ -1,4 +1,5 @@
 {
+  "$schema": "../template.schema.json",
   "formatVersion": 9,
   "id": "builtin.impression-frame-v8",
   "name": "Impression Frame",

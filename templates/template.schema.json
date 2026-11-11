@@ -1,0 +1,1133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parergon template",
+  "description": "Generated from the template file table. Do not edit by hand.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 9 },
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "category": { "enum": ["none", "horizontal", "vertical", "overlay", "composite", "frame"] },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "thumbnailId": { "type": "string" },
+    "canvas": { "$ref": "#/definitions/canvas" },
+    "background": { "$ref": "#/definitions/background" },
+    "textStyle": { "$ref": "#/definitions/textStyle" },
+    "textStyles": { "type": "array", "items": { "$ref": "#/definitions/sharedTextStyle" } },
+    "formatting": { "$ref": "#/definitions/formatting" },
+    "frame": { "$ref": "#/definitions/frame" },
+    "overlays": { "type": "array", "items": { "$ref": "#/definitions/overlay" } }
+  },
+  "required": ["formatVersion", "background", "textStyle"],
+  "dependencies": {
+    "id": ["name", "thumbnailId"],
+    "name": ["id", "thumbnailId"],
+    "description": ["id", "name", "thumbnailId"],
+    "category": ["id", "name", "thumbnailId"],
+    "tags": ["id", "name", "thumbnailId"],
+    "thumbnailId": ["id", "name"]
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "background": {
+      "anyOf": [
+        { "enum": ["blurredPhoto"] },
+        { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "solid" }, "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" } },
+          "required": ["kind", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "blurredPhoto" }, "blur": { "type": "number" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "photoCornerRadius": { "type": "number" },
+        "minimumAspectRatio": { "type": "number" },
+        "widthExpansionSide": { "enum": ["left", "right"] }
+      },
+      "additionalProperties": false
+    },
+    "child": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "horizontal" },
+            "gap": { "type": "number" },
+            "mainAlign": { "enum": ["start", "center", "end"] },
+            "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "separator": { "$ref": "#/definitions/separator" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "layout"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "vertical" },
+            "gap": { "type": "number" },
+            "mainAlign": { "enum": ["start", "center", "end"] },
+            "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "separator": { "$ref": "#/definitions/separator" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "layout"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "grid" },
+            "rows": { "type": "array", "items": { "$ref": "#/definitions/size" } },
+            "columns": { "type": "array", "items": { "$ref": "#/definitions/size" } },
+            "rowGap": { "type": "number" },
+            "columnGap": { "type": "number" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "layout", "rows", "columns"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "text" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "content": { "type": "array", "items": { "$ref": "#/definitions/pieceOfText" } },
+            "separator": { "type": "string" },
+            "label": { "$ref": "#/definitions/label" },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "content"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "logo" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "source": { "$ref": "#/definitions/logoSource" },
+            "tint": { "$ref": "#/definitions/tint" },
+            "opacity": { "type": "number" },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "source"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "rule" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "direction": { "enum": ["horizontal", "vertical"] },
+            "strokeWidth": { "type": "number" },
+            "color": { "$ref": "#/definitions/textColour" },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id", "direction", "strokeWidth", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "spacer" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "row": { "type": "integer" },
+            "column": { "type": "integer" },
+            "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
+            "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+          },
+          "required": ["kind", "id"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "containerBorder": {
+      "type": "object",
+      "properties": { "width": { "type": "number" }, "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" } },
+      "required": ["width", "color"],
+      "additionalProperties": false
+    },
+    "formatter": {
+      "anyOf": [
+        { "enum": ["text", "number", "shutterSpeed"] },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "text" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "number" }, "format": { "type": "string" }, "unit": { "type": "string" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "dateTime" }, "format": { "type": "string" } },
+          "required": ["kind", "format"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "shutterSpeed" }, "precision": { "type": "integer" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "formatting": {
+      "type": "object",
+      "properties": {
+        "locale": { "type": "string" },
+        "cameraModelSymbols": { "type": "boolean" },
+        "onMissing": { "$ref": "#/definitions/missing-valueRule" }
+      },
+      "additionalProperties": false
+    },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "top": { "$ref": "#/definitions/frameSide" },
+        "right": { "$ref": "#/definitions/frameSide" },
+        "bottom": { "$ref": "#/definitions/frameSide" },
+        "left": { "$ref": "#/definitions/frameSide" }
+      },
+      "additionalProperties": false
+    },
+    "frameSide": {
+      "anyOf": [
+        { "enum": ["none"] },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "none" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "border" },
+            "thickness": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
+          },
+          "required": ["kind", "thickness", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "infoBar" },
+            "id": { "type": "string" },
+            "inset": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "background": { "$ref": "#/definitions/background" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "thickness": { "$ref": "#/definitions/size" },
+            "span": { "enum": ["photo", "canvas"] },
+            "root": { "$ref": "#/definitions/object" }
+          },
+          "required": ["kind", "id", "background", "thickness", "root"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "label": {
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": { "text": { "type": "string" }, "box": { "enum": ["none", "outline"] } },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "logoSource": {
+      "anyOf": [
+        { "enum": ["auto", "none"] },
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "auto" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "none" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "registered" }, "assetId": { "type": "string" } },
+          "required": ["kind", "assetId"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "missing-valueRule": {
+      "anyOf": [
+        { "enum": ["hideSegment", "hideNode"] },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "hideSegment" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "hideNode" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "fallback" }, "text": { "type": "string" } },
+          "required": ["kind", "text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "nodeSize": {
+      "type": "object",
+      "properties": { "width": { "$ref": "#/definitions/size" }, "height": { "$ref": "#/definitions/size" } },
+      "additionalProperties": false
+    },
+    "object": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "horizontal" },
+            "gap": { "type": "number" },
+            "mainAlign": { "enum": ["start", "center", "end"] },
+            "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "separator": { "$ref": "#/definitions/separator" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+          },
+          "required": ["kind", "id", "layout"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "vertical" },
+            "gap": { "type": "number" },
+            "mainAlign": { "enum": ["start", "center", "end"] },
+            "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
+            "separator": { "$ref": "#/definitions/separator" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+          },
+          "required": ["kind", "id", "layout"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "container" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "layout": { "const": "grid" },
+            "rows": { "type": "array", "items": { "$ref": "#/definitions/size" } },
+            "columns": { "type": "array", "items": { "$ref": "#/definitions/size" } },
+            "rowGap": { "type": "number" },
+            "columnGap": { "type": "number" },
+            "asCard": { "type": "boolean" },
+            "padding": {
+              "anyOf": [
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "background": { "$ref": "#/definitions/background" },
+            "border": { "$ref": "#/definitions/containerBorder" },
+            "radius": { "type": "number" },
+            "overflow": { "enum": ["clip", "visible"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+          },
+          "required": ["kind", "id", "layout", "rows", "columns"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "text" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "content": { "type": "array", "items": { "$ref": "#/definitions/pieceOfText" } },
+            "separator": { "type": "string" },
+            "label": { "$ref": "#/definitions/label" }
+          },
+          "required": ["kind", "id", "content"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "logo" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "source": { "$ref": "#/definitions/logoSource" },
+            "tint": { "$ref": "#/definitions/tint" },
+            "opacity": { "type": "number" }
+          },
+          "required": ["kind", "id", "source"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "rule" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" },
+            "direction": { "enum": ["horizontal", "vertical"] },
+            "strokeWidth": { "type": "number" },
+            "color": { "$ref": "#/definitions/textColour" }
+          },
+          "required": ["kind", "id", "direction", "strokeWidth", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "spacer" },
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "enabled": { "type": "boolean" },
+            "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
+            "emptyBehavior": { "enum": ["collapse", "keep"] },
+            "size": { "$ref": "#/definitions/nodeSize" },
+            "styleId": { "type": "string" },
+            "textStyle": { "$ref": "#/definitions/textStyle" }
+          },
+          "required": ["kind", "id"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "offset": {
+      "type": "object",
+      "properties": {
+        "x": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+        "y": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+      },
+      "additionalProperties": false
+    },
+    "overlay": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "inset": {
+          "anyOf": [
+            { "type": "number" },
+            {
+              "type": "object",
+              "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "top": { "type": "number" },
+                "right": { "type": "number" },
+                "bottom": { "type": "number" },
+                "left": { "type": "number" }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "emptyBehavior": { "enum": ["collapse", "keep"] },
+        "background": { "$ref": "#/definitions/background" },
+        "styleId": { "type": "string" },
+        "textStyle": { "$ref": "#/definitions/textStyle" },
+        "width": { "$ref": "#/definitions/size" },
+        "height": { "$ref": "#/definitions/size" },
+        "reference": { "$ref": "#/definitions/overlayReference" },
+        "clip": { "enum": ["canvas", "reference"] },
+        "anchor": {
+          "enum": [
+            "topLeft",
+            "topCenter",
+            "topRight",
+            "centerLeft",
+            "center",
+            "centerRight",
+            "bottomLeft",
+            "bottomCenter",
+            "bottomRight"
+          ]
+        },
+        "offset": { "$ref": "#/definitions/offset" },
+        "root": { "$ref": "#/definitions/object" }
+      },
+      "required": ["id", "background", "reference", "root"],
+      "additionalProperties": false
+    },
+    "overlayReference": {
+      "anyOf": [
+        { "enum": ["photo", "canvas"] },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "photo" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "canvas" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "frame" }, "side": { "enum": ["top", "right", "bottom", "left"] } },
+          "required": ["kind", "side"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "pieceOfText": {
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "literal" }, "value": { "type": "string" } },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "field" },
+            "field": { "type": "string" },
+            "formatter": { "$ref": "#/definitions/formatter" },
+            "prefix": { "type": "string" },
+            "suffix": { "type": "string" },
+            "onMissing": { "$ref": "#/definitions/missing-valueRule" }
+          },
+          "required": ["kind", "field"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "relativeLength": {
+      "type": "object",
+      "properties": {
+        "ratio": { "type": "number" },
+        "reference": { "enum": ["parent.width", "parent.height", "photo.width", "photo.height"] }
+      },
+      "required": ["ratio", "reference"],
+      "additionalProperties": false
+    },
+    "separator": {
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "glyph" }, "text": { "type": "string" } },
+          "required": ["kind", "text"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "line" },
+            "width": { "type": "number" },
+            "length": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "color": { "$ref": "#/definitions/textColour" }
+          },
+          "required": ["kind", "width", "length", "color"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "sharedTextStyle": {
+      "type": "object",
+      "properties": {
+        "styleId": { "type": "string" },
+        "font": {
+          "anyOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            { "type": "integer" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "slant": {
+          "anyOf": [
+            { "enum": ["normal", "italic"] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fallbackFonts": {
+          "anyOf": [
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fontSize": {
+          "anyOf": [
+            { "type": "number" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "lineHeight": {
+          "anyOf": [
+            { "anyOf": [{ "enum": ["natural"] }, { "type": "number" }] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            { "$ref": "#/definitions/textColour" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            { "enum": ["left", "center", "right"] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["styleId"],
+      "additionalProperties": false
+    },
+    "size": {
+      "anyOf": [
+        { "enum": ["content", "fill"] },
+        { "type": "number" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "fixed" },
+            "value": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "content" },
+            "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "fill" },
+            "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
+            "weight": { "type": "number" }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "textColour": {
+      "anyOf": [
+        { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "solid" }, "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" } },
+          "required": ["kind", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "autoContrast" },
+            "reference": { "enum": ["photo", "placementBackground"] }
+          },
+          "required": ["kind", "reference"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "textStyle": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "anyOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            { "type": "integer" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "slant": {
+          "anyOf": [
+            { "enum": ["normal", "italic"] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fallbackFonts": {
+          "anyOf": [
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fontSize": {
+          "anyOf": [
+            { "type": "number" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "lineHeight": {
+          "anyOf": [
+            { "anyOf": [{ "enum": ["natural"] }, { "type": "number" }] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            { "$ref": "#/definitions/textColour" },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            { "enum": ["left", "center", "right"] },
+            {
+              "type": "object",
+              "properties": { "kind": { "const": "inherit" } },
+              "required": ["kind"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "tint": {
+      "anyOf": [
+        { "enum": ["none", "foreground"] },
+        { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "none" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "foreground" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "solid" }, "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" } },
+          "required": ["kind", "color"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "visibilityRule": {
+      "anyOf": [
+        { "enum": ["always"] },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "always" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "hasField" }, "field": { "type": "string" } },
+          "required": ["kind", "field"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

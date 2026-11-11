@@ -1,4 +1,5 @@
 {
+  "$schema": "../template.schema.json",
   "formatVersion": 9,
   "id": "builtin.card-frame-v8",
   "name": "Card Frame",
