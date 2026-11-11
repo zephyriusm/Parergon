@@ -88,6 +88,10 @@ public sealed partial class StudioWorkspaceViewModel {
                 "Studio_InvalidNodeName" => "StudioNodeNameInput",
                 "Studio_InvalidGap" => "StudioStackGapInput",
                 "Studio_InvalidMetadata" => "StudioMetadataFieldInput",
+                "Studio_InvalidOpacity" => "StudioLogoOpacityInput",
+                "Studio_InvalidThickness" => "StudioLineThicknessInput",
+                "Studio_InvalidLength" => "StudioLineLengthInput",
+                "Studio_InvalidLabel" => "StudioLabelTextInput",
                 _ => null,
             };
         } else if (exception is JsonException { Path: { Length: > 0 } path } && DesignInspector is { } design

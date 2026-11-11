@@ -69,51 +69,6 @@ public sealed class StudioInteractionViewTests {
     });
 
     [Fact]
-    public Task Invalid_typed_property_reveals_the_field_without_applying_or_losing_its_input() => AvaloniaTestRuntime.RunAsync(async () => {
-        new LocalizationService("en-US", preferencePath: null).Initialize();
-        using var studio = StudioMinimumLoopTests.CreateWorkspace();
-        await studio.InitializeAsync(TestContext.Current.CancellationToken);
-        studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
-        var view = new StudioView { DataContext = studio };
-        var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
-        try {
-            window.Show();
-            Arrange(window, view);
-            var inspector = studio.DesignInspector!;
-            var radius = inspector.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
-            radius.TextValue = "unfinished";
-            inspector.SearchText = "no matching field";
-            view.FindControl<Expander>("StudioFullInspector")!.IsExpanded = false;
-            var definition = studio.ActiveDraft!.WorkingDefinition;
-
-            Assert.False(studio.TryApplyInputs());
-            await DrainAsync(window, view);
-
-            Assert.True(studio.HasPendingInputs);
-            Assert.Same(definition, studio.ActiveDraft.WorkingDefinition);
-            Assert.Equal(0, studio.ActiveDraft.EditRevision);
-            Assert.Same(radius, inspector.FocusedEditor);
-            Assert.True(radius.HasError);
-            Assert.Equal("", inspector.SearchText);
-            Assert.True(view.FindControl<Expander>("StudioFullInspector")!.IsExpanded);
-            var input = Assert.Single(view.GetVisualDescendants().OfType<TextBox>(),
-                control => ReferenceEquals(control.DataContext, radius));
-            Assert.Equal("unfinished", input.Text);
-            Assert.Same(input, window.FocusManager!.GetFocusedElement());
-            Capture(view, "studio-interaction-property-error");
-
-            input.SetCurrentValue(TextBox.TextProperty, "8");
-            Assert.False(studio.CanLocateError);
-            Assert.False(radius.HasError);
-            Assert.True(studio.TryApplyInputs(), studio.ErrorMessage);
-            Assert.Equal(8, studio.ActiveDraft.WorkingDefinition.Canvas.PhotoCornerRadius);
-            Assert.False(studio.HasPendingInputs);
-        } finally {
-            window.Close();
-        }
-    });
-
-    [Fact]
     public Task Delayed_error_navigation_cannot_focus_a_replacement_drafts_field() => AvaloniaTestRuntime.RunAsync(async () => {
         new LocalizationService("en-US", preferencePath: null).Initialize();
         using var studio = StudioMinimumLoopTests.CreateWorkspace();
@@ -137,6 +92,53 @@ public sealed class StudioInteractionViewTests {
             Assert.False(view.FindControl<Expander>("StudioTemplateDetails")!.IsExpanded);
             Assert.NotSame(view.FindControl<TextBox>("StudioTemplateNameInput"), window.FocusManager!.GetFocusedElement());
             Assert.False(studio.CanLocateError);
+        } finally {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task The_right_panel_shows_one_short_panel_for_the_selected_kind_of_object() => AvaloniaTestRuntime.RunAsync(async () => {
+        new LocalizationService("zh-CN", preferencePath: null).Initialize();
+        using var studio = StudioMinimumLoopTests.CreateWorkspace();
+        await studio.InitializeAsync(TestContext.Current.CancellationToken);
+        studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+        var view = new StudioView { DataContext = studio };
+        var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+        bool Shown(string name) => view.FindControl<Control>(name)!.IsEffectivelyVisible;
+        try {
+            window.Show();
+            // No tabs, no box group and no visible full inspector.
+            Assert.Null(view.FindControl<TabControl>("StudioInspectorTabs"));
+            Assert.Null(view.FindControl<Expander>("StudioBoxGroup"));
+            Assert.False(Shown("StudioFullInspector"));
+
+            studio.SelectedNode = studio.RootNodes[0].Children[0];
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioLabelModeInput") && Shown("StudioMoreGroup"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
+            view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioSizeWidthMode") && Shown("StudioVisibleFieldInput") && Shown("StudioWhenEmptyInput"));
+            Capture(view, "studio-panel-text");
+
+            studio.AddLogoCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioBoxWidthMode") && Shown("StudioLogoOpacityInput"));
+            Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") || Shown("StudioSizeWidthMode") || Shown("StudioLineLengthInput"));
+            Capture(view, "studio-panel-logo");
+
+            studio.AddRuleCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioLineLengthInput") && Shown("StudioLineThicknessInput") && Shown("StudioLineColorInput"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioBoxWidthMode") || Shown("StudioTextStyleGroup"));
+            Capture(view, "studio-panel-line");
+
+            studio.AddSpacerCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioBoxWidthMode") && Shown("StudioBoxHeightMode"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput"));
+            Capture(view, "studio-panel-spacer");
         } finally {
             window.Close();
         }

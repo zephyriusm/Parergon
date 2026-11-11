@@ -29,10 +29,29 @@ public sealed partial class StudioWorkspaceViewModel {
     /// <summary>What a logo or graphic shows; text content has its own fields.</summary>
     public IReadOnlyList<StudioPropertyEditorViewModel> ContentEditors => _contentEditors;
     public bool HasContentEditors => _contentEditors.Count != 0;
-    public bool HasContentGroup => HasContentEditors || NodeEditor?.IsText == true;
+    public bool HasContentGroup => NodeEditor?.IsText == true;
     /// <summary>Size, padding, background, border, corner radius, visibility and the slot in the parent.</summary>
     public IReadOnlyList<StudioPropertyEditorViewModel> BoxEditors => _boxEditors;
     public bool HasBoxEditors => _boxEditors.Count != 0;
+
+    private StudioObjectPanelViewModel? _objectPanel;
+    private IReadOnlyList<StudioPropertyOption>? _logoOptions;
+
+    /// <summary>The selected object's own short panel: what an author sets for an object of its kind.</summary>
+    public StudioObjectPanelViewModel? ObjectPanel => _objectPanel;
+
+    private IReadOnlyList<StudioPropertyOption> LogoOptions => _logoOptions ??= _logos is null ? []
+        : [.. _logos.Resources.Where(resource => resource.IsAvailable).Select(resource => new StudioPropertyOption(resource.Id, resource.DisplayName))];
+
+    private void RefreshObjectPanel(StudioNodeViewModel? node) {
+        var buffered = node is not null && _activeDraft?.InputBuffers.Keys.Any(key =>
+            key.StartsWith(StudioObjectPanelViewModel.InputPrefix + node.NodeId + ".", StringComparison.Ordinal)) == true;
+        if (node is null) _objectPanel = null;
+        else if (buffered || _objectPanel?.TryRebase(node.Node) != true) {
+            _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers, _localization);
+        }
+        OnPropertyChanged(nameof(ObjectPanel));
+    }
 
     private IReadOnlyList<StudioPropertyOption> FamilyOptions => _familyOptions ??= _fonts is null ? []
         : [.. GalleryFieldEditorViewModel.FontFamilyOptionsFor(_fonts.Resources.Where(resource => resource.IsAvailable))

@@ -89,8 +89,10 @@ public sealed partial class StudioWorkspaceViewModel {
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
             var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "literal", "metadata", "mode", "mainAlign", "crossAlign" };
             var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
+            var panelPrefix = _selectedNode is null ? null : StudioObjectPanelViewModel.InputPrefix + _selectedNode.NodeId + ".";
             if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
                 && key != "studio.name" && key != "studio.description" && key != styleKey
+                && (panelPrefix is null || !key.StartsWith(panelPrefix, StringComparison.Ordinal))
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
@@ -107,6 +109,10 @@ public sealed partial class StudioWorkspaceViewModel {
                 && FindNode(definition, _selectedNode.NodeId) is { } styled) {
                 var result = _structureEditor.UpdateNode(definition, style.BuildCandidate(styled));
                 definition = result.Definition;
+            }
+            if (_objectPanel is { HasChanges: true } panel && _selectedNode is not null
+                && FindNode(definition, _selectedNode.NodeId) is { } shaped) {
+                definition = _structureEditor.UpdateNode(definition, panel.BuildCandidate(shaped)).Definition;
             }
             if (_designInspector is not null) {
                 var candidate = _designInspector.BuildCandidate(definition, metadata);

@@ -57,24 +57,134 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void The_design_tab_groups_content_and_box_editors_from_the_inspector() {
+    public async Task A_logo_panel_sets_its_source_box_tint_and_opacity() {
         using var workspace = Open();
         Select(workspace, "camera-logo");
-        Assert.Contains(workspace.ContentEditors, editor => editor.Name == "Source");
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.IsLogo && panel.HasBox && !panel.HasSizeUnderMore);
         Assert.False(workspace.HasTextStyle);
         Assert.Equal("Logo · Logo", workspace.InspectorTitle);
+        Assert.Equal(("auto", "80", "52", "100"), (panel.Source!.Value, panel.Width, panel.Height, panel.Opacity));
 
-        Select(workspace, "identity-group");
-        Assert.True(workspace.HasTextStyle);
-        Assert.Contains(workspace.BoxEditors, editor => editor.Name == "Padding");
-        Assert.Contains(workspace.BoxEditors, editor => editor.Name == "Background");
-        Assert.All(workspace.BoxEditors, editor => Assert.Contains(editor, workspace.DesignInspector!.Sections.SelectMany(Descendants)));
-        Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
+        panel.Source = panel.SourceOptions.Single(option => option.Value == "none");
+        panel.Width = "64";
+        panel.Tint = panel.TintOptions.Single(option => option.Value == "solid");
+        panel.TintColor = "#336699";
+        panel.Opacity = "50";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var logo = (LogoNode)Node(workspace, "camera-logo");
+        Assert.IsType<NoLogoSource>(logo.Source);
+        Assert.Equal(64, ((AbsoluteLength)((FixedAxisSize)logo.Size!.Width).Value).Value);
+        Assert.Equal(52, ((AbsoluteLength)((FixedAxisSize)logo.Size.Height).Value).Value);
+        Assert.Equal("#FF336699", Assert.IsType<SolidGraphicTint>(logo.Tint).Color);
+        Assert.Equal(0.5, logo.Opacity);
+        // The same panel follows the published object, so the control being typed in keeps focus.
+        Assert.Same(panel, workspace.ObjectPanel);
+
+        panel.Opacity = "140";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.Equal(0.5, ((LogoNode)Node(workspace, "camera-logo")).Opacity);
     }
 
-    private static CapabilityRule Rule(StudioWorkspaceViewModel workspace, string nodeId, string property) =>
-        workspace.ActiveDraft!.WorkingCapabilities.Rules.Single(rule => rule.Property == property
-            && rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId);
+    [Fact]
+    public async Task A_line_panel_keeps_length_and_thickness_along_its_direction() {
+        using var workspace = Open();
+        Select(workspace, "camera-model");
+        workspace.AddRuleCommand.Execute(null);
+        var id = workspace.SelectedNode!.NodeId;
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.IsRule && panel.IsHorizontalRule);
+        Assert.Equal(("48", "1"), (panel.Length, panel.Thickness));
+
+        panel.SetVerticalRuleCommand.Execute(null);
+        panel.Length = "56";
+        panel.Thickness = "2";
+        panel.LineColor = "#CCCCCC";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var rule = (RuleNode)Node(workspace, id);
+        Assert.Equal(RuleDirection.Vertical, rule.Direction);
+        Assert.Equal(2, rule.StrokeWidth);
+        Assert.Equal(2, ((AbsoluteLength)((FixedAxisSize)rule.Size!.Width).Value).Value);
+        Assert.Equal(56, ((AbsoluteLength)((FixedAxisSize)rule.Size.Height).Value).Value);
+        Assert.Equal("#FFCCCCCC", Assert.IsType<SolidForeground>(rule.Foreground).Color);
+
+        workspace.ObjectPanel!.Thickness = "0";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.Equal(2, ((RuleNode)Node(workspace, id)).StrokeWidth);
+    }
+
+    [Fact]
+    public async Task A_text_panel_adds_and_removes_its_label() {
+        using var workspace = Open();
+        Select(workspace, "camera-model");
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.IsText && !panel.HasLabel);
+
+        panel.Label = panel.LabelOptions.Single(option => option.Value == "outline");
+        await workspace.LiveApplyWork;
+        // A label needs its text before it can be published.
+        Assert.True(workspace.HasError);
+        Assert.Null(((TextNode)Node(workspace, "camera-model")).Label);
+
+        workspace.ObjectPanel!.LabelText = "ISO";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var label = ((TextNode)Node(workspace, "camera-model")).Label!;
+        Assert.Equal(("ISO", TextLabelBox.Outline), (label.Text, label.Box));
+
+        workspace.ObjectPanel!.Label = workspace.ObjectPanel.LabelOptions.Single(option => option.Value == "none");
+        await workspace.LiveApplyWork;
+        Assert.Null(((TextNode)Node(workspace, "camera-model")).Label);
+    }
+
+    [Fact]
+    public async Task More_sets_size_the_field_it_depends_on_and_what_empty_means() {
+        using var workspace = Open();
+        Select(workspace, "identity-group");
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.HasSizeUnderMore);
+        Assert.True(workspace.HasTextStyle);
+        Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
+        Assert.Equal((StudioObjectPanelViewModel.Fill, StudioObjectPanelViewModel.Content), (panel.WidthMode!.Value, panel.HeightMode!.Value));
+        Assert.Equal("", panel.VisibleField!.Value);
+
+        panel.WidthMode = panel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
+        panel.Width = "320";
+        panel.VisibleField = panel.FieldOptions.Single(option => option.Value == "camera.model");
+        panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var group = Node(workspace, "identity-group");
+        Assert.Equal(320, ((AbsoluteLength)((FixedAxisSize)group.Size!.Width).Value).Value);
+        Assert.IsType<ContentAxisSize>(group.Size.Height);
+        Assert.Equal("camera.model", Assert.IsType<MetadataPresentVisibility>(group.Visibility).Field);
+        Assert.Equal(EmptyBehavior.Keep, group.EmptyBehavior);
+        // Field names are shown in the interface language.
+        Assert.Equal("相机型号", panel.FieldOptions.Single(option => option.Value == "camera.model").Label);
+    }
+
+    [Fact]
+    public void A_size_the_panel_cannot_express_is_shown_as_file_defined_and_left_alone() {
+        var relative = new NodeSize { Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) } };
+        var node = new TextNode {
+            NodeId = "text", Size = relative, Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "A" }] },
+        };
+        var panel = new StudioObjectPanelViewModel(node, [], (_, _, _) => { }, null, new LocalizationService("zh-CN", preferencePath: null));
+        Assert.Equal(StudioObjectPanelViewModel.Custom, panel.WidthMode!.Value);
+        Assert.Equal("在模板文件中定义", panel.WidthMode.Label);
+        Assert.DoesNotContain(panel.HeightOptions, option => option.Value == StudioObjectPanelViewModel.Custom);
+
+        panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
+        panel.HeightMode = panel.HeightOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fill);
+        var changed = panel.BuildCandidate(node);
+        Assert.Equal(EmptyBehavior.Keep, changed.EmptyBehavior);
+        Assert.Equal(relative.Width, changed.Size!.Width);
+        Assert.IsType<FillAxisSize>(changed.Size.Height);
+    }
 
     private static StudioWorkspaceViewModel Open() {
         var repository = new ControlledStudioRepository(Classic());

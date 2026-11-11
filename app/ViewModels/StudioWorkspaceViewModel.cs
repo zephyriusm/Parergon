@@ -268,6 +268,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             _nodeEditor.LocalizeOptions(_localization);
         }
         RefreshTextStyleEditor(node);
+        RefreshObjectPanel(node);
         RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));

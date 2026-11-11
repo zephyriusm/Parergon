@@ -1145,4 +1145,41 @@
   <data name="Studio_GalleryViewHint" xml:space="preserve"><value>Gallery 用户将看到的卡片。可在此试改：只影响预览、不改模板，模板改动后试改会重新开始。</value></data>
   <data name="Studio_GalleryViewReset" xml:space="preserve"><value>清除试改</value></data>
   <data name="Studio_GalleryViewEmpty" xml:space="preserve"><value>此模板尚未向 Gallery 开放任何项。</value></data>
+  <data name="Studio_LogoAuto" xml:space="preserve"><value>自动（按相机品牌）</value></data>
+  <data name="Studio_LogoNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_TintNone" xml:space="preserve"><value>原色</value></data>
+  <data name="Studio_TintForeground" xml:space="preserve"><value>跟随文字颜色</value></data>
+  <data name="Studio_TintSolid" xml:space="preserve"><value>单色</value></data>
+  <data name="Studio_LabelNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_LabelPlain" xml:space="preserve"><value>文字</value></data>
+  <data name="Studio_LabelOutline" xml:space="preserve"><value>带框</value></data>
+  <data name="Studio_SizeContent" xml:space="preserve"><value>随内容</value></data>
+  <data name="Studio_SizeFixed" xml:space="preserve"><value>固定</value></data>
+  <data name="Studio_SizeFill" xml:space="preserve"><value>填满</value></data>
+  <data name="Studio_SizeCustom" xml:space="preserve"><value>在模板文件中定义</value></data>
+  <data name="Studio_EmptyCollapse" xml:space="preserve"><value>不占位置</value></data>
+  <data name="Studio_EmptyKeep" xml:space="preserve"><value>保留位置</value></data>
+  <data name="Studio_VisibleAlways" xml:space="preserve"><value>始终显示</value></data>
+  <data name="Studio_PanelSource" xml:space="preserve"><value>来源</value></data>
+  <data name="Studio_PanelWidth" xml:space="preserve"><value>宽</value></data>
+  <data name="Studio_PanelHeight" xml:space="preserve"><value>高</value></data>
+  <data name="Studio_PanelTint" xml:space="preserve"><value>着色</value></data>
+  <data name="Studio_PanelOpacity" xml:space="preserve"><value>不透明度 %</value></data>
+  <data name="Studio_PanelLength" xml:space="preserve"><value>长度</value></data>
+  <data name="Studio_PanelThickness" xml:space="preserve"><value>粗细</value></data>
+  <data name="Studio_PanelLineColorAuto" xml:space="preserve"><value>颜色随背景自动选择。选一个颜色可改为固定颜色。</value></data>
+  <data name="Studio_GroupLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Studio_GroupLine" xml:space="preserve"><value>线条</value></data>
+  <data name="Studio_GroupSpacer" xml:space="preserve"><value>留白</value></data>
+  <data name="Studio_GroupLabel" xml:space="preserve"><value>标签</value></data>
+  <data name="Studio_PanelLabelText" xml:space="preserve"><value>标签文字</value></data>
+  <data name="Studio_PanelLabelHint" xml:space="preserve"><value>画在数值前面的短标签，如 F 或 ISO，使用这段文字的字体和颜色。</value></data>
+  <data name="Studio_GroupMore" xml:space="preserve"><value>更多</value></data>
+  <data name="Studio_PanelVisibleWhen" xml:space="preserve"><value>照片有此信息时显示</value></data>
+  <data name="Studio_PanelWhenEmpty" xml:space="preserve"><value>为空时</value></data>
+  <data name="Studio_InvalidSize" xml:space="preserve"><value>请输入不小于 0 的尺寸。</value></data>
+  <data name="Studio_InvalidOpacity" xml:space="preserve"><value>请输入 0 到 100 之间的不透明度。</value></data>
+  <data name="Studio_InvalidThickness" xml:space="preserve"><value>请输入大于 0 的粗细。</value></data>
+  <data name="Studio_InvalidLength" xml:space="preserve"><value>请输入大于 0 的长度。</value></data>
+  <data name="Studio_InvalidLabel" xml:space="preserve"><value>请输入标签文字，如 F 或 ISO。</value></data>
 </root>
