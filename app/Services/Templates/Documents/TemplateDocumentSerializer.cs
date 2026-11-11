@@ -45,7 +45,26 @@ public sealed class TemplateDocumentSerializer {
         return Write(DeserializeSnapshot(Write(snapshot)));
     }
 
-    public TemplateDefinition DeserializeDefinition(string json) {
+    /// <summary>Reads the text of a template file. <paramref name="file"/> names it in error messages.</summary>
+    public TemplateDefinition DeserializeDefinition(string json, string? file = null) {
+        ArgumentNullException.ThrowIfNull(json);
+        var full = Compact.TemplateFileCodec.ReadDefinition(json, file);
+        var definition = Read<TemplateDefinition>(full.ToJsonString());
+        RequireValid(_validator.Validate(definition));
+        return NormalizeDefinition(definition);
+    }
+
+    /// <summary>Writes the one canonical text of a template file for this definition.</summary>
+    public string SerializeDefinition(TemplateDefinition definition) {
+        var content = CaptureContent(definition);
+        return Compact.TemplateFileCodec.WriteDefinition(JsonSerializer.SerializeToNode(content.Definition, Options)!);
+    }
+
+    /// <summary>
+    /// Reads a definition in the full form used inside stored snapshots and library documents,
+    /// where every property is written out. Template files use <see cref="DeserializeDefinition"/>.
+    /// </summary>
+    public TemplateDefinition DeserializeStoredDefinition(string json) {
         var definition = Read<TemplateDefinition>(json);
         RequireValid(_validator.Validate(definition));
         return NormalizeDefinition(definition);

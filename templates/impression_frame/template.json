@@ -1,276 +1,115 @@
 {
-    "formatVersion": 9,
-    "canvas": {
-        "photoCornerRadius": 12,
-        "minimumAspectRatio": 1.05,
-        "widthExpansionSide": "left"
-    },
-    "background": {
-        "mode": "blurredPhoto",
-        "blur": 50
-    },
-    "rootTextStyle": {
-        "font": {
-            "familyId": "montserrat",
-            "weight": 400,
-            "slant": "normal",
-            "fallbackFamilyIds": [
-                "source-han-sans-sc",
-                "noto-sans-math"
+  "formatVersion": 9,
+  "canvas": { "photoCornerRadius": 12, "minimumAspectRatio": 1.05 },
+  "background": "blurredPhoto",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 35,
+    "lineHeight": "natural",
+    "color": "#FFFFFFFF"
+  },
+  "frame": {
+    "top": { "kind": "border", "thickness": 58, "color": "#00000000" },
+    "right": { "kind": "border", "thickness": 70, "color": "#00000000" },
+    "bottom": { "kind": "border", "thickness": 58, "color": "#00000000" },
+    "left": {
+      "kind": "infoBar",
+      "id": "impression-info",
+      "background": "#00000000",
+      "thickness": { "kind": "content", "min": 280 },
+      "span": "canvas",
+      "root": {
+        "kind": "container",
+        "id": "impression-root",
+        "layout": "grid",
+        "rows": ["fill", "content", "fill"],
+        "columns": ["content"],
+        "padding": 40,
+        "children": [
+          {
+            "kind": "container",
+            "id": "impression-header",
+            "layout": "horizontal",
+            "gap": 12,
+            "mainAlign": "center",
+            "padding": { "bottom": 70 },
+            "overflow": "visible",
+            "row": 0,
+            "column": 0,
+            "horizontalAlign": "center",
+            "verticalAlign": "end",
+            "children": [
+              {
+                "kind": "logo",
+                "id": "impression-logo",
+                "size": { "width": 120, "height": 72 },
+                "source": "auto"
+              }
             ]
-        },
-        "fontSize": 35,
-        "lineHeight": "natural",
-        "foreground": {
-            "mode": "solid",
-            "color": "#FFFFFFFF"
-        }
-    },
-    "textStyles": [],
-    "formatting": {
-        "locale": "invariant",
-        "cameraModelSymbols": true,
-        "onMissing": {
-            "mode": "hideSegment"
-        }
-    },
-    "frame": {
-        "top": {
-            "type": "border",
-            "thickness": 58,
-            "color": "#00000000"
-        },
-        "right": {
-            "type": "border",
-            "thickness": 70,
-            "color": "#00000000"
-        },
-        "bottom": {
-            "type": "border",
-            "thickness": 58,
-            "color": "#00000000"
-        },
-        "left": {
-            "type": "infoBar",
-            "bar": {
-                "id": "impression-info",
-                "thickness": {
-                    "mode": "content",
-                    "min": 280
-                },
-                "inset": {
-                    "top": 0,
-                    "right": 0,
-                    "bottom": 0,
-                    "left": 0
-                },
-                "emptyBehavior": "keep",
-                "span": "canvas",
-                "background": {
-                    "mode": "solid",
-                    "color": "#00000000"
-                },
-                "root": {
-                    "nodeId": "impression-root",
-                    "kind": "container",
-                    "layout": {
-                        "type": "grid",
-                        "rows": [
-                            {
-                                "mode": "fill"
-                            },
-                            {
-                                "mode": "content"
-                            },
-                            {
-                                "mode": "fill"
-                            }
-                        ],
-                        "columns": [
-                            {
-                                "mode": "content"
-                            }
-                        ]
-                    },
-                    "padding": {
-                        "top": 40,
-                        "right": 40,
-                        "bottom": 40,
-                        "left": 40
-                    },
-                    "children": [
-                        {
-                            "node": {
-                                "nodeId": "impression-header",
-                                "kind": "container",
-                                "layout": {
-                                    "type": "stack",
-                                    "direction": "horizontal",
-                                    "gap": 12,
-                                    "mainAlign": "center",
-                                    "crossAlign": "center"
-                                },
-                                "children": [
-                                    {
-                                        "node": {
-                                            "nodeId": "impression-logo",
-                                            "kind": "logo",
-                                            "source": {
-                                                "mode": "auto"
-                                            },
-                                            "size": {
-                                                "width": {
-                                                    "mode": "fixed",
-                                                    "value": 120
-                                                },
-                                                "height": {
-                                                    "mode": "fixed",
-                                                    "value": 72
-                                                }
-                                            }
-                                        },
-                                        "layout": {}
-                                    }
-                                ],
-                                "padding": {
-                                    "bottom": 70
-                                },
-                                "overflow": "visible"
-                            },
-                            "layout": {
-                                "row": 0,
-                                "column": 0,
-                                "horizontalAlign": "center",
-                                "verticalAlign": "end"
-                            }
-                        },
-                        {
-                            "node": {
-                                "nodeId": "impression-parameters",
-                                "kind": "container",
-                                "layout": {
-                                    "type": "stack",
-                                    "direction": "vertical",
-                                    "gap": 40,
-                                    "mainAlign": "start",
-                                    "crossAlign": "start"
-                                },
-                                "children": [
-                                    {
-                                        "node": {
-                                            "nodeId": "impression-aperture",
-                                            "kind": "text",
-                                            "content": {
-                                                "segments": [
-                                                    {
-                                                        "type": "metadata",
-                                                        "field": "exposure.aperture",
-                                                        "formatter": {
-                                                            "type": "number",
-                                                            "format": "0.#"
-                                                        },
-                                                        "onMissing": {
-                                                            "mode": "fallback",
-                                                            "text": "—"
-                                                        }
-                                                    }
-                                                ],
-                                                "separator": "  "
-                                            },
-                                            "label": {
-                                                "text": "F",
-                                                "box": "outline"
-                                            },
-                                            "textStyle": {
-                                                "font": {
-                                                    "slant": "italic",
-                                                    "fallbackFamilyIds": []
-                                                }
-                                            }
-                                        },
-                                        "layout": {}
-                                    },
-                                    {
-                                        "node": {
-                                            "nodeId": "impression-shutter",
-                                            "kind": "text",
-                                            "content": {
-                                                "segments": [
-                                                    {
-                                                        "type": "metadata",
-                                                        "field": "exposure.shutterSpeed",
-                                                        "formatter": {
-                                                            "type": "shutterSpeed",
-                                                            "precision": 2
-                                                        },
-                                                        "onMissing": {
-                                                            "mode": "fallback",
-                                                            "text": "—"
-                                                        }
-                                                    }
-                                                ],
-                                                "separator": "  "
-                                            },
-                                            "label": {
-                                                "text": "S",
-                                                "box": "outline"
-                                            },
-                                            "textStyle": {
-                                                "font": {
-                                                    "slant": "italic",
-                                                    "fallbackFamilyIds": []
-                                                }
-                                            }
-                                        },
-                                        "layout": {}
-                                    },
-                                    {
-                                        "node": {
-                                            "nodeId": "impression-iso",
-                                            "kind": "text",
-                                            "content": {
-                                                "segments": [
-                                                    {
-                                                        "type": "metadata",
-                                                        "field": "exposure.iso",
-                                                        "formatter": {
-                                                            "type": "number",
-                                                            "format": "0.#"
-                                                        },
-                                                        "onMissing": {
-                                                            "mode": "fallback",
-                                                            "text": "—"
-                                                        }
-                                                    }
-                                                ],
-                                                "separator": "  "
-                                            },
-                                            "label": {
-                                                "text": "ISO",
-                                                "box": "outline"
-                                            },
-                                            "textStyle": {
-                                                "font": {
-                                                    "slant": "italic",
-                                                    "fallbackFamilyIds": []
-                                                }
-                                            }
-                                        },
-                                        "layout": {}
-                                    }
-                                ]
-                            },
-                            "layout": {
-                                "row": 1,
-                                "column": 0,
-                                "horizontalAlign": "center",
-                                "verticalAlign": "center"
-                            }
-                        }
-                    ]
-                }
-            }
-        }
-    },
-    "overlays": []
+          },
+          {
+            "kind": "container",
+            "id": "impression-parameters",
+            "layout": "vertical",
+            "gap": 40,
+            "crossAlign": "start",
+            "row": 1,
+            "column": 0,
+            "horizontalAlign": "center",
+            "verticalAlign": "center",
+            "children": [
+              {
+                "kind": "text",
+                "id": "impression-aperture",
+                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "content": [
+                  {
+                    "kind": "field",
+                    "field": "exposure.aperture",
+                    "formatter": { "kind": "number", "format": "0.#" },
+                    "onMissing": { "kind": "fallback", "text": "—" }
+                  }
+                ],
+                "separator": "  ",
+                "label": { "text": "F", "box": "outline" }
+              },
+              {
+                "kind": "text",
+                "id": "impression-shutter",
+                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "content": [
+                  {
+                    "kind": "field",
+                    "field": "exposure.shutterSpeed",
+                    "formatter": "shutterSpeed",
+                    "onMissing": { "kind": "fallback", "text": "—" }
+                  }
+                ],
+                "separator": "  ",
+                "label": { "text": "S", "box": "outline" }
+              },
+              {
+                "kind": "text",
+                "id": "impression-iso",
+                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "content": [
+                  {
+                    "kind": "field",
+                    "field": "exposure.iso",
+                    "formatter": { "kind": "number", "format": "0.#" },
+                    "onMissing": { "kind": "fallback", "text": "—" }
+                  }
+                ],
+                "separator": "  ",
+                "label": { "text": "ISO", "box": "outline" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
 }

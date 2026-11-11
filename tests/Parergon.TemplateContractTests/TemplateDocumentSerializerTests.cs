@@ -30,7 +30,7 @@ public sealed class TemplateDocumentSerializerTests {
 
     [Fact]
     public void Content_hash_matches_an_independently_written_canonical_vector() {
-        var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
+        var definition = _serializer.DeserializeStoredDefinition(EmptyDefinitionJson);
 
         // SHA-256 of an independently written canonical document. The expected
         // digest is fixed here rather than computed by the serializer under test.
@@ -86,7 +86,7 @@ public sealed class TemplateDocumentSerializerTests {
     [Fact]
     public void Escaped_invalid_unicode_reports_the_actual_value_path() {
         var json = EmptyDefinitionJson.Replace("\"demo\"", "\"\\ud800\"", StringComparison.Ordinal);
-        var error = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(json));
+        var error = Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(json));
         Assert.Equal("$.rootTextStyle.font.familyId", error.Path);
     }
 
@@ -122,18 +122,18 @@ public sealed class TemplateDocumentSerializerTests {
     public void Unknown_root_members_are_rejected(string property) {
         var definition = Content()["definition"]!;
         definition[property] = new JsonObject();
-        Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(definition.ToJsonString()));
+        Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(definition.ToJsonString()));
     }
 
     [Fact]
     public void Deep_unknown_and_duplicate_members_report_their_document_path() {
         var definition = Content()["definition"]!;
         definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]![0]!["node"]!["content"]!["unexpected"] = true;
-        var unknown = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(definition.ToJsonString()));
+        var unknown = Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(definition.ToJsonString()));
         Assert.Contains("content", unknown.Path!);
 
         var duplicate = EmptyDefinitionJson.Replace("\"familyId\":\"demo\"", "\"familyId\":\"demo\",\"familyId\":\"other\"", StringComparison.Ordinal);
-        var error = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(duplicate));
+        var error = Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(duplicate));
         Assert.Equal("$.rootTextStyle.font.familyId", error.Path);
     }
 
@@ -145,7 +145,7 @@ public sealed class TemplateDocumentSerializerTests {
     [InlineData("\"\\udc00\"")]
     public void Invalid_strings_and_explicit_null_are_rejected(string replacement) {
         var invalid = EmptyDefinitionJson.Replace("\"demo\"", replacement, StringComparison.Ordinal);
-        Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(invalid));
+        Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(invalid));
     }
 
     [Theory]
@@ -155,12 +155,12 @@ public sealed class TemplateDocumentSerializerTests {
     [InlineData("\"normal, italic\"")]
     public void Enum_declarations_require_exact_strings(string replacement) {
         var invalid = EmptyDefinitionJson.Replace("\"normal\"", replacement, StringComparison.Ordinal);
-        Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(invalid));
+        Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(invalid));
     }
 
     [Fact]
     public void In_memory_invalid_unicode_and_enum_values_are_rejected_before_capture() {
-        var definition = _serializer.DeserializeDefinition(EmptyDefinitionJson);
+        var definition = _serializer.DeserializeStoredDefinition(EmptyDefinitionJson);
         var invalidUnicode = definition with {
             RootTextStyle = definition.RootTextStyle with {
                 Font = definition.RootTextStyle.Font! with { FamilyId = StyleValue<string>.Explicit("\ud800") },
@@ -175,12 +175,12 @@ public sealed class TemplateDocumentSerializerTests {
     public void Relative_length_and_inherit_converter_failures_keep_outer_paths() {
         var first = Content()["definition"]!;
         first["frame"]!["bottom"]!["bar"]!["thickness"]!["min"] = JsonNode.Parse("""{"ratio":0.1,"reference":"unknown"}""");
-        var reference = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(first.ToJsonString()));
+        var reference = Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(first.ToJsonString()));
         Assert.Contains("frame.bottom.bar.thickness.min", reference.Path!);
 
         var second = Content()["definition"]!;
         second["frame"]!["bottom"]!["bar"]!["root"]!["textStyle"] = JsonNode.Parse("""{"fontSize":{"mode":"inherit","value":4}}""");
-        var inherit = Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(second.ToJsonString()));
+        var inherit = Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(second.ToJsonString()));
         Assert.Contains("frame.bottom.bar.root.textStyle.fontSize", inherit.Path!);
     }
 
@@ -191,12 +191,12 @@ public sealed class TemplateDocumentSerializerTests {
     public void Old_definition_formats_are_not_implicitly_upgraded(int version) {
         var definition = Content()["definition"]!;
         definition["formatVersion"] = version;
-        Assert.Throws<JsonException>(() => _serializer.DeserializeDefinition(definition.ToJsonString()));
+        Assert.Throws<JsonException>(() => _serializer.DeserializeStoredDefinition(definition.ToJsonString()));
     }
 
     private static JsonNode Content() => JsonNode.Parse(File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")))!;
 
     private TemplateSnapshot Snapshot(JsonNode content) => _serializer.CreateSnapshot(
-        _serializer.DeserializeDefinition(content["definition"]!.ToJsonString()));
+        _serializer.DeserializeStoredDefinition(content["definition"]!.ToJsonString()));
 }

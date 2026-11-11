@@ -252,7 +252,7 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable {
 
     private TemplateSnapshot Snapshot() {
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
-        return _serializer.CreateSnapshot(_serializer.DeserializeDefinition(json.RootElement.GetProperty("definition").GetRawText()));
+        return _serializer.CreateSnapshot(_serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText()));
     }
 
     public void Dispose() {

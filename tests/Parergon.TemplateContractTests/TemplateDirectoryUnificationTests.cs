@@ -70,7 +70,7 @@ public sealed class TemplateDirectoryUnificationTests {
         using var historical = JsonDocument.Parse(json);
         Assert.Equal(6, historical.RootElement.GetProperty("formatVersion").GetInt32());
         Assert.Equal("classic-camera", historical.RootElement.GetProperty("id").GetString());
-        Assert.Throws<JsonException>(() => new TemplateDocumentSerializer().DeserializeDefinition(json));
+        Assert.ThrowsAny<JsonException>(() => new TemplateDocumentSerializer().DeserializeDefinition(json));
     }
 
     private static string RepositoryRoot() {

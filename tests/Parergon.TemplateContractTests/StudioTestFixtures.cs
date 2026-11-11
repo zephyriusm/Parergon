@@ -24,7 +24,7 @@ internal static class StudioTestFixtures {
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var snapshot = serializer.CreateSnapshot(
-            serializer.DeserializeDefinition(json.RootElement.GetProperty("definition").GetRawText()));
+            serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText()));
         var id = builtIn ? "classic_camera" : "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument {
             SchemaVersion = 2,

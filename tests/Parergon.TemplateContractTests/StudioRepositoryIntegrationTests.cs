@@ -131,7 +131,7 @@ public sealed class StudioRepositoryIntegrationTests : IDisposable {
         var serializer = new TemplateDocumentSerializer();
         using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var snapshot = serializer.CreateSnapshot(
-            serializer.DeserializeDefinition(example.RootElement.GetProperty("definition").GetRawText()));
+            serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText()));
         return await repository.CreateAsync(new TemplateEntryMetadata { Name = "Original", ThumbnailId = "preview.classic" },
             snapshot, TestContext.Current.CancellationToken);
     }

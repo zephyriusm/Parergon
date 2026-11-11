@@ -1,58 +1,19 @@
 {
-    "formatVersion": 9,
-    "canvas": {
-        "photoCornerRadius": 0
-    },
-    "background": {
-        "mode": "solid",
-        "color": "#FFFFFFFF"
-    },
-    "rootTextStyle": {
-        "font": {
-            "familyId": "montserrat",
-            "weight": 400,
-            "slant": "normal",
-            "fallbackFamilyIds": [
-                "source-han-sans-sc",
-                "noto-sans-math"
-            ]
-        },
-        "fontSize": 16,
-        "lineHeight": "natural",
-        "foreground": {
-            "mode": "solid",
-            "color": "#FF111111"
-        }
-    },
-    "textStyles": [],
-    "formatting": {
-        "locale": "invariant",
-        "cameraModelSymbols": true,
-        "onMissing": {
-            "mode": "hideSegment"
-        }
-    },
-    "frame": {
-        "top": {
-            "type": "border",
-            "thickness": 20,
-            "color": "#FFFFFFFF"
-        },
-        "right": {
-            "type": "border",
-            "thickness": 20,
-            "color": "#FFFFFFFF"
-        },
-        "bottom": {
-            "type": "border",
-            "thickness": 20,
-            "color": "#FFFFFFFF"
-        },
-        "left": {
-            "type": "border",
-            "thickness": 20,
-            "color": "#FFFFFFFF"
-        }
-    },
-    "overlays": []
+  "formatVersion": 9,
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "frame": {
+    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+    "bottom": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+  }
 }

@@ -106,7 +106,7 @@ public sealed class TemplateLibraryDocumentContractTests {
     private TemplateLibraryDocument Document() {
         using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
-        var definition = _serializer.DeserializeDefinition(example.RootElement.GetProperty("definition").GetRawText());
+        var definition = _serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText());
         const string id = "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument {
             SchemaVersion = 2,

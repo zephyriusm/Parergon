@@ -1,367 +1,157 @@
 {
-    "formatVersion": 9,
-    "canvas": {
-        "photoCornerRadius": 4
-    },
-    "background": {
-        "mode": "solid",
-        "color": "#FFFFFFFF"
-    },
-    "rootTextStyle": {
-        "font": {
-            "familyId": "montserrat",
-            "weight": 400,
-            "slant": "normal",
-            "fallbackFamilyIds": [
-                "source-han-sans-sc",
-                "noto-sans-math"
+  "formatVersion": 9,
+  "canvas": { "photoCornerRadius": 4 },
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "textStyles": [
+    { "styleId": "title", "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+    { "styleId": "body", "fontSize": 15, "color": "#FF555555" }
+  ],
+  "frame": {
+    "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "right": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "bottom": {
+      "kind": "infoBar",
+      "id": "classic-info",
+      "inset": { "x": 24, "y": 16 },
+      "background": "#FFFFFFFF",
+      "thickness": { "kind": "content", "min": 92, "max": 180 },
+      "root": {
+        "kind": "container",
+        "id": "classic-root",
+        "layout": "horizontal",
+        "gap": 24,
+        "children": [
+          {
+            "kind": "container",
+            "id": "identity-group",
+            "size": { "width": "fill" },
+            "layout": "vertical",
+            "gap": 8,
+            "crossAlign": "start",
+            "asCard": true,
+            "children": [
+              {
+                "kind": "text",
+                "id": "lens-model",
+                "visibleWhen": { "kind": "hasField", "field": "lens.model" },
+                "styleId": "title",
+                "content": [{ "kind": "field", "field": "lens.model" }],
+                "separator": "  "
+              },
+              {
+                "kind": "text",
+                "id": "camera-model",
+                "visibleWhen": { "kind": "hasField", "field": "camera.model" },
+                "styleId": "body",
+                "content": [{ "kind": "field", "field": "camera.model" }],
+                "separator": "  "
+              }
             ]
-        },
-        "fontSize": 16,
-        "lineHeight": "natural",
-        "foreground": {
-            "mode": "solid",
-            "color": "#FF111111"
-        }
-    },
-    "textStyles": [
-        {
-            "styleId": "title",
-            "font": {
-                "weight": 700,
-                "fallbackFamilyIds": [
-                    "source-han-sans-sc"
+          },
+          {
+            "kind": "container",
+            "id": "capture-group",
+            "layout": "horizontal",
+            "gap": 20,
+            "children": [
+              {
+                "kind": "container",
+                "id": "camera-brand",
+                "textStyle": { "fontSize": 32, "color": "#FF9A9A9A" },
+                "layout": "horizontal",
+                "gap": 20,
+                "separator": "|",
+                "children": [
+                  {
+                    "kind": "logo",
+                    "id": "camera-logo",
+                    "size": { "width": 56, "height": 56 },
+                    "source": "auto"
+                  },
+                  {
+                    "kind": "logo",
+                    "id": "camera-logo-secondary",
+                    "size": { "width": 56, "height": 56 },
+                    "source": "none"
+                  }
                 ]
-            },
-            "fontSize": 18
-        },
-        {
-            "styleId": "body",
-            "fontSize": 15,
-            "foreground": {
-                "mode": "solid",
-                "color": "#FF555555"
-            }
-        }
-    ],
-    "formatting": {
-        "locale": "invariant",
-        "cameraModelSymbols": true,
-        "onMissing": {
-            "mode": "hideSegment"
-        }
+              },
+              {
+                "kind": "rule",
+                "id": "capture-divider",
+                "size": { "width": 1, "height": 56 },
+                "direction": "vertical",
+                "strokeWidth": 1,
+                "color": "#FFCCCCCC"
+              },
+              {
+                "kind": "container",
+                "id": "metadata-group",
+                "layout": "vertical",
+                "gap": 8,
+                "crossAlign": "start",
+                "asCard": true,
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "exposure",
+                    "styleId": "title",
+                    "content": [
+                      {
+                        "kind": "field",
+                        "field": "exposure.focalLength",
+                        "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+                      },
+                      {
+                        "kind": "field",
+                        "field": "exposure.aperture",
+                        "formatter": { "kind": "number", "format": "0.#" },
+                        "prefix": "f/"
+                      },
+                      {
+                        "kind": "field",
+                        "field": "exposure.shutterSpeed",
+                        "formatter": "shutterSpeed",
+                        "suffix": "s"
+                      },
+                      {
+                        "kind": "field",
+                        "field": "exposure.iso",
+                        "formatter": { "kind": "number", "format": "0" },
+                        "prefix": "ISO"
+                      }
+                    ],
+                    "separator": "  "
+                  },
+                  {
+                    "kind": "text",
+                    "id": "capture-time",
+                    "styleId": "body",
+                    "content": [
+                      {
+                        "kind": "field",
+                        "field": "capture.dateTimeOriginal",
+                        "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
+                      }
+                    ],
+                    "separator": "  "
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
-    "frame": {
-        "top": {
-            "type": "border",
-            "thickness": 24,
-            "color": "#FFFFFFFF"
-        },
-        "right": {
-            "type": "border",
-            "thickness": 24,
-            "color": "#FFFFFFFF"
-        },
-        "bottom": {
-            "type": "infoBar",
-            "bar": {
-                "id": "classic-info",
-                "thickness": {
-                    "mode": "content",
-                    "min": 92,
-                    "max": 180
-                },
-                "inset": {
-                    "top": 16,
-                    "right": 24,
-                    "bottom": 16,
-                    "left": 24
-                },
-                "emptyBehavior": "keep",
-                "background": {
-                    "mode": "solid",
-                    "color": "#FFFFFFFF"
-                },
-                "root": {
-                    "nodeId": "classic-root",
-                    "kind": "container",
-                    "layout": {
-                        "type": "stack",
-                        "direction": "horizontal",
-                        "gap": 24,
-                        "mainAlign": "start",
-                        "crossAlign": "center"
-                    },
-                    "children": [
-                        {
-                            "node": {
-                                "nodeId": "identity-group",
-                                "kind": "container",
-                                "layout": {
-                                    "type": "stack",
-                                    "direction": "vertical",
-                                    "gap": 8,
-                                    "mainAlign": "start",
-                                    "crossAlign": "start"
-                                },
-                                "asCard": true,
-                                "children": [
-                                    {
-                                        "node": {
-                                            "nodeId": "lens-model",
-                                            "kind": "text",
-                                            "styleId": "title",
-                                            "content": {
-                                                "segments": [
-                                                    {
-                                                        "type": "metadata",
-                                                        "field": "lens.model"
-                                                    }
-                                                ],
-                                                "separator": "  "
-                                            },
-                                            "visibility": {
-                                                "when": "metadataPresent",
-                                                "field": "lens.model"
-                                            }
-                                        },
-                                        "layout": {}
-                                    },
-                                    {
-                                        "node": {
-                                            "nodeId": "camera-model",
-                                            "kind": "text",
-                                            "styleId": "body",
-                                            "content": {
-                                                "segments": [
-                                                    {
-                                                        "type": "metadata",
-                                                        "field": "camera.model"
-                                                    }
-                                                ],
-                                                "separator": "  "
-                                            },
-                                            "visibility": {
-                                                "when": "metadataPresent",
-                                                "field": "camera.model"
-                                            }
-                                        },
-                                        "layout": {}
-                                    }
-                                ],
-                                "size": {
-                                    "width": {
-                                        "mode": "fill"
-                                    },
-                                    "height": {
-                                        "mode": "content"
-                                    }
-                                }
-                            },
-                            "layout": {}
-                        },
-                        {
-                            "node": {
-                                "nodeId": "capture-group",
-                                "kind": "container",
-                                "layout": {
-                                    "type": "stack",
-                                    "direction": "horizontal",
-                                    "gap": 20,
-                                    "mainAlign": "start",
-                                    "crossAlign": "center"
-                                },
-                                "children": [
-                                    {
-                                        "node": {
-                                            "nodeId": "camera-brand",
-                                            "kind": "container",
-                                            "layout": {
-                                                "type": "stack",
-                                                "direction": "horizontal",
-                                                "gap": 20,
-                                                "mainAlign": "start",
-                                                "crossAlign": "center",
-                                                "separator": {
-                                                    "kind": "glyph",
-                                                    "text": "|"
-                                                }
-                                            },
-                                            "textStyle": {
-                                                "fontSize": 32,
-                                                "foreground": {
-                                                    "mode": "solid",
-                                                    "color": "#FF9A9A9A"
-                                                }
-                                            },
-                                            "children": [
-                                                {
-                                                    "node": {
-                                                        "nodeId": "camera-logo",
-                                                        "kind": "logo",
-                                                        "source": {
-                                                            "mode": "auto"
-                                                        },
-                                                        "size": {
-                                                            "width": {
-                                                                "mode": "fixed",
-                                                                "value": 56
-                                                            },
-                                                            "height": {
-                                                                "mode": "fixed",
-                                                                "value": 56
-                                                            }
-                                                        }
-                                                    },
-                                                    "layout": {}
-                                                },
-                                                {
-                                                    "node": {
-                                                        "nodeId": "camera-logo-secondary",
-                                                        "kind": "logo",
-                                                        "source": {
-                                                            "mode": "none"
-                                                        },
-                                                        "size": {
-                                                            "width": {
-                                                                "mode": "fixed",
-                                                                "value": 56
-                                                            },
-                                                            "height": {
-                                                                "mode": "fixed",
-                                                                "value": 56
-                                                            }
-                                                        }
-                                                    },
-                                                    "layout": {}
-                                                }
-                                            ]
-                                        },
-                                        "layout": {}
-                                    },
-                                    {
-                                        "node": {
-                                            "nodeId": "capture-divider",
-                                            "kind": "rule",
-                                            "direction": "vertical",
-                                            "strokeWidth": 1,
-                                            "foreground": {
-                                                "mode": "solid",
-                                                "color": "#FFCCCCCC"
-                                            },
-                                            "size": {
-                                                "width": {
-                                                    "mode": "fixed",
-                                                    "value": 1
-                                                },
-                                                "height": {
-                                                    "mode": "fixed",
-                                                    "value": 56
-                                                }
-                                            }
-                                        },
-                                        "layout": {}
-                                    },
-                                    {
-                                        "node": {
-                                            "nodeId": "metadata-group",
-                                            "kind": "container",
-                                            "layout": {
-                                                "type": "stack",
-                                                "direction": "vertical",
-                                                "gap": 8,
-                                                "mainAlign": "start",
-                                                "crossAlign": "start"
-                                            },
-                                            "asCard": true,
-                                            "children": [
-                                                {
-                                                    "node": {
-                                                        "nodeId": "exposure",
-                                                        "kind": "text",
-                                                        "styleId": "title",
-                                                        "content": {
-                                                            "segments": [
-                                                                {
-                                                                    "type": "metadata",
-                                                                    "field": "exposure.focalLength",
-                                                                    "formatter": {
-                                                                        "type": "number",
-                                                                        "format": "0.#",
-                                                                        "unit": "mm"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "type": "metadata",
-                                                                    "field": "exposure.aperture",
-                                                                    "formatter": {
-                                                                        "type": "number",
-                                                                        "format": "0.#"
-                                                                    },
-                                                                    "prefix": "f/"
-                                                                },
-                                                                {
-                                                                    "type": "metadata",
-                                                                    "field": "exposure.shutterSpeed",
-                                                                    "formatter": {
-                                                                        "type": "shutterSpeed",
-                                                                        "precision": 2
-                                                                    },
-                                                                    "suffix": "s"
-                                                                },
-                                                                {
-                                                                    "type": "metadata",
-                                                                    "field": "exposure.iso",
-                                                                    "formatter": {
-                                                                        "type": "number",
-                                                                        "format": "0"
-                                                                    },
-                                                                    "prefix": "ISO"
-                                                                }
-                                                            ],
-                                                            "separator": "  "
-                                                        }
-                                                    },
-                                                    "layout": {}
-                                                },
-                                                {
-                                                    "node": {
-                                                        "nodeId": "capture-time",
-                                                        "kind": "text",
-                                                        "styleId": "body",
-                                                        "content": {
-                                                            "segments": [
-                                                                {
-                                                                    "type": "metadata",
-                                                                    "field": "capture.dateTimeOriginal",
-                                                                    "formatter": {
-                                                                        "type": "dateTime",
-                                                                        "format": "yyyy-MM-dd HH:mm"
-                                                                    }
-                                                                }
-                                                            ],
-                                                            "separator": "  "
-                                                        }
-                                                    },
-                                                    "layout": {}
-                                                }
-                                            ]
-                                        },
-                                        "layout": {}
-                                    }
-                                ]
-                            },
-                            "layout": {}
-                        }
-                    ]
-                }
-            }
-        },
-        "left": {
-            "type": "border",
-            "thickness": 24,
-            "color": "#FFFFFFFF"
-        }
-    },
-    "overlays": []
+    "left": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" }
+  }
 }

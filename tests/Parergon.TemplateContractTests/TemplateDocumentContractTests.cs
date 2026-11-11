@@ -136,7 +136,7 @@ public sealed class TemplateDocumentContractTests {
     }
 
     private TemplateSnapshot Capture(JsonObject content) {
-        var definition = _serializer.DeserializeDefinition(content["definition"]!.ToJsonString());
+        var definition = _serializer.DeserializeStoredDefinition(content["definition"]!.ToJsonString());
         return _serializer.CreateSnapshot(definition);
     }
 

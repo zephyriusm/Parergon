@@ -236,6 +236,6 @@ public sealed class TemplateDocumentValidatorTests {
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var serializer = new TemplateDocumentSerializer();
-        return serializer.DeserializeDefinition(json.RootElement.GetProperty("definition").GetRawText());
+        return serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText());
     }
 }

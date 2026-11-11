@@ -21,7 +21,7 @@ public sealed class TemplateFileRenderService(
 
     public TemplateSnapshot LoadSnapshot(string templatePath) {
         var path = Path.GetFullPath(templatePath);
-        var definition = ReadDocument(path, _serializer.DeserializeDefinition);
+        var definition = ReadDocument(path, text => _serializer.DeserializeDefinition(text, path));
         try {
             return _serializer.CreateSnapshot(definition);
         } catch (JsonException exception) {
