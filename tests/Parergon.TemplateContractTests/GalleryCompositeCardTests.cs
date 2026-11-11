@@ -44,16 +44,16 @@ public sealed class GalleryCompositeCardTests {
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // Logo, then the model rows and the settings rows as one card each.
-            Assert.Equal(["Logo", "型号", "参数"], gallery.ObjectCards.Select(card => card.Name));
+            // The model rows, the Logo, then the settings rows as one card each.
+            Assert.Equal(["型号", "Logo", "参数"], gallery.ObjectCards.Select(card => card.Name));
             var model = gallery.ObjectCards.Single(card => card.Name == "型号");
             Assert.True(model.IsComposite);
-            Assert.Equal(["相机型号", "镜头型号"], model.Rows.Select(row => row.Name));
+            Assert.Equal(["镜头型号", "相机型号"], model.Rows.Select(row => row.Name));
             Assert.All(model.Rows, row => Assert.Same(model, row.Parent));
             Assert.Equal(model.Rows, model.MergedRows);
             Assert.Empty(model.SplitRows);
             // Merged, each row shows its text labelled with the row's name.
-            Assert.Equal(["相机型号", "镜头型号"], model.MergedRows.Select(row => row.RowEditor!.Label));
+            Assert.Equal(["镜头型号", "相机型号"], model.MergedRows.Select(row => row.RowEditor!.Label));
             Assert.Equal(["text.font.familyId", "text.font.slant", "text.font.weight", "text.foreground"],
                 model.TypographyFields.Select(field => field.Field.Rule.Property).Order(StringComparer.Ordinal));
             var arrangement = Assert.Single(model.TrailingBlocks);
@@ -73,9 +73,9 @@ public sealed class GalleryCompositeCardTests {
             Assert.Equal(2, view.GetVisualDescendants().OfType<GalleryFieldEditorView>().Count(editor => editor.DataContext is GalleryFieldEditorViewModel { IsTextContent: true }));
             fixture.Capture("cards-composite-merged");
 
-            // The shared color reaches both rows, which declare none of their own.
+            // The shared color reaches the lens row, which declares none; the camera row keeps its style's grey.
             model.ForegroundColor = "#FF2255AA";
-            Assert.All(model.Rows, row => Assert.Equal("#FF2255AA", row.ForegroundColor));
+            Assert.Equal(["#FF2255AA", "#FF555555"], model.Rows.Select(row => row.ForegroundColor));
             // One line: the cross axis now runs top to bottom.
             direction.SelectChoice(direction.ChoiceOptions.Single(option => option.Value == "Horizontal"));
             Assert.Equal(["靠上", "居中", "靠下"], cross.ChoiceOptions.Select(option => option.Label));

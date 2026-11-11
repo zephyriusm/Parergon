@@ -212,7 +212,7 @@ public sealed class StudioCardTests {
     private static TemplateDefinition Classic() => ClassicDocument().CurrentRevision.Snapshot.Definition;
 
     private static TemplateLibraryDocument ClassicDocument() {
-        var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
+        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();

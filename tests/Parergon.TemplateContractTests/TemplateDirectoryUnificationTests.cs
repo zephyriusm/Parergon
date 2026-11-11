@@ -32,7 +32,7 @@ public sealed class TemplateDirectoryUnificationTests {
             using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "entry.json")));
             Assert.Equal(template.TemplateId, entry.RootElement.GetProperty("templateId").GetString());
             Assert.Equal(template.ThumbnailId, entry.RootElement.GetProperty("thumbnailId").GetString());
-            Assert.Equal(template.Directory switch { "minimal" => 1, "classic_camera" => 6, "overlay_frame" => 4, _ => 3 }, entry.RootElement.GetProperty("contentRevision").GetInt64());
+            Assert.Equal(template.Directory switch { "minimal" => 1, "classic_camera" => 7, "overlay_frame" => 4, _ => 3 }, entry.RootElement.GetProperty("contentRevision").GetInt64());
             var definition = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
             var capabilities = TemplateCapabilityCatalog.Derive(definition);
             Assert.Equal(9, definition.FormatVersion);

@@ -178,7 +178,7 @@ public sealed class StudioPreviewDragTests {
     private static string[] RootIds(StudioWorkspaceViewModel workspace) => [.. Root(workspace).Children.Select(slot => slot.Node.NodeId)];
 
     private static TemplateLibraryDocument Classic() {
-        var directory = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera");
+        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
