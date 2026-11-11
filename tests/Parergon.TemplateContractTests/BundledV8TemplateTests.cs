@@ -21,7 +21,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
         var second = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.BuiltIn, first.Source);
         Assert.Equal(9, first.CurrentRevision.Snapshot.Definition.FormatVersion);
-        Assert.Equal(7, first.CurrentRevision.ContentRevision);
+        Assert.Equal(1, first.CurrentRevision.ContentRevision);
         Assert.Equal("v8.classic-camera", first.ThumbnailId);
         Assert.Equal(_serializer.Serialize(first), _serializer.Serialize(second));
         Assert.NotSame(first.CurrentRevision.Snapshot.Definition, second.CurrentRevision.Snapshot.Definition);
@@ -93,7 +93,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
         CopyFormalTemplate(Path.Combine(directory, "valid"));
         var invalidDirectory = Path.Combine(directory, "invalid");
         CopyFormalTemplate(invalidDirectory);
-        var path = Path.Combine(invalidDirectory, "entry.json");
+        var path = Path.Combine(invalidDirectory, "template.json");
         var entry = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(path, entry.Replace("\"name\":", "\"name\": \"duplicate\", \"name\":", StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var entries = await CreateCatalog(directory).LoadAllAsync(TestContext.Current.CancellationToken);
@@ -114,9 +114,7 @@ public sealed class BundledV8TemplateTests : IDisposable {
 
     private static void CopyFormalTemplate(string destination) {
         Directory.CreateDirectory(destination);
-        foreach (var name in new[] { "entry.json", "template.json" }) {
-            File.Copy(Path.Combine(BundledDirectory, "classic_camera", name), Path.Combine(destination, name));
-        }
+        File.Copy(Path.Combine(BundledDirectory, "classic_camera", "template.json"), Path.Combine(destination, "template.json"));
     }
 
     public void Dispose() {

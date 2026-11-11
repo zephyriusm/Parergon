@@ -27,12 +27,12 @@ public sealed class TemplateDirectoryUnificationTests {
         var serializer = new TemplateDocumentSerializer();
         foreach (var template in BundledTemplates) {
             var directory = Path.Combine(templates, template.Directory);
-            Assert.Equal(new[] { "entry.json", "template.json" },
-                Directory.GetFiles(directory, "*.json").Select(path => Path.GetFileName(path)!).Order(StringComparer.Ordinal));
-            using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "entry.json")));
-            Assert.Equal(template.TemplateId, entry.RootElement.GetProperty("templateId").GetString());
-            Assert.Equal(template.ThumbnailId, entry.RootElement.GetProperty("thumbnailId").GetString());
-            Assert.Equal(template.Directory switch { "minimal" => 1, "classic_camera" => 7, "overlay_frame" => 4, _ => 3 }, entry.RootElement.GetProperty("contentRevision").GetInt64());
+            // One file per template: the library header and the design together, with no hand-kept revision.
+            Assert.Equal(new[] { "template.json" }, Directory.GetFiles(directory, "*.json").Select(path => Path.GetFileName(path)!));
+            var header = serializer.DeserializeTemplateFile(File.ReadAllText(Path.Combine(directory, "template.json"))).Header!;
+            Assert.Equal(template.TemplateId, header.Id);
+            Assert.Equal(template.ThumbnailId, header.ThumbnailId);
+            Assert.DoesNotContain("contentRevision", File.ReadAllText(Path.Combine(directory, "template.json")), StringComparison.Ordinal);
             var definition = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
             var capabilities = TemplateCapabilityCatalog.Derive(definition);
             Assert.Equal(9, definition.FormatVersion);
@@ -46,7 +46,7 @@ public sealed class TemplateDirectoryUnificationTests {
     [Fact]
     public void Retired_template_data_is_absent_from_sources_and_copy_items() {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
-        Assert.Equal(14, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
+        Assert.Equal(7, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
         var root = RepositoryRoot();
         var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
         if (Directory.Exists(retired)) Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));

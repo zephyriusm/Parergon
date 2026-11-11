@@ -22,17 +22,15 @@ function(parergon_package_stage output_variable)
     set(required_files
         Parergon.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
-        templates/classic_camera/entry.json
         templates/classic_camera/template.json
         config/defaults.json
         assets/fonts/fonts.json assets/logos/logos.json
         assets/template-previews/library-previews.json
     )
     file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"
-        "${PARERGON_PACKAGE_SOURCE}/templates/*/entry.json")
+        "${PARERGON_PACKAGE_SOURCE}/templates/*/template.json")
     foreach(entry IN LISTS bundled_entries)
-        get_filename_component(template_directory "${entry}" DIRECTORY)
-        list(APPEND required_files "${entry}" "${template_directory}/template.json")
+        list(APPEND required_files "${entry}")
     endforeach()
     if(PARERGON_PACKAGE_RUNTIME STREQUAL "win-x64")
         set(native_files watermark_renderer.dll watermark_text_measurement.dll)

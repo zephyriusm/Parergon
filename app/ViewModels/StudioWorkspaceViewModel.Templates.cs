@@ -88,7 +88,7 @@ public sealed partial class StudioWorkspaceViewModel {
             if (origin?.TemplateId is not { } id || id == draft.SaveTarget?.TemplateId) return "";
             var name = origin.TemplateName ?? LibraryEntries.FirstOrDefault(entry => entry.TemplateId == id)?.Name;
             if (string.IsNullOrWhiteSpace(name)) return "";
-            var source = origin.ContentRevision is { } revision ? name + " v" + revision.ToString(_localization.Culture) : name;
+            var source = origin.ContentRevision is { } revision && !id.StartsWith("builtin.", StringComparison.Ordinal) ? name + " v" + revision.ToString(_localization.Culture) : name;
             return string.Format(_localization.Culture, Text("Studio_BasedOn", "Based on {0}"), source);
         }
     }

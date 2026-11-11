@@ -305,7 +305,7 @@ public sealed class TemplatePreviewGenerationTests {
         var entries = root.GetProperty("previews").EnumerateArray().ToArray();
         var ids = entries.Select(entry => entry.GetProperty("id").GetString()).ToArray();
         var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "templates"),
-            "entry.json", SearchOption.AllDirectories).Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("thumbnailId").GetString()).Order().ToArray();
+            "template.json", SearchOption.AllDirectories).Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("thumbnailId").GetString()).Order().ToArray();
         Assert.Equal(expected, ids.Order().ToArray());
         foreach (var entry in entries) {
             Assert.Equal(new[] { "file", "id", "sampleId", "size" },

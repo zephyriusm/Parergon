@@ -35,8 +35,11 @@ public sealed class TemplateFileFormatTests {
     public void A_bundled_template_is_already_in_the_one_canonical_form(string name) {
         var path = Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json");
         var text = File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
-        var definition = _serializer.DeserializeDefinition(text, path);
-        Assert.Equal(text, _serializer.SerializeDefinition(definition));
+        var file = _serializer.DeserializeTemplateFile(text, path);
+        Assert.Equal(text, _serializer.SerializeTemplateFile(file));
+        // The header names the template for the library and is not part of the design's hash.
+        Assert.StartsWith("builtin.", file.Header!.Id, StringComparison.Ordinal);
+        Assert.Equal(_serializer.ComputeContentHash(file.Definition), _serializer.ComputeContentHash(_serializer.DeserializeDefinition(_serializer.SerializeDefinition(file.Definition))));
         Assert.DoesNotContain("\"node\":", text, StringComparison.Ordinal);
     }
 
@@ -95,6 +98,19 @@ public sealed class TemplateFileFormatTests {
         // The reported position is on the line that was changed.
         var changed = Base.Split('\n').Zip(text.Split('\n')).TakeWhile(pair => pair.First == pair.Second).Count() + 1;
         Assert.Equal(changed, error.Line);
+    }
+
+    [Fact]
+    public void The_library_header_is_all_or_nothing_and_strict() {
+        Assert.Null(_serializer.DeserializeTemplateFile(Base).Header);
+        var named = Base.Replace("\"formatVersion\": 9,", "\"formatVersion\": 9, \"id\": \"builtin.sample\", \"name\": \"Sample\", \"thumbnailId\": \"sample\", \"category\": \"horizontal\",", StringComparison.Ordinal);
+        var header = _serializer.DeserializeTemplateFile(named).Header!;
+        Assert.Equal(("builtin.sample", "Sample", "", TemplateCategory.Horizontal), (header.Id, header.Name, header.Description, header.Category!.Value));
+        Assert.Empty(header.Tags);
+        var partial = Base.Replace("\"formatVersion\": 9,", "\"formatVersion\": 9, \"name\": \"Sample\",", StringComparison.Ordinal);
+        Assert.Contains("\"id\" is required", Assert.Throws<TemplateFormatException>(() => _serializer.DeserializeTemplateFile(partial)).Problem, StringComparison.Ordinal);
+        var revision = named.Replace("\"category\"", "\"contentRevision\": 3, \"category\"", StringComparison.Ordinal);
+        Assert.Contains("\"contentRevision\" is not a property", Assert.Throws<TemplateFormatException>(() => _serializer.DeserializeTemplateFile(revision)).Problem, StringComparison.Ordinal);
     }
 
     [Fact]

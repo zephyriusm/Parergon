@@ -1,5 +1,11 @@
 {
   "formatVersion": 9,
+  "id": "builtin.bury-frame-v8",
+  "name": "Blur Frame",
+  "description": "A blurred photo surround with two centered camera and exposure rows.",
+  "category": "horizontal",
+  "tags": ["blur", "camera"],
+  "thumbnailId": "v8.bury-frame",
   "canvas": { "photoCornerRadius": 12 },
   "background": "blurredPhoto",
   "textStyle": {

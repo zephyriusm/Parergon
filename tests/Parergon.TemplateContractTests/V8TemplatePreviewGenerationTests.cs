@@ -83,8 +83,8 @@ public sealed class V8TemplatePreviewGenerationTests {
         Directory.CreateDirectory(fixture.OutputDirectory);
         var registry = Path.Combine(fixture.OutputDirectory, "library-previews.json");
         File.WriteAllText(registry, "previous registry");
-        var exception = Assert.Throws<ArgumentException>(() => fixture.Service.Generate(fixture.Command(force: true)));
-        Assert.Contains("requires entry.json", exception.Message);
+        var exception = Assert.ThrowsAny<System.Text.Json.JsonException>(() => fixture.Service.Generate(fixture.Command(force: true)));
+        Assert.Contains("only understands 9", exception.Message);
         Assert.Equal("previous registry", File.ReadAllText(registry));
         Assert.Single(Directory.GetFiles(fixture.OutputDirectory));
     }

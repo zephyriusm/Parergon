@@ -23,7 +23,7 @@ public sealed class TemplatePreviewRegistryTests {
     [InlineData("card_frame")]
     [InlineData("travel_journal")]
     public void Shipped_preview_loads_by_the_published_thumbnail_identity_at_card_resolution(string name) {
-        using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", name, "entry.json")));
+        using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json")));
         var id = entry.RootElement.GetProperty("thumbnailId").GetString()!;
         var registry = new TemplatePreviewRegistry();
         using var bitmap = registry.TryLoadFixedPreview(id, 384);

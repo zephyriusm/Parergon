@@ -2,6 +2,19 @@ using System.Collections.Immutable;
 
 namespace Parergon.App.Models.Templates.Documents;
 
+/// <summary>What a template file says about itself for the library; none of it is part of the design.</summary>
+public sealed record TemplateFileHeader {
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string Description { get; init; } = "";
+    public TemplateCategory? Category { get; init; }
+    public ImmutableArray<string> Tags { get; init; } = [];
+    public required string ThumbnailId { get; init; }
+}
+
+/// <summary>A template file: an optional library header and the design.</summary>
+public sealed record TemplateFile(TemplateFileHeader? Header, TemplateDefinition Definition);
+
 /// <summary>A detached, complete design. Resource bytes are deliberately external.</summary>
 public sealed record TemplateSnapshot {
     public required string ContentHash { get; init; }

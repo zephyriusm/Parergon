@@ -1,5 +1,11 @@
 {
   "formatVersion": 9,
+  "id": "builtin.travel-journal-v8",
+  "name": "Travel Journal",
+  "description": "A travel title footer and a date badge over the photo, demonstrating a composite design.",
+  "category": "composite",
+  "tags": ["travel", "journal", "composite"],
+  "thumbnailId": "v8.travel-journal",
   "canvas": { "photoCornerRadius": 6 },
   "background": "#FFFFFFFF",
   "textStyle": {

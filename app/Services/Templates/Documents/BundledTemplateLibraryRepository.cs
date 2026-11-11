@@ -102,44 +102,39 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
         Array.Sort(directories, StringComparer.Ordinal);
         foreach (var directory in directories) {
             cancellationToken.ThrowIfCancellationRequested();
-            var entryPath = Path.Combine(directory, "entry.json");
+            var templatePath = Path.Combine(directory, "template.json");
             string? identity = null;
             try {
                 if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) {
                     throw new IOException("Bundled template directories cannot be symbolic links or junctions.");
                 }
-                using var entryJson = TemplateJsonGuard.Parse(await ReadTextAsync(entryPath, cancellationToken).ConfigureAwait(false));
-                var entry = entryJson.RootElement;
-                TemplateJsonGuard.Object(entry, "templateId", "name", "description", "thumbnailId", "contentRevision", "createdAt", "tags", "category");
-                identity = String(entry, "templateId");
+                var file = _serializer.DeserializeTemplateFile(await ReadTextAsync(templatePath, cancellationToken).ConfigureAwait(false), templatePath);
+                var header = file.Header ?? throw new JsonException("A bundled template needs id, name and thumbnailId at the top of template.json.");
+                identity = header.Id;
                 if (!identity.StartsWith("builtin.", StringComparison.Ordinal)) {
                     throw new JsonException("A bundled template ID must use the reserved builtin. namespace.");
                 }
-                var definition = _serializer.DeserializeDefinition(await ReadTextAsync(Path.Combine(directory, "template.json"), cancellationToken).ConfigureAwait(false));
-                var revision = TemplateJsonGuard.Required(entry, "contentRevision").GetInt64();
-                if (!TemplateJsonGuard.Required(entry, "createdAt").TryGetDateTimeOffset(out var createdAt)) throw new JsonException("A bundled creation timestamp is required.");
-                var snapshot = _serializer.CreateSnapshot(definition);
+                var snapshot = _serializer.CreateSnapshot(file.Definition);
                 var document = new TemplateLibraryDocument {
                     SchemaVersion = TemplateDocumentSerializer.LibrarySchemaVersion,
                     TemplateId = identity,
-                    Name = String(entry, "name"),
-                    Description = String(entry, "description"),
-                    ThumbnailId = String(entry, "thumbnailId"),
-                    Tags = entry.TryGetProperty("tags", out var tags)
-                        ? tags.Deserialize<ImmutableArray<string>>(TemplateDocumentSerializer.Options) : [],
-                    Category = entry.TryGetProperty("category", out var category)
-                        ? category.Deserialize<TemplateCategory>(TemplateDocumentSerializer.Options) : TemplateCategory.None,
+                    Name = header.Name,
+                    Description = header.Description,
+                    ThumbnailId = header.ThumbnailId,
+                    Tags = header.Tags,
+                    Category = header.Category ?? TemplateCategory.None,
                     Source = TemplateSourceKind.BuiltIn,
-                    CurrentRevision = new TemplateRevision { TemplateId = identity, ContentRevision = revision, Snapshot = snapshot },
+                    // A bundled template has no hand-kept revision: its content hash says whether it changed.
+                    CurrentRevision = new TemplateRevision { TemplateId = identity, ContentRevision = 1, Snapshot = snapshot },
                     EntryVersion = 1,
-                    CreatedAt = createdAt,
-                    UpdatedAt = createdAt,
+                    CreatedAt = BundledTimestamp,
+                    UpdatedAt = BundledTimestamp,
                 };
                 document = _serializer.Deserialize(_serializer.Serialize(document));
-                results.Add(new(identity, new(entryPath, document, null)));
+                results.Add(new(identity, new(templatePath, document, null)));
             } catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException
                 or InvalidOperationException or FormatException or OverflowException) {
-                results.Add(new(identity, new(entryPath, null, exception)));
+                results.Add(new(identity, new(templatePath, null, exception)));
             }
         }
         var duplicates = results.Where(entry => entry.TemplateId is not null).GroupBy(entry => entry.TemplateId!, StringComparer.Ordinal)
@@ -148,11 +143,8 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
             ? entry with { Result = new(entry.Result.Path, null, new JsonException($"Duplicate bundled template identity '{id}'.")) } : entry).ToArray();
     }
 
-    private static string String(JsonElement entry, string name) {
-        var value = TemplateJsonGuard.Required(entry, name);
-        if (value.ValueKind != JsonValueKind.String) throw TemplateJsonGuard.Error("$." + name, "A string is required.");
-        return value.GetString()!;
-    }
+    /// <summary>Bundled templates ship with the application and carry no dates of their own.</summary>
+    private static readonly DateTimeOffset BundledTimestamp = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static async Task<string> ReadTextAsync(string path, CancellationToken cancellationToken) {
         var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);

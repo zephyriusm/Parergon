@@ -206,6 +206,15 @@ internal static class TemplateFileShapes {
         .Add("cameraModelSymbols", Flag, fallback: true)
         .Add("onMissing", OnMissing, fallback: J("""{"mode":"hideSegment"}"""));
 
+    /// <summary>What the library shows for a bundled template. It is not part of the design or its content hash.</summary>
+    public static readonly ObjectShape Header = new ObjectShape("a template")
+        .Add("id", Id, required: true)
+        .Add("name", Text, required: true)
+        .Add("description", Text, fallback: "")
+        .Add("category", E<Parergon.App.Models.Templates.Documents.TemplateCategory>())
+        .Add("tags", new ArrayShape(Text), fallback: new JsonArray())
+        .Add("thumbnailId", Id, required: true);
+
     /// <summary>The design part of a template file.</summary>
     public static readonly ObjectShape Definition = new ObjectShape("a template")
         .Add("formatVersion", new ConstantShape(TemplateDocumentSerializer.DefinitionFormatVersion), required: true)

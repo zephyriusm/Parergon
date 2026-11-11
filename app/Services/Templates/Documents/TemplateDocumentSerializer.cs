@@ -46,18 +46,26 @@ public sealed class TemplateDocumentSerializer {
     }
 
     /// <summary>Reads the text of a template file. <paramref name="file"/> names it in error messages.</summary>
-    public TemplateDefinition DeserializeDefinition(string json, string? file = null) {
+    public TemplateDefinition DeserializeDefinition(string json, string? file = null) => DeserializeTemplateFile(json, file).Definition;
+
+    /// <summary>Reads a template file: its optional library header and its design.</summary>
+    public TemplateFile DeserializeTemplateFile(string json, string? file = null) {
         ArgumentNullException.ThrowIfNull(json);
-        var full = Compact.TemplateFileCodec.ReadDefinition(json, file);
+        var (header, full) = Compact.TemplateFileCodec.Read(json, file);
         var definition = Read<TemplateDefinition>(full.ToJsonString());
         RequireValid(_validator.Validate(definition));
-        return NormalizeDefinition(definition);
+        return new TemplateFile(header is null ? null : Read<TemplateFileHeader>(header.ToJsonString()), NormalizeDefinition(definition));
     }
 
     /// <summary>Writes the one canonical text of a template file for this definition.</summary>
-    public string SerializeDefinition(TemplateDefinition definition) {
-        var content = CaptureContent(definition);
-        return Compact.TemplateFileCodec.WriteDefinition(JsonSerializer.SerializeToNode(content.Definition, Options)!);
+    public string SerializeDefinition(TemplateDefinition definition) => SerializeTemplateFile(new TemplateFile(null, definition));
+
+    public string SerializeTemplateFile(TemplateFile file) {
+        ArgumentNullException.ThrowIfNull(file);
+        var content = CaptureContent(file.Definition);
+        return Compact.TemplateFileCodec.Write(
+            file.Header is null ? null : JsonSerializer.SerializeToNode(file.Header, Options),
+            JsonSerializer.SerializeToNode(content.Definition, Options)!);
     }
 
     /// <summary>

@@ -1,5 +1,11 @@
 {
   "formatVersion": 9,
+  "id": "builtin.impression-frame-v8",
+  "name": "Impression Frame",
+  "description": "A full-height left information panel with internal F/S/ISO labels and a blurred photo surround.",
+  "category": "vertical",
+  "tags": ["impression", "portrait", "camera"],
+  "thumbnailId": "v8.impression-frame",
   "canvas": { "photoCornerRadius": 12, "minimumAspectRatio": 1.05 },
   "background": "blurredPhoto",
   "textStyle": {
