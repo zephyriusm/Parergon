@@ -1,17 +1,30 @@
 # Parergon 模型契约
 
-决策日期：`2026-10-26`，构图补充：`2026-10-27`。契约版本：`8（画布比例与侧栏跨角）`。本文是新一代模板库、Gallery 与 Studio 的唯一模型规范，已合并本轮讨论确认的边界和其余评审建议。新版持久化、Studio 编辑保存、Gallery 独立实例及容器绘制链路已接入，当前范围与限制见[模板实现说明](template.md)。旧用户模板文件存储已弃用，不提供兼容或迁移。
+决策日期：`2026-10-26`，构图补充：`2026-10-27`，格式 9 修订：`2026-11-11`。契约版本：`9（信息栏归属于边、开放项推导、字号 du、文字标签、精简文件写法）`。本文是模板库、Gallery 与 Studio 的模型规范。模板文件的具体写法见[模板文件格式](template.md#模板文件格式版本-9)。旧用户模板文件存储已弃用，不提供兼容或迁移。
 
 本次是破坏性升级，不要求兼容旧模板、旧交互或旧视觉结果。当前代码说明见[旧模板系统](template.md)，资产现状见[资产管理](assets.md)；与本文冲突时，新实现以本文为准。[评审记录](model-contract-review.md)只用于追踪决策，不再提供另一套候选规则。
+
+## 0. 格式 9 修订摘要
+
+格式 9 是破坏性升级，不读取格式 8 及更早的文件。相对上一版契约的变化如下，正文相应章节已改写；正文其余位置出现的旧说法以本节为准。
+
+| 变化 | 现在的规则 |
+| --- | --- |
+| 取消独立的 Placement | 每条边直接拥有自己的 InfoBar（`frame.<边>`），叠加水印单列为 `overlays`。厚度、inset、空策略、沿边范围等“放置”属性是 InfoBar 自身的字段。不再有 `placementId` / `infoBarId` 两套引用，也没有共用或未放置的 InfoBar。正文中的“Placement”一词指 InfoBar 的这些放置属性，“placementId”即 InfoBar 的 `id` |
+| 取消 `capabilities` | Gallery 可编辑的字段不由模板声明，按对象类型推导（见第 9 节）。快照与内容哈希只含 `definition` |
+| 字号只有 du | 字号保存为一个 du 数值（照片长边为 1000 du）。pt 只是 Gallery 中按当前照片换算的读数与输入方式，不保存，也不参与布局 |
+| 文字自带标签 | `TextNode.label` 取代“带描边容器 + 文字”的参数标签写法 |
+| 删除 Icon | 不再有 `IconNode`、`IconRegistry` 与 `assets/icons` |
+| 模板文件 | 每个内置模板一个 `template.json`：库信息头加设计，使用精简写法，带 JSON Schema。内置模板不手写内容版本号 |
 
 ## 1. 范围与核心原则
 
 1. 模板库保存已发布设计，Gallery 保存照片的独立实例，Studio 保存隔离的编辑草稿。三者不共享可变集合。
 2. Gallery 的模板相关功能限于选择模板及编辑模板暴露的实例字段。模板保存、另存、保存副本和结构编辑只属于 Studio。
-3. Placement 管外部空间，InfoBar 管可复用内容，容器管内部布局。根容器直接接收 Placement 分配盒，不重复声明外部尺寸。
-4. 发布快照只有定义和编辑能力，不保存独立 `defaultsSnapshot`。应用默认设置只用于新建草稿，不能在打开、Reset 或渲染已有设计时补入新的设计值。
-5. 相对布局使用照片长边归一化的 du；字号独立保存 du/pt 意图，在明确输出上下文后参与布局。
-6. 节点采用稳定 ID 和单一树所有权；普通复制生成独立内容，关联复制才共享 InfoBar。库发布不自动更新已有实例。
+3. InfoBar 同时持有外部空间（在哪条边、厚度、inset）和内容；容器管内部布局。根容器直接接收 InfoBar 分配的内盒，不重复声明外部尺寸。
+4. 发布快照只有定义，不保存独立 `defaultsSnapshot`，也不保存编辑能力。应用默认设置只用于新建草稿，不能在打开、Reset 或渲染已有设计时补入新的设计值。
+5. 布局与字号都使用照片长边归一化的 du。pt 只是 Gallery 的显示读数。
+6. 节点采用稳定 ID 和单一树所有权；每个 InfoBar 只属于一条边或叠加列表，复制总是生成独立内容。库发布不自动更新已有实例。
 7. 动态绑定、格式政策和样式意图属于设计；照片解析值、字体解析结果、几何与像素属于派生数据。
 8. 普通资源按当前注册表解析，支持用户注册个人 Logo、SVG 等，不作资源哈希或版本锁定。模板卡片缩略图由开发者预设成品集合提供。
 9. 首版使用 Stack / Grid、内部容器装饰和类型化绑定，不引入脚本、CSS 选择器、Grid 跨轨、Layer 或任意约束求解。
@@ -25,18 +38,16 @@ flowchart TD
     Entry[TemplateLibraryEntry] --> Revision[TemplateRevision]
     Revision --> Snapshot[不可变 TemplateSnapshot]
     Snapshot --> Definition[TemplateDefinition]
-    Snapshot --> Policy[Capabilities 编辑政策]
     Definition --> Styles[根文字样式 / 共享文字样式 / 格式政策]
-    Definition --> Frame[Canvas / Frame / Background]
-    Definition --> Placements[Placement 列表]
-    Definition --> Bars[InfoBar 列表]
-    Placements -->|infoBarId| Bars
+    Definition --> Frame[Canvas / Background / Frame 四条边]
+    Definition --> Overlays[overlays 叠加列表]
+    Frame -->|每条边至多一个| Bars[InfoBar]
+    Overlays --> Bars
     Bars --> Root[根 Container]
     Root --> Children[ChildSlot / 子容器 / 内容节点]
     Instance[GalleryWatermarkInstance] -->|捕获完整内容| Snapshot
     Instance --> Overrides[实例字段覆盖]
     Draft[StudioDraft] -->|独立副本| Definition
-    Draft --> DraftPolicy[可编辑能力定义]
 ```
 
 ### 2.1 聚合对象
@@ -44,25 +55,26 @@ flowchart TD
 | 类型 | 必需职责与字段 |
 | --- | --- |
 | `TemplateLibraryEntry` | `templateId`、名称、说明、标签/分类、来源类型、`thumbnailId`、当前 revision、`entryVersion`、时间戳、可选 origin。内置条目只读 |
-| `TemplateSnapshot` | `contentHash`、完整 `definition`、完整 `capabilities`；不可变，可以来自发布内容或临时草稿 |
+| `TemplateSnapshot` | `contentHash`、完整 `definition`；不可变，可以来自发布内容或临时草稿。Gallery 开放项由 definition 推导，不保存 |
 | `TemplateRevision` | `templateId`、`contentRevision`、snapshot；为内容增加已发布身份，发布后不原位修改 |
-| `TemplateDefinition` | `formatVersion`、canvas、background、frame、placements、infoBars、rootTextStyle、textStyles、formatting；不包含条目名称、缩略图或照片值 |
-| `InfoBarDefinition` | `infoBarId`、放置表面的 background、可选 styleId/内联文字样式、唯一根容器；不保存边、锚点或倍率 |
-| `InfoBarPlacement` | `placementId`、`infoBarId`、`kind: frame / overlay`、外部尺寸、inset、空策略；Frame 另有沿边范围 span，Overlay 另有定位和裁切政策 |
+| `TemplateDefinition` | `formatVersion`、canvas、background、frame、overlays、rootTextStyle、textStyles、formatting；不包含条目名称、缩略图或照片值 |
+| `InfoBar` | `id`、inset、空策略、表面 background、可选 styleId/内联文字样式、唯一根容器。边上的 InfoBar 另有厚度 thickness 与沿边范围 span；叠加 InfoBar 另有宽高、定位参考、锚点、偏移和裁切 |
 | `GalleryWatermarkInstance` | `instanceId`、`photoId`、来源、固定 snapshot、完整稀疏 overrides、内存 editRevision |
-| `StudioDraft` | `draftId`、来源、保存目标/预期 entryVersion、保存基线、工作定义与能力、条目元信息、输入缓冲、editRevision、预览上下文 |
+| `StudioDraft` | `draftId`、来源、保存目标/预期 entryVersion、保存基线、工作定义、条目元信息、输入缓冲、editRevision、预览上下文 |
 
-InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容器及普通容器的背景只绘制各自盒。两者范围不同，不互相充当隐含默认值。
+InfoBar 的 background 绘制它的整个表面，包含 inset 区；根容器及普通容器的背景只绘制各自盒。两者范围不同，不互相充当隐含默认值。
 
-### 2.2 四侧与 Placement
+### 2.2 四侧与叠加
 
-`frame.top/right/bottom/left` 始终存在：`none` 不分配厚度；`border` 持有厚度与颜色；`infoBar` 只引用 placementId，厚度归被引用 Placement。
+`frame.top/right/bottom/left` 每条边是三者之一：`none` 不分配厚度（文件中省略即为 none）；`border` 持有厚度与颜色；`infoBar` 直接持有这条边的 InfoBar，包括它的厚度和内容。
 
-结构 Placement 必须恰好被一个 frame 侧引用，侧由该引用决定，不重复保存 side。每侧最多一个结构 Placement；放两个内容组可在一个 InfoBar 内组合。Overlay 不被 frame 引用。一个 Placement 不能同时充当结构栏与 Overlay。
+每条边至多一个 InfoBar，边由它所在的位置决定，不另存 side；要放两个内容组，在一个 InfoBar 内组合。把 InfoBar 换到另一条边是移动，不是改引用。
 
-一个 InfoBar 可以被多个 Placement 引用；允许保留未放置的 InfoBar 供 Studio 继续设计，它们不参与渲染。引用必须能在同一文档内解析。
+叠加水印在 `overlays` 列表中，按数组顺序绘制，后者在上。叠加的定位参考为 `photo`、`canvas` 或某条边的 InfoBar（`frame { side }`）；被引用的边上必须有 InfoBar。
 
-结构 Placement 的 `span` 为 `photo`（默认）或 `canvas`。首版仅左/右结构栏允许 `canvas`，表示沿完整画布高度占用对应侧的两个角；上/下栏始终沿照片宽度，设置 `canvas` 返回诊断。画布可声明最小宽高比及额外宽度分配侧，具体尺寸与求值顺序见第 8.2 节。
+不存在共用的、被多处放置的或未放置的 InfoBar。
+
+边上 InfoBar 的 `span` 为 `photo`（默认）或 `canvas`。仅左/右栏允许 `canvas`，表示沿完整画布高度占用对应侧的两个角；上/下栏始终沿照片宽度，设置 `canvas` 返回诊断。画布可声明最小宽高比及额外宽度分配侧，具体尺寸与求值顺序见第 8.2 节。
 
 ### 2.3 节点与组合
 
@@ -71,15 +83,14 @@ InfoBar 的 background 绘制整个 Placement 表面，包含 inset 区；根容
 | 节点 | 内容 |
 | --- | --- |
 | `ContainerNode` | layout、padding、背景/内描边/圆角、overflow、styleId/内联文字样式、children、可选 `asCard` |
-| `TextNode` | TextContent、styleId/内联文字样式；不保存当前照片解析出的文字 |
+| `TextNode` | TextContent、可选 `label { text, box: none / outline }`、styleId/内联文字样式；不保存当前照片解析出的文字 |
 | `LogoNode` | 原子的 `source: auto / none / registered`、设计盒和图形样式。registered 带 assetId；auto 按相机厂商解析 |
-| `IconNode` | 分类模板外部图形的 assetId、设计盒和图形样式，不含 label 或跨节点字体来源 |
 | `RuleNode` | 独立装饰线的方向、尺寸、描边/颜色，无前后端点引用 |
 | `SpacerNode` | 显式留白或占位；不借助空字符串制造间距 |
 
-`asCard: true`（默认 false，false 时不写出）把容器标为 Gallery 的一张组合卡片：容器内各对象成为卡片的行，容器自己的文字样式就是这些行共用的样式。它只影响编辑器分组，不改变布局与渲染。卡片容器内不能再有卡片容器。Studio 的“组合为卡片 / 拆分卡片 / 解散容器”维护这个标记，并同时增删容器上的 `text.font.familyId`、`text.font.weight`、`text.font.slant`、`text.foreground`、`stack.direction`、`stack.crossAlign`、`stack.gap` 七条规则。
+`asCard: true`（默认 false，false 时不写出）把容器标为 Gallery 的一张组合卡片：容器内各对象成为卡片的行，容器自己的文字样式就是这些行共用的样式。它只影响编辑器分组，不改变布局与渲染。卡片容器内不能再有卡片容器。Studio 的“组合为卡片 / 拆分卡片 / 解散容器”只维护这个标记；卡片开放的字段由第 9 节的推导规则决定。
 
-Logo/Icon 共用设计盒、contain、着色、透明度与资源解析模型，保留品牌/装饰的语义角色；资源存储目录不决定节点 kind。Logo 不限制为两个槽位，多个 auto 来源均可显式声明。改变 source 不隐式改 enabled；希望默认无图但允许选择来源时声明 source=none，enabled 仍为 true。
+Logo 使用设计盒、contain、着色和透明度。Logo 不限制为两个槽位，多个 auto 来源均可显式声明。改变 source 不隐式改 enabled；希望默认无图但允许选择来源时声明 source=none，enabled 仍为 true。
 
 `children[]` 是有序 `ChildSlot { node, layout }`。节点对象在此被拥有一次；Grid 行列、子项对齐等由父容器解释，节点身份不包含父路径。禁止环、跨树共享子节点或重复拥有节点。
 
@@ -90,7 +101,7 @@ Logo/Icon 共用设计盒、contain、着色、透明度与资源解析模型，
 
 标签/值两列、独立头部、Logo 加多行文字、左中右分组属于 Studio 组合预设。横跨两列的头部使用外层纵向 Stack；Logo 跨多行效果使用水平 Stack 加右侧纵向容器。
 
-F/S/ISO 基本标签用 Text 加容器内描边、圆角和 padding，由内部绘制完成；不依赖参数框 SVG，不保留 Icon.label/fontSourceItemId/fontSizeScale，不因此引入 Layer。特殊造型可以显式选择注册素材。
+F/S/ISO 这类参数标签是文字对象自带的 `label`。标签属于这个文字：使用它的字体、粗细与颜色，保持正体，字号为数值的 0.8 倍；外框（`box: outline`）的线宽、圆角、内边距、最小宽高以及与数值的间距都随字号按比例缩放。数值隐藏时标签一并隐藏。纵向排列的带框标签取其中最宽的宽度，使数值对齐。标签与数值在预览点选和 Gallery 中是一个对象。
 
 ## 3. 状态归属与默认值
 
@@ -123,9 +134,9 @@ UI 语言、窗口字体、导出路径和编码质量属于应用/任务。型�
 | 标识 | 规则 |
 | --- | --- |
 | templateId | 永久库身份；新用户条目为非空小写 GUID N，内置保留稳定 ID；删除后不复用给另一模板 |
-| placementId / infoBarId / nodeId / styleId | 各自在定义内唯一；nodeId 跨全部 InfoBar 唯一。新建默认 GUID N；文档样例可使用可读稳定 ID |
+| InfoBar id / nodeId / styleId | 各自在定义内唯一；nodeId 跨全部 InfoBar 唯一。新建默认 GUID N；文档样例可使用可读稳定 ID |
 | instanceId / photoId / draftId | 工作区对象身份，不由路径、显示名或模板 ID 推导 |
-| 出现身份 | Gallery 为 `(instanceId, placementId, nodeId)`；Studio 为 `(draftId, placementId, nodeId)` |
+| 出现身份 | Gallery 为 `(instanceId, nodeId)`；Studio 为 `(draftId, nodeId)`。每个节点只出现一次 |
 
 ID 使用 Ordinal 判等，不能为空或含控制字符；不因父容器、数组索引、显示名、分类或方向变化而改变。禁止跨模板节点/styleId 硬引用，不保存渲染器派生 placement 字符串。
 
@@ -140,18 +151,16 @@ ID 使用 Ordinal 判等，不能为空或含控制字符；不因父容器、�
 | 同 InfoBar 重排/换父容器 | nodeId 不变；ChildSlot 参数按新父布局显式转换，不携带无意义参数 |
 | 跨 InfoBar 移动 | nodeId 不变，重新校验能力/样式作用域；原 placement 下的实例覆盖在显式更新时报告失效，不自动转移 |
 | 复制节点/子树 | 所有复制节点新 ID；范围内引用和能力目标重写；同文档范围外合法样式可保留，跨文档外部引用必须补齐或解除 |
-| 普通复制 Placement | 新 placementId、infoBarId、全部 nodeId；独立内容树，相关能力按映射复制 |
-| 关联复制 Placement | 只新建 placementId，继续引用原 InfoBar/tree；只复制并改写放置专属规则，不重复全定义规则 |
-| 分离共享放置 | 保留 placementId，深复制 InfoBar/tree，并重定向该放置及其专属目标 |
+| 复制 InfoBar | 新 InfoBar id 与全部 nodeId；独立内容树。目标可以是一条空的边或叠加列表 |
 | 另存整个模板 | 新 templateId，局部 ID 可保持；独立条目，没有父子继承链 |
 | 删除节点/容器 | 连带后代，清理其能力目标；其它硬引用须同事务解除或改指，否则阻止提交 |
-| 删除 Placement | 同事务清理其专属能力；结构放置所在 frame 侧改为明确替代值（通常 none）；引用它的 Overlay 同时删除或改指，否则阻止提交 |
+| 删除 InfoBar | 所在的边改为 none；以这条边为定位参考的叠加同时删除或改指，否则阻止提交 |
 | 删除 InfoBar/共享样式 | 仍有引用时不能直接删除，须同事务改指或明确处理依赖 |
 | 撤销 | 恢复原 ID、顺序与引用，不重新生成另一批身份 |
 
 结构侧复制必须指定可用目标侧，不静默替换已有放置。普通复制独立的是内容树，不会复制字体/Logo 资源或自动解除模板级共享 styleId；需要独立样式时另行复制样式。
 
-编辑共享 InfoBar 影响草稿内全部关联放置，Studio 明示共享状态并提供分离。任何结构编辑都不扫描并改写 Gallery 中的旧快照。
+任何结构编辑都不扫描并改写 Gallery 中的旧快照。
 
 ## 5. 样式、字体与颜色
 
@@ -187,7 +196,7 @@ autoContrast 的 reference 为 photo 或 placementBackground，不依赖 UI 主�
 
 placementBackground 不采样容器子树装饰、文字/图形或其它 Overlay 内容，避免自引用和绘制顺序反馈；复杂局部背景可显式选色，首版不承诺逐节点局部对比度。每个参考盒取 8×8 样本，按色彩配置转换后比较黑白候选的对比度 10% 分位值，较强者胜出、平局取深色；仍透明样本以白色评分底合成，仅用于选色，不填充输出。只复用[颜色规则](color.md)的颜色转换与评分思想，不沿用旧的“整张作品全部自动项目一组”或按项目裁切框取样规则。最终 RGBA 为派生结果。
 
-Logo/Icon 的 tint 单独为 `none / solid { color } / foreground`；none 保留素材颜色，foreground 使用该出现最终文字前景意图。图形 opacity 为 0..1。容器的背景、内描边、圆角画在已确定外盒内，不额外扩张测量尺寸，留白由 padding 设置。
+Logo 的 tint 单独为 `none / solid { color } / foreground`；none 保留素材颜色，foreground 使用该出现最终文字前景意图。图形 opacity 为 0..1。容器的背景、内描边、圆角画在已确定外盒内，不额外扩张测量尺寸，留白由 padding 设置。
 
 ## 6. 动态内容与可见性
 
@@ -235,21 +244,21 @@ photoHeightDu = H × 1000 / L
 | RelativeLength | `{ ratio, reference }`，reference 为 parent.width/parent.height/photo.width/photo.height；尺寸 ratio 非负，可大于 1 |
 | Offset | 有符号有限 du 或显式相对长度，正方向向右/下 |
 | Weight | 正有限数，只分配 fill 剩余空间，不乘字号 |
-| FontSize | `{ value, unit: du / pt }`，value 为正有限数 |
+| FontSize | 正有限数，单位固定为 du；文件中写成一个数字 |
 
 长边 3% 可规范化为 30 du；UI 百分比输入必须转成 du 或带 reference 的相对长度。字体、颜色、透明度和比例均有独立类型，不因使用数字就混同。长度允许小数，不把滑动条整数步长固化为模型约束。
 
-### 7.2 字号意图
+### 7.2 字号
 
-`24 du` 保持相对照片比例；`24 pt` 保持标准排版磅值。两者不能只改标签互换。lineHeight 为 natural 或正倍数，倍数作用于解析后的 em，只改变行盒。
+字号只有一种保存形式：du 数值，照片长边为 1000 du，所以 `24` 在任何尺寸的照片上都占长边的 2.4%。lineHeight 为 natural 或正倍数，倍数作用于解析后的 em，只改变行盒。
 
-Studio 统一显示“字号”并标单位；Gallery 仅在模板暴露该字段时显示相应控件。改变保持单位的命令先用当前输出上下文折算数值以保持当前效果，未来换照片按新单位生效；只切换辅助读数不修改模板意图。输入框自身仍使用 UI 字体/DIP，不随模板字号改变。
+pt 不是模板的一部分。Gallery 的字号控件按当前照片的输出尺寸和内部 PPI 把 du 换算成 pt 显示（`pt = du × PixelsPerDu × 72 / PPI`），用户输入的 pt 换算回 du 后保存；输入范围 5–48 pt 由 Gallery 的输入规则控制，不是模型约束。Studio 直接显示和编辑 du。输入框自身仍使用 UI 字体/DIP，不随模板字号改变。
 
-Windows UI 的 pt→DIP 使用 96/72 是合法界面转换，不属于照片字号解析。文档/输出 PPI、屏幕真实 PPI 与系统缩放不可互相代替。
+Windows UI 的 pt→DIP 使用 96/72 是合法界面转换，不属于照片字号解析。
 
 ### 7.3 OutputContext
 
-布局前捕获目标照片像素宽高（不含边框，默认原图）与输出 PPI（有参与布局的 pt 字号时必需）。目标宽高为正整数，保持原照片方向后的比例，仅允许最终像素取整误差；PPI 为正有限数。不隐式裁切或拉伸。
+布局前捕获目标照片像素宽高（不含边框，默认原图）与输出 PPI（布局不依赖它，只用于 Gallery 的 pt 读数和导出文件记录）。目标宽高为正整数，保持原照片方向后的比例，仅允许最终像素取整误差；PPI 为正有限数。不隐式裁切或拉伸。
 
 ```text
 k = 目标输出中照片长边像素 / 1000
@@ -324,17 +333,17 @@ RuleNode 是独立装饰线，使用自己的尺寸与描边，无端点引用�
 
 ### 8.5 Overlay
 
-定位 reference 为有类型的 `photo / canvas / framePlacement { placementId }`；后者只能引用结构 Placement。定位参考与裁切独立：clip 为 reference 或 canvas（默认），最终画布始终硬裁切。
+定位 reference 为有类型的 `photo / canvas / frame { side }`；后者引用某条边上的 InfoBar，这条边必须有 InfoBar。定位参考与裁切独立：clip 为 reference 或 canvas（默认），最终画布始终硬裁切。
 
 先确定画布、四侧和照片框，再计算 Overlay；Overlay 永不参与画布撑开，不引用其它 Overlay 来求尺寸。reference 缺失、被折叠或无有效面积时返回目标不可用，不偷偷回退到照片框。
 
 Overlay width/height 用 AxisSize，fill 使用参考轴，content 按自然尺寸和 min/max 求值；它的根同样不声明 size。锚点对齐最终外盒，再加有符号 offset，正向始终右/下；inset 只控制盒内留白。
 
-绘制阶段为整体背景、照片/结构区域、结构内容、Overlay；同级 Overlay 按 placements 中的相对数组顺序绘制，后者在上，命中逆序，不再加另一份竞争 zIndex。
+绘制阶段为整体背景、照片/结构区域、结构内容、Overlay；同级 Overlay 按 overlays 的数组顺序绘制，后者在上，命中逆序，不再加另一份竞争 zIndex。
 
 ### 8.6 图形、裁切与空内容
 
-Logo/Icon 使用设计盒和 contain，真实比例完整适配、默认居中。两轴确定时换品牌不改占位；一轴确定、另一轴 content 时按真实比例求值。两轴均靠资源自然像素 content 无效，不能让源文件分辨率决定显示大小。
+Logo 使用设计盒和 contain，真实比例完整适配、默认居中。两轴确定时换品牌不改占位；一轴确定、另一轴 content 时按真实比例求值。两轴均靠资源自然像素 content 无效，不能让源文件分辨率决定显示大小。
 
 资源注册表不选择隐式设计容器；取消 logoBaseScale/logoScalePercent/logoHeightLogical/contentScale 倍率链，不为避让邻项二次缩 Logo。需要整组变换时另立协议，首版不持久化 scale。
 
@@ -354,43 +363,31 @@ keep 空盒/Spacer 可以让祖先保留布局，但不使分隔端点可见。�
 
 布局保持 du 精度，最终画布宽高向上取整；相邻区域共用转换边界，避免各自舍入出缝。允许亚像素字形和线条，不强补一像素。相同输入与 OutputContext 的作品预览、照片缩略图、导出共用布局，只改变显示栅格映射。
 
-## 9. Gallery 编辑能力与实例覆盖
+## 9. Gallery 开放项与实例覆盖
 
-属性类型、底层范围和支持的 node kind 由固定 schema/属性目录决定，不接受任意 JSON 路径或反射式 setter。模板 capabilities 只声明 target、property、mode（editable/readonly/hidden）、允许值、范围/单位及可选显示分组，不携带默认值或已解析字体/内容。
+Gallery 中能改什么不由模板声明，而由对象的类型决定。`TemplateCapabilityCatalog.Derive(definition)` 对一个定义给出全部开放项；结果不保存，不进内容哈希。属性类型、范围和支持的对象类型由固定目录决定，不接受任意 JSON 路径或反射式 setter。
 
-首版核心属性目录如下，表中的分组键逐项为固定键，不代表允许客户端拼接任意路径；发布时校验键与目标 kind 的组合：
-
-| 属性键 | 目标与类型 |
+| 对象 | 开放的属性 |
 | --- | --- |
-| text.content | Text 节点，原子 TextContent |
-| text.font.familyId / text.font.weight / text.font.slant / text.font.fallbackFamilyIds | InfoBar 或支持文字样式的节点，分别为注册族 ID、整数、枚举、有序 ID 列表 |
-| text.fontSize / text.lineHeight / text.foreground | InfoBar 或支持文字样式的节点，分别为 FontSize、自然/倍数行高、颜色意图 |
-| node.enabled | 节点，布尔；不修改源定义的可编辑规则 |
-| node.size.width / node.size.height | 非根普通节点，原子 AxisSize |
-| graphic.source | Logo，原子的 auto/none/registered 联合 |
-| graphic.assetId | Icon，注册资源 ID |
-| graphic.tint / graphic.opacity | Logo/Icon，着色联合与 0..1 数值 |
-| container.padding / container.background / container.border / container.radius | 容器，分别为四侧长度、背景、内描边、圆角 |
-| stack.gap / stack.separator | Stack 容器，长度或自动分隔声明 |
-| stack.direction / stack.crossAlign | Stack 容器，排列方向（horizontal / vertical）与交叉轴对齐（start / center / end / stretch） |
-| placement.thickness | 结构放置，仅 fixed/content 厚度 |
-| placement.width / placement.height / placement.anchor / placement.offset / placement.reference / placement.clip | Overlay，分别按其尺寸、锚点、有符号偏移、参考和裁切类型校验 |
-| placement.inset / placement.emptyBehavior | 放置，四侧长度与 keep/collapse |
-| formatting.locale / formatting.cameraModelSymbols / formatting.onMissing | template，本实例的作品格式政策 |
+| 文字 | `text.content`、`text.fontSize`、`text.align`、`text.font.familyId`、`text.font.weight`、`text.font.slant`、`text.foreground` |
+| Logo | `graphic.source` |
+| 卡片容器（`asCard` 的 Stack） | 共用的 `text.font.familyId` / `text.font.weight` / `text.font.slant` / `text.foreground`，以及 `stack.direction`、`stack.crossAlign`、`stack.gap`（0–40） |
+| 带分隔符的 Stack | `stack.separator` |
+| 叠加 InfoBar | `placement.anchor` |
 
-结构、node kind、styleId、共享样式列表、能力定义、Grid 轨道和 children 不在 Gallery 可写目录中。节点尺寸等即使受 schema 支持，也仅在模板明确发布对应字段时出现，不自动生成完整设计检查器。其它属性需随固定 schema 扩展，不能靠模板自定义新 setter。
+线条、留白、普通容器和边上的 InfoBar 没有开放项。带标签的文字仍是一个对象，开放项与普通文字相同。
 
-默认不暴露未声明字段。readonly 可展示不可编辑，hidden 不显示；两者均不允许 Gallery 写入。Studio 可编辑完整定义与能力，受 schema/结构不变量约束，不被 Gallery 隐藏策略锁死。
+结构、对象类型、styleId、共享样式列表、Grid 轨道和 children 不在 Gallery 可写范围内。Studio 可编辑完整定义，受 schema 与结构不变量约束。
 
-target 是 template、infoBar、placement 或 node 的有类型联合。定义级 node 规则可省略 placementId，表示所有出现；限定某放置则带 placementId。展开后同目标同属性的重复/冲突规则拒绝，不设置隐含优先级。
+开放项的目标是 template、infoBar 或 node 的有类型联合；节点目标只带 nodeId，因为每个节点只出现在一个 InfoBar 中。
 
-实例 overrides 持有该实例相对固定 snapshot 的完整稀疏配置，不是相对上次覆盖的另一个补丁。节点目标为 placementId+nodeId+property，节点必须属于该放置引用的 InfoBar；InfoBar 样式覆盖同样限定出现，Placement 属性只用 placementId，template 格式字段作用于本实例。
+实例 overrides 持有该实例相对固定 snapshot 的完整稀疏配置，不是相对上次覆盖的另一个补丁。节点目标为 nodeId+property；InfoBar 样式覆盖同样限定出现，Placement 属性只用 placementId，template 格式字段作用于本实例。
 
 每个覆盖值携带该属性完整类型值；Logo source、FontSize、TextContent 等联合值原子替换。字体族、字重、字形等样式属性各自独立覆盖；不克隆整份解析样式。缺少表示无覆盖，false/0/空串均保留各自语义。显式 inherit 仅允许用于可继承样式属性，载荷为 inherit 或 typedValue，不把 inherit 当成缺少 value/unit 的非法 FontSize。
 
 重复目标/属性、同一目标内父对象/子属性重叠的写入键或非法目标拒绝；父容器和子节点各自合法的样式覆盖不属于重复。归一化按声明意图判等，不能只因当前照片的已解析值相同就删除显式值或 inherit。
 
-FontSize 能力的 allowedUnits 与每单位范围分别声明，不能用一份无单位范围混约束 pt/du。范围和 allowedUnits 校验用户提交的显式业务值，不套用到 inherit 标记；最终级联值仍需满足领域合法性。父样式继承传播不算对每个叶节点的直接编辑，不额外套叶节点的编辑范围。Reset 只删除指定覆盖；业务 Clear/None/关闭不是 Reset。
+字号覆盖值是 du 数值；Gallery 的 pt 输入范围在换算前校验。范围校验用户提交的显式业务值，不套用到 inherit 标记。
 
 命令捕获具体目标集合与预期 editRevision，选择改变不改变在途目标。逐实例验证能力、值和对应渲染上下文，全部候选成功后原子发布；失败全批不变，不能静默跳过不支持的照片。逐目标诊断与用户显式筛选可以独立进行。
 
@@ -430,7 +427,7 @@ SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来
 
 ### 10.4 显式更新
 
-同一 templateId 内按稳定 placementId/nodeId 及所属 InfoBar 映射；同栏换父容器可保留覆盖。跨模板局部 ID 相等不构成身份相同，使用重新 Apply 或明确映射。
+同一 templateId 内按稳定 nodeId 及所属 InfoBar 映射；同栏换父容器可保留覆盖。跨模板局部 ID 相等不构成身份相同，使用重新 Apply 或明确映射。
 
 逐项检查目标、节点/属性类型、新能力和允许值。兼容覆盖继续覆盖新默认，与新默认语义相同的值可归一化删除。删除、跨栏移动、类型改变或能力收紧造成冲突时，默认阻止整个更新；明确丢弃/改指后才能重新提交，不猜测名称或位置。
 
@@ -446,9 +443,8 @@ SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来
 
 快照固定设计和资源引用，不冻结字节或未来渲染器。同 ID 更新可改变效果，不递增模板内容版本或把草稿标脏；识别变化后清理资源/度量/作品缓存。内部可用 hash/修订号做缓存失效，不变成模板加载门槛。不新增热重载承诺，不保证跨机器逐像素归档。
 
-assets/icons 按 `<categoryKey>/<templateKey>/` 组织外部装饰，shared 放共享素材；目录不自动注册、不决定节点类型，也不是 UI 图标目录。分类用非本地化键，改分类/文件位置不改已分配 assetId。Logo、字体、模板 JSON 与受控缩略图分别管理。
+模板不再有独立的装饰图标素材：`assets/icons` 目录与图标注册表已删除，参数标签由文字对象的 `label` 直接绘制。Logo、字体、模板 JSON 与受控缩略图分别管理。
 
-当前印象边框仍有 parameter-frame.svg 及 Icon.label 引用，属于旧实现；新规则将基本标签内部化。本次不移动/删除旧 SVG、清单或模板引用，后续实现验证后处理。
 
 ### 11.2 受控模板卡片
 
@@ -476,17 +472,16 @@ thumbnailId 属条目元信息，不进 contentHash/contentRevision；显式改�
 
 | 字段 | 职责 |
 | --- | --- |
-| 本文契约版本 8 | 讨论整合版本，不参与文件解析 |
-| definition.formatVersion=8 | 新结构、样式、绑定和单位格式；不支持旧 v5/v6/v7 |
-| capabilities.formatVersion=2 | 只含编辑政策的新目标格式 |
+| 本文契约版本 9 | 讨论整合版本，不参与文件解析 |
+| definition.formatVersion=9 | 当前结构、样式、绑定格式；不读取 8 及更早版本 |
 | 各文档 schemaVersion | 外部包装版本，分别校验 |
-| contentRevision | 同 templateId 从 1 起，定义/样式/格式/能力实际变化时单调加 1 |
+| contentRevision | 用户模板库中由程序维护：同 templateId 从 1 起，内容实际变化时加 1，用于显示“第几版”。内置模板文件不写它，内部固定为 1，是否变化由 contentHash 判断 |
 | contentHash | SHA-256 内容校验及去重，不是计数器或并发锁 |
 | entryVersion | 每次成功修改库文档单调加 1，含重命名/缩略图绑定；写入 compare-and-swap |
 | editRevision | 实例/草稿内存编辑修订，保护命令与过期预览；不当模板版本 |
 | createdAt/updatedAt | 审计时间，不承担内容判等或并发锁 |
 
-hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordinal 排序，UTF-8 无 BOM；数组顺序保留；数字使用无冗余尾零/指数的十进制形式，负零为 0；字符串保留原 Unicode，固定转义引号/反斜杠，控制字符用小写六字符 Unicode 转义，不接受孤立代理项。格式固定缺省按同一规则补齐，不能读取应用配置。
+hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法（每个属性都写出），与模板文件的精简写法无关：同一设计无论文件怎么写，哈希相同。对象键按 Ordinal 排序，UTF-8 无 BOM；数组顺序保留；数字使用无冗余尾零/指数的十进制形式，负零为 0；字符串保留原 Unicode，固定转义引号/反斜杠，控制字符用小写六字符 Unicode 转义，不接受孤立代理项。格式固定缺省按同一规则补齐，不能读取应用配置。
 
 名称、说明、标签/分类、thumbnailId、时间、origin、templateId 和版本计数不入内容 hash；定义中的节点/资源 ID 字符串参与，资源及缩略图字节不参与。重命名不改 contentRevision/hash；同内容另存可同 hash，但 ID 和内容计数独立。
 
@@ -516,104 +511,59 @@ hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordi
 
 明确不纳入：旧格式执行器/无损导入承诺、任意脚本、富文本逐字样式、CSS 选择器/样式继承链、Grid span、Layer/自由画布、任意变换、固定打印页面/最终画布反求、资源版本锁和自动打包、跨进程结构合并、库历史浏览。以后有明确需求再扩展，不留下本版必须猜测的行为。
 
-随包模板与能力按新格式重建，以新不变量及明确几何结果验收，不要求旧截图相同。旧导入器可另立需求；不兼容文件保留并报告，不自动清理用户目录。内置参数标签已采用内部绘制；现有 assets/icons 参数框文件及登记 ID 仍可由用户设计引用，继续保留，不因内置模板未使用而删除。
+随包模板与能力按新格式重建，以新不变量及明确几何结果验收，不要求旧截图相同。旧导入器可另立需求；不兼容文件保留并报告，不自动清理用户目录。内置参数标签由文字对象的 `label` 绘制。
 
-## 14. 发布内容示例
+## 14. 模板文件示例
 
-以下是当前 v8 snapshot 中定义与能力的完整最小示例，依赖所示字体族已登记；不含外层条目 ID/时间及需要计算的 contentHash。它由当前文档编解码器校验，应用不再保留旧格式加载器。schema 固定缺省适用于省略的普通节点/布局可选属性，根未声明 size。
+下面是一个完整可读入的最小模板文件：底部一条信息栏，显示相机型号。省略的属性取格式固定的缺省值；完整的写法规则见[模板文件格式](template.md#模板文件格式版本-9)。
 
 ```json
 {
-    "definition": {
-        "formatVersion": 8,
-        "canvas": { "photoCornerRadius": 0 },
-        "background": { "mode": "solid", "color": "#FFFFFFFF" },
-        "rootTextStyle": {
-            "font": {
-                "familyId": "montserrat",
-                "weight": 400,
-                "slant": "normal",
-                "fallbackFamilyIds": []
-            },
-            "fontSize": { "value": 24, "unit": "du" },
-            "lineHeight": "natural",
-            "foreground": { "mode": "solid", "color": "#FF111111" }
-        },
-        "textStyles": [],
-        "formatting": {
-            "locale": "invariant",
-            "cameraModelSymbols": false,
-            "onMissing": { "mode": "hideSegment" }
-        },
-        "frame": {
-            "top": { "type": "none" },
-            "right": { "type": "none" },
-            "bottom": { "type": "infoBar", "placementId": "bottom-placement" },
-            "left": { "type": "none" }
-        },
-        "placements": [
-            {
-                "placementId": "bottom-placement",
-                "kind": "frame",
-                "infoBarId": "camera-info",
-                "thickness": { "mode": "content", "min": 64, "max": 160 },
-                "inset": { "top": 12, "right": 20, "bottom": 12, "left": 20 },
-                "emptyBehavior": "keep"
-            }
-        ],
-        "infoBars": [
-            {
-                "infoBarId": "camera-info",
-                "background": { "mode": "solid", "color": "#FFFFFFFF" },
-                "root": {
-                    "nodeId": "camera-root",
-                    "kind": "container",
-                    "layout": {
-                        "type": "stack",
-                        "direction": "horizontal",
-                        "gap": 18,
-                        "mainAlign": "center",
-                        "crossAlign": "center"
-                    },
-                    "children": [
-                        {
-                            "layout": {},
-                            "node": {
-                                "nodeId": "camera-model",
-                                "kind": "text",
-                                "content": {
-                                    "segments": [
-                                        { "type": "metadata", "field": "camera.model" }
-                                    ],
-                                    "separator": " "
-                                }
-                            }
-                        }
-                    ]
-                }
-            }
+  "$schema": "../template.schema.json",
+  "formatVersion": 9,
+  "id": "builtin.sample",
+  "name": "Sample",
+  "thumbnailId": "sample",
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "frame": {
+    "bottom": {
+      "kind": "infoBar",
+      "id": "camera-info",
+      "inset": { "x": 24, "y": 16 },
+      "background": "#FFFFFFFF",
+      "thickness": { "kind": "content", "min": 92 },
+      "root": {
+        "kind": "container",
+        "id": "root",
+        "layout": "horizontal",
+        "gap": 24,
+        "children": [
+          { "kind": "text", "id": "model", "content": [{ "kind": "field", "field": "camera.model" }] },
+          {
+            "kind": "text",
+            "id": "aperture",
+            "content": [
+              {
+                "kind": "field",
+                "field": "exposure.aperture",
+                "formatter": { "kind": "number", "format": "0.#" }
+              }
+            ],
+            "label": { "text": "F", "box": "outline" }
+          }
         ]
-    },
-    "capabilities": {
-        "formatVersion": 2,
-        "rules": [
-            {
-                "target": { "kind": "node", "nodeId": "camera-model" },
-                "property": "text.content",
-                "mode": "editable"
-            },
-            {
-                "target": { "kind": "node", "nodeId": "camera-model" },
-                "property": "text.fontSize",
-                "mode": "editable",
-                "allowedUnits": ["du", "pt"],
-                "ranges": {
-                    "du": { "min": 8, "max": 72 },
-                    "pt": { "min": 6, "max": 72 }
-                }
-            }
-        ]
+      }
     }
+  }
 }
 ```
 
@@ -621,12 +571,12 @@ hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordi
 
 - 发布/打开/Reset 不依赖当前应用默认，快照没有 defaultsSnapshot；改应用新建偏好不改变已有设计。
 - Gallery 只选模板/编辑允许字段，项目保存不写模板库；实例固化先创建 Studio 草稿。
-- 同 InfoBar 两次放置的实例覆盖独立，Studio 共享编辑/分离、普通/关联复制符合身份表。
+- 每条边至多一个 InfoBar，叠加按列表顺序绘制；复制 InfoBar 得到独立内容与新 ID，换边时以它为参考的叠加随之调整。
 - 同栏移动保 ID；跨栏更新冲突、复制内部引用重写、删除依赖处理与撤销原 ID 恢复正确。
 - 样式按固定优先级独立解析，父覆盖可继承、子显式值优先，Reset 与 inherit/None 不混淆。
 - 字体族/字重/字形只有一份请求真值，真实 face 为派生；颜色意图与最终色分开，不采样自身前景。
 - 元数据 Value/Missing/Error、prefix/suffix、fallback、hideNode、片段分隔与最小 visibility 均有明确结果；静态 F 不在隐藏值旁留下孤立空框。
-- du/pt 保存往返保留意图，换照片/输出 PPI 结果正确，代理尺寸和屏幕 DPI 不参与照片字号求值。
+- 字号以 du 保存并往返不变；Gallery 的 pt 读数随照片与内部 PPI 换算，代理尺寸和屏幕 DPI 不参与照片字号求值。
 - 根无 size，四侧按已声明依赖顺序用 Definite/Intrinsic 约束各测量一次；content 法向即使有 max 或画布比例也不能错误接受子 fill/ratio。
 - 最小画布比例按最终整数像素验收，只扩指定 content 左/右栏并遵守 max；折叠目标不复活，照片/字号不变；左右跨角的测量、对齐、表面与 clip 一致，四角归属明确。
 - Stack 分隔在隐藏/留白/keep 空盒时正确生成或中断，gap 只计一次；无持久端点引用。
@@ -635,7 +585,8 @@ hash 输入仅 `{ definition, capabilities }` 的规范 JSON。对象键按 Ordi
 - SaveAs 改绑新目标、SaveCopy 不改来源基线，异步新编辑保持脏，切草稿后回调不抢回界面；失败/冲突不覆盖旧文档。
 - 发布/重命名/删除库条目不自动修改 Gallery；显式更新不猜测身份，不丢失不兼容覆盖。
 - 普通资源可注册和替换，同 ID 变更不触发模板兼容拒绝；资源变化使相关作品缓存失效。
-- 分类模板素材使用注册 ID，F/S/ISO 基本框内部绘制；Logo、字体及卡片集合职责分开。
+- 参数标签由文字对象的 label 绘制并随字号缩放，数值隐藏时标签一并隐藏；Logo、字体及卡片集合职责分开。
 - 卡片只用开发者集合，缺失回退默认/占位；照片缩略图与作品预览仍动态渲染。
 - 不同 contentHash/覆盖/元数据/OutputContext/资源状态不会误用缓存；相同输入的实际预览和导出布局一致。
 - 文档未知字段、ID/引用/循环、过期命令、预算超限均有明确诊断，不通过丢字段、静默缩小或混用旧格式修复。
+- 模板文件读入再写出与原文逐字一致；缩写与完整写法读入后是同一设计；未知字段、重复键、类型或枚举不符、null 均报错并给出行列与路径；发布的 JSON Schema 与声明表生成结果一致，读取器拒绝的写法 Schema 同样拒绝。

@@ -6,9 +6,9 @@
 
 `BundledTemplateLibraryRepository` 合并 `templates/` 与新版用户模板库。七套内置为 Minimal、Classic Camera、Card Frame、Blur Frame、Impression Frame、Overlay Frame 和 Travel Journal；每套包含三份 UTF-8 JSON：
 
-- `entry.json`：稳定 `builtin.` 身份、显示元信息、受控缩略图引用和发布修订。
-- `template.json`：`formatVersion=8` 的 `TemplateDefinition`，包含 Frame、Placement、InfoBar 与容器树。
-- `capabilities.json`：`formatVersion=2` 的 Gallery 字段政策。
+- `template.json` 开头的库信息头：稳定 `builtin.` 身份、显示元信息和受控缩略图引用。内置模板不写修订号。
+- `template.json` 的其余部分：`formatVersion=9` 的 `TemplateDefinition`，每条边直接持有自己的 InfoBar，叠加在 `overlays` 中。
+- Gallery 可编辑的字段不由模板声明，按对象类型推导（见[模型契约第 9 节](model-contract.md#9-gallery-开放项与实例覆盖)）。
 
 仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates/README.md`](../templates/README.md)。
 
@@ -70,7 +70,7 @@ ctest --test-dir build/cmake/debug-tests -C Debug --output-on-failure -R '^parer
 - Gallery 项目保存与恢复、Studio 恢复文件、跨重启实例与输入缓冲恢复尚未实现。当前实例和 Gallery 输入缓冲只在内存中保持。
 - 显式 `UpdateInstance`、新旧发布快照间的身份映射及不兼容覆盖迁移尚未实现；库变化不会自动更新照片。
 - Gallery 历史和按照片/模板保留的调整仍属于当前内存会话，不构成跨重启项目恢复；勾选照片的批量编辑只写入各自模板公开的同一字段，不构成任意跨模板属性映射。
-- 固定能力目录中的复杂值已由共用 typed 控件承接，仍须通过目标、类型、范围、允许值及真实渲染验证；这不扩展 Gallery 可编辑的结构范围。Gallery 常用文字工具栏固定显示 pt，通过当前照片输出长边、`PixelsPerDu` 与内部 300 PPI 换算；仅读不修改声明，编辑时优先保存 du，仅允许 pt 的能力保留 pt 存储。范围和允许值继续按实际存储单位校验，输入缓冲保留用户 pt 原文，不以预览缩放或屏幕 DPI 换算。
-- Gallery 尚无可调目标照片输出尺寸；当前保持原照片方向应用后的像素尺寸。PPI 参与真实 pt 几何，未写入导出文件的 PPI 元数据，不能宣称完整的固定磅值文件交付。
+- 固定属性目录中的复杂值已由共用 typed 控件承接，仍须通过目标、类型、范围及真实渲染验证；这不扩展 Gallery 可编辑的结构范围。Gallery 常用文字工具栏固定显示 pt，通过当前照片输出长边、`PixelsPerDu` 与内部 300 PPI 换算；仅读不修改声明，编辑时换算为 du 保存，模板里只有 du；pt 输入范围 5–48 在换算前校验，输入缓冲保留用户 pt 原文，不以预览缩放或屏幕 DPI 换算。
+- Gallery 尚无可调目标照片输出尺寸；当前保持原照片方向应用后的像素尺寸。PPI 只用于 Gallery 的 pt 读数，不参与布局，也未写入导出文件的 PPI 元数据。
 - 生产共享计划目前受 6400 万像素画布限制，应用校验、预览和导出都会受此限制；尚未形成独立的预览/导出预算政策或大图条带化保证。当前按计划验证不能替代整条链路的峰值内存与缓存压力验收。
 - 整体 blurredPhoto 背景可用，InfoBar/容器局部 blurredPhoto 明确报告不支持。普通字体、Logo 和图标按当前注册表解析；资源版本锁与自动打包不属于首版契约，资源更新后的完整缓存失效及大面积内部圆角图层预算仍须按实际生产场景单独验证。

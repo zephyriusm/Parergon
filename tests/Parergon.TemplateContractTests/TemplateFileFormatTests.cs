@@ -114,6 +114,21 @@ public sealed class TemplateFileFormatTests {
     }
 
     [Fact]
+    public void The_complete_example_in_the_model_contract_is_a_readable_template() {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "docs", "model-contract.md"))) directory = directory.Parent;
+        Assert.NotNull(directory);
+        var document = File.ReadAllText(Path.Combine(directory.FullName, "docs", "model-contract.md"));
+        var section = document[document.IndexOf("## 14.", StringComparison.Ordinal)..];
+        var start = section.IndexOf("```json", StringComparison.Ordinal) + "```json".Length;
+        var example = section[start..section.IndexOf("```", start, StringComparison.Ordinal)].ReplaceLineEndings("\n").Trim() + "\n";
+        var file = _serializer.DeserializeTemplateFile(example, "model-contract.md");
+        Assert.Equal("builtin.sample", file.Header!.Id);
+        // The example is written the way the application writes it.
+        Assert.Equal(example, _serializer.SerializeTemplateFile(file));
+    }
+
+    [Fact]
     public void Text_that_is_not_json_names_the_line() {
         var error = Assert.Throws<TemplateFormatException>(() => _serializer.DeserializeDefinition("{\n  \"formatVersion\": 9,\n  // note\n}", "sample.json"));
         Assert.Equal(3, error.Line);

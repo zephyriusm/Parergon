@@ -68,6 +68,6 @@ Linux/macOS 使用 `./build/debug/Parergon`。直接执行 `dotnet build` 仅构
     --output "<output picture file path>"
 ```
 
-输出尺寸由模板布局和应用 EXIF 方向后的照片尺寸决定。模板使用真实 pt 时，可加 `--ppi 300` 提供输出 PPI；相对 du 不需要此参数。JPEG 质量默认为 95，输出路径必须是新的 `.jpg` 或 `.jpeg` 文件，避免覆盖现有文件。当前生成合成像素，不复制源图的 EXIF 元数据。
+输出尺寸由模板布局和应用 EXIF 方向后的照片尺寸决定。模板的长度和字号都按照片长边的比例（du）计算，输出尺寸不依赖 PPI。JPEG 质量默认为 95，输出路径必须是新的 `.jpg` 或 `.jpeg` 文件，避免覆盖现有文件。当前生成合成像素，不复制源图的 EXIF 元数据。
 
 `native-review-request` 同样接受 v8 定义及可选 `--ppi`，只生成供独立原生审阅工具使用的请求 JSON。该审阅工具要求照片方向已归一化（EXIF Orientation 为 `1` 或未声明）；需要应用 EXIF 旋转的照片使用 `render` 导出，避免生成审阅工具无法执行的请求。

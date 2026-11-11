@@ -1,8 +1,135 @@
 # 模板、照片实例与 Studio 草稿
 
-整理日期：`2026-11-04`。本稿说明当前唯一生产模板生命周期。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
+整理日期：`2026-11-11`。本稿说明模板文件的写法和当前唯一生产模板生命周期。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
-Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以[完整模型契约](model-contract.md)为准。当前实现只接受 v8 定义、v2 能力和 schema 2 库文档；旧单页面执行链已经退役，历史材料不构成兼容要求。
+Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以[完整模型契约](model-contract.md)为准。当前实现只接受格式 9 的定义和 schema 2 的库文档；不读取格式 8 及更早的文件。
+
+## 模板文件格式（版本 9）
+
+每个内置模板是 `templates/<目录>/template.json` 一个文件：开头是库信息头，后面是设计。文件可以手写，也可以由程序写出；程序写出的文本是唯一的，手写的文件读入再保存后会变成同一形式。
+
+```json
+{
+  "$schema": "../template.schema.json",
+  "formatVersion": 9,
+  "id": "builtin.classic-camera-v8",
+  "name": "Classic Camera",
+  "description": "…",
+  "category": "horizontal",
+  "tags": ["camera", "classic"],
+  "thumbnailId": "v8.classic-camera",
+  "canvas": { "photoCornerRadius": 4 },
+  "background": "#FFFFFFFF",
+  "textStyle": { "font": "montserrat", "weight": 400, "slant": "normal", "fallbackFonts": ["source-han-sans-sc"], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
+  "frame": {
+    "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "bottom": {
+      "kind": "infoBar",
+      "id": "classic-info",
+      "inset": { "x": 24, "y": 16 },
+      "background": "#FFFFFFFF",
+      "thickness": { "kind": "content", "min": 92, "max": 180 },
+      "root": { "kind": "container", "id": "classic-root", "layout": "horizontal", "gap": 24, "children": [ … ] }
+    }
+  }
+}
+```
+
+### 两条缩写规则
+
+文件里只有两种缩写，其余都是普通对象。字符串永远不会被拆开解析：没有 `"16 24"` 这样的多值字符串，没有位置数组，也没有 `"{camera.model} | {lens}"` 这样的模板串。
+
+| 规则 | 含义 | 例子 |
+| --- | --- | --- |
+| 主字段标量 | 一个类型声明了唯一的主字段，其余字段都取缺省值时，可以只写这个值 | `"#FFFFFFFF"` 是纯色；`80` 是固定尺寸；`"F"` 是无框标签；`"\|"` 是字符分隔符；`"brand.nikon"` 是指定 Logo |
+| 类型名 | 多种类型之一的位置上，某种类型的字段全是缺省值时，可以只写它的 `kind` 名 | `"content"`、`"fill"`、`"auto"`、`"none"`、`"blurredPhoto"` |
+
+写成对象时必须带 `kind`。等于缺省值的属性写出时省略；手写时把缺省值写出来可以读入，保存后会被去掉。
+
+### 顶层
+
+| 属性 | 说明 |
+| --- | --- |
+| `$schema` | 可选。编辑器用它找到 JSON Schema，读写时原样保留，对程序没有意义 |
+| `formatVersion` | 必须是 `9` |
+| `id`、`name`、`thumbnailId` | 库信息头。三者要么都写，要么都不写（不写就是一份纯设计）。内置模板的 `id` 以 `builtin.` 开头 |
+| `description`、`category`、`tags` | 库信息头的可选部分。`category` 为 `horizontal / vertical / overlay / composite / frame / none` |
+| `canvas` | `photoCornerRadius`（缺省 0）、`minimumAspectRatio`、`widthExpansionSide`（`left` / `right`，缺省 left） |
+| `background` | 颜色字符串，或 `"blurredPhoto"` / `{ "kind": "blurredPhoto", "blur": 50 }` |
+| `textStyle` | 根文字样式，必须写全 |
+| `textStyles` | 共用样式列表，每项为 `styleId` 加样式属性 |
+| `formatting` | `locale`（缺省 `invariant`）、`cameraModelSymbols`（缺省 true）、`onMissing`（缺省 `hideSegment`） |
+| `frame` | `top` / `right` / `bottom` / `left`，省略的边为无 |
+| `overlays` | 叠加水印列表，后面的画在上面 |
+
+库信息头不计入内容哈希；内置模板文件里没有版本号，写 `contentRevision` 或 `createdAt` 会按未知属性报错。
+
+### 边与信息栏
+
+一条边是 `{ "kind": "border", "thickness", "color" }`，或 `{ "kind": "infoBar", … }`。信息栏的属性直接写在边上：
+
+| 属性 | 说明 |
+| --- | --- |
+| `id` | 必需，定义内唯一 |
+| `inset` | 留白，缺省 0。见下文“留白” |
+| `emptyBehavior` | `keep`（缺省）或 `collapse` |
+| `background` | 必需 |
+| `styleId`、`textStyle` | 这条信息栏的文字缺省样式 |
+| `thickness` | 必需，尺寸。边上的信息栏只能用固定或 content |
+| `span` | `photo`（缺省）或 `canvas`，仅左右栏可用 canvas |
+| `root` | 必需，根容器 |
+
+叠加水印没有 `thickness` 和 `span`，另有 `width`、`height`（缺省 content）、`reference`（必需：`"photo"`、`"canvas"` 或 `{ "kind": "frame", "side": "bottom" }`）、`clip`（`canvas` / `reference`）、`anchor`（缺省 `topLeft`）、`offset`（`{ x, y }`）。
+
+### 对象
+
+每个对象都有 `kind` 和 `id`。共有的可选属性：`name`（显示名）、`enabled`（缺省 true）、`visibleWhen`（缺省总是显示；`{ "kind": "hasField", "field": "camera.model" }` 表示有该字段时才显示）、`emptyBehavior`（缺省 `collapse`）、`size`（`{ width, height }`，缺省都是 content）、`styleId`、`textStyle`。在 Grid 中的子对象另写 `row`、`column`，对齐覆盖写 `alignSelf`、`horizontalAlign`、`verticalAlign`。
+
+| `kind` | 自有属性 |
+| --- | --- |
+| `container` | `layout`（必需：`horizontal` / `vertical` / `grid`）、`asCard`、`padding`、`background`、`border { width, color }`、`radius`、`overflow`（`clip` / `visible`）、`children`。横竖排列另有 `gap`、`mainAlign`（`start`）、`crossAlign`（`center`）、`separator`；Grid 另有 `rows`、`columns`（尺寸列表，必需）、`rowGap`、`columnGap` |
+| `text` | `content`（必需，见下）、`separator`（各片段之间的文本，缺省空）、`label`（`"F"` 或 `{ "text": "F", "box": "outline" }`） |
+| `logo` | `source`（必需：`"auto"`、`"none"` 或 Logo 的资源 ID）、`tint`（`"none"`、`"foreground"` 或颜色）、`opacity`（缺省 1） |
+| `rule` | `direction`（`horizontal` / `vertical`）、`strokeWidth`、`color`，均必需 |
+| `spacer` | 无 |
+
+`content` 是一个列表：字符串是原样文本；对象是照片字段 `{ "kind": "field", "field": "exposure.iso", "formatter", "prefix", "suffix", "onMissing" }`。`formatter` 为 `"text"`、`"number"` / `{ "kind": "number", "format": "0.#", "unit": "mm" }`、`{ "kind": "dateTime", "format": "yyyy-MM-dd" }`、`"shutterSpeed"` / `{ "kind": "shutterSpeed", "precision": 2 }`。
+
+容器的 `separator` 是字符（`"|"`）或线 `{ "kind": "line", "width", "length", "color" }`。
+
+### 值的写法
+
+| 值 | 写法 |
+| --- | --- |
+| 长度 | 数字表示 du（照片长边为 1000 du）；相对长度写 `{ "ratio": 0.5, "reference": "parent.height" }`，reference 为 `parent.width / parent.height / photo.width / photo.height` |
+| 尺寸 | 数字是固定尺寸；`"content"`、`"fill"`；带上下限时写对象，如 `{ "kind": "content", "min": 92, "max": 180 }`、`{ "kind": "fill", "weight": 2 }` |
+| 留白 | 四边相同写一个数；上下相同且左右相同写 `{ "x": 24, "y": 16 }`；否则写不为零的边 `{ "top", "right", "bottom", "left" }`。两种对象写法不能混用 |
+| 颜色 | `"#AARRGGBB"`。文字颜色还可以是 `{ "kind": "autoContrast", "reference": "photo" }` |
+| 文字样式 | `font`（字体族 ID）、`weight`、`slant`、`fallbackFonts`、`fontSize`（du 数字）、`lineHeight`（`"natural"` 或倍数）、`color`、`align`。任一属性可写 `{ "kind": "inherit" }` 表示明确继承 |
+
+### 读取时的检查与报错
+
+读取是严格的：未知属性、同一个键写两次、类型不符、枚举值不在范围、缺少必需属性、`null`、两种留白写法混用，都会报错而不是忽略。报错给出文件、行列、路径和期望值，拼写相近时给出建议：
+
+```text
+template.json(31,45): $.frame.bottom.root: "gapp" is not a property of a row. Did you mean "gap"?
+```
+
+通过这层检查后，还会按模型契约做结构校验（ID 唯一、引用存在、卡片不嵌套等），那部分错误给出路径但没有行列。
+
+### JSON Schema 与声明表
+
+`templates/template.schema.json` 描述以上全部规则，模板开头的 `$schema` 指向它，在 VS Code 等编辑器里有补全和即时校验。有一类错误 Schema 查不出：同一个键写两次，仍由读取器报错。
+
+读取、写出和 Schema 都出自同一张声明表 `Services/Templates/Documents/Compact/TemplateFileShapes.cs`。给模型加属性时：
+
+1. 在模型类型上加属性；
+2. 在声明表对应的类型里加一行，写明名称、值的形状和缺省值；
+3. 把环境变量 `PARERGON_WRITE_SCHEMA` 设为仓库根目录后运行 `TemplateFileSchemaTests`，重新生成 Schema 文件。
+
+漏掉第 2 步时，写出会报“属性未在声明表中声明”；漏掉第 3 步时，Schema 一致性测试失败。
+
+精简写法只用于模板文件。模板库和 Gallery 实例内部保存的是每个属性都写出的完整写法，内容哈希按完整写法计算，所以同一设计无论文件怎么写，哈希相同。
 
 ## 新版持久模型与文档校验
 
@@ -10,19 +137,11 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 
 库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、thumbnailId、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=8、capabilities.formatVersion=2 分别校验，三者不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
 
-`Deserialize` / `Serialize` 处理库文档，`DeserializeSnapshot` / `SerializeSnapshot` 处理完整快照；`DeserializeDefinition` 和 `DeserializeCapabilities` 用于独立声明读取，组合为候选后必须通过 `CreateSnapshot` 进行联合校验。`Validate(definition, capabilities)` 返回有字段路径的文档诊断，不加载照片、字体或输出 PPI。缺资源和缺 PPI 留给上下文就绪校验。
+`Deserialize` / `Serialize` 处理库文档，`DeserializeSnapshot` / `SerializeSnapshot` 处理完整快照，二者使用完整写法；`DeserializeTemplateFile` / `SerializeTemplateFile` 处理模板文件，使用上一节的精简写法；`DeserializeStoredDefinition` 读取完整写法的单个定义。候选定义必须通过 `CreateSnapshot` 校验后才能进入库、Gallery 或 Studio。
 
-当前固定 schema 表达补充如下：
+完整写法与精简写法的对应关系由声明表给出；缺省值、长度、样式继承、背景、片段和格式化器的含义两边相同。普通节点 size 省略等价于两轴 content，生成快照时显式归一化；InfoBar 根必须是 container 且不声明 size。
 
-- Length 为裸数值 du 或 `{ ratio, reference }`；reference 使用 `parent.width / parent.height / photo.width / photo.height`。Offset 采用相同表达，允许有符号值。轴尺寸的 min 默认为 0、max 省略表示无上限，fill weight 默认为 1。
-- 普通节点 size 省略等价于两轴 content，生成快照时显式归一化；InfoBar 根必须是 container 且不声明 size。普通节点默认 enabled=true、visibility="always"、emptyBehavior="collapse"；Placement 默认 keep、inset 四侧为 0，结构栏 span 默认 photo。
-- Stack 默认 gap=0、mainAlign=start、crossAlign=center；Grid 显式 rows/columns 和 cell 行列。容器默认 padding/radius 为 0、overflow=clip、children 为空。Overlay 默认 anchor=topLeft、offset=0、clip=canvas，reference 必须显式声明。
-- 样式省略、`{ mode: inherit }` 与显式类型值分别保留；font 的各属性独立声明。lineHeight 保存为 `"natural"` 或正倍数；共享样式通过 styleId 标识，没有样式引用链。
-- 背景为 `solid { color }` 或 `blurredPhoto { blur }`，blur 为 0..100、缺省 50。图形设计盒使用 node.size，contain 不另设倍率；tint 缺省 none、opacity 缺省 1。颜色为 #AARRGGBB。
-- Literal 片段为 `{ type: literal, value }`，Metadata 片段为 `{ type: metadata, field, formatter?, prefix?, suffix?, onMissing? }`；prefix/suffix 和片段 separator 缺省为空。formatter 为 text、number、dateTime 或 shutterSpeed，与规范字段的类型配对。number 的 format 缺省 G，最多 64 字符、标准精度不超过 99；unit 缺省 none，mm/s/ev/m/degree 仅用于对应原生数值的单位显示，不表示单位换算。dateTime 必需 format，最多 128 字符；shutterSpeed 的 precision 为 0..15、缺省 2。
-- capabilities.allowedValues 保存该 property 的完整类型值，按固定属性目录检查；FontSize 使用 allowedUnits 和 ranges.du/pt，不使用无单位范围。节点/InfoBar 规则可限定 placementId，重复及展开后冲突均拒绝。
-
-contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；对象键 Ordinal 排序、数组保序，使用契约规定的数字与 Unicode 转义形式及 SHA-256。读写完整快照和库文档均核对 hash。未知/重复字段、显式 null、非法枚举或数值、孤立 Unicode 代理项均拒绝；内存候选与文件执行同一套检查。
+contentHash 只覆盖补齐固定缺省后的 `{ definition }`；对象键 Ordinal 排序、数组保序，使用契约规定的数字与 Unicode 转义形式及 SHA-256。读写完整快照和库文档均核对 hash。未知/重复字段、显式 null 和不成对的 Unicode 代理均拒绝。
 
 文档编解码器本身不执行文件写入或资源解析。新版文件仓库和 Studio 保存会话见下一节；新版仓库是唯一生产模板存储入口，Gallery 与 Studio 共用同一份内置及用户目录。
 
@@ -54,7 +173,7 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition, capabilities }`；�
 
 ### 结构分类与统一模板集合
 
-生产内置模板位于 `templates/`，每套由 `entry.json`、`template.json` 与 `capabilities.json` 组成。`BundledTemplateLibraryRepository` 将其与新版用户文件仓库合并为同一集合；两个工作区读取相同的条目和完整快照，内置只读、用户条目可在 Studio 保存和管理。损坏条目单独报告，不阻止其他模板浏览或应用。
+生产内置模板位于 `templates/`，每套是一个 `template.json`（库信息头加设计，见[模板文件格式](#模板文件格式版本-9)）。`BundledTemplateLibraryRepository` 将其与新版用户文件仓库合并为同一集合；两个工作区读取相同的条目和完整快照，内置只读、用户条目可在 Studio 保存和管理。损坏条目单独报告，不阻止其他模板浏览或应用。
 
 分类采用两级关系：`Frame` 下含 `Horizontal` 与 `Vertical`；纯边框直接归 `Frame`，`Overlay` 与 `Composite` 为独立一级分类。持久化仍保存一个分类键，层级用于浏览筛选；分类依据 Frame 和 Placement 结构统一派生，读写文档及 Studio 内容编辑时同步，不按模板名称、照片横竖或内容 Stack 方向判断。
 
@@ -86,7 +205,7 @@ Gallery 采用实时编辑：当前照片随所选模板更新，有效字段输
 
 新建使用 `StudioDraftFactory`，生成一个底部 Placement、一个根 Stack 和一个静态文字节点，全部局部身份使用新 GUID。根文字样式显式为 Montserrat/400/normal、24du、natural 和黑色，能力规则为空，缩略图使用正式 `v8.minimal` 标识。背景、未被底栏占用的三侧边框和型号符号化从新建时的应用偏好捕获一次；边框百分比按照片长边 1000du 换算。旧 shadow、Logo 倍率和具体 fontId 无对应新版默认字段，不隐式写入；旧 fallback 偏好缺少文案，新设计明确使用 hideSegment。打开、另存和复制均沿用来源设计。
 
-结构命令由 `StudioStructureEditor` 在不可变候选上执行联合校验。界面可添加 Text、Stack 容器、Spacer、Rule、Icon 和 source=none 的 Logo，删除普通节点及子树，或在 Stack 同父子项间上移/下移。新增节点分配新 ID，重排保留 ID，删除同时清理对应后代能力目标，根不可删除或移动。Grid 新增使用首个空 cell，满格拒绝。布局面板提供目标容器、移除源节点后的插入下标及 Grid 行列，支持跨父移动和独立复制；布局转换明确按指定列数逐行映射全部子槽位，或转为水平 Stack。
+结构命令由 `StudioStructureEditor` 在不可变候选上执行联合校验。界面可添加 Text、Stack 容器、Spacer、Rule 和 source=none 的 Logo，删除普通节点及子树，或在 Stack 同父子项间上移/下移。新增节点分配新 ID，重排保留 ID，根不可删除或移动。Grid 新增使用首个空 cell，满格拒绝。布局面板提供目标容器、移除源节点后的插入下标及 Grid 行列，支持跨父移动和独立复制；布局转换明确按指定列数逐行映射全部子槽位，或转为水平 Stack。
 
 基础属性入口保留名称、说明、节点启用状态、Stack 方向和间距，以及简单静态文字或无显式 formatter 的单字段绑定；复杂内容可在完整检查器中编辑。检查器按模板、条目信息、当前 InfoBar/Placement/节点、父槽位和 Gallery 能力分组，覆盖画布、背景、边框、共享/局部样式、字体和 du/pt、继承、复杂文字片段与格式器、可见条件、图形、Grid 轨道及全部固定属性目录能力。数值、枚举、布尔、可选声明、联合类型和集合各有类型控件，不以 JSON 文本代替属性界面；递归组折叠时不创建后代控件。身份与结构归属由结构命令管理，origin 和受控卡片引用保持原值。
 
@@ -100,7 +219,7 @@ Gallery 采用实时编辑：当前照片随所选模板更新，有效字段输
 
 常驻工具栏提供新建、打开当前库候选、模板库展开开关、撤销/重做与保存；另存、保存副本和关闭收进“更多”。模板库收起后仍可执行高频命令，打开按钮的提示显示当前库候选名称。右侧先呈现所选节点的常用编辑，再展示分组检查器；模板名称与说明保留在可展开的模板信息区。
 
-检查器提供常用、布局、文字样式、模板设计、模板信息、Gallery 能力与全部属性分组，以及跨组属性搜索。分组和搜索复用原属性编辑器，不创建另一份输入或改写 buffer key；同草稿重建保留浏览分组和搜索，切换草稿重置。搜索展示匹配字段所在的原始属性分支并展开匹配路径，保留可选声明和继承门控，不让搜索结果绕过“指定”或“继承”。
+检查器提供常用、布局、文字样式、模板设计、模板信息与全部属性分组，以及跨组属性搜索。分组和搜索复用原属性编辑器，不创建另一份输入或改写 buffer key；同草稿重建保留浏览分组和搜索，切换草稿重置。搜索展示匹配字段所在的原始属性分支并展开匹配路径，保留可选声明和继承门控，不让搜索结果绕过“指定”或“继承”。
 
 属性解析错误携带具体字段，联合 schema 校验错误尝试映射到当前检查器；可定位时切到对应分组、清除搜索、展开路径并标记字段，视图滚动并聚焦输入。基本名称、Stack 间距和元数据字段错误也可定位；底部提供重复定位入口。输入变化、丢弃或草稿更换后清除旧定位。无法映射的错误仍显示完整诊断，不猜测目标或改变节点选择；预览诊断与编辑错误分离，PPI 错误有独立定位入口。
 
@@ -123,13 +242,13 @@ $env:PARERGON_STUDIO_REVIEW_DIRECTORY = Join-Path (Get-Location).Path 'build/stu
 
 `StudioDraft.CaptureEdit` 同步捕获当前 Definition、Capabilities、Metadata、编辑修订及输入/保存绑定代次；`CommitEdit` 联合校验完整内容和条目元信息后一次提交，一次增加 editRevision 并清除该次捕获的输入。校验失败、草稿不符、已关闭、编辑或保存绑定过期、期间输入改变（包括改后恢复）时，内容、输入和历史均不变。Studio 可提交完整设计及 Gallery 能力政策，不受 readonly/hidden 的实例编辑权限限制；实际资源解析及照片上下文诊断仍由预览负责。
 
-界面属性应用与结构命令统一使用上述入口。每个草稿保留最近 100 条命令历史，恢复 Definition、Capabilities、相关元信息字段及 nodeId/placementId 选择身份；撤销/重做继续增加修订，不回退保存目标或保存基线。选择的节点必须属于对应放置引用的内容树。保存不清历史，脏状态始终比较最新成功保存基线；另存采用的新名称、origin 等若未被该条编辑命令修改，则不会被内容撤销覆盖。无变化提交不占历史，也不清除重做分支；新编辑替换重做分支。`CommitEdit` 可带合并键：同键的连续实时提交合为一步，回到起点时撤销项被移除，其他命令、撤销或重做结束这一步。撤销/重做前先发布或丢弃输入缓冲；低级 `UpdateContent` / `UpdateMetadata` 保留草稿修复能力，实际改变时清空历史，避免绕过事务后恢复过时状态。
+界面属性应用与结构命令统一使用上述入口。每个草稿保留最近 100 条命令历史，恢复 Definition、相关元信息字段及所选节点与信息栏；撤销/重做继续增加修订，不回退保存目标或保存基线。选择的节点必须属于所选信息栏的内容树。保存不清历史，脏状态始终比较最新成功保存基线；另存采用的新名称、origin 等若未被该条编辑命令修改，则不会被内容撤销覆盖。无变化提交不占历史，也不清除重做分支；新编辑替换重做分支。`CommitEdit` 可带合并键：同键的连续实时提交合为一步，回到起点时撤销项被移除，其他命令、撤销或重做结束这一步。撤销/重做前先发布或丢弃输入缓冲；低级 `UpdateContent` / `UpdateMetadata` 保留草稿修复能力，实际改变时清空历史，避免绕过事务后恢复过时状态。
 
 结构内核的 `UpdateChildLayout` 只修改指定父容器的直属子槽位，Grid 行列和对齐显式提供；`ConvertLayout` 要求每个现有子节点恰好一份新槽位配置，保留节点身份和顺序；跨父 `MoveNode` 的插入下标以源节点移除后的目标集合为准，保留整棵子树身份与能力声明。根移动、循环、重格、非法槽位及转换后失效的能力规则均整体拒绝。跨 InfoBar 移动不猜测放置专属能力的新作用域，失效时须由后续显式映射流程处理。
 
-`StudioCompositionEditor` 生成节点/子树复制及 Placement/InfoBar 生命周期的独立候选。节点复制分配全部新 nodeId 并复制相应能力；普通复制 Placement 分配新 placementId、infoBarId 和全部节点身份，关联复制只新建放置并重写其专属规则。ID 映射按 node:/infoBar:/placement: 区分身份域。分离共享放置保持 placementId，深复制内容并迁移该出现的专属能力，同时保留其他出现的原内容与规则。界面显示共享提示，同栏内节点复制和移动保留当前出现的选择。
+`StudioCompositionEditor` 生成节点/子树复制及信息栏新增、复制、删除、更新的独立候选。节点复制分配全部新 nodeId；复制信息栏分配新的信息栏 id 和全部节点身份，得到独立内容。ID 映射按 node:/infoBar: 区分身份域。信息栏只属于一条边或叠加列表，没有共用、关联或未放置的信息栏。
 
-新建内容可以先保持未放置，再显式放到所选空闲侧或作为 Overlay。已有侧栏不被复制或新建静默替换。移除 Placement 时 frame 侧设为 none，清理放置专属能力；存在引用它的 Overlay 时默认拒绝，只有“连同依赖叠加一起移除”才一并移除。未使用内容树保留供后续编辑或显式移除；仍被放置引用的 InfoBar 不可删除。上述操作均通过相同联合验证、草稿提交与撤销入口，不写库或修改 Gallery 的旧实例。
+新建信息栏时指定一条空闲的边，或作为叠加。已有侧栏不被复制或新建静默替换。删除信息栏时所在的边设为 none；存在以它为参考的叠加时默认拒绝，只有“连同依赖叠加一起移除”才一并移除。把信息栏换到另一条边时，以它为参考的叠加随之调整。上述操作均通过相同联合验证、草稿提交与撤销入口，不写库或修改 Gallery 的旧实例。
 
 Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕获完整快照、条目元信息和 draftId。Gallery 捕获照片目标集合及输出上下文，全部照片验证成功且修订未过期后一起建立新实例，来源只记录 draftId，覆盖为空；应用不建立保存基线、不伪装库发布身份。取消、失败、目标移除、实例/元数据/PPI 过期均保留原实例，成功应用可沿用 Gallery 撤销。应用期间继续编辑 Studio 不改变在途快照，回调保留较新诊断；只有草稿会话、修订、绑定和输入均未改变才自动切到 Gallery，关闭协调器会取消其在途操作。
 
@@ -147,13 +266,13 @@ Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕�
 
 Studio 打开草稿时若未选样片，自动使用 `StudioSamplePhoto`（内置样片与预设拍摄信息，未提供的字段在预览中显示“NULL”）；也可选择 JPEG/PNG 样片、输入可选输出 PPI 并刷新。已发布的结构、内容或能力变化自动产生新请求，同一草稿与样片在新图完成前保留旧图，失败时旧图与诊断同时显示。样片、PPI、位图和预览诊断不计入草稿脏状态；旧请求、取消和关闭后的回调不能覆盖当前预览。预览失败独立于保存结果，无效输入不进入预览。
 
-七套正式模板位于 `templates/`，定义与能力分别为 v8/v2 声明；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开即为用户副本，首次保存成为新用户条目。经典相机包含相机/镜头身份、自动 Logo、焦段、光圈、快门、ISO 和日期；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
+七套正式模板位于 `templates/`，均为格式 9 的模板文件；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开即为用户副本，首次保存成为新用户条目。经典相机底栏左侧为镜头型号和相机型号两行，右侧为 Logo、竖线、拍摄参数（焦段、光圈、快门、ISO）和拍摄时间两行；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
 
 ### Gallery 新版实例、覆盖与逐照片导出
 
 `Models/Templates/Gallery/GalleryWatermarkInstance` 持有照片身份、新 instanceId、发布来源、完整独立 snapshot、条目展示元信息及完整稀疏 overrides。选模板和切照片实时激活当前照片的对应实例，按照片、模板和快照保留调整；字段校验后自动提交，撤销/重做保留身份及原设置。Studio“应用到勾选照片”捕获勾选目标，逐照片执行上下文校验，全部成功后一起替换。捕获后照片选择变化不改写在途目标；照片被移除、实例修订、元数据覆盖或预览上下文刷新时拒绝提交。库刷新、发布、重命名和删除本身不改变已捕获内容；后续显式选卡或切照片仍遵循当前模板选择。
 
-`GalleryInstanceService` 只接受固定属性目录的 typed 值，联合校验目标、能力、范围、允许值及字号单位；readonly、hidden、未声明属性和重复目标均拒绝。节点及 InfoBar 字段按 placementId 展开，保留每个出现的独立覆盖。Reset 仅移除对应覆盖；显式 inherit、false、0、空文字、Logo None 和与当前默认相等的显式值不会被当作 Reset。缺少样式与显式 inherit 保持区别。字段候选先通过照片上下文校验，再按预期 editRevision 提交；批量提交先核对全部修订，失败全批不变。
+`GalleryInstanceService` 只接受固定属性目录的 typed 值，按对象类型推导的开放项校验目标与范围；未开放的属性和重复目标均拒绝。Reset 仅移除对应覆盖；显式 inherit、false、0、空文字、Logo None 和与当前默认相等的显式值不会被当作 Reset。缺少样式与显式 inherit 保持区别。字段候选先通过照片上下文校验，再按预期 editRevision 提交；批量提交先核对全部修订，失败全批不变。
 
 Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片段、formatter、前后缀和 separator、字体族/样式/回退族、颜色、Insets、AxisSize、容器表面及 Overlay 等固定目录值。missing、inherit 和显式值分别展示，明确指定后才产生候选；readonly/hidden 不可写。字段级 Reset 与对象卡片的外观重置只清除对应覆盖，先验证实际照片再单次提交，保留 instanceId、snapshot、来源和其他未受影响输入。字段缓冲按实例及修订保存，切换照片后恢复；非法、过期或取消输入不改变实例。
 
@@ -161,7 +280,7 @@ Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片
 
 导出批次同步捕获每张照片的已物化快照、元数据覆盖、PPI、路径及任务格式/质量，后台只使用捕获内容；不借用当前活动照片的模板。逐照片记录成功或失败，取消保留已经完成的输出；命名继续使用 `_watermarked` 与编号，遇到竞争换名重试，已有文件不覆盖。目前目标照片尺寸为应用方向后的原尺寸；输出文件 PPI 元数据写入、可调导出尺寸及 Gallery 项目持久化尚未提供。
 
-“从照片效果创建 Studio 草稿”捕获已提交模板覆盖，不固化照片文字或自动解析品牌。共享 InfoBar 按出现配置分组，配置不同才分离内容树并生成确定性的独立 ID，重写引用、能力并返回 ID 映射；相同配置可继续共享。新草稿没有库保存基线或保存目标，来源记录 instanceId；样片路径、独立元数据覆盖和 PPI 只进入预览上下文。已有 Studio 脏草稿时复用确认流程，取消保留旧草稿，确认后才切换与刷新，不改变原照片实例。
+“从照片效果创建 Studio 草稿”捕获已提交模板覆盖，不固化照片文字或自动解析品牌。新草稿没有库保存基线或保存目标，来源记录 instanceId；样片路径、独立元数据覆盖和 PPI 只进入预览上下文。已有 Studio 脏草稿时复用确认流程，取消保留旧草稿，确认后才切换与刷新，不改变原照片实例。
 
 ## 应用配置与模板默认值
 
@@ -185,4 +304,4 @@ Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片
 
 旧单页面、旧格式、旧视觉算法和实时调用旧引擎的对照测试已退出生产架构。历史调查、逐文件处置和验证结果保存在[迁移记录](legacy-retirement-plan.md)，需要定位旧源码时通过对应提交查阅，不要求当前应用保留执行器。历史重构和性能数据见[重构记录](refactoring.md)与[性能测量](performance.md)。
 
-项目持久化、完整 Gallery 字段撤销/重做、跨照片字段 UI、显式实例更新、保持视觉尺寸的 du/pt 换算、输出 PPI 元数据及大图预算等边界见[尚未覆盖的契约边界](gallery-template-flow.md#尚未覆盖的契约边界)。文档收敛不代表这些功能或跨平台桌面验收已经完成。
+项目持久化、完整 Gallery 字段撤销/重做、跨照片字段 UI、显式实例更新、Gallery 字号的 du / pt 单位切换、输出 PPI 元数据及大图预算等边界见[尚未覆盖的契约边界](gallery-template-flow.md#尚未覆盖的契约边界)。文档收敛不代表这些功能或跨平台桌面验收已经完成。
