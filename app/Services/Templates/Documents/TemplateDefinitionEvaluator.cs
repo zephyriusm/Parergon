@@ -5,7 +5,6 @@ using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Fonts;
-using Parergon.App.Services.Icons;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using TemplateModels = Parergon.App.Models.Templates;
@@ -17,15 +16,13 @@ public sealed partial class TemplateDefinitionEvaluator {
     private readonly TemplateDocumentSerializer _serializer;
     private readonly FontRegistry _fonts;
     private readonly LogoRegistry _logos;
-    private readonly IconRegistry _icons;
     private readonly ITextMeasurementService _measurement;
 
     public TemplateDefinitionEvaluator(TemplateDocumentSerializer serializer, FontRegistry fonts,
-        LogoRegistry logos, IconRegistry icons, ITextMeasurementService measurement) {
+        LogoRegistry logos, ITextMeasurementService measurement) {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
         _logos = logos ?? throw new ArgumentNullException(nameof(logos));
-        _icons = icons ?? throw new ArgumentNullException(nameof(icons));
         _measurement = measurement ?? throw new ArgumentNullException(nameof(measurement));
     }
 

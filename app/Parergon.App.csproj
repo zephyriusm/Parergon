@@ -48,10 +48,6 @@
               Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\icons\**\*"
-              Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
-              CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\assets\template-previews\library-previews.json"
               Link="assets\template-previews\library-previews.json"
               CopyToOutputDirectory="PreserveNewest"

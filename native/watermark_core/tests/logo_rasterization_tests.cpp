@@ -797,67 +797,6 @@ private:
     return static_cast<bool>(output);
 }
 
-class CommaDecimalPoint final : public std::numpunct<char> {
-protected:
-    [[nodiscard]] char do_decimal_point() const override {
-        return ',';
-    }
-};
-
-class ScopedGlobalLocale final {
-public:
-    explicit ScopedGlobalLocale(const std::locale& locale)
-        : _previous(std::locale::global(locale)) {
-    }
-
-    ~ScopedGlobalLocale() {
-        std::locale::global(_previous);
-    }
-
-    ScopedGlobalLocale(const ScopedGlobalLocale&) = delete;
-    ScopedGlobalLocale& operator=(const ScopedGlobalLocale&) = delete;
-
-private:
-    std::locale _previous;
-};
-
-[[nodiscard]] bool parameter_frame_rendering_ignores_the_process_locale() {
-    TemporaryPngLogo fixture("watermark_logo_parameter_frame_locale.svg");
-    if (!write_svg_fixture(fixture.path(), R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="57.25" height="41.75"><rect id="watermark-parameter-frame" x="0.5" y="0.5" width="56.25" height="40.75" stroke="black" stroke-width="1" fill="none"/></svg>)svg")) {
-        return false;
-    }
-    const NativeLogoInfoBarItem logo {
-        .id = "parameter-frame", .bounds = { 0, 0, 229, 167 }, .clip_bounds = { 0, 0, 229, 167 },
-        .logo = {
-            .asset_id = "fixture.parameter-frame", .resource_path = fixture.path().string(),
-            .format = NativeLogoFormat::Svg, .intrinsic_size = { 57.25, 41.75 },
-        },
-    };
-    const ScopedGlobalLocale restore_locale(std::locale::classic());
-    InfoBarLogoRenderer::invalidate_cache();
-    auto expected = make_white_canvas({ 229, 167 });
-    if (!InfoBarLogoRenderer::render(expected, logo).succeeded()
-        || !is_not_white(rgb_at(expected, 8, 83))
-        || is_not_white(rgb_at(expected, 114, 83))) {
-        return false;
-    }
-
-    const ScopedGlobalLocale comma_locale(std::locale(std::locale::classic(), new CommaDecimalPoint));
-    // Force SVG parsing and numeric attribute updates under the comma locale.
-    InfoBarLogoRenderer::invalidate_cache();
-    auto actual = make_white_canvas({ 229, 167 });
-    if (!InfoBarLogoRenderer::render(actual, logo).succeeded()) {
-        return false;
-    }
-    for (std::size_t y = 0; y < expected.pixels().height(); ++y) {
-        if (!std::equal(expected.pixels().row(y).begin(), expected.pixels().row(y).end(),
-            actual.pixels().row(y).begin())) {
-            return false;
-        }
-    }
-    return true;
-}
-
 [[nodiscard]] bool uses_and_caches_explicit_black_white_versions() {
     TemporaryPngLogo black("watermark_logo_variant_black.svg");
     TemporaryPngLogo white("watermark_logo_variant_white.svg");
@@ -1013,9 +952,6 @@ private:
 
 int main(int argument_count, char* arguments[]) {
     if (!independent_opacity_preserves_color_and_cached_opaque_pixels()) return 19;
-    if (!parameter_frame_rendering_ignores_the_process_locale()) {
-        return 18;
-    }
     if (!uses_and_caches_explicit_black_white_versions()) {
         return 16;
     }

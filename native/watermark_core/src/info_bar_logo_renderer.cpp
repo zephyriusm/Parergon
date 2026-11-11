@@ -55,8 +55,6 @@ constexpr std::size_t kLogoCacheMaximumEntries = 128U;
 
 // Stroke width in the parameter frame's 57 x 41 SVG coordinate system.
 // Edit this value and rebuild; 1.0 preserves the original frame thickness.
-constexpr double kParameterFrameStrokeWidth = 3.0;
-static_assert(kParameterFrameStrokeWidth > 0.0 && kParameterFrameStrokeWidth < 41.0);
 
 struct LogoCacheKey {
     std::string resource_path;
@@ -356,29 +354,6 @@ struct RasterBounds {
     return ImageResult<std::string>::success(std::move(contents));
 }
 
-[[nodiscard]] std::string format_svg_number(double value) {
-    std::ostringstream output;
-    // SVG numbers always use a decimal point, regardless of the process locale.
-    output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<double>::max_digits10) << value;
-    return output.str();
-}
-
-void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
-    auto frame = document.getElementById("watermark-parameter-frame");
-    if (frame.isNull()) {
-        return;
-    }
-
-    // Keep the full stroke inside the viewport when increasing its thickness.
-    const auto inset = format_svg_number(kParameterFrameStrokeWidth / 2.0);
-    frame.setAttribute("stroke-width", format_svg_number(kParameterFrameStrokeWidth));
-    frame.setAttribute("x", inset);
-    frame.setAttribute("y", inset);
-    frame.setAttribute("width", format_svg_number(document.width() - kParameterFrameStrokeWidth));
-    frame.setAttribute("height", format_svg_number(document.height() - kParameterFrameStrokeWidth));
-}
-
 [[nodiscard]] ImageResult<DecodedImage> rasterize_svg(
     const NativeResolvedLogo& logo,
     std::size_t target_width,
@@ -405,8 +380,6 @@ void apply_parameter_frame_stroke_width(lunasvg::Document& document) {
             ImageErrorCode::InvalidImageData,
             "SVG Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
     }
-
-    apply_parameter_frame_stroke_width(*document);
 
     auto bitmap = document->renderToBitmap(
         static_cast<int>(target_width),

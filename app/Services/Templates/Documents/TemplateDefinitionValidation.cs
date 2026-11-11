@@ -199,12 +199,6 @@ public sealed partial class TemplateDocumentValidator {
                         UnitInterval(logo.Opacity, item.Path + ".opacity");
                         GraphicSize(logo.Size, item.Path + ".size");
                         break;
-                    case IconNode icon:
-                        ResourceId(icon.AssetId, item.Path + ".assetId");
-                        Tint(icon.Tint, item.Path + ".tint");
-                        UnitInterval(icon.Opacity, item.Path + ".opacity");
-                        GraphicSize(icon.Size, item.Path + ".size");
-                        break;
                     case RuleNode rule:
                         EnumValue(rule.Direction, item.Path + ".direction");
                         Nonnegative(rule.StrokeWidth, item.Path + ".strokeWidth");

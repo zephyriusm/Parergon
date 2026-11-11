@@ -9,7 +9,6 @@
 | 目录 | 注册文件 | 管理对象 |
 | --- | --- | --- |
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
-| `assets/icons/` | `icons.json`，版本 `2` | 固定模板图标与参数外框 |
 | `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
 | `assets/template-previews/` | `library-previews.json`，版本 `4` | v8 样图、拍摄元数据与受控模板卡片；唯一发布清单 |
 
@@ -128,19 +127,13 @@ FontRegistry 和 Native 测量接口可按给定字重/斜体选择真实 face �
 
 资源错误给出诊断，模板逻辑只引用 `assetId`。重着色、自动单色处理和显示宽高比由已解析资源与上游布局决定，不修改源素材。
 
-v8 Logo 与 Icon 使用显式节点设计盒和 contain：模板声明节点大小、容器布局、对齐、tint、opacity 与裁切，不根据文字字号隐式改变 Logo 大小，也不执行旧双 Logo 分组、重心修正、防碰撞缩放或信息栏级百分比算法。需要两个品牌、连接文字或图标时，定义独立节点与容器关系。Gallery 只在模板发布相应能力时编辑现有节点 source/size；增删和结构设计归 Studio。
+Logo 使用显式节点设计盒和 contain：模板声明节点大小、容器布局、对齐、tint、opacity 与裁切，不根据文字字号隐式改变 Logo 大小，也不执行旧双 Logo 分组、重心修正、防碰撞缩放或信息栏级百分比算法。需要两个品牌或连接文字时，定义独立节点与容器关系。Gallery 只在模板发布相应能力时编辑现有节点 source/size；增删和结构设计归 Studio。
 
 注册表中的 intrinsicSize 与可用变体仍为资源解析提供数据；共享可见内容边界测量及其缓存测试保留，但它不是当前 v8 布局的隐式尺寸来源。旧 `sizingRules` 或应用设置里的 Logo 默认字段不将旧模板执行逻辑带回容器计划。
 
-## 图标注册
+## 参数标签
 
-`IconRegistry` 从独立 `assets/icons/icons.json` 读取固定装饰，当前同样使用版本 `2` 与 `logos` 数组，复用图形加载和路径校验。资源标识必须以 `icon.` 开头，图标不参与相机厂商匹配、品牌选择器。
-
-当前注册 `icon.camera.aperture`、`icon.camera.shutter`、`icon.camera.iso` 与 `icon.camera.parameter-frame`。已登记 ID 可被新版用户设计引用，不能仅因内置模板没有引用就删除资源。IconNode 使用注册 assetId，与普通 Logo 的自动品牌选择分开。
-
-### 分类模板素材与内部装饰
-
-`assets/icons` 是模板可引用的外部素材根，按分类组织文件不改变逻辑 ID。通用参数标签可以由内部 Text、容器 padding、背景、边框和圆角表达；当前 Impression v8 使用内部装饰，不依赖旧 parameter-frame SVG 的特殊标签逻辑。保留该 SVG 及注册 ID 是开放资源兼容边界，不表示旧模板引擎仍存在。
+模板不再有独立的“图标”对象，也没有 `assets/icons` 素材目录。光圈、快门、ISO 这类参数标签是文字对象自带的标签（`label`）：标签使用数值的字体、粗细与颜色，可选描边外框，由渲染器直接绘制，不依赖 SVG 素材。
 
 ## 模板预览资产
 

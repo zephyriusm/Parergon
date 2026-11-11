@@ -4,7 +4,7 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Studio;
 
-public enum StudioNewNodeKind { Text, Container, Spacer, Rule, Logo, Icon }
+public enum StudioNewNodeKind { Text, Container, Spacer, Rule, Logo }
 
 public sealed record StudioStructureEditResult(TemplateDefinition Definition, string? SelectedNodeId);
 
@@ -183,9 +183,6 @@ public sealed partial class StudioStructureEditor {
             },
             StudioNewNodeKind.Logo => new LogoNode {
                 NodeId = id, Size = FixedSize(64, 64), Source = new NoLogoSource(),
-            },
-            StudioNewNodeKind.Icon => new IconNode {
-                NodeId = id, Size = FixedSize(24, 24), AssetId = "icon.camera.aperture",
             },
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };

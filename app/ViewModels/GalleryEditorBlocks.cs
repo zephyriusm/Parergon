@@ -17,7 +17,6 @@ public static class GalleryEditorBlockRegistry {
         ["node.enabled"] = GalleryEditorBlockKind.Visibility,
         ["text.content"] = GalleryEditorBlockKind.TextContent,
         ["graphic.source"] = GalleryEditorBlockKind.Graphic,
-        ["graphic.assetId"] = GalleryEditorBlockKind.Graphic,
         ["graphic.tint"] = GalleryEditorBlockKind.Graphic,
         ["graphic.opacity"] = GalleryEditorBlockKind.Graphic,
         ["text.font.familyId"] = GalleryEditorBlockKind.Typography,

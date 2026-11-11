@@ -25,7 +25,7 @@ function(parergon_package_stage output_variable)
         templates/classic_camera/entry.json
         templates/classic_camera/template.json
         config/defaults.json
-        assets/fonts/fonts.json assets/logos/logos.json assets/icons/icons.json
+        assets/fonts/fonts.json assets/logos/logos.json
         assets/template-previews/library-previews.json
     )
     file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"

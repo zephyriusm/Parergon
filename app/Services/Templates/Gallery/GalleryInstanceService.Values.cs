@@ -19,7 +19,7 @@ public sealed partial class GalleryInstanceService {
         }
         return property switch {
             "text.content" => Json<DesignTextContent>(value),
-            "text.font.familyId" or "graphic.assetId" or "formatting.locale" => Json<string>(value),
+            "text.font.familyId" or "formatting.locale" => Json<string>(value),
             "text.font.weight" => Json<int>(value),
             "text.font.slant" => Json<FontSlant>(value),
             "text.font.fallbackFamilyIds" => Json<ImmutableArray<string>>(value),
@@ -53,7 +53,7 @@ public sealed partial class GalleryInstanceService {
             && mode.GetString() == "inherit") return new GalleryInheritValue();
         return property switch {
             "text.content" => Read<DesignTextContent>(value),
-            "text.font.familyId" or "graphic.assetId" or "formatting.locale" => Read<string>(value),
+            "text.font.familyId" or "formatting.locale" => Read<string>(value),
             "text.font.weight" => Read<int>(value),
             "text.font.slant" => Read<FontSlant>(value),
             "text.font.fallbackFamilyIds" => Read<ImmutableArray<string>>(value),
@@ -158,9 +158,8 @@ public sealed partial class GalleryInstanceService {
             "node.size.width" => new GalleryValue<AxisSize>((node.Size ?? new()).Width),
             "node.size.height" => new GalleryValue<AxisSize>((node.Size ?? new()).Height),
             "graphic.source" => new GalleryValue<LogoSourceSpec>(((LogoNode)node).Source),
-            "graphic.assetId" => new GalleryValue<string>(((IconNode)node).AssetId),
-            "graphic.tint" => new GalleryValue<GraphicTint>(node is LogoNode logo ? logo.Tint : ((IconNode)node).Tint),
-            "graphic.opacity" => new GalleryValue<double>(node is LogoNode graphic ? graphic.Opacity : ((IconNode)node).Opacity),
+            "graphic.tint" => new GalleryValue<GraphicTint>(((LogoNode)node).Tint),
+            "graphic.opacity" => new GalleryValue<double>(((LogoNode)node).Opacity),
             "container.padding" => new GalleryValue<Insets>(((ContainerNode)node).Padding),
             "container.background" => ((ContainerNode)node).Background is { } background ? new GalleryValue<BackgroundSpec>(background)
                 : new GalleryMissingValue(),

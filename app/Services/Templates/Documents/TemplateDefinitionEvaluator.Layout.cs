@@ -64,9 +64,6 @@ public sealed partial class TemplateDefinitionEvaluator {
                     if (assetId is null) throw Failure(path + ".source", "No registered Logo is available for this photo's camera make.");
                     return Graphic(source, id, infoBarId, style, ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
                         logo.Tint, logo.Opacity, path);
-                case IconNode icon:
-                    return Graphic(source, id, infoBarId, style, ResolveGraphic(() => _owner._icons.ResolveRequired(icon.AssetId), path + ".assetId"),
-                        icon.Tint, icon.Opacity, path);
                 case RuleNode rule:
                     _leaves.Add(id, new ContainerRectanglePaint(DuSize.Zero, Foreground(rule.Foreground, id, infoBarId)) {
                         StrokeWidthDu = rule.StrokeWidth, HorizontalRule = rule.Direction == RuleDirection.Horizontal,

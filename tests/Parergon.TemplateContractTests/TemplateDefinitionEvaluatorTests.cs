@@ -6,7 +6,6 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Fonts;
-using Parergon.App.Services.Icons;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
@@ -174,17 +173,17 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     [Fact]
-    public void Logo_none_is_removed_even_when_its_empty_policy_is_keep_and_icon_resources_are_resolved_separately() {
+    public void Logo_none_is_removed_even_when_its_empty_policy_is_keep_and_a_registered_logo_keeps_its_tint_and_opacity() {
         var definition = Source;
         var root = Root(definition);
         definition = WithRoot(definition, root with { Children = [
             new ChildSlot { Node = new LogoNode { NodeId = "no-logo", Source = new NoLogoSource(), EmptyBehavior = EmptyBehavior.Keep,
                 Visibility = new MetadataPresentVisibility(MetadataFieldNames.GpsLatitude), Size = new NodeSize { Width = Fixed(64), Height = Fixed(64) } } },
-            new ChildSlot { Node = new IconNode { NodeId = "icon", AssetId = "icon.camera.aperture", Size = new NodeSize { Width = Fixed(40) }, Opacity = 0.5, Tint = new SolidGraphicTint { Color = "#FF112233" } } },
+            new ChildSlot { Node = new LogoNode { NodeId = "mark", Source = new RegisteredLogoSource { AssetId = "brand.zeiss" }, Size = new NodeSize { Width = Fixed(40) }, Opacity = 0.5, Tint = new SolidGraphicTint { Color = "#FF112233" } } },
         ] });
         var result = Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN });
         var graphic = Assert.IsType<ContainerGraphicPaint>(Assert.Single(result.Document.Leaves).Value);
-        Assert.Equal("icon.camera.aperture", graphic.ResolvedResource!.AssetId);
+        Assert.Equal("brand.zeiss", graphic.ResolvedResource!.AssetId);
         Assert.Equal(0.5, graphic.Opacity);
         Assert.Equal(new Shared.ArgbColor(255, 17, 34, 51), graphic.TintColor);
         var evaluated = result.Document.Layout.InfoBars[0].Root;
@@ -316,7 +315,7 @@ public sealed class TemplateDefinitionEvaluatorTests {
         Assert.Contains("background", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
     }
 
-    private TemplateDefinitionEvaluator Evaluator() => new(_serializer, new FontRegistry(), new LogoRegistry(), new IconRegistry(), new Measurement());
+    private TemplateDefinitionEvaluator Evaluator() => new(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
     private TemplateEvaluationResult Evaluate(TemplateDefinition definition, ImageMetadata metadata) => Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
     private static ContainerTextPaint TextPaint(TemplateEvaluationResult result) => Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
     private static ContainerNode Root(TemplateDefinition definition) => (ContainerNode)definition.InfoBars[0].Root;

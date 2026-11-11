@@ -183,15 +183,14 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public async Task New_Icon_and_composition_properties_keep_their_ids_through_save_and_reopen() {
+    public async Task New_Logo_and_composition_properties_keep_their_ids_through_save_and_reopen() {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
-        workspace.AddIconCommand.Execute(null);
-        var iconId = workspace.SelectedNode!.NodeId;
-        var icon = Assert.IsType<IconNode>(workspace.SelectedNode.Node);
-        Assert.False(string.IsNullOrWhiteSpace(icon.AssetId));
-        Assert.NotNull(icon.Size);
+        workspace.AddLogoCommand.Execute(null);
+        var logoId = workspace.SelectedNode!.NodeId;
+        var logo = Assert.IsType<LogoNode>(workspace.SelectedNode.Node);
+        Assert.NotNull(logo.Size);
         workspace.SelectedNode = workspace.RootNodes[0];
         workspace.NodeEditor!.StackGap = "27.5";
         Assert.True(workspace.TryApplyInputs());
@@ -214,8 +213,8 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.Equal(copiedRootId, workspace.SelectedNode.NodeId);
         var copiedRoot = Assert.IsType<ContainerNode>(workspace.SelectedNode.Node);
         Assert.Equal(27.5, Assert.IsType<StackLayout>(copiedRoot.Layout).Gap);
-        Assert.Contains(Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node).Children, slot => slot.Node.NodeId == iconId);
-        Assert.IsType<IconNode>(copiedRoot.Children.Single(slot => slot.Node is IconNode).Node);
+        Assert.Contains(Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node).Children, slot => slot.Node.NodeId == logoId);
+        Assert.IsType<LogoNode>(copiedRoot.Children.Single(slot => slot.Node is LogoNode).Node);
     }
 
     [Fact]

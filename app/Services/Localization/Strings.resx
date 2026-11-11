@@ -453,7 +453,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_NodeSpacer" xml:space="preserve"><value>Spacer</value></data>
   <data name="Studio_NodeRule" xml:space="preserve"><value>Rule</value></data>
   <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Studio_NodeIcon" xml:space="preserve"><value>Icon</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>This content has multiple segments or formatting. Choosing literal text or a simple binding replaces that content.</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>Choose sample photo</value></data>
   <data name="Studio_RefreshPreview" xml:space="preserve"><value>Refresh preview</value></data>
@@ -511,7 +510,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_SeparatorIdle" xml:space="preserve"><value>Shown when Logo 2 is set</value></data>
   <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>Camera model symbols</value></data>
   <data name="Gallery_FieldFontFamily" xml:space="preserve"><value>Font family</value></data>
-  <data name="Gallery_FieldGraphic" xml:space="preserve"><value>Graphic</value></data>
   <data name="Gallery_FieldLocale" xml:space="preserve"><value>Formatting language</value></data>
   <data name="Gallery_FieldTemplate" xml:space="preserve"><value>Template field</value></data>
   <data name="Gallery_FieldReadonly" xml:space="preserve"><value>This field cannot be edited.</value></data>
@@ -585,7 +583,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidGridColumns" xml:space="preserve"><value>Choose between 1 and 64 Grid columns.</value></data>
   <data name="Studio_FullDesignInspector" xml:space="preserve"><value>Design and Gallery capabilities</value></data>
   <data name="Studio_ApplyToGallery" xml:space="preserve"><value>Apply to checked photos</value></data>
-  <data name="Studio_AddIcon" xml:space="preserve"><value>Add icon</value></data>
   <data name="Studio_AddInfoBar" xml:space="preserve"><value>New content</value></data>
   <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>Place selected content on side</value></data>
   <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>Overlay selected content</value></data>
@@ -712,7 +709,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_TextAlignCenter" xml:space="preserve"><value>Center</value></data>
   <data name="Gallery_TextAlignRight" xml:space="preserve"><value>Right</value></data>
   <data name="Gallery_ObjectLogo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Gallery_ObjectGraphic" xml:space="preserve"><value>Graphic</value></data>
   <data name="Gallery_ObjectContainer" xml:space="preserve"><value>Container</value></data>
   <data name="Gallery_ObjectText" xml:space="preserve"><value>Text</value></data>
   <data name="Gallery_ObjectTemplate" xml:space="preserve"><value>Template</value></data>
@@ -918,7 +914,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioType_GridLayout" xml:space="preserve"><value>Grid</value></data>
   <data name="StudioType_HideNodePolicy" xml:space="preserve"><value>Hide the object</value></data>
   <data name="StudioType_HideSegmentPolicy" xml:space="preserve"><value>Hide the segment</value></data>
-  <data name="StudioType_IconNode" xml:space="preserve"><value>Icon</value></data>
   <data name="StudioType_InfoBarCapabilityTarget" xml:space="preserve"><value>Info bar</value></data>
   <data name="StudioType_InfoBarFrameEdge" xml:space="preserve"><value>Info bar</value></data>
   <data name="StudioType_LineSeparator" xml:space="preserve"><value>Line</value></data>

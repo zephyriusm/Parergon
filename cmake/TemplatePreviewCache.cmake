@@ -44,7 +44,7 @@ endfunction()
 
 function(parergon_preview_input_hash result)
     set(inventory "preview-cache-v1\n${PARERGON_PREVIEW_RUNTIME_IDENTIFIER}\n")
-    foreach(group IN ITEMS config templates fonts logos icons runtime scripts)
+    foreach(group IN ITEMS config templates fonts logos runtime scripts)
         if(group STREQUAL "templates")
             set(root "${PARERGON_PREVIEW_TEMPLATES_DIR}")
             file(GLOB_RECURSE files LIST_DIRECTORIES false RELATIVE "${root}" "${root}/*.json")

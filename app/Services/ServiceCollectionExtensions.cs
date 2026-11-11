@@ -3,7 +3,6 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Fonts;
-using Parergon.App.Services.Icons;
 using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
@@ -47,7 +46,6 @@ public static class ServiceCollectionExtensions {
         services.AddSingleton<FontRegistry>();
         services.AddSingleton<LogoRegistry>();
         services.AddSingleton<LogoContentBoundsReader>();
-        services.AddSingleton<IconRegistry>();
         services.AddSingleton<LogoBrandResolver>();
         services.AddSingleton<NativeRenderContractSerializer>();
         services.AddSingleton<NativeImageExportWriter>();

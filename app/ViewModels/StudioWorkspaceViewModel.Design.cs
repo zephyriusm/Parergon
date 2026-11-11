@@ -56,7 +56,6 @@ public sealed partial class StudioWorkspaceViewModel {
         IEnumerable<StudioPropertyEditorViewModel> Pick(params string[] names) => names.Select(name => section?.Find(name)).OfType<StudioPropertyEditorViewModel>();
         var content = SelectedNode?.Node switch {
             LogoNode => Pick("Source", "Tint", "Opacity"),
-            IconNode => Pick("AssetId", "Tint", "Opacity"),
             _ => [],
         };
         var box = Pick("Size", "Padding", "Background", "Border", "Radius", "Visibility", "EmptyBehavior").ToList();

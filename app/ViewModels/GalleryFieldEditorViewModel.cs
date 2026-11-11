@@ -120,7 +120,6 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
         "stack.crossAlign" => Text("Gallery_FieldAlign", "Alignment"),
         "formatting.cameraModelSymbols" => Text("Gallery_FieldCameraSymbols", "Camera model symbols"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
-        "graphic.assetId" => Text("Gallery_FieldGraphic", "Graphic"),
         "formatting.locale" => Text("Gallery_FieldLocale", "Formatting language"),
         _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) + Field.Rule.Property.Split('.').Last()[1..]),
     };

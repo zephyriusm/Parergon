@@ -111,24 +111,6 @@ public sealed class LogoSizingRuleRegistryTests {
         Assert.Contains(registry.Warnings, warning => warning.Code == LogoRegistryWarningCode.ManifestInvalid);
     }
 
-    [Fact]
-    public void Icon_version_two_manifest_does_not_apply_brand_sizing_rules() {
-        var directory = CreateManifestDirectory("""
-            {
-              "version": 2,
-              "sizingRules": { "ignored": true },
-              "logos": [{ "id": "icon.test", "file": "black.svg", "format": "svg" }]
-            }
-            """, 500, 100);
-        var registry = new LogoRegistry(new LogoRegistryOptions(directory) { UseIconManifest = true });
-
-        var resolved = registry.ResolveRequired("icon.test");
-
-        Assert.Empty(registry.Warnings);
-        Assert.Null(Assert.Single(registry.Resources).SizingRule);
-        Assert.Null(resolved.SizingRule);
-    }
-
     private static LogoRegistry CreateRegistry(string? sizingRules, int width, int height) {
         var sizingProperty = sizingRules is null ? string.Empty : $"\"sizingRules\": {sizingRules},";
         var directory = CreateManifestDirectory($$"""

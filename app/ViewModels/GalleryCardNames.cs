@@ -25,7 +25,6 @@ internal static partial class GalleryCardNames {
         }
         return node switch {
             LogoNode => localization.Get("Gallery_ObjectLogo", "Logo"),
-            IconNode => localization.Get("Gallery_ObjectGraphic", "Graphic"),
             ContainerNode when isLogoGroup => localization.Get("Gallery_ObjectLogo", "Logo"),
             ContainerNode => localization.Get("Gallery_ObjectContainer", "Container"),
             TextNode => localization.Get("Gallery_ObjectText", "Text"),

@@ -85,7 +85,7 @@ public sealed class TemplateDocumentContractTests {
             Children = [
                 new ChildSlot {
                     Layout = new ChildLayout { Row = 0, Column = 0 },
-                    Node = new IconNode { NodeId = "parameter-icon", AssetId = "icons.aperture", Size = graphicSize },
+                    Node = new LogoNode { NodeId = "second-logo", Source = new NoLogoSource(), Size = graphicSize },
                 },
                 new ChildSlot {
                     Layout = new ChildLayout { Row = 0, Column = 1 },
@@ -114,7 +114,7 @@ public sealed class TemplateDocumentContractTests {
         Assert.IsType<GridLayout>(savedGrid.Layout);
         Assert.True(savedGrid.TextStyle!.FontSize!.Inherit);
         Assert.Collection(savedGrid.Children,
-            slot => Assert.IsType<IconNode>(slot.Node),
+            slot => Assert.IsType<LogoNode>(slot.Node),
             slot => Assert.IsType<LogoNode>(slot.Node),
             slot => Assert.IsType<RuleNode>(slot.Node),
             slot => Assert.IsType<SpacerNode>(slot.Node));

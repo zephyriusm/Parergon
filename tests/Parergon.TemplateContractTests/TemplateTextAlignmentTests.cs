@@ -7,7 +7,6 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Fonts;
-using Parergon.App.Services.Icons;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
@@ -119,7 +118,7 @@ public sealed class TemplateTextAlignmentTests {
     }
 
     private ContainerTextPaint Paint(TemplateSnapshot snapshot) {
-        var evaluator = new TemplateDefinitionEvaluator(_serializer, new FontRegistry(), new LogoRegistry(), new IconRegistry(), new Measurement());
+        var evaluator = new TemplateDefinitionEvaluator(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
         return Assert.IsType<ContainerTextPaint>(Assert.Single(evaluator.Evaluate(snapshot,
             new ImageMetadata { CameraModel = "Camera" }, new(new(1000, 600), new(1000, 600))).Document.Leaves).Value);
     }

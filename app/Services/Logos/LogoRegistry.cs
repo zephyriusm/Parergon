@@ -155,18 +155,16 @@ public sealed class LogoRegistry {
         }
 
         if (manifest is null
-            || (options.UseIconManifest ? manifest.Version != 2 || manifest.Logos is null : manifest.Version != 3 || manifest.Brands is null)) {
+            || manifest.Version != 3 || manifest.Brands is null) {
             warnings.Add(new LogoRegistryWarning(
                 LogoRegistryWarningCode.ManifestInvalid,
-                options.UseIconManifest
-                    ? "Icon registry manifest must declare version 2 and a logos array."
-                    : "Logo registry manifest must declare version 3 and a brands array.",
+                "Logo registry manifest must declare version 3 and a brands array.",
                 manifestPath));
             return new LoadResult(resources, Array.Empty<LogoResource>(), warnings.AsReadOnly());
         }
 
         IReadOnlyList<LogoSizingRule> sizingRules = LogoSizingRule.DefaultRules;
-        if (!options.UseIconManifest && !TryReadSizingRules(manifest.SizingRules, out sizingRules)) {
+        if (!TryReadSizingRules(manifest.SizingRules, out sizingRules)) {
             warnings.Add(new LogoRegistryWarning(
                 LogoRegistryWarningCode.ManifestInvalid,
                 "Logo sizingRules must be a non-empty array with unique ids, a first minAspectRatio of zero, strictly increasing thresholds, and positive container dimensions.",
@@ -174,9 +172,7 @@ public sealed class LogoRegistry {
             return new LoadResult(resources, Array.Empty<LogoResource>(), warnings.AsReadOnly());
         }
 
-        var ordered = options.UseIconManifest
-            ? LoadIcons(options, manifest.Logos!, resources, warnings)
-            : LoadBrands(options, manifest.Brands!, sizingRules, resources, warnings);
+        var ordered = LoadBrands(options, manifest.Brands!, sizingRules, resources, warnings);
 
         return new LoadResult(resources, ordered.AsReadOnly(), warnings.AsReadOnly());
     }
@@ -303,40 +299,6 @@ public sealed class LogoRegistry {
 
         sizingRules = rules.AsReadOnly();
         return true;
-    }
-
-    private static List<LogoResource> LoadIcons(
-        LogoRegistryOptions options,
-        IReadOnlyList<LogoRegistryManifestEntry?> entries,
-        Dictionary<string, LogoResource> resources,
-        List<LogoRegistryWarning> warnings) {
-        var ordered = new List<LogoResource>();
-        foreach (var entry in entries) {
-            if (entry is null || !IsLogicalId(entry.Id) || string.IsNullOrWhiteSpace(entry.File)
-                || !Enum.TryParse<LogoFormat>(entry.Format, true, out var format) || !Enum.IsDefined(format)) {
-                warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                    "Each icon entry requires a logical id, file, and supported format.", options.ManifestPath));
-                continue;
-            }
-
-            var assetId = entry.Id!.Trim();
-            var variant = LoadVariant(options.LogoDirectory, assetId, "icon", entry.File, warnings, format);
-            if (variant is null) {
-                continue;
-            }
-
-            var resource = new LogoResource(assetId, variant.RelativePath, variant.AbsolutePath, variant.Format,
-                variant.IntrinsicSize, variant.IsAvailable, Array.Empty<string>(), false);
-            if (resources.TryAdd(assetId, resource)) {
-                ordered.Add(resource);
-            }
-            else {
-                warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.DuplicateLogoId,
-                    $"Icon registry contains duplicate id '{assetId}'; the later entry is ignored.", options.ManifestPath));
-            }
-        }
-
-        return ordered;
     }
 
     private static bool IsLogicalId(string? value) {
@@ -582,7 +544,6 @@ public sealed class LogoRegistry {
     private sealed record LogoRegistryManifest(
         int Version,
         IReadOnlyList<LogoRegistryBrand?>? Brands,
-        IReadOnlyList<LogoRegistryManifestEntry?>? Logos,
         JsonElement SizingRules);
 
     private sealed record LogoRegistrySizingRule(
@@ -604,13 +565,6 @@ public sealed class LogoRegistry {
         LogoRegistryVariants? Variants);
 
     private sealed record LogoRegistryVariants(string? Color, string? Black, string? White);
-
-    private sealed record LogoRegistryManifestEntry(
-        string? Id,
-        string? File,
-        string? Format,
-        IReadOnlyList<string?>? MakePatterns,
-        bool? Fallback);
 
     private sealed record LoadResult(
         IReadOnlyDictionary<string, LogoResource> Resources,

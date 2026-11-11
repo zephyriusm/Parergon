@@ -270,7 +270,6 @@ public sealed record MetadataPresentVisibility(string Field) : VisibilityConditi
 [JsonDerivedType(typeof(ContainerNode), "container")]
 [JsonDerivedType(typeof(TextNode), "text")]
 [JsonDerivedType(typeof(LogoNode), "logo")]
-[JsonDerivedType(typeof(IconNode), "icon")]
 [JsonDerivedType(typeof(RuleNode), "rule")]
 [JsonDerivedType(typeof(SpacerNode), "spacer")]
 public abstract record DesignNode {
@@ -425,11 +424,6 @@ public sealed record RegisteredLogoSource : LogoSourceSpec {
 
 public sealed record LogoNode : DesignNode {
     public required LogoSourceSpec Source { get; init; }
-    public GraphicTint Tint { get; init; } = new NoGraphicTint();
-    public double Opacity { get; init; } = 1;
-}
-public sealed record IconNode : DesignNode {
-    public required string AssetId { get; init; }
     public GraphicTint Tint { get; init; } = new NoGraphicTint();
     public double Opacity { get; init; } = 1;
 }

@@ -46,7 +46,7 @@ set(published_files
         Parergon.dll Parergon.exe Parergon.deps.json
         config/defaults.json
         templates/minimal/template.json assets/fonts/fonts.json
-        assets/logos/logos.json assets/icons/icons.json
+        assets/logos/logos.json
         assets/template-previews/library-previews.json
         tools/exiftool-13.59/win_x64/exiftool.exe
         tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
@@ -54,8 +54,7 @@ file(GLOB bundled_entries RELATIVE "${PARERGON_TEST_SOURCE_DIR}"
     "${PARERGON_TEST_SOURCE_DIR}/templates/*/entry.json")
 foreach(entry IN LISTS bundled_entries)
     get_filename_component(template_directory "${entry}" DIRECTORY)
-    list(APPEND published_files "${entry}" "${template_directory}/template.json"
-        "${template_directory}/capabilities.json")
+    list(APPEND published_files "${entry}" "${template_directory}/template.json")
 endforeach()
 foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll)
     get_filename_component(directory "${input}/${path}" DIRECTORY)
@@ -217,12 +216,12 @@ run_stage("")
 # while replacing either a mapped image or its metadata invalidates the batch.
 foreach(location IN ITEMS first relocated)
     set(fingerprint_root "${test_root}/fingerprints/${location}")
-    foreach(group IN ITEMS config templates fonts logos icons runtime scripts inputs)
+    foreach(group IN ITEMS config templates fonts logos runtime scripts inputs)
         file(MAKE_DIRECTORY "${fingerprint_root}/${group}")
     endforeach()
     file(WRITE "${fingerprint_root}/config/defaults.json" "{}")
     file(WRITE "${fingerprint_root}/templates/template.json" "{}")
-    foreach(group IN ITEMS fonts logos icons)
+    foreach(group IN ITEMS fonts logos)
         file(WRITE "${fingerprint_root}/${group}/resource.txt" "resource")
     endforeach()
     file(WRITE "${fingerprint_root}/runtime/app.dll" "managed")
@@ -237,7 +236,7 @@ foreach(location IN ITEMS first relocated)
         "{\"version\":1,\"templates\":{\"first\":{\"file\":\"mapped.jpg\",\"manifest\":\"mapped.json\"},\"second\":null}}")
     # The normal assets subtree is kept separate from build inputs.
     file(MAKE_DIRECTORY "${fingerprint_root}/assets")
-    foreach(group IN ITEMS fonts logos icons)
+    foreach(group IN ITEMS fonts logos)
         file(COPY "${fingerprint_root}/${group}" DESTINATION "${fingerprint_root}/assets")
     endforeach()
     set(PARERGON_PREVIEW_RUNTIME_IDENTIFIER win-x64)
@@ -381,8 +380,7 @@ function(check_existing_preview_build)
     endif()
     foreach(name IN ITEMS first second)
         file(MAKE_DIRECTORY "${PARERGON_PREVIEW_TEMPLATES_DIR}/${name}")
-        file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/${name}/template.json" "{\"formatVersion\":8}")
-        file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/${name}/capabilities.json" "{\"formatVersion\":2,\"rules\":[]}")
+        file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/${name}/template.json" "{\"formatVersion\":9}")
     endforeach()
     file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/first/entry.json"
         "{\"templateId\":\"builtin.first\",\"thumbnailId\":\"${fixture_id}\"}")
@@ -426,7 +424,7 @@ function(check_existing_preview_build)
     if(NOT asset_hash STREQUAL no_original_hash)
         message(FATAL_ERROR "Direct sample catalogs must not depend on an original photo or ExifTool.")
     endif()
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/first/template.json" "{\"formatVersion\":8,\"description\":\"changed template\"}")
+    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/first/template.json" "{\"formatVersion\":9,\"description\":\"changed template\"}")
     parergon_preview_asset_hash(changed_template_hash)
     if(NOT asset_hash STREQUAL changed_template_hash)
         message(FATAL_ERROR "Template content changes must not regenerate existing example images.")
@@ -491,10 +489,9 @@ function(check_existing_preview_build)
         message(FATAL_ERROR "A completed cache must stage all expected images: ${cached_stage_output}${cached_stage_error}")
     endif()
     file(MAKE_DIRECTORY "${PARERGON_PREVIEW_TEMPLATES_DIR}/new")
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/new/template.json" "{\"formatVersion\":8}")
+    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/new/template.json" "{\"formatVersion\":9}")
     file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/new/entry.json"
         "{\"templateId\":\"builtin.new\",\"thumbnailId\":\"new-template\"}")
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/new/capabilities.json" "{\"formatVersion\":2,\"rules\":[]}")
     parergon_preview_ready_inventory("${preview_directory}" incomplete_hash incomplete_files)
     if(incomplete_hash)
         message(FATAL_ERROR "A new template without a preview must require generation.")

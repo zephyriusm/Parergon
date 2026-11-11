@@ -167,7 +167,6 @@
                                         <MenuItem Header="{DynamicResource Studio_NodeSpacer}" Command="{Binding AddSpacerCommand}" />
                                         <MenuItem Header="{DynamicResource Studio_NodeRule}" Command="{Binding AddRuleCommand}" />
                                         <MenuItem Header="{DynamicResource Studio_NodeLogo}" Command="{Binding AddLogoCommand}" />
-                                        <MenuItem Header="{DynamicResource Studio_NodeIcon}" Command="{Binding AddIconCommand}" />
                                     </MenuItem>
                                     <MenuItem Header="{DynamicResource Studio_OutlineDuplicate}" Command="{Binding DuplicateHereCommand}" />
                                     <MenuItem Header="{DynamicResource Studio_RemoveNode}" Command="{Binding RemoveNodeCommand}" InputGesture="Delete" />

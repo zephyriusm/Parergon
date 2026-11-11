@@ -453,7 +453,6 @@
   <data name="Studio_NodeSpacer" xml:space="preserve"><value>留白</value></data>
   <data name="Studio_NodeRule" xml:space="preserve"><value>装饰线</value></data>
   <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Studio_NodeIcon" xml:space="preserve"><value>图标</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>当前内容包含多个片段或格式设置。选择静态文字或简单绑定将替换这些内容。</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>选择样片</value></data>
   <data name="Studio_RefreshPreview" xml:space="preserve"><value>刷新预览</value></data>
@@ -511,7 +510,6 @@
   <data name="Gallery_SeparatorIdle" xml:space="preserve"><value>选择副 Logo 后显示</value></data>
   <data name="Gallery_FieldCameraSymbols" xml:space="preserve"><value>相机型号符号化</value></data>
   <data name="Gallery_FieldFontFamily" xml:space="preserve"><value>字体族</value></data>
-  <data name="Gallery_FieldGraphic" xml:space="preserve"><value>图形</value></data>
   <data name="Gallery_FieldLocale" xml:space="preserve"><value>作品文字语言</value></data>
   <data name="Gallery_FieldTemplate" xml:space="preserve"><value>模板字段</value></data>
   <data name="Gallery_FieldReadonly" xml:space="preserve"><value>此字段不可编辑。</value></data>
@@ -585,7 +583,6 @@
   <data name="Studio_InvalidGridColumns" xml:space="preserve"><value>网格列数应介于 1 和 64 之间。</value></data>
   <data name="Studio_FullDesignInspector" xml:space="preserve"><value>全部设计属性与 Gallery 编辑能力</value></data>
   <data name="Studio_ApplyToGallery" xml:space="preserve"><value>应用到勾选照片</value></data>
-  <data name="Studio_AddIcon" xml:space="preserve"><value>添加图标</value></data>
   <data name="Studio_AddInfoBar" xml:space="preserve"><value>新建内容</value></data>
   <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>将当前内容放置到侧边</value></data>
   <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>叠加放置当前内容</value></data>
@@ -712,7 +709,6 @@
   <data name="Gallery_TextAlignCenter" xml:space="preserve"><value>居中</value></data>
   <data name="Gallery_TextAlignRight" xml:space="preserve"><value>右对齐</value></data>
   <data name="Gallery_ObjectLogo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Gallery_ObjectGraphic" xml:space="preserve"><value>图形</value></data>
   <data name="Gallery_ObjectContainer" xml:space="preserve"><value>容器</value></data>
   <data name="Gallery_ObjectText" xml:space="preserve"><value>文字</value></data>
   <data name="Gallery_ObjectTemplate" xml:space="preserve"><value>模板全局</value></data>
@@ -918,7 +914,6 @@
   <data name="StudioType_GridLayout" xml:space="preserve"><value>网格</value></data>
   <data name="StudioType_HideNodePolicy" xml:space="preserve"><value>隐藏对象</value></data>
   <data name="StudioType_HideSegmentPolicy" xml:space="preserve"><value>隐藏该片段</value></data>
-  <data name="StudioType_IconNode" xml:space="preserve"><value>图标</value></data>
   <data name="StudioType_InfoBarCapabilityTarget" xml:space="preserve"><value>信息栏</value></data>
   <data name="StudioType_InfoBarFrameEdge" xml:space="preserve"><value>信息栏</value></data>
   <data name="StudioType_LineSeparator" xml:space="preserve"><value>线条</value></data>

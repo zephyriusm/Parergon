@@ -91,7 +91,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         AddSpacerCommand = AddCommand(StudioNewNodeKind.Spacer);
         AddRuleCommand = AddCommand(StudioNewNodeKind.Rule);
         AddLogoCommand = AddCommand(StudioNewNodeKind.Logo);
-        AddIconCommand = AddCommand(StudioNewNodeKind.Icon);
         RemoveNodeCommand = new RelayCommand(RemoveSelection, () => CanStructureEdit && OutlineSelection.Any(node => !node.IsRoot));
         MoveUpCommand = new RelayCommand(() => MoveNode(-1), () => CanMoveNode(-1));
         MoveDownCommand = new RelayCommand(() => MoveNode(1), () => CanMoveNode(1));
@@ -213,7 +212,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public RelayCommand AddSpacerCommand { get; }
     public RelayCommand AddRuleCommand { get; }
     public RelayCommand AddLogoCommand { get; }
-    public RelayCommand AddIconCommand { get; }
     public RelayCommand RemoveNodeCommand { get; }
     public RelayCommand MoveUpCommand { get; }
     public RelayCommand MoveDownCommand { get; }
@@ -404,7 +402,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
-            AddRuleCommand, AddLogoCommand, AddIconCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
+            AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
             RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand }) command.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
