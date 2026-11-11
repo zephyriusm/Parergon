@@ -105,6 +105,90 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
+    public async Task A_container_panel_sets_its_separator_and_box() {
+        using var workspace = Open();
+        Select(workspace, "camera-brand");
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.IsContainer && panel.IsStack && !panel.IsInfoBarRoot);
+        Assert.Equal((StudioObjectPanelViewModel.Glyph, "|"), (panel.Separator!.Value, panel.SeparatorText));
+
+        panel.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Line);
+        panel.SeparatorThickness = "2";
+        panel.PaddingX = "8";
+        panel.PaddingY = "4";
+        panel.Background = panel.BackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Solid);
+        panel.BackgroundColor = "#202020";
+        panel.BorderWidth = "1.5";
+        panel.Radius = "6";
+        panel.Overflow = panel.OverflowOptions.Single(option => option.Value == nameof(OverflowMode.Visible));
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var brand = (ContainerNode)Node(workspace, "camera-brand");
+        var line = Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
+        Assert.Equal(2, line.Width);
+        Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 }, brand.Padding);
+        Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(brand.Background).Color);
+        Assert.Equal((1.5, "#FF000000"), (brand.Border!.Width, brand.Border.Color));
+        Assert.Equal((6d, OverflowMode.Visible), (brand.Radius, brand.Overflow));
+
+        workspace.ObjectPanel!.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
+        workspace.ObjectPanel.BorderWidth = "";
+        await workspace.LiveApplyWork;
+        brand = (ContainerNode)Node(workspace, "camera-brand");
+        Assert.Null(((StackLayout)brand.Layout).Separator);
+        Assert.Null(brand.Border);
+
+        workspace.ObjectPanel.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
+        workspace.ObjectPanel.SeparatorText = " ";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+    }
+
+    [Fact]
+    public void The_card_switch_marks_and_unmarks_a_container_as_one_gallery_card() {
+        using var workspace = Open();
+        Select(workspace, "camera-brand");
+        Assert.True(workspace.CanToggleCard);
+        Assert.False(workspace.IsSelectedCard);
+        workspace.IsSelectedCard = true;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.True(((ContainerNode)Node(workspace, "camera-brand")).AsCard);
+        Assert.True(workspace.IsSelectedCard);
+
+        workspace.IsSelectedCard = false;
+        Assert.False(((ContainerNode)Node(workspace, "camera-brand")).AsCard);
+
+        // An object inside a card, the root and a text cannot be a card themselves.
+        Select(workspace, "camera-model");
+        Assert.False(workspace.CanToggleCard);
+        Select(workspace, "classic-root");
+        Assert.False(workspace.CanToggleCard);
+    }
+
+    [Fact]
+    public async Task An_info_bar_root_sets_the_bar_background_and_shows_its_size_from_the_whole_layout() {
+        using var workspace = Open();
+        Select(workspace, "classic-root");
+        var panel = workspace.ObjectPanel!;
+        Assert.True(panel.IsInfoBarRoot && !panel.HasSizeUnderMore);
+        Assert.Equal("厚度：随内容，最小 92，最大 180 · 留白 左右 24、上下 16", workspace.InfoBarSizeSummary);
+
+        panel.BarColor = "#101010";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
+        Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
+
+        workspace.ObjectPanel!.BarBackground = panel.BarBackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
+        await workspace.LiveApplyWork;
+        Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.FindBar("classic-info")!.Background);
+
+        // The size is changed in the whole layout, beside the frame.
+        workspace.SelectCanvasCommand.Execute(null);
+        Assert.True(workspace.IsCanvasSelected);
+    }
+
+    [Fact]
     public async Task A_logo_panel_sets_its_source_box_tint_and_opacity() {
         using var workspace = Open();
         Select(workspace, "camera-logo");

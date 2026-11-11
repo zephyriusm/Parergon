@@ -10,6 +10,9 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <UserControl.Styles>
+        <Style Selector="views|GalleryFieldEditorView#StudioContentChips TextBlock.gallery-field-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="TreeView#StudioStructureTree TreeViewItem">
             <Setter Property="IsExpanded" Value="True" />
         </Style>
@@ -364,6 +367,25 @@
                                                     <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
                                                 </StackPanel>
                                             </StackPanel>
+                                            <!-- An info bar root: the bar's background; its size is set in the whole layout. -->
+                                            <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot}">
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupInfoBar}" HorizontalAlignment="Left" />
+                                                <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
+                                                    <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
+                                                    <ComboBox x:Name="StudioBarBackgroundInput" Grid.Column="1" ItemsSource="{Binding BarBackgroundOptions}" SelectedItem="{Binding BarBackground, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <views:BlockColorPicker Grid.Column="2" ColorText="{Binding BarPickerColor, Mode=TwoWay}" IsVisible="{Binding IsBarBackgroundSolid}" />
+                                                </Grid>
+                                                <Border Classes="studio-summary" Padding="8,6" CornerRadius="6" Background="{DynamicResource Brush.Background.Muted}">
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock x:Name="StudioInfoBarSizeSummary" Text="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).InfoBarSizeSummary}"
+                                                                   TextWrapping="Wrap" Classes="panel-subtitle" HorizontalAlignment="Left" />
+                                                        <Button x:Name="StudioEditInWholeLayoutButton" Content="{DynamicResource Studio_EditInWholeLayout}" HorizontalAlignment="Left"
+                                                                Command="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).SelectCanvasCommand}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
                                             <!-- Content -->
                                             <StackPanel Spacing="8" IsVisible="{Binding HasContentGroup}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
@@ -501,6 +523,27 @@
                                                     <TextBox x:Name="StudioStackGapInput" Grid.Row="2" Grid.Column="1" Text="{Binding StackGap, Mode=TwoWay}" />
                                                 </Grid>
                                             </StackPanel>
+                                            <StackPanel Spacing="4" IsVisible="{Binding CanToggleCard}">
+                                                <CheckBox x:Name="StudioCardSwitch" Content="{DynamicResource Studio_CardSwitch}" IsChecked="{Binding IsSelectedCard, Mode=TwoWay}" />
+                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CardSwitchHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                            </StackPanel>
+                                            <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsStack}">
+                                                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                                    <TextBlock Text="{DynamicResource Studio_GroupSeparator}" VerticalAlignment="Center" />
+                                                    <ComboBox x:Name="StudioSeparatorInput" Grid.Column="1" ItemsSource="{Binding SeparatorOptions}" SelectedItem="{Binding Separator, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelSeparatorText}" VerticalAlignment="Center" IsVisible="{Binding IsGlyphSeparator}" />
+                                                    <TextBox x:Name="StudioSeparatorTextInput" Grid.Row="1" Grid.Column="1" Text="{Binding SeparatorText, Mode=TwoWay}" IsVisible="{Binding IsGlyphSeparator}" />
+                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelThickness}" VerticalAlignment="Center" IsVisible="{Binding IsLineSeparator}" />
+                                                    <TextBox x:Name="StudioSeparatorThicknessInput" Grid.Row="1" Grid.Column="1" Text="{Binding SeparatorThickness, Mode=TwoWay}" IsVisible="{Binding IsLineSeparator}" />
+                                                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" IsVisible="{Binding IsLineSeparator}" />
+                                                    <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsLineSeparator}">
+                                                        <views:BlockColorPicker ColorText="{Binding SeparatorPickerColor, Mode=TwoWay}" />
+                                                        <TextBox x:Name="StudioSeparatorColorInput" Grid.Column="1" Text="{Binding SeparatorColor, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                    </Grid>
+                                                </Grid>
+                                            </StackPanel>
                                             <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
                                                        TextWrapping="Wrap" HorizontalAlignment="Left" />
                                             <Expander x:Name="StudioMoreGroup" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch"
@@ -517,6 +560,32 @@
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                                         </ComboBox>
                                                         <TextBox x:Name="StudioSizeHeightInput" Grid.Row="1" Grid.Column="2" Text="{Binding Height, Mode=TwoWay}" IsVisible="{Binding IsHeightFixed}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding IsContainer}">
+                                                        <TextBlock Text="{DynamicResource Studio_PanelPaddingX}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <TextBox x:Name="StudioPaddingXInput" Grid.Column="1" Text="{Binding PaddingX, Mode=TwoWay}" IsEnabled="{Binding CanEditPadding}" />
+                                                        <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelPaddingY}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <TextBox x:Name="StudioPaddingYInput" Grid.Row="1" Grid.Column="1" Text="{Binding PaddingY, Mode=TwoWay}" IsEnabled="{Binding CanEditPadding}" />
+                                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingCustom}" TextWrapping="Wrap"
+                                                                   IsVisible="{Binding IsPaddingCustom}" HorizontalAlignment="Left" />
+                                                        <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
+                                                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                            <ComboBox x:Name="StudioBackgroundInput" ItemsSource="{Binding BackgroundOptions}" SelectedItem="{Binding Background, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                            <views:BlockColorPicker Grid.Column="1" ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}" IsVisible="{Binding IsBackgroundSolid}" />
+                                                        </Grid>
+                                                        <TextBlock Grid.Row="4" Text="{DynamicResource Studio_PanelBorder}" VerticalAlignment="Center" />
+                                                        <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                            <TextBox x:Name="StudioBorderWidthInput" Text="{Binding BorderWidth, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_PanelBorderHint}" />
+                                                            <views:BlockColorPicker Grid.Column="1" ColorText="{Binding BorderPickerColor, Mode=TwoWay}" />
+                                                        </Grid>
+                                                        <TextBlock Grid.Row="5" Text="{DynamicResource Studio_PanelRadius}" VerticalAlignment="Center" />
+                                                        <TextBox x:Name="StudioRadiusInput" Grid.Row="5" Grid.Column="1" Text="{Binding Radius, Mode=TwoWay}" />
+                                                        <TextBlock Grid.Row="6" Text="{DynamicResource Studio_PanelOverflow}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <ComboBox x:Name="StudioOverflowInput" Grid.Row="6" Grid.Column="1" ItemsSource="{Binding OverflowOptions}" SelectedItem="{Binding Overflow, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
                                                     </Grid>
                                                     <TextBlock Text="{DynamicResource Studio_PanelVisibleWhen}" />
                                                     <ComboBox x:Name="StudioVisibleFieldInput" ItemsSource="{Binding FieldOptions}" SelectedItem="{Binding VisibleField, Mode=TwoWay}" HorizontalAlignment="Stretch">

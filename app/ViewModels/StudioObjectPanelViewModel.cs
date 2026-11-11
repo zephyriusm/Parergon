@@ -13,7 +13,7 @@ namespace Parergon.App.ViewModels;
 /// Values that this panel cannot express (a relative length, a minimum or maximum) are shown as
 /// “defined in the template file” and left untouched.
 /// </summary>
-public sealed class StudioObjectPanelViewModel : ViewModelBase {
+public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     public const string InputPrefix = "studio.object.";
     public const string Content = "content";
     public const string Fixed = "fixed";
@@ -29,11 +29,13 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
     private readonly Dictionary<string, string> _current;
 
     internal StudioObjectPanelViewModel(DesignNode source, IReadOnlyList<StudioPropertyOption> logos,
-        Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs, ILocalizationService localization) {
+        Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs, ILocalizationService localization,
+        InfoBar? bar = null) {
+        _bar = bar;
         _source = source;
         _setInput = setInput;
         _localization = localization;
-        _original = Read(source);
+        _original = Read(source, bar);
         _current = new(_original, StringComparer.Ordinal);
         if (inputs is not null) {
             foreach (var name in _original.Keys) {
@@ -47,6 +49,7 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
         LabelOptions = [new("none", T("Studio_LabelNone", "None")), new("plain", T("Studio_LabelPlain", "Text")), new("outline", T("Studio_LabelOutline", "Framed"))];
         SizeOptions = [new(Content, T("Studio_SizeContent", "Fit content")), new(Fixed, T("Studio_SizeFixed", "Fixed")), new(Fill, T("Studio_SizeFill", "Fill"))];
         CustomSizeOptions = [.. SizeOptions, new(Custom, T("Studio_SizeCustom", "Defined in the template file"))];
+        InitializeContainerOptions(localization);
         EmptyOptions = [new(nameof(EmptyBehavior.Collapse), T("Studio_EmptyCollapse", "Take no space")), new(nameof(EmptyBehavior.Keep), T("Studio_EmptyKeep", "Keep its space"))];
         FieldOptions = [new("", T("Studio_VisibleAlways", "Always shown")),
             .. MetadataFieldNames.All.Select(field => new StudioPropertyOption(field, localization.Get("Gallery_Metadata_" + field.Replace('.', '_'), field)))];
@@ -60,7 +63,7 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
     /// <summary>A logo and a spacer are a box; their width and height are the main thing to set.</summary>
     public bool HasBox => IsLogo || IsSpacer;
     /// <summary>Texts and containers size themselves; their size sits under “More”.</summary>
-    public bool HasSizeUnderMore => _source is TextNode or ContainerNode;
+    public bool HasSizeUnderMore => _source is TextNode or ContainerNode && _bar is null;
     public bool HasChanges => _original.Any(item => _current[item.Key] != item.Value);
 
     public IReadOnlyList<StudioPropertyOption> SourceOptions { get; }
@@ -137,7 +140,7 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
         _ => (Custom, ""),
     };
 
-    private static Dictionary<string, string> Read(DesignNode node) {
+    private static Dictionary<string, string> Read(DesignNode node, InfoBar? bar = null) {
         var (widthMode, width) = ReadAxis(node.Size?.Width);
         var (heightMode, height) = ReadAxis(node.Size?.Height);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal) {
@@ -167,14 +170,17 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
                 fields["labelText"] = label.Text;
                 break;
         }
+        ReadContainer(fields, node, bar);
         return fields;
     }
 
     /// <summary>Follows the published version of the same object, keeping this panel and its controls alive.</summary>
-    internal bool TryRebase(DesignNode node) {
+    internal bool TryRebase(DesignNode node, InfoBar? bar = null) {
+        if ((bar is null) != (_bar is null) || bar is not null && bar.Id != _bar!.Id) return false;
+        _bar = bar;
         if (node.NodeId != _source.NodeId || node.GetType() != _source.GetType()) return false;
         _source = node;
-        var published = Read(node);
+        var published = Read(node, bar);
         foreach (var (name, value) in published) {
             // A number typed as "24.0" stays as typed while it means the published value.
             var typed = _current[name];
@@ -208,7 +214,7 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
     /// <summary>The node with the changed values written; untouched values stay as published.</summary>
     internal DesignNode BuildCandidate(DesignNode node) {
         if (!HasChanges) return node;
-        if (Changed("widthMode", "width", "heightMode", "height") && node is not RuleNode) {
+        if (Changed("widthMode", "width", "heightMode", "height") && node is not RuleNode && _bar is null) {
             var size = node.Size ?? new NodeSize();
             if (Changed("widthMode", "width")) size = size with { Width = Axis("widthMode", "width", node.Size?.Width) };
             if (Changed("heightMode", "height")) size = size with { Height = Axis("heightMode", "height", node.Size?.Height) };
@@ -259,6 +265,8 @@ public sealed class StudioObjectPanelViewModel : ViewModelBase {
                 return text with { Label = new TextLabel {
                     Text = _current["labelText"], Box = _current["label"] == "outline" ? TextLabelBox.Outline : TextLabelBox.None,
                 } };
+            case ContainerNode container:
+                return BuildContainer(container);
             default:
                 return node;
         }

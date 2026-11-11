@@ -1183,4 +1183,38 @@
   <data name="Studio_InvalidLength" xml:space="preserve"><value>请输入大于 0 的长度。</value></data>
   <data name="Studio_InvalidLabel" xml:space="preserve"><value>请输入标签文字，如 F 或 ISO。</value></data>
   <data name="Studio_InvalidContent" xml:space="preserve"><value>请至少添加一个字段或一段文字。</value></data>
+  <data name="Studio_SeparatorNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_SeparatorGlyph" xml:space="preserve"><value>字符</value></data>
+  <data name="Studio_SeparatorLine" xml:space="preserve"><value>线条</value></data>
+  <data name="Studio_SeparatorSpace" xml:space="preserve"><value>仅留空</value></data>
+  <data name="Studio_BackgroundNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_BackgroundSolid" xml:space="preserve"><value>颜色</value></data>
+  <data name="Studio_BackgroundBlurred" xml:space="preserve"><value>模糊照片</value></data>
+  <data name="Studio_OverflowClip" xml:space="preserve"><value>裁掉放不下的部分</value></data>
+  <data name="Studio_OverflowVisible" xml:space="preserve"><value>允许超出</value></data>
+  <data name="Studio_GroupSeparator" xml:space="preserve"><value>对象之间</value></data>
+  <data name="Studio_PanelSeparatorText" xml:space="preserve"><value>字符</value></data>
+  <data name="Studio_PanelPaddingX" xml:space="preserve"><value>左右内边距</value></data>
+  <data name="Studio_PanelPaddingY" xml:space="preserve"><value>上下内边距</value></data>
+  <data name="Studio_PanelPaddingCustom" xml:space="preserve"><value>四边不同，请在模板文件中修改。</value></data>
+  <data name="Studio_PanelBackground" xml:space="preserve"><value>背景</value></data>
+  <data name="Studio_PanelBorder" xml:space="preserve"><value>边框线</value></data>
+  <data name="Studio_PanelBorderHint" xml:space="preserve"><value>线宽，留空为无</value></data>
+  <data name="Studio_PanelRadius" xml:space="preserve"><value>圆角</value></data>
+  <data name="Studio_PanelOverflow" xml:space="preserve"><value>内容过多时</value></data>
+  <data name="Studio_GroupInfoBar" xml:space="preserve"><value>信息栏</value></data>
+  <data name="Studio_BarThickness" xml:space="preserve"><value>厚度</value></data>
+  <data name="Studio_SizeSummaryFixed" xml:space="preserve"><value>固定 {0}</value></data>
+  <data name="Studio_SizeSummaryContent" xml:space="preserve"><value>随内容</value></data>
+  <data name="Studio_SizeSummaryMin" xml:space="preserve"><value>，最小 {0}</value></data>
+  <data name="Studio_SizeSummaryMax" xml:space="preserve"><value>，最大 {0}</value></data>
+  <data name="Studio_InsetSummary" xml:space="preserve"><value>留白 左右 {0}、上下 {1}</value></data>
+  <data name="Studio_InsetSummaryFull" xml:space="preserve"><value>留白 上 {0} / 右 {1} / 下 {2} / 左 {3}</value></data>
+  <data name="Studio_EditInWholeLayout" xml:space="preserve"><value>在整体布局中调整</value></data>
+  <data name="Studio_CardSwitch" xml:space="preserve"><value>在 Gallery 中作为一张卡片</value></data>
+  <data name="Studio_CardSwitchHint" xml:space="preserve"><value>其中的对象成为卡片的各行，共用它的字体和颜色。</value></data>
+  <data name="Studio_InvalidSeparator" xml:space="preserve"><value>请输入对象之间的字符。</value></data>
+  <data name="Studio_InvalidPadding" xml:space="preserve"><value>请输入不小于 0 的内边距。</value></data>
+  <data name="Studio_InvalidBorder" xml:space="preserve"><value>请输入不小于 0 的线宽，或留空表示无边框线。</value></data>
+  <data name="Studio_InvalidRadius" xml:space="preserve"><value>请输入不小于 0 的圆角。</value></data>
 </root>

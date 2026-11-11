@@ -139,6 +139,19 @@ public sealed class StudioInteractionViewTests {
             Assert.True(Shown("StudioBoxWidthMode") && Shown("StudioBoxHeightMode"));
             Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput"));
             Capture(view, "studio-panel-spacer");
+
+            studio.SelectedNode = studio.RootNodes[0];
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioInfoBarGroup") && Shown("StudioInfoBarSizeSummary") && Shown("StudioEditInWholeLayoutButton"));
+            Assert.False(Shown("StudioCardSwitch") || Shown("StudioSizeWidthMode"));
+            Assert.True(Shown("StudioPaddingXInput") && Shown("StudioRadiusInput"));
+            Capture(view, "studio-panel-infobar");
+
+            studio.AddContainerCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthMode"));
+            Assert.False(Shown("StudioInfoBarGroup"));
+            Capture(view, "studio-panel-container");
         } finally {
             window.Close();
         }

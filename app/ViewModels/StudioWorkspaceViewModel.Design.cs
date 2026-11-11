@@ -43,14 +43,54 @@ public sealed partial class StudioWorkspaceViewModel {
     private IReadOnlyList<StudioPropertyOption> LogoOptions => _logoOptions ??= _logos is null ? []
         : [.. _logos.Resources.Where(resource => resource.IsAvailable).Select(resource => new StudioPropertyOption(resource.Id, resource.DisplayName))];
 
+    /// <summary>
+    /// The selected info bar's thickness and inset in one line. They are set in the whole layout, beside the
+    /// frame, so the bar and the borders can be judged together.
+    /// </summary>
+    public string InfoBarSizeSummary {
+        get {
+            if (SelectedNode is not { IsRoot: true } root || !HasDraft || _activeDraft!.WorkingDefinition.FindBar(root.InfoBarId) is not { } bar) return "";
+            string Du(double value) => value.ToString("0.##", _localization.Culture);
+            string Axis(AxisSize size) => size switch {
+                FixedAxisSize { Value: AbsoluteLength length } => string.Format(_localization.Culture, Text("Studio_SizeSummaryFixed", "fixed {0}"), Du(length.Value)),
+                ContentAxisSize content => Text("Studio_SizeSummaryContent", "fits content")
+                    + (content.Min is AbsoluteLength { Value: > 0 } min ? string.Format(_localization.Culture, Text("Studio_SizeSummaryMin", ", at least {0}"), Du(min.Value)) : "")
+                    + (content.Max is AbsoluteLength max ? string.Format(_localization.Culture, Text("Studio_SizeSummaryMax", ", at most {0}"), Du(max.Value)) : ""),
+                _ => Text("Studio_SizeCustom", "Defined in the template file"),
+            };
+            var size = bar is FrameInfoBar frame ? Text("Studio_BarThickness", "Thickness") + "：" + Axis(frame.Thickness)
+                : bar is OverlayInfoBar overlay ? Text("Studio_PanelWidth", "Width") + "：" + Axis(overlay.Width) + " · " + Text("Studio_PanelHeight", "Height") + "：" + Axis(overlay.Height) : "";
+            var inset = bar.Inset;
+            var spacing = inset.Left == inset.Right && inset.Top == inset.Bottom
+                ? string.Format(_localization.Culture, Text("Studio_InsetSummary", "inset {0} at the sides, {1} above and below"), Du(inset.Left), Du(inset.Top))
+                : string.Format(_localization.Culture, Text("Studio_InsetSummaryFull", "inset {0} / {1} / {2} / {3}"), Du(inset.Top), Du(inset.Right), Du(inset.Bottom), Du(inset.Left));
+            return size + " · " + spacing;
+        }
+    }
+
+    /// <summary>A stack that is not an info bar root and not inside a card can be marked as one Gallery card.</summary>
+    public bool CanToggleCard => SelectedNode is { IsRoot: false, Node: ContainerNode { Layout: StackLayout } } && !ParentInCard;
+
+    /// <summary>Whether the selected container is one card in Gallery: its objects become the card's rows.</summary>
+    public bool IsSelectedCard {
+        get => SelectedNode?.IsCard == true;
+        set {
+            if (!CanToggleCard || value == IsSelectedCard) return;
+            var id = SelectedNode!.NodeId;
+            RunStructureEdit(capture => value ? _structureEditor.CombineAsCard(capture.Definition, [id]) : _structureEditor.SplitCard(capture.Definition, id, dissolve: false));
+            OnPropertyChanged();
+        }
+    }
+
     private void RefreshObjectPanel(StudioNodeViewModel? node) {
         var buffered = node is not null && _activeDraft?.InputBuffers.Keys.Any(key =>
             key.StartsWith(StudioObjectPanelViewModel.InputPrefix + node.NodeId + ".", StringComparison.Ordinal)) == true;
+        var bar = node is { IsRoot: true } && HasDraft ? _activeDraft!.WorkingDefinition.FindBar(node.InfoBarId) : null;
         if (node is null) _objectPanel = null;
-        else if (buffered || _objectPanel?.TryRebase(node.Node) != true) {
-            _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers, _localization);
+        else if (buffered || _objectPanel?.TryRebase(node.Node, bar) != true) {
+            _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers, _localization, bar);
         }
-        OnPropertyChanged(nameof(ObjectPanel));
+        foreach (var name in new[] { nameof(ObjectPanel), nameof(InfoBarSizeSummary), nameof(CanToggleCard), nameof(IsSelectedCard) }) OnPropertyChanged(name);
     }
 
     private GalleryFieldEditorViewModel? _contentEditor;

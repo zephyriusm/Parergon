@@ -119,6 +119,9 @@ public sealed partial class StudioWorkspaceViewModel {
             if (_objectPanel is { HasChanges: true } panel && _selectedNode is not null
                 && FindNode(definition, _selectedNode.NodeId) is { } shaped) {
                 definition = _structureEditor.UpdateNode(definition, panel.BuildCandidate(shaped)).Definition;
+                if (panel.IsInfoBarRoot && definition.FindBar(_selectedNode.InfoBarId) is { } bar && panel.BuildBarCandidate(bar) is { } changedBar) {
+                    definition = definition with { InfoBars = [changedBar] };
+                }
             }
             if (_designInspector is not null) {
                 var candidate = _designInspector.BuildCandidate(definition, metadata);
