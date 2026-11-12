@@ -108,7 +108,7 @@ cmake --build --preset release
 
 `configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。原生共享库按实际目标路径部署，保留主机生成的 `.dll`、`.so` 或 `.dylib` 名称。
 
-仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。`global.cameraModelSymbols` 默认 `false`；`templateDefaults` 提供 Studio 新建时捕获的默认值，不回填既有模板或实例，详见[应用配置与模板默认值](template.md#应用配置与模板默认值)。用户设置不写回随包文件。
+仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。`global.cameraModelSymbols` 默认 `false`；新模板的外观来自内置的起始布局，配置中不再有模板默认值，详见[应用配置](template.md#应用配置)。用户设置不写回随包文件。
 
 在 `Windows` 上启动调试应用：
 
