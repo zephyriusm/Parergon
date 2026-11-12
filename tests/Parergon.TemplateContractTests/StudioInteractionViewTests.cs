@@ -158,7 +158,9 @@ public sealed class StudioInteractionViewTests {
             studio.SelectCanvasCommand.Execute(null);
             await DrainAsync(window, view);
             Assert.True(Shown("StudioLayoutPanel") && Shown("StudioLayoutDiagram") && Shown("StudioEdgeKind") && Shown("StudioPhotoRadiusInput"));
-            Assert.False(Shown("StudioObjectPanel") || Shown("StudioTextStyleGroup"));
+            // No object is selected, so none of an object's own groups shows, empty or not.
+            Assert.False(Shown("StudioObjectPanel") || Shown("StudioTextStyleGroup") || Shown("StudioInfoBarGroup") || Shown("StudioLabelGroup")
+                || Shown("StudioArrangementGroup") || Shown("StudioSeparatorGroup") || Shown("StudioMoreGroup"));
             Assert.Equal(studio.LayoutPanel!.IsInfoBar, Shown("StudioEdgeBarGroup"));
             Capture(view, "studio-panel-layout");
             studio.LayoutPanel!.TopEdge.SelectCommand.Execute(null);

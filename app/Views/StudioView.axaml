@@ -630,7 +630,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                             <!-- An info bar root: the bar's background; its size is set in the whole layout. -->
-                                            <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot}">
+                                            <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupInfoBar}" HorizontalAlignment="Left" />
                                                 <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
                                                     <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
@@ -787,7 +787,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                             <!-- A text's own label, such as F or ISO. -->
-                                            <StackPanel x:Name="StudioLabelGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsText}">
+                                            <StackPanel x:Name="StudioLabelGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsText, FallbackValue=False}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLabel}" HorizontalAlignment="Left" />
                                                 <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                                     <TextBlock Text="{DynamicResource Studio_GroupLabel}" VerticalAlignment="Center" />
@@ -800,7 +800,7 @@
                                                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLabelHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                             </StackPanel>
                                             <!-- Arrangement of a stack: direction, alignment both ways, spacing. -->
-                                            <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack}">
+                                            <StackPanel x:Name="StudioArrangementGroup" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack, FallbackValue=False}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupArrangement}" HorizontalAlignment="Left" />
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                                     <RadioButton GroupName="StudioStackDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Horizontal}"
@@ -825,7 +825,7 @@
                                                 <CheckBox x:Name="StudioCardSwitch" Content="{DynamicResource Studio_CardSwitch}" IsChecked="{Binding IsSelectedCard, Mode=TwoWay}" />
                                                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CardSwitchHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                             </StackPanel>
-                                            <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsStack}">
+                                            <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsStack, FallbackValue=False}">
                                                 <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                                     <TextBlock Text="{DynamicResource Studio_GroupSeparator}" VerticalAlignment="Center" />
                                                     <ComboBox x:Name="StudioSeparatorInput" Grid.Column="1" ItemsSource="{Binding SeparatorOptions}" SelectedItem="{Binding Separator, Mode=TwoWay}" HorizontalAlignment="Stretch">
