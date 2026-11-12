@@ -92,6 +92,8 @@ public sealed partial class StudioWorkspaceViewModel {
                 "Studio_InvalidThickness" => "StudioLineThicknessInput",
                 "Studio_InvalidLength" => "StudioLineLengthInput",
                 "Studio_InvalidLabel" => "StudioLabelTextInput",
+                "Studio_InvalidFontSize" => "StudioStyleFontSize",
+                "Studio_InvalidLineHeight" => "StudioStyleLineHeight",
                 "Studio_InvalidSeparator" => "StudioSeparatorTextInput",
                 "Studio_InvalidPadding" => "StudioPaddingXInput",
                 "Studio_InvalidBorder" => "StudioBorderWidthInput",

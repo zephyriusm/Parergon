@@ -450,40 +450,76 @@
                                                                IsVisible="{Binding IsLineColorAutomatic}" HorizontalAlignment="Left" />
                                                 </StackPanel>
                                             </StackPanel>
-                                            <!-- Text style: plain fields; empty inherits. -->
+                                            <!-- Text style: the values in use, never "inherit". Right-click a value to take it from above again. -->
                                             <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">
                                                 <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
-                                                    <!-- Font and weight; size, italic and alignment; colour and line height. -->
-                                                    <Grid ColumnDefinitions="3*,2*" ColumnSpacing="6">
+                                                    <!-- Font, bold and italic. -->
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                                                         <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
                                                                   HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldFont}">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                                            <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="family" /></ContextMenu></ComboBox.ContextMenu>
                                                         </ComboBox>
-                                                        <ComboBox x:Name="StudioStyleWeight" Grid.Column="1" ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding Weight, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldWeight}">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
+                                                        <Border Grid.Column="1" Classes="segment-track">
+                                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                                <ToggleButton x:Name="StudioStyleBold" Classes="gallery-typography-button" IsChecked="{Binding IsBold, Mode=OneWay}"
+                                                                              Command="{Binding ToggleBoldCommand}" ToolTip.Tip="{Binding BoldHint}" ToolTip.ShowOnDisabled="True"
+                                                                              AutomationProperties.Name="{DynamicResource Gallery_TextBold}">
+                                                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Bold}" />
+                                                                    <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="weight" /></ContextMenu></ToggleButton.ContextMenu>
+                                                                </ToggleButton>
+                                                                <ToggleButton x:Name="StudioStyleItalic" Classes="gallery-typography-button" IsChecked="{Binding IsItalic, Mode=OneWay}"
+                                                                              Command="{Binding ToggleItalicCommand}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True"
+                                                                              AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">
+                                                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Italic}" />
+                                                                    <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="italic" /></ContextMenu></ToggleButton.ContextMenu>
+                                                                </ToggleButton>
+                                                            </StackPanel>
+                                                        </Border>
                                                     </Grid>
+                                                    <!-- Size, colour and alignment. -->
                                                     <Grid ColumnDefinitions="64,Auto,Auto,*" ColumnSpacing="6">
-                                                        <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}"
-                                                                 ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" />
+                                                        <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldFontSize}">
+                                                            <TextBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></TextBox.ContextMenu>
+                                                        </TextBox>
                                                         <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                        <ToggleButton x:Name="StudioStyleItalic" Grid.Column="2" IsChecked="{Binding IsItalic, Mode=TwoWay}" MinWidth="32"
-                                                                      ToolTip.Tip="{DynamicResource Studio_FieldSlant}">
-                                                            <TextBlock Text="I" FontStyle="Italic" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                                        </ToggleButton>
-                                                        <ComboBox x:Name="StudioStyleAlign" Grid.Column="3" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding Align, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldAlign}">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
+                                                        <Border x:Name="StudioStyleColor" Grid.Column="2" Background="Transparent">
+                                                            <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}">
+                                                                <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Studio_FieldColor}" /><TextBlock Text="{Binding Color}" />
+                                                                    <TextBlock Text="{DynamicResource Studio_AutoColor}" IsVisible="{Binding IsColorAutomatic}" /></StackPanel></ToolTip.Tip>
+                                                            </views:BlockColorPicker>
+                                                            <Border.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="color" /></ContextMenu></Border.ContextMenu>
+                                                        </Border>
+                                                        <Border x:Name="StudioStyleAlign" Grid.Column="3" Classes="segment-track" HorizontalAlignment="Right">
+                                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                                <RadioButton x:Name="StudioStyleAlignLeft" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button"
+                                                                             IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"
+                                                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignLeft}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignLeft}">
+                                                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignLeft}" />
+                                                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
+                                                                </RadioButton>
+                                                                <RadioButton x:Name="StudioStyleAlignCenter" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button"
+                                                                             IsChecked="{Binding IsAlignCenter, Mode=OneWay}" Command="{Binding AlignCenterCommand}"
+                                                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignCenter}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignCenter}">
+                                                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignCenter}" />
+                                                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
+                                                                </RadioButton>
+                                                                <RadioButton x:Name="StudioStyleAlignRight" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button"
+                                                                             IsChecked="{Binding IsAlignRight, Mode=OneWay}" Command="{Binding AlignRightCommand}"
+                                                                             ToolTip.Tip="{DynamicResource Gallery_TextAlignRight}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignRight}">
+                                                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignRight}" />
+                                                                    <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
+                                                                </RadioButton>
+                                                            </StackPanel>
+                                                        </Border>
                                                     </Grid>
-                                                    <Grid ColumnDefinitions="Auto,*,Auto,64" ColumnSpacing="6">
-                                                        <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" />
-                                                        <TextBox x:Name="StudioStyleColor" Grid.Column="1" Text="{Binding Color, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}"
-                                                                 ToolTip.Tip="{DynamicResource Studio_FieldColor}" />
-                                                        <TextBlock Grid.Column="2" Text="{DynamicResource Studio_FieldLineHeight}" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                        <TextBox x:Name="StudioStyleLineHeight" Grid.Column="3" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                    <!-- Line height. -->
+                                                    <Grid ColumnDefinitions="Auto,64,*" ColumnSpacing="6">
+                                                        <TextBlock Text="{DynamicResource Studio_FieldLineHeight}" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                        <TextBox x:Name="StudioStyleLineHeight" Grid.Column="1" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}">
+                                                            <TextBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="lineHeight" /></ContextMenu></TextBox.ContextMenu>
+                                                        </TextBox>
                                                     </Grid>
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StyleHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                 </StackPanel>
@@ -540,7 +576,7 @@
                                                     <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" IsVisible="{Binding IsLineSeparator}" />
                                                     <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsLineSeparator}">
                                                         <views:BlockColorPicker ColorText="{Binding SeparatorPickerColor, Mode=TwoWay}" />
-                                                        <TextBox x:Name="StudioSeparatorColorInput" Grid.Column="1" Text="{Binding SeparatorColor, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_InheritPlaceholder}" />
+                                                        <TextBox x:Name="StudioSeparatorColorInput" Grid.Column="1" Text="{Binding SeparatorColor, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" />
                                                     </Grid>
                                                 </Grid>
                                             </StackPanel>

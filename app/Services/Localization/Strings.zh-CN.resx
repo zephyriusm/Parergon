@@ -1036,7 +1036,6 @@
   <data name="Studio_OutlineHint" xml:space="preserve"><value>右键查看命令；拖动调整顺序；按住 Ctrl 或 Shift 可多选。</value></data>
   <data name="Studio_OutlineAdd" xml:space="preserve"><value>新增</value></data>
   <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>复制一份</value></data>
-  <data name="Studio_StyleInherit" xml:space="preserve"><value>继承</value></data>
   <data name="Studio_Weight100" xml:space="preserve"><value>极细</value></data>
   <data name="Studio_Weight200" xml:space="preserve"><value>特细</value></data>
   <data name="Studio_Weight300" xml:space="preserve"><value>细</value></data>
@@ -1046,9 +1045,9 @@
   <data name="Studio_Weight700" xml:space="preserve"><value>粗</value></data>
   <data name="Studio_Weight800" xml:space="preserve"><value>特粗</value></data>
   <data name="Studio_Weight900" xml:space="preserve"><value>极粗</value></data>
-  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>请输入大于零的字号，或留空以继承。</value></data>
-  <data name="Studio_InvalidColor" xml:space="preserve"><value>请按 #RRGGBB 输入颜色，或留空以继承。</value></data>
-  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>请输入大于零的行高倍数，或留空以继承。</value></data>
+  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>请输入大于零的字号。</value></data>
+  <data name="Studio_InvalidColor" xml:space="preserve"><value>请按 #RRGGBB 输入颜色。</value></data>
+  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>请输入大于零的行高倍数。</value></data>
   <data name="Studio_TabDesign" xml:space="preserve"><value>设计</value></data>
   <data name="Studio_TabGallery" xml:space="preserve"><value>Gallery 开放</value></data>
   <data name="Studio_GroupContent" xml:space="preserve"><value>内容</value></data>
@@ -1065,8 +1064,11 @@
   <data name="Studio_FieldLineHeight" xml:space="preserve"><value>行高（倍）</value></data>
   <data name="Studio_FieldMainAlign" xml:space="preserve"><value>主方向对齐</value></data>
   <data name="Studio_FieldCrossAlign" xml:space="preserve"><value>交叉方向对齐</value></data>
-  <data name="Studio_InheritPlaceholder" xml:space="preserve"><value>继承</value></data>
-  <data name="Studio_StyleHint" xml:space="preserve"><value>留空的项继承容器、共享样式或模板的设置。</value></data>
+  <data name="Studio_StyleHint" xml:space="preserve"><value>显示的是实际使用的值。右键某一项可改回跟随外层的设置。</value></data>
+  <data name="Studio_ResetToParent" xml:space="preserve"><value>恢复为上层设置</value></data>
+  <data name="Studio_StyleUnavailable" xml:space="preserve"><value>此字体没有对应的字形。</value></data>
+  <data name="Studio_AutoPlaceholder" xml:space="preserve"><value>自动</value></data>
+  <data name="Studio_AutoColor" xml:space="preserve"><value>颜色按照片自动选择。</value></data>
   <data name="Studio_GalleryHint" xml:space="preserve"><value>Gallery 用户可以调整此对象的哪些项。只读只显示数值，隐藏则不出现。</value></data>
   <data name="Studio_GalleryNone" xml:space="preserve"><value>此对象尚未向 Gallery 开放任何项。</value></data>
   <data name="Studio_GalleryAdd" xml:space="preserve"><value>开放给 Gallery</value></data>

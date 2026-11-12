@@ -1036,7 +1036,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_OutlineHint" xml:space="preserve"><value>Right-click for commands; drag to reorder; Ctrl or Shift selects several.</value></data>
   <data name="Studio_OutlineAdd" xml:space="preserve"><value>Add</value></data>
   <data name="Studio_OutlineDuplicate" xml:space="preserve"><value>Duplicate</value></data>
-  <data name="Studio_StyleInherit" xml:space="preserve"><value>Inherit</value></data>
   <data name="Studio_Weight100" xml:space="preserve"><value>Thin</value></data>
   <data name="Studio_Weight200" xml:space="preserve"><value>Extra light</value></data>
   <data name="Studio_Weight300" xml:space="preserve"><value>Light</value></data>
@@ -1046,9 +1045,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_Weight700" xml:space="preserve"><value>Bold</value></data>
   <data name="Studio_Weight800" xml:space="preserve"><value>Extra bold</value></data>
   <data name="Studio_Weight900" xml:space="preserve"><value>Black</value></data>
-  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>Enter a font size greater than zero, or leave it empty to inherit.</value></data>
-  <data name="Studio_InvalidColor" xml:space="preserve"><value>Enter a colour as #RRGGBB, or leave it empty to inherit.</value></data>
-  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>Enter a line height greater than zero, or leave it empty to inherit.</value></data>
+  <data name="Studio_InvalidFontSize" xml:space="preserve"><value>Enter a font size greater than zero.</value></data>
+  <data name="Studio_InvalidColor" xml:space="preserve"><value>Enter a colour as #RRGGBB.</value></data>
+  <data name="Studio_InvalidLineHeight" xml:space="preserve"><value>Enter a line height greater than zero.</value></data>
   <data name="Studio_TabDesign" xml:space="preserve"><value>Design</value></data>
   <data name="Studio_TabGallery" xml:space="preserve"><value>Gallery</value></data>
   <data name="Studio_GroupContent" xml:space="preserve"><value>Content</value></data>
@@ -1065,8 +1064,11 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_FieldLineHeight" xml:space="preserve"><value>Line height (×)</value></data>
   <data name="Studio_FieldMainAlign" xml:space="preserve"><value>Along the direction</value></data>
   <data name="Studio_FieldCrossAlign" xml:space="preserve"><value>Across the direction</value></data>
-  <data name="Studio_InheritPlaceholder" xml:space="preserve"><value>Inherit</value></data>
-  <data name="Studio_StyleHint" xml:space="preserve"><value>Empty fields inherit from the container, the shared style or the template.</value></data>
+  <data name="Studio_StyleHint" xml:space="preserve"><value>Shows the values in use. Right-click a value to take it from the container around this object again.</value></data>
+  <data name="Studio_ResetToParent" xml:space="preserve"><value>Use the value from above</value></data>
+  <data name="Studio_StyleUnavailable" xml:space="preserve"><value>This font has no such face.</value></data>
+  <data name="Studio_AutoPlaceholder" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Studio_AutoColor" xml:space="preserve"><value>Colour chosen automatically against the photo.</value></data>
   <data name="Studio_GalleryHint" xml:space="preserve"><value>What Gallery users may change on this object. Read-only shows the value; hidden leaves it out.</value></data>
   <data name="Studio_GalleryNone" xml:space="preserve"><value>Nothing on this object is open to Gallery yet.</value></data>
   <data name="Studio_GalleryAdd" xml:space="preserve"><value>Open to Gallery</value></data>

@@ -152,9 +152,14 @@ public sealed partial class StudioWorkspaceViewModel {
     private void RefreshTextStyleEditor(StudioNodeViewModel? node) {
         var styled = node?.Node is TextNode or ContainerNode;
         var buffered = node is not null && _activeDraft?.InputBuffers.ContainsKey(StudioTextStyleEditorViewModel.InputPrefix + node.NodeId) == true;
-        if (!styled) _textStyleEditor = null;
-        else if (buffered || _textStyleEditor?.TryRebase(node!.Node) != true) {
-            _textStyleEditor = new StudioTextStyleEditorViewModel(node!.Node, FamilyOptions, SetInput, _activeDraft?.InputBuffers, _localization);
+        var bar = styled && HasDraft ? _activeDraft!.WorkingDefinition.FindBar(node!.InfoBarId) : null;
+        if (!styled || bar is null) _textStyleEditor = null;
+        else {
+            var (parent, shared) = StudioTextStyleEditorViewModel.Context(_activeDraft!.WorkingDefinition, bar, node!.NodeId);
+            if (buffered || _textStyleEditor?.TryRebase(node.Node, parent, shared) != true) {
+                _textStyleEditor = new StudioTextStyleEditorViewModel(node.Node, parent, shared, FamilyOptions,
+                    _fonts is null ? [] : [.. _fonts.Resources.Where(resource => resource.IsAvailable)], SetInput, _activeDraft.InputBuffers, _localization);
+            }
         }
         OnPropertyChanged(nameof(TextStyleEditor));
         OnPropertyChanged(nameof(HasTextStyle));

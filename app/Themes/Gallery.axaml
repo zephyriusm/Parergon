@@ -821,8 +821,10 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- Unchecked toggles in a track look like unchecked segments; the checked style below adds the accent. -->
     <Style Selector="Border.segment-track ToggleButton.gallery-typography-button">
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Height" Value="28" />

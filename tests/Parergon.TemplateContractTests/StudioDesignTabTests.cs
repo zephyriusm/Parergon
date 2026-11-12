@@ -15,32 +15,95 @@ public sealed class StudioDesignTabTests {
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public async Task Text_style_fields_write_only_what_changed_and_empty_inherits() {
+    public async Task Text_style_shows_the_values_in_use_and_writes_only_what_changed() {
         using var workspace = Open();
         Select(workspace, "camera-model");
         var style = workspace.TextStyleEditor!;
-        var before = Node(workspace, "camera-model").TextStyle;
+        // The text sets nothing itself: it shows the template's font and colour and its shared style's size.
+        Assert.Null(Node(workspace, "camera-model").TextStyle);
+        Assert.Equal(("montserrat", 400, false, "26", "#FF111111", "Left", ""),
+            (style.Family!.Value, style.Weight, style.IsItalic, style.FontSize, style.Color, style.Align!.Value, style.LineHeight));
+        Assert.False(style.ResetCommand.CanExecute("size"));
 
         style.FontSize = "30";
         style.Color = "#ff0000";
-        style.Weight = style.WeightOptions.Single(option => option.Value == "700");
+        style.ToggleBoldCommand.Execute(null);
+        style.AlignCenterCommand.Execute(null);
+        style.LineHeight = "1.4";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var text = Node(workspace, "camera-model").TextStyle!;
         Assert.Equal(30, text.FontSize!.Value!.Value);
         Assert.Equal("#FFFF0000", Assert.IsType<SolidForeground>(text.Foreground!.Value).Color);
         Assert.Equal(700, text.Font!.Weight!.Value);
-        Assert.Equal(before?.Font?.FamilyId, text.Font.FamilyId);
+        Assert.Equal(TextAlignment.Center, text.Alignment!.Value);
+        Assert.Equal(1.4, text.LineHeight!.Value!.Multiplier);
+        // Values left alone are not written.
+        Assert.Null(text.Font.FamilyId);
+        Assert.Null(text.Font.Slant);
         Assert.Same(style, workspace.TextStyleEditor);
+        Assert.True(style.IsBold && style.IsAlignCenter && !style.IsAlignLeft);
 
-        style.FontSize = "";
+        // Handing the size back shows the shared style's size again.
+        Assert.True(style.ResetCommand.CanExecute("size"));
+        style.ResetCommand.Execute("size");
         await workspace.LiveApplyWork;
         Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
+        Assert.Equal("26", style.FontSize);
 
+        // A size cannot be left empty, and a colour must be a colour; the design keeps its values.
+        style.FontSize = "";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
+        style.FontSize = "26";
         style.Color = "red";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
         Assert.Equal("#FFFF0000", Assert.IsType<SolidForeground>(Node(workspace, "camera-model").TextStyle!.Foreground!.Value).Color);
+    }
+
+    [Fact]
+    public void Bold_uses_the_font_s_own_faces_and_leaves_out_fallbacks_without_them() {
+        static Parergon.App.Models.Fonts.FontResource Face(string family, int weight, string style = "normal") =>
+            new("font." + family + "." + weight + style, family, family, style, weight, family + ".ttf", family + ".ttf", true);
+        var faces = new[] { Face("sans", 400), Face("sans", 650), Face("sans", 400, "italic"), Face("cjk", 400), Face("cjk", 650), Face("math", 400) };
+        var parent = new StudioTextStyleEditorViewModel.Resolved("sans", 400, FontSlant.Normal, ["cjk", "math"], 16,
+            new SolidForeground { Color = "#FF000000" }, TextAlignment.Left, null);
+        var text = new TextNode { NodeId = "t", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "x" }] } };
+        string? buffered = null;
+        var editor = new StudioTextStyleEditorViewModel(text, parent, null, [], faces, (_, value, _) => buffered = value, null,
+            new LocalizationService("zh-CN", preferencePath: null));
+
+        // The nearest bold face of the font, though the math fallback is only regular.
+        Assert.True(editor.ToggleBoldCommand.CanExecute(null));
+        editor.ToggleBoldCommand.Execute(null);
+        Assert.Equal(650, editor.Weight);
+        Assert.NotNull(buffered);
+        var font = editor.BuildCandidate(text).TextStyle!.Font!;
+        Assert.Equal(650, font.Weight!.Value);
+        Assert.Equal(["cjk"], font.FallbackFamilyIds!.Value);
+        // No bold italic face: italic is unavailable while bold is on.
+        Assert.False(editor.ToggleItalicCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_container_style_reaches_the_texts_inside_and_they_show_it() {
+        using var workspace = Open();
+        Select(workspace, "identity-group");
+        var style = workspace.TextStyleEditor!;
+        Assert.Equal(("16", "#FF111111"), (style.FontSize, style.Color));
+        style.Color = "#FF0000FF";
+        style.ToggleItalicCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
+        // The texts inside set neither, so they now show the container's colour and italic.
+        Select(workspace, "lens-model");
+        var lens = workspace.TextStyleEditor!;
+        Assert.Equal(("#FF0000FF", true, "15"), (lens.Color, lens.IsItalic, lens.FontSize));
+        Assert.Null(Node(workspace, "lens-model").TextStyle);
+        Assert.False(lens.ResetCommand.CanExecute("color"));
     }
 
     [Fact]
