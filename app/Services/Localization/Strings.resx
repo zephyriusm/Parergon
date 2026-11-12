@@ -1226,7 +1226,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_BarMin" xml:space="preserve"><value>At least</value></data>
   <data name="Studio_NoLimit" xml:space="preserve"><value>No limit</value></data>
   <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>Run past the top and bottom edges</value></data>
-  <data name="Studio_BarCollapses" xml:space="preserve"><value>Take no space when it has nothing to show</value></data>
   <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>This value is defined in the template file and is kept as it is.</value></data>
   <data name="Studio_GroupCanvas" xml:space="preserve"><value>Canvas</value></data>
   <data name="Studio_GroupOverlays" xml:space="preserve"><value>Overlays</value></data>
@@ -1259,7 +1258,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>Enter an inset of zero or more.</value></data>
   <data name="Studio_InsetHorizontal" xml:space="preserve"><value>Inset left and right</value></data>
   <data name="Studio_InsetVertical" xml:space="preserve"><value>Inset above and below</value></data>
-  <data name="Studio_EdgeOptions" xml:space="preserve"><value>More options</value></data>
   <data name="Studio_BarMaxHint" xml:space="preserve"><value>At most; empty for no limit</value></data>
   <data name="Studio_OverlayClip" xml:space="preserve"><value>Clip</value></data>
 </root>

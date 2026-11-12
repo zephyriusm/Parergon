@@ -88,7 +88,6 @@ public sealed partial class StudioLayoutPanelViewModel {
     public string OverlayInsetY { get => OverlayField("insetY"); set => SetOverlay("insetY", value); }
     public bool CanEditOverlayInset => HasSelectedOverlay && _original[O("insetCustom")] != "true";
     public StudioPropertyOption? OverlayClip { get => OverlayOption(ClipOptions, "clip"); set => SetOverlay("clip", value?.Value); }
-    public bool OverlayCollapsesWhenEmpty { get => OverlayField("collapse") == "true"; set => SetOverlay("collapse", value ? "true" : "false"); }
 
     private void InitializeOverlayOptions() {
         string T(string key, string fallback) => _localization.Get(key, fallback);
@@ -165,7 +164,6 @@ public sealed partial class StudioLayoutPanelViewModel {
             F("height", height);
             ReadInset(overlay.Inset, F);
             F("clip", overlay.Clip.ToString());
-            F("collapse", overlay.EmptyBehavior == EmptyBehavior.Collapse ? "true" : "false");
         }
     }
 
@@ -183,7 +181,7 @@ public sealed partial class StudioLayoutPanelViewModel {
             if (!_current.ContainsKey(prefix + "reference")) continue;
             string C(string name) => _current[prefix + name];
             bool Moved(params string[] names) => Changed([.. names.Select(name => prefix + name)]);
-            if (!Moved("reference", "anchor", "offsetX", "offsetY", "widthMode", "width", "heightMode", "height", "insetX", "insetY", "clip", "collapse")) continue;
+            if (!Moved("reference", "anchor", "offsetX", "offsetY", "widthMode", "width", "heightMode", "height", "insetX", "insetY", "clip")) continue;
             var next = overlay with {
                 Reference = C("reference") switch {
                     "photo" => new PhotoOverlayReference(),
@@ -192,7 +190,6 @@ public sealed partial class StudioLayoutPanelViewModel {
                 },
                 Anchor = Enum.Parse<OverlayAnchor>(C("anchor")),
                 Clip = Enum.Parse<OverlayClip>(C("clip")),
-                EmptyBehavior = C("collapse") == "true" ? EmptyBehavior.Collapse : EmptyBehavior.Keep,
             };
             if (Moved("offsetX", "offsetY") && _original[prefix + "offsetCustom"] != "true") {
                 next = next with { Offset = new DesignOffset {

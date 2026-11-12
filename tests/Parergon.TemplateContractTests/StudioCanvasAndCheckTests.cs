@@ -57,14 +57,12 @@ public sealed class StudioCanvasAndCheckTests {
 
         layout.BarMax = "";
         layout.InsetX = "20";
-        layout.CollapsesWhenEmpty = true;
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var bar = Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
         var thickness = Assert.IsType<ContentAxisSize>(bar.Thickness);
         Assert.Equal((92d, null), (((AbsoluteLength)thickness.Min).Value, thickness.Max));
         Assert.Equal(new Insets { Left = 20, Right = 20, Top = 16, Bottom = 16 }, bar.Inset);
-        Assert.Equal(EmptyBehavior.Collapse, bar.EmptyBehavior);
         Assert.True(workspace.IsCanvasSelected);
         Assert.Same(layout, workspace.LayoutPanel);
 

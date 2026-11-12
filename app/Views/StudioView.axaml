@@ -439,17 +439,11 @@
                                                         <TextBox x:Name="StudioEdgeInsetXInput" Grid.Column="2" Text="{Binding InsetX, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
                                                         <PathIcon Grid.Column="3" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveVertical}" Foreground="{DynamicResource Brush.Text.Secondary}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" Margin="4,0,0,0" />
                                                         <TextBox x:Name="StudioEdgeInsetYInput" Grid.Column="4" Text="{Binding InsetY, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" />
-                                                        <Button x:Name="StudioEdgeOptionsButton" Grid.Column="6" Classes="ghost" ToolTip.Tip="{DynamicResource Studio_EdgeOptions}" AutomationProperties.Name="{DynamicResource Studio_EdgeOptions}">
-                                                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.More}" />
-                                                            <Button.Flyout>
-                                                                <Flyout Placement="BottomEdgeAlignedRight">
-                                                                    <StackPanel Spacing="8" MaxWidth="240">
-                                                                        <CheckBox x:Name="StudioEdgeCollapseSwitch" Content="{DynamicResource Studio_BarCollapses}" IsChecked="{Binding CollapsesWhenEmpty, Mode=TwoWay}" />
-                                                                        <CheckBox x:Name="StudioEdgeSpanSwitch" Content="{DynamicResource Studio_BarSpansCanvas}" IsChecked="{Binding SpansCanvas, Mode=TwoWay}" IsVisible="{Binding CanSpan}" />
-                                                                    </StackPanel>
-                                                                </Flyout>
-                                                            </Button.Flyout>
-                                                        </Button>
+                                                        <!-- A side bar only: run past the top and bottom borders to the canvas edges. -->
+                                                        <ToggleButton x:Name="StudioEdgeSpanSwitch" Grid.Column="6" Classes="layout-toggle" IsChecked="{Binding SpansCanvas, Mode=TwoWay}" IsVisible="{Binding CanSpan}"
+                                                                      ToolTip.Tip="{DynamicResource Studio_BarSpansCanvas}" AutomationProperties.Name="{DynamicResource Studio_BarSpansCanvas}">
+                                                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ArrowUpDown}" />
+                                                        </ToggleButton>
                                                     </Grid>
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsInsetCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                 </StackPanel>
@@ -545,7 +539,6 @@
                                                                                     <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                                                                                 </ComboBox>
                                                                             </Grid>
-                                                                            <CheckBox Content="{DynamicResource Studio_BarCollapses}" IsChecked="{Binding Panel.OverlayCollapsesWhenEmpty, Mode=TwoWay}" />
                                                                         </StackPanel>
                                                                     </Flyout>
                                                                 </Button.Flyout>

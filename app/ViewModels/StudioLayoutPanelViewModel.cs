@@ -132,7 +132,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     /// <summary>A side bar may run past the top and bottom borders to the canvas edges.</summary>
     public bool CanSpan => _side is FrameSide.Left or FrameSide.Right;
     public bool SpansCanvas { get => _current[S("span")] == nameof(PlacementSpan.Canvas); set => Set(S("span"), value ? nameof(PlacementSpan.Canvas) : nameof(PlacementSpan.Photo)); }
-    public bool CollapsesWhenEmpty { get => _current[S("collapse")] == "true"; set => Set(S("collapse"), value ? "true" : "false"); }
 
     // The canvas.
     public IReadOnlyList<StudioPropertyOption> BackgroundOptions { get; }
@@ -241,7 +240,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
             F("barValue", value);
             ReadInset(bar?.Inset, (name, text) => F(name, text));
             F("span", (bar?.Span ?? PlacementSpan.Photo).ToString());
-            F("collapse", bar?.EmptyBehavior == EmptyBehavior.Collapse ? "true" : "false");
         }
         fields["background"] = definition.Background is BlurredPhotoBackground ? Blurred : Solid;
         fields["backgroundColor"] = (definition.Background as SolidBackground)?.Color ?? "";
@@ -301,7 +299,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
                         Color = Colour(C("borderColor")),
                     });
                     break;
-                case InfoBarFrameEdge { Bar: { } bar } when Moved("barMode", "barMin", "barMax", "barValue", "insetX", "insetY", "span", "collapse"):
+                case InfoBarFrameEdge { Bar: { } bar } when Moved("barMode", "barMin", "barMax", "barValue", "insetX", "insetY", "span"):
                     var thickness = bar.Thickness;
                     if (Moved("barMode", "barMin", "barMax", "barValue") && C("barMode") != Custom) {
                         thickness = BarSize(C("barMode"), C("barMin"), C("barMax"), C("barValue"));
@@ -315,7 +313,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
                     frame = frame.WithEdge(side, new InfoBarFrameEdge { Bar = bar with {
                         Thickness = thickness, Inset = inset,
                         Span = side is FrameSide.Left or FrameSide.Right ? Enum.Parse<PlacementSpan>(C("span")) : bar.Span,
-                        EmptyBehavior = C("collapse") == "true" ? EmptyBehavior.Collapse : EmptyBehavior.Keep,
                     } });
                     break;
             }

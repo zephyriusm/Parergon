@@ -1226,7 +1226,6 @@
   <data name="Studio_BarMin" xml:space="preserve"><value>最小</value></data>
   <data name="Studio_NoLimit" xml:space="preserve"><value>不限</value></data>
   <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>延伸到画布上下边缘</value></data>
-  <data name="Studio_BarCollapses" xml:space="preserve"><value>没有内容时不占位置</value></data>
   <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>此值在模板文件中定义，保持不变。</value></data>
   <data name="Studio_GroupCanvas" xml:space="preserve"><value>画布</value></data>
   <data name="Studio_GroupOverlays" xml:space="preserve"><value>叠加信息栏</value></data>
@@ -1259,7 +1258,6 @@
   <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
   <data name="Studio_InsetHorizontal" xml:space="preserve"><value>左右留白</value></data>
   <data name="Studio_InsetVertical" xml:space="preserve"><value>上下留白</value></data>
-  <data name="Studio_EdgeOptions" xml:space="preserve"><value>更多选项</value></data>
   <data name="Studio_BarMaxHint" xml:space="preserve"><value>最大，留空为不限</value></data>
   <data name="Studio_OverlayClip" xml:space="preserve"><value>裁切</value></data>
 </root>
