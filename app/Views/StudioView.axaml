@@ -425,7 +425,7 @@
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsBarContent}">
                                                             <TextBox x:Name="StudioEdgeBarMinInput" Width="48" Text="{Binding BarMin, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_BarMin}" />
                                                             <TextBlock Text="–" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                            <TextBox x:Name="StudioEdgeBarMaxInput" Width="48" Text="{Binding BarMax, Mode=TwoWay}" PlaceholderText="∞" ToolTip.Tip="{DynamicResource Studio_BarMaxHint}" />
+                                                            <TextBox x:Name="StudioEdgeBarMaxInput" Width="48" Text="{Binding BarMax, Mode=TwoWay}" IsEnabled="{Binding CanEditBarMax}" PlaceholderText="∞" ToolTip.Tip="{DynamicResource Studio_BarMaxHint}" />
                                                             <TextBlock Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsBarFixed}">
@@ -446,6 +446,24 @@
                                                         </ToggleButton>
                                                     </Grid>
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsInsetCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                    <!-- A side bar that fits its content can widen narrow pictures with blank space. -->
+                                                    <StackPanel x:Name="StudioWidenGroup" Spacing="6" IsVisible="{Binding CanWiden}">
+                                                        <TextBlock Text="{DynamicResource Studio_WidenLabel}" Classes="panel-subtitle" HorizontalAlignment="Left" />
+                                                        <Border x:Name="StudioWidenInput" Classes="segment-track" HorizontalAlignment="Stretch">
+                                                            <UniformGrid Columns="4">
+                                                                <RadioButton x:Name="StudioWidenNone" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenNone}"
+                                                                             IsChecked="{Binding IsWidenNone, Mode=OneWay}" Command="{Binding WidenNoneCommand}" />
+                                                                <RadioButton x:Name="StudioWidenSquare" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenSquare}"
+                                                                             IsChecked="{Binding IsWidenSquare, Mode=OneWay}" Command="{Binding WidenSquareCommand}" />
+                                                                <RadioButton x:Name="StudioWidenPortrait" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenPortrait}"
+                                                                             IsChecked="{Binding IsWidenPortrait, Mode=OneWay}" Command="{Binding WidenPortraitCommand}" />
+                                                                <RadioButton x:Name="StudioWidenCustom" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenCustom}"
+                                                                             IsChecked="{Binding IsWidenCustom, Mode=OneWay}" Command="{Binding WidenCustomCommand}" />
+                                                            </UniformGrid>
+                                                        </Border>
+                                                        <TextBox x:Name="StudioWidenRatioInput" Text="{Binding WidenRatio, Mode=TwoWay}" IsVisible="{Binding IsWidenCustom}" PlaceholderText="{DynamicResource Studio_WidenRatioHint}" />
+                                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_WidenHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                                 <!-- The canvas around everything: a colour or the photo blurred, and the photo's corner radius. -->
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupCanvas}" HorizontalAlignment="Left" />
@@ -546,28 +564,26 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <!-- Rarely changed: the narrowest canvas, and how values are written. -->
-                                                <Expander x:Name="StudioLayoutMore" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch">
-                                                    <Grid ColumnDefinitions="104,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
-                                                        <TextBlock Text="{DynamicResource StudioProp_MinimumAspectRatio}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <TextBox x:Name="StudioMinAspectInput" Grid.Column="1" Text="{Binding MinimumAspectRatio, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_NoLimit}"
-                                                                 ToolTip.Tip="{DynamicResource Studio_MinAspectHint}" />
-                                                        <TextBlock Grid.Row="1" Text="{DynamicResource StudioProp_WidthExpansionSide}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <ComboBox x:Name="StudioExpansionInput" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ExpansionOptions}" SelectedItem="{Binding Expansion, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
-                                                        <TextBlock Grid.Row="2" Text="{DynamicResource StudioProp_Locale}" VerticalAlignment="Center" />
-                                                        <ComboBox x:Name="StudioLocaleInput" Grid.Row="2" Grid.Column="1" ItemsSource="{Binding LocaleOptions}" SelectedItem="{Binding Locale, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
-                                                        <CheckBox x:Name="StudioModelSymbolsSwitch" Grid.Row="3" Grid.ColumnSpan="2" Content="{DynamicResource StudioProp_CameraModelSymbols}" IsChecked="{Binding CameraModelSymbols, Mode=TwoWay}" />
-                                                        <TextBlock Grid.Row="4" Text="{DynamicResource StudioProp_OnMissing}" VerticalAlignment="Center" />
-                                                        <ComboBox x:Name="StudioMissingInput" Grid.Row="4" Grid.Column="1" ItemsSource="{Binding MissingOptions}" SelectedItem="{Binding Missing, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
-                                                        <TextBox x:Name="StudioMissingTextInput" Grid.Row="5" Grid.Column="1" Text="{Binding MissingText, Mode=TwoWay}" IsVisible="{Binding IsMissingFallback}" />
-                                                    </Grid>
-                                                </Expander>
+                                                <!-- How text reads: what a missing value becomes, and camera model symbols. -->
+                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextDisplay}" HorizontalAlignment="Left" />
+                                                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
+                                                    <TextBlock Text="{DynamicResource Studio_MissingLabel}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" x:Name="StudioMissingInput" Classes="segment-track" HorizontalAlignment="Stretch">
+                                                        <UniformGrid Columns="3">
+                                                            <RadioButton x:Name="StudioMissingSegment" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingSegment}"
+                                                                         IsChecked="{Binding IsMissingSegment, Mode=OneWay}" Command="{Binding MissingSegmentCommand}" />
+                                                            <RadioButton x:Name="StudioMissingNode" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingNode}"
+                                                                         IsChecked="{Binding IsMissingNode, Mode=OneWay}" Command="{Binding MissingNodeCommand}" />
+                                                            <RadioButton x:Name="StudioMissingFallback" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingFallback}"
+                                                                         IsChecked="{Binding IsMissingFallback, Mode=OneWay}" Command="{Binding MissingFallbackCommand}" />
+                                                        </UniformGrid>
+                                                    </Border>
+                                                    <TextBox x:Name="StudioMissingTextInput" Grid.Row="1" Grid.Column="1" Text="{Binding MissingText, Mode=TwoWay}" IsVisible="{Binding IsMissingFallback}"
+                                                             ToolTip.Tip="{DynamicResource Studio_MissingTextHint}" />
+                                                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_ModelSymbols}" VerticalAlignment="Center" />
+                                                    <ToggleSwitch x:Name="StudioModelSymbolsSwitch" Grid.Row="2" Grid.Column="1" IsChecked="{Binding CameraModelSymbols, Mode=TwoWay}" OnContent="" OffContent="" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_ModelSymbolsHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                </Grid>
                                             </StackPanel>
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_OverflowCheck}" HorizontalAlignment="Left" />
                                                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OverflowHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />

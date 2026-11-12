@@ -171,6 +171,66 @@ public sealed class StudioCanvasAndCheckTests {
         Assert.True(workspace.IsCanvasSelected);
     });
 
+    [Fact]
+    public Task A_side_bar_widens_narrow_pictures_without_a_maximum() => Run(async (_, workspace) => {
+        workspace.SelectCanvasCommand.Execute(null);
+        // Only a left or right info bar that fits its content can widen.
+        Assert.False(workspace.LayoutPanel!.CanWiden);
+        workspace.LayoutPanel.RightEdge.SelectCommand.Execute(null);
+        Assert.False(workspace.LayoutPanel.CanWiden);
+        workspace.LayoutPanel.SetInfoBarCommand.Execute(null);
+        var layout = workspace.LayoutPanel!;
+        Assert.True(layout.CanWiden && layout.IsWidenNone);
+
+        layout.WidenSquareCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var definition = workspace.ActiveDraft!.WorkingDefinition;
+        Assert.Equal((1d, WidthExpansionSide.Right), (definition.Canvas.MinimumAspectRatio, definition.Canvas.WidthExpansionSide));
+        Assert.Null(Assert.IsType<ContentAxisSize>(((InfoBarFrameEdge)definition.Frame.Right).Bar.Thickness).Max);
+        Assert.True(layout.IsWidenSquare && !layout.CanEditBarMax);
+
+        layout.WidenCustomCommand.Execute(null);
+        layout.WidenRatio = "3:4";
+        await workspace.LiveApplyWork;
+        Assert.Equal(0.75, workspace.ActiveDraft.WorkingDefinition.Canvas.MinimumAspectRatio);
+        Assert.True(layout.IsWidenCustom);
+        Assert.Equal("3:4", layout.WidenRatio);
+
+        // A fixed thickness cannot widen; the design keeps its value.
+        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.BarValue = "100";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.IsType<ContentAxisSize>(((InfoBarFrameEdge)workspace.ActiveDraft.WorkingDefinition.Frame.Right).Bar.Thickness);
+        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Content);
+        layout.WidenNoneCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Null(workspace.ActiveDraft.WorkingDefinition.Canvas.MinimumAspectRatio);
+        Assert.True(layout.CanEditBarMax);
+    });
+
+    [Fact]
+    public Task Text_display_sets_what_a_missing_value_becomes_and_model_symbols() => Run(async (_, workspace) => {
+        workspace.SelectCanvasCommand.Execute(null);
+        var layout = workspace.LayoutPanel!;
+        Assert.True(layout.IsMissingSegment);
+        layout.MissingFallbackCommand.Execute(null);
+        layout.MissingText = "N/A";
+        var symbols = layout.CameraModelSymbols;
+        layout.CameraModelSymbols = !symbols;
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var formatting = workspace.ActiveDraft!.WorkingDefinition.Formatting;
+        Assert.Equal("N/A", Assert.IsType<FallbackTextPolicy>(formatting.OnMissing).Text);
+        Assert.Equal(!symbols, formatting.CameraModelSymbols);
+        Assert.Equal("invariant", formatting.Locale);
+        layout.MissingNodeCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.IsType<HideNodePolicy>(workspace.ActiveDraft.WorkingDefinition.Formatting.OnMissing);
+    });
+
     private static FrameInfoBar Bottom(StudioWorkspaceViewModel workspace) =>
         Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
 

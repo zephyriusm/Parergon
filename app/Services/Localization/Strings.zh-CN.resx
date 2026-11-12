@@ -1241,10 +1241,6 @@
   <data name="Studio_OverlayInset" xml:space="preserve"><value>留白</value></data>
   <data name="Studio_ClipCanvas" xml:space="preserve"><value>超出画布的部分裁掉</value></data>
   <data name="Studio_ClipReference" xml:space="preserve"><value>超出所在区域的部分裁掉</value></data>
-  <data name="Studio_ExpandLeft" xml:space="preserve"><value>在左侧加宽</value></data>
-  <data name="Studio_ExpandRight" xml:space="preserve"><value>在右侧加宽</value></data>
-  <data name="Studio_LocaleInvariant" xml:space="preserve"><value>通用</value></data>
-  <data name="Studio_MinAspectHint" xml:space="preserve"><value>宽 ÷ 高。照片更窄时加宽画布，使成片不窄于此比例。</value></data>
   <data name="Studio_TemplateTags" xml:space="preserve"><value>标签</value></data>
   <data name="Studio_TemplateTagsHint" xml:space="preserve"><value>用逗号分隔</value></data>
   <data name="Studio_InvalidFrameThickness" xml:space="preserve"><value>请输入不小于零的边框厚度。</value></data>
@@ -1252,7 +1248,7 @@
   <data name="Studio_InvalidBarMax" xml:space="preserve"><value>最大值不能小于最小值；不限请留空。</value></data>
   <data name="Studio_InvalidInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
   <data name="Studio_InvalidPhotoRadius" xml:space="preserve"><value>请输入不小于零的圆角。</value></data>
-  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>请输入大于零的宽高比，不限请留空。</value></data>
+  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>请输入最窄的宽高比，如 3:4 或 0.75。</value></data>
   <data name="Studio_InvalidOffset" xml:space="preserve"><value>请输入以 du 为单位的偏移，可以为负。</value></data>
   <data name="Studio_InvalidOverlaySize" xml:space="preserve"><value>请输入大于零的尺寸。</value></data>
   <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
@@ -1260,4 +1256,20 @@
   <data name="Studio_InsetVertical" xml:space="preserve"><value>上下留白</value></data>
   <data name="Studio_BarMaxHint" xml:space="preserve"><value>最大，留空为不限</value></data>
   <data name="Studio_OverlayClip" xml:space="preserve"><value>裁切</value></data>
+  <data name="Studio_WidenLabel" xml:space="preserve"><value>竖图加宽到</value></data>
+  <data name="Studio_WidenNone" xml:space="preserve"><value>不加宽</value></data>
+  <data name="Studio_WidenSquare" xml:space="preserve"><value>1:1</value></data>
+  <data name="Studio_WidenPortrait" xml:space="preserve"><value>4:5</value></data>
+  <data name="Studio_WidenCustom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Studio_WidenRatioHint" xml:space="preserve"><value>宽:高，如 3:4</value></data>
+  <data name="Studio_WidenHint" xml:space="preserve"><value>成片比这个比例窄时，在这一栏补空白；此时这一栏的最大厚度不限。</value></data>
+  <data name="Studio_WidenNeedsContent" xml:space="preserve"><value>只有随内容的信息栏才能加宽成片。</value></data>
+  <data name="Studio_GroupTextDisplay" xml:space="preserve"><value>文字显示</value></data>
+  <data name="Studio_MissingLabel" xml:space="preserve"><value>缺少信息时</value></data>
+  <data name="Studio_MissingSegment" xml:space="preserve"><value>略去</value></data>
+  <data name="Studio_MissingNode" xml:space="preserve"><value>隐藏对象</value></data>
+  <data name="Studio_MissingFallback" xml:space="preserve"><value>显示</value></data>
+  <data name="Studio_MissingTextHint" xml:space="preserve"><value>缺少信息时显示的文字</value></data>
+  <data name="Studio_ModelSymbols" xml:space="preserve"><value>型号符号</value></data>
+  <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>按厂商规则把相机型号写成符号，如 Z 6_2 → ℤ 6Ⅱ。</value></data>
 </root>

@@ -1241,10 +1241,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_OverlayInset" xml:space="preserve"><value>Inset</value></data>
   <data name="Studio_ClipCanvas" xml:space="preserve"><value>Cut off at the canvas edge</value></data>
   <data name="Studio_ClipReference" xml:space="preserve"><value>Cut off at what it is placed on</value></data>
-  <data name="Studio_ExpandLeft" xml:space="preserve"><value>Add width on the left</value></data>
-  <data name="Studio_ExpandRight" xml:space="preserve"><value>Add width on the right</value></data>
-  <data name="Studio_LocaleInvariant" xml:space="preserve"><value>Neutral</value></data>
-  <data name="Studio_MinAspectHint" xml:space="preserve"><value>Width ÷ height. A narrower picture gets extra canvas so it is never narrower than this.</value></data>
   <data name="Studio_TemplateTags" xml:space="preserve"><value>Tags</value></data>
   <data name="Studio_TemplateTagsHint" xml:space="preserve"><value>Separated by commas</value></data>
   <data name="Studio_InvalidFrameThickness" xml:space="preserve"><value>Enter a border thickness of zero or more.</value></data>
@@ -1252,7 +1248,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidBarMax" xml:space="preserve"><value>Enter a maximum no smaller than the minimum, or leave it empty.</value></data>
   <data name="Studio_InvalidInset" xml:space="preserve"><value>Enter an inset of zero or more.</value></data>
   <data name="Studio_InvalidPhotoRadius" xml:space="preserve"><value>Enter a corner radius of zero or more.</value></data>
-  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>Enter a width ÷ height greater than zero, or leave it empty.</value></data>
+  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>Enter the narrowest width ÷ height, such as 3:4 or 0.75.</value></data>
   <data name="Studio_InvalidOffset" xml:space="preserve"><value>Enter an offset in du; it may be negative.</value></data>
   <data name="Studio_InvalidOverlaySize" xml:space="preserve"><value>Enter a size greater than zero.</value></data>
   <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>Enter an inset of zero or more.</value></data>
@@ -1260,4 +1256,20 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InsetVertical" xml:space="preserve"><value>Inset above and below</value></data>
   <data name="Studio_BarMaxHint" xml:space="preserve"><value>At most; empty for no limit</value></data>
   <data name="Studio_OverlayClip" xml:space="preserve"><value>Clip</value></data>
+  <data name="Studio_WidenLabel" xml:space="preserve"><value>Widen narrow pictures to</value></data>
+  <data name="Studio_WidenNone" xml:space="preserve"><value>No</value></data>
+  <data name="Studio_WidenSquare" xml:space="preserve"><value>1:1</value></data>
+  <data name="Studio_WidenPortrait" xml:space="preserve"><value>4:5</value></data>
+  <data name="Studio_WidenCustom" xml:space="preserve"><value>Other</value></data>
+  <data name="Studio_WidenRatioHint" xml:space="preserve"><value>Width:height, such as 3:4</value></data>
+  <data name="Studio_WidenHint" xml:space="preserve"><value>When the finished picture is narrower than this, blank width is added to this bar, which then has no maximum.</value></data>
+  <data name="Studio_WidenNeedsContent" xml:space="preserve"><value>Only an info bar that fits its content can widen narrow pictures.</value></data>
+  <data name="Studio_GroupTextDisplay" xml:space="preserve"><value>Text display</value></data>
+  <data name="Studio_MissingLabel" xml:space="preserve"><value>Missing value</value></data>
+  <data name="Studio_MissingSegment" xml:space="preserve"><value>Leave out</value></data>
+  <data name="Studio_MissingNode" xml:space="preserve"><value>Hide object</value></data>
+  <data name="Studio_MissingFallback" xml:space="preserve"><value>Show</value></data>
+  <data name="Studio_MissingTextHint" xml:space="preserve"><value>Text shown in place of a missing value</value></data>
+  <data name="Studio_ModelSymbols" xml:space="preserve"><value>Model symbols</value></data>
+  <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>Writes camera model names with each maker's symbols, such as Z 6_2 → ℤ 6Ⅱ.</value></data>
 </root>

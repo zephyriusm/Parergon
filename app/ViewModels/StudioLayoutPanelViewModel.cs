@@ -64,12 +64,13 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         BarModeOptions = [new(Content, T("Studio_BarFitContent", "Fits content")), new(Fixed, T("Studio_SizeFixed", "Fixed"))];
         CustomBarModeOptions = [.. BarModeOptions, new(Custom, T("Studio_SizeCustom", "Defined in the template file"))];
         BackgroundOptions = [new(Solid, T("Studio_BackgroundSolid", "Colour")), new(Blurred, T("Studio_BackgroundBlurred", "Blurred photo"))];
-        ExpansionOptions = [new(nameof(WidthExpansionSide.Left), T("Studio_ExpandLeft", "Add width on the left")),
-            new(nameof(WidthExpansionSide.Right), T("Studio_ExpandRight", "Add width on the right"))];
-        LocaleOptions = [new("invariant", T("Studio_LocaleInvariant", "Neutral")), new("zh-CN", "中文"), new("en-US", "English")];
-        if (LocaleOptions.All(option => option.Value != _current["locale"])) LocaleOptions = [.. LocaleOptions, new(_current["locale"], _current["locale"])];
-        MissingOptions = [new("hideSegment", T("StudioType_HideSegmentPolicy", "Hide that part")), new("hideNode", T("StudioType_HideNodePolicy", "Hide the object")),
-            new("fallback", T("StudioType_FallbackTextPolicy", "Show other text"))];
+        WidenNoneCommand = new RelayCommand(() => Widen(null));
+        WidenSquareCommand = new RelayCommand(() => { _widenCustom = false; Widen(SquareRatio); });
+        WidenPortraitCommand = new RelayCommand(() => { _widenCustom = false; Widen(PortraitRatio); });
+        WidenCustomCommand = new RelayCommand(() => { _widenCustom = true; Widen(IsWidening ? _current["minAspect"] : "0.75"); });
+        MissingSegmentCommand = new RelayCommand(() => Set("missing", "hideSegment"));
+        MissingNodeCommand = new RelayCommand(() => Set("missing", "hideNode"));
+        MissingFallbackCommand = new RelayCommand(() => Set("missing", "fallback"));
         InitializeOverlayOptions();
         SetNoneCommand = new RelayCommand(() => SetKind(None));
         SetBorderCommand = new RelayCommand(() => SetKind(Border));
@@ -122,8 +123,9 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public bool IsBarFixed => _current[S("barMode")] == Fixed;
     public bool IsBarCustom => _original[S("barMode")] == Custom;
     public string BarMin { get => _current[S("barMin")]; set => Set(S("barMin"), value); }
-    /// <summary>Empty sets no maximum.</summary>
-    public string BarMax { get => _current[S("barMax")]; set => Set(S("barMax"), value); }
+    /// <summary>Empty sets no maximum. While this bar widens narrow pictures it has none.</summary>
+    public string BarMax { get => _current[S("barMax")]; set { if (!IsWidening) Set(S("barMax"), value); } }
+    public bool CanEditBarMax => !IsWidening;
     public string BarValue { get => _current[S("barValue")]; set => Set(S("barValue"), value); }
     public string InsetX { get => _current[S("insetX")]; set => Set(S("insetX"), value); }
     public string InsetY { get => _current[S("insetY")]; set => Set(S("insetY"), value); }
@@ -143,18 +145,54 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public string BackgroundPickerColor { get => ColorPattern.IsMatch(BackgroundColor) ? BackgroundColor : "#FFFFFFFF"; set => BackgroundColor = value; }
     public string PhotoRadius { get => _current["photoRadius"]; set => Set("photoRadius", value); }
 
-    // More.
-    /// <summary>Width ÷ height the canvas never goes below; empty sets none.</summary>
-    public string MinimumAspectRatio { get => _current["minAspect"]; set => Set("minAspect", value); }
-    public IReadOnlyList<StudioPropertyOption> ExpansionOptions { get; }
-    public StudioPropertyOption? Expansion { get => Option(ExpansionOptions, "expansion"); set { if (value is not null) Set("expansion", value.Value); } }
-    public IReadOnlyList<StudioPropertyOption> LocaleOptions { get; }
-    public StudioPropertyOption? Locale { get => Option(LocaleOptions, "locale"); set { if (value is not null) Set("locale", value.Value); } }
-    public bool CameraModelSymbols { get => _current["symbols"] == "true"; set => Set("symbols", value ? "true" : "false"); }
-    public IReadOnlyList<StudioPropertyOption> MissingOptions { get; }
-    public StudioPropertyOption? Missing { get => Option(MissingOptions, "missing"); set { if (value is not null) Set("missing", value.Value); } }
+    // Widening narrow pictures: a content-sized side bar takes the extra width.
+    private const string SquareRatio = "1", PortraitRatio = "0.8";
+    private bool _widenCustom;
+    /// <summary>A left or right info bar that fits its content can widen narrow pictures.</summary>
+    public bool CanWiden => CanSpan && IsInfoBar && IsBarContent;
+    /// <summary>This edge widens pictures narrower than the ratio; only one edge can.</summary>
+    public bool IsWidening => CanSpan && _current["minAspect"].Length != 0 && _current["expansion"] == _side.ToString();
+    public bool IsWidenNone => !IsWidening;
+    public bool IsWidenSquare => IsWidening && !IsWidenCustom && SameNumber(_current["minAspect"], SquareRatio);
+    public bool IsWidenPortrait => IsWidening && !IsWidenCustom && SameNumber(_current["minAspect"], PortraitRatio);
+    public bool IsWidenCustom => IsWidening && (_widenCustom || !SameNumber(_current["minAspect"], SquareRatio) && !SameNumber(_current["minAspect"], PortraitRatio));
+    /// <summary>The finished picture's narrowest width ÷ height, such as 0.75 for 3:4.</summary>
+    public string WidenRatio { get => IsWidening ? _current["minAspect"] : ""; set { if (IsWidening) Set("minAspect", value); } }
+    public RelayCommand WidenNoneCommand { get; }
+    public RelayCommand WidenSquareCommand { get; }
+    public RelayCommand WidenPortraitCommand { get; }
+    public RelayCommand WidenCustomCommand { get; }
+
+    // How text reads: a missing value and camera model symbols.
+    public bool IsMissingSegment => _current["missing"] == "hideSegment";
+    public bool IsMissingNode => _current["missing"] == "hideNode";
     public bool IsMissingFallback => _current["missing"] == "fallback";
+    public RelayCommand MissingSegmentCommand { get; }
+    public RelayCommand MissingNodeCommand { get; }
+    public RelayCommand MissingFallbackCommand { get; }
     public string MissingText { get => _current["missingText"]; set => Set("missingText", value); }
+    /// <summary>Camera model names written with each maker's symbols, such as Z 6_2 as ℤ 6Ⅱ.</summary>
+    public bool CameraModelSymbols { get => _current["symbols"] == "true"; set => Set("symbols", value ? "true" : "false"); }
+
+    /// <summary>
+    /// Widens pictures narrower than the ratio by adding blank width to this bar, or stops (null). The bar then
+    /// has no maximum, so the widening can always be reached.
+    /// </summary>
+    private void Widen(string? ratio) {
+        if (!CanSpan) return;
+        if (ratio is null) {
+            _widenCustom = false;
+            if (IsWidening) Set("minAspect", "");
+            return;
+        }
+        Set("expansion", _side.ToString());
+        Set("minAspect", ratio);
+        Set(S("barMax"), "");
+        OnPropertyChanged(string.Empty);
+    }
+
+    private static bool SameNumber(string a, string b) =>
+        double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var x) && double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && x == y;
 
     private FrameEdge EdgeOf(FrameSide side) => _definition.Frame.Edge(side);
 
@@ -246,7 +284,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         fields["photoRadius"] = Number(definition.Canvas.PhotoCornerRadius);
         fields["minAspect"] = definition.Canvas.MinimumAspectRatio is { } ratio ? Number(ratio) : "";
         fields["expansion"] = definition.Canvas.WidthExpansionSide.ToString();
-        fields["locale"] = definition.Formatting.Locale;
         fields["symbols"] = definition.Formatting.CameraModelSymbols ? "true" : "false";
         fields["missing"] = definition.Formatting.OnMissing switch { HideNodePolicy => "hideNode", FallbackTextPolicy => "fallback", _ => "hideSegment" };
         fields["missingText"] = (definition.Formatting.OnMissing as FallbackTextPolicy)?.Text ?? "—";
@@ -323,17 +360,20 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
                 ? definition.Background as BlurredPhotoBackground ?? new BlurredPhotoBackground()
                 : new SolidBackground { Color = Colour(_current["backgroundColor"].Length == 0 ? "#FFFFFFFF" : _current["backgroundColor"]) } };
         }
+        var widened = Enum.Parse<FrameSide>(_current["expansion"]);
+        if (_current["minAspect"].Length != 0 && Changed("minAspect", "expansion", S(widened, "barMode"))
+            && definition.Frame.Edge(widened) is not InfoBarFrameEdge { Bar.Thickness: ContentAxisSize }) {
+            throw new StudioInputException("Studio_WidenNeedsContent", "Only an info bar that fits its content can widen narrow pictures.");
+        }
         if (Changed("photoRadius", "minAspect", "expansion")) {
             definition = definition with { Canvas = definition.Canvas with {
                 PhotoCornerRadius = Du(_current["photoRadius"], "Studio_InvalidPhotoRadius", "Enter a corner radius of zero or more."),
-                MinimumAspectRatio = _current["minAspect"].Length == 0 ? null
-                    : Du(_current["minAspect"], "Studio_InvalidAspectRatio", "Enter a width ÷ height greater than zero, or leave it empty.", allowZero: false),
+                MinimumAspectRatio = _current["minAspect"].Length == 0 ? null : Ratio(_current["minAspect"]),
                 WidthExpansionSide = Enum.Parse<WidthExpansionSide>(_current["expansion"]),
             } };
         }
-        if (Changed("locale", "symbols", "missing", "missingText")) {
+        if (Changed("symbols", "missing", "missingText")) {
             definition = definition with { Formatting = definition.Formatting with {
-                Locale = _current["locale"],
                 CameraModelSymbols = _current["symbols"] == "true",
                 OnMissing = _current["missing"] switch {
                     "hideNode" => new HideNodePolicy(),
@@ -343,6 +383,25 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
             } };
         }
         return BuildOverlays(definition);
+    }
+
+    /// <summary>A width ÷ height typed as a number (0.75) or as width:height (3:4).</summary>
+    private static double Ratio(string text) {
+        var parts = text.Split(':', '：');
+        var value = parts.Length == 2 && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
+            && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var height) && height > 0 ? width / height
+            : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : double.NaN;
+        return double.IsFinite(value) && value > 0 ? value
+            : throw new StudioInputException("Studio_InvalidAspectRatio", "Enter the narrowest width ÷ height, such as 3:4 or 0.75.");
+    }
+
+    /// <summary>Text typed as "24.0" or "3:4" that means the published value stays as typed.</summary>
+    private static bool Equivalent(string name, string typed, string published) {
+        if (name == "minAspect" && typed.Length != 0 && published.Length != 0) {
+            try { return Math.Abs(Ratio(typed) - Ratio(published)) < 1e-9; } catch (StudioInputException) { return false; }
+        }
+        return double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out var a)
+            && double.TryParse(published, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && a == b;
     }
 
     private static AxisSize BarSize(string mode, string min, string max, string value) {
@@ -361,8 +420,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         foreach (var (name, value) in published) {
             // A number typed as "24.0" stays as typed while it means the published value.
             var typed = _current[name];
-            _current[name] = double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out var a)
-                && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && a == b ? typed : value;
+            _current[name] = Equivalent(name, typed, value) ? typed : value;
         }
         _original = new(_current, StringComparer.Ordinal);
         RebuildOverlayRows();

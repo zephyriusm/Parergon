@@ -164,6 +164,14 @@ public sealed class StudioInteractionViewTests {
             studio.LayoutPanel!.TopEdge.SelectCommand.Execute(null);
             await DrainAsync(window, view);
             Capture(view, "studio-panel-layout-top");
+            Assert.Null(view.FindControl<Expander>("StudioLayoutMore"));
+            Assert.True(Shown("StudioMissingInput") && Shown("StudioModelSymbolsSwitch"));
+            Assert.False(Shown("StudioWidenGroup"));
+            studio.LayoutPanel!.RightEdge.SelectCommand.Execute(null);
+            studio.LayoutPanel.SetInfoBarCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioWidenGroup") && Shown("StudioEdgeSpanSwitch"));
+            Capture(view, "studio-panel-layout-side");
 
             // An overlay's details open in a popup below its row, inside the right panel, never over the picture.
             studio.LayoutPanel!.AddOverlayCommand.Execute(null);
