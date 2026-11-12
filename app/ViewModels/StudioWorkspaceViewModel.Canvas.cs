@@ -105,7 +105,7 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!ReferenceEquals(previous, _layoutPanel)) OnPropertyChanged(nameof(LayoutPanel));
     }
 
-    private StudioLayoutActions LayoutActions => new(SetEdgeKind, AddLayoutOverlay, RemoveLayoutOverlay, MoveLayoutOverlay, SelectBar);
+    private StudioLayoutActions LayoutActions => new(SetEdgeKind, AddLayoutOverlay, RemoveLayoutOverlay, MoveLayoutOverlay);
 
     /// <summary>A frame bar by its edge; an overlay by its own name, or its place in the list.</summary>
     private string LayoutBarName(TemplateDefinition definition, string infoBarId) {
@@ -173,11 +173,6 @@ public sealed partial class StudioWorkspaceViewModel {
                 System.Collections.Immutable.ImmutableDictionary<string, string>.Empty);
         });
         SelectCanvas();
-    }
-
-    private void SelectBar(string infoBarId) {
-        _isCanvasSelected = false;
-        if (RootNodes.FirstOrDefault(node => node.InfoBarId == infoBarId) is { } root) SelectedNode = root;
     }
 
     /// <summary>

@@ -84,10 +84,10 @@ public sealed class StudioCanvasAndCheckTests {
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
 
-        // The edit-content button leaves the whole layout for the bar's root.
-        layout.EditBarCommand.Execute(null);
+        // The bar's content is edited from the outline, which leaves the whole layout.
+        workspace.SelectedNode = workspace.RootNodes[0];
         Assert.False(workspace.IsCanvasSelected);
-        Assert.True(workspace.SelectedNode!.IsRoot);
+        Assert.Null(workspace.LayoutPanel);
     });
 
     [Fact]
@@ -144,6 +144,7 @@ public sealed class StudioCanvasAndCheckTests {
         Assert.Equal(definition.Overlays[1].Id, layout.Overlays.Single(row => row.IsSelected).Id);
         Assert.Equal(["叠加信息栏 1", "叠加信息栏 2"], layout.Overlays.Select(row => row.Name));
 
+        var row = layout.Overlays[1];
         layout.OverlayAnchor = layout.AnchorOptions.Single(option => option.Value == nameof(OverlayAnchor.TopLeft));
         layout.OverlayReference = layout.ReferenceOptions.Single(option => option.Value == nameof(FrameSide.Bottom));
         layout.OverlayOffsetX = "8";
@@ -156,6 +157,12 @@ public sealed class StudioCanvasAndCheckTests {
         Assert.Equal(FrameSide.Bottom, Assert.IsType<FrameSideOverlayReference>(overlay.Reference).Side);
         Assert.Equal(8, ((AbsoluteLength)overlay.Offset.X).Value);
         Assert.Equal(200, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(overlay.Width).Value).Value);
+        // The rows stay the same objects while values are applied, so an open popup stays open.
+        Assert.Same(row, workspace.LayoutPanel!.Overlays[1]);
+        Assert.Contains("左上", row.Summary);
+        workspace.LayoutPanel.Overlays[0].SelectCommand.Execute(null);
+        Assert.True(workspace.LayoutPanel.Overlays[0].IsSelected && !row.IsSelected);
+        row.SelectCommand.Execute(null);
 
         // Drawn first now, so the other one is on top.
         workspace.LayoutPanel!.Overlays[1].MoveUpCommand.Execute(null);

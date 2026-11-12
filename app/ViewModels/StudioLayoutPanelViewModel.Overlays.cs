@@ -3,9 +3,52 @@ using Parergon.App.Models.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
-/// <summary>One overlay in the whole layout's list, in paint order (later ones on top).</summary>
-public sealed record StudioLayoutOverlay(string Id, string Name, string Summary, bool IsSelected,
-    RelayCommand SelectCommand, RelayCommand MoveUpCommand, RelayCommand MoveDownCommand, RelayCommand RemoveCommand);
+/// <summary>
+/// One overlay in the whole layout's list, in paint order (later ones on top). A row is kept while the list keeps
+/// its order, so the popup with its details stays open while values are typed and applied.
+/// </summary>
+public sealed class StudioLayoutOverlay : ViewModelBase {
+    private string _name;
+    private string _summary;
+    private bool _isSelected;
+    private int _index;
+    private int _count;
+
+    internal StudioLayoutOverlay(StudioLayoutPanelViewModel panel, string id, string name, string summary, bool selected, int index, int count,
+        Action<string, int> move, Action<string> remove) {
+        Panel = panel;
+        Id = id;
+        _name = name;
+        _summary = summary;
+        _isSelected = selected;
+        _index = index;
+        _count = count;
+        SelectCommand = new RelayCommand(() => panel.SelectOverlay(id));
+        MoveUpCommand = new RelayCommand(() => move(id, _index - 1), () => _index > 0);
+        MoveDownCommand = new RelayCommand(() => move(id, _index + 1), () => _index < _count - 1);
+        RemoveCommand = new RelayCommand(() => remove(id));
+    }
+
+    /// <summary>The panel, for the popup that edits the selected overlay.</summary>
+    public StudioLayoutPanelViewModel Panel { get; }
+    public string Id { get; }
+    public string Name { get => _name; private set => SetProperty(ref _name, value); }
+    public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
+    public bool IsSelected { get => _isSelected; internal set => SetProperty(ref _isSelected, value); }
+    public RelayCommand SelectCommand { get; }
+    public RelayCommand MoveUpCommand { get; }
+    public RelayCommand MoveDownCommand { get; }
+    public RelayCommand RemoveCommand { get; }
+
+    internal void Update(string name, string summary, bool selected, int index, int count) {
+        Name = name;
+        Summary = summary;
+        IsSelected = selected;
+        (_index, _count) = (index, count);
+        MoveUpCommand.NotifyCanExecuteChanged();
+        MoveDownCommand.NotifyCanExecuteChanged();
+    }
+}
 
 /// <summary>
 /// The overlays: info bars drawn over the photo, the canvas or a frame bar. The list adds, removes and reorders
@@ -20,7 +63,6 @@ public sealed partial class StudioLayoutPanelViewModel {
     public bool HasOverlays => _overlayRows.Count != 0;
     public bool HasSelectedOverlay => _selectedOverlay is not null && _current.ContainsKey(O("reference"));
     public RelayCommand AddOverlayCommand { get; }
-    public RelayCommand EditOverlayCommand { get; private set; } = null!;
     public string SelectedOverlayName => _selectedOverlay is { } id ? _barName(id) : "";
 
     public IReadOnlyList<StudioPropertyOption> ReferenceOptions { get; private set; } = [];
@@ -55,7 +97,6 @@ public sealed partial class StudioLayoutPanelViewModel {
         CustomSizeModeOptions = [.. SizeModeOptions, new(Custom, T("Studio_SizeCustom", "Defined in the template file"))];
         ClipOptions = [new("Canvas", T("Studio_ClipCanvas", "Cut off at the canvas edge")),
             new("Reference", T("Studio_ClipReference", "Cut off at what it is placed on"))];
-        EditOverlayCommand = new RelayCommand(() => { if (_selectedOverlay is { } id) _actions.EditBar(id); }, () => _selectedOverlay is not null);
         RebuildOverlayRows();
     }
 
@@ -71,17 +112,18 @@ public sealed partial class StudioLayoutPanelViewModel {
         RebuildReferenceOptions();
         if (_selectedOverlay is not null && _definition.Overlays.All(overlay => overlay.Id != _selectedOverlay)) _selectedOverlay = _definition.Overlays.FirstOrDefault()?.Id;
         var count = _definition.Overlays.Length;
-        _overlayRows = [.. _definition.Overlays.Select((overlay, index) => {
-            var id = overlay.Id;
-            var reference = ReferenceOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".reference"])?.Label ?? "";
-            var anchor = AnchorOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".anchor"])?.Label ?? "";
-            return new StudioLayoutOverlay(id, _barName(id), reference + " · " + anchor, id == _selectedOverlay,
-                new RelayCommand(() => SelectOverlay(id)),
-                new RelayCommand(() => _actions.MoveOverlay(id, index - 1), () => index > 0),
-                new RelayCommand(() => _actions.MoveOverlay(id, index + 1), () => index < count - 1),
-                new RelayCommand(() => _actions.RemoveOverlay(id)));
-        })];
-        EditOverlayCommand?.NotifyCanExecuteChanged();
+        string Summary(string id) => (ReferenceOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".reference"])?.Label ?? "")
+            + " · " + (AnchorOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".anchor"])?.Label ?? "");
+        var ids = _definition.Overlays.Select(overlay => overlay.Id).ToArray();
+        if (ids.SequenceEqual(_overlayRows.Select(row => row.Id))) {
+            // Same overlays in the same order: update the rows in place, so an open popup stays open.
+            for (var index = 0; index < ids.Length; index++) {
+                _overlayRows[index].Update(_barName(ids[index]), Summary(ids[index]), ids[index] == _selectedOverlay, index, count);
+            }
+            return;
+        }
+        _overlayRows = [.. ids.Select((id, index) => new StudioLayoutOverlay(this, id, _barName(id), Summary(id), id == _selectedOverlay, index, count,
+            _actions.MoveOverlay, _actions.RemoveOverlay))];
     }
 
     internal string? SelectedOverlayId => _selectedOverlay;
@@ -89,7 +131,7 @@ public sealed partial class StudioLayoutPanelViewModel {
     internal void SelectOverlay(string id) {
         if (_selectedOverlay == id) return;
         _selectedOverlay = id;
-        RebuildOverlayRows();
+        foreach (var row in _overlayRows) row.IsSelected = row.Id == id;
         OnPropertyChanged(string.Empty);
     }
 

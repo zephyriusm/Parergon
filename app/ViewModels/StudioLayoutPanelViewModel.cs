@@ -14,8 +14,7 @@ internal sealed record StudioLayoutActions(
     Action<FrameSide, string> SetEdgeKind,
     Action AddOverlay,
     Action<string> RemoveOverlay,
-    Action<string, int> MoveOverlay,
-    Action<string> EditBar);
+    Action<string, int> MoveOverlay);
 
 /// <summary>
 /// The whole layout: every outer size in one place, so borders and info bars can be judged together. Each
@@ -75,7 +74,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         SetNoneCommand = new RelayCommand(() => SetKind(None));
         SetBorderCommand = new RelayCommand(() => SetKind(Border));
         SetInfoBarCommand = new RelayCommand(() => SetKind(InfoBar));
-        EditBarCommand = new RelayCommand(() => { if (EdgeBar is { } bar) _actions.EditBar(bar.Id); }, () => EdgeBar is not null);
         AddOverlayCommand = new RelayCommand(() => _actions.AddOverlay());
     }
 
@@ -135,12 +133,13 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public bool CanSpan => _side is FrameSide.Left or FrameSide.Right;
     public bool SpansCanvas { get => _current[S("span")] == nameof(PlacementSpan.Canvas); set => Set(S("span"), value ? nameof(PlacementSpan.Canvas) : nameof(PlacementSpan.Photo)); }
     public bool CollapsesWhenEmpty { get => _current[S("collapse")] == "true"; set => Set(S("collapse"), value ? "true" : "false"); }
-    public RelayCommand EditBarCommand { get; }
 
     // The canvas.
     public IReadOnlyList<StudioPropertyOption> BackgroundOptions { get; }
     public StudioPropertyOption? Background { get => Option(BackgroundOptions, "background"); set { if (value is not null) Set("background", value.Value); } }
     public bool IsBackgroundSolid => _current["background"] == Solid;
+    /// <summary>The canvas shows the photo blurred instead of a colour.</summary>
+    public bool IsBackgroundBlurred { get => _current["background"] == Blurred; set => Set("background", value ? Blurred : Solid); }
     public string BackgroundColor { get => _current["backgroundColor"]; set => Set("backgroundColor", value); }
     public string BackgroundPickerColor { get => ColorPattern.IsMatch(BackgroundColor) ? BackgroundColor : "#FFFFFFFF"; set => BackgroundColor = value; }
     public string PhotoRadius { get => _current["photoRadius"]; set => Set("photoRadius", value); }
@@ -159,7 +158,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public string MissingText { get => _current["missingText"]; set => Set("missingText", value); }
 
     private FrameEdge EdgeOf(FrameSide side) => _definition.Frame.Edge(side);
-    private FrameInfoBar? EdgeBar => (EdgeOf(_side) as InfoBarFrameEdge)?.Bar;
 
     private StudioLayoutEdge Edge(FrameSide side) {
         var summary = _current[S(side, "kind")] switch {
@@ -219,7 +217,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     }
 
     private void NotifyCommands() {
-        foreach (var command in new[] { SetNoneCommand, SetBorderCommand, SetInfoBarCommand, EditBarCommand }) command.NotifyCanExecuteChanged();
+        foreach (var command in new[] { SetNoneCommand, SetBorderCommand, SetInfoBarCommand }) command.NotifyCanExecuteChanged();
     }
 
     private string SideText(FrameSide side) => Text("StudioEnum_FrameSide_" + side, side.ToString());

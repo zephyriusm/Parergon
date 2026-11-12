@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -163,6 +164,22 @@ public sealed class StudioInteractionViewTests {
             studio.LayoutPanel!.TopEdge.SelectCommand.Execute(null);
             await DrainAsync(window, view);
             Capture(view, "studio-panel-layout-top");
+
+            // An overlay's details open in a popup below its row, inside the right panel, never over the picture.
+            studio.LayoutPanel!.AddOverlayCommand.Execute(null);
+            await DrainAsync(window, view);
+            var row = view.FindControl<ItemsControl>("StudioOverlayList")!.GetVisualDescendants().OfType<Button>().First(button => button.Flyout is not null);
+            row.Command!.Execute(null);
+            row.Flyout!.ShowAt(row);
+            await DrainAsync(window, view);
+            var editor = (Control)((Flyout)row.Flyout).Content!;
+            Assert.True(editor.IsEffectivelyVisible);
+            var preview = view.FindControl<Control>("StudioPreviewArea")!;
+            var previewRight = preview.PointToScreen(new Point(preview.Bounds.Width, 0)).X;
+            Assert.True(editor.PointToScreen(new Point(0, 0)).X >= previewRight, "The popup must not cover the preview.");
+            Capture(view, "studio-panel-layout-overlay");
+            if (editor.GetVisualAncestors().LastOrDefault() is { } popup) Capture(popup, "studio-overlay-popup");
+            row.Flyout.Hide();
         } finally {
             window.Close();
         }

@@ -1224,13 +1224,9 @@
   <data name="Studio_SameBorders" xml:space="preserve"><value>边框四边相同</value></data>
   <data name="Studio_BarFitContent" xml:space="preserve"><value>随内容</value></data>
   <data name="Studio_BarMin" xml:space="preserve"><value>最小</value></data>
-  <data name="Studio_BarMax" xml:space="preserve"><value>最大</value></data>
   <data name="Studio_NoLimit" xml:space="preserve"><value>不限</value></data>
-  <data name="Studio_BarInsetX" xml:space="preserve"><value>留白 左右</value></data>
-  <data name="Studio_BarInsetY" xml:space="preserve"><value>上下</value></data>
   <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>延伸到画布上下边缘</value></data>
   <data name="Studio_BarCollapses" xml:space="preserve"><value>没有内容时不占位置</value></data>
-  <data name="Studio_EditBarContent" xml:space="preserve"><value>编辑其中内容</value></data>
   <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>此值在模板文件中定义，保持不变。</value></data>
   <data name="Studio_GroupCanvas" xml:space="preserve"><value>画布</value></data>
   <data name="Studio_GroupOverlays" xml:space="preserve"><value>叠加信息栏</value></data>
@@ -1261,4 +1257,9 @@
   <data name="Studio_InvalidOffset" xml:space="preserve"><value>请输入以 du 为单位的偏移，可以为负。</value></data>
   <data name="Studio_InvalidOverlaySize" xml:space="preserve"><value>请输入大于零的尺寸。</value></data>
   <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
+  <data name="Studio_InsetHorizontal" xml:space="preserve"><value>左右留白</value></data>
+  <data name="Studio_InsetVertical" xml:space="preserve"><value>上下留白</value></data>
+  <data name="Studio_EdgeOptions" xml:space="preserve"><value>更多选项</value></data>
+  <data name="Studio_BarMaxHint" xml:space="preserve"><value>最大，留空为不限</value></data>
+  <data name="Studio_OverlayClip" xml:space="preserve"><value>裁切</value></data>
 </root>
