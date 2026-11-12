@@ -456,11 +456,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>This content has multiple segments or formatting. Choosing literal text or a simple binding replaces that content.</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>Choose sample photo</value></data>
   <data name="Studio_RefreshPreview" xml:space="preserve"><value>Refresh preview</value></data>
-  <data name="Studio_PreviewPpi" xml:space="preserve"><value>Output PPI</value></data>
-  <data name="Studio_OptionalPpi" xml:space="preserve"><value>Optional</value></data>
-  <data name="Studio_PreviewPpiHint" xml:space="preserve"><value>Required for participating pt text; leave empty for du-only designs.</value></data>
   <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>Choose a sample photo to preview this template. Edits show in the preview as you make them.</value></data>
-  <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>Enter a positive finite PPI, or leave it empty.</value></data>
   <data name="Studio_PreviewFailed" xml:space="preserve"><value>Preview failed: {0}</value></data>
   <data name="Gallery_ApplyHint" xml:space="preserve"><value>Apply to the selected photos. Each photo keeps its own copy and adjustments.</value></data>
   <data name="Gallery_ApplyTemplate" xml:space="preserve"><value>Apply template to selected photos</value></data>
@@ -1140,7 +1136,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_OverflowCut" xml:space="preserve"><value>Cut</value></data>
   <data name="Studio_OverflowTrimmed" xml:space="preserve"><value>Trimmed</value></data>
   <data name="Studio_OverflowScaled" xml:space="preserve"><value>{0:0}%</value></data>
-  <data name="Studio_PictureView" xml:space="preserve"><value>Picture</value></data>
   <data name="Studio_GalleryView" xml:space="preserve"><value>Gallery view</value></data>
   <data name="Studio_GalleryViewHint" xml:space="preserve"><value>The cards a Gallery user will see. Try values here: only the preview changes, the template does not, and the trial starts over when the template changes.</value></data>
   <data name="Studio_GalleryViewReset" xml:space="preserve"><value>Clear the trial</value></data>
@@ -1272,4 +1267,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_MissingTextHint" xml:space="preserve"><value>Text shown in place of a missing value</value></data>
   <data name="Studio_ModelSymbols" xml:space="preserve"><value>Model symbols</value></data>
   <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>Writes camera model names with each maker's symbols, such as Z 6_2 → ℤ 6Ⅱ.</value></data>
+  <data name="Studio_InfoBarView" xml:space="preserve"><value>Info bar</value></data>
+  <data name="Studio_FinishedView" xml:space="preserve"><value>Finished photo</value></data>
 </root>

@@ -70,7 +70,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
         LocateErrorCommand = new RelayCommand(LocateError, () => CanLocateError);
-        LocatePreviewErrorCommand = new RelayCommand(LocatePreviewError, () => CanLocatePreviewError);
         NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
         OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
@@ -281,6 +280,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshObjectPanel(node);
         RefreshContentEditor(node);
         OnPropertyChanged(nameof(SelectedNode));
+        FollowSelectionInCentre();
         OnPropertyChanged(nameof(NodeEditor));
         OnPropertyChanged(nameof(HasSelectedNode));
         RefreshDesignTab();

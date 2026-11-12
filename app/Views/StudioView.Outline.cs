@@ -46,7 +46,8 @@ public partial class StudioView {
 
     private void OnOutlineWorkspaceChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan) or nameof(StudioWorkspaceViewModel.SelectedNode)
-            or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)) UpdatePreviewHighlights();
+            or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)
+            or nameof(StudioWorkspaceViewModel.PreviewViewport)) UpdatePreviewHighlights();
     }
 
     private void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e) {
@@ -171,7 +172,7 @@ public partial class StudioView {
 
     /// <summary>The displayed image's rectangle within the preview area (the image is uniformly scaled).</summary>
     private Rect? PreviewImageRect() {
-        if (_workspace?.PreviewBitmap is not { } bitmap || !StudioPreviewImage.IsVisible) return null;
+        if (_workspace?.PreviewImage is not { } bitmap || !StudioPreviewImage.IsVisible) return null;
         var slot = StudioPreviewImage.Bounds;
         if (slot.Width <= 0 || slot.Height <= 0 || bitmap.Size.Width <= 0 || bitmap.Size.Height <= 0) return null;
         var scale = Math.Min(slot.Width / bitmap.Size.Width, slot.Height / bitmap.Size.Height);
@@ -181,7 +182,7 @@ public partial class StudioView {
 
     private Point? PreviewPointToDu(Point point) {
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return null;
-        var canvas = plan.Layout.Canvas;
+        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         if (!image.Contains(point) || canvas.Width <= 0 || canvas.Height <= 0) return null;
         return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width, canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
@@ -221,7 +222,7 @@ public partial class StudioView {
     private void UpdatePreviewHighlights() {
         StudioPreviewHighlights.Children.Clear();
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return;
-        var canvas = plan.Layout.Canvas;
+        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         if (canvas.Width <= 0 || canvas.Height <= 0) return;
         var scaleX = image.Width / canvas.Width;
         var scaleY = image.Height / canvas.Height;
@@ -237,7 +238,8 @@ public partial class StudioView {
         DrawLayoutGuides(image, canvas, scaleX, scaleY);
         var selected = _workspace.SelectedNode?.NodeId;
         Draw(selected, "preview-selected");
-        foreach (var handle in _workspace.PreviewHandles()) {
+        // Spacing handles are for editing, which the finished photo is not for.
+        foreach (var handle in _workspace.CanEditInPreview ? _workspace.PreviewHandles() : []) {
             var rect = HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY);
             var marker = new Rectangle { Width = rect.Width, Height = rect.Height, Classes = { "preview-handle" } };
             Canvas.SetLeft(marker, rect.X);

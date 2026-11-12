@@ -37,7 +37,8 @@ public partial class StudioView {
     }
 
     private void OnPreviewPointerPressed(object? sender, PointerPressedEventArgs e) {
-        if (_workspace is null || !e.GetCurrentPoint(StudioPreviewArea).Properties.IsLeftButtonPressed) return;
+        // The finished photo is for looking only; objects are clicked and dragged in the info bar.
+        if (_workspace is not { CanEditInPreview: true } || !e.GetCurrentPoint(StudioPreviewArea).Properties.IsLeftButtonPressed) return;
         var point = e.GetPosition(StudioPreviewArea);
         if (PreviewPointToDu(point) is not { } du) return;
         StudioPreviewArea.Focus();
@@ -45,7 +46,8 @@ public partial class StudioView {
         _previewPressedDu = du;
         _previewDragHandle = HandleAt(point);
         _previewDragNode = _workspace.NodeAtPreviewPoint(du.X, du.Y);
-        _previewDragPlacement = _workspace.PlacementAtPreviewPoint(du.X, du.Y);
+        // A whole bar is moved in the whole layout, not by dragging inside its own close-up.
+        _previewDragPlacement = null;
         _previewDrag = PreviewDragMode.Pending;
         e.Pointer.Capture(StudioPreviewArea);
     }
@@ -54,7 +56,7 @@ public partial class StudioView {
         var point = e.GetPosition(StudioPreviewArea);
         var du = PreviewPointToDu(point);
         if (_previewDrag == PreviewDragMode.None) {
-            SetHoveredNode(du is { } hover ? _workspace?.NodeAtPreviewPoint(hover.X, hover.Y) : null);
+            SetHoveredNode(du is { } hover && _workspace is { CanEditInPreview: true } ? _workspace.NodeAtPreviewPoint(hover.X, hover.Y) : null);
             return;
         }
         if (_workspace is null) return;
@@ -162,7 +164,7 @@ public partial class StudioView {
     private void DrawPreviewDrag(Point pointer, string? label) {
         StudioPreviewDragLayer.Children.Clear();
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return;
-        var canvas = plan.Layout.Canvas;
+        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         var (scaleX, scaleY) = (image.Width / canvas.Width, image.Height / canvas.Height);
         Rect View(DuRect rect) => new(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY, rect.Width * scaleX, rect.Height * scaleY);
         void Add(Rect rect, string style) {
@@ -201,7 +203,7 @@ public partial class StudioView {
 
     private StudioPreviewHandle? HandleAt(Point point) {
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return null;
-        var canvas = plan.Layout.Canvas;
+        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         var (scaleX, scaleY) = (image.Width / canvas.Width, image.Height / canvas.Height);
         // Gaps first: they sit between objects, padding edges along the outside.
         return _workspace.PreviewHandles().OrderBy(handle => handle.Kind == StudioHandleKind.Gap ? 0 : 1)
@@ -211,7 +213,7 @@ public partial class StudioView {
     /// <summary>A view point in canvas du even outside the image, so a bar can be dragged towards any edge.</summary>
     private Point? UnclampedDu(Point point) {
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return null;
-        var canvas = plan.Layout.Canvas;
+        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width, canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
 }

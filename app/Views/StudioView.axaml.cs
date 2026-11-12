@@ -98,13 +98,11 @@ public partial class StudioView : UserControl {
         var inputs = draft?.InputBuffers;
         var revision = draft?.EditRevision;
         var request = ++_focusRequest;
-        var isPreview = controlName == "StudioPreviewPpiInput";
-        var message = isPreview ? workspace?.PreviewError : workspace?.ErrorMessage;
+        var message = workspace?.ErrorMessage;
         bool IsCurrent() => request == _focusRequest && ReferenceEquals(_workspace, workspace)
             && ReferenceEquals(workspace?.ActiveDraft, draft) && draft is { IsClosed: false }
             && ReferenceEquals(draft.InputBuffers, inputs) && draft.EditRevision == revision
-            && (isPreview ? workspace!.CanLocatePreviewError && workspace.PreviewError == message
-                : workspace!.CanLocateError && workspace.ErrorMessage == message);
+            && workspace!.CanLocateError && workspace.ErrorMessage == message;
         Dispatcher.UIThread.Post(() => {
             if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control) return;
             foreach (var expander in control.GetLogicalAncestors().OfType<Expander>()) {

@@ -7,15 +7,12 @@ namespace Parergon.App.ViewModels;
 public sealed partial class StudioWorkspaceViewModel {
     private string? _errorControlName;
     private string? _errorDraftId;
-    private bool _previewPpiError;
 
     public event Action<string>? ErrorFocusRequested;
     public RelayCommand LocateErrorCommand { get; }
-    public RelayCommand LocatePreviewErrorCommand { get; }
     public bool CanLocateError => HasError && HasDraft && !_disposed && !IsBusy && !IsSaving && !IsModalOpen
         && _errorDraftId == _activeDraft!.DraftId
         && _errorControlName is not null;
-    public bool CanLocatePreviewError => HasPreviewError && _previewPpiError && CanChoosePreviewPhoto;
 
     public string DraftStateText {
         get {
@@ -58,9 +55,7 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void RefreshErrorCommands() {
         OnPropertyChanged(nameof(CanLocateError));
-        OnPropertyChanged(nameof(CanLocatePreviewError));
         LocateErrorCommand.NotifyCanExecuteChanged();
-        LocatePreviewErrorCommand.NotifyCanExecuteChanged();
     }
 
     private void ClearErrorLocation() {
@@ -111,7 +106,4 @@ public sealed partial class StudioWorkspaceViewModel {
         if (_errorControlName is { } name) ErrorFocusRequested?.Invoke(name);
     }
 
-    private void LocatePreviewError() {
-        if (CanLocatePreviewError) ErrorFocusRequested?.Invoke("StudioPreviewPpiInput");
-    }
 }

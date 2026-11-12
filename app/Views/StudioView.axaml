@@ -259,28 +259,27 @@
                     <Border Padding="12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
                         <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                             <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanShowGalleryView}">
-                                    <RadioButton x:Name="StudioPictureViewButton" GroupName="StudioPreviewMode" Classes="inspector-segment" Content="{DynamicResource Studio_PictureView}"
-                                                 IsChecked="{Binding IsPictureView, Mode=OneWay}" Command="{Binding ShowPictureCommand}" />
-                                    <RadioButton x:Name="StudioGalleryViewButton" GroupName="StudioPreviewMode" Classes="inspector-segment" Content="{DynamicResource Studio_GalleryView}"
-                                                 IsChecked="{Binding IsGalleryView, Mode=OneWay}" Command="{Binding ShowGalleryViewCommand}" />
-                                </StackPanel>
+                                <!-- Info bar: the selected bar, to click and drag in. Finished photo: the whole design, to look at. -->
+                                <Border x:Name="StudioCentreMode" Classes="segment-track" IsVisible="{Binding HasDraft}">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <RadioButton x:Name="StudioInfoBarViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_InfoBarView}"
+                                                     IsChecked="{Binding IsInfoBarView, Mode=OneWay}" Command="{Binding ShowInfoBarViewCommand}" Padding="12,0" />
+                                        <RadioButton x:Name="StudioFinishedViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_FinishedView}"
+                                                     IsChecked="{Binding IsFinishedView, Mode=OneWay}" Command="{Binding ShowFinishedViewCommand}" Padding="12,0" />
+                                    </StackPanel>
+                                </Border>
+                                <ToggleButton x:Name="StudioGalleryViewButton" Content="{DynamicResource Studio_GalleryView}" IsChecked="{Binding IsGalleryView, Mode=TwoWay}"
+                                              IsVisible="{Binding CanShowGalleryPanel}" ToolTip.Tip="{DynamicResource Studio_GalleryViewHint}" />
                                 <Button x:Name="StudioChoosePreviewPhotoButton" Content="{DynamicResource Studio_ChoosePreviewPhoto}"
                                         IsEnabled="{Binding CanChoosePreviewPhoto}" Click="OnChoosePreviewPhotoClick" />
                                 <Button x:Name="StudioRefreshPreviewButton" Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
                                 <Button x:Name="StudioApplyToGalleryButton" Content="{DynamicResource Studio_ApplyToGallery}" Command="{Binding ApplyToGalleryCommand}" />
                             </WrapPanel>
-                            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,96" ColumnSpacing="8">
-                                <TextBlock Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{DynamicResource Studio_PreviewPpi}" VerticalAlignment="Center" />
-                                <TextBox x:Name="StudioPreviewPpiInput" Grid.Column="2" Text="{Binding PreviewPpiText, Mode=TwoWay}"
-                                         IsEnabled="{Binding CanChoosePreviewPhoto}" PlaceholderText="{DynamicResource Studio_OptionalPpi}"
-                                         ToolTip.Tip="{DynamicResource Studio_PreviewPpiHint}" />
-                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                    <Border x:Name="StudioGalleryViewPanel" Grid.Column="1" Width="360" IsVisible="{Binding IsGalleryView}"
+                    <Border x:Name="StudioGalleryViewPanel" Grid.Column="1" Width="360" IsVisible="{Binding ShowsGalleryPanel}"
                             Background="{DynamicResource Brush.Background.Panel}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Classes="gallery-workspace" Margin="12" Spacing="8" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
@@ -305,7 +304,7 @@
                         </ScrollViewer>
                     </Border>
                     <Grid x:Name="StudioPreviewArea" ClipToBounds="True" Background="Transparent" Focusable="True">
-                        <Image x:Name="StudioPreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
+                        <Image x:Name="StudioPreviewImage" Source="{Binding PreviewImage}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
                         <!-- Outlines of the hovered (dashed) and selected (solid) objects; clicks pass through to the area. -->
                         <Canvas x:Name="StudioPreviewHighlights" IsHitTestVisible="False" />
                         <!-- While dragging: where the object would land, and what that means. -->
@@ -324,8 +323,6 @@
                         <StackPanel Spacing="6">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasPreviewError}">
                                 <TextBlock Text="{Binding PreviewError}" TextWrapping="Wrap" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.Status.Error}" />
-                                <Button Grid.Column="1" Content="{DynamicResource Studio_LocateError}" Command="{Binding LocatePreviewErrorCommand}"
-                                        IsVisible="{Binding CanLocatePreviewError}" VerticalAlignment="Top" />
                             </Grid>
                             <TextBlock Text="{Binding PreviewContextSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                         </StackPanel>

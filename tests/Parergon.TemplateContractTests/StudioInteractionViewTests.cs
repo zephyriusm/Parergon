@@ -113,6 +113,9 @@ public sealed class StudioInteractionViewTests {
             Assert.Null(view.FindControl<TabControl>("StudioInspectorTabs"));
             Assert.Null(view.FindControl<Expander>("StudioBoxGroup"));
             Assert.Null(view.FindControl<Expander>("StudioFullInspector"));
+            // The centre switches between the info bar and the finished photo; there is no PPI input.
+            Assert.True(Shown("StudioCentreMode"));
+            Assert.Null(view.FindControl<TextBox>("StudioPreviewPpiInput"));
 
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             await DrainAsync(window, view);

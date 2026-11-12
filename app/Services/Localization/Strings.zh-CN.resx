@@ -456,11 +456,7 @@
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>当前内容包含多个片段或格式设置。选择静态文字或简单绑定将替换这些内容。</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>选择样片</value></data>
   <data name="Studio_RefreshPreview" xml:space="preserve"><value>刷新预览</value></data>
-  <data name="Studio_PreviewPpi" xml:space="preserve"><value>输出 PPI</value></data>
-  <data name="Studio_OptionalPpi" xml:space="preserve"><value>可留空</value></data>
-  <data name="Studio_PreviewPpiHint" xml:space="preserve"><value>参与布局的 pt 字号需要明确 PPI；仅使用 du 时可留空。</value></data>
   <data name="Studio_ChoosePreviewPhotoHint" xml:space="preserve"><value>选择样片以预览此模板，修改会实时显示在预览中。</value></data>
-  <data name="Studio_InvalidPreviewPpi" xml:space="preserve"><value>请输入有限正数 PPI，或留空。</value></data>
   <data name="Studio_PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
   <data name="Gallery_ApplyHint" xml:space="preserve"><value>应用到勾选的照片。每张照片独立保留模板与调整。</value></data>
   <data name="Gallery_ApplyTemplate" xml:space="preserve"><value>为所选照片应用模板</value></data>
@@ -1140,7 +1136,6 @@
   <data name="Studio_OverflowCut" xml:space="preserve"><value>截断</value></data>
   <data name="Studio_OverflowTrimmed" xml:space="preserve"><value>精简</value></data>
   <data name="Studio_OverflowScaled" xml:space="preserve"><value>{0:0}%</value></data>
-  <data name="Studio_PictureView" xml:space="preserve"><value>画面</value></data>
   <data name="Studio_GalleryView" xml:space="preserve"><value>Gallery 视图</value></data>
   <data name="Studio_GalleryViewHint" xml:space="preserve"><value>Gallery 用户将看到的卡片。可在此试改：只影响预览、不改模板，模板改动后试改会重新开始。</value></data>
   <data name="Studio_GalleryViewReset" xml:space="preserve"><value>清除试改</value></data>
@@ -1272,4 +1267,6 @@
   <data name="Studio_MissingTextHint" xml:space="preserve"><value>缺少信息时显示的文字</value></data>
   <data name="Studio_ModelSymbols" xml:space="preserve"><value>型号符号</value></data>
   <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>按厂商规则把相机型号写成符号，如 Z 6_2 → ℤ 6Ⅱ。</value></data>
+  <data name="Studio_InfoBarView" xml:space="preserve"><value>信息栏</value></data>
+  <data name="Studio_FinishedView" xml:space="preserve"><value>成片</value></data>
 </root>

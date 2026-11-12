@@ -185,7 +185,6 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var camera = Flatten(draft.WorkingDefinition.InfoBars[0].Root).OfType<TextNode>().Single(node => node.NodeId == "camera-model");
             Assert.IsType<MetadataBinding>(Assert.Single(camera.Content.Segments));
             Assert.Equal(18, camera.TextStyle!.FontSize!.Value!.Value);
-            Assert.Equal("300", fixture.Workspace.Studio.PreviewPpiText);
             await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
             Assert.Equal(300, fixture.Workspace.Studio.PreviewPlan!.OutputContext.OutputPpi);

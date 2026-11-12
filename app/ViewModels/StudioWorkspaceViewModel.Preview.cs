@@ -21,7 +21,8 @@ public sealed partial class StudioWorkspaceViewModel {
     private ContainerNativePlan? _previewPlan;
     private string _previewPhotoPath = "";
     private ImageMetadataOverride? _previewMetadataOverride;
-    private string _previewPpiText = "";
+    /// <summary>The output PPI Gallery passes with its photo; Studio has no input for it, since layout no longer depends on it.</summary>
+    private double? _previewPpi;
     private string _previewError = "";
     private bool _isPreviewBusy;
     private string? _renderedDraftId;
@@ -44,14 +45,6 @@ public sealed partial class StudioWorkspaceViewModel {
     private bool CanRefreshPreview => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
     public AsyncRelayCommand RefreshPreviewCommand { get; }
     public Task PreviewWork { get; private set; } = Task.CompletedTask;
-
-    public string PreviewPpiText {
-        get => _previewPpiText;
-        set {
-            if (_disposed || !SetProperty(ref _previewPpiText, value)) return;
-            QueuePreview();
-        }
-    }
 
     public string PreviewContextSummary {
         get {
@@ -117,7 +110,7 @@ public sealed partial class StudioWorkspaceViewModel {
         draft = _activeDraft!;
         var generation = _previewGeneration;
         var photoPath = _previewPhotoPath;
-        var ppiText = _previewPpiText;
+        var ppi = _previewPpi;
         var metadataOverride = _previewMetadataOverride;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         _previewCancellation = cancellation;
@@ -130,21 +123,13 @@ public sealed partial class StudioWorkspaceViewModel {
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.Text.Json.JsonException) { }
         }
         PreviewWork = RenderPreviewAsync(draft.DraftId, definition,
-            photoPath, ppiText, metadataOverride, generation, cancellation);
+            photoPath, ppi, metadataOverride, generation, cancellation);
         return PreviewWork;
     }
 
     private async Task RenderPreviewAsync(string draftId, TemplateDefinition definition,
-        string photoPath, string ppiText, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation) {
+        string photoPath, double? ppi, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation) {
         try {
-            double? ppi = null;
-            if (!string.IsNullOrWhiteSpace(ppiText)) {
-                if (!double.TryParse(ppiText, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-                    || !double.IsFinite(parsed) || parsed <= 0) {
-                    throw new StudioInputException("Studio_InvalidPreviewPpi", "Enter a positive finite PPI, or leave it empty.");
-                }
-                ppi = parsed;
-            }
             var snapshot = _serializer.CreateSnapshot(definition);
             var result = metadataOverride is null
                 ? await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
@@ -164,10 +149,6 @@ public sealed partial class StudioWorkspaceViewModel {
                 var message = exception is StudioInputException input ? Text(input.ResourceKey, input.Message)
                     : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"), exception.Message);
                 SetPreviewError(message);
-                _previewPpiError = exception is StudioInputException { ResourceKey: "Studio_InvalidPreviewPpi" }
-                    || exception is ContainerLayoutException layout && (layout.Path.Contains("ppi", StringComparison.OrdinalIgnoreCase)
-                        || string.IsNullOrWhiteSpace(ppiText) && layout.Message.Contains("requires an explicit output PPI", StringComparison.Ordinal));
-                RefreshErrorCommands();
             }
         } finally {
             if (IsCurrentPreview(draftId, generation)) SetPreviewBusy(false);
@@ -204,13 +185,14 @@ public sealed partial class StudioWorkspaceViewModel {
         OnPropertyChanged(nameof(HasPreviewBitmap));
         OnPropertyChanged(nameof(PreviewPlan));
         OnPropertyChanged(nameof(PreviewContextSummary));
+        // The centre switches to the new picture before the old one is released.
+        RefreshCentre();
         previous?.Dispose();
     }
 
     private void SetPreviewBusy(bool value) => SetProperty(ref _isPreviewBusy, value, nameof(IsPreviewBusy));
 
     private void SetPreviewError(string value) {
-        _previewPpiError = false;
         SetProperty(ref _previewError, value, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
         RefreshErrorCommands();

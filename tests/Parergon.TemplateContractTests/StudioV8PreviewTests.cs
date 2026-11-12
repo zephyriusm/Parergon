@@ -38,13 +38,14 @@ public sealed class StudioV8PreviewTests {
         Assert.False(draft.HasUnsavedChanges);
         Assert.Equal(0, draft.EditRevision);
 
-        workspace.PreviewPpiText = "300";
-        Assert.Equal(300d, previews.Requests[1].Ppi);
+        // Studio has no PPI input: layout no longer depends on it, so a refresh renders without one.
+        _ = workspace.RefreshPreviewCommand.ExecuteAsync(null);
+        Assert.Null(previews.Requests[1].Ppi);
         previews.Complete(1);
         await workspace.PreviewWork;
         Assert.False(draft.HasUnsavedChanges);
         Assert.Equal(0, draft.EditRevision);
-        Assert.Contains("300 PPI", workspace.PreviewContextSummary);
+        Assert.DoesNotContain("PPI", workspace.PreviewContextSummary);
         Assert.Contains("1200 × 800", workspace.PreviewContextSummary);
 
         workspace.NodeEditor!.StackGap = "31";
@@ -88,22 +89,18 @@ public sealed class StudioV8PreviewTests {
     });
 
     [Fact]
-    public Task Preview_failure_and_invalid_ppi_do_not_block_saving_or_advance_the_published_baseline() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Preview_failure_does_not_block_saving_or_advance_the_published_baseline() => AvaloniaTestRuntime.RunAsync(async () => {
         var source = StudioTestFixtures.Document();
         var previews = new ControlledPreviews();
         using var workspace = Create(previews, source);
         var draft = StudioDraft.FromLibrary(source);
         workspace.OpenDraft(draft);
         var baseline = draft.Baseline;
-        workspace.PreviewPpiText = "NaN";
-        await workspace.SetPreviewPhotoAsync("sample.jpg", TestContext.Current.CancellationToken);
-        Assert.Empty(previews.Requests);
-        Assert.True(workspace.HasPreviewError);
+        _ = workspace.SetPreviewPhotoAsync("sample.jpg", TestContext.Current.CancellationToken);
         Assert.False(workspace.HasError);
         Assert.Same(baseline, draft.Baseline);
         Assert.False(draft.HasUnsavedChanges);
 
-        workspace.PreviewPpiText = "";
         previews.Requests[0].Completion.SetException(new IOException("sample unavailable"));
         await workspace.PreviewWork;
         Assert.Contains("sample unavailable", workspace.PreviewError);

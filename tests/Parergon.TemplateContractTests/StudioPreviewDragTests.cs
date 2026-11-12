@@ -206,6 +206,53 @@ public sealed class StudioPreviewDragTests {
         Assert.Empty(workspace.LayoutGuides());
     });
 
+    [Fact]
+    public Task The_info_bar_view_shows_the_selected_bar_and_the_finished_photo_shows_everything() => Run(Classic(), async workspace => {
+        await workspace.PreviewWork;
+        var canvas = workspace.PreviewPlan!.Layout.Canvas;
+        // An opened draft selects its first object, so the centre starts at its info bar.
+        Assert.True(workspace.IsInfoBarView);
+        // The whole layout shows the finished photo, whole.
+        workspace.SelectCanvasCommand.Execute(null);
+        Assert.True(workspace.IsFinishedView && !workspace.CanEditInPreview);
+        Assert.Equal(canvas, workspace.PreviewViewport);
+        Assert.Same(workspace.PreviewBitmap, workspace.PreviewImage);
+
+        // Selecting an object shows its info bar close up, with a little room around it.
+        workspace.SelectedNode = workspace.RootNodes[0].Children[0];
+        Assert.True(workspace.IsInfoBarView && workspace.CanEditInPreview);
+        var bar = workspace.PreviewPlan.Layout.Placements.Single(item => item.Id == workspace.FocusedInfoBarId).Bounds;
+        var viewport = workspace.PreviewViewport!.Value;
+        Assert.True(viewport.X <= bar.X && viewport.Y < bar.Y && viewport.Right >= bar.Right && viewport.Bottom >= bar.Bottom - 0.001);
+        Assert.True(viewport.Height < canvas.Height / 2);
+        var crop = Assert.IsType<Avalonia.Media.Imaging.CroppedBitmap>(workspace.PreviewImage);
+        Assert.True(crop.SourceRect.Height < workspace.PreviewBitmap!.PixelSize.Height / 2);
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+            var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            window.Show();
+            try {
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                StudioInteractionViewTests.Capture(view, "studio-centre-infobar");
+            } finally {
+                window.Close();
+            }
+        }
+
+        // The finished photo is for looking only.
+        workspace.ShowFinishedViewCommand.Execute(null);
+        Assert.True(workspace.IsFinishedView && !workspace.CanEditInPreview);
+        Assert.Equal(canvas, workspace.PreviewViewport);
+        // Choosing another object goes back to its info bar; the whole layout shows the finished photo.
+        workspace.SelectedNode = workspace.RootNodes[0];
+        Assert.True(workspace.IsInfoBarView);
+        workspace.SelectCanvasCommand.Execute(null);
+        Assert.True(workspace.IsFinishedView);
+        workspace.ShowInfoBarViewCommand.Execute(null);
+        Assert.True(workspace.IsInfoBarView);
+        Assert.NotNull(workspace.SelectedNode);
+    });
+
     private static DuRect Region(StudioWorkspaceViewModel workspace, string nodeId) => Assert.Single(workspace.PreviewRegions(nodeId));
 
     private static ContainerNode Root(StudioWorkspaceViewModel workspace) =>

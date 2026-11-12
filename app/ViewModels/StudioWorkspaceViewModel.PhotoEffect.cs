@@ -22,7 +22,7 @@ public sealed partial class StudioWorkspaceViewModel {
             try {
                 ReplaceDraft(draft);
                 if (capturedPath is not null) {
-                    PreviewPpiText = outputPpi?.ToString("G", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+                    _previewPpi = outputPpi;
                     _ = SetPreviewPhotoAsync(capturedPath, _lifetime.Token, metadataOverride);
                 }
             } catch {

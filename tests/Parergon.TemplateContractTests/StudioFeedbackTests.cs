@@ -130,47 +130,4 @@ public sealed class StudioFeedbackTests {
         workspace.ReportGalleryApplyFailure("Unmapped resource error");
         Assert.False(workspace.CanLocateError);
     }
-
-    [Theory]
-    [InlineData("invalid")]
-    [InlineData("")]
-    public async Task Preview_ppi_errors_have_separate_navigation_and_never_change_the_draft(string ppi) {
-        var document = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(document);
-        var serializer = new TemplateDocumentSerializer();
-        var previews = new MissingPpiPreviews();
-        using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
-            new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
-            new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null),
-            previews);
-        var draft = StudioDraft.FromLibrary(document);
-        workspace.OpenDraft(draft);
-        var focus = new List<string>();
-        workspace.ErrorFocusRequested += focus.Add;
-        workspace.PreviewPpiText = ppi;
-        await workspace.SetPreviewPhotoAsync("preview.jpg", TestContext.Current.CancellationToken);
-        Assert.True(workspace.HasPreviewError);
-        Assert.True(workspace.CanLocatePreviewError);
-        Assert.Equal(ppi.Length == 0 ? 1 : 0, previews.Calls);
-        Assert.False(workspace.HasError);
-        Assert.False(workspace.CanLocateError);
-        workspace.LocatePreviewErrorCommand.Execute(null);
-        Assert.Equal("StudioPreviewPpiInput", Assert.Single(focus));
-        Assert.False(draft.HasUnsavedChanges);
-        Assert.Equal(0, draft.EditRevision);
-        workspace.NodeEditor!.StackGap = "unfinished";
-        Assert.False(workspace.TryApplyInputs());
-        Assert.True(workspace.CanLocatePreviewError);
-        Assert.True(workspace.CanLocateError);
-    }
-
-    private sealed class MissingPpiPreviews : ITemplatePreviewService {
-        public int Calls { get; private set; }
-        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
-            int previewLongEdge = 1280, CancellationToken cancellationToken = default) {
-            Calls++;
-            return Task.FromException<TemplatePreviewResult>(new ContainerLayoutException("text.fontSize",
-                "A participating pt font size requires an explicit output PPI."));
-        }
-    }
 }

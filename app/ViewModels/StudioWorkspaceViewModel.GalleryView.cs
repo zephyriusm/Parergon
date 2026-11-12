@@ -15,8 +15,6 @@ public sealed partial class StudioWorkspaceViewModel {
     private bool _isGalleryView;
     private StudioGalleryTrialViewModel? _galleryTrial;
     private TemplateDefinition? _trialDefinition;
-    private RelayCommand? _showPictureCommand;
-    private RelayCommand? _showGalleryViewCommand;
     private RelayCommand? _resetGalleryTrialCommand;
 
     public bool CanShowGalleryView => _galleryInstances is not null;
@@ -24,14 +22,11 @@ public sealed partial class StudioWorkspaceViewModel {
         get => _isGalleryView;
         set {
             if (!SetProperty(ref _isGalleryView, value && CanShowGalleryView)) return;
-            OnPropertyChanged(nameof(IsPictureView));
+            OnPropertyChanged(nameof(ShowsGalleryPanel));
             RefreshGalleryTrial(force: true);
         }
     }
-    public bool IsPictureView => !_isGalleryView;
     public StudioGalleryTrialViewModel? GalleryTrial => _galleryTrial;
-    public RelayCommand ShowPictureCommand => _showPictureCommand ??= new RelayCommand(() => IsGalleryView = false);
-    public RelayCommand ShowGalleryViewCommand => _showGalleryViewCommand ??= new RelayCommand(() => IsGalleryView = true, () => CanShowGalleryView && HasDraft);
     public RelayCommand ResetGalleryTrialCommand => _resetGalleryTrialCommand ??= new RelayCommand(() => _galleryTrial?.ResetAll());
 
     /// <summary>Starts the trial over whenever the template changes (or the view opens); closes it when the view does.</summary>
@@ -53,7 +48,6 @@ public sealed partial class StudioWorkspaceViewModel {
             }
         }
         OnPropertyChanged(nameof(GalleryTrial));
-        _showGalleryViewCommand?.NotifyCanExecuteChanged();
         if (hadTrial) QueuePreview();
     }
 
