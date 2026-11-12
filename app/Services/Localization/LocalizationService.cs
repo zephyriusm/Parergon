@@ -134,10 +134,25 @@ public sealed class LocalizationService : ILocalizationService {
             return;
         }
 
-        // Each write raises ResourcesChanged through every live visual tree. Doing
+        // A resource change raises ResourcesChanged through every live visual tree. Doing
         // that off the UI thread races layout and template changes on the owner
         // thread and corrupts the child walk, so reject it deterministically.
         Dispatcher.UIThread.VerifyAccess();
+
+        // The strings of one language live in one merged dictionary, swapped as a whole:
+        // one change for every live tree instead of one per string, and none at all when
+        // the language is already applied.
+        var merged = application.Resources.MergedDictionaries;
+        var index = -1;
+        for (var i = 0; i < merged.Count; i++) {
+            if (merged[i] is LocalizedStrings) {
+                index = i;
+                break;
+            }
+        }
+        if (index >= 0 && ((LocalizedStrings)merged[index]).Culture.Name == Culture.Name) {
+            return;
+        }
 
         SemiTheme.OverrideLocaleResources(application, Culture);
 
@@ -149,11 +164,22 @@ public sealed class LocalizationService : ILocalizationService {
             return;
         }
 
+        var strings = new LocalizedStrings(Culture);
         foreach (DictionaryEntry entry in neutralResources) {
             if (entry.Key is string key) {
-                application.Resources[key] = Get(key);
+                strings[key] = Get(key);
             }
         }
+        if (index >= 0) {
+            merged[index] = strings;
+        } else {
+            merged.Add(strings);
+        }
+    }
+
+    /// <summary>The interface strings of one language, as one merged resource dictionary.</summary>
+    private sealed class LocalizedStrings(CultureInfo culture) : Avalonia.Controls.ResourceDictionary {
+        public CultureInfo Culture { get; } = culture;
     }
 
     private void SavePreference() {
