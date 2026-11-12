@@ -36,8 +36,3 @@ public enum AssetKind {
     Icon,
     Font,
 }
-
-public enum MissingMetadataBehavior {
-    Hide,
-    Fallback,
-}

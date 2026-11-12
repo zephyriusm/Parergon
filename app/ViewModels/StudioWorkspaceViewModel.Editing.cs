@@ -167,14 +167,16 @@ public sealed partial class StudioWorkspaceViewModel {
         var node = SelectedNode!;
         if (AddsInside(node)) {
             RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition, node.NodeId, kind));
-            return;
+        } else {
+            var parentId = node.ParentNodeId!;
+            var index = node.Index + 1;
+            RunStructureEdit(capture => {
+                var added = _structureEditor.AddNode(capture.Definition, parentId, kind);
+                return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index, new ChildLayout());
+            });
         }
-        var parentId = node.ParentNodeId!;
-        var index = node.Index + 1;
-        RunStructureEdit(capture => {
-            var added = _structureEditor.AddNode(capture.Definition, parentId, kind);
-            return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index, new ChildLayout());
-        });
+        // The new object is selected; its name can be typed straight away.
+        if (SelectedNode is { } added && added.NodeId != node.NodeId) RequestNameFocus();
     }
 
     private bool CanMoveNode(int offset) {

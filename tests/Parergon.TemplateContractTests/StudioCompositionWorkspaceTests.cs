@@ -217,35 +217,6 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.IsType<LogoNode>(copiedRoot.Children.Single(slot => slot.Node is LogoNode).Node);
     }
 
-    [Fact]
-    public Task Composition_view_keeps_the_placement_selector_bound_after_copy_and_history() => AvaloniaTestRuntime.RunAsync(async () => {
-        using var workspace = Open();
-        var view = new StudioCompositionView { DataContext = workspace };
-        var window = new Window { Content = view, Width = 500, Height = 800, ShowInTaskbar = false };
-        try {
-            window.Show();
-            window.UpdateLayout();
-            var selector = view.FindControl<ComboBox>("StudioPlacementSelector")!;
-            Assert.Equal(workspace.SelectedPlacement, selector.SelectedItem);
-            workspace.TargetFrameSide = FrameSide.Top;
-            workspace.AddFramePlacementCommand.Execute(null);
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
-            window.UpdateLayout();
-            Assert.Equal(workspace.SelectedPlacement, selector.SelectedItem);
-            var selectedId = workspace.SelectedPlacement!.InfoBarId;
-            workspace.UndoCommand.Execute(null);
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
-            window.UpdateLayout();
-            Assert.Equal("camera-info", Assert.IsType<StudioPlacementOption>(selector.SelectedItem).InfoBarId);
-            workspace.RedoCommand.Execute(null);
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
-            window.UpdateLayout();
-            Assert.Equal(selectedId, Assert.IsType<StudioPlacementOption>(selector.SelectedItem).InfoBarId);
-        } finally {
-            window.Close();
-        }
-    });
-
     private static StudioWorkspaceViewModel Open(TemplateLibraryDocument? source = null) {
         source ??= StudioTestFixtures.Document();
         var workspace = StudioMinimumLoopTests.CreateWorkspace(new ControlledStudioRepository(source));

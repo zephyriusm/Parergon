@@ -229,9 +229,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="OverlayPosition_BottomLeft" xml:space="preserve"><value>Bottom left</value></data>
   <data name="OverlayPosition_BottomCenter" xml:space="preserve"><value>Bottom</value></data>
   <data name="OverlayPosition_BottomRight" xml:space="preserve"><value>Bottom right</value></data>
-  <data name="BackgroundMode_White" xml:space="preserve"><value>White</value></data>
-  <data name="BackgroundMode_Blurry" xml:space="preserve"><value>Blurry</value></data>
-  <data name="BackgroundMode_Black" xml:space="preserve"><value>Black</value></data>
 
   <data name="Property_InfoBarSize" xml:space="preserve"><value>InfoBar Size</value></data>
   <data name="Property_LogoSize" xml:space="preserve"><value>Logo Size</value></data>
@@ -552,7 +549,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>Copyright</value></data>
   <data name="Studio_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Studio_Redo" xml:space="preserve"><value>Redo</value></data>
-  <data name="Studio_Placements" xml:space="preserve"><value>Placements and sharing</value></data>
   <data name="Studio_TargetSide" xml:space="preserve"><value>Target frame side</value></data>
   <data name="Studio_Overlay" xml:space="preserve"><value>Overlay</value></data>
   <data name="Studio_AddFramePlacement" xml:space="preserve"><value>Add frame bar</value></data>
@@ -564,7 +560,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_RemovePlacementDependents" xml:space="preserve"><value>Remove with dependent overlays</value></data>
   <data name="Studio_RemoveUnusedInfoBar" xml:space="preserve"><value>Remove unplaced content</value></data>
   <data name="Studio_SharedInfoBar" xml:space="preserve"><value>This content is shared by {0} placements. Detach a placement to edit it independently.</value></data>
-  <data name="Studio_LayoutAndCopy" xml:space="preserve"><value>Layout, move and copy</value></data>
   <data name="Studio_DestinationContainer" xml:space="preserve"><value>Destination container</value></data>
   <data name="Studio_DestinationIndex" xml:space="preserve"><value>Insertion index (zero-based, after removal for a move)</value></data>
   <data name="Studio_GridRow" xml:space="preserve"><value>Grid row</value></data>
@@ -1008,14 +1003,13 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_MyTemplates" xml:space="preserve"><value>My templates</value></data>
   <data name="Studio_BuiltInTemplates" xml:space="preserve"><value>Built-in templates</value></data>
   <data name="Studio_MyTemplatesEmpty" xml:space="preserve"><value>Templates you save appear here. Open a built-in template to start from a copy.</value></data>
-  <data name="Studio_NewBlank" xml:space="preserve"><value>New blank template</value></data>
   <data name="Studio_SearchTemplates" xml:space="preserve"><value>Search templates</value></data>
   <data name="Studio_NoTemplateMatches" xml:space="preserve"><value>No templates match.</value></data>
   <data name="Studio_TemplateOpen" xml:space="preserve"><value>Open</value></data>
   <data name="Studio_TemplateDerive" xml:space="preserve"><value>Create from this</value></data>
   <data name="Studio_TemplateDuplicate" xml:space="preserve"><value>Duplicate</value></data>
   <data name="Studio_StartTitle" xml:space="preserve"><value>Choose a template</value></data>
-  <data name="Studio_StartSubtitle" xml:space="preserve"><value>Built-in templates open as your own copy. Start blank or from any template.</value></data>
+  <data name="Studio_StartSubtitle" xml:space="preserve"><value>Built-in templates open as your own copy. Start a new one from a layout, or build on any template.</value></data>
   <data name="Gallery_FilterMine" xml:space="preserve"><value>Mine</value></data>
   <data name="PropertyEditor_RemoveItem" xml:space="preserve"><value>Remove item</value></data>
   <data name="PropertyEditor_Specify" xml:space="preserve"><value>Specify</value></data>
@@ -1269,4 +1263,11 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>Writes camera model names with each maker's symbols, such as Z 6_2 → ℤ 6Ⅱ.</value></data>
   <data name="Studio_InfoBarView" xml:space="preserve"><value>Info bar</value></data>
   <data name="Studio_FinishedView" xml:space="preserve"><value>Finished photo</value></data>
+  <data name="Studio_NewFromStarter" xml:space="preserve"><value>New template</value></data>
+  <data name="Studio_ChooseStarter" xml:space="preserve"><value>Start from a layout</value></data>
+  <data name="Studio_Starter_Horizontal" xml:space="preserve"><value>A bar under the photo with the camera on the left and the exposure on the right.</value></data>
+  <data name="Studio_Starter_Vertical" xml:space="preserve"><value>A bar beside the photo with the logo and the shooting data stacked.</value></data>
+  <data name="Studio_Starter_Overlay" xml:space="preserve"><value>The shooting data written over a corner of the photo.</value></data>
+  <data name="Studio_Starter_Frame" xml:space="preserve"><value>An even white border, with nothing written.</value></data>
+  <data name="Studio_Starter_Composite" xml:space="preserve"><value>A border, a bar under the photo, and the time written over the photo.</value></data>
 </root>

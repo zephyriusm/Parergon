@@ -2,8 +2,8 @@ using Avalonia.Controls;
 
 namespace Parergon.App.Views;
 
-public partial class StudioCompositionView : UserControl {
-    public StudioCompositionView() {
+public partial class StudioStarterTile : UserControl {
+    public StudioStarterTile() {
         InitializeComponent();
     }
 }

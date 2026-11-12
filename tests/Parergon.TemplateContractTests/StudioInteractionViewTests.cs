@@ -198,6 +198,34 @@ public sealed class StudioInteractionViewTests {
         }
     });
 
+    [Fact]
+    public Task New_offers_five_starting_layouts_on_the_start_page_and_under_the_new_button() => AvaloniaTestRuntime.RunAsync(async () => {
+        new LocalizationService("zh-CN", preferencePath: null).Initialize();
+        using var studio = StudioMinimumLoopTests.CreateWorkspace();
+        await studio.InitializeAsync(TestContext.Current.CancellationToken);
+        var view = new StudioView { DataContext = studio };
+        var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+        try {
+            window.Show();
+            await DrainAsync(window, view);
+            var starters = view.GetVisualDescendants().OfType<ItemsControl>().Single(control => control.Name == "StudioNewStarters");
+            Assert.Equal(5, starters.GetVisualDescendants().OfType<StudioStarterTile>().Count());
+            Capture(view, "studio-start-page");
+
+            studio.NewCommand.Execute(null);
+            await DrainAsync(window, view);
+            var button = view.FindControl<Button>("StudioNewButton")!;
+            button.Flyout!.ShowAt(button);
+            await DrainAsync(window, view);
+            var panel = (Control)((Flyout)button.Flyout).Content!;
+            Assert.Equal(5, panel.GetVisualDescendants().OfType<StudioStarterTile>().Count());
+            if (panel.GetVisualAncestors().LastOrDefault() is { } popup) Capture(popup, "studio-new-popup");
+            button.Flyout.Hide();
+        } finally {
+            window.Close();
+        }
+    });
+
     internal static async Task DrainAsync(Window window, Control view) {
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Arrange(window, view);

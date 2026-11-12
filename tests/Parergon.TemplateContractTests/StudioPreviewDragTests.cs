@@ -253,6 +253,36 @@ public sealed class StudioPreviewDragTests {
         Assert.NotNull(workspace.SelectedNode);
     });
 
+    [Theory]
+    [InlineData(StudioStarterLayouts.TopBottom)]
+    [InlineData(StudioStarterLayouts.LeftRight)]
+    [InlineData(StudioStarterLayouts.Overlay)]
+    [InlineData(StudioStarterLayouts.Frame)]
+    [InlineData(StudioStarterLayouts.Composite)]
+    public Task Every_starting_layout_renders_on_the_sample_photo(string starter) => Run(Starter(starter), async workspace => {
+        workspace.SelectCanvasCommand.Execute(null);
+        await workspace.PreviewWork;
+        Assert.False(workspace.HasPreviewError, workspace.PreviewError);
+        Assert.NotNull(workspace.PreviewPlan);
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+            var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            window.Show();
+            try {
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                StudioInteractionViewTests.Capture(view, "studio-starter-" + starter);
+            } finally {
+                window.Close();
+            }
+        }
+    });
+
+    private static TemplateLibraryDocument Starter(string key) {
+        var snapshot = Serializer.CreateSnapshot(StudioStarterLayouts.Load(Serializer, key));
+        var document = StudioTestFixtures.Document();
+        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+    }
+
     private static DuRect Region(StudioWorkspaceViewModel workspace, string nodeId) => Assert.Single(workspace.PreviewRegions(nodeId));
 
     private static ContainerNode Root(StudioWorkspaceViewModel workspace) =>

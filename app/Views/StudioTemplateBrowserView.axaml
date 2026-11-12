@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.StudioTemplateBrowserView"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views" x:Class="Parergon.App.Views.StudioTemplateBrowserView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- The Studio template grid: “My templates” first (most recent), then the built-in templates. -->
     <UserControl.Styles>
@@ -45,6 +46,17 @@
         <Style Selector="Button.studio-template:pointerover Border.studio-template-thumbnail">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
         </Style>
+        <Style Selector="Button.studio-new-template Border.starter-thumbnail">
+            <Setter Property="Height" Value="110" />
+            <Setter Property="Padding" Value="28,18" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
+        </Style>
+        <Style Selector="Button.studio-new-template:pointerover Border.starter-thumbnail">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+        </Style>
         <Style Selector="Button.studio-new-template Border.studio-template-thumbnail">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         </Style>
@@ -72,17 +84,19 @@
         </StackPanel>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="24,0,12,24" Spacing="12">
-                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_MyTemplates}" HorizontalAlignment="Left" />
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_NewFromStarter}" HorizontalAlignment="Left" />
+                <ItemsControl x:Name="StudioNewStarters" ItemsSource="{Binding StarterOptions}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StudioStarterOption">
+                            <Button Classes="studio-template studio-new-template" Command="{Binding Command}" ToolTip.Tip="{Binding Description}">
+                                <views:StudioStarterTile />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_MyTemplates}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                 <WrapPanel Orientation="Horizontal">
-                    <Button x:Name="StudioNewBlankButton" Classes="studio-template studio-new-template" Command="{Binding NewCommand}">
-                        <StackPanel Spacing="6">
-                            <Border Classes="studio-template-thumbnail">
-                                <PathIcon Classes="lucide" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          Data="{StaticResource Geometry.Plus}" />
-                            </Border>
-                            <TextBlock Text="{DynamicResource Studio_NewBlank}" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Button>
                     <ItemsControl x:Name="StudioMyTemplates" ItemsSource="{Binding MyTemplates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>

@@ -1,0 +1,23 @@
+{
+  "formatVersion": 9,
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "textStyles": [
+    { "styleId": "title", "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+    { "styleId": "body", "fontSize": 15, "color": "#FF666666" }
+  ],
+  "frame": {
+    "top": { "kind": "border", "thickness": 48, "color": "#FFFFFFFF" },
+    "right": { "kind": "border", "thickness": 48, "color": "#FFFFFFFF" },
+    "bottom": { "kind": "border", "thickness": 48, "color": "#FFFFFFFF" },
+    "left": { "kind": "border", "thickness": 48, "color": "#FFFFFFFF" }
+  }
+}

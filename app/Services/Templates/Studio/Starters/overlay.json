@@ -1,0 +1,77 @@
+{
+  "formatVersion": 9,
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "textStyles": [
+    { "styleId": "title", "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+    { "styleId": "body", "fontSize": 15, "color": "#FF666666" }
+  ],
+  "overlays": [
+    {
+      "id": "corner-info",
+      "background": "#00000000",
+      "textStyle": { "color": "#FFFFFFFF" },
+      "reference": "photo",
+      "clip": "reference",
+      "anchor": "bottomRight",
+      "offset": { "x": -32, "y": -32 },
+      "root": {
+        "kind": "container",
+        "id": "corner-info-root",
+        "layout": "vertical",
+        "gap": 4,
+        "crossAlign": "end",
+        "children": [
+          {
+            "kind": "text",
+            "id": "corner-camera",
+            "visibleWhen": { "kind": "hasField", "field": "camera.model" },
+            "styleId": "title",
+            "textStyle": { "fontSize": 28 },
+            "content": [{ "kind": "field", "field": "camera.model" }]
+          },
+          {
+            "kind": "text",
+            "id": "corner-exposure",
+            "styleId": "body",
+            "textStyle": { "fontSize": 20, "color": "#FFFFFFFF" },
+            "content": [
+              {
+                "kind": "field",
+                "field": "exposure.focalLength",
+                "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+              },
+              {
+                "kind": "field",
+                "field": "exposure.aperture",
+                "formatter": { "kind": "number", "format": "0.#" },
+                "prefix": "f/"
+              },
+              {
+                "kind": "field",
+                "field": "exposure.shutterSpeed",
+                "formatter": "shutterSpeed",
+                "suffix": "s"
+              },
+              {
+                "kind": "field",
+                "field": "exposure.iso",
+                "formatter": { "kind": "number", "format": "0" },
+                "prefix": "ISO"
+              }
+            ],
+            "separator": "  "
+          }
+        ]
+      }
+    }
+  ]
+}

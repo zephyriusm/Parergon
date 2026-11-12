@@ -78,6 +78,17 @@
         <Style Selector="Button.outline-canvas.selected">
             <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         </Style>
+        <Style Selector="Button.starter-option">
+            <Setter Property="Width" Value="88" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.starter-option Border.starter-thumbnail">
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
         <Style Selector="Button.layout-edge">
             <Setter Property="Padding" Value="4" />
             <Setter Property="BorderThickness" Value="1" />
@@ -164,7 +175,26 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <ToggleButton x:Name="StudioTemplatesButton" Content="{DynamicResource Studio_Templates}"
                                       IsChecked="{Binding IsLibraryExpanded, Mode=TwoWay}" IsEnabled="{Binding HasDraft}" />
-                        <Button x:Name="StudioNewButton" Content="{DynamicResource Studio_New}" Command="{Binding NewCommand}" />
+                        <Button x:Name="StudioNewButton" Content="{DynamicResource Studio_New}">
+                            <!-- A new template starts from one of five layouts, one per template category. -->
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ChooseStarter}" HorizontalAlignment="Left" />
+                                        <ItemsControl x:Name="StudioStarterChooser" ItemsSource="{Binding StarterOptions}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:StudioStarterOption">
+                                                    <Button Classes="starter-option" Command="{Binding Command}" ToolTip.Tip="{Binding Description}" Click="OnStarterChosen">
+                                                        <views:StudioStarterTile />
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -249,9 +279,6 @@
                             </TreeView.ItemTemplate>
                         </TreeView>
                         </Grid>
-                        <ScrollViewer Grid.Row="2" MaxHeight="220" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDraft}">
-                            <views:StudioCompositionView />
-                        </ScrollViewer>
                     </Grid>
                 </Border>
 

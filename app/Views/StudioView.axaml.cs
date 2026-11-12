@@ -46,6 +46,7 @@ public partial class StudioView : UserControl {
         if (_workspace is not null) {
             _workspace.PropertyChanged += OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
+            _workspace.NameFocusRequested += OnNameFocusRequested;
         }
         BindOutline(_workspace);
         InitializeWhenVisible();
@@ -56,6 +57,7 @@ public partial class StudioView : UserControl {
         if (_workspace is not null) {
             _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested -= OnErrorFocusRequested;
+            _workspace.NameFocusRequested -= OnNameFocusRequested;
         }
         _workspace = null;
         _returnFocus = null;
@@ -91,6 +93,19 @@ public partial class StudioView : UserControl {
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
         }
     }
+
+    /// <summary>A new object's name box takes the focus, so its name can be typed straight away.</summary>
+    private void OnNameFocusRequested() {
+        var request = ++_focusRequest;
+        Dispatcher.UIThread.Post(() => {
+            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not { IsEffectivelyVisible: true } input) return;
+            input.BringIntoView();
+            input.Focus();
+            input.SelectAll();
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => StudioNewButton.Flyout?.Hide();
 
     private void OnErrorFocusRequested(string controlName) {
         var workspace = _workspace;

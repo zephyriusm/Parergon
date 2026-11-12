@@ -42,8 +42,10 @@ public sealed class StudioMinimumLoopTests {
         var root = Assert.IsType<ContainerNode>(saved.CurrentRevision.Snapshot.Definition.InfoBars[0].Root);
         Assert.Equal(originalRoot, root.NodeId);
         Assert.Equal(14.5, Assert.IsType<StackLayout>(root.Layout).Gap);
-        Assert.Equal(newTextId, root.Children[0].Node.NodeId);
-        Assert.Equal("Saved structure", Assert.IsType<LiteralSegment>(Assert.IsType<TextNode>(root.Children[0].Node).Content.Segments[0]).Value);
+        // Added at the end of the starting layout's bar, then moved up past its last group.
+        var moved = root.Children[^2].Node;
+        Assert.Equal(newTextId, moved.NodeId);
+        Assert.Equal("Saved structure", Assert.IsType<LiteralSegment>(Assert.IsType<TextNode>(moved).Content.Segments[0]).Value);
 
         workspace.CloseDraftCommand.Execute(null);
         Assert.False(workspace.HasDraft);

@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Parergon.App.Models.Configuration;
-using Parergon.App.Models.Logos;
 
 namespace Parergon.App.Services.Configuration;
 
@@ -118,6 +117,8 @@ public sealed class ApplicationConfigurationService {
         }
     }
 
+    private const string RetiredTemplateDefaults = "templateDefaults";
+
     private static JsonObject ReadOverrides(
         string? path,
         ApplicationConfiguration baseline,
@@ -140,6 +141,10 @@ public sealed class ApplicationConfigurationService {
                 || !version.TryGetValue<int>(out var schemaVersion) || schemaVersion != 1) {
                 throw new JsonException("Configuration schemaVersion must be 1.");
             }
+
+            // Template defaults were retired: new templates start from a layout. An older settings file
+            // keeps working; the section is dropped the next time settings are saved.
+            overrides.Remove(RetiredTemplateDefaults);
 
             Validate(Apply(baseline, overrides));
             return overrides;
@@ -175,15 +180,8 @@ public sealed class ApplicationConfigurationService {
     }
 
     private static void Validate(ApplicationConfiguration configuration) {
-        var defaults = configuration.TemplateDefaults;
-        if (configuration.SchemaVersion != 1 || defaults.BorderPercent is < 0m or > 100m
-            || defaults.Background.Blur is < 0 or > 100
-            || defaults.BackgroundShadowPercent is < 0m or > 100m
-            || defaults.InfoBar.ItemGapLogical < 0m || defaults.InfoBar.RowGapLogical < 0m
-            || defaults.InfoBar.LogoBaseScale <= 0m
-            || !LogoSizeSettings.IsValid(defaults.InfoBar.LogoScalePercent)
-            || defaults.InfoBar.DefaultFontId is { } fontId && string.IsNullOrWhiteSpace(fontId)) {
-            throw new JsonException("Configuration contains an invalid template default value.");
+        if (configuration.SchemaVersion != 1) {
+            throw new JsonException("Configuration schemaVersion must be 1.");
         }
     }
 

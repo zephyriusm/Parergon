@@ -64,33 +64,18 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         Assert.True(readable.Length > 8);
     });
 
-    [Theory]
-    [InlineData("white", "#FFFFFFFF")]
-    [InlineData("black", "#FF000000")]
-    [InlineData("blurry", null)]
-    public void Creation_captures_only_representable_preferences_once(string mode, string? expectedColor) {
+    [Fact]
+    public void Creation_captures_the_model_symbol_setting_once() {
         Directory.CreateDirectory(_directory);
         var path = Path.Combine(_directory, "defaults.json");
-        File.WriteAllText(path, $$"""
-            { "schemaVersion": 1, "global": { "cameraModelSymbols": true }, "templateDefaults": {
-                "borderPercent": 7, "borderColor": "#FF123456", "background": { "mode": "{{mode}}", "blur": 67 },
-                "metadataDefaults": { "onMissing": "fallback" }, "backgroundShadowPercent": 90,
-                "infoBar": { "defaultFontId": "legacy-face", "logoScalePercent": 20 }
-            } }
-            """);
+        File.WriteAllText(path, """{ "schemaVersion": 1, "global": { "cameraModelSymbols": true } }""");
         var configuration = new ApplicationConfigurationService(path, null);
         Assert.Empty(configuration.Warnings);
         var factory = new StudioDraftFactory(new TemplateDocumentSerializer(), configuration);
         var first = factory.Create("First");
-        var definition = first.WorkingDefinition;
-        Assert.True(definition.Formatting.CameraModelSymbols);
-        Assert.IsType<HideSegmentPolicy>(definition.Formatting.OnMissing);
-        Assert.Equal("montserrat", definition.RootTextStyle.Font!.FamilyId!.Value);
-        Assert.Equal(70, Assert.IsType<AbsoluteLength>(Assert.IsType<BorderFrameEdge>(definition.Frame.Top).Thickness).Value);
-        Assert.Equal("#FF123456", Assert.IsType<BorderFrameEdge>(definition.Frame.Left).Color);
-        Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom);
-        if (expectedColor is null) Assert.Equal(67, Assert.IsType<BlurredPhotoBackground>(definition.Background).Blur);
-        else Assert.Equal(expectedColor, Assert.IsType<SolidBackground>(definition.Background).Color);
+        Assert.True(first.WorkingDefinition.Formatting.CameraModelSymbols);
+        Assert.IsType<HideSegmentPolicy>(first.WorkingDefinition.Formatting.OnMissing);
+        Assert.Equal("montserrat", first.WorkingDefinition.RootTextStyle.Font!.FamilyId!.Value);
 
         configuration.SetCameraModelSymbols(false);
         var second = factory.Create("Second");

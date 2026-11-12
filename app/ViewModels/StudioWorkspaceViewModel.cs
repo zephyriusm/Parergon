@@ -70,7 +70,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
         LocateErrorCommand = new RelayCommand(LocateError, () => CanLocateError);
-        NewCommand = new RelayCommand(BeginNew, () => CanChangeDraft);
+        NewCommand = new RelayCommand(() => BeginNew(StudioStarterLayouts.TopBottom), () => CanChangeDraft);
         OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
         CloseDraftCommand = new RelayCommand(BeginCloseDraft, () => HasDraft && CanChangeDraft);
@@ -317,10 +317,11 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         }
     }
 
-    private void BeginNew() {
+    /// <summary>A new template from a starting layout; without a choice, a bar under the photo.</summary>
+    private void BeginNew(string starter) {
         if (!CanChangeDraft) return;
         try {
-            var draft = _factory.Create(Text("Studio_NewTemplateName", "Untitled template"));
+            var draft = _factory.Create(Text("Studio_NewTemplateName", "Untitled template"), starter);
             RequestDraftChange(() => ReplaceDraft(draft));
         } catch (Exception exception) when (IsUserOperationFailure(exception)) {
             ReportFailure(exception);

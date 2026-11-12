@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Configuration;
@@ -7,7 +5,7 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Studio;
 
-/// <summary>Captures application defaults only when creating a design from scratch.</summary>
+/// <summary>Creates a new design from one of the starting layouts.</summary>
 public sealed class StudioDraftFactory {
     private readonly TemplateDocumentSerializer _serializer;
     private readonly ApplicationConfigurationService _configuration;
@@ -17,59 +15,35 @@ public sealed class StudioDraftFactory {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
-    public StudioDraft Create(string name) {
+    /// <summary>
+    /// A new, unsaved design from a starting layout (a bar under the photo unless another is chosen). Camera model
+    /// symbols follow the application setting at the moment the design is created.
+    /// </summary>
+    public StudioDraft Create(string name, string starter = StudioStarterLayouts.TopBottom) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        var configuration = _configuration.Configuration;
-        var defaults = configuration.TemplateDefaults;
-        // A percentage of the photo long edge converts to ten du per percent.
-        FrameEdge edge = defaults.BorderPercent == 0 ? new NoFrameEdge() : new BorderFrameEdge {
-            Thickness = new AbsoluteLength((double)defaults.BorderPercent * 10),
-            Color = defaults.BorderColor.ToString(),
-        };
-        var definition = new TemplateDefinition {
-            FormatVersion = TemplateDocumentSerializer.DefinitionFormatVersion,
-            Canvas = new DesignCanvas(),
-            Background = defaults.Background.Mode switch {
-                BackgroundMode.Black => new SolidBackground { Color = "#FF000000" },
-                BackgroundMode.Blurry => new BlurredPhotoBackground { Blur = defaults.Background.Blur },
-                _ => new SolidBackground { Color = "#FFFFFFFF" },
-            },
-            RootTextStyle = new TextStyle {
-                Font = new FontRequest {
-                    FamilyId = StyleValue<string>.Explicit("montserrat"),
-                    Weight = StyleValue<int>.Explicit(400),
-                    Slant = StyleValue<FontSlant>.Explicit(FontSlant.Normal),
-                    FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([]),
-                },
-                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 24 }),
-                LineHeight = StyleValue<LineHeight>.Explicit(new LineHeight()),
-                Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF111111" }),
-            },
-            TextStyles = [],
-            Formatting = new FormattingPolicy {
-                Locale = "invariant", CameraModelSymbols = configuration.Global.CameraModelSymbols,
-                // The legacy fallback preference has no fallback text. Do not invent artwork text.
-                OnMissing = new HideSegmentPolicy(),
-            },
-            Frame = new DesignFrame {
-                Top = edge, Right = edge, Left = edge,
-                Bottom = new InfoBarFrameEdge { Bar = new FrameInfoBar {
-                    Id = Guid.NewGuid().ToString("N"), Background = new SolidBackground { Color = "#FFFFFFFF" },
-                    Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
-                    Inset = new Insets { Top = 12, Right = 20, Bottom = 12, Left = 20 },
-                    Root = new ContainerNode {
-                        NodeId = Guid.NewGuid().ToString("N"),
-                        Layout = new StackLayout { Direction = StackDirection.Horizontal, MainAlign = MainAlignment.Center },
-                        Children = [new ChildSlot { Node = new TextNode {
-                            NodeId = Guid.NewGuid().ToString("N"),
-                            Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
-                        }}],
-                    },
-                } },
-            },
-            Overlays = [],
-        };
+        var definition = Renew(StudioStarterLayouts.Load(_serializer, starter));
+        definition = definition with { Formatting = definition.Formatting with {
+            CameraModelSymbols = _configuration.Configuration.Global.CameraModelSymbols,
+        } };
         return StudioDraft.Create(_serializer.CreateSnapshot(definition),
             new TemplateEntryMetadata { Name = name.Trim(), ThumbnailId = "v8.minimal" }, serializer: _serializer);
+    }
+
+    /// <summary>
+    /// The starting layout with new identities for its info bars and objects, so every new design has its own
+    /// even when two are made from the same layout. Shared text style names are kept.
+    /// </summary>
+    private static TemplateDefinition Renew(TemplateDefinition definition) {
+        static string NewId() => Guid.NewGuid().ToString("N");
+        static DesignNode Node(DesignNode node) => node is ContainerNode container
+            ? container with { NodeId = NewId(), Children = [.. container.Children.Select(slot => slot with { Node = Node(slot.Node) })] }
+            : node with { NodeId = NewId() };
+        var frame = definition.Frame;
+        foreach (var side in new[] { FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left }) {
+            if (frame.Edge(side) is InfoBarFrameEdge { Bar: { } bar }) {
+                frame = frame.WithEdge(side, new InfoBarFrameEdge { Bar = bar with { Id = NewId(), Root = Node(bar.Root) } });
+            }
+        }
+        return definition with { Frame = frame, Overlays = [.. definition.Overlays.Select(overlay => overlay with { Id = NewId(), Root = Node(overlay.Root) })] };
     }
 }

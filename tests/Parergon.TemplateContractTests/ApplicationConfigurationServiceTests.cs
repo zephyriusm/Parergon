@@ -26,8 +26,6 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
 
         Assert.False(Directory.Exists(_directory));
         Assert.False(service.Configuration.Global.CameraModelSymbols);
-        Assert.Equal(50, service.Configuration.TemplateDefaults.Background.Blur);
-        Assert.Equal(10m, service.Configuration.TemplateDefaults.BackgroundShadowPercent);
         Assert.Empty(service.Warnings);
     }
 
@@ -56,7 +54,6 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
         var document = JsonNode.Parse(File.ReadAllText(settingsPath))!.AsObject();
         Assert.Equal(1, document["schemaVersion"]!.GetValue<int>());
         Assert.True(document["global"]!["cameraModelSymbols"]!.GetValue<bool>());
-        Assert.Null(document["templateDefaults"]);
 
         service.SetCameraModelSymbols(false);
 
@@ -66,75 +63,39 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void UserFalseZeroAndNullOverrideDefaultsWhileOtherValuesInherit() {
+    public void UserFalseOverridesADefaultTrue() {
         var defaultsPath = Write("defaults.json", """
-            {
-              "schemaVersion": 1,
-              "global": { "cameraModelSymbols": true },
-              "templateDefaults": {
-                "borderPercent": 7,
-                "backgroundShadowPercent": 31,
-                "background": { "mode": "black", "blur": 72 },
-                "infoBar": {
-                  "backgroundColor": "#FF123456",
-                  "defaultFontId": "Inter.Regular",
-                  "itemGapLogical": 4,
-                  "autoForeground": true
-                }
-              }
-            }
+            { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
             """);
         var settingsPath = Write("settings.json", """
-            {
-              "schemaVersion": 1,
-              "global": { "cameraModelSymbols": false },
-              "templateDefaults": {
-                "borderPercent": 0,
-                "background": { "blur": 0 },
-                "infoBar": {
-                  "backgroundColor": null,
-                  "defaultFontId": null,
-                  "itemGapLogical": 0,
-                  "autoForeground": false
-                }
-              }
-            }
+            { "schemaVersion": 1, "global": { "cameraModelSymbols": false } }
             """);
 
         var service = new ApplicationConfigurationService(defaultsPath, settingsPath);
 
         Assert.Empty(service.Warnings);
         Assert.False(service.Configuration.Global.CameraModelSymbols);
-        var defaults = service.Configuration.TemplateDefaults;
-        Assert.Equal(0m, defaults.BorderPercent);
-        Assert.Equal(31m, defaults.BackgroundShadowPercent);
-        Assert.Equal(BackgroundMode.Black, defaults.Background.Mode);
-        Assert.Equal(0, defaults.Background.Blur);
-        Assert.Null(defaults.InfoBar.BackgroundColor);
-        Assert.Null(defaults.InfoBar.DefaultFontId);
-        Assert.Equal(0m, defaults.InfoBar.ItemGapLogical);
-        Assert.False(defaults.InfoBar.AutoForeground);
     }
 
     [Fact]
-    public void SavingGlobalPreferencePreservesTemplateDefaultOverrides() {
+    public void RetiredTemplateDefaultsInOlderSettingsAreIgnoredAndDroppedOnTheNextSave() {
         var settingsPath = Write("settings.json", """
             {
               "schemaVersion": 1,
-              "templateDefaults": {
-                "borderPercent": 4,
-                "infoBar": { "backgroundColor": null, "rowGapLogical": 0 }
-              }
+              "global": { "cameraModelSymbols": false },
+              "templateDefaults": { "borderPercent": 4, "infoBar": { "backgroundColor": null } }
             }
             """);
-        var before = JsonNode.Parse(File.ReadAllText(settingsPath))!["templateDefaults"]!.DeepClone();
         var service = new ApplicationConfigurationService(null, settingsPath);
 
+        Assert.Empty(service.Warnings);
+        Assert.False(service.Configuration.Global.CameraModelSymbols);
         service.SetCameraModelSymbols(true);
 
-        var after = JsonNode.Parse(File.ReadAllText(settingsPath))!["templateDefaults"];
-        Assert.True(JsonNode.DeepEquals(before, after));
-        Assert.Equal(4m, new ApplicationConfigurationService(null, settingsPath).Configuration.TemplateDefaults.BorderPercent);
+        var document = JsonNode.Parse(File.ReadAllText(settingsPath))!.AsObject();
+        Assert.Null(document["templateDefaults"]);
+        Assert.True(document["global"]!["cameraModelSymbols"]!.GetValue<bool>());
+        Assert.Empty(Directory.GetFiles(_directory, "settings.json.invalid-*.bak"));
     }
 
     [Fact]
@@ -159,18 +120,6 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     [InlineData("{\"schemaVersion\":1,\"global\":{\"unknown\":true}}")]
     [InlineData("{\"schemaVersion\":1,\"global\":null}")]
     [InlineData("{\"schemaVersion\":1,\"unknown\":true}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":null}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"background\":null}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"metadataDefaults\":null}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"infoBar\":null}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"borderPercent\":-1}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"borderPercent\":\"4\"}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"background\":{\"blur\":\"50\"}}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"background\":{\"blur\":101}}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"background\":{\"mode\":\"missing\"}}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"infoBar\":{\"logoBaseScale\":0}}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"infoBar\":{\"logoScalePercent\":76}}}")]
-    [InlineData("{\"schemaVersion\":1,\"templateDefaults\":{\"borderColor\":\"white\"}}")]
     [InlineData("{\"schemaVersion\":1,\"global\":{\"cameraModelSymbols\":true,\"cameraModelSymbols\":false}}")]
     public void InvalidUserConfigurationFallsBackToValidDefaults(string invalidJson) {
         var defaultsPath = Write("defaults.json", """
@@ -195,14 +144,13 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
         var service = new ApplicationConfigurationService(defaultsPath, settingsPath);
 
         Assert.True(service.Configuration.Global.CameraModelSymbols);
-        Assert.Equal(0m, service.Configuration.TemplateDefaults.BorderPercent);
         Assert.Single(service.Warnings);
     }
 
     [Theory]
     [InlineData("{")]
-    [InlineData("{\"schemaVersion\":99,\"templateDefaults\":{\"borderPercent\":4}}")]
-    [InlineData("{\"schemaVersion\":1,\"futureSetting\":true,\"templateDefaults\":{\"borderPercent\":4}}")]
+    [InlineData("{\"schemaVersion\":99,\"global\":{\"cameraModelSymbols\":true}}")]
+    [InlineData("{\"schemaVersion\":1,\"futureSetting\":true}")]
     public void InvalidSettingsAreBackedUpByteForByteOnlyWhenFirstReplaced(string invalidJson) {
         Directory.CreateDirectory(_directory);
         var settingsPath = Path.Combine(_directory, "settings.json");

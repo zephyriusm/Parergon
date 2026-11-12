@@ -229,9 +229,6 @@
   <data name="OverlayPosition_BottomLeft" xml:space="preserve"><value>左下</value></data>
   <data name="OverlayPosition_BottomCenter" xml:space="preserve"><value>下</value></data>
   <data name="OverlayPosition_BottomRight" xml:space="preserve"><value>右下</value></data>
-  <data name="BackgroundMode_White" xml:space="preserve"><value>白色</value></data>
-  <data name="BackgroundMode_Blurry" xml:space="preserve"><value>模糊</value></data>
-  <data name="BackgroundMode_Black" xml:space="preserve"><value>黑色</value></data>
 
   <data name="Property_InfoBarSize" xml:space="preserve"><value>信息栏大小</value></data>
   <data name="Property_LogoSize" xml:space="preserve"><value>Logo 大小</value></data>
@@ -552,7 +549,6 @@
   <data name="Gallery_Metadata_author_copyright" xml:space="preserve"><value>版权</value></data>
   <data name="Studio_Undo" xml:space="preserve"><value>撤销</value></data>
   <data name="Studio_Redo" xml:space="preserve"><value>重做</value></data>
-  <data name="Studio_Placements" xml:space="preserve"><value>放置与共享内容</value></data>
   <data name="Studio_TargetSide" xml:space="preserve"><value>目标边框侧</value></data>
   <data name="Studio_Overlay" xml:space="preserve"><value>叠加放置</value></data>
   <data name="Studio_AddFramePlacement" xml:space="preserve"><value>添加侧栏</value></data>
@@ -564,7 +560,6 @@
   <data name="Studio_RemovePlacementDependents" xml:space="preserve"><value>连同依赖叠加一起移除</value></data>
   <data name="Studio_RemoveUnusedInfoBar" xml:space="preserve"><value>移除未放置的内容</value></data>
   <data name="Studio_SharedInfoBar" xml:space="preserve"><value>此内容由 {0} 个放置共享。需要独立编辑时，请先分离当前放置。</value></data>
-  <data name="Studio_LayoutAndCopy" xml:space="preserve"><value>布局、移动与复制</value></data>
   <data name="Studio_DestinationContainer" xml:space="preserve"><value>目标容器</value></data>
   <data name="Studio_DestinationIndex" xml:space="preserve"><value>插入位置（从 0 开始；移动按移除原节点后计数）</value></data>
   <data name="Studio_GridRow" xml:space="preserve"><value>网格行</value></data>
@@ -1008,14 +1003,13 @@
   <data name="Studio_MyTemplates" xml:space="preserve"><value>我的模板</value></data>
   <data name="Studio_BuiltInTemplates" xml:space="preserve"><value>内置模板</value></data>
   <data name="Studio_MyTemplatesEmpty" xml:space="preserve"><value>保存的模板会出现在这里。打开内置模板即可从它的副本开始创作。</value></data>
-  <data name="Studio_NewBlank" xml:space="preserve"><value>新建空白模板</value></data>
   <data name="Studio_SearchTemplates" xml:space="preserve"><value>搜索模板</value></data>
   <data name="Studio_NoTemplateMatches" xml:space="preserve"><value>没有匹配的模板。</value></data>
   <data name="Studio_TemplateOpen" xml:space="preserve"><value>打开</value></data>
   <data name="Studio_TemplateDerive" xml:space="preserve"><value>基于它创作</value></data>
   <data name="Studio_TemplateDuplicate" xml:space="preserve"><value>复制</value></data>
   <data name="Studio_StartTitle" xml:space="preserve"><value>选择模板</value></data>
-  <data name="Studio_StartSubtitle" xml:space="preserve"><value>内置模板会以你的副本打开。可从空白开始，也可基于任意模板创作。</value></data>
+  <data name="Studio_StartSubtitle" xml:space="preserve"><value>内置模板会以你的副本打开。可从一种起始布局新建，也可基于任意模板创作。</value></data>
   <data name="Gallery_FilterMine" xml:space="preserve"><value>我的</value></data>
   <data name="PropertyEditor_RemoveItem" xml:space="preserve"><value>移除此项</value></data>
   <data name="PropertyEditor_Specify" xml:space="preserve"><value>指定</value></data>
@@ -1269,4 +1263,11 @@
   <data name="Studio_ModelSymbolsHint" xml:space="preserve"><value>按厂商规则把相机型号写成符号，如 Z 6_2 → ℤ 6Ⅱ。</value></data>
   <data name="Studio_InfoBarView" xml:space="preserve"><value>信息栏</value></data>
   <data name="Studio_FinishedView" xml:space="preserve"><value>成片</value></data>
+  <data name="Studio_NewFromStarter" xml:space="preserve"><value>新建模板</value></data>
+  <data name="Studio_ChooseStarter" xml:space="preserve"><value>选择起始布局</value></data>
+  <data name="Studio_Starter_Horizontal" xml:space="preserve"><value>照片下方一条信息栏，左边相机与镜头，右边拍摄参数。</value></data>
+  <data name="Studio_Starter_Vertical" xml:space="preserve"><value>照片旁边一条信息栏，Logo 与拍摄信息竖向排列。</value></data>
+  <data name="Studio_Starter_Overlay" xml:space="preserve"><value>拍摄信息直接写在照片一角。</value></data>
+  <data name="Studio_Starter_Frame" xml:space="preserve"><value>四边等宽的白色边框，不写文字。</value></data>
+  <data name="Studio_Starter_Composite" xml:space="preserve"><value>边框、照片下方的信息栏，以及写在照片上的拍摄时间。</value></data>
 </root>

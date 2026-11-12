@@ -1,0 +1,95 @@
+{
+  "formatVersion": 9,
+  "background": "#FFFFFFFF",
+  "textStyle": {
+    "font": "montserrat",
+    "weight": 400,
+    "slant": "normal",
+    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+    "fontSize": 16,
+    "lineHeight": "natural",
+    "color": "#FF111111"
+  },
+  "textStyles": [
+    { "styleId": "title", "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+    { "styleId": "body", "fontSize": 15, "color": "#FF666666" }
+  ],
+  "frame": {
+    "right": {
+      "kind": "infoBar",
+      "id": "side-info",
+      "inset": { "x": 28, "y": 32 },
+      "background": "#FFFFFFFF",
+      "thickness": { "kind": "content", "min": 180, "max": 480 },
+      "root": {
+        "kind": "container",
+        "id": "side-info-root",
+        "layout": "vertical",
+        "gap": 10,
+        "mainAlign": "end",
+        "crossAlign": "start",
+        "children": [
+          { "kind": "logo", "id": "side-logo", "size": { "width": 48, "height": 48 }, "source": "auto" },
+          {
+            "kind": "text",
+            "id": "side-camera",
+            "visibleWhen": { "kind": "hasField", "field": "camera.model" },
+            "styleId": "title",
+            "content": [{ "kind": "field", "field": "camera.model" }]
+          },
+          {
+            "kind": "text",
+            "id": "side-lens",
+            "visibleWhen": { "kind": "hasField", "field": "lens.model" },
+            "styleId": "body",
+            "content": [{ "kind": "field", "field": "lens.model" }]
+          },
+          {
+            "kind": "text",
+            "id": "side-exposure",
+            "styleId": "body",
+            "content": [
+              {
+                "kind": "field",
+                "field": "exposure.focalLength",
+                "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+              },
+              {
+                "kind": "field",
+                "field": "exposure.aperture",
+                "formatter": { "kind": "number", "format": "0.#" },
+                "prefix": "f/"
+              },
+              {
+                "kind": "field",
+                "field": "exposure.shutterSpeed",
+                "formatter": "shutterSpeed",
+                "suffix": "s"
+              },
+              {
+                "kind": "field",
+                "field": "exposure.iso",
+                "formatter": { "kind": "number", "format": "0" },
+                "prefix": "ISO"
+              }
+            ],
+            "separator": "  "
+          },
+          {
+            "kind": "text",
+            "id": "side-time",
+            "visibleWhen": { "kind": "hasField", "field": "capture.dateTimeOriginal" },
+            "styleId": "body",
+            "content": [
+              {
+                "kind": "field",
+                "field": "capture.dateTimeOriginal",
+                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

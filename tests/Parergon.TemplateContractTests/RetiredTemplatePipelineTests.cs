@@ -17,6 +17,7 @@ public sealed class RetiredTemplatePipelineTests {
             "Models.Templates.WatermarkTemplate", "Models.Templates.EffectiveTemplate",
             "Models.Templates.RuntimeTemplateOverrides", "Models.Templates.BuiltInTemplateDefaults",
             "Models.Templates.FontSpec", "Models.Templates.BackgroundSettings",
+            "Models.Templates.TemplateBackgroundSettings", "Models.Templates.BackgroundMode", "Models.Configuration.TemplateDefaults",
             "Models.Exporting.ExportJob", "Models.Rendering.PreviewRequestKey",
             "Services.Templates.TemplateLoader", "Services.Templates.TemplateJsonSerializer",
             "Services.Templates.EffectiveTemplateBuilder", "Services.Templates.UserTemplateService",
@@ -35,7 +36,7 @@ public sealed class RetiredTemplatePipelineTests {
         foreach (var name in new[] {
             "Models.Native.NativeRenderRequest", "Models.Native.NativeInfoBarItem",
             "Models.Native.NativeAssetReference", "Models.Exporting.ExportResult",
-            "Models.Templates.ArgbColor", "Models.Templates.TemplateBackgroundSettings",
+            "Models.Templates.ArgbColor",
             "Services.Native.NativeThumbnailBitmapRenderer", "Services.Images.ThumbnailScheduler",
             "Services.Templates.Documents.TemplateDocumentSerializer",
         }) Assert.NotNull(assembly.GetType("Parergon.App." + name));

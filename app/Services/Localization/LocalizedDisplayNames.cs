@@ -77,18 +77,6 @@ internal static class LocalizedDisplayNames {
         return key is null ? anchor.ToString() : localizationService.Get(key, anchor.ToString());
     }
 
-    public static string BackgroundMode(
-        ILocalizationService localizationService,
-        global::Parergon.App.Models.Templates.BackgroundMode mode) {
-        var key = mode switch {
-            global::Parergon.App.Models.Templates.BackgroundMode.White => "BackgroundMode_White",
-            global::Parergon.App.Models.Templates.BackgroundMode.Blurry => "BackgroundMode_Blurry",
-            global::Parergon.App.Models.Templates.BackgroundMode.Black => "BackgroundMode_Black",
-            _ => null,
-        };
-        return key is null ? mode.ToString() : localizationService.Get(key, mode.ToString());
-    }
-
     public static string ContentField(
         ILocalizationService localizationService,
         string source,

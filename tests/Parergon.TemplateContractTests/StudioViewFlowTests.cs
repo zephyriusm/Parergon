@@ -23,7 +23,9 @@ public sealed class StudioViewFlowTests {
     public Task New_structure_and_text_bindings_round_trip_through_the_disk_library() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
-        fixture.Click("StudioNewButton");
+        // New opens the starting layouts; the default one is a bar under the photo.
+        fixture.Studio.NewCommand.Execute(null);
+        fixture.Arrange();
         var draft = fixture.Studio.ActiveDraft!;
         var root = Assert.Single(fixture.Studio.RootNodes);
         fixture.SelectNode(root);
@@ -89,7 +91,9 @@ public sealed class StudioViewFlowTests {
     public Task Invalid_spacing_input_keeps_the_buffer_old_file_and_save_baseline_until_repaired() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
-        fixture.Click("StudioNewButton");
+        // New opens the starting layouts; the default one is a bar under the photo.
+        fixture.Studio.NewCommand.Execute(null);
+        fixture.Arrange();
         fixture.Input("StudioTemplateNameInput", "Protected save");
         await fixture.Studio.LiveApplyWork;
         await fixture.SaveAsync();
@@ -134,7 +138,9 @@ public sealed class StudioViewFlowTests {
     public Task Naming_dialog_copy_preserves_the_source_session_and_save_as_rebinds_only_after_commit() => AvaloniaTestRuntime.RunAsync(async () => {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
-        fixture.Click("StudioNewButton");
+        // New opens the starting layouts; the default one is a bar under the photo.
+        fixture.Studio.NewCommand.Execute(null);
+        fixture.Arrange();
         fixture.Input("StudioTemplateNameInput", "Original entry");
         await fixture.Studio.LiveApplyWork;
         await fixture.SaveAsync();
@@ -142,7 +148,9 @@ public sealed class StudioViewFlowTests {
         var sourceTarget = draft.SaveTarget!;
         var baseline = draft.Baseline;
         var originalBytes = await File.ReadAllBytesAsync(fixture.DocumentPath(sourceTarget.TemplateId), TestContext.Current.CancellationToken);
-        fixture.SelectNode(Assert.Single(fixture.Studio.RootNodes).Children.Single());
+        // The starting layout has its own texts; this one adds a plain text to change.
+        fixture.SelectNode(Assert.Single(fixture.Studio.RootNodes));
+        fixture.Studio.AddTextCommand.Execute(null);
         fixture.Studio.ContentEditor!.LiteralText = "A newer working design";
         await fixture.Studio.LiveApplyWork;
 
@@ -284,7 +292,7 @@ public sealed class StudioViewFlowTests {
             bitmap.Save(Path.Combine(directory, name + ".png"), PngBitmapEncoderOptions.Default);
         }
 
-        private void Arrange() {
+        internal void Arrange() {
             Window.Measure(new Size(1280, 780));
             Window.Arrange(new Rect(0, 0, 1280, 780));
             Window.UpdateLayout();
