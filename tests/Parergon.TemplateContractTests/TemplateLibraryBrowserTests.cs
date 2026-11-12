@@ -205,14 +205,6 @@ public sealed class TemplateLibraryBrowserTests {
         Assert.False(studio.IsModalOpen);
     }
 
-    [Fact]
-    public void Inspector_exposes_structural_category_as_read_only() {
-        var document = StudioTestFixtures.Document();
-        var inspector = new StudioDesignInspectorViewModel(document.CurrentRevision.Snapshot.Definition, TemplateEntryMetadata.FromDocument(document), null, null, (_, _, _) => { });
-        Assert.True(inspector.FindSection("metadata")!.Find("Category")!.IsReadOnly);
-        Assert.False(inspector.FindSection("metadata")!.Find("Category")!.ShowOptions);
-    }
-
     private static ObservableCollection<StudioLibraryEntryViewModel> Entries() => [
         Entry("vertical", TemplateCategory.Vertical, false, "Travel camera", "travel"),
         Entry("horizontal", TemplateCategory.Horizontal, true, "Camera"),

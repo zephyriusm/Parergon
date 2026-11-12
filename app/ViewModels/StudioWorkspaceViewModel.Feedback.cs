@@ -5,10 +5,7 @@ using Parergon.App.Models.Templates.Documents;
 namespace Parergon.App.ViewModels;
 
 public sealed partial class StudioWorkspaceViewModel {
-    private StudioDesignInspectorViewModel? _errorInspector;
-    private StudioPropertyEditorViewModel? _errorEditor;
     private string? _errorControlName;
-    private string? _errorPath;
     private string? _errorDraftId;
     private bool _previewPpiError;
 
@@ -17,8 +14,7 @@ public sealed partial class StudioWorkspaceViewModel {
     public RelayCommand LocatePreviewErrorCommand { get; }
     public bool CanLocateError => HasError && HasDraft && !_disposed && !IsBusy && !IsSaving && !IsModalOpen
         && _errorDraftId == _activeDraft!.DraftId
-        && (_errorControlName is not null || ReferenceEquals(_errorInspector, DesignInspector)
-            && (_errorEditor is not null || _errorPath is not null));
+        && _errorControlName is not null;
     public bool CanLocatePreviewError => HasPreviewError && _previewPpiError && CanChoosePreviewPhoto;
 
     public string DraftStateText {
@@ -68,21 +64,14 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     private void ClearErrorLocation() {
-        _errorInspector?.ClearErrors();
-        _errorInspector = null;
-        _errorEditor = null;
         _errorControlName = null;
-        _errorPath = null;
         _errorDraftId = null;
         RefreshErrorCommands();
     }
 
     private void CaptureErrorLocation(Exception exception, bool reveal = true) {
         if (!HasDraft) return;
-        if (exception is StudioPropertyInputException property && DesignInspector is { } inspector) {
-            _errorInspector = inspector;
-            _errorEditor = property.Editor;
-        } else if (exception is StudioInputException input) {
+        if (exception is StudioInputException input) {
             _errorControlName = input.ResourceKey switch {
                 "Studio_InvalidName" => "StudioTemplateNameInput",
                 "Studio_InvalidNodeName" => "StudioNodeNameInput",
@@ -98,25 +87,27 @@ public sealed partial class StudioWorkspaceViewModel {
                 "Studio_InvalidPadding" => "StudioPaddingXInput",
                 "Studio_InvalidBorder" => "StudioBorderWidthInput",
                 "Studio_InvalidRadius" => "StudioRadiusInput",
+                "Studio_InvalidFrameThickness" => "StudioEdgeBorderThicknessInput",
+                "Studio_InvalidBarSize" => "StudioEdgeBarMinInput",
+                "Studio_InvalidBarMax" => "StudioEdgeBarMaxInput",
+                "Studio_InvalidInset" => "StudioEdgeInsetXInput",
+                "Studio_InvalidPhotoRadius" => "StudioPhotoRadiusInput",
+                "Studio_InvalidAspectRatio" => "StudioMinAspectInput",
+                "Studio_InvalidOffset" => "StudioOverlayOffsetXInput",
+                "Studio_InvalidOverlaySize" => "StudioOverlayWidthInput",
+                "Studio_InvalidOverlayInset" => "StudioOverlayInsetXInput",
                 _ => null,
             };
-        } else if (exception is JsonException { Path: { Length: > 0 } path } && DesignInspector is { } design
-            && design.TryRevealPath(path, ErrorMessage, reveal)) {
-            _errorInspector = design;
-            _errorPath = path;
         }
         _errorDraftId = _activeDraft!.DraftId;
         RefreshErrorCommands();
         if (reveal) LocateError();
-        else _errorEditor?.SetError(ErrorMessage);
     }
 
     private void LocateError() {
         if (!CanLocateError) return;
         SelectedInspectorTab = 0;
         if (_errorControlName is { } name) ErrorFocusRequested?.Invoke(name);
-        else if (_errorEditor is { } editor) _errorInspector!.RevealEditor(editor, ErrorMessage);
-        else if (_errorPath is { } path) _errorInspector!.TryRevealPath(path, ErrorMessage);
     }
 
     private void LocatePreviewError() {

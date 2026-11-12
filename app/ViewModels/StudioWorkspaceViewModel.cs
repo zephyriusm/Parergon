@@ -187,6 +187,16 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         }
     }
 
+    /// <summary>Tags separated by commas.</summary>
+    public string MetadataTags {
+        get => ReadInput("studio.tags", HasDraft ? string.Join(", ", _activeDraft!.Metadata.Tags) : "");
+        set {
+            if (!HasDraft) return;
+            SetInput("studio.tags", value, string.Join(", ", _activeDraft!.Metadata.Tags));
+            OnPropertyChanged();
+        }
+    }
+
     public string SaveName {
         get => _saveName;
         set => SetProperty(ref _saveName, value);
@@ -239,9 +249,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     public void RefreshDraftState() {
         if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null)) RebuildTree(_selectedNode?.NodeId);
-        RefreshDesignInspector();
+        RefreshDesignTab();
         foreach (var name in new[] { nameof(HasDraft), nameof(ShowsChoosePhotoHint), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
-            nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(CanEdit) }) OnPropertyChanged(name);
+            nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(MetadataTags), nameof(CanEdit) }) OnPropertyChanged(name);
         RefreshCommands();
         RefreshGalleryTrial();
         UpdatePreviewForDraft();
@@ -270,7 +280,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshTextStyleEditor(node);
         RefreshObjectPanel(node);
         RefreshContentEditor(node);
-        RefreshDesignInspector();
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(NodeEditor));
         OnPropertyChanged(nameof(HasSelectedNode));
@@ -394,7 +403,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(NamingDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogMessage));
-        _inspectedDefinition = null;
+        RefreshLayoutPanel(rebuild: true);
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
         RefreshFeedback();

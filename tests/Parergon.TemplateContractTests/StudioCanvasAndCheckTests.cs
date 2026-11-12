@@ -43,31 +43,131 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task The_canvas_node_shows_template_settings_and_where_bars_sit() => Run(async (_, workspace) => {
+    public Task The_whole_layout_sets_the_info_bar_size_beside_the_borders() => Run(async (_, workspace) => {
         workspace.SelectCanvasCommand.Execute(null);
         Assert.True(workspace.IsCanvasSelected);
         Assert.Null(workspace.SelectedNode);
-        Assert.Equal("画布与边框", workspace.InspectorTitle);
-        Assert.Equal(["Canvas", "Background", "Frame", "Formatting"], workspace.CanvasEditors.Select(editor => editor.Name));
-        Assert.Equal(["Top", "Right", "Bottom", "Left", "overlay"], workspace.PlacementSlots.Select(slot => slot.Key));
-        Assert.True(workspace.PlacementSlots.Single(slot => slot.Key == "Bottom").IsOccupied);
-        Assert.Equal("底部信息栏", workspace.PlacementSlots.Single(slot => slot.Key == "Bottom").Occupant);
+        Assert.Equal("整体布局", workspace.InspectorTitle);
+        var layout = workspace.LayoutPanel!;
+        Assert.Equal(FrameSide.Bottom, layout.SelectedSide);
+        Assert.True(layout.IsInfoBar && layout.IsBarContent);
+        Assert.Equal(("92", "180", "24", "16"), (layout.BarMin, layout.BarMax, layout.InsetX, layout.InsetY));
+        Assert.Equal(["边框 24", "边框 24", "信息栏 · 92–180", "边框 24"],
+            new[] { layout.TopEdge, layout.RightEdge, layout.BottomEdge, layout.LeftEdge }.Select(edge => edge.Summary));
 
-        // Editing a template setting keeps the canvas selected.
-        var radius = workspace.CanvasEditors.Single(editor => editor.Name == "Canvas").Find("PhotoCornerRadius")!;
-        radius.TextValue = "12";
+        layout.BarMax = "";
+        layout.InsetX = "20";
+        layout.CollapsesWhenEmpty = true;
         await workspace.LiveApplyWork;
-        Assert.Equal(12, workspace.ActiveDraft!.WorkingDefinition.Canvas.PhotoCornerRadius);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var bar = Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
+        var thickness = Assert.IsType<ContentAxisSize>(bar.Thickness);
+        Assert.Equal((92d, null), (((AbsoluteLength)thickness.Min).Value, thickness.Max));
+        Assert.Equal(new Insets { Left = 20, Right = 20, Top = 16, Bottom = 16 }, bar.Inset);
+        Assert.Equal(EmptyBehavior.Collapse, bar.EmptyBehavior);
         Assert.True(workspace.IsCanvasSelected);
+        Assert.Same(layout, workspace.LayoutPanel);
 
-        // An empty edge adds an info bar there.
-        var top = workspace.PlacementSlots.Single(slot => slot.Key == "Top");
-        Assert.False(top.IsOccupied);
-        top.Command.Execute(null);
-        Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
+        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.BarValue = "120";
+        await workspace.LiveApplyWork;
+        Assert.Equal(120, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(Bottom(workspace).Thickness).Value).Value);
+
+        // A maximum below the minimum is refused at the field; the design keeps its value.
+        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Content);
+        layout.BarMin = "100";
+        layout.BarMax = "50";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.IsType<FixedAxisSize>(Bottom(workspace).Thickness);
+        layout.BarMax = "150";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
+        // The edit-content button leaves the whole layout for the bar's root.
+        layout.EditBarCommand.Execute(null);
         Assert.False(workspace.IsCanvasSelected);
-        Assert.NotNull(workspace.SelectedNode);
+        Assert.True(workspace.SelectedNode!.IsRoot);
     });
+
+    [Fact]
+    public Task Borders_change_together_until_told_otherwise_and_an_edge_changes_kind() => Run(async (_, workspace) => {
+        workspace.SelectCanvasCommand.Execute(null);
+        var layout = workspace.LayoutPanel!;
+        layout.TopEdge.SelectCommand.Execute(null);
+        Assert.True(layout.IsBorder && layout.SameBorders && layout.HasSeveralBorders);
+        layout.BorderThickness = "30";
+        layout.BorderColor = "#000000";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var frame = workspace.ActiveDraft!.WorkingDefinition.Frame;
+        foreach (var edge in new[] { frame.Top, frame.Right, frame.Left }) {
+            var border = Assert.IsType<BorderFrameEdge>(edge);
+            Assert.Equal((30d, "#FF000000"), (((AbsoluteLength)border.Thickness).Value, border.Color));
+        }
+
+        layout = workspace.LayoutPanel!;
+        layout.SameBorders = false;
+        layout.RightEdge.SelectCommand.Execute(null);
+        layout.BorderThickness = "10";
+        await workspace.LiveApplyWork;
+        frame = workspace.ActiveDraft.WorkingDefinition.Frame;
+        Assert.Equal(10, ((AbsoluteLength)((BorderFrameEdge)frame.Right).Thickness).Value);
+        Assert.Equal(30, ((AbsoluteLength)((BorderFrameEdge)frame.Top).Thickness).Value);
+
+        // The top edge becomes an info bar, then nothing, then a border again; the whole layout stays selected.
+        workspace.LayoutPanel!.TopEdge.SelectCommand.Execute(null);
+        workspace.LayoutPanel.SetInfoBarCommand.Execute(null);
+        Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
+        Assert.True(workspace.IsCanvasSelected);
+        Assert.Equal(FrameSide.Top, workspace.LayoutPanel!.SelectedSide);
+        Assert.True(workspace.LayoutPanel.IsInfoBar);
+        workspace.LayoutPanel.SetNoneCommand.Execute(null);
+        Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
+        workspace.LayoutPanel!.SetBorderCommand.Execute(null);
+        var top = Assert.IsType<BorderFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
+        Assert.Equal("#FF000000", top.Color);
+        workspace.UndoCommand.Execute(null);
+        Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
+    });
+
+    [Fact]
+    public Task Overlays_are_added_placed_reordered_and_removed_in_the_whole_layout() => Run(async (_, workspace) => {
+        workspace.SelectCanvasCommand.Execute(null);
+        Assert.False(workspace.LayoutPanel!.HasOverlays);
+        workspace.LayoutPanel.AddOverlayCommand.Execute(null);
+        workspace.LayoutPanel!.AddOverlayCommand.Execute(null);
+        var definition = workspace.ActiveDraft!.WorkingDefinition;
+        Assert.Equal(2, definition.Overlays.Length);
+        var layout = workspace.LayoutPanel!;
+        Assert.True(workspace.IsCanvasSelected && layout.HasSelectedOverlay);
+        Assert.Equal(definition.Overlays[1].Id, layout.Overlays.Single(row => row.IsSelected).Id);
+        Assert.Equal(["叠加信息栏 1", "叠加信息栏 2"], layout.Overlays.Select(row => row.Name));
+
+        layout.OverlayAnchor = layout.AnchorOptions.Single(option => option.Value == nameof(OverlayAnchor.TopLeft));
+        layout.OverlayReference = layout.ReferenceOptions.Single(option => option.Value == nameof(FrameSide.Bottom));
+        layout.OverlayOffsetX = "8";
+        layout.OverlayWidthMode = layout.OverlayWidthModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.OverlayWidth = "200";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var overlay = workspace.ActiveDraft.WorkingDefinition.Overlays[1];
+        Assert.Equal(OverlayAnchor.TopLeft, overlay.Anchor);
+        Assert.Equal(FrameSide.Bottom, Assert.IsType<FrameSideOverlayReference>(overlay.Reference).Side);
+        Assert.Equal(8, ((AbsoluteLength)overlay.Offset.X).Value);
+        Assert.Equal(200, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(overlay.Width).Value).Value);
+
+        // Drawn first now, so the other one is on top.
+        workspace.LayoutPanel!.Overlays[1].MoveUpCommand.Execute(null);
+        Assert.Equal(overlay.Id, workspace.ActiveDraft.WorkingDefinition.Overlays[0].Id);
+        workspace.LayoutPanel!.Overlays[0].RemoveCommand.Execute(null);
+        Assert.DoesNotContain(workspace.ActiveDraft.WorkingDefinition.Overlays, item => item.Id == overlay.Id);
+        Assert.Single(workspace.LayoutPanel!.Overlays);
+        Assert.True(workspace.IsCanvasSelected);
+    });
+
+    private static FrameInfoBar Bottom(StudioWorkspaceViewModel workspace) =>
+        Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
 
     [Fact]
     public Task The_gallery_view_builds_the_same_cards_as_gallery_and_trials_never_change_the_template() => Run(async (_, workspace) => {

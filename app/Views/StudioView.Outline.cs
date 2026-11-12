@@ -46,7 +46,7 @@ public partial class StudioView {
 
     private void OnOutlineWorkspaceChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan) or nameof(StudioWorkspaceViewModel.SelectedNode)
-            or nameof(StudioWorkspaceViewModel.PreviewBitmap)) UpdatePreviewHighlights();
+            or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)) UpdatePreviewHighlights();
     }
 
     private void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e) {
@@ -186,6 +186,38 @@ public partial class StudioView {
         return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width, canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
 
+    /// <summary>
+    /// With the whole layout selected: each edge's thickness, each frame bar's content box, and lines along the
+    /// photo's edges, red where bar content lines up with them.
+    /// </summary>
+    private void DrawLayoutGuides(Rect image, Models.Rendering.Containers.DuRect canvas, double scaleX, double scaleY) {
+        foreach (var guide in _workspace!.LayoutGuides()) {
+            var rect = new Rect(image.X + (guide.Rect.X - canvas.X) * scaleX, image.Y + (guide.Rect.Y - canvas.Y) * scaleY,
+                guide.Rect.Width * scaleX, guide.Rect.Height * scaleY);
+            var style = guide.Kind switch {
+                StudioLayoutGuideKind.Band => "layout-band",
+                StudioLayoutGuideKind.Content => "layout-content",
+                StudioLayoutGuideKind.AlignedGuide => "layout-guide-aligned",
+                _ => "layout-guide",
+            };
+            // A line has no width of its own; draw it one pixel wide (two when lit).
+            var thickness = guide.Kind == StudioLayoutGuideKind.AlignedGuide ? 2 : 1;
+            if (guide.Kind is StudioLayoutGuideKind.Guide or StudioLayoutGuideKind.AlignedGuide) {
+                rect = rect.Width < 1 ? new Rect(rect.X - thickness / 2.0, rect.Y, thickness, rect.Height) : new Rect(rect.X, rect.Y - thickness / 2.0, rect.Width, thickness);
+            }
+            var shape = new Rectangle { Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style } };
+            Canvas.SetLeft(shape, rect.X);
+            Canvas.SetTop(shape, rect.Y);
+            StudioPreviewHighlights.Children.Add(shape);
+            if (guide.Label.Length == 0) continue;
+            var label = new Border { Classes = { "drop-label" }, Child = new TextBlock { Text = guide.Label } };
+            label.Measure(Size.Infinity);
+            Canvas.SetLeft(label, rect.Center.X - label.DesiredSize.Width / 2);
+            Canvas.SetTop(label, rect.Center.Y - label.DesiredSize.Height / 2);
+            StudioPreviewHighlights.Children.Add(label);
+        }
+    }
+
     private void UpdatePreviewHighlights() {
         StudioPreviewHighlights.Children.Clear();
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image) return;
@@ -202,6 +234,7 @@ public partial class StudioView {
                 StudioPreviewHighlights.Children.Add(outline);
             }
         }
+        DrawLayoutGuides(image, canvas, scaleX, scaleY);
         var selected = _workspace.SelectedNode?.NodeId;
         Draw(selected, "preview-selected");
         foreach (var handle in _workspace.PreviewHandles()) {

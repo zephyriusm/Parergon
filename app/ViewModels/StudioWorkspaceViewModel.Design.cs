@@ -14,25 +14,17 @@ public sealed partial class StudioWorkspaceViewModel {
     private StudioTextStyleEditorViewModel? _textStyleEditor;
     private IReadOnlyList<StudioPropertyOption>? _familyOptions;
     private int _selectedInspectorTab;
-    private IReadOnlyList<StudioPropertyEditorViewModel> _contentEditors = [];
-    private IReadOnlyList<StudioPropertyEditorViewModel> _boxEditors = [];
 
     /// <summary>Font, weight, italic, size, colour, alignment and line height of the selected text or container.</summary>
     public StudioTextStyleEditorViewModel? TextStyleEditor => _textStyleEditor;
     public bool HasTextStyle => _textStyleEditor is not null;
     /// <summary>The selected object as the inspector heads it: “Model · Card”.</summary>
     public string InspectorTitle => SelectedNode is { } node ? node.Name + " · " + node.KindLabel
-        : IsCanvasSelected ? Text("Studio_CanvasNode", "Canvas & frame") : "";
+        : IsCanvasSelected ? Text("Studio_CanvasNode", "Whole layout") : "";
     public bool HasInspectorTitle => InspectorTitle.Length != 0;
     /// <summary>The inspector has a single design page; the index is kept for callers that reset it.</summary>
     public int SelectedInspectorTab { get => _selectedInspectorTab; set => SetProperty(ref _selectedInspectorTab, value); }
-    /// <summary>What a logo or graphic shows; text content has its own fields.</summary>
-    public IReadOnlyList<StudioPropertyEditorViewModel> ContentEditors => _contentEditors;
-    public bool HasContentEditors => _contentEditors.Count != 0;
     public bool HasContentGroup => HasContentEditor;
-    /// <summary>Size, padding, background, border, corner radius, visibility and the slot in the parent.</summary>
-    public IReadOnlyList<StudioPropertyEditorViewModel> BoxEditors => _boxEditors;
-    public bool HasBoxEditors => _boxEditors.Count != 0;
 
     private StudioObjectPanelViewModel? _objectPanel;
     private IReadOnlyList<StudioPropertyOption>? _logoOptions;
@@ -165,23 +157,9 @@ public sealed partial class StudioWorkspaceViewModel {
         OnPropertyChanged(nameof(HasTextStyle));
     }
 
-    /// <summary>Picks the design tab's groups out of the inspector's editors, so both edit the same values.</summary>
+    /// <summary>Refreshes the whole layout's panel and the inspector's title.</summary>
     private void RefreshDesignTab() {
-        var section = SelectedNode is { } node ? _designInspector?.FindSection("node." + node.NodeId) : null;
-        var slot = SelectedNode is { } selected ? _designInspector?.FindSection("childLayout." + selected.NodeId) : null;
-        IEnumerable<StudioPropertyEditorViewModel> Pick(params string[] names) => names.Select(name => section?.Find(name)).OfType<StudioPropertyEditorViewModel>();
-        var content = SelectedNode?.Node switch {
-            LogoNode => Pick("Source", "Tint", "Opacity"),
-            _ => [],
-        };
-        var box = Pick("Size", "Padding", "Background", "Border", "Radius", "Visibility", "EmptyBehavior").ToList();
-        if (SelectedNode?.Node is RuleNode or SpacerNode) box.InsertRange(0, section?.Children.Where(child => !box.Contains(child)
-            && child.Name is not ("DisplayName" or "Enabled" or "TextStyle" or "StyleId")) ?? []);
-        if (slot is not null) box.Add(slot);
-        _contentEditors = [.. content];
-        _boxEditors = box;
-        foreach (var name in new[] { nameof(ContentEditors), nameof(HasContentEditors), nameof(HasContentGroup), nameof(BoxEditors),
-            nameof(HasBoxEditors) }) OnPropertyChanged(name);
+        OnPropertyChanged(nameof(HasContentGroup));
         RefreshCanvas();
         OnPropertyChanged(nameof(InspectorTitle));
         OnPropertyChanged(nameof(HasInspectorTitle));

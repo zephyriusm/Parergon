@@ -39,11 +39,8 @@ public sealed class StudioFullEditingLoopTests {
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             var textId = studio.SelectedNode!.NodeId;
             studio.ContentEditor!.LiteralText = "STUDIO COMPLETE LOOP";
-            var canvas = studio.DesignInspector!.FindSection("template")!.Children.Single(item => item.Name == nameof(TemplateDefinition.Canvas));
-            canvas.Children.Single(item => item.Name == nameof(DesignCanvas.PhotoCornerRadius)).TextValue = "6";
             Assert.True(studio.TryApplyInputs(), studio.ErrorMessage);
             Assert.Equal(1, studio.ActiveDraft!.EditRevision);
-            Assert.Equal(6, studio.ActiveDraft.WorkingDefinition.Canvas.PhotoCornerRadius);
             studio.UndoCommand.Execute(null);
             Assert.False(studio.HasUnsavedChanges);
             studio.RedoCommand.Execute(null);
@@ -60,7 +57,6 @@ public sealed class StudioFullEditingLoopTests {
             studio.CloseDraftCommand.Execute(null);
             studio.OpenDraft(StudioDraft.FromLibrary(saved));
             Assert.Equal(textId, Assert.IsType<ContainerNode>(studio.ActiveDraft!.WorkingDefinition.InfoBars[0].Root).Children[0].Node.NodeId);
-            Assert.Equal(6, studio.ActiveDraft.WorkingDefinition.Canvas.PhotoCornerRadius);
 
             var sample = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
             await studio.SetPreviewPhotoAsync(sample, TestContext.Current.CancellationToken);

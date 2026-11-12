@@ -105,25 +105,26 @@ public sealed class StudioFeedbackTests {
     }
 
     [Fact]
-    public void Inspector_field_and_schema_errors_reveal_the_specific_editor_without_committing_input() {
+    public void Whole_layout_errors_point_at_their_field_without_committing_input() {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
-        var inspector = workspace.DesignInspector!;
-        var radius = inspector.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
-        radius.TextValue = "NaN";
+        var focus = new List<string>();
+        workspace.ErrorFocusRequested += focus.Add;
+        workspace.SelectCanvasCommand.Execute(null);
+        var layout = workspace.LayoutPanel!;
+        layout.PhotoRadius = "NaN";
         Assert.False(workspace.TryApplyInputs());
         Assert.True(workspace.CanLocateError);
-        Assert.Same(radius, inspector.FocusedEditor);
-        Assert.Equal("NaN", radius.TextValue);
+        Assert.Equal("StudioPhotoRadiusInput", focus.Last());
+        Assert.Equal("NaN", workspace.LayoutPanel!.PhotoRadius);
         Assert.Equal(0, draft.EditRevision);
 
-        radius.TextValue = "-1";
+        workspace.LayoutPanel.PhotoRadius = "-1";
         Assert.False(workspace.CanLocateError);
         Assert.False(workspace.TryApplyInputs());
         Assert.True(workspace.CanLocateError);
-        Assert.Same(radius, inspector.FocusedEditor);
-        Assert.Equal("-1", radius.TextValue);
+        Assert.Equal("-1", workspace.LayoutPanel.PhotoRadius);
         Assert.Equal(0, draft.EditRevision);
         Assert.Equal(0, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
         workspace.ReportGalleryApplyFailure("Unmapped resource error");

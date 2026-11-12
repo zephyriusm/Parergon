@@ -170,6 +170,42 @@ public sealed class StudioPreviewDragTests {
         }
     });
 
+    [Fact]
+    public Task The_whole_layout_marks_edge_thickness_and_bar_content_lined_up_with_the_photo() => Run(Classic(), async workspace => {
+        workspace.SelectCanvasCommand.Execute(null);
+        await workspace.PreviewWork;
+        var guides = workspace.LayoutGuides();
+        var photo = workspace.PreviewPlan!.Layout.Photo;
+        // Top, right and left borders of 24 and the bottom bar's thickness.
+        Assert.Equal(4, guides.Count(guide => guide.Kind == StudioLayoutGuideKind.Band));
+        Assert.Equal(3, guides.Count(guide => guide.Kind == StudioLayoutGuideKind.Band && guide.Label == "24"));
+        var content = Assert.Single(guides, guide => guide.Kind == StudioLayoutGuideKind.Content).Rect;
+        Assert.Equal(photo.X + 24, content.X, 3);
+        // The bar's inset at each end equals the border beside it, so both lines along its content light up.
+        Assert.Equal(2, guides.Count(guide => guide.Kind == StudioLayoutGuideKind.AlignedGuide));
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+            var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            window.Show();
+            try {
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                StudioInteractionViewTests.Capture(view, "studio-layout-guides");
+            } finally {
+                window.Close();
+            }
+        }
+
+        workspace.LayoutPanel!.InsetX = "20";
+        await workspace.LiveApplyWork;
+        await workspace.PreviewWork;
+        Assert.DoesNotContain(workspace.LayoutGuides(), guide => guide.Kind == StudioLayoutGuideKind.AlignedGuide);
+
+        // Nothing is drawn while an object is selected.
+        workspace.SelectedNode = workspace.RootNodes[0];
+        Assert.Empty(workspace.LayoutGuides());
+    });
+
     private static DuRect Region(StudioWorkspaceViewModel workspace, string nodeId) => Assert.Single(workspace.PreviewRegions(nodeId));
 
     private static ContainerNode Root(StudioWorkspaceViewModel workspace) =>

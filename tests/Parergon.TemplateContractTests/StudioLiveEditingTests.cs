@@ -55,23 +55,22 @@ public sealed class StudioLiveEditingTests {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var nodeEditor = workspace.NodeEditor!;
-        var inspector = workspace.DesignInspector!;
-        var radius = inspector.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
 
         nodeEditor.StackGap = "18.0";
         await workspace.LiveApplyWork;
         Assert.Equal(18, Gap(draft));
         Assert.Same(nodeEditor, workspace.NodeEditor);
-        Assert.Same(inspector, workspace.DesignInspector);
         // The text stays as typed while it means the published value.
         Assert.Equal("18.0", nodeEditor.StackGap);
 
-        radius.TextValue = "6";
+        workspace.SelectCanvasCommand.Execute(null);
+        var layout = workspace.LayoutPanel!;
+        layout.PhotoRadius = "6";
         await workspace.LiveApplyWork;
         Assert.Equal(6, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
-        Assert.Same(inspector, workspace.DesignInspector);
-        Assert.False(radius.HasChanges);
-        radius.TextValue = "8";
+        Assert.Same(layout, workspace.LayoutPanel);
+        Assert.False(layout.HasChanges);
+        layout.PhotoRadius = "8";
         await workspace.LiveApplyWork;
         Assert.Equal(8, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
     }

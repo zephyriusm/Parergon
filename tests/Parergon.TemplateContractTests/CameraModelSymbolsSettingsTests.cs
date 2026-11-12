@@ -138,9 +138,8 @@ public sealed class CameraModelSymbolsSettingsTests {
                 Assert.NotEmpty(workspace.Gallery.Fields);
 
                 workspace.Studio.OpenDraft(StudioDraft.FromLibrary(document));
-                var radius = workspace.Studio.DesignInspector!.FindSection("template")!.Find("Canvas", "PhotoCornerRadius")!;
-                Assert.NotNull(radius);
-                radius.TextValue = "12";
+                workspace.Studio.SelectCanvasCommand.Execute(null);
+                workspace.Studio.LayoutPanel!.PhotoRadius = "12";
                 Assert.True(workspace.Studio.TryApplyInputs());
                 Assert.Equal(12, workspace.Studio.ActiveDraft!.WorkingDefinition.Canvas.PhotoCornerRadius);
                 Assert.Same(originalInstance, photo.WatermarkInstance);

@@ -14,7 +14,6 @@ namespace Parergon.App.Views;
 
 public partial class StudioView : UserControl {
     private StudioWorkspaceViewModel? _workspace;
-    private StudioDesignInspectorViewModel? _inspector;
     private IInputElement? _returnFocus;
     private long _focusRequest;
 
@@ -48,7 +47,6 @@ public partial class StudioView : UserControl {
             _workspace.PropertyChanged += OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
         }
-        ObserveInspector();
         BindOutline(_workspace);
         InitializeWhenVisible();
     }
@@ -59,8 +57,6 @@ public partial class StudioView : UserControl {
             _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested -= OnErrorFocusRequested;
         }
-        if (_inspector is not null) _inspector.PropertyChanged -= OnInspectorFocusChanged;
-        _inspector = null;
         _workspace = null;
         _returnFocus = null;
     }
@@ -78,7 +74,6 @@ public partial class StudioView : UserControl {
     }
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(StudioWorkspaceViewModel.DesignInspector)) ObserveInspector();
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen)) return;
         if (_workspace?.IsModalOpen == true) {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -94,20 +89,6 @@ public partial class StudioView : UserControl {
             var returnFocus = _returnFocus;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
-        }
-    }
-
-    private void ObserveInspector() {
-        if (_inspector is not null) _inspector.PropertyChanged -= OnInspectorFocusChanged;
-        _inspector = _workspace?.DesignInspector;
-        if (_inspector is not null) _inspector.PropertyChanged += OnInspectorFocusChanged;
-    }
-
-    private void OnInspectorFocusChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(StudioDesignInspectorViewModel.FocusedEditor) && _inspector?.FocusedEditor is not null) {
-            _focusRequest++;
-            if (_workspace is not null) _workspace.SelectedInspectorTab = 0;
-            StudioFullInspector.SetCurrentValue(Expander.IsExpandedProperty, true);
         }
     }
 

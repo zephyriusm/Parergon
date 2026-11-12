@@ -108,10 +108,10 @@ public sealed class StudioInteractionViewTests {
         bool Shown(string name) => view.FindControl<Control>(name)!.IsEffectivelyVisible;
         try {
             window.Show();
-            // No tabs, no box group and no visible full inspector.
+            // No tabs, no box group and no full inspector.
             Assert.Null(view.FindControl<TabControl>("StudioInspectorTabs"));
             Assert.Null(view.FindControl<Expander>("StudioBoxGroup"));
-            Assert.False(Shown("StudioFullInspector"));
+            Assert.Null(view.FindControl<Expander>("StudioFullInspector"));
 
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             await DrainAsync(window, view);
@@ -152,19 +152,30 @@ public sealed class StudioInteractionViewTests {
             Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthMode"));
             Assert.False(Shown("StudioInfoBarGroup"));
             Capture(view, "studio-panel-container");
+
+            // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.
+            studio.SelectCanvasCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioLayoutPanel") && Shown("StudioLayoutDiagram") && Shown("StudioEdgeKind") && Shown("StudioPhotoRadiusInput"));
+            Assert.False(Shown("StudioObjectPanel") || Shown("StudioTextStyleGroup"));
+            Assert.Equal(studio.LayoutPanel!.IsInfoBar, Shown("StudioEdgeBarGroup"));
+            Capture(view, "studio-panel-layout");
+            studio.LayoutPanel!.TopEdge.SelectCommand.Execute(null);
+            await DrainAsync(window, view);
+            Capture(view, "studio-panel-layout-top");
         } finally {
             window.Close();
         }
     });
 
-    private static async Task DrainAsync(Window window, Control view) {
+    internal static async Task DrainAsync(Window window, Control view) {
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Arrange(window, view);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Arrange(window, view);
     }
 
-    private static void Arrange(Window window, Control content) {
+    internal static void Arrange(Window window, Control content) {
         window.Measure(new Size(1280, 780));
         window.Arrange(new Rect(0, 0, 1280, 780));
         window.UpdateLayout();
@@ -173,7 +184,7 @@ public sealed class StudioInteractionViewTests {
         content.UpdateLayout();
     }
 
-    private static void Capture(Visual view, string name) {
+    internal static void Capture(Visual view, string name) {
         var directory = Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY");
         if (string.IsNullOrWhiteSpace(directory)) return;
         Directory.CreateDirectory(directory);

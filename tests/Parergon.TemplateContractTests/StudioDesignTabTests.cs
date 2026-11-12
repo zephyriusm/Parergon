@@ -247,8 +247,10 @@ public sealed class StudioDesignTabTests {
         Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.FindBar("classic-info")!.Background);
 
         // The size is changed in the whole layout, beside the frame.
-        workspace.SelectCanvasCommand.Execute(null);
+        workspace.EditInWholeLayoutCommand.Execute(null);
         Assert.True(workspace.IsCanvasSelected);
+        Assert.Equal(FrameSide.Bottom, workspace.LayoutPanel!.SelectedSide);
+        Assert.True(workspace.LayoutPanel.IsInfoBar);
     }
 
     [Fact]

@@ -1126,9 +1126,7 @@
   <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>右内边距 {0} du</value></data>
   <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>下内边距 {0} du</value></data>
   <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>左内边距 {0} du</value></data>
-  <data name="Studio_CanvasNode" xml:space="preserve"><value>画布与边框</value></data>
-  <data name="Studio_PlacementDiagram" xml:space="preserve"><value>信息栏位置</value></data>
-  <data name="Studio_CanvasSettings" xml:space="preserve"><value>画布、背景、边框与文字格式</value></data>
+  <data name="Studio_CanvasNode" xml:space="preserve"><value>整体布局</value></data>
   <data name="Studio_SlotEmpty" xml:space="preserve"><value>添加信息栏</value></data>
   <data name="Studio_SlotOverlays" xml:space="preserve"><value>{0} 个叠加 · 再添加一个</value></data>
   <data name="Studio_OverflowCheck" xml:space="preserve"><value>溢出检查</value></data>
@@ -1219,4 +1217,48 @@
   <data name="Studio_InvalidPadding" xml:space="preserve"><value>请输入不小于 0 的内边距。</value></data>
   <data name="Studio_InvalidBorder" xml:space="preserve"><value>请输入不小于 0 的线宽，或留空表示无边框线。</value></data>
   <data name="Studio_InvalidRadius" xml:space="preserve"><value>请输入不小于 0 的圆角。</value></data>
+  <data name="Studio_LayoutHint" xml:space="preserve"><value>所有外框尺寸都在这里设置：点一条边，选择无、边框或信息栏。成片上标出每条边的厚度；信息栏留白与旁边的边框厚度相同时显示红线。</value></data>
+  <data name="Studio_LayoutPhoto" xml:space="preserve"><value>照片</value></data>
+  <data name="Studio_EdgeTitle" xml:space="preserve"><value>{0}边</value></data>
+  <data name="Studio_EdgeNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_SameBorders" xml:space="preserve"><value>边框四边相同</value></data>
+  <data name="Studio_BarFitContent" xml:space="preserve"><value>随内容</value></data>
+  <data name="Studio_BarMin" xml:space="preserve"><value>最小</value></data>
+  <data name="Studio_BarMax" xml:space="preserve"><value>最大</value></data>
+  <data name="Studio_NoLimit" xml:space="preserve"><value>不限</value></data>
+  <data name="Studio_BarInsetX" xml:space="preserve"><value>留白 左右</value></data>
+  <data name="Studio_BarInsetY" xml:space="preserve"><value>上下</value></data>
+  <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>延伸到画布上下边缘</value></data>
+  <data name="Studio_BarCollapses" xml:space="preserve"><value>没有内容时不占位置</value></data>
+  <data name="Studio_EditBarContent" xml:space="preserve"><value>编辑其中内容</value></data>
+  <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>此值在模板文件中定义，保持不变。</value></data>
+  <data name="Studio_GroupCanvas" xml:space="preserve"><value>画布</value></data>
+  <data name="Studio_GroupOverlays" xml:space="preserve"><value>叠加信息栏</value></data>
+  <data name="Studio_AddOverlay" xml:space="preserve"><value>添加</value></data>
+  <data name="Studio_NoOverlays" xml:space="preserve"><value>没有叠加在画面上的信息栏。</value></data>
+  <data name="Studio_OverlayUp" xml:space="preserve"><value>后绘制（在上层）</value></data>
+  <data name="Studio_OverlayDown" xml:space="preserve"><value>先绘制（在下层）</value></data>
+  <data name="Studio_RemoveOverlay" xml:space="preserve"><value>删除此叠加信息栏</value></data>
+  <data name="Studio_OverlayNumbered" xml:space="preserve"><value>叠加信息栏 {0}</value></data>
+  <data name="Studio_OverlayReference" xml:space="preserve"><value>放在</value></data>
+  <data name="Studio_OverlayAnchor" xml:space="preserve"><value>对齐位置</value></data>
+  <data name="Studio_OverlayOffset" xml:space="preserve"><value>偏移</value></data>
+  <data name="Studio_OverlayInset" xml:space="preserve"><value>留白</value></data>
+  <data name="Studio_ClipCanvas" xml:space="preserve"><value>超出画布的部分裁掉</value></data>
+  <data name="Studio_ClipReference" xml:space="preserve"><value>超出所在区域的部分裁掉</value></data>
+  <data name="Studio_ExpandLeft" xml:space="preserve"><value>在左侧加宽</value></data>
+  <data name="Studio_ExpandRight" xml:space="preserve"><value>在右侧加宽</value></data>
+  <data name="Studio_LocaleInvariant" xml:space="preserve"><value>通用</value></data>
+  <data name="Studio_MinAspectHint" xml:space="preserve"><value>宽 ÷ 高。照片更窄时加宽画布，使成片不窄于此比例。</value></data>
+  <data name="Studio_TemplateTags" xml:space="preserve"><value>标签</value></data>
+  <data name="Studio_TemplateTagsHint" xml:space="preserve"><value>用逗号分隔</value></data>
+  <data name="Studio_InvalidFrameThickness" xml:space="preserve"><value>请输入不小于零的边框厚度。</value></data>
+  <data name="Studio_InvalidBarSize" xml:space="preserve"><value>请输入不小于零的厚度。</value></data>
+  <data name="Studio_InvalidBarMax" xml:space="preserve"><value>最大值不能小于最小值；不限请留空。</value></data>
+  <data name="Studio_InvalidInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
+  <data name="Studio_InvalidPhotoRadius" xml:space="preserve"><value>请输入不小于零的圆角。</value></data>
+  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>请输入大于零的宽高比，不限请留空。</value></data>
+  <data name="Studio_InvalidOffset" xml:space="preserve"><value>请输入以 du 为单位的偏移，可以为负。</value></data>
+  <data name="Studio_InvalidOverlaySize" xml:space="preserve"><value>请输入大于零的尺寸。</value></data>
+  <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>请输入不小于零的留白。</value></data>
 </root>

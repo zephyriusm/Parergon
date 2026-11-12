@@ -1126,9 +1126,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_HandlePaddingRight" xml:space="preserve"><value>Right padding {0} du</value></data>
   <data name="Studio_HandlePaddingBottom" xml:space="preserve"><value>Bottom padding {0} du</value></data>
   <data name="Studio_HandlePaddingLeft" xml:space="preserve"><value>Left padding {0} du</value></data>
-  <data name="Studio_CanvasNode" xml:space="preserve"><value>Canvas &amp; frame</value></data>
-  <data name="Studio_PlacementDiagram" xml:space="preserve"><value>Where info bars sit</value></data>
-  <data name="Studio_CanvasSettings" xml:space="preserve"><value>Canvas, background, frame and text formatting</value></data>
+  <data name="Studio_CanvasNode" xml:space="preserve"><value>Whole layout</value></data>
   <data name="Studio_SlotEmpty" xml:space="preserve"><value>Add info bar</value></data>
   <data name="Studio_SlotOverlays" xml:space="preserve"><value>{0} overlay(s) · add another</value></data>
   <data name="Studio_OverflowCheck" xml:space="preserve"><value>Overflow check</value></data>
@@ -1219,4 +1217,48 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidPadding" xml:space="preserve"><value>Enter a padding of zero or more.</value></data>
   <data name="Studio_InvalidBorder" xml:space="preserve"><value>Enter a line width of zero or more, or leave it empty for no line.</value></data>
   <data name="Studio_InvalidRadius" xml:space="preserve"><value>Enter a corner radius of zero or more.</value></data>
+  <data name="Studio_LayoutHint" xml:space="preserve"><value>Every outer size is set here: click an edge to make it none, a border or an info bar. The picture shows each edge's thickness; a red line marks an info bar whose inset equals the border beside it.</value></data>
+  <data name="Studio_LayoutPhoto" xml:space="preserve"><value>Photo</value></data>
+  <data name="Studio_EdgeTitle" xml:space="preserve"><value>{0} edge</value></data>
+  <data name="Studio_EdgeNone" xml:space="preserve"><value>None</value></data>
+  <data name="Studio_SameBorders" xml:space="preserve"><value>All borders the same</value></data>
+  <data name="Studio_BarFitContent" xml:space="preserve"><value>Fits content</value></data>
+  <data name="Studio_BarMin" xml:space="preserve"><value>At least</value></data>
+  <data name="Studio_BarMax" xml:space="preserve"><value>at most</value></data>
+  <data name="Studio_NoLimit" xml:space="preserve"><value>No limit</value></data>
+  <data name="Studio_BarInsetX" xml:space="preserve"><value>Inset left and right</value></data>
+  <data name="Studio_BarInsetY" xml:space="preserve"><value>above and below</value></data>
+  <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>Run past the top and bottom edges</value></data>
+  <data name="Studio_BarCollapses" xml:space="preserve"><value>Take no space when it has nothing to show</value></data>
+  <data name="Studio_EditBarContent" xml:space="preserve"><value>Edit its content</value></data>
+  <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>This value is defined in the template file and is kept as it is.</value></data>
+  <data name="Studio_GroupCanvas" xml:space="preserve"><value>Canvas</value></data>
+  <data name="Studio_GroupOverlays" xml:space="preserve"><value>Overlays</value></data>
+  <data name="Studio_AddOverlay" xml:space="preserve"><value>Add</value></data>
+  <data name="Studio_NoOverlays" xml:space="preserve"><value>No info bar is drawn over the picture.</value></data>
+  <data name="Studio_OverlayUp" xml:space="preserve"><value>Draw later (on top)</value></data>
+  <data name="Studio_OverlayDown" xml:space="preserve"><value>Draw earlier (below)</value></data>
+  <data name="Studio_RemoveOverlay" xml:space="preserve"><value>Remove this overlay</value></data>
+  <data name="Studio_OverlayNumbered" xml:space="preserve"><value>Overlay {0}</value></data>
+  <data name="Studio_OverlayReference" xml:space="preserve"><value>Placed on</value></data>
+  <data name="Studio_OverlayAnchor" xml:space="preserve"><value>Anchor</value></data>
+  <data name="Studio_OverlayOffset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Studio_OverlayInset" xml:space="preserve"><value>Inset</value></data>
+  <data name="Studio_ClipCanvas" xml:space="preserve"><value>Cut off at the canvas edge</value></data>
+  <data name="Studio_ClipReference" xml:space="preserve"><value>Cut off at what it is placed on</value></data>
+  <data name="Studio_ExpandLeft" xml:space="preserve"><value>Add width on the left</value></data>
+  <data name="Studio_ExpandRight" xml:space="preserve"><value>Add width on the right</value></data>
+  <data name="Studio_LocaleInvariant" xml:space="preserve"><value>Neutral</value></data>
+  <data name="Studio_MinAspectHint" xml:space="preserve"><value>Width ÷ height. A narrower picture gets extra canvas so it is never narrower than this.</value></data>
+  <data name="Studio_TemplateTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Studio_TemplateTagsHint" xml:space="preserve"><value>Separated by commas</value></data>
+  <data name="Studio_InvalidFrameThickness" xml:space="preserve"><value>Enter a border thickness of zero or more.</value></data>
+  <data name="Studio_InvalidBarSize" xml:space="preserve"><value>Enter a thickness of zero or more.</value></data>
+  <data name="Studio_InvalidBarMax" xml:space="preserve"><value>Enter a maximum no smaller than the minimum, or leave it empty.</value></data>
+  <data name="Studio_InvalidInset" xml:space="preserve"><value>Enter an inset of zero or more.</value></data>
+  <data name="Studio_InvalidPhotoRadius" xml:space="preserve"><value>Enter a corner radius of zero or more.</value></data>
+  <data name="Studio_InvalidAspectRatio" xml:space="preserve"><value>Enter a width ÷ height greater than zero, or leave it empty.</value></data>
+  <data name="Studio_InvalidOffset" xml:space="preserve"><value>Enter an offset in du; it may be negative.</value></data>
+  <data name="Studio_InvalidOverlaySize" xml:space="preserve"><value>Enter a size greater than zero.</value></data>
+  <data name="Studio_InvalidOverlayInset" xml:space="preserve"><value>Enter an inset of zero or more.</value></data>
 </root>

@@ -90,13 +90,14 @@ public sealed partial class StudioWorkspaceViewModel {
             var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "content", "mainAlign", "crossAlign" };
             var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
             var panelPrefix = _selectedNode is null ? null : StudioObjectPanelViewModel.InputPrefix + _selectedNode.NodeId + ".";
-            if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioDesignInspectorViewModel.InputPrefix, StringComparison.Ordinal)
-                && key != "studio.name" && key != "studio.description" && key != styleKey
+            if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal)
+                && key is not ("studio.name" or "studio.description" or "studio.tags") && key != styleKey
                 && (panelPrefix is null || !key.StartsWith(panelPrefix, StringComparison.Ordinal))
                 && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
-            var metadata = capture.Metadata with { Name = MetadataName, Description = MetadataDescription };
+            var metadata = capture.Metadata with { Name = MetadataName, Description = MetadataDescription,
+                Tags = [.. MetadataTags.Split([',', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)] };
             if (string.IsNullOrWhiteSpace(metadata.Name) || metadata.Name.Any(char.IsControl)) {
                 throw new StudioInputException("Studio_InvalidName", "Enter a nonempty template name without control characters.");
             }
@@ -123,11 +124,7 @@ public sealed partial class StudioWorkspaceViewModel {
                     definition = definition with { InfoBars = [changedBar] };
                 }
             }
-            if (_designInspector is not null) {
-                var candidate = _designInspector.BuildCandidate(definition, metadata);
-                definition = candidate.Definition;
-                metadata = candidate.Metadata;
-            }
+            if (_layoutPanel is { HasChanges: true } layout) definition = layout.BuildCandidate(definition);
             var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
             draft.CommitEdit(capture, definition, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
@@ -150,7 +147,7 @@ public sealed partial class StudioWorkspaceViewModel {
         ValidationErrors.Clear();
         SetError("");
         SetSelectedNode(_selectedNode);
-        ResetDesignInspector();
+        RefreshLayoutPanel(rebuild: true);
         RefreshDraftState();
     }
 
