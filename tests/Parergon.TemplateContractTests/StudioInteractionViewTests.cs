@@ -121,14 +121,27 @@ public sealed class StudioInteractionViewTests {
             await DrainAsync(window, view);
             Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioLabelModeInput") && Shown("StudioMoreGroup"));
             // The colour is one field: the swatch for the picker and the value beside it, on the row of the size and the alignment.
-            var hex = view.FindControl<TextBox>("StudioStyleColorHex")!;
-            Assert.True(Shown("StudioStyleColorHex") && Shown("StudioStyleAlign"));
-            Assert.Equal(studio.TextStyleEditor!.ColorHex, hex.Text);
+            var colour = view.FindControl<ColorField>("StudioStyleColor")!;
+            Assert.True(Shown("StudioStyleColor") && Shown("StudioStyleAlign"));
+            Assert.Equal(ColorField.Shorten(studio.TextStyleEditor!.Color), colour.HexInput.Text);
+            // A typed value is taken when it is a colour and refused, with the old one back, when it is not.
+            var before = studio.TextStyleEditor!.Color;
+            colour.HexInput.Text = "zzz";
+            Assert.False(colour.CommitHex());
+            Assert.Equal((before, ColorField.Shorten(before)), (studio.TextStyleEditor!.Color, colour.HexInput.Text));
+            colour.HexInput.Text = "2255aa";
+            Assert.True(colour.CommitHex());
+            await DrainAsync(window, view);
+            Assert.Equal("#FF2255AA", studio.TextStyleEditor!.Color);
+            Assert.Equal("2255AA", view.FindControl<ColorField>("StudioStyleColor")!.HexInput.Text);
             Assert.True(view.FindControl<Control>("StudioStyleAlign")!.Bounds.Width >= 80);
             Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
             view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
             await DrainAsync(window, view);
-            Assert.True(Shown("StudioSizeWidthMode") && Shown("StudioVisibleFieldInput") && Shown("StudioWhenEmptyInput"));
+            // A text has a size and what it does when empty; there is no “shown when” condition and nothing about overflow.
+            Assert.True(Shown("StudioSizeWidthMode") && Shown("StudioSizeHeightMode") && Shown("StudioWhenEmptyInput"));
+            Assert.Null(view.FindControl<Control>("StudioVisibleFieldInput"));
+            Assert.False(Shown("StudioOverflowInput") || Shown("StudioPaddingXInput"));
             Capture(view, "studio-panel-text");
 
             studio.AddLogoCommand.Execute(null);
@@ -156,6 +169,13 @@ public sealed class StudioInteractionViewTests {
             // Left–right and up–down each have their own row of buttons; a row cannot be stretched sideways.
             Assert.True(Shown("StudioPaddingXInput") && Shown("StudioPaddingYInput") && Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
             Assert.True(Shown("StudioAlignStretchHeight") && !Shown("StudioAlignStretchWidth"));
+            // Every alignment button names what it does when pointed at, also while it is off.
+            foreach (var name in new[] { "StudioAlignLeft", "StudioAlignCenter", "StudioAlignRight", "StudioAlignStretchWidth",
+                "StudioAlignTop", "StudioAlignMiddle", "StudioAlignBottom", "StudioAlignStretchHeight" }) {
+                var button = view.FindControl<RadioButton>(name)!;
+                Assert.True(ToolTip.GetServiceEnabled(button) && ToolTip.GetShowOnDisabled(button), name);
+                Assert.NotNull(ToolTip.GetTip(button));
+            }
             // The line colour and the corner radius appear once there is something for them to act on.
             Assert.False(Shown("StudioRadiusInput") || Shown("StudioBorderColor"));
             Capture(view, "studio-panel-infobar");
@@ -175,6 +195,25 @@ public sealed class StudioInteractionViewTests {
             studio.AddContainerCommand.Execute(null);
             await DrainAsync(window, view);
             Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthMode"));
+            // A line between the objects has its thickness and one colour field beside the kind.
+            Assert.True(Shown("StudioOverflowInput") && !Shown("StudioSeparatorColor") && !Shown("StudioSeparatorTextInput"));
+            studio.ObjectPanel!.Separator = studio.ObjectPanel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Line);
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioSeparatorThicknessInput") && Shown("StudioSeparatorColor") && !Shown("StudioSeparatorTextInput"));
+            Assert.Null(view.FindControl<Control>("StudioSeparatorColorInput"));
+            // Six wide capitals fit beside the swatch without being cut off.
+            studio.ObjectPanel!.SeparatorColor = "#FFCCCCCC";
+            await DrainAsync(window, view);
+            var lineColour = view.FindControl<ColorField>("StudioSeparatorColor")!.HexInput;
+            var typed = lineColour.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+            Assert.Equal("CCCCCC", lineColour.Text);
+            Assert.True(typed.Bounds.Width <= typed.GetVisualAncestors().OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                $"The colour value is {typed.Bounds.Width} wide.");
+            Capture(view, "studio-panel-container-line");
+            studio.ObjectPanel!.SeparatorColor = "";
+            studio.ObjectPanel!.Separator = studio.ObjectPanel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
+            await studio.LiveApplyWork;
+            await DrainAsync(window, view);
             Assert.False(Shown("StudioInfoBarGroup"));
             Capture(view, "studio-panel-container");
 

@@ -92,22 +92,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     public string Color { get => Shown.Color; set => Set(Shown with { Color = value?.Trim() ?? "" }, ColorField); }
     public string PickerColor { get => Shown.Color.Length == 0 ? "#FF000000" : Shown.Color; set => Color = value; }
     public bool IsColorAutomatic => Shown.Color.Length == 0;
-    /// <summary>The colour as typed beside the swatch: no “#”, and no alpha while it is opaque. Empty while automatic.</summary>
-    public string ColorHex {
-        get {
-            var hex = Shown.Color.TrimStart('#');
-            return hex.Length == 8 && hex.StartsWith("FF", StringComparison.OrdinalIgnoreCase) ? hex[2..] : hex;
-        }
-    }
-
-    /// <summary>Takes RGB, RRGGBB or AARRGGBB, with or without “#”; anything else is refused and nothing changes.</summary>
-    public bool TrySetColorHex(string? text) {
-        var hex = (text ?? "").Trim().TrimStart('#').ToUpperInvariant();
-        if (!System.Text.RegularExpressions.Regex.IsMatch(hex, "^([0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$")) return false;
-        if (hex.Length == 3) hex = string.Concat(hex.Select(digit => new string(digit, 2)));
-        Color = "#" + (hex.Length == 6 ? "FF" + hex : hex);
-        return true;
-    }
 
     public StudioPropertyOption? Align {
         get => AlignOptions.FirstOrDefault(option => option.Value == Shown.Align);
@@ -180,7 +164,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
 
     private void NotifyAll() {
         foreach (var name in new[] { nameof(FamilyOptions), nameof(Family), nameof(IsBold), nameof(IsItalic), nameof(Weight), nameof(BoldHint),
-            nameof(ItalicHint), nameof(FontSize), nameof(Color), nameof(ColorHex), nameof(PickerColor), nameof(IsColorAutomatic), nameof(Align), nameof(IsAlignLeft),
+            nameof(ItalicHint), nameof(FontSize), nameof(Color), nameof(PickerColor), nameof(IsColorAutomatic), nameof(Align), nameof(IsAlignLeft),
             nameof(IsAlignCenter), nameof(IsAlignRight), nameof(LineHeight) }) OnPropertyChanged(name);
         foreach (var command in new[] { ToggleBoldCommand, ToggleItalicCommand }) command.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged();

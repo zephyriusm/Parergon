@@ -33,7 +33,6 @@ public sealed partial class StudioObjectPanelViewModel {
     public string SeparatorText { get => _current["separatorText"]; set => Set("separatorText", value is null ? null : value.Length == 0 ? "" : value); }
     public string SeparatorThickness { get => _current["separatorThickness"]; set => Set("separatorThickness", value); }
     public string SeparatorColor { get => _current["separatorColor"]; set => Set("separatorColor", value); }
-    public string SeparatorPickerColor { get => ColorPattern.IsMatch(SeparatorColor) ? SeparatorColor : "#FF000000"; set => SeparatorColor = value; }
 
     /// <summary>Left and right padding; empty while the sides differ, which only the template file can express.</summary>
     public string PaddingX { get => _current["paddingX"]; set => Set("paddingX", value); }
@@ -67,7 +66,7 @@ public sealed partial class StudioObjectPanelViewModel {
         BackgroundOptions = [new(None, T("Studio_BackgroundNone", "None")), new(Solid, T("Studio_BackgroundSolid", "Colour"))];
         if (_original["background"] == Blurred) BackgroundOptions = [.. BackgroundOptions, new(Blurred, T("Studio_SizeCustom", "Defined in the template file"))];
         BarBackgroundOptions = [new(Solid, T("Studio_BackgroundSolid", "Colour")), new(Blurred, T("Studio_BackgroundBlurred", "Blurred photo"))];
-        OverflowOptions = [new(nameof(OverflowMode.Clip), T("Studio_OverflowClip", "Cut off what does not fit")),
+        OverflowOptions = [new(nameof(OverflowMode.Clip), T("Studio_OverflowClip", "Cut off")),
             new(nameof(OverflowMode.Visible), T("Studio_OverflowVisible", "Let it show"))];
     }
 

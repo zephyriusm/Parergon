@@ -29,14 +29,12 @@
           {
             "kind": "text",
             "id": "side-camera",
-            "visibleWhen": { "kind": "hasField", "field": "camera.model" },
             "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
             "content": [{ "kind": "field", "field": "camera.model" }]
           },
           {
             "kind": "text",
             "id": "side-lens",
-            "visibleWhen": { "kind": "hasField", "field": "lens.model" },
             "textStyle": { "fontSize": 15 },
             "content": [{ "kind": "field", "field": "lens.model" }]
           },
@@ -74,7 +72,6 @@
           {
             "kind": "text",
             "id": "side-time",
-            "visibleWhen": { "kind": "hasField", "field": "capture.dateTimeOriginal" },
             "textStyle": { "fontSize": 15 },
             "content": [
               {

@@ -29,7 +29,6 @@
           {
             "kind": "text",
             "id": "corner-camera",
-            "visibleWhen": { "kind": "hasField", "field": "camera.model" },
             "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 28 },
             "content": [{ "kind": "field", "field": "camera.model" }]
           },

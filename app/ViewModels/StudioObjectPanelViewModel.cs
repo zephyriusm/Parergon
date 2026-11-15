@@ -51,8 +51,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
         CustomSizeOptions = [.. SizeOptions, new(Custom, T("Studio_SizeCustom", "Defined in the template file"))];
         InitializeContainerOptions(localization);
         EmptyOptions = [new(nameof(EmptyBehavior.Collapse), T("Studio_EmptyCollapse", "Take no space")), new(nameof(EmptyBehavior.Keep), T("Studio_EmptyKeep", "Keep its space"))];
-        FieldOptions = [new("", T("Studio_VisibleAlways", "Always shown")),
-            .. MetadataFieldNames.All.Select(field => new StudioPropertyOption(field, localization.Get("Gallery_Metadata_" + field.Replace('.', '_'), field)))];
     }
 
     private string Key(string name) => InputPrefix + _source.NodeId + "." + name;
@@ -72,7 +70,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     public IReadOnlyList<StudioPropertyOption> SizeOptions { get; }
     public IReadOnlyList<StudioPropertyOption> CustomSizeOptions { get; }
     public IReadOnlyList<StudioPropertyOption> EmptyOptions { get; }
-    public IReadOnlyList<StudioPropertyOption> FieldOptions { get; }
     public IReadOnlyList<StudioPropertyOption> WidthOptions => _original["widthMode"] == Custom ? CustomSizeOptions : SizeOptions;
     public IReadOnlyList<StudioPropertyOption> HeightOptions => _original["heightMode"] == Custom ? CustomSizeOptions : SizeOptions;
 
@@ -84,8 +81,8 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     public string Width { get => _current["width"]; set => Set("width", value); }
     public string Height { get => _current["height"]; set => Set("height", value); }
 
-    // Shown when / empty
-    public StudioPropertyOption? VisibleField { get => Option(FieldOptions, "visibleField"); set => Choose("visibleField", value); }
+    // Empty. A “shown when the photo has …” condition has no control: a text without its information is empty
+    // anyway, and the condition would hide it before the template's replacement text. One already in a template stays.
     public StudioPropertyOption? WhenEmpty { get => Option(EmptyOptions, "empty"); set => Choose("empty", value); }
 
     // Logo
@@ -145,7 +142,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
         var (heightMode, height) = ReadAxis(node.Size?.Height);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["widthMode"] = widthMode, ["width"] = width, ["heightMode"] = heightMode, ["height"] = height,
-            ["visibleField"] = node.Visibility is MetadataPresentVisibility present ? present.Field : "",
             ["empty"] = node.EmptyBehavior.ToString(),
             ["source"] = "", ["tint"] = "none", ["tintColor"] = "", ["opacity"] = "100",
             ["direction"] = nameof(RuleDirection.Horizontal), ["length"] = "", ["thickness"] = "", ["lineColor"] = "",
@@ -219,9 +215,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
             if (Changed("widthMode", "width")) size = size with { Width = Axis("widthMode", "width", node.Size?.Width) };
             if (Changed("heightMode", "height")) size = size with { Height = Axis("heightMode", "height", node.Size?.Height) };
             node = node with { Size = size };
-        }
-        if (Changed("visibleField")) {
-            node = node with { Visibility = _current["visibleField"].Length == 0 ? new AlwaysVisible() : new MetadataPresentVisibility(_current["visibleField"]) };
         }
         if (Changed("empty")) node = node with { EmptyBehavior = Enum.Parse<EmptyBehavior>(_current["empty"]) };
         switch (node) {

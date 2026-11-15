@@ -1148,7 +1148,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_SizeCustom" xml:space="preserve"><value>Defined in the template file</value></data>
   <data name="Studio_EmptyCollapse" xml:space="preserve"><value>Take no space</value></data>
   <data name="Studio_EmptyKeep" xml:space="preserve"><value>Keep its space</value></data>
-  <data name="Studio_VisibleAlways" xml:space="preserve"><value>Always shown</value></data>
   <data name="Studio_PanelSource" xml:space="preserve"><value>Source</value></data>
   <data name="Studio_PanelWidth" xml:space="preserve"><value>Width</value></data>
   <data name="Studio_PanelHeight" xml:space="preserve"><value>Height</value></data>
@@ -1164,7 +1163,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_PanelLabelText" xml:space="preserve"><value>Label text</value></data>
   <data name="Studio_PanelLabelHint" xml:space="preserve"><value>A short caption drawn before the value, such as F or ISO. It uses the text's font and colour.</value></data>
   <data name="Studio_GroupMore" xml:space="preserve"><value>More</value></data>
-  <data name="Studio_PanelVisibleWhen" xml:space="preserve"><value>Shown when the photo has</value></data>
   <data name="Studio_PanelWhenEmpty" xml:space="preserve"><value>When empty</value></data>
   <data name="Studio_InvalidSize" xml:space="preserve"><value>Enter a size of zero or more.</value></data>
   <data name="Studio_InvalidOpacity" xml:space="preserve"><value>Enter an opacity from 0 to 100.</value></data>
@@ -1179,7 +1177,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_BackgroundNone" xml:space="preserve"><value>None</value></data>
   <data name="Studio_BackgroundSolid" xml:space="preserve"><value>Colour</value></data>
   <data name="Studio_BackgroundBlurred" xml:space="preserve"><value>Blurred photo</value></data>
-  <data name="Studio_OverflowClip" xml:space="preserve"><value>Cut off what does not fit</value></data>
+  <data name="Studio_OverflowClip" xml:space="preserve"><value>Cut off</value></data>
   <data name="Studio_OverflowVisible" xml:space="preserve"><value>Let it show</value></data>
   <data name="Studio_GroupSeparator" xml:space="preserve"><value>Between objects</value></data>
   <data name="Studio_PanelSeparatorText" xml:space="preserve"><value>Character</value></data>
@@ -1273,16 +1271,17 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_FieldDirection" xml:space="preserve"><value>Direction</value></data>
   <data name="Studio_AlignHorizontal" xml:space="preserve"><value>Left–right</value></data>
   <data name="Studio_AlignVertical" xml:space="preserve"><value>Up–down</value></data>
-  <data name="Studio_AlignLeft" xml:space="preserve"><value>Left</value></data>
-  <data name="Studio_AlignCenter" xml:space="preserve"><value>Centre</value></data>
-  <data name="Studio_AlignRight" xml:space="preserve"><value>Right</value></data>
+  <data name="Studio_AlignLeft" xml:space="preserve"><value>Align left</value></data>
+  <data name="Studio_AlignCenter" xml:space="preserve"><value>Centre horizontally</value></data>
+  <data name="Studio_AlignRight" xml:space="preserve"><value>Align right</value></data>
   <data name="Studio_AlignStretchWidth" xml:space="preserve"><value>Fill the width</value></data>
-  <data name="Studio_AlignTop" xml:space="preserve"><value>Top</value></data>
-  <data name="Studio_AlignMiddle" xml:space="preserve"><value>Middle</value></data>
-  <data name="Studio_AlignBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="Studio_AlignTop" xml:space="preserve"><value>Align top</value></data>
+  <data name="Studio_AlignMiddle" xml:space="preserve"><value>Centre vertically</value></data>
+  <data name="Studio_AlignBottom" xml:space="preserve"><value>Align bottom</value></data>
   <data name="Studio_AlignStretchHeight" xml:space="preserve"><value>Fill the height</value></data>
   <data name="Studio_AlignNoRoomHorizontal" xml:space="preserve"><value>The content already fills the width, so moving it left or right changes nothing.</value></data>
   <data name="Studio_AlignNoRoomVertical" xml:space="preserve"><value>The content already fills the height, so moving it up or down changes nothing.</value></data>
   <data name="Studio_PanelPadding" xml:space="preserve"><value>Padding</value></data>
-  <data name="Studio_PanelVisibleShort" xml:space="preserve"><value>Shown when</value></data>
+  <data name="Studio_PanelLineStyle" xml:space="preserve"><value>Thickness · colour</value></data>
+  <data name="Studio_PanelOverflowHint" xml:space="preserve"><value>When the container cannot hold what is inside: cut off what does not fit, or let it show past the container.</value></data>
 </root>

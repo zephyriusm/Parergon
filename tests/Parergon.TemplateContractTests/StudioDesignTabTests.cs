@@ -107,21 +107,15 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_typed_colour_value_sets_the_text_colour() {
-        using var workspace = Open();
-        Select(workspace, "identity-group");
-        var style = workspace.TextStyleEditor!;
-        // Opaque colours show six digits.
-        Assert.Equal("111111", style.ColorHex);
-        Assert.False(style.TrySetColorHex("12345") || style.TrySetColorHex("GGGGGG") || style.TrySetColorHex(""));
-        Assert.Equal("#FF111111", style.Color);
-        Assert.True(style.TrySetColorHex("#0a0"));
-        Assert.Equal(("#FF00AA00", "00AA00"), (style.Color, style.ColorHex));
-        Assert.True(style.TrySetColorHex("80ff0000"));
-        Assert.Equal(("#80FF0000", "80FF0000"), (style.Color, style.ColorHex));
-        await workspace.LiveApplyWork;
-        Assert.False(workspace.HasError, workspace.ErrorMessage);
-        Assert.Equal("#80FF0000", workspace.TextStyleEditor!.Color);
+    public void A_colour_field_takes_short_long_and_translucent_values_and_shows_opaque_ones_in_six_digits() {
+        Assert.False(Parergon.App.Views.ColorField.TryNormalize("12345", out _) || Parergon.App.Views.ColorField.TryNormalize("GGGGGG", out _)
+            || Parergon.App.Views.ColorField.TryNormalize("", out _));
+        Assert.True(Parergon.App.Views.ColorField.TryNormalize("#0a0", out var shortForm));
+        Assert.True(Parergon.App.Views.ColorField.TryNormalize("111111", out var opaque));
+        Assert.True(Parergon.App.Views.ColorField.TryNormalize("80ff0000", out var translucent));
+        Assert.Equal(("#FF00AA00", "#FF111111", "#80FF0000"), (shortForm, opaque, translucent));
+        Assert.Equal(("00AA00", "111111", "80FF0000", ""), (Parergon.App.Views.ColorField.Shorten(shortForm),
+            Parergon.App.Views.ColorField.Shorten(opaque), Parergon.App.Views.ColorField.Shorten(translucent), Parergon.App.Views.ColorField.Shorten("")));
     }
 
     [Fact]
@@ -387,7 +381,7 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task More_sets_size_the_field_it_depends_on_and_what_empty_means() {
+    public async Task More_sets_size_and_what_empty_means() {
         using var workspace = Open();
         Select(workspace, "identity-group");
         var panel = workspace.ObjectPanel!;
@@ -395,21 +389,16 @@ public sealed class StudioDesignTabTests {
         Assert.True(workspace.HasTextStyle);
         Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
         Assert.Equal((StudioObjectPanelViewModel.Fill, StudioObjectPanelViewModel.Content), (panel.WidthMode!.Value, panel.HeightMode!.Value));
-        Assert.Equal("", panel.VisibleField!.Value);
 
         panel.WidthMode = panel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
         panel.Width = "320";
-        panel.VisibleField = panel.FieldOptions.Single(option => option.Value == "camera.model");
         panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var group = Node(workspace, "identity-group");
         Assert.Equal(320, ((AbsoluteLength)((FixedAxisSize)group.Size!.Width).Value).Value);
         Assert.IsType<ContentAxisSize>(group.Size.Height);
-        Assert.Equal("camera.model", Assert.IsType<MetadataPresentVisibility>(group.Visibility).Field);
         Assert.Equal(EmptyBehavior.Keep, group.EmptyBehavior);
-        // Field names are shown in the interface language.
-        Assert.Equal("相机型号", panel.FieldOptions.Single(option => option.Value == "camera.model").Label);
     }
 
     [Fact]

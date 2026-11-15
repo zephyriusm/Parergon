@@ -107,27 +107,6 @@ public partial class StudioView : UserControl {
 
     private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => StudioNewButton.Flyout?.Hide();
 
-    // The typed colour is taken on Enter or on leaving the box, as on a Gallery card; Escape puts the current one back.
-    private void OnStyleColorHexKeyDown(object? sender, Avalonia.Input.KeyEventArgs e) {
-        if (e.Key == Avalonia.Input.Key.Enter) { CommitStyleColorHex(); e.Handled = true; }
-        else if (e.Key == Avalonia.Input.Key.Escape) { RestoreStyleColorHex(); e.Handled = true; }
-    }
-
-    private void OnStyleColorHexLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CommitStyleColorHex();
-
-    private void CommitStyleColorHex() {
-        if (StudioStyleColorHex.DataContext is not StudioTextStyleEditorViewModel editor) return;
-        var text = (StudioStyleColorHex.Text ?? "").Trim().TrimStart('#');
-        var accepted = string.Equals(text, editor.ColorHex, StringComparison.OrdinalIgnoreCase) || editor.TrySetColorHex(text);
-        StudioStyleColor.Classes.Set("invalid", !accepted);
-        StudioStyleColorHex.SetCurrentValue(TextBox.TextProperty, editor.ColorHex);
-    }
-
-    private void RestoreStyleColorHex() {
-        StudioStyleColor.Classes.Set("invalid", false);
-        if (StudioStyleColorHex.DataContext is StudioTextStyleEditorViewModel editor) StudioStyleColorHex.SetCurrentValue(TextBox.TextProperty, editor.ColorHex);
-    }
-
     private void OnErrorFocusRequested(string controlName) {
         var workspace = _workspace;
         var draft = workspace?.ActiveDraft;

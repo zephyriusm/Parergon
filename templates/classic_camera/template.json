@@ -45,7 +45,6 @@
               {
                 "kind": "text",
                 "id": "lens-model",
-                "visibleWhen": { "kind": "hasField", "field": "lens.model" },
                 "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
                 "content": [{ "kind": "field", "field": "lens.model" }],
                 "separator": "  "
@@ -53,7 +52,6 @@
               {
                 "kind": "text",
                 "id": "camera-model",
-                "visibleWhen": { "kind": "hasField", "field": "camera.model" },
                 "textStyle": { "fontSize": 15 },
                 "content": [{ "kind": "field", "field": "camera.model" }],
                 "separator": "  "
