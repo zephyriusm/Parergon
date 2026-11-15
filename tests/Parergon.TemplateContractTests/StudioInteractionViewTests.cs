@@ -120,6 +120,11 @@ public sealed class StudioInteractionViewTests {
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             await DrainAsync(window, view);
             Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioLabelModeInput") && Shown("StudioMoreGroup"));
+            // The colour is one field: the swatch for the picker and the value beside it, on the row of the size and the alignment.
+            var hex = view.FindControl<TextBox>("StudioStyleColorHex")!;
+            Assert.True(Shown("StudioStyleColorHex") && Shown("StudioStyleAlign"));
+            Assert.Equal(studio.TextStyleEditor!.ColorHex, hex.Text);
+            Assert.True(view.FindControl<Control>("StudioStyleAlign")!.Bounds.Width >= 80);
             Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
             view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
             await DrainAsync(window, view);

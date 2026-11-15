@@ -764,18 +764,26 @@
                                                             </StackPanel>
                                                         </Border>
                                                     </Grid>
-                                                    <!-- Size, colour and alignment. -->
-                                                    <Grid ColumnDefinitions="64,Auto,Auto,*" ColumnSpacing="6">
-                                                        <TextBox x:Name="StudioStyleFontSize" Text="{Binding FontSize, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldFontSize}">
+                                                    <!-- Size, colour and alignment. The colour is one field, as on a Gallery card: the swatch opens the
+                                                         picker and the value beside it can be typed. -->
+                                                    <Grid ColumnDefinitions="48,Auto,Auto,*" ColumnSpacing="6">
+                                                        <TextBox x:Name="StudioStyleFontSize" MinWidth="0" Text="{Binding FontSize, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldFontSize}">
                                                             <TextBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></TextBox.ContextMenu>
                                                         </TextBox>
                                                         <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                        <Border x:Name="StudioStyleColor" Grid.Column="2" Background="Transparent">
-                                                            <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}">
-                                                                <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Studio_FieldColor}" /><TextBlock Text="{Binding Color}" />
-                                                                    <TextBlock Text="{DynamicResource Studio_AutoColor}" IsVisible="{Binding IsColorAutomatic}" /></StackPanel></ToolTip.Tip>
-                                                            </views:BlockColorPicker>
+                                                        <Border x:Name="StudioStyleColor" Grid.Column="2" Classes="gallery-color-field">
                                                             <Border.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="color" /></ContextMenu></Border.ContextMenu>
+                                                            <Grid ColumnDefinitions="Auto,Auto,*">
+                                                                <views:BlockColorPicker ColorText="{Binding PickerColor, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}">
+                                                                    <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Studio_FieldColor}" /><TextBlock Text="{Binding Color}" />
+                                                                        <TextBlock Text="{DynamicResource Studio_AutoColor}" IsVisible="{Binding IsColorAutomatic}" /></StackPanel></ToolTip.Tip>
+                                                                </views:BlockColorPicker>
+                                                                <TextBlock Grid.Column="1" Classes="gallery-color-hash" Text="#" />
+                                                                <TextBox x:Name="StudioStyleColorHex" Grid.Column="2" Classes="gallery-color-hex"
+                                                                         Text="{Binding ColorHex, Mode=OneWay}" MaxLength="9" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
+                                                                         AutomationProperties.Name="{DynamicResource Gallery_FieldColorHex}" ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
+                                                                         KeyDown="OnStyleColorHexKeyDown" LostFocus="OnStyleColorHexLostFocus" />
+                                                            </Grid>
                                                         </Border>
                                                         <Border x:Name="StudioStyleAlign" Grid.Column="3" Classes="segment-track" HorizontalAlignment="Right">
                                                             <StackPanel Orientation="Horizontal" Spacing="2">

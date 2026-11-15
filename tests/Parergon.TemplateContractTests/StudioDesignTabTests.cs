@@ -107,6 +107,24 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
+    public async Task A_typed_colour_value_sets_the_text_colour() {
+        using var workspace = Open();
+        Select(workspace, "identity-group");
+        var style = workspace.TextStyleEditor!;
+        // Opaque colours show six digits.
+        Assert.Equal("111111", style.ColorHex);
+        Assert.False(style.TrySetColorHex("12345") || style.TrySetColorHex("GGGGGG") || style.TrySetColorHex(""));
+        Assert.Equal("#FF111111", style.Color);
+        Assert.True(style.TrySetColorHex("#0a0"));
+        Assert.Equal(("#FF00AA00", "00AA00"), (style.Color, style.ColorHex));
+        Assert.True(style.TrySetColorHex("80ff0000"));
+        Assert.Equal(("#80FF0000", "80FF0000"), (style.Color, style.ColorHex));
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal("#80FF0000", workspace.TextStyleEditor!.Color);
+    }
+
+    [Fact]
     public async Task Arrangement_sets_both_alignments_of_a_stack() {
         using var workspace = Open();
         Select(workspace, "metadata-group");
