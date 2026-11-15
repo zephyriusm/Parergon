@@ -73,9 +73,9 @@ public sealed class GalleryCompositeCardTests {
             Assert.Equal(2, view.GetVisualDescendants().OfType<GalleryFieldEditorView>().Count(editor => editor.DataContext is GalleryFieldEditorViewModel { IsTextContent: true }));
             fixture.Capture("cards-composite-merged");
 
-            // The shared color reaches the lens row, which declares none; the camera row keeps its style's grey.
+            // Neither row declares a color of its own, so the shared color reaches both.
             model.ForegroundColor = "#FF2255AA";
-            Assert.Equal(["#FF2255AA", "#FF555555"], model.Rows.Select(row => row.ForegroundColor));
+            Assert.Equal(["#FF2255AA", "#FF2255AA"], model.Rows.Select(row => row.ForegroundColor));
             // One line: the cross axis now runs top to bottom.
             direction.SelectChoice(direction.ChoiceOptions.Single(option => option.Value == "Horizontal"));
             Assert.Equal(["靠上", "居中", "靠下"], cross.ChoiceOptions.Select(option => option.Label));

@@ -57,7 +57,7 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 | `canvas` | `photoCornerRadius`（缺省 0）、`minimumAspectRatio`、`widthExpansionSide`（`left` / `right`，缺省 left） |
 | `background` | 颜色字符串，或 `"blurredPhoto"` / `{ "kind": "blurredPhoto", "blur": 50 }` |
 | `textStyle` | 根文字样式，必须写全 |
-| `textStyles` | 共用样式列表，每项为 `styleId` 加样式属性 |
+| `textStyles` | 共用样式列表，每项为 `styleId` 加样式属性。内置模板与 Studio 的起始布局不使用共用样式：需要加粗或不同字号的文字把这些值写在自己的 `textStyle` 上（加粗时同时写明有该字重的备用字体），颜色不单独写，跟随所在信息栏 |
 | `formatting` | `locale`（缺省 `invariant`）、`cameraModelSymbols`（缺省 true）、`onMissing`（缺省 `hideSegment`） |
 | `frame` | `top` / `right` / `bottom` / `left`，省略的边为无 |
 | `overlays` | 叠加水印列表，后面的画在上面 |

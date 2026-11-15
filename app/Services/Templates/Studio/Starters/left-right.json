@@ -10,10 +10,6 @@
     "lineHeight": "natural",
     "color": "#FF111111"
   },
-  "textStyles": [
-    { "styleId": "title", "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
-    { "styleId": "body", "fontSize": 15, "color": "#FF666666" }
-  ],
   "frame": {
     "right": {
       "kind": "infoBar",
@@ -34,20 +30,20 @@
             "kind": "text",
             "id": "side-camera",
             "visibleWhen": { "kind": "hasField", "field": "camera.model" },
-            "styleId": "title",
+            "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
             "content": [{ "kind": "field", "field": "camera.model" }]
           },
           {
             "kind": "text",
             "id": "side-lens",
             "visibleWhen": { "kind": "hasField", "field": "lens.model" },
-            "styleId": "body",
+            "textStyle": { "fontSize": 15 },
             "content": [{ "kind": "field", "field": "lens.model" }]
           },
           {
             "kind": "text",
             "id": "side-exposure",
-            "styleId": "body",
+            "textStyle": { "fontSize": 15 },
             "content": [
               {
                 "kind": "field",
@@ -79,7 +75,7 @@
             "kind": "text",
             "id": "side-time",
             "visibleWhen": { "kind": "hasField", "field": "capture.dateTimeOriginal" },
-            "styleId": "body",
+            "textStyle": { "fontSize": 15 },
             "content": [
               {
                 "kind": "field",

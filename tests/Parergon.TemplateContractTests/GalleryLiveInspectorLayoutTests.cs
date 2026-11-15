@@ -36,7 +36,9 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.True(await gallery.ApplyDraftAsync(draft), gallery.Error);
         // The classic template's text objects are rows of composite cards: split one open to reach its own controls.
         var card = gallery.ObjectCards.SelectMany(item => item.Rows.Prepend(item))
-            .First(item => item.HasWeightControl && item.HasSlantControl && item.HasAlignmentControls && item.HasColorControl);
+            .First(item => item.HasWeightControl && item.HasSlantControl && item.HasAlignmentControls && item.HasColorControl
+                // A bold row names its own fallback font, which has no italic face; a regular row follows the template.
+                && !item.IsBold);
         if (card.Parent is { } parent) { parent.IsExpanded = true; parent.IsSplit = true; }
         card.IsExpanded = true;
         fixture.Arrange();
