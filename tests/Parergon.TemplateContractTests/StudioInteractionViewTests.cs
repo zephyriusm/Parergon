@@ -148,8 +148,24 @@ public sealed class StudioInteractionViewTests {
             await DrainAsync(window, view);
             Assert.True(Shown("StudioInfoBarGroup") && Shown("StudioInfoBarSizeSummary") && Shown("StudioEditInWholeLayoutButton"));
             Assert.False(Shown("StudioCardSwitch") || Shown("StudioSizeWidthMode"));
-            Assert.True(Shown("StudioPaddingXInput") && Shown("StudioRadiusInput"));
+            // Left–right and up–down each have their own row of buttons; a row cannot be stretched sideways.
+            Assert.True(Shown("StudioPaddingXInput") && Shown("StudioPaddingYInput") && Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
+            Assert.True(Shown("StudioAlignStretchHeight") && !Shown("StudioAlignStretchWidth"));
+            // The line colour and the corner radius appear once there is something for them to act on.
+            Assert.False(Shown("StudioRadiusInput") || Shown("StudioBorderColor"));
             Capture(view, "studio-panel-infobar");
+            // Turned on its side, the stretch button moves to the other group.
+            studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Vertical;
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioAlignStretchWidth") && !Shown("StudioAlignStretchHeight"));
+            Capture(view, "studio-panel-infobar-vertical");
+            studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Horizontal;
+            await DrainAsync(window, view);
+            studio.ObjectPanel!.BorderWidth = "1";
+            await DrainAsync(window, view);
+            Assert.True(Shown("StudioRadiusInput") && Shown("StudioBorderColor"));
+            studio.ObjectPanel!.BorderWidth = "";
+            await DrainAsync(window, view);
 
             studio.AddContainerCommand.Execute(null);
             await DrainAsync(window, view);

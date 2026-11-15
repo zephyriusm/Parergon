@@ -49,6 +49,10 @@ public sealed partial class StudioObjectPanelViewModel {
     public string BorderColor { get => _current["borderColor"]; set => Set("borderColor", value); }
     public string BorderPickerColor { get => ColorPattern.IsMatch(BorderColor) ? BorderColor : "#FF000000"; set => BorderColor = value; }
     public string Radius { get => _current["radius"]; set => Set("radius", value); }
+    /// <summary>The colour of a border line matters only once it has a width.</summary>
+    public bool HasBorder => BorderWidth.Length != 0;
+    /// <summary>Corners show only on a background or a border line; a radius already set stays editable.</summary>
+    public bool ShowsRadius => _current["background"] != None || HasBorder || Radius is not ("0" or "");
     public StudioPropertyOption? Overflow { get => Option(OverflowOptions, "overflow"); set => Choose("overflow", value); }
 
     public StudioPropertyOption? BarBackground { get => Option(BarBackgroundOptions, "barBackground"); set => Choose("barBackground", value); }

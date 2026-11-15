@@ -41,5 +41,19 @@
         <StreamGeometry x:Key="Geometry.MoveHorizontal">M18 8l4 4-4 4 M2 12h20 M6 8l-4 4 4 4</StreamGeometry>
         <StreamGeometry x:Key="Geometry.MoveVertical">M12 2v20 M8 18l4 4 4-4 M8 6l4-4 4 4</StreamGeometry>
         <StreamGeometry x:Key="Geometry.ArrowUpDown">M21 16l-4 4-4-4 M17 20V4 M3 8l4-4 4 4 M7 4v16</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignStartVertical">M8 14H13A2 2 0 0 1 15 16V18A2 2 0 0 1 13 20H8A2 2 0 0 1 6 18V16A2 2 0 0 1 8 14Z M8 4H20A2 2 0 0 1 22 6V8A2 2 0 0 1 20 10H8A2 2 0 0 1 6 8V6A2 2 0 0 1 8 4Z M2 2v20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignCenterVertical">M12 2v20 M8 10H4a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2h4 M16 10h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4 M8 20H7a2 2 0 0 1-2-2v-2c0-1.1.9-2 2-2h1 M16 14h1a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignEndVertical">M4 4H16A2 2 0 0 1 18 6V8A2 2 0 0 1 16 10H4A2 2 0 0 1 2 8V6A2 2 0 0 1 4 4Z M11 14H16A2 2 0 0 1 18 16V18A2 2 0 0 1 16 20H11A2 2 0 0 1 9 18V16A2 2 0 0 1 11 14Z M22 22V2</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignStartHorizontal">M6 6H8A2 2 0 0 1 10 8V20A2 2 0 0 1 8 22H6A2 2 0 0 1 4 20V8A2 2 0 0 1 6 6Z M16 6H18A2 2 0 0 1 20 8V13A2 2 0 0 1 18 15H16A2 2 0 0 1 14 13V8A2 2 0 0 1 16 6Z M22 2H2</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignCenterHorizontal">M2 12h20 M10 16v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4 M10 8V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4 M20 16v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1 M14 8V7c0-1.1.9-2 2-2h2a2 2 0 0 1 2 2v1</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignEndHorizontal">M6 2H8A2 2 0 0 1 10 4V16A2 2 0 0 1 8 18H6A2 2 0 0 1 4 16V4A2 2 0 0 1 6 2Z M16 9H18A2 2 0 0 1 20 11V16A2 2 0 0 1 18 18H16A2 2 0 0 1 14 16V11A2 2 0 0 1 16 9Z M22 22H2</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.StretchHorizontal">M4 4H20A2 2 0 0 1 22 6V8A2 2 0 0 1 20 10H4A2 2 0 0 1 2 8V6A2 2 0 0 1 4 4Z M4 14H20A2 2 0 0 1 22 16V18A2 2 0 0 1 20 20H4A2 2 0 0 1 2 18V16A2 2 0 0 1 4 14Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.StretchVertical">M6 2H8A2 2 0 0 1 10 4V20A2 2 0 0 1 8 22H6A2 2 0 0 1 4 20V4A2 2 0 0 1 6 2Z M16 2H18A2 2 0 0 1 20 4V20A2 2 0 0 1 18 22H16A2 2 0 0 1 14 20V4A2 2 0 0 1 16 2Z</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignHorizontalJustifyStart">M8 5H10A2 2 0 0 1 12 7V17A2 2 0 0 1 10 19H8A2 2 0 0 1 6 17V7A2 2 0 0 1 8 5Z M18 7H20A2 2 0 0 1 22 9V15A2 2 0 0 1 20 17H18A2 2 0 0 1 16 15V9A2 2 0 0 1 18 7Z M2 2v20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignHorizontalJustifyCenter">M4 5H6A2 2 0 0 1 8 7V17A2 2 0 0 1 6 19H4A2 2 0 0 1 2 17V7A2 2 0 0 1 4 5Z M18 7H20A2 2 0 0 1 22 9V15A2 2 0 0 1 20 17H18A2 2 0 0 1 16 15V9A2 2 0 0 1 18 7Z M12 2v20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignHorizontalJustifyEnd">M4 5H6A2 2 0 0 1 8 7V17A2 2 0 0 1 6 19H4A2 2 0 0 1 2 17V7A2 2 0 0 1 4 5Z M14 7H16A2 2 0 0 1 18 9V15A2 2 0 0 1 16 17H14A2 2 0 0 1 12 15V9A2 2 0 0 1 14 7Z M22 2v20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignVerticalJustifyStart">M7 16H17A2 2 0 0 1 19 18V20A2 2 0 0 1 17 22H7A2 2 0 0 1 5 20V18A2 2 0 0 1 7 16Z M9 6H15A2 2 0 0 1 17 8V10A2 2 0 0 1 15 12H9A2 2 0 0 1 7 10V8A2 2 0 0 1 9 6Z M2 2h20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignVerticalJustifyCenter">M7 16H17A2 2 0 0 1 19 18V20A2 2 0 0 1 17 22H7A2 2 0 0 1 5 20V18A2 2 0 0 1 7 16Z M9 2H15A2 2 0 0 1 17 4V6A2 2 0 0 1 15 8H9A2 2 0 0 1 7 6V4A2 2 0 0 1 9 2Z M2 12h20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignVerticalJustifyEnd">M7 12H17A2 2 0 0 1 19 14V16A2 2 0 0 1 17 18H7A2 2 0 0 1 5 16V14A2 2 0 0 1 7 12Z M9 2H15A2 2 0 0 1 17 4V6A2 2 0 0 1 15 8H9A2 2 0 0 1 7 6V4A2 2 0 0 1 9 2Z M2 22h20</StreamGeometry>
     </Styles.Resources>
 </Styles>

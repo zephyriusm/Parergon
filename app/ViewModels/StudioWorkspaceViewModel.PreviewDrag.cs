@@ -135,6 +135,33 @@ public sealed partial class StudioWorkspaceViewModel {
         return true;
     }
 
+    /// <summary>
+    /// Tells the arrangement rows whether the selected stack, as last drawn, has room to move its objects:
+    /// along the direction when they do not fill it, across it when one is smaller than the stack (or stretched).
+    /// Without a drawn stack both stay available.
+    /// </summary>
+    private void RefreshArrangementRoom() {
+        if (_nodeEditor is null) return;
+        if (SelectedNode?.Node is not ContainerNode { Layout: StackLayout stack } || PreviewPlan is not { } plan
+            || FindBox(plan, SelectedNode.NodeId) is not { } box) {
+            _nodeEditor.SetAlignRoom(true, true);
+            return;
+        }
+        var children = box.Children.Where(child => child.HasArea).Select(child => child.Bounds).ToArray();
+        if (children.Length == 0) {
+            _nodeEditor.SetAlignRoom(true, true);
+            return;
+        }
+        var horizontal = stack.Direction == StackDirection.Horizontal;
+        var content = box.ContentBounds;
+        var used = horizontal ? children[^1].Right - children[0].X : children[^1].Bottom - children[0].Y;
+        var main = (horizontal ? content.Width : content.Height) - used > 1;
+        var across = horizontal ? content.Height : content.Width;
+        var cross = stack.CrossAlign == CrossAlignment.Stretch
+            || children.Any(child => across - (horizontal ? child.Height : child.Width) > 1);
+        _nodeEditor.SetAlignRoom(main, cross);
+    }
+
     /// <summary>The selected stack's spacing handles: each gap between its objects, and its four padding edges.</summary>
     public IReadOnlyList<StudioPreviewHandle> PreviewHandles() {
         if (SelectedNode?.Node is not ContainerNode { Layout: StackLayout stack } || PreviewPlan is not { } plan

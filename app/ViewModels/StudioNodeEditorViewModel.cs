@@ -15,6 +15,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     private MainAlignment _mainAlign;
     private CrossAlignment _crossAlign;
     private string _stackGap;
+    private bool _mainRoom = true;
+    private bool _crossRoom = true;
 
     internal StudioNodeEditorViewModel(DesignNode source, Action<string, string, string> setInput,
         IReadOnlyDictionary<string, string>? inputs = null) {
@@ -36,6 +38,8 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         _crossAlign = Enum.TryParse<CrossAlignment>(Read("crossAlign", _crossAlign.ToString()), out var cross) ? cross : _crossAlign;
         SetHorizontalCommand = new RelayCommand(() => StackDirection = StackDirection.Horizontal);
         SetVerticalCommand = new RelayCommand(() => StackDirection = StackDirection.Vertical);
+        AlignHorizontalCommand = new RelayCommand<string>(name => AlignAxis(true, name));
+        AlignVerticalCommand = new RelayCommand<string>(name => AlignAxis(false, name));
     }
 
     /// <summary>Follows the published version of the same node without replacing this editor or its bound controls.</summary>
@@ -56,6 +60,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
         }
         foreach (var name in new[] { nameof(DisplayName), nameof(Enabled), nameof(StackDirection), nameof(StackGap), nameof(MainAlign), nameof(CrossAlign),
             nameof(IsHorizontalStack), nameof(IsVerticalStack), nameof(IsCard), nameof(IsNotCard) }) OnPropertyChanged(name);
+        NotifyAlignment();
         return true;
     }
 
@@ -86,12 +91,24 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     public StackDirection StackDirection {
         get => _stackDirection;
         set {
-            if (!SetProperty(ref _stackDirection, value)) return;
-            Input("direction", value.ToString(), ((_source as ContainerNode)?.Layout as StackLayout)?.Direction.ToString() ?? "");
+            if (_stackDirection == value) return;
+            // Turning a stack keeps its objects where they are on screen: the alignment along the old
+            // direction becomes the alignment across the new one. Stretch has no counterpart along a direction.
+            var (main, cross) = (_mainAlign, _crossAlign);
+            _stackDirection = value;
+            _mainAlign = cross == CrossAlignment.Stretch ? MainAlignment.Start : (MainAlignment)(int)cross;
+            _crossAlign = (CrossAlignment)(int)main;
+            Input("direction", value.ToString(), SourceStack?.Direction.ToString() ?? "");
+            if (_mainAlign != main) InputMainAlign();
+            if (_crossAlign != cross) InputCrossAlign();
+            OnPropertyChanged();
             OnPropertyChanged(nameof(IsHorizontalStack));
             OnPropertyChanged(nameof(IsVerticalStack));
+            NotifyAlignment();
         }
     }
+
+    private StackLayout? SourceStack => (_source as ContainerNode)?.Layout as StackLayout;
 
     /// <summary>Where the objects sit along the direction (start, centre, end), as choices for the design tab.</summary>
     public IReadOnlyList<StudioPropertyOption> MainAlignOptions { get; private set; } = [];
@@ -109,22 +126,77 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase {
     public StudioPropertyOption? MainAlign {
         get => MainAlignOptions.FirstOrDefault(option => option.Value == _mainAlign.ToString());
         set {
-            if (value is null || !Enum.TryParse<MainAlignment>(value.Value, out var align) || align == _mainAlign) return;
-            _mainAlign = align;
-            OnPropertyChanged();
-            Input("mainAlign", align.ToString(), (((_source as ContainerNode)?.Layout as StackLayout)?.MainAlign ?? MainAlignment.Start).ToString());
+            if (value is not null && Enum.TryParse<MainAlignment>(value.Value, out var align)) SetMainAlign(align);
         }
     }
 
     public StudioPropertyOption? CrossAlign {
         get => CrossAlignOptions.FirstOrDefault(option => option.Value == _crossAlign.ToString());
         set {
-            if (value is null || !Enum.TryParse<CrossAlignment>(value.Value, out var align) || align == _crossAlign) return;
-            _crossAlign = align;
-            OnPropertyChanged();
-            Input("crossAlign", align.ToString(), (((_source as ContainerNode)?.Layout as StackLayout)?.CrossAlign ?? CrossAlignment.Center).ToString());
+            if (value is not null && Enum.TryParse<CrossAlignment>(value.Value, out var align)) SetCrossAlign(align);
         }
     }
+
+    private void SetMainAlign(MainAlignment align) {
+        if (align == _mainAlign) return;
+        _mainAlign = align;
+        InputMainAlign();
+        NotifyAlignment();
+    }
+
+    private void SetCrossAlign(CrossAlignment align) {
+        if (align == _crossAlign) return;
+        _crossAlign = align;
+        InputCrossAlign();
+        NotifyAlignment();
+    }
+
+    private void InputMainAlign() => Input("mainAlign", _mainAlign.ToString(), (SourceStack?.MainAlign ?? MainAlignment.Start).ToString());
+    private void InputCrossAlign() => Input("crossAlign", _crossAlign.ToString(), (SourceStack?.CrossAlign ?? CrossAlignment.Center).ToString());
+
+    // The panel asks "left or right" and "up or down" instead of "along or across the direction":
+    // which of the two stored alignments each row sets follows the direction.
+    private CrossAlignment HorizontalAlign => IsHorizontalStack ? (CrossAlignment)(int)_mainAlign : _crossAlign;
+    private CrossAlignment VerticalAlign => IsHorizontalStack ? _crossAlign : (CrossAlignment)(int)_mainAlign;
+    public bool IsAlignLeft => HorizontalAlign == CrossAlignment.Start;
+    public bool IsAlignCenter => HorizontalAlign == CrossAlignment.Center;
+    public bool IsAlignRight => HorizontalAlign == CrossAlignment.End;
+    public bool IsStretchWidth => HorizontalAlign == CrossAlignment.Stretch;
+    public bool IsAlignTop => VerticalAlign == CrossAlignment.Start;
+    public bool IsAlignMiddle => VerticalAlign == CrossAlignment.Center;
+    public bool IsAlignBottom => VerticalAlign == CrossAlignment.End;
+    public bool IsStretchHeight => VerticalAlign == CrossAlignment.Stretch;
+    /// <summary>Objects can only be stretched across the direction.</summary>
+    public bool CanStretchWidth => IsVerticalStack;
+    public bool CanStretchHeight => IsHorizontalStack;
+    /// <summary>False while the objects already fill that way, so moving them would change nothing.</summary>
+    public bool CanAlignHorizontal => IsHorizontalStack ? _mainRoom : _crossRoom;
+    public bool CanAlignVertical => IsHorizontalStack ? _crossRoom : _mainRoom;
+    /// <summary>Start, Center, End or Stretch.</summary>
+    public RelayCommand<string> AlignHorizontalCommand { get; }
+    public RelayCommand<string> AlignVerticalCommand { get; }
+
+    private void AlignAxis(bool horizontalAxis, string? name) {
+        if (!Enum.TryParse<CrossAlignment>(name, out var align)) return;
+        if (horizontalAxis != IsHorizontalStack) SetCrossAlign(align);
+        else if (align != CrossAlignment.Stretch) SetMainAlign((MainAlignment)(int)align);
+    }
+
+    /// <summary>Whether the last drawn preview left room along and across the direction.</summary>
+    internal void SetAlignRoom(bool main, bool cross) {
+        if (main == _mainRoom && cross == _crossRoom) return;
+        (_mainRoom, _crossRoom) = (main, cross);
+        OnPropertyChanged(nameof(CanAlignHorizontal));
+        OnPropertyChanged(nameof(CanAlignVertical));
+    }
+
+    private void NotifyAlignment() {
+        foreach (var name in AlignmentNames) OnPropertyChanged(name);
+    }
+
+    private static readonly string[] AlignmentNames = [nameof(MainAlign), nameof(CrossAlign), nameof(IsAlignLeft), nameof(IsAlignCenter),
+        nameof(IsAlignRight), nameof(IsStretchWidth), nameof(IsAlignTop), nameof(IsAlignMiddle), nameof(IsAlignBottom), nameof(IsStretchHeight),
+        nameof(CanStretchWidth), nameof(CanStretchHeight), nameof(CanAlignHorizontal), nameof(CanAlignVertical)];
 
     public string StackGap {
         get => _stackGap;

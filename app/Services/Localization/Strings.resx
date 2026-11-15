@@ -1270,4 +1270,19 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_Starter_Overlay" xml:space="preserve"><value>The shooting data written over a corner of the photo.</value></data>
   <data name="Studio_Starter_Frame" xml:space="preserve"><value>An even white border, with nothing written.</value></data>
   <data name="Studio_Starter_Composite" xml:space="preserve"><value>A border, a bar under the photo, and the time written over the photo.</value></data>
+  <data name="Studio_FieldDirection" xml:space="preserve"><value>Direction</value></data>
+  <data name="Studio_AlignHorizontal" xml:space="preserve"><value>Left–right</value></data>
+  <data name="Studio_AlignVertical" xml:space="preserve"><value>Up–down</value></data>
+  <data name="Studio_AlignLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="Studio_AlignCenter" xml:space="preserve"><value>Centre</value></data>
+  <data name="Studio_AlignRight" xml:space="preserve"><value>Right</value></data>
+  <data name="Studio_AlignStretchWidth" xml:space="preserve"><value>Fill the width</value></data>
+  <data name="Studio_AlignTop" xml:space="preserve"><value>Top</value></data>
+  <data name="Studio_AlignMiddle" xml:space="preserve"><value>Middle</value></data>
+  <data name="Studio_AlignBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="Studio_AlignStretchHeight" xml:space="preserve"><value>Fill the height</value></data>
+  <data name="Studio_AlignNoRoomHorizontal" xml:space="preserve"><value>The content already fills the width, so moving it left or right changes nothing.</value></data>
+  <data name="Studio_AlignNoRoomVertical" xml:space="preserve"><value>The content already fills the height, so moving it up or down changes nothing.</value></data>
+  <data name="Studio_PanelPadding" xml:space="preserve"><value>Padding</value></data>
+  <data name="Studio_PanelVisibleShort" xml:space="preserve"><value>Shown when</value></data>
 </root>

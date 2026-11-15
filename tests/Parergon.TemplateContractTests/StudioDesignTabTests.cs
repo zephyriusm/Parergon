@@ -120,6 +120,36 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
+    public async Task Arrangement_rows_set_left_right_and_up_down_whatever_the_direction() {
+        using var workspace = Open();
+        Select(workspace, "metadata-group");
+        StackLayout Stack() => Assert.IsType<StackLayout>(((ContainerNode)Node(workspace, "metadata-group")).Layout);
+        workspace.NodeEditor!.StackDirection = StackDirection.Horizontal;
+        workspace.NodeEditor!.AlignHorizontalCommand.Execute("End");
+        workspace.NodeEditor!.AlignVerticalCommand.Execute("Stretch");
+        // Objects stretch only across the direction, so a row cannot be stretched sideways.
+        workspace.NodeEditor!.AlignHorizontalCommand.Execute("Stretch");
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal((StackDirection.Horizontal, MainAlignment.End, CrossAlignment.Stretch), (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
+        var editor = workspace.NodeEditor!;
+        Assert.True(editor.IsAlignRight && editor.IsStretchHeight && editor.CanStretchHeight && !editor.CanStretchWidth);
+
+        // Turning the stack keeps the objects on the right; a stretched height has no counterpart and becomes the top.
+        editor.StackDirection = StackDirection.Vertical;
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal((StackDirection.Vertical, MainAlignment.Start, CrossAlignment.End), (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
+        editor = workspace.NodeEditor!;
+        Assert.True(editor.IsAlignRight && editor.IsAlignTop && editor.CanStretchWidth && !editor.CanStretchHeight);
+
+        editor.AlignVerticalCommand.Execute("Center");
+        editor.AlignHorizontalCommand.Execute("Stretch");
+        await workspace.LiveApplyWork;
+        Assert.Equal((MainAlignment.Center, CrossAlignment.Stretch), (Stack().MainAlign, Stack().CrossAlign));
+    }
+
+    [Fact]
     public async Task Text_content_is_edited_as_ordered_chips_of_fields_and_typed_text() {
         using var workspace = Open();
         Select(workspace, "exposure");

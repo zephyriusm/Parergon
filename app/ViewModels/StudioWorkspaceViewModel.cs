@@ -276,6 +276,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             _nodeEditor = new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
             _nodeEditor.LocalizeOptions(_localization);
         }
+        RefreshArrangementRoom();
         RefreshTextStyleEditor(node);
         RefreshObjectPanel(node);
         RefreshContentEditor(node);
