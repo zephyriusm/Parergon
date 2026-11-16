@@ -753,11 +753,11 @@
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                                                             <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="weight" /></ContextMenu></ComboBox.ContextMenu>
                                                         </ComboBox>
-                                                        <TextBox x:Name="StudioStyleFontSize" Grid.Column="1" MinWidth="0" Text="{Binding FontSize, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldFontSize}"
-                                                                 AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}">
-                                                            <TextBox.InnerRightContent><TextBlock Text="du" Classes="panel-subtitle" VerticalAlignment="Center" Margin="0,0,8,0" /></TextBox.InnerRightContent>
-                                                            <TextBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></TextBox.ContextMenu>
-                                                        </TextBox>
+                                                        <!-- The size box Gallery uses: common sizes in a list, or a double-click to type one. A template holds du. -->
+                                                        <views:FontSizeEditor x:Name="StudioStyleFontSize" Grid.Column="1" Unit="Du" Text="{Binding FontSize, Mode=TwoWay}"
+                                                                              ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}">
+                                                            <views:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></views:FontSizeEditor.ContextMenu>
+                                                        </views:FontSizeEditor>
                                                     </Grid>
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldLineHeight}" HorizontalAlignment="Left" Margin="0,0,0,4" />

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -7,11 +8,18 @@ using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views;
 
-/// <summary>Submits a point-size draft through the existing field binding.</summary>
-public partial class GalleryFontSizeEditor : UserControl {
-    public static readonly StyledProperty<string> TextProperty = AvaloniaProperty.Register<GalleryFontSizeEditor, string>(
+/// <summary>
+/// The font size box shared by Studio and Gallery: the value at the left, its unit, and a list of common
+/// sizes. The arrow opens the list; double-clicking the value (or F2) lets it be typed, and Enter or
+/// leaving the box submits it in the unit's accepted form, a whole number for du.
+/// </summary>
+public partial class FontSizeEditor : UserControl {
+    public static readonly StyledProperty<string> TextProperty = AvaloniaProperty.Register<FontSizeEditor, string>(
         nameof(Text), "", defaultBindingMode: BindingMode.TwoWay);
-    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent = RoutedEvent.Register<GalleryFontSizeEditor, RoutedEventArgs>(
+    /// <summary>The unit shown and typed. The binding behind Text supplies and receives values in this unit.</summary>
+    public static readonly StyledProperty<FontSizeUnit> UnitProperty = AvaloniaProperty.Register<FontSizeEditor, FontSizeUnit>(
+        nameof(Unit), FontSizeUnit.Du);
+    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent = RoutedEvent.Register<FontSizeEditor, RoutedEventArgs>(
         nameof(ValueCommitted), RoutingStrategies.Bubble);
 
     private readonly ListBox _presets;
@@ -23,10 +31,10 @@ public partial class GalleryFontSizeEditor : UserControl {
     private long _presetGeneration;
     private Flyout PresetFlyout => (Flyout)FontSizePresetButton.Flyout!;
 
-    public GalleryFontSizeEditor() {
+    public FontSizeEditor() {
         InitializeComponent();
         _presets = (ListBox)PresetFlyout.Content!;
-        _presets.ItemsSource = GalleryFontSizeInputPolicy.Presets.Select(GalleryFontSizeInputPolicy.Format).ToArray();
+        ApplyUnit();
         _presets.SelectionChanged += OnPresetSelectionChanged;
         PresetFlyout.Opening += (_, _) => {
             _presetGeneration = _bindingGeneration;
@@ -52,6 +60,33 @@ public partial class GalleryFontSizeEditor : UserControl {
         set => SetValue(TextProperty, value);
     }
 
+    public FontSizeUnit Unit {
+        get => GetValue(UnitProperty);
+        set => SetValue(UnitProperty, value);
+    }
+
+    /// <summary>True while the value is being typed; otherwise it is only shown.</summary>
+    public bool IsEditing => !FontSizeInput.IsReadOnly;
+
+    /// <summary>Lets the value be typed, with all of it selected.</summary>
+    public void BeginEdit() {
+        if (!IsEffectivelyEnabled) return;
+        FontSizeInput.IsReadOnly = false;
+        FontSizeInput.Focus();
+        FontSizeInput.SelectAll();
+    }
+
+    private void EndEdit() {
+        FontSizeInput.IsReadOnly = true;
+        FontSizeInput.ClearSelection();
+    }
+
+    private void ApplyUnit() {
+        _presets.ItemsSource = FontSizeDisplay.Presets(Unit);
+        FontSizeUnitLabel.Text = FontSizeDisplay.Label(Unit);
+        AutomationProperties.SetHelpText(this, FontSizeDisplay.Label(Unit));
+    }
+
     public string DraftText {
         get => FontSizeInput.Text ?? "";
         set => FontSizeInput.SetCurrentValue(TextBox.TextProperty, value ?? "");
@@ -67,9 +102,13 @@ public partial class GalleryFontSizeEditor : UserControl {
             CancelEdit();
             return false;
         }
-        if (!_hasDraft) return false;
-        if (!GalleryFontSizeInputPolicy.TryNormalize(DraftText, out var normalized)) {
+        if (!_hasDraft) {
+            EndEdit();
+            return false;
+        }
+        if (!FontSizeDisplay.TryNormalize(Unit, DraftText, out var normalized)) {
             RestoreDraft();
+            EndEdit();
             FontSizeShell.Classes.Set("invalid", true);
             return false;
         }
@@ -77,6 +116,7 @@ public partial class GalleryFontSizeEditor : UserControl {
         try { SetCurrentValue(TextProperty, normalized); }
         finally { _committing = false; }
         RestoreDraft();
+        EndEdit();
         FontSizeShell.Classes.Set("invalid", false);
         RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
         return true;
@@ -84,6 +124,7 @@ public partial class GalleryFontSizeEditor : UserControl {
 
     public void CancelEdit() {
         RestoreDraft();
+        EndEdit();
         FontSizeShell.Classes.Set("invalid", false);
     }
 
@@ -102,14 +143,32 @@ public partial class GalleryFontSizeEditor : UserControl {
 
     private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
         if (e.Property == TextProperty && (!_hasDraft || _committing)) RestoreDraft();
+        if (e.Property == UnitProperty) {
+            CancelEdit();
+            PresetFlyout.Hide();
+            ApplyUnit();
+        }
         if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled) {
             CancelEdit();
             PresetFlyout.Hide();
         }
     }
 
+    private void OnInputDoubleTapped(object? sender, TappedEventArgs e) {
+        if (IsEditing) return;
+        BeginEdit();
+        e.Handled = true;
+    }
+
     private void OnInputKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key == Key.Enter) {
+        if (!IsEditing && !_hasDraft && e.Key is Key.F2 or Key.Enter) {
+            // From the keyboard, F2 or Enter does what a double-click does.
+            BeginEdit();
+            e.Handled = true;
+        } else if (!IsEditing && e.Key == Key.Down) {
+            PresetFlyout.ShowAt(FontSizePresetButton);
+            e.Handled = true;
+        } else if (e.Key == Key.Enter) {
             CommitEdit();
             e.Handled = true;
         } else if (e.Key == Key.Escape) {

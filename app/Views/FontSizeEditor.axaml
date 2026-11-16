@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Parergon.App.Views.GalleryFontSizeEditor"
+             x:Class="Parergon.App.Views.FontSizeEditor"
              x:CompileBindings="False"
-             Width="64" MinWidth="64" Height="32" MinHeight="32"
-             VerticalAlignment="Center">
+             MinWidth="0" Height="32" MinHeight="32"
+             HorizontalAlignment="Stretch" VerticalAlignment="Center">
     <UserControl.Styles>
         <Style Selector="Border.font-size-shell">
             <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
@@ -20,18 +20,25 @@
         <Style Selector="Border.font-size-shell.invalid">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
         </Style>
+        <!-- Until it is double-clicked the value is shown, not edited: no text cursor over it. -->
+        <Style Selector="TextBox#FontSizeInput[IsReadOnly=True]">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
     </UserControl.Styles>
+    <!-- One size box for Studio and Gallery: the value at the left, then its unit, then the list of common
+         sizes. The arrow opens the list; a double-click on the value lets it be typed. -->
     <Border x:Name="FontSizeShell" Classes="font-size-shell">
-        <Grid ColumnDefinitions="*,Auto,13" ColumnSpacing="1">
-            <TextBox x:Name="FontSizeInput" FontSize="12"
-                     Padding="2,0,0,0" BorderThickness="0" Background="Transparent"
+        <Grid ColumnDefinitions="*,Auto,18" ColumnSpacing="2">
+            <TextBox x:Name="FontSizeInput" FontSize="12" IsReadOnly="True"
+                     Padding="8,0,0,0" BorderThickness="0" Background="Transparent"
                      Height="30" MinHeight="0" MinWidth="0"
-                     VerticalContentAlignment="Center" HorizontalContentAlignment="Right"
+                     VerticalContentAlignment="Center" HorizontalContentAlignment="Left"
                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}"
-                     KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
-            <TextBlock Grid.Column="1" Text="pt" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                     DoubleTapped="OnInputDoubleTapped" KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
+            <TextBlock x:Name="FontSizeUnitLabel" Grid.Column="1" Text="du" FontSize="10" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Brush.Text.Tertiary}" />
             <Button x:Name="FontSizePresetButton" Grid.Column="2" Classes="ghost"
-                    Width="13" MinWidth="13" Height="30" MinHeight="0"
+                    Width="18" MinWidth="18" Height="30" MinHeight="0"
                     Padding="0" BorderThickness="0" Background="Transparent"
                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}">
                 <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" />

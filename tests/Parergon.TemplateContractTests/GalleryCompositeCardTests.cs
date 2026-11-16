@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
@@ -153,18 +154,22 @@ public sealed class GalleryCompositeCardTests {
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Equal(["18", "12"], Sizes());
             Assert.Equal("18", Model().FontSizeText);
-            Assert.Contains("18 pt", Model().Summary);
+            Assert.Contains("18 du", Model().Summary);
             // Both rows change in one edit, so one undo takes both back.
             Assert.Equal(revision + 1, gallery.Session.SelectedImage!.WatermarkInstance!.EditRevision);
             gallery.UndoCommand.Execute(null);
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.Equal(["12", "8"], Sizes());
 
-            // At a limit the ratio stops, so the rows keep their proportions: 12 : 8 cannot pass 48 : 32, nor go under 7.5 : 5.
-            Model().FontSizeText = "100";
-            Assert.Equal(["48", "32"], Sizes());
-            Model().FontSizeText = "1";
-            Assert.Equal(["7.5", "5"], Sizes());
+            // A decimal is rounded to a whole du before the rows are scaled.
+            Model().FontSizeText = "23.6";
+            Assert.Equal(["24", "16"], Sizes());
+            // At a limit the ratio stops, so the rows keep their proportions: 24 : 16 cannot pass 999 : 666,
+            // nor go under 1.5 : 1, which whole du show as 2 : 1.
+            Model().FontSizeText = "5000";
+            Assert.Equal(["999", "666"], Sizes());
+            Model().FontSizeText = "0.2";
+            Assert.Equal(["2", "1"], Sizes());
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
 
             // The control is the same editor a single text uses, in the same place.
@@ -172,10 +177,11 @@ public sealed class GalleryCompositeCardTests {
             model.IsExpanded = true;
             fixture.Arrange();
             var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>().Single(item => ReferenceEquals(item.DataContext, model));
-            var size = view.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
+            var size = view.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
             var weight = view.FindControl<ComboBox>("GalleryWeightSelector")!;
             Assert.True(size.IsVisible && size.IsEnabled && weight.IsVisible);
-            Assert.Equal("7.5", size.Text);
+            Assert.Equal("2", size.Text);
+            Assert.Equal(FontSizeUnit.Du, size.Unit);
             Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
             // The shared style has the same rows as a single text without the alignment row.
             Assert.False(view.FindControl<Control>("GalleryTypographyAlignRow")!.IsVisible);

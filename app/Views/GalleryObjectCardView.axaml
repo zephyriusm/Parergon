@@ -128,13 +128,13 @@
                                 <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding WeightField.ResetCommand}" /></ContextMenu></ComboBox.ContextMenu>
                             </ComboBox>
                             <!-- On a composite card the size is the first row's, and changing it scales every row alike. -->
-                            <views:GalleryFontSizeEditor x:Name="GalleryCompactFontSize" Grid.Column="1" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
+                            <views:FontSizeEditor x:Name="GalleryCompactFontSize" Grid.Column="1" Unit="{Binding FontSizeUnit}"
                                      Text="{Binding FontSizeText, Mode=TwoWay}" ValueCommitted="OnFontSizeValueCommitted"
                                      IsVisible="{Binding HasFontSizeControl}" IsEnabled="{Binding CanEditFontSize}"
                                      ToolTip.Tip="{Binding FontSizeHint}" ToolTip.ShowOnDisabled="True"
-                                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}" AutomationProperties.HelpText="pt">
-                                <views:GalleryFontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ResetFontSizeCommand}" /></ContextMenu></views:GalleryFontSizeEditor.ContextMenu>
-                            </views:GalleryFontSizeEditor>
+                                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}">
+                                <views:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ResetFontSizeCommand}" /></ContextMenu></views:FontSizeEditor.ContextMenu>
+                            </views:FontSizeEditor>
                         </Grid>
                         <Grid x:Name="GalleryTypographyColorRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" SizeChanged="OnColorRowSizeChanged">
                             <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasColorControl}" />

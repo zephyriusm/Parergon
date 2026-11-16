@@ -38,7 +38,7 @@ public sealed partial class GalleryObjectCardViewModel {
             var parts = new List<string?> { ContentPreview, GraphicPreview };
             if (HasTypographyBlock) {
                 parts.Add(FontFamilyField?.SelectedFontFamily?.Label);
-                if (FontSizeText is { Length: > 0 } size) parts.Add(size + " pt");
+                if (FontSizeText is { Length: > 0 } size) parts.Add(size + " " + FontSizeUnitLabel);
             }
             var summary = string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
             return summary.Length != 0 ? summary : Position;

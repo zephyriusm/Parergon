@@ -67,6 +67,6 @@ public partial class GalleryObjectCardView : UserControl {
     }
 
     private void OnFontSizeValueCommitted(object? sender, RoutedEventArgs e) {
-        if (sender is GalleryFontSizeEditor editor && DataContext is GalleryObjectCardViewModel card) card.FontSizeText = editor.Text;
+        if (sender is FontSizeEditor editor && DataContext is GalleryObjectCardViewModel card) card.FontSizeText = editor.Text;
     }
 }

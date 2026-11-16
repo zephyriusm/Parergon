@@ -28,6 +28,24 @@ public sealed partial class GalleryFieldEditorViewModel {
         catch (ArgumentException) { return ""; }
     }
 
+    /// <summary>The size in du, as stored. An explicit size shows as it is held; anything else shows the size in effect.</summary>
+    internal string GetFontSizeDuText(DesignFontSize? effective) {
+        if (IsExplicitFontSize) {
+            return double.TryParse(FontSizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && number > 0
+                ? DuFontSizeInputPolicy.Display(number) : FontSizeText;
+        }
+        return effective is null ? "" : DuFontSizeInputPolicy.Display(effective.Value);
+    }
+
+    /// <summary>Takes a size typed in du: a whole number, kept as the field's own value.</summary>
+    internal void SetFontSizeDuText(string text) {
+        if (!IsFontSize || !IsEditable) return;
+        if (DuFontSizeInputPolicy.TryNormalize(text, out var normalized)) text = normalized;
+        _pointSizeInput = null;
+        FontSizeText = text ?? "";
+        SelectedMode = ModeOptions.First(option => option.Value == "explicit");
+    }
+
     /// <summary>Takes points typed for this photo and keeps the equivalent du value as the field's value.</summary>
     internal void SetFontSizePointsText(string text, ContainerOutputContext context) {
         if (!IsFontSize || !IsEditable || context.OutputPpi is not { } ppi) return;

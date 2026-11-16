@@ -72,37 +72,26 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.False(cardView.FindControl<RadioButton>("GalleryAlignLeft")!.IsChecked);
         Assert.False(cardView.FindControl<RadioButton>("GalleryAlignRight")!.IsChecked);
 
-        var photoSize = gallery.Session.SelectedImage!.NormalizedPixelSize;
-        var output = new ContainerOutputContext(photoSize, photoSize, 300);
-        var pointSize = GalleryFontSizeConverter.ToPoints(new DesignFontSize { Value = 30 }, output);
-        var pointText = GalleryFontSizeInputPolicy.Format(pointSize);
-        pointSize = double.Parse(pointText, System.Globalization.CultureInfo.InvariantCulture);
-        var sizeInput = cardView.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
-        var initialPointText = sizeInput.Text;
-        sizeInput.DraftText = initialPointText.Contains('.') ? initialPointText + "0" : initialPointText + ".0";
-        Assert.True(sizeInput.CommitEdit());
-        Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
-        var roundedInitial = double.Parse(initialPointText, System.Globalization.CultureInfo.InvariantCulture);
-        var normalizedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField!.Capture().Value).Value;
-        Assert.Equal(GalleryFontSizeConverter.FromPoints(roundedInitial, output), normalizedSize.Value, 10);
-        sizeInput.DraftText = pointText;
-        Assert.True(sizeInput.CommitEdit());
-        Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
-        Assert.Equal(pointText, card.FontSizeText);
-        Assert.Equal(pointText, sizeInput.Text);
-        var storedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField!.Capture().Value).Value;
-        Assert.Equal(GalleryFontSizeConverter.FromPoints(pointSize, output), storedSize.Value, 10);
-        foreach (var (draftText, normalizedText, normalizedPointSize) in new[] { ("4.90000", "5", 5d), ("72.222", "48", 48d) }) {
+        // The size box shows du, the value the template holds: what is typed is stored as it is, a whole number.
+        var sizeInput = cardView.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
+        Assert.Equal(FontSizeUnit.Du, sizeInput.Unit);
+        Assert.Equal("du", sizeInput.FindControl<TextBlock>("FontSizeUnitLabel")!.Text);
+        Assert.Equal(card.FontSizeText, sizeInput.Text);
+        Assert.True(int.TryParse(sizeInput.Text, out _), sizeInput.Text);
+        foreach (var (draftText, normalizedText, stored) in new[] { ("30", "30", 30d), ("30.4", "30", 30d), ("29.5", "30", 30d), ("22.6", "23", 23d), ("0.3", "1", 1d), ("5000", "999", 999d) }) {
             sizeInput.DraftText = draftText;
-            Assert.True(sizeInput.CommitEdit());
+            // A draft that rounds to the value already shown is still submitted, and changes nothing.
+            sizeInput.CommitEdit();
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Equal(normalizedText, sizeInput.Text);
-            var boundedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField.Capture().Value).Value;
-            Assert.Equal(GalleryFontSizeConverter.FromPoints(normalizedPointSize, output), boundedSize.Value, 10);
+            Assert.Equal(normalizedText, card.FontSizeText);
+            var storedSize = Assert.IsType<GalleryValue<DesignFontSize>>(card.FontSizeField!.Capture().Value).Value;
+            Assert.Equal(stored, storedSize.Value);
         }
-        sizeInput.DraftText = pointText;
+        sizeInput.DraftText = "30";
         Assert.True(sizeInput.CommitEdit());
         Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+        Assert.Contains("30 du", card.Summary);
 
         var colorPicker = cardView.FindControl<BlockColorPicker>("GalleryTextColorPicker")!;
         var colorFlyout = colorPicker.ColorFlyout;
@@ -245,7 +234,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
             if (primary.IsVisible) Assert.True(Top(primary) >= Top(family) + family.Bounds.Height + 5);
         }
         var weight = card.FindControl<ComboBox>("GalleryWeightSelector")!;
-        var size = card.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
+        var size = card.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
         if (weight.IsVisible && size.IsVisible) {
             Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
             Assert.Equal(primary.Bounds.Width, weight.Bounds.Width + primary.ColumnSpacing + size.Bounds.Width, 1);

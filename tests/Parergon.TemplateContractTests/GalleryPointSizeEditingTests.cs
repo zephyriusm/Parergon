@@ -149,7 +149,7 @@ public sealed class GalleryPointSizeEditingTests {
         new RasterImageSize(longEdge, longEdge / 2), new RasterImageSize(longEdge, longEdge / 2), 300);
 
     private static GalleryObjectCardViewModel Card(GalleryFieldEditorViewModel field, TemplateDefinition definition,
-        ContainerOutputContext? context) => new([field], [field], definition, null, LocalizationService.English, outputContext: context);
+        ContainerOutputContext? context) => new([field], [field], definition, null, LocalizationService.English, outputContext: context) { FontSizeUnit = FontSizeUnit.Pt };
 
     private static GalleryFieldEditorViewModel Editor(CapabilityTarget target, CapabilityRule rule, GalleryOverrideValue value,
         TemplateDefinition definition) => new(new(target, rule), value, _ => Task.CompletedTask, _ => Task.CompletedTask,

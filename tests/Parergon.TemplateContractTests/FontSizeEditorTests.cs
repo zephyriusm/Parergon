@@ -10,10 +10,14 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryFontSizeEditorTests {
+/// <summary>
+/// The size box Studio and Gallery share. Most of these run it in points, the unit whose rules are kept
+/// for the coming display setting; the du tests at the end cover what the application shows today.
+/// </summary>
+public sealed class FontSizeEditorTests {
     [Fact]
     public Task Enter_submits_a_normalized_draft_through_the_default_two_way_binding() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
+        using var host = new Host(FontSizeUnit.Pt);
         host.Input.SetCurrentValue(TextBox.TextProperty, "12.05");
         Assert.Equal("11", host.Editor.Text);
         Assert.Equal("11", host.Model.Text);
@@ -27,7 +31,7 @@ public sealed class GalleryFontSizeEditorTests {
 
     [Fact]
     public Task Losing_focus_commits_and_clamps_without_an_extra_commit_on_unchanged_focus() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
+        using var host = new Host(FontSizeUnit.Pt);
         host.Input.SetCurrentValue(TextBox.TextProperty, "100");
         Assert.Equal("11", host.Model.Text);
         host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
@@ -38,7 +42,7 @@ public sealed class GalleryFontSizeEditorTests {
 
     [Fact]
     public Task Invalid_submission_restores_the_accepted_value_and_escape_restores_the_latest_binding_value() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
+        using var host = new Host(FontSizeUnit.Pt);
         host.Input.SetCurrentValue(TextBox.TextProperty, "not a number");
         Assert.Equal("not a number", host.Editor.DraftText);
         Assert.False(host.Editor.CommitEdit());
@@ -58,7 +62,7 @@ public sealed class GalleryFontSizeEditorTests {
 
     [Fact]
     public Task Selecting_a_preset_commits_immediately_and_closes_the_existing_flyout() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
+        using var host = new Host(FontSizeUnit.Pt);
         var button = host.Editor.FindControl<Button>("FontSizePresetButton")!;
         var flyout = Assert.IsType<Flyout>(button.Flyout);
         var list = Assert.IsType<ListBox>(flyout.Content);
@@ -75,7 +79,7 @@ public sealed class GalleryFontSizeEditorTests {
 
     [Fact]
     public Task Selecting_the_displayed_preset_still_raises_one_commit_after_the_two_way_binding() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
+        using var host = new Host(FontSizeUnit.Pt);
         host.Model.Text = "12";
         var commits = 0;
         host.Editor.ValueCommitted += (_, _) => {
@@ -96,7 +100,7 @@ public sealed class GalleryFontSizeEditorTests {
 
     [Fact]
     public Task Disabled_controls_do_not_submit_and_binding_changes_discard_old_drafts_and_presets() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host(dataContextBinding: true);
+        using var host = new Host(FontSizeUnit.Pt, dataContextBinding: true);
         host.Input.SetCurrentValue(TextBox.TextProperty, "25");
         host.Editor.IsEnabled = false;
         Assert.Equal("11", host.Editor.DraftText);
@@ -119,18 +123,90 @@ public sealed class GalleryFontSizeEditorTests {
     });
 
     [Fact]
-    public Task Compact_layout_keeps_five_input_characters_visible_beside_the_unit_and_arrow() => AvaloniaTestRuntime.RunAsync(() => {
-        using var host = new Host();
-        Assert.Equal(64d, host.Editor.Bounds.Width, 1);
+    public Task Compact_layout_keeps_the_longest_size_visible_beside_the_unit_and_arrow() => AvaloniaTestRuntime.RunAsync(() => {
+        using var host = new Host(FontSizeUnit.Pt, width: 72);
+        Assert.Equal(72d, host.Editor.Bounds.Width, 1);
         Assert.Equal(32d, host.Editor.Bounds.Height, 1);
-        var sample = new TextBlock { Text = "12345", FontFamily = host.Input.FontFamily, FontSize = host.Input.FontSize,
+        var sample = new TextBlock { Text = "48.5", FontFamily = host.Input.FontFamily, FontSize = host.Input.FontSize,
             FontStyle = host.Input.FontStyle, FontWeight = host.Input.FontWeight };
         sample.Measure(Size.Infinity);
         Assert.True(sample.DesiredSize.Width <= host.Input.Bounds.Width - host.Input.Padding.Left - host.Input.Padding.Right,
-            $"Five digits need {sample.DesiredSize.Width}px but the input has {host.Input.Bounds.Width}px including padding.");
+            $"The longest size needs {sample.DesiredSize.Width}px but the input has {host.Input.Bounds.Width}px including padding.");
         var button = host.Editor.FindControl<Button>("FontSizePresetButton")!;
         var origin = button.TranslatePoint(default, host.Editor)!.Value;
         Assert.True(origin.X >= 0 && origin.X + button.Bounds.Width <= host.Editor.Bounds.Width);
+    });
+
+    [Theory]
+    [InlineData("16", "16")]
+    [InlineData("16.4", "16")]
+    [InlineData("16.5", "17")]
+    [InlineData("16.49999", "16")]
+    [InlineData("0.2", "1")]
+    [InlineData("-3", "1")]
+    [InlineData("5000", "999")]
+    [InlineData("1e1", "10")]
+    public Task A_size_in_du_is_a_whole_number_and_a_decimal_is_rounded_to_the_nearest(string typed, string accepted) => AvaloniaTestRuntime.RunAsync(() => {
+        using var host = new Host();
+        Assert.Equal(FontSizeUnit.Du, host.Editor.Unit);
+        host.Editor.DraftText = typed;
+        Assert.True(host.Editor.CommitEdit());
+        Assert.Equal(accepted, host.Model.Text);
+        Assert.Equal(accepted, host.Editor.DraftText);
+    });
+
+    [Fact]
+    public Task The_box_shows_its_value_at_the_left_with_the_unit_and_lists_whole_du_sizes() => AvaloniaTestRuntime.RunAsync(() => {
+        using var host = new Host(width: 110);
+        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Left, host.Input.HorizontalContentAlignment);
+        var unit = host.Editor.FindControl<TextBlock>("FontSizeUnitLabel")!;
+        var button = host.Editor.FindControl<Button>("FontSizePresetButton")!;
+        Assert.Equal("du", unit.Text);
+        // Value, unit, arrow, left to right; the value starts at the left edge of the box.
+        double Left(Control control) => control.TranslatePoint(default, host.Editor)!.Value.X;
+        Assert.True(Left(host.Input) < 4 && Left(host.Input) < Left(unit) && Left(unit) < Left(button));
+        var list = Assert.IsType<ListBox>(Assert.IsType<Flyout>(button.Flyout).Content);
+        var presets = list.Items.Cast<string>().ToArray();
+        Assert.Equal(DuFontSizeInputPolicy.Presets.Select(value => value.ToString(System.Globalization.CultureInfo.InvariantCulture)), presets);
+        Assert.All(presets, preset => Assert.True(int.TryParse(preset, out _)));
+        ((Flyout)button.Flyout!).ShowAt(button);
+        list.SelectedItem = "24";
+        Assert.Equal("24", host.Model.Text);
+
+        // The unit follows the property: the same box shows points with the points list.
+        host.Editor.Unit = FontSizeUnit.Pt;
+        Assert.Equal("pt", unit.Text);
+        Assert.Equal(FontSizeDisplay.Presets(FontSizeUnit.Pt), list.Items.Cast<string>());
+        Assert.Contains("10.5", list.Items.Cast<string>());
+    });
+
+    [Fact]
+    public Task The_value_is_typed_after_a_double_click_and_only_shown_before_it() => AvaloniaTestRuntime.RunAsync(() => {
+        using var host = new Host();
+        Assert.True(host.Input.IsReadOnly);
+        Assert.False(host.Editor.IsEditing);
+        host.Input.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, null!));
+        Assert.True(host.Editor.IsEditing);
+        Assert.False(host.Input.IsReadOnly);
+        host.Input.SetCurrentValue(TextBox.TextProperty, "20.6");
+        var enter = KeyEvent(Key.Enter);
+        host.Input.RaiseEvent(enter);
+        Assert.True(enter.Handled);
+        Assert.Equal("21", host.Model.Text);
+        Assert.False(host.Editor.IsEditing);
+
+        // F2 starts typing from the keyboard, and Escape puts the value back and stops.
+        host.Input.RaiseEvent(KeyEvent(Key.F2));
+        Assert.True(host.Editor.IsEditing);
+        host.Input.SetCurrentValue(TextBox.TextProperty, "30");
+        host.Input.RaiseEvent(KeyEvent(Key.Escape));
+        Assert.Equal(("21", "21", false), (host.Model.Text, host.Editor.DraftText, host.Editor.IsEditing));
+
+        // Leaving the box submits what was typed.
+        host.Editor.BeginEdit();
+        host.Input.SetCurrentValue(TextBox.TextProperty, "18");
+        host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+        Assert.Equal(("18", false), (host.Model.Text, host.Editor.IsEditing));
     });
 
     private static KeyEventArgs KeyEvent(Key key) => new() { RoutedEvent = InputElement.KeyDownEvent, Key = key };
@@ -143,11 +219,11 @@ public sealed class GalleryFontSizeEditorTests {
     private sealed class Host : IDisposable {
         private readonly Window _window;
         private readonly IDisposable _binding;
-        public Host(bool dataContextBinding = false) {
-            Editor = new GalleryFontSizeEditor { DataContext = Model };
+        public Host(FontSizeUnit unit = FontSizeUnit.Du, bool dataContextBinding = false, double width = double.NaN) {
+            Editor = new FontSizeEditor { DataContext = Model, Unit = unit, Width = width, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
             var binding = new Binding(nameof(PointValue.Text));
             if (!dataContextBinding) binding.Source = Model;
-            _binding = Editor.Bind(GalleryFontSizeEditor.TextProperty, binding);
+            _binding = Editor.Bind(FontSizeEditor.TextProperty, binding);
             _window = new Window { Width = 120, Height = 80, Content = new StackPanel { Children = { Editor, new Button { Content = "Other" } } } };
             _window.Measure(new Size(120, 80));
             _window.Arrange(new Rect(0, 0, 120, 80));
@@ -155,7 +231,7 @@ public sealed class GalleryFontSizeEditorTests {
             Input = Editor.FindControl<TextBox>("FontSizeInput")!;
         }
         public PointValue Model { get; } = new();
-        public GalleryFontSizeEditor Editor { get; }
+        public FontSizeEditor Editor { get; }
         public TextBox Input { get; }
         public void Dispose() {
             ((Flyout)Editor.FindControl<Button>("FontSizePresetButton")!.Flyout!).Hide();
