@@ -45,14 +45,18 @@ public sealed class GalleryLiveInspectorLayoutTests {
         var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
         var cardView = Assert.Single(view.GetVisualDescendants().OfType<GalleryObjectCardView>(), control => ReferenceEquals(control.DataContext, card));
         Assert.False(gallery.HasPendingInputs);
-        var bold = cardView.FindControl<ToggleButton>("GalleryBoldButton")!;
+        // The weight is a list of what the font can show; there is no bold button.
+        Assert.Null(cardView.FindControl<ToggleButton>("GalleryBoldButton"));
+        var weight = cardView.FindControl<ComboBox>("GalleryWeightSelector")!;
         var italic = cardView.FindControl<ToggleButton>("GalleryItalicButton")!;
-        var originalBold = card.IsBold;
-        for (var repeat = 0; repeat < 2; repeat++) {
-            Assert.True(bold.Command!.CanExecute(null));
-            bold.Command.Execute(null);
+        Assert.True(weight.IsVisible && weight.IsEnabled);
+        Assert.Equal(card.SelectedWeight, weight.SelectedItem);
+        foreach (var name in new[] { "bold", "regular" }) {
+            weight.SelectedItem = card.WeightOptions.Single(option => option.Value == name);
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
-            Assert.Equal(repeat == 0 ? !originalBold : originalBold, bold.IsChecked == true);
+            Assert.Equal(name, card.SelectedWeight!.Value);
+            Assert.Equal(name == "bold", card.IsBold);
+            Assert.Equal(name, ((GalleryFieldOption)weight.SelectedItem!).Value);
             Assert.False(card.WeightField!.IsDirty);
             Assert.Contains(gallery.ObjectCards.SelectMany(item => item.Rows.Prepend(item)), item => ReferenceEquals(item, card));
         }
@@ -227,10 +231,22 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.Same(model.ResetObjectCommand, reset.Command);
         Assert.Equal(model.IsModified, reset.IsVisible);
         var toolbar = card.FindControl<StackPanel>("GalleryTypographyToolbar")!;
-        var primary = card.FindControl<Grid>("GalleryTypographyPrimaryRow")!;
-        var secondary = card.FindControl<Grid>("GalleryTypographySecondaryRow")!;
-        Assert.True(toolbar.Bounds.Height <= 72, $"Typography toolbar is taller than two compact rows: {toolbar.Bounds}.");
-        foreach (var row in new[] { primary, secondary }) {
+        // Three rows: the font; weight | size in equal halves; colour, italic and alignment.
+        var family = card.FindControl<ComboBox>("GalleryFontFamilySelector")!;
+        var primary = card.FindControl<Grid>("GalleryTypographyWeightRow")!;
+        var secondary = card.FindControl<Grid>("GalleryTypographyColorRow")!;
+        Assert.True(toolbar.Bounds.Height <= 110, $"Typography toolbar is taller than three compact rows: {toolbar.Bounds}.");
+        if (family.IsVisible) {
+            Assert.Equal(toolbar.Bounds.Width, family.Bounds.Width, 1);
+            if (primary.IsVisible) Assert.True(primary.TranslatePoint(default, toolbar)!.Value.Y >= family.TranslatePoint(default, toolbar)!.Value.Y + family.Bounds.Height + 5);
+        }
+        var weight = card.FindControl<ComboBox>("GalleryWeightSelector")!;
+        var size = card.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
+        if (weight.IsVisible && size.IsVisible) {
+            Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
+            Assert.Equal(primary.Bounds.Width, weight.Bounds.Width + primary.ColumnSpacing + size.Bounds.Width, 1);
+        }
+        foreach (var row in new[] { primary, secondary }.Where(row => row.IsVisible)) {
             foreach (var control in row.Children.Where(control => control.IsVisible)) {
                 var origin = control.TranslatePoint(default, row)!.Value;
                 Assert.True(origin.X >= -1 && origin.Y >= -1
@@ -241,19 +257,23 @@ public sealed class GalleryLiveInspectorLayoutTests {
         }
         var primaryOrigin = primary.TranslatePoint(default, toolbar)!.Value;
         var secondaryOrigin = secondary.TranslatePoint(default, toolbar)!.Value;
-        Assert.True(secondaryOrigin.Y >= primaryOrigin.Y + primary.Bounds.Height + 5);
-        if (!model.HasAlignmentControls) return;
-        foreach (var name in new[] { "GalleryAlignLeft", "GalleryAlignCenter", "GalleryAlignRight" }) {
+        if (primary.IsVisible) Assert.True(secondaryOrigin.Y >= primaryOrigin.Y + primary.Bounds.Height + 5);
+        // A composite card's shared style has no alignment; a single text has it at the end of the colour row.
+        if (model.HasAlignmentControls) foreach (var name in new[] { "GalleryAlignLeft", "GalleryAlignCenter", "GalleryAlignRight" }) {
             var alignment = card.FindControl<RadioButton>(name)!;
             if (!alignment.IsVisible) continue;
             Assert.IsType<PathIcon>(alignment.Content);
             Assert.Equal(26, alignment.Bounds.Width, 1);
         }
         if (!model.HasColorControl) return;
-        // The typed color value shows whenever the row has room for it; otherwise only the swatch remains.
+        // The colour field takes what italic and alignment leave. The typed value shows whenever there is room
+        // for it; otherwise only the swatch remains.
         var colorField = card.FindControl<Border>("GalleryTextColorField")!;
         var hex = card.FindControl<TextBox>("GalleryTextColorHex")!;
-        Assert.Equal(secondary.Bounds.Width < GalleryObjectCardView.ColorHexMinimumRowWidth, colorField.Classes.Contains("compact"));
+        var room = secondary.Bounds.Width - secondary.Children.Where(control => !ReferenceEquals(control, colorField) && control.IsVisible)
+            .Sum(control => control.Bounds.Width + control.Margin.Left + control.Margin.Right);
+        Assert.Equal(room < GalleryObjectCardView.ColorHexMinimumWidth, colorField.Classes.Contains("compact"));
+        if (!colorField.Classes.Contains("compact")) Assert.Equal(room, colorField.Bounds.Width, 1);
         Assert.Equal(!colorField.Classes.Contains("compact"), hex.IsVisible);
         if (hex.IsVisible) Assert.Equal(model.ForegroundHex, hex.Text);
     }

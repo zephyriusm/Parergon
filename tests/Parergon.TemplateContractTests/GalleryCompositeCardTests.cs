@@ -117,6 +117,78 @@ public sealed class GalleryCompositeCardTests {
         });
 
     [Fact]
+    public Task A_composite_card_scales_the_size_of_every_row_together_and_keeps_their_proportions() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 900);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectedInspectorTabIndex = 0;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            GalleryObjectCardViewModel Model() => gallery.ObjectCards.Single(card => card.Name == "型号");
+            string[] Sizes() => [.. Model().Rows.Select(row => row.FontSizeText)];
+
+            // The card has no size of its own: it shows the first row's and can change every row's.
+            var model = Model();
+            Assert.Null(model.FontSizeField);
+            Assert.True(model.SharesFontSize && model.HasFontSizeControl && model.CanEditFontSize);
+            Assert.Equal(model.Rows[0].FontSizeText, model.FontSizeText);
+            Assert.Contains("按比例", model.FontSizeHint);
+            Assert.False(model.Rows[0].SharesFontSize);
+            Assert.DoesNotContain("按比例", model.Rows[0].FontSizeHint);
+            var template = Sizes();
+
+            // Give the rows different sizes, each on its own, as the split view does.
+            model.Rows[0].FontSizeText = "12";
+            model.Rows[1].FontSizeText = "8";
+            Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+            Assert.Equal(["12", "8"], Sizes());
+            Assert.Equal("12", Model().FontSizeText);
+
+            // The shared size takes the typed value for the first row and the same ratio for the other.
+            var instance = gallery.Session.SelectedImage!.WatermarkInstance!;
+            var revision = instance.EditRevision;
+            Model().FontSizeText = "18";
+            Assert.Equal(["18", "12"], Sizes());
+            Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+            Assert.Equal(["18", "12"], Sizes());
+            Assert.Equal("18", Model().FontSizeText);
+            Assert.Contains("18 pt", Model().Summary);
+            // Both rows change in one edit, so one undo takes both back.
+            Assert.Equal(revision + 1, gallery.Session.SelectedImage!.WatermarkInstance!.EditRevision);
+            gallery.UndoCommand.Execute(null);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(["12", "8"], Sizes());
+
+            // At a limit the ratio stops, so the rows keep their proportions: 12 : 8 cannot pass 48 : 32, nor go under 7.5 : 5.
+            Model().FontSizeText = "100";
+            Assert.Equal(["48", "32"], Sizes());
+            Model().FontSizeText = "1";
+            Assert.Equal(["7.5", "5"], Sizes());
+            Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+
+            // The control is the same editor a single text uses, in the same place.
+            model = Model();
+            model.IsExpanded = true;
+            fixture.Arrange();
+            var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>().Single(item => ReferenceEquals(item.DataContext, model));
+            var size = view.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
+            var weight = view.FindControl<ComboBox>("GalleryWeightSelector")!;
+            Assert.True(size.IsVisible && size.IsEnabled && weight.IsVisible);
+            Assert.Equal("7.5", size.Text);
+            Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
+            Assert.False(view.FindControl<Control>("GalleryAlignTrack")!.IsVisible);
+            fixture.Capture("cards-composite-size");
+
+            // Resetting the shared size hands every row's size back to the template.
+            await model.ResetFontSizeCommand.ExecuteAsync(null);
+            Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(template, Sizes());
+            Assert.DoesNotContain(Model().Rows, row => row.FontSizeField!.ShowReset);
+        });
+
+    [Fact]
     public Task Overlay_exposure_lines_form_one_settings_card() =>
         AvaloniaTestRuntime.RunAsync(async () => {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 900);

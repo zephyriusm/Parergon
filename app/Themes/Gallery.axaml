@@ -546,6 +546,10 @@
         <Setter Property="Height" Value="32" />
         <Setter Property="Width" Value="90" />
     </Style>
+    <!-- A colour field that fills the width it is given, such as half of a two-column panel. -->
+    <Style Selector="views|ColorField.fill Border.gallery-color-field">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
     <Style Selector="Border.gallery-color-field:pointerover">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
     </Style>
@@ -555,8 +559,13 @@
     <Style Selector="Border.gallery-color-field.invalid">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
     </Style>
+    <!-- Fills the room its row leaves; declared before "compact" so the swatch-only width wins. -->
+    <Style Selector="Border.gallery-color-field.fill">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
     <Style Selector="Border.gallery-color-field.compact">
         <Setter Property="Width" Value="30" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style Selector="Border.gallery-color-field.compact TextBox.gallery-color-hex, Border.gallery-color-field.compact TextBlock.gallery-color-hash">
         <Setter Property="IsVisible" Value="False" />

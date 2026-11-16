@@ -42,24 +42,50 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Toolbar_requires_real_faces_for_the_primary_and_all_declared_fallback_families() {
+    public void The_weight_list_follows_the_font_and_neither_weight_nor_italic_depends_on_fallback_families() {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
         var weight = Editor(target, new GalleryValue<int>(400));
         var slant = Editor(target, new GalleryValue<FontSlant>(FontSlant.Normal), property: "text.font.slant");
         var fonts = new FontRegistry();
-        TemplateDefinition WithFallbacks(ImmutableArray<string> families) => source with {
+        TemplateDefinition With(string family, ImmutableArray<string> fallbacks) => source with {
             RootTextStyle = source.RootTextStyle with { Font = source.RootTextStyle.Font! with {
-                FamilyId = StyleValue<string>.Explicit("montserrat"),
-                FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(families),
+                FamilyId = StyleValue<string>.Explicit(family),
+                FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(fallbacks),
             } },
         };
-        using var restricted = new GalleryObjectCardViewModel([weight, slant], [weight, slant], WithFallbacks(["noto-sans-math"]), fonts, LocalizationService.English);
-        Assert.False(restricted.CanToggleBold);
-        Assert.False(restricted.CanToggleItalic);
-        using var supported = new GalleryObjectCardViewModel([weight, slant], [weight, slant], WithFallbacks([]), fonts, LocalizationService.English);
-        Assert.True(supported.CanToggleBold);
-        Assert.True(supported.CanToggleItalic);
+        // A fallback family that is only regular no longer limits the choices: it is thickened or slanted when drawn.
+        using var card = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("montserrat", ["noto-sans-math"]), fonts, LocalizationService.English);
+        Assert.Equal(["light", "regular", "semibold", "bold"], card.WeightOptions.Select(option => option.Value));
+        Assert.Equal(["Light", "Regular", "Semibold", "Bold"], card.WeightOptions.Select(option => option.Label));
+        Assert.Equal("regular", card.SelectedWeight!.Value);
+        Assert.True(card.CanEditWeight && card.CanToggleItalic);
+        card.SelectedWeight = card.WeightOptions.Single(option => option.Value == "bold");
+        Assert.True(card.IsBold);
+        Assert.Equal("bold", card.SelectedWeight!.Value);
+        Assert.Contains("Bold", card.StyleSummary);
+        card.ToggleItalicCommand.Execute(null);
+        Assert.True(card.IsItalic);
+        Assert.Equal("Italic", card.ItalicHint);
+        card.ToggleItalicCommand.Execute(null);
+        card.SelectedWeight = card.WeightOptions.Single(option => option.Value == "regular");
+
+        // A font with one heavy face lists that one; a bold request shows as it.
+        using var pingfang = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("pingfang-sc", []), fonts, LocalizationService.English);
+        Assert.Equal(["regular", "semibold"], pingfang.WeightOptions.Select(option => option.Value));
+        pingfang.ToggleItalicCommand.Execute(null);
+        Assert.Contains("slanted", pingfang.ItalicHint);
+        pingfang.ToggleItalicCommand.Execute(null);
+
+        // A font with no heavy face offers a synthesized bold and says so.
+        using var script = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("italianno", []), fonts, LocalizationService.English);
+        Assert.Equal(["regular", "bold"], script.WeightOptions.Select(option => option.Value));
+        Assert.Equal("Bold (synthesized)", script.WeightOptions[1].Label);
+        script.SelectedWeight = script.WeightOptions[1];
+        Assert.True(script.IsBold);
+        Assert.Contains("thickening", script.WeightHint);
+        script.SelectedWeight = script.WeightOptions[0];
+        Assert.False(script.IsBold);
     }
 
     [Fact]

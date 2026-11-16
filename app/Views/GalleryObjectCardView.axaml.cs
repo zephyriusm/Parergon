@@ -36,11 +36,17 @@ public partial class GalleryObjectCardView : UserControl {
         if (DataContext is GalleryObjectCardViewModel card) _galleryView?.HideObjectLocation(card);
     }
 
-    /// <summary>Width the toolbar row needs to show the typed color value beside its swatch.</summary>
-    internal const double ColorHexMinimumRowWidth = 248d;
+    /// <summary>Width the colour field needs to show six hex digits beside its swatch.</summary>
+    internal const double ColorHexMinimumWidth = 84d;
 
-    private void OnSecondaryRowSizeChanged(object? sender, SizeChangedEventArgs e) =>
-        GalleryTextColorField.Classes.Set("compact", e.NewSize.Width < ColorHexMinimumRowWidth);
+    /// <summary>The colour field takes what italic and alignment leave; too narrow for the value, it shows the swatch alone.</summary>
+    private void OnColorRowSizeChanged(object? sender, SizeChangedEventArgs e) {
+        if (sender is not Grid row) return;
+        // DesiredSize includes each control's margin, which is its gap from the colour field.
+        var left = e.NewSize.Width - row.Children.Where(child => !ReferenceEquals(child, GalleryTextColorField) && child.IsVisible)
+            .Sum(child => child.DesiredSize.Width);
+        GalleryTextColorField.Classes.Set("compact", left < ColorHexMinimumWidth);
+    }
 
     private void OnColorHexKeyDown(object? sender, KeyEventArgs e) {
         if (e.Key == Key.Enter) { CommitColorHex(); e.Handled = true; }

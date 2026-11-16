@@ -51,7 +51,6 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             && editor.Field.Rule.Property != "text.foreground").ToArray();
         LeadingBlocks = blocks.Where(group => group.Key < GalleryEditorBlockKind.Typography).Select(CreateBlock).ToArray();
         TrailingBlocks = blocks.Where(group => group.Key > GalleryEditorBlockKind.Typography).Select(CreateBlock).ToArray();
-        ToggleBoldCommand = new RelayCommand(() => { if (ToggleBoldWeight is { } weight) WeightField?.SetToolbarValue(weight); }, () => CanToggleBold);
         ToggleItalicCommand = new RelayCommand(() => SlantField?.SetToolbarValue(IsItalic ? FontSlant.Normal : FontSlant.Italic), () => CanToggleItalic);
         AlignLeftCommand = new RelayCommand(() => SetAlignment("Left"), () => CanAlign("Left"));
         AlignCenterCommand = new RelayCommand(() => SetAlignment("Center"), () => CanAlign("Center"));
@@ -89,7 +88,6 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public GalleryFieldEditorViewModel? FontFamilyField => Fields.FirstOrDefault(editor => editor.IsFontFamily);
     public GalleryFieldEditorViewModel? ForegroundField => Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "text.foreground");
     public IReadOnlyList<GalleryFieldEditorViewModel> ToolbarFields => Fields.Where(editor => editor.IsToolbarField || editor.IsFontSize || editor.IsFontFamily || editor.Field.Rule.Property == "text.foreground").ToArray();
-    public bool HasFontSizeControl => FontSizeField is not null;
     public bool HasColorControl => ForegroundField is not null;
     public bool HasFontFamilyControl => FontFamilyField is not null;
     public bool HasTypographyControls => HasFontFamilyControl || HasFontSizeControl || HasTextToolbar || HasColorControl;
@@ -105,23 +103,56 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public bool HasWeightControl => WeightField is not null;
     public bool HasSlantControl => SlantField is not null;
     public bool HasAlignmentControls => AlignmentField is not null;
-    public bool IsBold => Effective<int>("text.font.weight", 400) >= 600;
+    public bool IsBold => WeightTier >= FontWeightTier.Semibold;
     public bool IsItalic => Effective("text.font.slant", FontSlant.Normal) == FontSlant.Italic;
     public bool IsAlignLeft => AlignmentName == "Left";
     public bool IsAlignCenter => AlignmentName == "Center";
     public bool IsAlignRight => AlignmentName == "Right";
     private string AlignmentName => EffectiveObject("text.align")?.ToString() ?? "Left";
-    public bool CanToggleBold => ToggleBoldWeight is not null;
-    public bool CanToggleItalic => SlantField?.AllowsToolbarValue(IsItalic ? FontSlant.Normal : FontSlant.Italic) == true && HasFace(Effective("text.font.weight", 400), !IsItalic);
-    public string BoldHint => CanToggleBold ? Text("Gallery_TextBold", "Bold") : Text("Gallery_FontStyleUnavailable", "The template or font does not support this style combination.");
-    public string ItalicHint => CanToggleItalic ? Text("Gallery_TextItalic", "Italic") : Text("Gallery_FontStyleUnavailable", "The template or font does not support this style combination.");
-    public RelayCommand ToggleBoldCommand { get; }
+    /// <summary>
+    /// The weights the font in use can show and the template allows: each tier the font has a face for, and
+    /// a synthesized bold when it has no heavy face.
+    /// </summary>
+    public IReadOnlyList<GalleryFieldOption> WeightOptions {
+        get {
+            var options = _fonts is null ? [] : FontWeightTiers.Options(FamilyFaces);
+            if (options.Count == 0) options = [.. FontWeightTiers.All.Select(tier => new FontWeightOption(tier, false))];
+            var shown = WeightTier;
+            GalleryFieldOption[] next = [.. options.Where(option => option.Tier == shown || WeightField?.AllowsToolbarValue(FontWeightTiers.Weight(option.Tier)) == true)
+                .Select(option => new GalleryFieldOption(FontWeightTiers.Name(option.Tier), WeightLabel(option)))];
+            // The same list is handed out while its content is unchanged, so the control keeps its items.
+            return _weightOptions is { } current && current.SequenceEqual(next) ? current : _weightOptions = next;
+        }
+    }
+    private GalleryFieldOption[]? _weightOptions;
+
+    /// <summary>The weight drawn. A weight the font lacks shows as the one that stands in for it.</summary>
+    public GalleryFieldOption? SelectedWeight {
+        get {
+            var name = FontWeightTiers.Name(WeightTier);
+            var options = WeightOptions;
+            return options.FirstOrDefault(option => option.Value == name) ?? options.FirstOrDefault();
+        }
+        set {
+            if (value is null || !FontWeightTiers.TryParse(value.Value, out var tier) || tier == WeightTier) return;
+            WeightField?.SetToolbarValue(FontWeightTiers.Weight(tier));
+        }
+    }
+
+    public bool CanEditWeight => WeightField?.IsEditable == true;
+    /// <summary>Italic is always available: a font without an italic face is slanted.</summary>
+    public bool CanToggleItalic => SlantField?.AllowsToolbarValue(IsItalic ? FontSlant.Normal : FontSlant.Italic) == true;
+    public string WeightHint => ChosenFace?.SyntheticBold == true
+        ? Text("Studio_WeightSyntheticHint", "This font has no bold face. Bold is drawn by thickening the regular face.") : Text("Studio_FieldWeight", "Weight");
+    public string ItalicHint => !CanToggleItalic ? Text("Gallery_FontStyleUnavailable", "The template does not allow this style.")
+        : IsItalic && ChosenFace?.SyntheticItalic == true ? Text("Studio_ItalicSyntheticHint", "This font has no italic face. The upright face is slanted.")
+        : Text("Gallery_TextItalic", "Italic");
     public RelayCommand ToggleItalicCommand { get; }
     public RelayCommand AlignLeftCommand { get; }
     public RelayCommand AlignCenterCommand { get; }
     public RelayCommand AlignRightCommand { get; }
     public string StyleSummary => string.Join(" · ", new[] {
-        Effective("text.font.familyId", ""), IsBold ? Text("Gallery_TextBold", "Bold") : Text("Gallery_TextRegular", "Regular"),
+        Effective("text.font.familyId", ""), WeightLabel(new FontWeightOption(WeightTier, false)),
         IsItalic ? Text("Gallery_TextItalic", "Italic") : "", AlignmentField is null ? "" : Text("Gallery_TextAlign" + AlignmentName, AlignmentName),
     }.Where(value => value.Length != 0));
 
@@ -136,26 +167,13 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
 
     public string Position => GalleryObjectPositionFormatter.Format(_definition, Target, _localization);
 
-    private bool HasFace(int weight, bool italic) {
-        if (_fonts is null) return false;
-        var families = new[] { Effective("text.font.familyId", "") }
-            .Concat(EffectiveObject("text.font.fallbackFamilyIds") as IEnumerable<string> ?? [])
-            .Distinct(StringComparer.Ordinal);
-        return families.All(family => _fonts.AvailableResources.Any(face =>
-            face.Id.StartsWith("font." + family + ".", StringComparison.Ordinal)
-            && face.Weight == weight && FontStyleSelector.IsItalic(face) == italic));
-    }
-
-    private int? ToggleBoldWeight {
-        get {
-            if (WeightField is not { IsEditable: true } editor || _fonts is null) return null;
-            var prefix = "font." + Effective("text.font.familyId", "") + ".";
-            var bold = !IsBold;
-            return _fonts.AvailableResources.Where(face => face.Id.StartsWith(prefix, StringComparison.Ordinal)
-                && FontStyleSelector.IsItalic(face) == IsItalic && (face.Weight >= 600) == bold
-                && editor.AllowsToolbarValue(face.Weight) && HasFace(face.Weight, IsItalic))
-                .OrderBy(face => Math.Abs(face.Weight - (bold ? 700 : 400))).Select(face => (int?)face.Weight).FirstOrDefault();
-        }
+    private IEnumerable<Parergon.App.Models.Fonts.FontResource> FamilyFaces =>
+        _fonts is null ? [] : FontWeightTiers.Family(_fonts.AvailableResources, Effective("text.font.familyId", ""));
+    private FontFaceChoice? ChosenFace => FontWeightTiers.Choose(FamilyFaces, Effective("text.font.weight", 400), IsItalic);
+    private FontWeightTier WeightTier => ChosenFace?.Tier ?? FontWeightTiers.Of(Effective("text.font.weight", 400));
+    private string WeightLabel(FontWeightOption option) {
+        var name = Text("Studio_Weight" + FontWeightTiers.Weight(option.Tier), FontWeightTiers.Name(option.Tier));
+        return option.Synthetic ? string.Format(CultureInfo.CurrentCulture, Text("Studio_WeightSynthetic", "{0} (synthesized)"), name) : name;
     }
 
     private bool CanAlign(string name) => AlignmentField is { IsEditable: true } editor
@@ -249,8 +267,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         if (e.PropertyName is not nameof(GalleryFieldEditorViewModel.IsDirty)) return;
         RefreshStyleSummaries();
         UpdateCrossAxis();
-        foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(CanToggleBold), nameof(CanToggleItalic), nameof(BoldHint), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);
-        foreach (var command in new[] { ToggleBoldCommand, ToggleItalicCommand, AlignLeftCommand, AlignCenterCommand, AlignRightCommand }) command.NotifyCanExecuteChanged();
+        foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(WeightOptions), nameof(SelectedWeight), nameof(WeightHint), nameof(CanToggleItalic), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);
+        foreach (var command in new[] { ToggleItalicCommand, AlignLeftCommand, AlignCenterCommand, AlignRightCommand }) command.NotifyCanExecuteChanged();
         NotifyHeader();
     }
     private void RefreshStyleSummaries() {
@@ -259,14 +277,11 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             editor.EffectiveStyleSummary = value switch { DesignFontSize size => size.Value.ToString("G", CultureInfo.InvariantCulture) + " du",
                 SolidForeground solid => solid.Color, null => "", _ => value.ToString() ?? "" };
         }
+        // Every registered family can be chosen: a weight or slant it lacks is met by its nearest face.
         var familyField = Fields.FirstOrDefault(editor => editor.IsFontFamily);
         if (familyField is not null && _fonts is not null) {
-            var weight = Effective("text.font.weight", 400);
-            var italic = IsItalic;
-            var options = GalleryFieldEditorViewModel.FontFamilyOptionsFor(_fonts.AvailableResources
-                .Where(face => face.Weight == weight && FontStyleSelector.IsItalic(face) == italic))
-                .Where(option => familyField.AllowsToolbarValue(option.Value));
-            familyField.FilterFontFamilies(options);
+            familyField.FilterFontFamilies(GalleryFieldEditorViewModel.FontFamilyOptionsFor(_fonts.AvailableResources)
+                .Where(option => familyField.AllowsToolbarValue(option.Value)));
         }
     }
     public void Dispose() {

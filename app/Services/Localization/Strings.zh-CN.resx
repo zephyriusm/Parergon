@@ -717,7 +717,8 @@
   <data name="Gallery_AffectedPhotosSuffix" xml:space="preserve"><value> 张照片</value></data>
   <data name="Gallery_SyncAction" xml:space="preserve"><value>同步</value></data>
   <data name="Gallery_SyncCheckedHint" xml:space="preserve"><value>同步当前效果至勾选照片 · </value></data>
-  <data name="Gallery_FontStyleUnavailable" xml:space="preserve"><value>当前模板或字体不支持这一字形组合。</value></data>
+  <data name="Gallery_SharedFontSizeHint" xml:space="preserve"><value>第一项的字号。其余各项按比例一起调整。</value></data>
+  <data name="Gallery_FontStyleUnavailable" xml:space="preserve"><value>当前模板不允许这一样式。</value></data>
   <data name="Gallery_PositionTopBar" xml:space="preserve"><value>顶栏</value></data>
   <data name="Gallery_PositionBottomBar" xml:space="preserve"><value>底栏</value></data>
   <data name="Gallery_PositionLeftBar" xml:space="preserve"><value>左栏</value></data>
@@ -1056,6 +1057,10 @@
   <data name="Studio_FieldCrossAlign" xml:space="preserve"><value>交叉方向对齐</value></data>
   <data name="Studio_StyleHint" xml:space="preserve"><value>显示的是实际使用的值。右键某一项可改回跟随外层的设置。</value></data>
   <data name="Studio_ResetToParent" xml:space="preserve"><value>恢复为上层设置</value></data>
+  <data name="Studio_FieldStyle" xml:space="preserve"><value>样式</value></data>
+  <data name="Studio_WeightSynthetic" xml:space="preserve"><value>{0}（合成）</value></data>
+  <data name="Studio_WeightSyntheticHint" xml:space="preserve"><value>此字体没有粗字形，粗体由常规字形加粗得到。</value></data>
+  <data name="Studio_ItalicSyntheticHint" xml:space="preserve"><value>此字体没有斜体字形，由正体倾斜得到。</value></data>
   <data name="Studio_StyleUnavailable" xml:space="preserve"><value>此字体没有对应的字形。</value></data>
   <data name="Studio_AutoPlaceholder" xml:space="preserve"><value>自动</value></data>
   <data name="Studio_AutoColor" xml:space="preserve"><value>颜色按照片自动选择。</value></data>

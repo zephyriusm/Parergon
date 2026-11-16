@@ -10,7 +10,7 @@ using Parergon.App.Services.Localization;
 namespace Parergon.App.ViewModels;
 
 /// <summary>
-/// The text style of one text or container, as the values actually used: font, bold, italic, size,
+/// The text style of one text or container, as the values actually used: font, weight, italic, size,
 /// colour, alignment and line height. A value the object does not set itself shows what it takes from
 /// the template, the info bar, the containers around it or its shared style; nothing is shown as
 /// “inherit”. Only the values the author changes are written to the object, and each can be handed
@@ -57,8 +57,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
         _state = inputs is not null && inputs.TryGetValue(Key, out var buffered)
             ? JsonSerializer.Deserialize<State>(buffered) ?? new State(_original, []) : new State(_original, []);
         AlignOptions = [.. Enum.GetNames<TextAlignment>().Select(value => new StudioPropertyOption(value, Text("StudioEnum_TextAlignment_" + value, value)))];
-        ToggleBoldCommand = new RelayCommand(() => { if (BoldWeight is { } weight) Set(Shown with { Weight = weight }, WeightField); }, () => BoldWeight is not null);
-        ToggleItalicCommand = new RelayCommand(() => Set(Shown with { Italic = !Shown.Italic }, ItalicField), () => CanItalic);
+        ToggleItalicCommand = new RelayCommand(() => Set(Shown with { Italic = !Shown.Italic }, ItalicField));
         AlignLeftCommand = new RelayCommand(() => SetAlign(TextAlignment.Left));
         AlignCenterCommand = new RelayCommand(() => SetAlign(TextAlignment.Center));
         AlignRightCommand = new RelayCommand(() => SetAlign(TextAlignment.Right));
@@ -77,14 +76,47 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
         get => FamilyOptions.FirstOrDefault(option => option.Value == Shown.Family);
         set { if (value is not null && value.Value != Shown.Family) SetFamily(value.Value); }
     }
-    public bool IsBold => Shown.Weight >= 600;
+    /// <summary>
+    /// The weights the font in use can show: each tier it has a face for, and a synthesized bold when it has
+    /// no heavy face. Every tier is listed while the registered faces are not known.
+    /// </summary>
+    public IReadOnlyList<StudioPropertyOption> WeightOptions {
+        get {
+            var options = _faces.Count == 0 ? [] : FontWeightTiers.Options(Faces(Shown.Family));
+            if (options.Count == 0) options = [.. FontWeightTiers.All.Select(tier => new FontWeightOption(tier, false))];
+            StudioPropertyOption[] next = [.. options.Select(option => new StudioPropertyOption(FontWeightTiers.Name(option.Tier), WeightLabel(option)))];
+            // The same list is handed out while its content is unchanged, so the control keeps its items.
+            return _weightOptions is { } current && current.SequenceEqual(next) ? current : _weightOptions = next;
+        }
+    }
+    private StudioPropertyOption[]? _weightOptions;
+
+    /// <summary>
+    /// The weight drawn. A weight the font lacks shows as the one that stands in for it, while the object
+    /// keeps what was asked for and gets it back with a font that has it.
+    /// </summary>
+    public StudioPropertyOption? Weight {
+        get {
+            var name = FontWeightTiers.Name(ShownTier);
+            var options = WeightOptions;
+            return options.FirstOrDefault(option => option.Value == name) ?? options.FirstOrDefault();
+        }
+        set {
+            if (value is null || !FontWeightTiers.TryParse(value.Value, out var tier) || tier == ShownTier) return;
+            Set(Shown with { Weight = FontWeightTiers.Weight(tier) }, WeightField);
+        }
+    }
+
+    /// <summary>The weight asked for, as stored: 300, 400, 600 or 700 once it is set here.</summary>
+    public int WeightValue => Shown.Weight;
+    /// <summary>Bold is drawn by thickening the regular face, because the font has no heavy face.</summary>
+    public bool IsWeightSynthetic => Chosen?.SyntheticBold == true;
+    public string WeightHint => IsWeightSynthetic ? Text("Studio_WeightSyntheticHint", "This font has no bold face. Bold is drawn by thickening the regular face.")
+        : Text("Studio_FieldWeight", "Weight");
     public bool IsItalic => Shown.Italic;
-    public RelayCommand ToggleBoldCommand { get; }
     public RelayCommand ToggleItalicCommand { get; }
-    public string BoldHint => BoldWeight is not null ? Text("Gallery_TextBold", "Bold") : Text("Studio_StyleUnavailable", "This font has no such face.");
-    public string ItalicHint => CanItalic ? Text("Gallery_TextItalic", "Italic") : Text("Studio_StyleUnavailable", "This font has no such face.");
-    /// <summary>The weight in use as a number, for tests and tooltips.</summary>
-    public int Weight => Shown.Weight;
+    public string ItalicHint => Shown.Italic && Chosen?.SyntheticItalic == true
+        ? Text("Studio_ItalicSyntheticHint", "This font has no italic face. The upright face is slanted.") : Text("Gallery_TextItalic", "Italic");
 
     /// <summary>The size in du.</summary>
     public string FontSize { get => Shown.Size; set => Set(Shown with { Size = value?.Trim() ?? "" }, SizeField); }
@@ -122,34 +154,16 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
 
     private void SetAlign(TextAlignment align) => Set(Shown with { Align = align.ToString() }, AlignField);
 
-    /// <summary>A new family keeps bold and italic where it has them; otherwise it takes its nearest face.</summary>
-    private void SetFamily(string family) {
-        var next = Shown with { Family = family };
-        if (_faces.Count > 0 && !HasFace(family, next.Weight, next.Italic)) {
-            var face = Faces(family).OrderBy(face => FontStyleSelector.IsItalic(face) != next.Italic)
-                .ThenBy(face => Math.Abs(face.Weight - next.Weight)).FirstOrDefault();
-            if (face is not null) next = next with { Weight = face.Weight, Italic = FontStyleSelector.IsItalic(face) };
-        }
-        Set(next, FamilyField, WeightField, ItalicField);
-    }
+    /// <summary>A new family keeps the weight and slant asked for; what it lacks is met by its nearest face.</summary>
+    private void SetFamily(string family) => Set(Shown with { Family = family }, FamilyField);
 
-    /// <summary>The weight bold switches to: the family's face nearest 700, or nearest 400 when turning bold off.</summary>
-    private int? BoldWeight {
-        get {
-            var bold = !IsBold;
-            if (_faces.Count == 0) return bold ? 700 : 400;
-            return Faces(Shown.Family).Where(face => FontStyleSelector.IsItalic(face) == Shown.Italic && (face.Weight >= 600) == bold
-                    && HasFace(Shown.Family, face.Weight, Shown.Italic))
-                .OrderBy(face => Math.Abs(face.Weight - (bold ? 700 : 400))).Select(face => (int?)face.Weight).FirstOrDefault();
-        }
+    private IEnumerable<FontResource> Faces(string family) => FontWeightTiers.Family(_faces, family);
+    private FontFaceChoice? Chosen => _faces.Count == 0 ? null : FontWeightTiers.Choose(Faces(Shown.Family), Shown.Weight, Shown.Italic);
+    private FontWeightTier ShownTier => Chosen?.Tier ?? FontWeightTiers.Of(Shown.Weight);
+    private string WeightLabel(FontWeightOption option) {
+        var name = Text("Studio_Weight" + FontWeightTiers.Weight(option.Tier), FontWeightTiers.Name(option.Tier));
+        return option.Synthetic ? string.Format(CultureInfo.CurrentCulture, Text("Studio_WeightSynthetic", "{0} (synthesized)"), name) : name;
     }
-    private bool CanItalic => _faces.Count == 0 || HasFace(Shown.Family, Shown.Weight, !Shown.Italic);
-
-    private IEnumerable<FontResource> Faces(string family) =>
-        _faces.Where(face => face.IsAvailable && face.Id.StartsWith("font." + family + ".", StringComparison.Ordinal));
-    /// <summary>The family has this face. Fallback families without it are left out when the style is written.</summary>
-    private bool HasFace(string family, int weight, bool italic) =>
-        Faces(family).Any(face => face.Weight == weight && FontStyleSelector.IsItalic(face) == italic);
 
     private void Set(Fields next, params string[] fields) {
         if (next == Shown) return;
@@ -163,10 +177,9 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     }
 
     private void NotifyAll() {
-        foreach (var name in new[] { nameof(FamilyOptions), nameof(Family), nameof(IsBold), nameof(IsItalic), nameof(Weight), nameof(BoldHint),
-            nameof(ItalicHint), nameof(FontSize), nameof(Color), nameof(PickerColor), nameof(IsColorAutomatic), nameof(Align), nameof(IsAlignLeft),
+        foreach (var name in new[] { nameof(FamilyOptions), nameof(Family), nameof(WeightOptions), nameof(Weight), nameof(WeightValue),
+            nameof(IsWeightSynthetic), nameof(WeightHint), nameof(IsItalic), nameof(ItalicHint), nameof(FontSize), nameof(Color), nameof(PickerColor), nameof(IsColorAutomatic), nameof(Align), nameof(IsAlignLeft),
             nameof(IsAlignCenter), nameof(IsAlignRight), nameof(LineHeight) }) OnPropertyChanged(name);
-        foreach (var command in new[] { ToggleBoldCommand, ToggleItalicCommand }) command.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged();
     }
 
@@ -183,13 +196,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
         else if (Write(WeightField)) font = font with { Weight = StyleValue<int>.Explicit(Shown.Weight) };
         if (Clear(ItalicField)) font = font with { Slant = null };
         else if (Write(ItalicField)) font = font with { Slant = StyleValue<FontSlant>.Explicit(Shown.Italic ? FontSlant.Italic : FontSlant.Normal) };
-        // Every fallback family must have the face too, or the text cannot be drawn. A fallback without it,
-        // such as a math font that is only regular, is left out for this object, as the bundled templates do.
-        if (_faces.Count > 0 && (Write(FamilyField) || Write(WeightField) || Write(ItalicField))) {
-            var fallbacks = Apply(_parent, _shared, node.TextStyle).Fallbacks;
-            var kept = fallbacks.Where(family => Faces(family).Any(face => face.Weight == Shown.Weight && FontStyleSelector.IsItalic(face) == Shown.Italic)).ToList();
-            if (kept.Count != fallbacks.Count) font = font with { FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([.. kept]) };
-        }
         style = style with { Font = font.FamilyId is null && font.Weight is null && font.Slant is null && font.FallbackFamilyIds is null ? null : font };
         if (Clear(SizeField)) style = style with { FontSize = null };
         else if (Write(SizeField)) {

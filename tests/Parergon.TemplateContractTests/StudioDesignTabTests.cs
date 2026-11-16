@@ -22,12 +22,12 @@ public sealed class StudioDesignTabTests {
         // The text sets nothing itself: it shows the template's font and colour and its shared style's size.
         Assert.Null(Node(workspace, "camera-model").TextStyle);
         Assert.Equal(("montserrat", 400, false, "26", "#FF111111", "Left", ""),
-            (style.Family!.Value, style.Weight, style.IsItalic, style.FontSize, style.Color, style.Align!.Value, style.LineHeight));
+            (style.Family!.Value, style.WeightValue, style.IsItalic, style.FontSize, style.Color, style.Align!.Value, style.LineHeight));
         Assert.False(style.ResetCommand.CanExecute("size"));
 
         style.FontSize = "30";
         style.Color = "#ff0000";
-        style.ToggleBoldCommand.Execute(null);
+        style.Weight = style.WeightOptions.Single(option => option.Value == "bold");
         style.AlignCenterCommand.Execute(null);
         style.LineHeight = "1.4";
         await workspace.LiveApplyWork;
@@ -42,7 +42,7 @@ public sealed class StudioDesignTabTests {
         Assert.Null(text.Font.FamilyId);
         Assert.Null(text.Font.Slant);
         Assert.Same(style, workspace.TextStyleEditor);
-        Assert.True(style.IsBold && style.IsAlignCenter && !style.IsAlignLeft);
+        Assert.True(style.Weight!.Value == "bold" && style.IsAlignCenter && !style.IsAlignLeft);
 
         // Handing the size back shows the shared style's size again.
         Assert.True(style.ResetCommand.CanExecute("size"));
@@ -64,27 +64,69 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void Bold_uses_the_font_s_own_faces_and_leaves_out_fallbacks_without_them() {
+    public void The_weight_list_follows_the_font_and_a_missing_weight_or_italic_is_never_refused() {
         static Parergon.App.Models.Fonts.FontResource Face(string family, int weight, string style = "normal") =>
             new("font." + family + "." + weight + style, family, family, style, weight, family + ".ttf", family + ".ttf", true);
-        var faces = new[] { Face("sans", 400), Face("sans", 650), Face("sans", 400, "italic"), Face("cjk", 400), Face("cjk", 650), Face("math", 400) };
-        var parent = new StudioTextStyleEditorViewModel.Resolved("sans", 400, FontSlant.Normal, ["cjk", "math"], 16,
+        var faces = new[] {
+            Face("sans", 300), Face("sans", 400), Face("sans", 600), Face("sans", 700), Face("sans", 400, "italic"),
+            Face("hand", 400), Face("demi", 400), Face("demi", 600), Face("math", 400),
+        };
+        var parent = new StudioTextStyleEditorViewModel.Resolved("sans", 400, FontSlant.Normal, ["math"], 16,
             new SolidForeground { Color = "#FF000000" }, TextAlignment.Left, null);
         var text = new TextNode { NodeId = "t", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "x" }] } };
         string? buffered = null;
-        var editor = new StudioTextStyleEditorViewModel(text, parent, null, [], faces, (_, value, _) => buffered = value, null,
+        var families = new[] { "sans", "hand", "demi" }.Select(family => new StudioPropertyOption(family, family)).ToArray();
+        var editor = new StudioTextStyleEditorViewModel(text, parent, null, families, faces, (_, value, _) => buffered = value, null,
             new LocalizationService("zh-CN", preferencePath: null));
 
-        // The nearest bold face of the font, though the math fallback is only regular.
-        Assert.True(editor.ToggleBoldCommand.CanExecute(null));
-        editor.ToggleBoldCommand.Execute(null);
-        Assert.Equal(650, editor.Weight);
+        // A font with every tier lists all four, by name.
+        Assert.Equal(["light", "regular", "semibold", "bold"], editor.WeightOptions.Select(option => option.Value));
+        Assert.Equal(["细", "常规", "半粗", "粗"], editor.WeightOptions.Select(option => option.Label));
+        Assert.Equal("regular", editor.Weight!.Value);
+        editor.Weight = editor.WeightOptions.Single(option => option.Value == "bold");
+        Assert.Equal(700, editor.WeightValue);
+        Assert.False(editor.IsWeightSynthetic);
         Assert.NotNull(buffered);
+
+        // Only the weight is written: the math fallback, which is only regular, stays and is thickened when drawn.
         var font = editor.BuildCandidate(text).TextStyle!.Font!;
-        Assert.Equal(650, font.Weight!.Value);
-        Assert.Equal(["cjk"], font.FallbackFamilyIds!.Value);
-        // No bold italic face: italic is unavailable while bold is on.
-        Assert.False(editor.ToggleItalicCommand.CanExecute(null));
+        Assert.Equal(700, font.Weight!.Value);
+        Assert.Null(font.FallbackFamilyIds);
+        Assert.Null(font.FamilyId);
+
+        // Italic is always available, with or without an italic face for the weight.
+        Assert.True(editor.ToggleItalicCommand.CanExecute(null));
+        editor.ToggleItalicCommand.Execute(null);
+        Assert.True(editor.IsItalic);
+        Assert.Contains("倾斜得到", editor.ItalicHint);
+        editor.ToggleItalicCommand.Execute(null);
+        Assert.Equal("斜体", editor.ItalicHint);
+
+        // A font with only a semibold heavy face shows the bold request as semibold and keeps the request.
+        editor.Family = families[2];
+        Assert.Equal(["regular", "semibold"], editor.WeightOptions.Select(option => option.Value));
+        Assert.Equal("semibold", editor.Weight!.Value);
+        Assert.Equal(700, editor.WeightValue);
+        Assert.Equal(700, editor.BuildCandidate(text).TextStyle!.Font!.Weight!.Value);
+
+        // A font with no heavy face offers a synthesized bold, marked as such.
+        editor.Family = families[1];
+        Assert.Equal(["regular", "bold"], editor.WeightOptions.Select(option => option.Value));
+        Assert.Equal("粗（合成）", editor.WeightOptions[1].Label);
+        Assert.Equal("bold", editor.Weight!.Value);
+        Assert.True(editor.IsWeightSynthetic);
+        Assert.Contains("加粗得到", editor.WeightHint);
+        editor.Weight = editor.WeightOptions[0];
+        Assert.Equal(400, editor.WeightValue);
+        Assert.False(editor.IsWeightSynthetic);
+
+        // Back on the first font, a light request the others could not show is still a choice.
+        editor.Family = families[0];
+        editor.Weight = editor.WeightOptions.Single(option => option.Value == "light");
+        Assert.Equal(300, editor.WeightValue);
+        editor.Family = families[2];
+        Assert.Equal("regular", editor.Weight!.Value);
+        Assert.Equal(300, editor.WeightValue);
     }
 
     [Fact]

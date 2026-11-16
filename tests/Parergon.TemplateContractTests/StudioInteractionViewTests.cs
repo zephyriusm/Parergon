@@ -135,6 +135,29 @@ public sealed class StudioInteractionViewTests {
             Assert.Equal("#FF2255AA", studio.TextStyleEditor!.Color);
             Assert.Equal("2255AA", view.FindControl<ColorField>("StudioStyleColor")!.HexInput.Text);
             Assert.True(view.FindControl<Control>("StudioStyleAlign")!.Bounds.Width >= 80);
+            // Font across the panel; then weight | size, line height | colour, alignment | italic in equal halves.
+            Assert.Null(view.FindControl<Control>("StudioStyleBold"));
+            var family = view.FindControl<ComboBox>("StudioStyleFamily")!;
+            var weight = view.FindControl<ComboBox>("StudioStyleWeight")!;
+            var size = view.FindControl<TextBox>("StudioStyleFontSize")!;
+            var lineHeight = view.FindControl<TextBox>("StudioStyleLineHeight")!;
+            var alignment = view.FindControl<Control>("StudioStyleAlign")!;
+            Assert.True(Shown("StudioStyleWeight") && Shown("StudioStyleFontSize") && Shown("StudioStyleLineHeight") && Shown("StudioStyleItalic"));
+            Assert.Equal(studio.TextStyleEditor!.Weight, weight.SelectedItem);
+            Assert.True(weight.ItemCount >= 2);
+            double Top(Control control) => control.TranslatePoint(default, view)!.Value.Y;
+            double Left(Control control) => control.TranslatePoint(default, view)!.Value.X;
+            Assert.True(Top(family) < Top(weight) && Top(weight) < Top(lineHeight) && Top(lineHeight) < Top(alignment));
+            Assert.Equal(Top(weight), Top(size), 1.0);
+            Assert.Equal(Top(lineHeight), Top(colour), 1.0);
+            Assert.Equal(Top(alignment), Top(view.FindControl<Control>("StudioStyleItalic")!), 3.0);
+            Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1.0);
+            Assert.Equal(lineHeight.Bounds.Width, colour.Bounds.Width, 1.0);
+            Assert.Equal(lineHeight.Bounds.Width, alignment.Bounds.Width, 1.0);
+            Assert.Equal(Left(family), Left(weight), 1.0);
+            Assert.Equal(family.Bounds.Width, weight.Bounds.Width + 8 + size.Bounds.Width, 1.0);
+            // Six hex digits still fit in the half-width colour field.
+            Assert.True(colour.HexInput.Bounds.Width > 0 && colour.Bounds.Width >= 96);
             Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
             view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
             await DrainAsync(window, view);
