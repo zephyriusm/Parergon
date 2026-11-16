@@ -182,9 +182,9 @@ rootTextStyle 完整且不能向应用继承。级联层次固定为 `模板 roo
 
 ### 5.2 字体请求
 
-字体以 familyId、weight、slant（normal/italic）及有序 fallbackFamilyIds 表达，各字段可独立级联。weight 为 1..1000 的整数请求，实际可用组合由注册表提供。解析出的 faceId、路径、字形回退与度量不写回定义。
+字体以 familyId、weight、slant（normal/italic）及有序 fallbackFamilyIds 表达，各字段可独立级联。weight 是四个档位之一：light、regular、semibold、bold，模板文件写档位名；模型中以 300、400、600、700 保存，1..1000 的其他整数按 <350、<550、<650 归入最近的档位，旧文件中的数字因此仍可读取。解析出的 faceId、路径、字形回退、合成标记与度量不写回定义。
 
-首版使用注册表支持的真实字重/字形组合，不同时保存完整 faceId 和附加 bold/italic 布尔，也不暗中合成另一套样式。主字体请求不可满足时作为资源诊断；缺字按声明的 fallback 顺序及同一 weight/slant 请求解析，不擅自猜最近字重或降级正体，仍不可满足时明确失败。资源更新不改写设计请求。
+字体族只需注册 regular，其余档位可选。请求的档位或斜体在字体族中没有对应字形时不报错，按固定规则取字形：semibold 依次取 semibold、bold、加粗的 regular；bold 依次取 bold、semibold、加粗的 regular；light 依次取 light、regular（字形不能合成变细）；斜体优先取同档位的原生斜体，没有则把正体倾斜。同一档位有多个字形时取最接近 300/400/600/700 的一个。加粗与倾斜由 Native 的 syntheticBold / syntheticItalic 完成，测量与出图使用同一组标记。fallbackFamilyIds 中的每个字体族按同一请求各自取字形并带各自的合成标记。只有字体族没有任何可用字形时才作为资源诊断失败。定义中保存的始终是请求的档位，换回具备该档位的字体时恢复真实字形；资源更新不改写设计请求。
 
 字号使用独立 FontSize，见第 7 节。字号是字体 em 大小，不是字形可见高度；自然行盒和墨迹来自字体度量。
 
@@ -527,7 +527,7 @@ hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法�
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc"],
     "fontSize": 16,

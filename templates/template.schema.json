@@ -857,7 +857,7 @@
         },
         "weight": {
           "anyOf": [
-            { "type": "integer" },
+            { "anyOf": [{ "enum": ["light", "regular", "semibold", "bold"] }, { "type": "integer" }] },
             {
               "type": "object",
               "properties": { "kind": { "const": "inherit" } },
@@ -1010,7 +1010,7 @@
         },
         "weight": {
           "anyOf": [
-            { "type": "integer" },
+            { "anyOf": [{ "enum": ["light", "regular", "semibold", "bold"] }, { "type": "integer" }] },
             {
               "type": "object",
               "properties": { "kind": { "const": "inherit" } },

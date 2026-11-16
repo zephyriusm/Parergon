@@ -32,6 +32,10 @@ public sealed record ContainerTextPaint(string Text, string FontId, ContainerFon
     public double? LineHeightMultiplier { get; init; }
     public NativeFontFallbacks? FontFallbacks { get; init; }
     public FontResource? ResolvedFont { get; init; }
+    /// <summary>The face is thickened because its family has no heavy face for the requested weight.</summary>
+    public bool SyntheticBold { get; init; }
+    /// <summary>The face is slanted because its family has no italic face.</summary>
+    public bool SyntheticItalic { get; init; }
 }
 
 public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : ContainerLeafPaint {

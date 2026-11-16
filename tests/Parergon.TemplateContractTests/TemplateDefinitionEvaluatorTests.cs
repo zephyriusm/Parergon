@@ -154,22 +154,60 @@ public sealed class TemplateDefinitionEvaluatorTests {
     }
 
     [Fact]
-    public void Primary_fonts_require_an_exact_registered_weight_and_declared_glyph_fallbacks_keep_their_order() {
+    public void A_weight_or_slant_a_family_lacks_is_met_by_its_nearest_face_and_synthetic_styling() {
         var definition = Source;
-        definition = definition with { RootTextStyle = definition.RootTextStyle with {
+        TemplateDefinition With(string family, int weight, FontSlant slant) => definition with { RootTextStyle = definition.RootTextStyle with {
             Font = definition.RootTextStyle.Font! with {
+                FamilyId = StyleValue<string>.Explicit(family), Weight = StyleValue<int>.Explicit(weight), Slant = StyleValue<FontSlant>.Explicit(slant),
                 FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(["source-han-sans-sc", "noto-sans-math"]),
             },
         } };
-        var paint = TextPaint(Evaluate(definition, new ImageMetadata { CameraModel = "Camera" }));
-        Assert.Contains("SourceHanSans", paint.FontFallbacks!.Chinese[0].FontPath);
-        Assert.Contains("NotoSansMath", paint.FontFallbacks.Chinese[1].FontPath);
-        Assert.All(paint.FontFallbacks.Chinese, fallback => { Assert.False(fallback.SyntheticBold); Assert.False(fallback.SyntheticItalic); });
-        definition = definition with { RootTextStyle = definition.RootTextStyle with {
-            Font = definition.RootTextStyle.Font! with { Weight = StyleValue<int>.Explicit(450) },
-        } };
-        Assert.Contains("exactly matches", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition,
-            new ImageMetadata { CameraModel = "Camera" })).Message);
+        ContainerTextPaint Paint(string family, int weight, FontSlant slant = FontSlant.Normal) =>
+            TextPaint(Evaluate(With(family, weight, slant), new ImageMetadata { CameraModel = "Camera" }));
+
+        // Declared fallbacks keep their order, and a regular request adds nothing.
+        var regular = Paint("montserrat", 400);
+        Assert.Equal("font.montserrat.regular", regular.ResolvedFont!.Id);
+        Assert.False(regular.SyntheticBold || regular.SyntheticItalic);
+        Assert.Contains("SourceHanSans", regular.FontFallbacks!.Chinese[0].FontPath);
+        Assert.Contains("NotoSansMath", regular.FontFallbacks.Chinese[1].FontPath);
+        Assert.All(regular.FontFallbacks.Chinese, fallback => { Assert.False(fallback.SyntheticBold); Assert.False(fallback.SyntheticItalic); });
+
+        // Any number is one of four tiers: 450 is regular and 800 is bold.
+        Assert.Equal("font.montserrat.regular", Paint("montserrat", 450).ResolvedFont!.Id);
+        Assert.Equal("font.montserrat.bold", Paint("montserrat", 800).ResolvedFont!.Id);
+
+        // Each fallback family meets the request its own way: a real bold face, or its regular face thickened.
+        var bold = Paint("montserrat", 700);
+        Assert.False(bold.SyntheticBold);
+        Assert.False(bold.FontFallbacks!.Chinese[0].SyntheticBold);
+        Assert.True(bold.FontFallbacks.Chinese[1].SyntheticBold);
+
+        // The other heavy face comes before a synthesized one; a family with neither thickens its regular face.
+        var semibold = Paint("pingfang-sc", 700);
+        Assert.Equal("font.pingfang-sc.semibold", semibold.ResolvedFont!.Id);
+        Assert.False(semibold.SyntheticBold);
+        var synthesized = Paint("italianno", 600);
+        Assert.Equal("font.italianno.regular", synthesized.ResolvedFont!.Id);
+        Assert.True(synthesized.SyntheticBold);
+
+        // Light cannot be synthesized and falls back to regular.
+        var light = Paint("pingfang-sc", 300);
+        Assert.Equal("font.pingfang-sc.regular", light.ResolvedFont!.Id);
+        Assert.False(light.SyntheticBold);
+
+        // A real italic is used where there is one; otherwise the upright face is slanted.
+        var italic = Paint("montserrat", 700, FontSlant.Italic);
+        Assert.Equal("font.montserrat.bold-italic", italic.ResolvedFont!.Id);
+        Assert.False(italic.SyntheticItalic);
+        Assert.True(italic.FontFallbacks!.Chinese[0].SyntheticItalic);
+        var slanted = Paint("pingfang-sc", 400, FontSlant.Italic);
+        Assert.Equal("font.pingfang-sc.regular", slanted.ResolvedFont!.Id);
+        Assert.True(slanted.SyntheticItalic);
+
+        // Only a family with no usable face is an error.
+        Assert.Contains("belongs to family 'absent-family'", Assert.Throws<ContainerLayoutException>(() =>
+            Evaluate(With("absent-family", 400, FontSlant.Normal), new ImageMetadata { CameraModel = "Camera" })).Message);
     }
 
     [Fact]

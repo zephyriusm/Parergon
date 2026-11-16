@@ -3,7 +3,7 @@
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
@@ -35,7 +35,7 @@
               {
                 "kind": "text",
                 "id": "bottom-info-camera",
-                "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+                "textStyle": { "weight": "bold", "fontSize": 18 },
                 "content": [{ "kind": "field", "field": "camera.model" }]
               },
               {
@@ -57,7 +57,7 @@
               {
                 "kind": "text",
                 "id": "bottom-info-exposure",
-                "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 18 },
+                "textStyle": { "weight": "bold", "fontSize": 18 },
                 "content": [
                   {
                     "kind": "field",

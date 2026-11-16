@@ -11,7 +11,7 @@
   "background": "blurredPhoto",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 35,
@@ -71,7 +71,7 @@
               {
                 "kind": "text",
                 "id": "impression-aperture",
-                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "textStyle": { "slant": "italic" },
                 "content": [
                   {
                     "kind": "field",
@@ -86,7 +86,7 @@
               {
                 "kind": "text",
                 "id": "impression-shutter",
-                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "textStyle": { "slant": "italic" },
                 "content": [
                   {
                     "kind": "field",
@@ -101,7 +101,7 @@
               {
                 "kind": "text",
                 "id": "impression-iso",
-                "textStyle": { "slant": "italic", "fallbackFonts": [] },
+                "textStyle": { "slant": "italic" },
                 "content": [
                   {
                     "kind": "field",

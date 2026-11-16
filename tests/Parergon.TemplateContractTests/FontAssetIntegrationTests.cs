@@ -10,7 +10,7 @@ public sealed class FontAssetIntegrationTests {
         var registry = new FontRegistry();
 
         Assert.Empty(registry.Warnings);
-        Assert.Equal(52, registry.Count);
+        Assert.Equal(31, registry.Count);
         Assert.Equal(16, registry.Resources.Select(font => font.AbsolutePath).Distinct().Count());
         Assert.Equal("font.pingfang-sc.regular", registry.ResolveDefault().Resource.Id);
         Assert.All(registry.Resources, font => Assert.True(font.IsAvailable, font.RelativePath));
@@ -32,25 +32,15 @@ public sealed class FontAssetIntegrationTests {
             [("regular", "Regular", 400, 0, "PingFangSC-Regular.ttf"),
                 ("semibold", "SemiBold", 600, 0, "PingFangSC-Semibold.ttf")]);
         CheckFamily("eb-garamond", "EB Garamond", "EBGaramond-VariableFont_wght.ttf", "EBGaramond-Italic-VariableFont_wght.ttf", 0,
-            [("regular", "Regular", 400, 1, null), ("medium", "Medium", 500, 2, null),
-                ("semibold", "SemiBold", 600, 3, null), ("bold", "Bold", 700, 4, null),
-                ("extra-bold", "ExtraBold", 800, 5, null)]);
+            [("regular", "Regular", 400, 1, null), ("semibold", "SemiBold", 600, 3, null), ("bold", "Bold", 700, 4, null)]);
         CheckFamily("montserrat", "Montserrat", "Montserrat-VariableFont_wght.ttf", "Montserrat-Italic-VariableFont_wght.ttf", 0,
-            [("thin", "Thin", 100, 1, null), ("extra-light", "ExtraLight", 200, 2, null),
-                ("light", "Light", 300, 3, null), ("regular", "Regular", 400, 4, null),
-                ("medium", "Medium", 500, 5, null), ("semibold", "SemiBold", 600, 6, null),
-                ("bold", "Bold", 700, 7, null), ("extra-bold", "ExtraBold", 800, 8, null),
-                ("black", "Black", 900, 9, null)]);
+            [("light", "Light", 300, 3, null), ("regular", "Regular", 400, 4, null),
+                ("semibold", "SemiBold", 600, 6, null), ("bold", "Bold", 700, 7, null)]);
         CheckFamily("source-han-sans-sc", "Source Han Sans SC", "SourceHanSans-VF.otf.ttc", null, 2,
-            [("extra-light", "ExtraLight", 250, 1, null), ("light", "Light", 300, 2, null),
-                ("normal", "Normal", 350, 3, null), ("regular", "Regular", 400, 4, null),
-                ("medium", "Medium", 500, 5, null), ("bold", "Bold", 700, 6, null),
-                ("heavy", "Heavy", 900, 7, null)]);
+            [("light", "Light", 300, 2, null), ("regular", "Regular", 400, 4, null), ("bold", "Bold", 700, 6, null)]);
         CheckFamily("source-han-serif-sc", "Source Han Serif SC", "SourceHanSerif-VF.otf.ttc", null, 2,
-            [("extra-light", "ExtraLight", 250, 1, null), ("light", "Light", 300, 2, null),
-                ("regular", "Regular", 400, 3, null), ("medium", "Medium", 500, 4, null),
-                ("semibold", "SemiBold", 600, 5, null), ("bold", "Bold", 700, 6, null),
-                ("heavy", "Heavy", 900, 7, null)]);
+            [("light", "Light", 300, 2, null), ("regular", "Regular", 400, 3, null),
+                ("semibold", "SemiBold", 600, 5, null), ("bold", "Bold", 700, 6, null)]);
         CheckFamily("italianno", "Italianno", null, null, 0,
             [("regular", "Regular", 400, 0, "Italianno-Regular.ttf")]);
         CheckFamily("oxanium", "Oxanium", null, null, 0,

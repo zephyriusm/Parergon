@@ -157,7 +157,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             var font = paint.ResolvedFont!;
             try {
                 var measured = _owner._measurement.Measure(font.AbsolutePath, text, pixels, font.FreeTypeFaceIndex,
-                    fontFallbacks: paint.FontFallbacks);
+                    paint.SyntheticItalic, paint.SyntheticBold, paint.FontFallbacks);
                 return (measured.AdvanceWidthPx + Math.Max(0, -measured.InkBounds.LeftPx)
                     + Math.Max(0, measured.InkBounds.RightPx - measured.AdvanceWidthPx)) / _output.PixelsPerDu;
             } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException) {
@@ -253,7 +253,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             var font = paint.ResolvedFont!;
             try {
                 var measured = _owner._measurement.Measure(font.AbsolutePath, glyph.Text, pixels, font.FreeTypeFaceIndex,
-                    fontFallbacks: paint.FontFallbacks);
+                    paint.SyntheticItalic, paint.SyntheticBold, paint.FontFallbacks);
                 var width = (measured.AdvanceWidthPx + Math.Max(0, -measured.InkBounds.LeftPx)
                     + Math.Max(0, measured.InkBounds.RightPx - measured.AdvanceWidthPx)) / _output.PixelsPerDu;
                 var topPadding = measured.InkBounds.HasInk ? Math.Max(0, -measured.InkBounds.TopPx - measured.AscenderPx) : 0;

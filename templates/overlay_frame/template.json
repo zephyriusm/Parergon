@@ -10,7 +10,7 @@
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "oxanium",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 32,

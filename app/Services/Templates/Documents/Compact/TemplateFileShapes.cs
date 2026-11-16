@@ -76,7 +76,7 @@ internal static class TemplateFileShapes {
 
     private static readonly ObjectShape Font = new ObjectShape("a font")
         .Add("font", new InheritOrShape(Id), full: "familyId")
-        .Add("weight", new InheritOrShape(Whole))
+        .Add("weight", new InheritOrShape(new WeightShape()))
         .Add("slant", new InheritOrShape(E<FontSlant>()))
         .Add("fallbackFonts", new InheritOrShape(new ArrayShape(Id)), full: "fallbackFamilyIds");
 

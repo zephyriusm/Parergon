@@ -9,21 +9,21 @@
     "noto-sans-math": {
       "name": "Noto Sans Math",
       "variants": {
-        "regular": {"weight": 400, "file": "NotoSansMath-Regular.ttf"}
+        "regular": {"file": "NotoSansMath-Regular.ttf"}
       }
     },
     "alibaba-puhuiti-3": {
       "name": "Alibaba PuHuiTi 3.0",
       "variants": {
-        "regular": {"weight": 400, "file": "AlibabaPuHuiTi-3-55-Regular.otf"},
-        "bold": {"weight": 700, "file": "AlibabaPuHuiTi-3-85-Bold.otf"}
+        "regular": {"file": "AlibabaPuHuiTi-3-55-Regular.otf"},
+        "bold": {"file": "AlibabaPuHuiTi-3-85-Bold.otf"}
       }
     },
     "pingfang-sc": {
       "name": "PingFang SC",
       "variants": {
-        "regular": {"weight": 400, "file": "PingFangSC-Regular.ttf"},
-        "semibold": {"weight": 600, "file": "PingFangSC-Semibold.ttf"}
+        "regular": {"file": "PingFangSC-Regular.ttf"},
+        "semibold": {"file": "PingFangSC-Semibold.ttf"}
       }
     },
     "eb-garamond": {
@@ -31,11 +31,9 @@
       "file": "EBGaramond-VariableFont_wght.ttf",
       "italicFile": "EBGaramond-Italic-VariableFont_wght.ttf",
       "variants": {
-        "regular": {"weight": 400, "namedInstanceIndex": 1},
-        "medium": {"weight": 500, "namedInstanceIndex": 2},
-        "semibold": {"weight": 600, "namedInstanceIndex": 3},
-        "bold": {"weight": 700, "namedInstanceIndex": 4},
-        "extra-bold": {"weight": 800, "namedInstanceIndex": 5}
+        "regular": {"namedInstanceIndex": 1},
+        "semibold": {"namedInstanceIndex": 3},
+        "bold": {"namedInstanceIndex": 4}
       }
     },
     "montserrat": {
@@ -43,15 +41,10 @@
       "file": "Montserrat-VariableFont_wght.ttf",
       "italicFile": "Montserrat-Italic-VariableFont_wght.ttf",
       "variants": {
-        "thin": {"weight": 100, "namedInstanceIndex": 1},
-        "extra-light": {"weight": 200, "namedInstanceIndex": 2},
-        "light": {"weight": 300, "namedInstanceIndex": 3},
-        "regular": {"weight": 400, "namedInstanceIndex": 4},
-        "medium": {"weight": 500, "namedInstanceIndex": 5},
-        "semibold": {"weight": 600, "namedInstanceIndex": 6},
-        "bold": {"weight": 700, "namedInstanceIndex": 7},
-        "extra-bold": {"weight": 800, "namedInstanceIndex": 8},
-        "black": {"weight": 900, "namedInstanceIndex": 9}
+        "light": {"namedInstanceIndex": 3},
+        "regular": {"namedInstanceIndex": 4},
+        "semibold": {"namedInstanceIndex": 6},
+        "bold": {"namedInstanceIndex": 7}
       }
     },
     "source-han-sans-sc": {
@@ -59,13 +52,9 @@
       "file": "SourceHanSans-VF.otf.ttc",
       "faceIndex": 2,
       "variants": {
-        "extra-light": {"weight": 250, "namedInstanceIndex": 1},
-        "light": {"weight": 300, "namedInstanceIndex": 2},
-        "normal": {"weight": 350, "namedInstanceIndex": 3},
-        "regular": {"weight": 400, "namedInstanceIndex": 4},
-        "medium": {"weight": 500, "namedInstanceIndex": 5},
-        "bold": {"weight": 700, "namedInstanceIndex": 6},
-        "heavy": {"weight": 900, "namedInstanceIndex": 7}
+        "light": {"namedInstanceIndex": 2},
+        "regular": {"namedInstanceIndex": 4},
+        "bold": {"namedInstanceIndex": 6}
       }
     },
     "source-han-serif-sc": {
@@ -73,33 +62,30 @@
       "file": "SourceHanSerif-VF.otf.ttc",
       "faceIndex": 2,
       "variants": {
-        "extra-light": {"weight": 250, "namedInstanceIndex": 1},
-        "light": {"weight": 300, "namedInstanceIndex": 2},
-        "regular": {"weight": 400, "namedInstanceIndex": 3},
-        "medium": {"weight": 500, "namedInstanceIndex": 4},
-        "semibold": {"weight": 600, "namedInstanceIndex": 5},
-        "bold": {"weight": 700, "namedInstanceIndex": 6},
-        "heavy": {"weight": 900, "namedInstanceIndex": 7}
+        "light": {"namedInstanceIndex": 2},
+        "regular": {"namedInstanceIndex": 3},
+        "semibold": {"namedInstanceIndex": 5},
+        "bold": {"namedInstanceIndex": 6}
       }
     },
     "italianno": {
       "name": "Italianno",
       "variants": {
-        "regular": {"weight": 400, "file": "Italianno-Regular.ttf"}
+        "regular": {"file": "Italianno-Regular.ttf"}
       }
     },
     "tangerine": {
       "name": "Tangerine",
       "variants": {
-        "regular": {"weight": 400, "file": "Tangerine-Regular.ttf"},
-        "bold": {"weight": 700, "file": "Tangerine-Bold.ttf"}
+        "regular": {"file": "Tangerine-Regular.ttf"},
+        "bold": {"file": "Tangerine-Bold.ttf"}
       }
     },
     "oxanium": {
       "name": "Oxanium",
       "variants": {
-        "regular": {"weight": 400, "file": "Oxanium-Regular.ttf"},
-        "bold": {"weight": 700, "file": "Oxanium-Bold.ttf"}
+        "regular": {"file": "Oxanium-Regular.ttf"},
+        "bold": {"file": "Oxanium-Bold.ttf"}
       }
     }
   }

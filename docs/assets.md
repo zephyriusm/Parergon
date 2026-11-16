@@ -30,8 +30,8 @@
     "alibaba-puhuiti-3": {
       "name": "Alibaba PuHuiTi 3.0",
       "variants": {
-        "regular": { "weight": 400, "file": "AlibabaPuHuiTi-3-55-Regular.otf" },
-        "bold": { "weight": 700, "file": "AlibabaPuHuiTi-3-85-Bold.otf" }
+        "regular": { "file": "AlibabaPuHuiTi-3-55-Regular.otf" },
+        "bold": { "file": "AlibabaPuHuiTi-3-85-Bold.otf" }
       }
     },
     "source-han-sans-sc": {
@@ -39,8 +39,8 @@
       "file": "SourceHanSans-VF.otf.ttc",
       "faceIndex": 2,
       "variants": {
-        "regular": { "weight": 400, "namedInstanceIndex": 4 },
-        "bold": { "weight": 700, "namedInstanceIndex": 6 }
+        "regular": { "namedInstanceIndex": 4 },
+        "bold": { "namedInstanceIndex": 6 }
       }
     }
   }
@@ -49,7 +49,7 @@
 
 当前清单的默认字体是 `font.pingfang-sc.regular`；上例只演示格式，不改变实际清单。
 
-生成标识为 `font.{familyKey}.{variantKey}`。键由小写字母或数字及单个连字符组成，改键会改变已有引用。字体族必须具有 `name` 与非空 `variants`；每个变体必须有正整数 `weight` 和最终有效文件路径。
+生成标识为 `font.{familyKey}.{variantKey}`。键由小写字母或数字及单个连字符组成，改键会改变已有引用。字体族必须具有 `name` 与非空 `variants`；每个变体必须有最终有效文件路径。变体键为 `light`、`regular`、`semibold`、`bold` 时字重由键名决定（300、400、600、700），不必写 `weight`；其他键必须写正整数 `weight`，并按数值归入最近的档位。文字只使用这四个档位，注册新字体最少只需一个 `regular`。
 
 | 配置项 | 继承与覆盖规则 |
 | --- | --- |
@@ -65,26 +65,26 @@
 
 ## 字体成员、真实字重与样式
 
-`weight` 记录分类，不改变文件字形，也不自动选择可变实例。成员和实例必须按实际字体核对，例如当前 `Montserrat` 常规实例为 `4`、粗体为 `7`，`Source Han Sans SC` 常规为 `4`，`Source Han Serif SC` 常规为 `3`。
+档位只记录分类，不改变文件字形，也不自动选择可变实例。成员和实例必须按实际字体核对，例如当前 `Montserrat` 常规实例为 `4`、粗体为 `7`，`Source Han Sans SC` 常规为 `4`，`Source Han Serif SC` 常规为 `3`。
 
 思源集合使用成员 `2` 的简体中文，而非成员 `0` 的日文。托管与原生共享 `faceIndex | namedInstanceIndex << 16` 的最终 `FreeType` 索引，缓存按路径及索引区分；模板只保存逻辑标识。
 
-| 当前字体族 | 注册字重 | 原生斜体 |
+| 当前字体族 | 注册档位 | 原生斜体 |
 | --- | --- | --- |
-| `Alibaba PuHuiTi 3.0` | `400`、`700` | 无 |
-| `PingFang SC` | `400`、`600` | 无 |
-| `EB Garamond` | `400`、`500`、`600`、`700`、`800` | 有 |
-| `Montserrat` | `100..900`，步长 `100` | 有 |
-| `Source Han Sans SC` | `250`、`300`、`350`、`400`、`500`、`700`、`900` | 无 |
-| `Source Han Serif SC` | `250`、`300`、`400`、`500`、`600`、`700`、`900` | 无 |
-| `Italianno` | `400` | 无 |
-| `Tangerine` | `400`、`700` | 无 |
-| `Oxanium` | `400`、`700` | 无 |
-| `Noto Sans Math` | `400` | 无 |
+| `Alibaba PuHuiTi 3.0` | regular、bold | 无 |
+| `PingFang SC` | regular、semibold | 无 |
+| `EB Garamond` | regular、semibold、bold | 有 |
+| `Montserrat` | light、regular、semibold、bold | 有 |
+| `Source Han Sans SC` | light、regular、bold | 无 |
+| `Source Han Serif SC` | light、regular、semibold、bold | 无 |
+| `Italianno` | regular | 无 |
+| `Tangerine` | regular、bold | 无 |
+| `Oxanium` | regular、bold | 无 |
+| `Noto Sans Math` | regular | 无 |
 
 有效 `italicFile` 自动展开同字重的原生斜体标识：`regular` 生成 `italic`，其他变体追加 `-italic`，例如 `font.eb-garamond.bold-italic`。已明确为斜体的变体不重复展开；直立声明后再排列斜体展开项。
 
-FontRegistry 和 Native 测量接口可按给定字重/斜体选择真实 face 或明确请求合成样式；Native 的 syntheticItalic / syntheticBold 是物理绘制参数。当前 v8 TemplateDefinitionEvaluator 对 familyId、weight、slant 严格匹配注册 face，缺字仅按模板显式 fallbackFamilyIds 顺序处理，不用系统字体、全局队列、近似字重或隐式合成来修复设计。两者是不同边界，见[字体契约](model-contract.md#52-字体请求)与[文字绘制](frame.md#文字图形与裁切)。
+Native 的 syntheticItalic / syntheticBold 是物理绘制参数。TemplateDefinitionEvaluator 按 familyId、字重档位和 slant 取注册 face：字体族缺少该档位或斜体时取最接近的字形，并由这两个参数补上加粗或倾斜（FontWeightTiers.Choose），缺字仅按模板显式 fallbackFamilyIds 顺序处理，每个 fallback 字体族各自取字形；不用系统字体或全局队列。没有粗字形的字体族（如 Italianno、Noto Sans Math）的粗体是合成的；点阵字体不能合成加粗。规则见[字体契约](model-contract.md#52-字体请求)与[文字绘制](frame.md#文字图形与裁切)。
 
 注册表仍保留供独立 Native 测量使用的 fallbackQueues：中文队列为思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体，拉丁队列为 Montserrat → 思源黑体 → PingFang SC → Alibaba PuHuiTi 3.0 → 思源宋体 → Noto Sans Math。队列存字体族键，未声明队列的合法 v2 注册表保留其资源解析规则；这不是字体清单 v1 或旧模板格式兼容。Noto Sans Math 补充 ℤ 等数学符号，资源与 OFL 材料见[字体配置指南](../assets/fonts/fonts_conf_readme.md)。
 

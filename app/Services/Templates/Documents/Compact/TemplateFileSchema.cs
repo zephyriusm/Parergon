@@ -78,6 +78,12 @@ internal static class TemplateFileSchema {
                 if (text.Pattern is not null) result["pattern"] = text.Pattern;
                 return result;
             case EnumShape values: return new JsonObject { ["enum"] = new JsonArray([.. values.Values.Select(value => (JsonNode)value)]) };
+            case WeightShape:
+                // The names are what a file should use; a number is what files written before the tiers hold.
+                return AnyOf([
+                    new JsonObject { ["enum"] = new JsonArray([.. WeightShape.Names.Select(value => (JsonNode)value)]) },
+                    new JsonObject { ["type"] = "integer" },
+                ]);
             case ArrayShape list: return new JsonObject { ["type"] = "array", ["items"] = Schema(list.Item, context) };
             case ChoiceShape choice: return AnyOf(choice.Choices.Select(item => Schema(item.Shape, context)));
             case InheritOrShape inherit:
@@ -109,7 +115,7 @@ internal static class TemplateFileSchema {
     /// <summary>The schema of the forms a shape has that are not objects, which is what a bare primary value may be.</summary>
     private static JsonNode? Scalar(Shape shape, Context context) => shape switch {
         LazyShape lazy => Scalar(lazy.Target, context),
-        NumberShape or BoolShape or StringShape or EnumShape or ConstantShape => Schema(shape, context),
+        NumberShape or BoolShape or StringShape or EnumShape or ConstantShape or WeightShape => Schema(shape, context),
         ChoiceShape choice => choice.Choices.Where(item => item.Kind is PKind.String or PKind.Number or PKind.Bool).Select(item => Schema(item.Shape, context)).ToArray()
             is { Length: > 0 } scalars ? AnyOf(scalars) : null,
         _ => null,

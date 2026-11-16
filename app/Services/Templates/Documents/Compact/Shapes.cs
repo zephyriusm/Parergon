@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Parergon.App.Services.Fonts;
 
 namespace Parergon.App.Services.Templates.Documents.Compact;
 
@@ -96,6 +97,26 @@ internal sealed class EnumShape(params string[] values) : Shape {
     public override JsonNode? Write(JsonNode? full, string path) =>
         full?.GetValueKind() == JsonValueKind.String && Array.IndexOf(values, full.GetValue<string>()) >= 0
             ? JsonValue.Create(full.GetValue<string>()) : throw Undeclared(path, "expected " + Expected + ".");
+}
+
+/// <summary>
+/// A font weight: one of the four tier names. A number from 1 to 1000 is still read and becomes its
+/// nearest tier, so files written before the tiers keep loading; writing always uses the name.
+/// </summary>
+internal sealed class WeightShape : Shape {
+    public static IReadOnlyList<string> Names { get; } = [.. FontWeightTiers.All.Select(FontWeightTiers.Name)];
+    public override string Expected => "one of " + string.Join(", ", Names.Select(name => "\"" + name + "\""));
+    public override JsonNode? Read(PNode node, string path, PositionedDocument document) {
+        if (node.Kind == PKind.String && FontWeightTiers.TryParse(node.Text, out var tier)) return JsonValue.Create(FontWeightTiers.Weight(tier));
+        if (node.Kind == PKind.Number && node.Number == Math.Floor(node.Number) && node.Number is >= 1 and <= 1000) {
+            return JsonValue.Create(FontWeightTiers.Snap((int)node.Number));
+        }
+        var written = node.Kind == PKind.String ? "\"" + node.Text + "\" is not a font weight. " : "";
+        throw document.Error(node.Offset, path, $"{written}Expected {Expected}.{ShapeText.Suggest(node.Text, Names)}");
+    }
+    public override JsonNode? Write(JsonNode? full, string path) =>
+        PositionedJson.TryNumber(full, out var value) && value is >= 1 and <= 1000
+            ? JsonValue.Create(FontWeightTiers.Name(FontWeightTiers.Of((int)value))) : throw Undeclared(path, "expected a font weight.");
 }
 
 internal sealed class ArrayShape(Shape item) : Shape {

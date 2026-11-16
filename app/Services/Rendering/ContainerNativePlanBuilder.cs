@@ -178,7 +178,8 @@ public sealed partial class ContainerNativePlanBuilder(
                         commands.Add(new NativeTextInfoBarItem(CommandId(),
                             new ContentPixelRect(bounds.X * k + offset + leftPadding, y + line.TopPaddingPx, width, line.Metrics.LineHeightPx),
                             ToPixels(clip, k), line.Text, prepared.Font.AbsolutePath, text.Color, prepared.FontSizePx,
-                            prepared.Font.FreeTypeFaceIndex, FontFallbacks: text.FontFallbacks ?? RequiredGlyphs));
+                            prepared.Font.FreeTypeFaceIndex, text.SyntheticItalic, text.SyntheticBold,
+                            FontFallbacks: text.FontFallbacks ?? RequiredGlyphs));
                     }
                 }
                 y += line.HeightPx;
@@ -299,7 +300,7 @@ public sealed partial class ContainerNativePlanBuilder(
             var lines = text.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
                 .Select(line => new TextLine(line, measurement.Measure(face.AbsolutePath,
                     line.Length == 0 ? " " : line, fontSizePx, face.FreeTypeFaceIndex,
-                    fontFallbacks: text.FontFallbacks ?? RequiredGlyphs),
+                    text.SyntheticItalic, text.SyntheticBold, text.FontFallbacks ?? RequiredGlyphs),
                     text.LineHeightMultiplier is { } value ? value * fontSizePx : null)).ToArray();
             var width = string.IsNullOrWhiteSpace(text.Text) ? 0 : lines.Max(line =>
                 line.Metrics.AdvanceWidthPx + Math.Max(0, -line.Metrics.InkBounds.LeftPx)

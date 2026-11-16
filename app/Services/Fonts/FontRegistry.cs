@@ -471,7 +471,7 @@ public sealed class FontRegistry
                     familyName,
                     NormalizeOptionalId(variant.DisplayName) ?? $"{familyName} {style}",
                     style,
-                    variant.Weight,
+                    variant.Weight > 0 ? variant.Weight : TierWeight(variantKey),
                     variant.File ?? family.File,
                     variant.FaceIndex ?? family.FaceIndex,
                     variant.NamedInstanceIndex);
@@ -534,6 +534,12 @@ public sealed class FontRegistry
         && !key.Contains("--", StringComparison.Ordinal)
         && key.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 
+    /// <summary>A variant named after a weight tier needs no weight of its own; any other key must state one.</summary>
+    private static int TierWeight(string variantKey) {
+        var key = variantKey.EndsWith("-italic", StringComparison.Ordinal) ? variantKey[..^7] : variantKey == "italic" ? "regular" : variantKey;
+        return FontWeightTiers.TryParse(key, out var tier) ? FontWeightTiers.Weight(tier) : 0;
+    }
+
     private static string GetVariantStyle(string key) => key switch {
         _ when key.EndsWith("-italic", StringComparison.Ordinal) => $"{GetVariantStyle(key[..^7])} Italic",
         "semibold" => "SemiBold",
@@ -560,7 +566,7 @@ public sealed class FontRegistry
         {
             warning = new FontRegistryWarning(
                 FontRegistryWarningCode.InvalidFontEntry,
-                $"Font entry '{entry?.Id}' requires id, family, displayName, style, positive weight, and file; faceIndex must be 0..65535 and namedInstanceIndex must be 0..32767.");
+                $"Font entry '{entry?.Id}' requires id, family, displayName, style, a weight (or a variant key of light, regular, semibold or bold), and file; faceIndex must be 0..65535 and namedInstanceIndex must be 0..32767.");
             return false;
         }
 
@@ -659,7 +665,7 @@ public sealed class FontRegistry
         int? ItalicFaceIndex = null);
 
     private sealed record FontRegistryVariant(
-        int Weight,
+        int Weight = 0,
         string? File = null,
         int? FaceIndex = null,
         int NamedInstanceIndex = 0,

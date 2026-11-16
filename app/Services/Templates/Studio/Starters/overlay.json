@@ -3,7 +3,7 @@
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
@@ -29,7 +29,7 @@
           {
             "kind": "text",
             "id": "corner-camera",
-            "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 28 },
+            "textStyle": { "weight": "bold", "fontSize": 28 },
             "content": [{ "kind": "field", "field": "camera.model" }]
           },
           {

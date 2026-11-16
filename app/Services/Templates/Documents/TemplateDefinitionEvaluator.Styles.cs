@@ -40,26 +40,27 @@ public sealed partial class TemplateDefinitionEvaluator {
             var primary = Font(style.FamilyId, style.Weight, style.Slant, path + ".font");
             var fallbacks = style.FallbackFamilyIds.Select(family => Font(family, style.Weight, style.Slant,
                 path + ".font.fallbackFamilyIds[" + family + "]"))
-                .Select(font => new NativeFontFace(font.AbsolutePath, font.FreeTypeFaceIndex)).ToArray();
+                .Select(font => new NativeFontFace(font.Face.AbsolutePath, font.Face.FreeTypeFaceIndex,
+                    font.SyntheticItalic, font.SyntheticBold)).ToArray();
             var size = new ContainerFontSize(style.FontSize.Value, ContainerFontSizeUnit.Du);
             _ = _output.ResolveFontSizeDu(size, path + ".fontSize");
-            return new ContainerTextPaint(text, primary.Id, size, Foreground(style.Foreground, id, infoBarId)) {
-                ResolvedFont = primary,
+            return new ContainerTextPaint(text, primary.Face.Id, size, Foreground(style.Foreground, id, infoBarId)) {
+                ResolvedFont = primary.Face,
+                SyntheticBold = primary.SyntheticBold,
+                SyntheticItalic = primary.SyntheticItalic,
                 LineHeightMultiplier = style.LineHeightMultiplier,
                 Alignment = style.Alignment,
                 FontFallbacks = new NativeFontFallbacks(Array.AsReadOnly(fallbacks), Array.AsReadOnly(fallbacks)),
             };
         }
 
-        private FontResource Font(string familyId, int weight, FontSlant slant, string path) {
-            var prefix = "font." + familyId + ".";
-            var italic = slant == FontSlant.Italic;
-            var face = _owner._fonts.Resources.Where(font => font.Id.StartsWith(prefix, StringComparison.Ordinal)
-                && font.Weight == weight && FontStyleSelector.IsItalic(font) == italic)
-                .OrderBy(font => font.Id, StringComparer.Ordinal).FirstOrDefault(font => font.IsAvailable);
-            return face ?? throw Failure(path, "No available registered font exactly matches family '" + familyId
-                + "', weight " + weight + " and slant '" + slant.ToString().ToLowerInvariant() + "'.");
-        }
+        /// <summary>
+        /// The family's face for the weight tier and slant. A tier or slant the family lacks is met by its
+        /// nearest face and synthetic styling; only a family with no usable face is an error.
+        /// </summary>
+        private FontFaceChoice Font(string familyId, int weight, FontSlant slant, string path) =>
+            FontWeightTiers.Choose(FontWeightTiers.Family(_owner._fonts.Resources, familyId), weight, slant == FontSlant.Italic)
+                ?? throw Failure(path, "No available registered font belongs to family '" + familyId + "'.");
 
         private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string infoBarId) {
             if (source is SolidForeground solid) return Color(solid.Color);

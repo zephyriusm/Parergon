@@ -20,7 +20,7 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
   "thumbnailId": "v8.classic-camera",
   "canvas": { "photoCornerRadius": 4 },
   "background": "#FFFFFFFF",
-  "textStyle": { "font": "montserrat", "weight": 400, "slant": "normal", "fallbackFonts": ["source-han-sans-sc"], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
+  "textStyle": { "font": "montserrat", "weight": "regular", "slant": "normal", "fallbackFonts": ["source-han-sans-sc"], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
   "frame": {
     "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
     "bottom": {
@@ -57,7 +57,7 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 | `canvas` | `photoCornerRadius`（缺省 0）、`minimumAspectRatio`、`widthExpansionSide`（`left` / `right`，缺省 left） |
 | `background` | 颜色字符串，或 `"blurredPhoto"` / `{ "kind": "blurredPhoto", "blur": 50 }` |
 | `textStyle` | 根文字样式，必须写全 |
-| `textStyles` | 共用样式列表，每项为 `styleId` 加样式属性。内置模板与 Studio 的起始布局不使用共用样式：需要加粗或不同字号的文字把这些值写在自己的 `textStyle` 上（加粗时同时写明有该字重的备用字体），颜色不单独写，跟随所在信息栏 |
+| `textStyles` | 共用样式列表，每项为 `styleId` 加样式属性。内置模板与 Studio 的起始布局不使用共用样式：需要加粗或不同字号的文字把这些值写在自己的 `textStyle` 上，颜色不单独写，跟随所在信息栏 |
 | `formatting` | `locale`（缺省 `invariant`）、`cameraModelSymbols`（缺省 true）、`onMissing`（缺省 `hideSegment`） |
 | `frame` | `top` / `right` / `bottom` / `left`，省略的边为无 |
 | `overlays` | 叠加水印列表，后面的画在上面 |
@@ -105,7 +105,7 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 | 尺寸 | 数字是固定尺寸；`"content"`、`"fill"`；带上下限时写对象，如 `{ "kind": "content", "min": 92, "max": 180 }`、`{ "kind": "fill", "weight": 2 }` |
 | 留白 | 四边相同写一个数；上下相同且左右相同写 `{ "x": 24, "y": 16 }`；否则写不为零的边 `{ "top", "right", "bottom", "left" }`。两种对象写法不能混用 |
 | 颜色 | `"#AARRGGBB"`。文字颜色还可以是 `{ "kind": "autoContrast", "reference": "photo" }` |
-| 文字样式 | `font`（字体族 ID）、`weight`、`slant`、`fallbackFonts`、`fontSize`（du 数字）、`lineHeight`（`"natural"` 或倍数）、`color`、`align`。任一属性可写 `{ "kind": "inherit" }` 表示明确继承 |
+| 文字样式 | `font`（字体族 ID）、`weight`（`"light"`、`"regular"`、`"semibold"`、`"bold"` 之一；旧文件中的数字仍可读取并归入最近的档位，写出时一律为名称）、`slant`、`fallbackFonts`、`fontSize`（du 数字）、`lineHeight`（`"natural"` 或倍数）、`color`、`align`。任一属性可写 `{ "kind": "inherit" }` 表示明确继承 |
 
 ### 读取时的检查与报错
 
@@ -254,7 +254,7 @@ Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕�
 
 `TemplateDefinitionEvaluator` 将完整 v8 snapshot、类型化照片元数据和 `ContainerOutputContext` 转成容器布局与绘制输入。它先联合校验并捕获快照，再按每个 Placement 实例化独立的出现身份；共享 InfoBar 的不同放置不共用可变颜色、测量或选择状态。未放置、禁用或条件不可见的内容不解析运行时字体、图形和绑定。
 
-样式逐属性执行模板根、InfoBar、根容器及后代级联，保留 missing、inherit 与显式值的区别。字体按 familyId、weight、slant 严格匹配已注册 face，显式 fallback 按声明顺序用于缺字，不使用系统字体、默认队列、近似字重或合成字形。元数据绑定执行声明的 locale、数值/日期/快门格式及缺失策略，0 不是缺失，任何参与片段的 Error 优先于 hideNode。ExifTool 后端失败通过 `ImageMetadata.ReadError` 传递，不伪装成字段缺失；真实照片上下文无法确认方向时预览明确失败。Logo None 不占位，Icon 通过独立注册表解析。
+样式逐属性执行模板根、InfoBar、根容器及后代级联，保留 missing、inherit 与显式值的区别。字体按 familyId 与四档字重（light、regular、semibold、bold）及 slant 取已注册 face；字体族缺少该档位或斜体时取最接近的字形并合成加粗或倾斜，规则见[字体契约](model-contract.md#52-字体请求)，只有字体族没有任何可用字形才失败。显式 fallback 按声明顺序用于缺字，每个 fallback 字体族按同一请求各自取字形；不使用系统字体或默认队列。元数据绑定执行声明的 locale、数值/日期/快门格式及缺失策略，0 不是缺失，任何参与片段的 Error 优先于 hideNode。ExifTool 后端失败通过 `ImageMetadata.ReadError` 传递，不伪装成字段缺失；真实照片上下文无法确认方向时预览明确失败。Logo None 不占位，Icon 通过独立注册表解析。
 
 容器链保留相对 min/max、Overlay offset 直至对应参考盒确定，Grid 行列间距分别求值。图形按设计盒及素材比例 contain；文字行高、glyph/line 分隔、Frame 边色、容器内部装饰、Rule 描线及图形 tint/opacity 进入最终物理绘制计划。Native 契约 10 增加独立图形 opacity，在私有图层上改变 alpha，不修改彩色素材或资源缓存。
 

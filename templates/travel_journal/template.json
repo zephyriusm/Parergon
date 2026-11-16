@@ -11,7 +11,7 @@
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
@@ -37,7 +37,7 @@
           {
             "kind": "text",
             "id": "journal-title",
-            "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 25 },
+            "textStyle": { "weight": "bold", "fontSize": 25 },
             "content": ["TRAVEL JOURNAL"],
             "separator": "  "
           },

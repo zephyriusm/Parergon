@@ -11,7 +11,7 @@
   "background": "blurredPhoto",
   "textStyle": {
     "font": "montserrat",
-    "weight": 400,
+    "weight": "regular",
     "slant": "normal",
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
@@ -45,7 +45,7 @@
               {
                 "kind": "text",
                 "id": "blur-camera",
-                "textStyle": { "weight": 700, "fallbackFonts": ["source-han-sans-sc"], "fontSize": 20 },
+                "textStyle": { "weight": "bold", "fontSize": 20 },
                 "content": [{ "kind": "field", "field": "camera.make" }],
                 "separator": "  "
               }
