@@ -72,7 +72,8 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public bool HasMixedValues => CardFields.Any(editor => editor.IsMixed);
     public string MixedValuesText => _localization.Get("Gallery_MixedValues", "Multiple values") + ": "
         + string.Join(_localization.Get("Gallery_ListSeparator", ", "), CardFields.Where(editor => editor.IsMixed).Select(editor => editor.Label).Distinct());
-    public bool HasTypographyBlock => TypographyFields.Count != 0;
+    /// <summary>An alignment that cannot show is not a reason to draw the block.</summary>
+    public bool HasTypographyBlock => TypographyFields.Any(editor => editor.Field.Rule.Property != "text.align") || HasAlignmentControls;
     public bool ShowTypographyReset => TypographyFields.Any(editor => editor.ShowReset);
     public bool HasTypographyExtraFields => TypographyExtraFields.Count != 0;
     public bool HasToolbarErrors => ToolbarFields.Any(editor => editor.HasValidationError);
@@ -98,11 +99,16 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public IBrush ForegroundBrush {
         get { return Color.TryParse(ForegroundColor, out var color) ? new SolidColorBrush(color) : Brushes.Transparent; }
     }
-    public bool HasTextToolbar => WeightField is not null || SlantField is not null || AlignmentField is not null;
+    public bool HasTextToolbar => WeightField is not null || SlantField is not null || HasAlignmentControls;
     public bool HasFontStyleControls => WeightField is not null || SlantField is not null;
     public bool HasWeightControl => WeightField is not null;
     public bool HasSlantControl => SlantField is not null;
-    public bool HasAlignmentControls => AlignmentField is not null;
+    /// <summary>
+    /// Alignment moves the lines inside the text's box, so it is offered only where the box can be wider than
+    /// a line (see <see cref="ParagraphAlignmentRoom"/>).
+    /// </summary>
+    public bool HasAlignmentControls => AlignmentField is not null
+        && (_definition is null || ParagraphAlignmentRoom.Has(_definition, (Target as NodeCapabilityTarget)?.NodeId));
     public bool IsBold => WeightTier >= FontWeightTier.Semibold;
     public bool IsItalic => Effective("text.font.slant", FontSlant.Normal) == FontSlant.Italic;
     public bool IsAlignLeft => AlignmentName == "Left";
@@ -153,7 +159,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
     public RelayCommand AlignRightCommand { get; }
     public string StyleSummary => string.Join(" · ", new[] {
         Effective("text.font.familyId", ""), WeightLabel(new FontWeightOption(WeightTier, false)),
-        IsItalic ? Text("Gallery_TextItalic", "Italic") : "", AlignmentField is null ? "" : Text("Gallery_TextAlign" + AlignmentName, AlignmentName),
+        IsItalic ? Text("Gallery_TextItalic", "Italic") : "", !HasAlignmentControls ? "" : Text("Gallery_TextAlign" + AlignmentName, AlignmentName),
     }.Where(value => value.Length != 0));
 
     public string Name {

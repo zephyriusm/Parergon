@@ -32,6 +32,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     private Fields _inherited;
     private Fields _original;
     private State _state;
+    private bool _alignmentRoom;
 
     /// <summary>The values shown. Font size and line height are kept as typed.</summary>
     internal sealed record Fields(string Family, int Weight, bool Italic, string Size, string Color, string Align, string LineHeight);
@@ -44,7 +45,8 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
 
     internal StudioTextStyleEditorViewModel(DesignNode source, Resolved parent, TextStyle? shared, IReadOnlyList<StudioPropertyOption> families,
         IReadOnlyList<FontResource> faces, Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs,
-        ILocalizationService localization) {
+        ILocalizationService localization, bool alignmentRoom = true) {
+        _alignmentRoom = alignmentRoom;
         _source = source;
         _parent = parent;
         _shared = shared;
@@ -129,6 +131,13 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
         get => AlignOptions.FirstOrDefault(option => option.Value == Shown.Align);
         set { if (value is not null) Set(Shown with { Align = value.Value }, AlignField); }
     }
+    /// <summary>
+    /// Alignment moves the lines inside the text's box, so it is offered only where the box can be wider than
+    /// a line (see <see cref="ParagraphAlignmentRoom"/>), or where the object already sets one that can be handed back.
+    /// </summary>
+    public bool ShowsAlignment => _alignmentRoom || Declared(AlignField);
+    /// <summary>Italic sits beside the alignment, and takes its place at the left without it.</summary>
+    public int ItalicColumn => ShowsAlignment ? 1 : 0;
     public bool IsAlignLeft => Shown.Align == nameof(TextAlignment.Left);
     public bool IsAlignCenter => Shown.Align == nameof(TextAlignment.Center);
     public bool IsAlignRight => Shown.Align == nameof(TextAlignment.Right);
@@ -179,7 +188,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     private void NotifyAll() {
         foreach (var name in new[] { nameof(FamilyOptions), nameof(Family), nameof(WeightOptions), nameof(Weight), nameof(WeightValue),
             nameof(IsWeightSynthetic), nameof(WeightHint), nameof(IsItalic), nameof(ItalicHint), nameof(FontSize), nameof(Color), nameof(PickerColor), nameof(IsColorAutomatic), nameof(Align), nameof(IsAlignLeft),
-            nameof(IsAlignCenter), nameof(IsAlignRight), nameof(LineHeight) }) OnPropertyChanged(name);
+            nameof(IsAlignCenter), nameof(IsAlignRight), nameof(ShowsAlignment), nameof(ItalicColumn), nameof(LineHeight) }) OnPropertyChanged(name);
         ResetCommand.NotifyCanExecuteChanged();
     }
 
@@ -228,8 +237,9 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase {
     }
 
     /// <summary>Follows the published version of the same object, keeping this editor (and its controls) alive.</summary>
-    internal bool TryRebase(DesignNode node, Resolved parent, TextStyle? shared) {
+    internal bool TryRebase(DesignNode node, Resolved parent, TextStyle? shared, bool alignmentRoom = true) {
         if (node.NodeId != _source.NodeId) return false;
+        _alignmentRoom = alignmentRoom;
         _source = node;
         _parent = parent;
         _shared = shared;

@@ -741,7 +741,7 @@
                                                 <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
                                                     <!-- Four rows of two equal halves: the font across both; weight with size; line height with colour;
-                                                         alignment with italic. The weight list holds what the font in use can show. -->
+                                                         alignment (where it can show) with italic. The weight list holds what the font in use can show. -->
                                                     <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
                                                               HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldFont}">
                                                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
@@ -773,9 +773,10 @@
                                                         </views:ColorField>
                                                     </Grid>
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldAlign}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                                        <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                                        <Border x:Name="StudioStyleAlign" Grid.Row="1" Classes="segment-track">
+                                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldAlign}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding ShowsAlignment}" />
+                                                        <TextBlock Grid.Column="{Binding ItalicColumn}" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                                                        <!-- Alignment moves the lines inside the text's box: it is here only where that box can be wider than a line. -->
+                                                        <Border x:Name="StudioStyleAlign" Grid.Row="1" Classes="segment-track" IsVisible="{Binding ShowsAlignment}">
                                                             <UniformGrid Rows="1">
                                                                 <RadioButton x:Name="StudioStyleAlignLeft" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
                                                                              IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"
@@ -798,7 +799,7 @@
                                                             </UniformGrid>
                                                         </Border>
                                                         <!-- Italic is always available: a font without an italic face is slanted. -->
-                                                        <Border Grid.Row="1" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Left">
+                                                        <Border Grid.Row="1" Grid.Column="{Binding ItalicColumn}" Classes="segment-track" HorizontalAlignment="Left">
                                                             <ToggleButton x:Name="StudioStyleItalic" Classes="gallery-typography-button" IsChecked="{Binding IsItalic, Mode=OneWay}"
                                                                           Command="{Binding ToggleItalicCommand}" ToolTip.Tip="{Binding ItalicHint}"
                                                                           AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">

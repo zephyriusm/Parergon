@@ -121,6 +121,17 @@ public sealed class StudioInteractionViewTests {
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             await DrainAsync(window, view);
             Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioLabelModeInput") && Shown("StudioMoreGroup"));
+            // Alignment moves the lines inside the text's box. This text is as wide as its line, so there is none
+            // to offer and italic takes the left half; a width of its own brings the alignment back.
+            Assert.False(studio.TextStyleEditor!.ShowsAlignment || Shown("StudioStyleAlign"));
+            Assert.True(Shown("StudioStyleItalic"));
+            Assert.Equal(view.FindControl<Control>("StudioStyleLineHeight")!.TranslatePoint(default, view)!.Value.X,
+                view.FindControl<Control>("StudioStyleItalic")!.TranslatePoint(default, view)!.Value.X, 3.0);
+            studio.ObjectPanel!.WidthMode = studio.ObjectPanel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fill);
+            await studio.LiveApplyWork;
+            await DrainAsync(window, view);
+            Assert.False(studio.HasError, studio.ErrorMessage);
+            Assert.True(studio.TextStyleEditor!.ShowsAlignment);
             // The colour is one field: the swatch for the picker and the value beside it, on the row of the size and the alignment.
             var colour = view.FindControl<ColorField>("StudioStyleColor")!;
             Assert.True(Shown("StudioStyleColor") && Shown("StudioStyleAlign"));

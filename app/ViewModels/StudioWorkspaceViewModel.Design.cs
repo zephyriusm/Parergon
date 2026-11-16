@@ -148,9 +148,10 @@ public sealed partial class StudioWorkspaceViewModel {
         if (!styled || bar is null) _textStyleEditor = null;
         else {
             var (parent, shared) = StudioTextStyleEditorViewModel.Context(_activeDraft!.WorkingDefinition, bar, node!.NodeId);
-            if (buffered || _textStyleEditor?.TryRebase(node.Node, parent, shared) != true) {
+            var room = ParagraphAlignmentRoom.Has(bar, node.NodeId);
+            if (buffered || _textStyleEditor?.TryRebase(node.Node, parent, shared, room) != true) {
                 _textStyleEditor = new StudioTextStyleEditorViewModel(node.Node, parent, shared, FamilyOptions,
-                    _fonts is null ? [] : [.. _fonts.Resources.Where(resource => resource.IsAvailable)], SetInput, _activeDraft.InputBuffers, _localization);
+                    _fonts is null ? [] : [.. _fonts.Resources.Where(resource => resource.IsAvailable)], SetInput, _activeDraft.InputBuffers, _localization, room);
             }
         }
         OnPropertyChanged(nameof(TextStyleEditor));

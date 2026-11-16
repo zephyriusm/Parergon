@@ -24,6 +24,8 @@ public sealed class StudioDesignTabTests {
         Assert.Equal(("montserrat", 400, false, "26", "#FF111111", "Left", ""),
             (style.Family!.Value, style.WeightValue, style.IsItalic, style.FontSize, style.Color, style.Align!.Value, style.LineHeight));
         Assert.False(style.ResetCommand.CanExecute("size"));
+        // The text is as wide as its line, so alignment could not show: it is not offered, and italic takes its place.
+        Assert.Equal((false, 0), (style.ShowsAlignment, style.ItalicColumn));
 
         style.FontSize = "30";
         style.Color = "#ff0000";
@@ -43,6 +45,12 @@ public sealed class StudioDesignTabTests {
         Assert.Null(text.Font.Slant);
         Assert.Same(style, workspace.TextStyleEditor);
         Assert.True(style.Weight!.Value == "bold" && style.IsAlignCenter && !style.IsAlignLeft);
+        // An alignment the text sets itself stays in view until it is handed back.
+        Assert.Equal((true, 1), (style.ShowsAlignment, style.ItalicColumn));
+        style.ResetCommand.Execute("align");
+        await workspace.LiveApplyWork;
+        Assert.Null(Node(workspace, "camera-model").TextStyle!.Alignment);
+        Assert.False(style.ShowsAlignment);
 
         // Handing the size back shows the shared style's size again.
         Assert.True(style.ResetCommand.CanExecute("size"));

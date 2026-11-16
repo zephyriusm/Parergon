@@ -29,6 +29,12 @@ public sealed class GalleryLiveInspectorLayoutTests {
         var document = gallery.SelectedTemplate!.Document;
         var draft = StudioDraft.FromLibrary(document);
         var definition = document.CurrentRevision.Snapshot.Definition;
+        // Alignment is offered only where a text's box can be wider than its line: stretch every vertical stack.
+        static DesignNode Stretch(DesignNode node) => node is not ContainerNode container ? node : container with {
+            Layout = container.Layout is StackLayout { Direction: StackDirection.Vertical } stack ? stack with { CrossAlign = CrossAlignment.Stretch } : container.Layout,
+            Children = [.. container.Children.Select(child => child with { Node = Stretch(child.Node), Layout = child.Layout with { AlignSelf = null } })],
+        };
+        definition = definition.MapBars(bar => bar with { Root = Stretch(bar.Root) });
         draft.UpdateContent(definition with { RootTextStyle = definition.RootTextStyle with {
             Font = definition.RootTextStyle.Font! with { FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit([]) },
         }, TextStyles = [.. definition.TextStyles.Select(style => style.Font is { } font
