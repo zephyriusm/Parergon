@@ -177,7 +177,9 @@ public sealed class GalleryCompositeCardTests {
             Assert.True(size.IsVisible && size.IsEnabled && weight.IsVisible);
             Assert.Equal("7.5", size.Text);
             Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
-            Assert.False(view.FindControl<Control>("GalleryAlignTrack")!.IsVisible);
+            // The shared style has the same rows as a single text without the alignment row.
+            Assert.False(view.FindControl<Control>("GalleryTypographyAlignRow")!.IsVisible);
+            Assert.True(view.FindControl<Control>("GalleryFontStyleTrack")!.IsVisible);
             fixture.Capture("cards-composite-size");
 
             // Resetting the shared size hands every row's size back to the template.

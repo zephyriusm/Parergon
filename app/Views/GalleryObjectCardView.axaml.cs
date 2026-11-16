@@ -39,13 +39,9 @@ public partial class GalleryObjectCardView : UserControl {
     /// <summary>Width the colour field needs to show six hex digits beside its swatch.</summary>
     internal const double ColorHexMinimumWidth = 84d;
 
-    /// <summary>The colour field takes what italic and alignment leave; too narrow for the value, it shows the swatch alone.</summary>
+    /// <summary>The colour field has half of its row; too narrow for the value, it shows the swatch alone.</summary>
     private void OnColorRowSizeChanged(object? sender, SizeChangedEventArgs e) {
-        if (sender is not Grid row) return;
-        // DesiredSize includes each control's margin, which is its gap from the colour field.
-        var left = e.NewSize.Width - row.Children.Where(child => !ReferenceEquals(child, GalleryTextColorField) && child.IsVisible)
-            .Sum(child => child.DesiredSize.Width);
-        GalleryTextColorField.Classes.Set("compact", left < ColorHexMinimumWidth);
+        if (sender is Grid row) GalleryTextColorField.Classes.Set("compact", (e.NewSize.Width - row.ColumnSpacing) / 2 < ColorHexMinimumWidth);
     }
 
     private void OnColorHexKeyDown(object? sender, KeyEventArgs e) {

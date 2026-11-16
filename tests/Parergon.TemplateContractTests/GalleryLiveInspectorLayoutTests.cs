@@ -231,14 +231,18 @@ public sealed class GalleryLiveInspectorLayoutTests {
         Assert.Same(model.ResetObjectCommand, reset.Command);
         Assert.Equal(model.IsModified, reset.IsVisible);
         var toolbar = card.FindControl<StackPanel>("GalleryTypographyToolbar")!;
-        // Three rows: the font; weight | size in equal halves; colour, italic and alignment.
+        // Rows of two equal halves: the font across both; weight | size; colour | italic; and alignment on a single text.
         var family = card.FindControl<ComboBox>("GalleryFontFamilySelector")!;
         var primary = card.FindControl<Grid>("GalleryTypographyWeightRow")!;
         var secondary = card.FindControl<Grid>("GalleryTypographyColorRow")!;
-        Assert.True(toolbar.Bounds.Height <= 110, $"Typography toolbar is taller than three compact rows: {toolbar.Bounds}.");
+        var alignRow = card.FindControl<Grid>("GalleryTypographyAlignRow")!;
+        Assert.True(toolbar.Bounds.Height <= 190, $"Typography toolbar is taller than its four rows: {toolbar.Bounds}.");
+        Assert.Equal(model.HasAlignmentControls, alignRow.IsVisible);
+        double Top(Control control) => control.TranslatePoint(default, toolbar)!.Value.Y;
+        double Left(Control control) => control.TranslatePoint(default, toolbar)!.Value.X;
         if (family.IsVisible) {
             Assert.Equal(toolbar.Bounds.Width, family.Bounds.Width, 1);
-            if (primary.IsVisible) Assert.True(primary.TranslatePoint(default, toolbar)!.Value.Y >= family.TranslatePoint(default, toolbar)!.Value.Y + family.Bounds.Height + 5);
+            if (primary.IsVisible) Assert.True(Top(primary) >= Top(family) + family.Bounds.Height + 5);
         }
         var weight = card.FindControl<ComboBox>("GalleryWeightSelector")!;
         var size = card.FindControl<GalleryFontSizeEditor>("GalleryCompactFontSize")!;
@@ -246,7 +250,7 @@ public sealed class GalleryLiveInspectorLayoutTests {
             Assert.Equal(weight.Bounds.Width, size.Bounds.Width, 1);
             Assert.Equal(primary.Bounds.Width, weight.Bounds.Width + primary.ColumnSpacing + size.Bounds.Width, 1);
         }
-        foreach (var row in new[] { primary, secondary }.Where(row => row.IsVisible)) {
+        foreach (var row in new[] { primary, secondary, alignRow }.Where(row => row.IsVisible)) {
             foreach (var control in row.Children.Where(control => control.IsVisible)) {
                 var origin = control.TranslatePoint(default, row)!.Value;
                 Assert.True(origin.X >= -1 && origin.Y >= -1
@@ -255,25 +259,37 @@ public sealed class GalleryLiveInspectorLayoutTests {
                     $"{control.Name ?? control.GetType().Name} exceeds typography row {row.Bounds.Size} at {origin} with {control.Bounds.Size}.");
             }
         }
-        var primaryOrigin = primary.TranslatePoint(default, toolbar)!.Value;
-        var secondaryOrigin = secondary.TranslatePoint(default, toolbar)!.Value;
-        if (primary.IsVisible) Assert.True(secondaryOrigin.Y >= primaryOrigin.Y + primary.Bounds.Height + 5);
-        // A composite card's shared style has no alignment; a single text has it at the end of the colour row.
-        if (model.HasAlignmentControls) foreach (var name in new[] { "GalleryAlignLeft", "GalleryAlignCenter", "GalleryAlignRight" }) {
-            var alignment = card.FindControl<RadioButton>(name)!;
-            if (!alignment.IsVisible) continue;
-            Assert.IsType<PathIcon>(alignment.Content);
-            Assert.Equal(26, alignment.Bounds.Width, 1);
+        if (primary.IsVisible) Assert.True(Top(secondary) >= Top(primary) + primary.Bounds.Height + 5);
+        var half = (secondary.Bounds.Width - secondary.ColumnSpacing) / 2;
+        var colorField = card.FindControl<Border>("GalleryTextColorField")!;
+        var italic = card.FindControl<Control>("GalleryFontStyleTrack")!;
+        // Italic starts the right half, under the size, and does not fill it.
+        if (model.HasSlantControl) {
+            Assert.Equal(half + secondary.ColumnSpacing, Left(italic), 1);
+            Assert.True(italic.Bounds.Width < half / 2);
+            if (size.IsVisible) Assert.Equal(Left(size), Left(italic), 1);
+            if (model.HasColorControl) Assert.Equal(Top(colorField), Top(italic), 3);
+        }
+        // Alignment fills the left half of its own row, each button a third of it.
+        if (model.HasAlignmentControls) {
+            var track = card.FindControl<Control>("GalleryAlignTrack")!;
+            Assert.True(Top(alignRow) >= Top(secondary) + secondary.Bounds.Height + 5);
+            Assert.Equal(0, Left(track), 1);
+            Assert.Equal(half, track.Bounds.Width, 1);
+            foreach (var name in new[] { "GalleryAlignLeft", "GalleryAlignCenter", "GalleryAlignRight" }) {
+                var alignment = card.FindControl<RadioButton>(name)!;
+                if (!alignment.IsVisible) continue;
+                Assert.IsType<PathIcon>(alignment.Content);
+                Assert.True(alignment.Bounds.Width > 26 && alignment.Bounds.Width <= half / 3 + 1);
+            }
         }
         if (!model.HasColorControl) return;
-        // The colour field takes what italic and alignment leave. The typed value shows whenever there is room
-        // for it; otherwise only the swatch remains.
-        var colorField = card.FindControl<Border>("GalleryTextColorField")!;
+        // The colour field fills the left half. The typed value shows whenever the half has room for it;
+        // otherwise only the swatch remains.
         var hex = card.FindControl<TextBox>("GalleryTextColorHex")!;
-        var room = secondary.Bounds.Width - secondary.Children.Where(control => !ReferenceEquals(control, colorField) && control.IsVisible)
-            .Sum(control => control.Bounds.Width + control.Margin.Left + control.Margin.Right);
-        Assert.Equal(room < GalleryObjectCardView.ColorHexMinimumWidth, colorField.Classes.Contains("compact"));
-        if (!colorField.Classes.Contains("compact")) Assert.Equal(room, colorField.Bounds.Width, 1);
+        Assert.Equal(half < GalleryObjectCardView.ColorHexMinimumWidth, colorField.Classes.Contains("compact"));
+        if (!colorField.Classes.Contains("compact")) Assert.Equal(half, colorField.Bounds.Width, 1);
+        Assert.Equal(0, Left(colorField), 1);
         Assert.Equal(!colorField.Classes.Contains("compact"), hex.IsVisible);
         if (hex.IsVisible) Assert.Equal(model.ForegroundHex, hex.Text);
     }

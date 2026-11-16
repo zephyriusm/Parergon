@@ -47,14 +47,15 @@ public sealed class GalleryObjectCardLayoutTests {
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.False(gallery.ObjectCards.First(item => item.Target == card.Target).IsModified);
 
-            // At the narrowest inspector only the swatch remains.
+            // The colour field has half of its row, which still shows the value at the narrowest inspector.
             var grid = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Grid>("GalleryWorkspaceGrid")!;
             grid.ColumnDefinitions[4].Width = new GridLength(260);
             fixture.Arrange();
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             fixture.Arrange();
             var colorField = fixture.Window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "GalleryTextColorField" && border.IsVisible);
-            Assert.Contains("compact", colorField.Classes);
+            Assert.DoesNotContain("compact", colorField.Classes);
+            Assert.True(colorField.Bounds.Width >= GalleryObjectCardView.ColorHexMinimumWidth);
             fixture.Capture("cards-narrow");
         });
 
