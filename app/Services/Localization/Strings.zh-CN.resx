@@ -175,6 +175,7 @@
   <data name="Filmstrip_SelectedSuffix" xml:space="preserve"><value> 张</value></data>
   <data name="Images_SelectAll" xml:space="preserve"><value>全选</value></data>
   <data name="Images_DeselectAll" xml:space="preserve"><value>取消全选</value></data>
+  <data name="Images_RemoveSelected" xml:space="preserve"><value>移除</value></data>
 
   <data name="Content_Space" xml:space="preserve"><value>空格</value></data>
   <data name="Content_None" xml:space="preserve"><value>无</value></data>
@@ -319,6 +320,7 @@
   <data name="Status_ImagesAddedWithFailures" xml:space="preserve"><value>已添加 {0} 个图像；另有 {1} 个无法读取。</value></data>
   <data name="Status_SourceImageLoadFailed" xml:space="preserve"><value>无法加载源图像：{0}</value></data>
   <data name="Status_ImagesCleared" xml:space="preserve"><value>已清空图像集合。</value></data>
+  <data name="Status_ImagesRemoved" xml:space="preserve"><value>已从列表移除 {0} 张照片，原文件已保留。</value></data>
   <data name="Status_LoadingImage" xml:space="preserve"><value>正在加载 {0}…</value></data>
   <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>已加载 {0}；请选择模板以生成预览。</value></data>
   <data name="Status_PreparingPreview" xml:space="preserve"><value>正在准备“{0}”预览…</value></data>

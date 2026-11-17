@@ -93,6 +93,9 @@ public sealed class GallerySessionArchitectureTests {
         session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
         var exporting = session.ExportSelectedCommand.ExecuteAsync(null);
         Assert.True(session.IsExporting);
+        Assert.False(session.RemoveSelectedImagesCommand.CanExecute(null));
+        session.RemoveSelectedImagesCommand.Execute(null);
+        Assert.Same(photo, Assert.Single(session.Images));
 
         session.Dispose();
         var status = session.StatusMessage;

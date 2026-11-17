@@ -236,6 +236,38 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RefreshImageSelectionState();
     }
 
+    [RelayCommand(CanExecute = nameof(CanRemoveSelectedImages))]
+    private void RemoveSelectedImages() {
+        if (!CanRemoveSelectedImages()) {
+            return;
+        }
+
+        var removed = Images.Where(static image => image.IsSelected).ToArray();
+        if (SelectedImage is { IsSelected: true } current) {
+            var currentIndex = Images.IndexOf(current);
+            SelectedImage = Images.Skip(currentIndex + 1).FirstOrDefault(static image => !image.IsSelected)
+                ?? Images.Take(currentIndex).LastOrDefault(static image => !image.IsSelected);
+        }
+
+        foreach (var image in removed) {
+            UntrackImage(image);
+            _thumbnailScheduler.CancelImage(image.Identity);
+            _thumbnailCache.RemoveImage(image.Identity);
+            Images.Remove(image);
+            image.Dispose();
+        }
+
+        _visibleFilmstripStart = Math.Min(_visibleFilmstripStart, Math.Max(0, Images.Count - _visibleFilmstripCount));
+        if (Images.Count == 0) {
+            _visibleFilmstripCount = 0;
+        }
+        RefreshThumbnailRequests();
+        RefreshImageSelectionState();
+        SetStatus("Status_ImagesRemoved", "Removed {0} photo(s) from the list. Original files were kept.", removed.Length);
+    }
+
+    private bool CanRemoveSelectedImages() => CanChangeImageCollection() && HasSelectedImages;
+
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
     private void ClearImages() {
         if (!CanChangeImageCollection()) {
@@ -264,6 +296,7 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
     private void NotifyCollectionCommands() {
         ToggleSelectAllImagesCommand.NotifyCanExecuteChanged();
+        RemoveSelectedImagesCommand.NotifyCanExecuteChanged();
         ClearImagesCommand.NotifyCanExecuteChanged();
     }
 

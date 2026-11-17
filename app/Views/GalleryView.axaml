@@ -177,13 +177,22 @@
                         </Button>
 
                         <Border Grid.Row="2" Classes="photo-panel-footer">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock Classes="photo-panel-summary" Text="{Binding Session.SelectionSummary}"
-                                       TextTrimming="CharacterEllipsis" />
-                            <Button Grid.Column="1" x:Name="GallerySelectAllButton" Classes="ghost photo-panel-action"
-                                    Content="{Binding Session.SelectAllButtonLabel}"
-                                    Command="{Binding Session.ToggleSelectAllImagesCommand}" />
-                        </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                <Button x:Name="GallerySelectAllButton" Classes="ghost photo-panel-action"
+                                        Content="{Binding Session.SelectAllButtonLabel}"
+                                        Command="{Binding Session.ToggleSelectAllImagesCommand}" />
+                                <TextBlock Grid.Column="1" x:Name="GallerySelectionCount" Classes="photo-panel-summary"
+                                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding Session.SelectionSummary}"
+                                           AutomationProperties.Name="{Binding Session.SelectionSummary}">
+                                    <Run Text="{Binding Session.SelectedImageCount}" /><Run Text=" / " /><Run Text="{Binding Session.Images.Count}" />
+                                </TextBlock>
+                                <Button Grid.Column="2" x:Name="GalleryRemoveSelectedButton" Classes="ghost photo-panel-action"
+                                        Content="{DynamicResource Images_RemoveSelected}"
+                                        Command="{Binding Session.RemoveSelectedImagesCommand}"
+                                        ToolTip.Tip="{DynamicResource Images_RemoveSelectedToolTip}"
+                                        AutomationProperties.Name="{DynamicResource Images_RemoveSelectedToolTip}" />
+                            </Grid>
                         </Border>
                     </Grid>
                 </Border>
