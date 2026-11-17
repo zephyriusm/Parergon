@@ -197,6 +197,35 @@ public sealed class GalleryObjectCardLayoutTests {
         });
 
     [Fact]
+    public Task Automatic_logo_names_the_photo_brand_when_the_photo_is_chosen_after_the_template() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            var photo = gallery.Session.SelectedImage!;
+            var logos = new Parergon.App.Services.Logos.LogoRegistry();
+            var expected = logos.Resources.Single(resource => resource.Id == logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake)).BrandName;
+            // The sample is not of the fallback brand, so a card built before the photo was read would name another one.
+            Assert.NotEqual(logos.TryGetFallbackAssetId(), logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake));
+            string? Shown() => gallery.ObjectCards.Single(item => item.HasLogoPair).PrimaryLogoField!.SelectedLogo!.Detail;
+            Assert.Equal(expected, Shown());
+
+            // Choosing the photo again builds the cards at once, before its file is read; they follow when it is.
+            gallery.Session.SelectedImage = null;
+            gallery.Session.SelectedImage = photo;
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+            while (!gallery.Session.HasSourceImage) {
+                Assert.True(DateTime.UtcNow < deadline, "The sample was not read again.");
+                await Task.Delay(20, TestContext.Current.CancellationToken);
+            }
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(expected, Shown());
+            Assert.StartsWith("自动 · " + expected, gallery.ObjectCards.Single(item => item.HasLogoPair).Summary, StringComparison.Ordinal);
+        });
+
+    [Fact]
     public Task Classic_text_cards_pick_and_order_fields_as_chips() =>
         AvaloniaTestRuntime.RunAsync(async () => {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);

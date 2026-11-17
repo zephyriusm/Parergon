@@ -54,6 +54,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
         Session.ConnectExport(ExportSelectedAsync, () => CanExport);
         Session.PhotoChanged += OnPhotoChanged;
+        Session.PhotoMetadataChanged += OnPhotoMetadataChanged;
         Session.PreviewRequested += RequestPreview;
         Session.PropertyChanged += OnSessionChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
@@ -239,6 +240,15 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         ScheduleAutoEdits();
     }
 
+    /// <summary>
+    /// The cards read the photo's information when they are built: the brand an automatic logo shows and the
+    /// text previews in their summaries. It arrives after the photo is chosen, so the cards are built again.
+    /// </summary>
+    private void OnPhotoMetadataChanged() {
+        if (_disposed) return;
+        RefreshObjectCards();
+    }
+
     private void RefreshFields() {
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
         Fields.Clear();
@@ -328,6 +338,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         LibraryBrowser.Dispose();
         Session.DisconnectExport();
         Session.PhotoChanged -= OnPhotoChanged;
+        Session.PhotoMetadataChanged -= OnPhotoMetadataChanged;
         Session.PreviewRequested -= RequestPreview;
         Session.PropertyChanged -= OnSessionChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;

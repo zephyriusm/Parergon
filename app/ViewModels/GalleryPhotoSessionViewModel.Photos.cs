@@ -432,6 +432,7 @@ public sealed partial class GalleryPhotoSessionViewModel {
         image.Metadata = loadedImage.Metadata;
         SetLoadedImage(loadedImage);
         ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, loadedImage), loadedImage.Metadata);
+        PhotoMetadataChanged?.Invoke();
         RequestPreview();
     }
 
@@ -480,6 +481,7 @@ public sealed partial class GalleryPhotoSessionViewModel {
             SetLoadedImage(source);
             ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, source), source.Metadata);
             HasSourceImage = true;
+            PhotoMetadataChanged?.Invoke();
             SetStatus("Status_ImageLoadedChooseTemplate", "Loaded {0}; choose a template to render its preview.", image.DisplayName);
             RequestPreview();
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {

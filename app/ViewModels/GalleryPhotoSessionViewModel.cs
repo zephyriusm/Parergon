@@ -81,6 +81,11 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     }
 
     public event Action? PhotoChanged;
+    /// <summary>
+    /// The selected photo's information arrived or was edited. <see cref="PhotoChanged"/> fires on selection, before the
+    /// file is read, so anything shown from the photo's information (such as the brand behind an automatic logo) follows this.
+    /// </summary>
+    public event Action? PhotoMetadataChanged;
     public event Action<LoadedImage?>? PreviewRequested;
     public ObservableCollection<ImageItemViewModel> Images { get; } = [];
     public ImageDataViewModel ImageData { get; }
@@ -298,6 +303,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         _export = null;
         _canExport = null;
         PhotoChanged = null;
+        PhotoMetadataChanged = null;
         PreviewRequested = null;
         _lifetime.Dispose();
     }
