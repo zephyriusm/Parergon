@@ -10,6 +10,16 @@ public sealed partial class GalleryFieldEditorViewModel {
     private string _validationError = "";
     private bool _hasAcceptedCommit;
     private string _effectiveStyleSummary = "";
+    private bool _isCardSeparatorVisible = true;
+
+    /// <summary>
+    /// A card's separator is hidden while it has neither spacing nor a separator. Other fields keep it
+    /// true; the card owning the separator changes it as its gap or separator value changes.
+    /// </summary>
+    public bool IsCardSeparatorVisible {
+        get => _isCardSeparatorVisible;
+        internal set => SetProperty(ref _isCardSeparatorVisible, value);
+    }
     public string EffectiveStyleSummary {
         get => _effectiveStyleSummary;
         internal set {

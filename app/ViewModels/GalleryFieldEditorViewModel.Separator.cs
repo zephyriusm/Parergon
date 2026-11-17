@@ -22,6 +22,8 @@ public sealed class GallerySeparatorOption(string glyph, string label, Separator
     internal bool Matches(SeparatorSpec? spec) => (Value, spec) switch {
         (GlyphSeparator own, GlyphSeparator other) => own.Text == other.Text,
         (LineSeparator own, LineSeparator other) => own.Width <= 0 && other.Width <= 0,
+        // No separator draws nothing between the items, as plain space does.
+        (LineSeparator own, null) => own.Width <= 0,
         _ => false,
     };
 }

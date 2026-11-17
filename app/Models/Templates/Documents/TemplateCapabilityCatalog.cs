@@ -52,7 +52,12 @@ public static class TemplateCapabilityCatalog {
                 if (container is { AsCard: true, Layout: StackLayout }) {
                     foreach (var property in CardProperties) rules.Add(Rule(target, property));
                 }
-                if (container.Layout is StackLayout { Separator: not null }) rules.Add(Rule(target, "stack.separator"));
+                // A logo group always offers its separator, so one built without a separator can be given one.
+                // A card with a logo gets the same control; Gallery hides it while the card has no spacing
+                // and no separator, but keeps it reachable once either exists.
+                if (container.Layout is StackLayout { Separator: not null } || IsLogoGroup(container) || IsLogoCard(container)) {
+                    rules.Add(Rule(target, "stack.separator"));
+                }
                 if (!container.Children.IsDefault) {
                     foreach (var slot in container.Children) {
                         if (slot?.Node is not null) Node(slot.Node, container, rules);
@@ -61,6 +66,17 @@ public static class TemplateCapabilityCatalog {
                 break;
         }
     }
+
+    /// <summary>A horizontal stack of two or more logos and nothing else, edited in Gallery as one logo card.</summary>
+    public static bool IsLogoGroup(DesignNode node) => node is ContainerNode { Layout: StackLayout { Direction: StackDirection.Horizontal } } container
+        && !container.Children.IsDefault && container.Children.Length >= 2 && container.Children.All(child => child.Node is LogoNode);
+
+    /// <summary>
+    /// A horizontal card that contains a logo besides its other objects. Gallery offers its stack separator
+    /// so a card built without one can still be given one; the card hides the control while it has no spacing.
+    /// </summary>
+    public static bool IsLogoCard(DesignNode node) => node is ContainerNode { AsCard: true, Layout: StackLayout { Direction: StackDirection.Horizontal } } container
+        && !container.Children.IsDefault && container.Children.Length >= 2 && container.Children.Any(child => child.Node is LogoNode);
 
     private static CapabilityRule Rule(CapabilityTarget target, string property) => property switch {
         "stack.gap" => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable, Range = CardGapRange },

@@ -32,8 +32,7 @@ public static class GalleryLogoGroup {
         return null;
     }
 
-    public static bool IsGroup(DesignNode node) => node is ContainerNode { Layout: StackLayout { Direction: StackDirection.Horizontal } } container
-        && container.Children.Length >= 2 && container.Children.All(child => child.Node is LogoNode);
+    public static bool IsGroup(DesignNode node) => TemplateCapabilityCatalog.IsLogoGroup(node);
 }
 
 public sealed partial class GalleryObjectCardViewModel {

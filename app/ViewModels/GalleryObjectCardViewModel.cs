@@ -40,6 +40,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         foreach (var editor in fields.Where(editor => editor.IsTextContent)) editor.MetadataPreview = Preview;
         foreach (var editor in fields.Where(editor => editor.IsGraphicSource)) editor.CameraMake = metadata?.CameraMake;
         InitializeLogoPair(fields);
+        InitializeCardSeparator(fields);
         InitializeComposite(rows);
         // A plain show/hide switch lives in the card heading instead of its own block; a logo pair has its own section.
         var blocks = fields.Where(editor => !(editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean) && !IsLogoPairField(editor))
@@ -261,11 +262,13 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.BooleanValue) or nameof(GalleryFieldEditorViewModel.ContentSummary)
             or nameof(GalleryFieldEditorViewModel.SelectedFontFamily) or nameof(GalleryFieldEditorViewModel.SelectedLogo)
             or nameof(GalleryFieldEditorViewModel.SelectedSeparator)) {
+            RefreshCardSeparator();
             NotifyHeader();
             NotifyLogoPair();
             return;
         }
         if (e.PropertyName is nameof(GalleryFieldEditorViewModel.IsMixed)) {
+            RefreshCardSeparator();
             OnPropertyChanged(nameof(HasMixedValues));
             OnPropertyChanged(nameof(MixedValuesText));
             return;
@@ -273,6 +276,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         if (e.PropertyName is not nameof(GalleryFieldEditorViewModel.IsDirty)) return;
         RefreshStyleSummaries();
         UpdateCrossAxis();
+        RefreshCardSeparator();
         foreach (var name in new[] { nameof(IsBold), nameof(IsItalic), nameof(IsAlignLeft), nameof(IsAlignCenter), nameof(IsAlignRight), nameof(StyleSummary), nameof(WeightOptions), nameof(SelectedWeight), nameof(WeightHint), nameof(CanToggleItalic), nameof(ItalicHint), nameof(FontSizeText), nameof(ForegroundColor), nameof(ForegroundBrush) }) OnPropertyChanged(name);
         foreach (var command in new[] { ToggleItalicCommand, AlignLeftCommand, AlignCenterCommand, AlignRightCommand }) command.NotifyCanExecuteChanged();
         NotifyHeader();

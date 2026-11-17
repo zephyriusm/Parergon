@@ -4,7 +4,7 @@
              x:Class="Parergon.App.Views.GalleryFieldEditorView"
              Classes="gallery-field-editor"
              x:DataType="vm:GalleryFieldEditorViewModel">
-    <Border Padding="0,2">
+    <Border x:Name="GalleryFieldEditorRoot" Padding="0,2" IsVisible="{Binding IsCardSeparatorVisible}">
         <StackPanel Spacing="6">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock Classes="gallery-field-label" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />

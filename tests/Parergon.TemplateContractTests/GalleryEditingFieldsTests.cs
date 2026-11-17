@@ -259,6 +259,21 @@ public sealed class GalleryEditingFieldsTests {
     private static ComboBox Selector(GalleryFieldEditorView view, string value) => Assert.Single(
         view.GetVisualDescendants().OfType<ComboBox>(), control => control.ItemsSource is IEnumerable<GalleryFieldOption> options && options.Any(option => option.Value == value));
 
+    [Fact]
+    public Task A_card_separator_field_hides_its_view_when_it_has_no_spacing() =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            var editor = Editor("stack.separator", new GalleryMissingValue());
+            editor.IsCardSeparatorVisible = false;
+            WithView(editor, view => {
+                var root = view.FindControl<Border>("GalleryFieldEditorRoot");
+                Assert.NotNull(root);
+                Assert.False(root!.IsVisible);
+                editor.IsCardSeparatorVisible = true;
+                Assert.True(root.IsVisible);
+            });
+            await Task.CompletedTask;
+        });
+
     private static void WithView(GalleryFieldEditorViewModel editor, Action<GalleryFieldEditorView> check) {
         editor.TypedEditor.IsExpanded = true;
         var view = new GalleryFieldEditorView { DataContext = editor };

@@ -372,7 +372,7 @@ Gallery 中能改什么不由模板声明，而由对象的类型决定。`Templ
 | 文字 | `text.content`、`text.fontSize`、`text.align`、`text.font.familyId`、`text.font.weight`、`text.font.slant`、`text.foreground` |
 | Logo | `graphic.source` |
 | 卡片容器（`asCard` 的 Stack） | 共用的 `text.font.familyId` / `text.font.weight` / `text.font.slant` / `text.foreground`，以及 `stack.direction`、`stack.crossAlign`、`stack.gap`（0–40） |
-| 带分隔符的 Stack | `stack.separator` |
+| 带分隔符的 Stack、品牌组（横向、两个以上且全是 Logo 的 Stack，没有分隔符也开放），以及含 Logo 的横向 `asCard` 卡片（没有分隔符也开放；Gallery 在卡片无间距且无分隔符时隐藏控件） | `stack.separator` |
 | 叠加 InfoBar | `placement.anchor` |
 
 线条、留白、普通容器和边上的 InfoBar 没有开放项。带标签的文字仍是一个对象，开放项与普通文字相同。
