@@ -32,7 +32,18 @@ public sealed class GalleryWorkspaceLayoutTests {
     public Task Real_photo_workspaces_keep_navigation_panels_and_actions_inside_the_window(string culture, int width, int height) =>
         AvaloniaTestRuntime.RunAsync(async () => {
             using var fixture = new Fixture(culture, width, height);
+            var statuses = new List<string>();
+            fixture.Workspace.Gallery.Session.PropertyChanged += (_, e) => {
+                if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.StatusMessage)) {
+                    statuses.Add(fixture.Workspace.Gallery.Session.StatusMessage);
+                }
+            };
             await fixture.PreparePhotoAsync();
+            Assert.Contains(culture == "zh-CN" ? "正在生成预览…" : "Generating preview…", statuses);
+            Assert.DoesNotContain(statuses, status => status.Contains(
+                culture == "zh-CN" ? "请选择模板" : "choose a template", StringComparison.OrdinalIgnoreCase));
+            Assert.False(fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!
+                .FindControl<TextBlock>("GalleryPreviewStatus")!.IsVisible);
             fixture.Capture("gallery");
             AssertHeader(fixture);
             AssertGalleryLayout(fixture);

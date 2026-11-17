@@ -322,8 +322,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Status_ImagesCleared" xml:space="preserve"><value>Image collection cleared.</value></data>
   <data name="Status_ImagesRemoved" xml:space="preserve"><value>Removed {0} photo(s) from the list. Original files were kept.</value></data>
   <data name="Status_LoadingImage" xml:space="preserve"><value>Loading {0}…</value></data>
-  <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>Loaded {0}; choose a template to render its preview.</value></data>
-  <data name="Status_PreparingPreview" xml:space="preserve"><value>Preparing {0} preview…</value></data>
+  <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>Choose a template to generate a preview.</value></data>
+  <data name="Status_PreparingPreview" xml:space="preserve"><value>Generating preview…</value></data>
   <data name="Status_PreviewRendered" xml:space="preserve"><value>Rendered {0}: {1} × {2} px.</value></data>
   <data name="Status_PreviewRenderFailed" xml:space="preserve"><value>Unable to render {0} preview: {1}</value></data>
   <data name="Status_CurrentTemplate" xml:space="preserve"><value>current</value></data>

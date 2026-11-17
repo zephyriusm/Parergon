@@ -27,23 +27,103 @@ public sealed class GalleryCandidatePreviewTests {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("trial");
-        fixture.Gallery.Session.SelectedImage = photo;
+        await fixture.SelectPhotoAsync(photo);
         var source = fixture.Source(photo);
         fixture.Gallery.RequestPreview(source);
 
         fixture.Gallery.SelectTemplateForPreview(fixture.Gallery.SelectedTemplate!);
         var request = Assert.Single(fixture.Renderer.Requests);
+        Assert.Equal("Generating preview…", fixture.Gallery.Session.StatusMessage);
+        Assert.True(fixture.Gallery.Session.IsPreviewEmpty);
         var work = fixture.Gallery.PreviewWork;
         var rendered = fixture.Renderer.Complete(request);
         await work;
 
         Assert.Same(source, request.Input.PreviewSource);
         Assert.Same(rendered.Bitmap, fixture.Gallery.Session.PreviewBitmap);
+        Assert.False(fixture.Gallery.Session.IsPreviewEmpty);
         Assert.NotNull(photo.WatermarkInstance);
         Assert.NotEmpty(fixture.Gallery.Fields);
         Assert.False(fixture.Gallery.CanExport);
 
         Assert.Equal(fixture.Gallery.SelectedTemplate!.TemplateId, photo.WatermarkInstance!.Source.TemplateId);
+        var completedStatus = fixture.Gallery.Session.StatusMessage;
+        fixture.Gallery.RequestPreview(source);
+        Assert.Single(fixture.Renderer.Requests);
+        Assert.Equal(completedStatus, fixture.Gallery.Session.StatusMessage);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task A_missing_template_prompts_selection_then_generating_and_current_failure_replace_the_prompt(bool includesPeer) => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+        var template = fixture.Gallery.SelectedTemplate!;
+        fixture.Gallery.SelectedTemplate = null;
+        var photo = fixture.AddPhoto("missing-template");
+        if (includesPeer) fixture.AddPhoto("missing-template-peer");
+        await fixture.SelectPhotoAsync(photo);
+        fixture.Gallery.RequestPreview(fixture.Source(photo));
+
+        Assert.Equal("Choose a template to generate a preview.", fixture.Gallery.Session.StatusMessage);
+        Assert.True(fixture.Gallery.Session.IsPreviewEmpty);
+        Assert.Empty(fixture.Renderer.Requests);
+
+        fixture.Gallery.SelectTemplateForPreview(template);
+        Assert.Equal("Generating preview…", fixture.Gallery.Session.StatusMessage);
+        Assert.True(fixture.Gallery.Session.IsPreviewEmpty);
+        var request = Assert.Single(fixture.Renderer.Requests);
+        var work = fixture.Gallery.PreviewWork;
+        request.Completion.SetException(new InvalidOperationException("Controlled preview failure"));
+        await work;
+
+        Assert.True(fixture.Gallery.HasPreviewError);
+        Assert.Equal($"Unable to render {fixture.Gallery.ActiveTemplateName} preview: Controlled preview failure",
+            fixture.Gallery.Session.StatusMessage);
+        Assert.True(fixture.Gallery.Session.IsPreviewEmpty);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task A_late_preview_failure_cannot_replace_the_new_preview_status(bool completeNewestFirst) => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+        var photo = fixture.AddPhoto("late-failure");
+        await fixture.SelectPhotoAsync(photo);
+        fixture.Gallery.RequestPreview(fixture.Source(photo));
+        var oldRequest = Assert.Single(fixture.Renderer.Requests);
+        var oldWork = fixture.Gallery.PreviewWork;
+        var original = fixture.Gallery.SelectedTemplate!;
+        var id = Guid.NewGuid().ToString("N");
+        var alternative = new StudioLibraryEntryViewModel(original.Document with {
+            TemplateId = id,
+            Name = "Alternative",
+            CurrentRevision = original.Document.CurrentRevision with { TemplateId = id },
+        });
+        fixture.Gallery.LibraryEntries.Add(alternative);
+        fixture.Gallery.SelectTemplateForPreview(alternative);
+        var newRequest = fixture.Renderer.Requests[1];
+        var newWork = fixture.Gallery.PreviewWork;
+        Assert.True(oldRequest.Cancellation.IsCancellationRequested);
+        Assert.Equal("Generating preview…", fixture.Gallery.Session.StatusMessage);
+        if (completeNewestFirst) {
+            fixture.Renderer.Complete(newRequest);
+            await newWork;
+        }
+        var currentStatus = fixture.Gallery.Session.StatusMessage;
+
+        oldRequest.Completion.SetException(new InvalidOperationException("Outdated preview failure"));
+        await oldWork;
+
+        Assert.Equal(currentStatus, fixture.Gallery.Session.StatusMessage);
+        Assert.False(fixture.Gallery.HasPreviewError);
+        if (!completeNewestFirst) {
+            fixture.Renderer.Complete(newRequest);
+            await newWork;
+        }
+        Assert.False(fixture.Gallery.Session.IsPreviewEmpty);
     });
 
     [Fact]
@@ -263,6 +343,24 @@ public sealed class GalleryCandidatePreviewTests {
 
         public LoadedImage Source(ImageItemViewModel photo) => new(photo.SourcePath, photo.Format, photo.EncodedPixelSize,
             null, new ImageMetadata { Orientation = 1, CameraModel = "Controlled camera" });
+
+        public async Task SelectPhotoAsync(ImageItemViewModel photo) {
+            // Complete the unavailable fixture file's background load before controlling preview status.
+            var failedLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+                if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.StatusMessage)
+                    && Gallery.Session.StatusMessage.StartsWith("Unable to load source image:", StringComparison.Ordinal)) {
+                    failedLoad.TrySetResult();
+                }
+            }
+            Gallery.Session.PropertyChanged += OnStatusChanged;
+            try {
+                Gallery.Session.SelectedImage = photo;
+                await failedLoad.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            } finally {
+                Gallery.Session.PropertyChanged -= OnStatusChanged;
+            }
+        }
 
         public void Dispose() {
             Gallery.Dispose();

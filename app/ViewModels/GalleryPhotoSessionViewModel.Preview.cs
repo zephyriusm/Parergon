@@ -54,6 +54,21 @@ public sealed partial class GalleryPhotoSessionViewModel {
         SetStatus("Status_PreviewRendered", "Rendered {0}: {1} × {2} px.", templateName, result.Bitmap.PixelSize.Width, result.Bitmap.PixelSize.Height);
     }
 
+    internal void ReportPreviewRequiresTemplate() {
+        if (_isDisposed) return;
+        SetStatus("Status_ImageLoadedChooseTemplate", "Choose a template to generate a preview.");
+    }
+
+    internal void ReportPreviewPreparing() {
+        if (_isDisposed) return;
+        SetStatus("Status_PreparingPreview", "Generating preview…");
+    }
+
+    internal void ReportPreviewRenderFailure(string templateName, string message) {
+        if (_isDisposed) return;
+        SetStatus("Status_PreviewRenderFailed", "Unable to render {0} preview: {1}", templateName, message);
+    }
+
     internal void ClearPreview() {
         _fullCanvasPixelSize = default;
         SetPreviewBitmap(null);

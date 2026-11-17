@@ -515,7 +515,6 @@ public sealed partial class GalleryPhotoSessionViewModel {
             ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, source), source.Metadata);
             HasSourceImage = true;
             PhotoMetadataChanged?.Invoke();
-            SetStatus("Status_ImageLoadedChooseTemplate", "Loaded {0}; choose a template to render its preview.", image.DisplayName);
             RequestPreview();
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
         } catch (Exception exception) {

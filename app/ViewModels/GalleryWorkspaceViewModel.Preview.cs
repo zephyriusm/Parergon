@@ -24,7 +24,10 @@ public sealed partial class GalleryWorkspaceViewModel {
         if (_disposed || source is null || Session.SelectedImage is not { } photo
             || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase)) return;
         _currentSource = source;
-        if (photo.WatermarkInstance is not { } instance) return;
+        if (photo.WatermarkInstance is not { } instance) {
+            Session.ReportPreviewRequiresTemplate();
+            return;
+        }
         var edge = Session.CaptureDisplayLongEdge(source);
         var sameContent = ReferenceEquals(source, _requestedSource) && _requestedInstance == instance.InstanceId && _requestedRevision == instance.EditRevision
             && _requestedContext == _contextRevision;
@@ -38,6 +41,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         var generation = _previewGeneration;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _previewCancellation = cancellation;
+        Session.ReportPreviewPreparing();
         PreviewWork = RenderPreviewAsync(photo, instance, edge, generation, cancellation);
     }
 
@@ -57,7 +61,10 @@ public sealed partial class GalleryWorkspaceViewModel {
             _ = RefreshFontFallbackHintsAsync(result.Plan);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
         } catch (Exception exception) {
-            if (!_disposed && generation == _previewGeneration) SetPreviewError(exception.Message);
+            if (!_disposed && generation == _previewGeneration) {
+                SetPreviewError(exception.Message);
+                Session.ReportPreviewRenderFailure(ActiveTemplateName, exception.Message);
+            }
         } finally {
             if (ReferenceEquals(_previewCancellation, cancellation)) _previewCancellation = null;
             cancellation.Dispose();

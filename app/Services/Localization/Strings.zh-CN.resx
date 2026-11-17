@@ -322,8 +322,8 @@
   <data name="Status_ImagesCleared" xml:space="preserve"><value>已清空图像集合。</value></data>
   <data name="Status_ImagesRemoved" xml:space="preserve"><value>已从列表移除 {0} 张照片，原文件已保留。</value></data>
   <data name="Status_LoadingImage" xml:space="preserve"><value>正在加载 {0}…</value></data>
-  <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>已加载 {0}；请选择模板以生成预览。</value></data>
-  <data name="Status_PreparingPreview" xml:space="preserve"><value>正在准备“{0}”预览…</value></data>
+  <data name="Status_ImageLoadedChooseTemplate" xml:space="preserve"><value>请选择模板以生成预览。</value></data>
+  <data name="Status_PreparingPreview" xml:space="preserve"><value>正在生成预览…</value></data>
   <data name="Status_PreviewRendered" xml:space="preserve"><value>已渲染“{0}”：{1} × {2} 像素。</value></data>
   <data name="Status_PreviewRenderFailed" xml:space="preserve"><value>无法渲染“{0}”预览：{1}</value></data>
   <data name="Status_CurrentTemplate" xml:space="preserve"><value>当前模板</value></data>
