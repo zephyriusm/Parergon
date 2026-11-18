@@ -127,6 +127,10 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         ? FormatBatchSummary
         : _localizationService.Get("Inspector_NotConfigured", "Not configured");
 
+    public string FormatStatusSummary => IsJpegQualityVisible
+        ? $"{FormatBatchSummary} {JpegQuality}"
+        : FormatBatchSummary;
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(DestinationFolder)
         && Directory.Exists(DestinationFolder);
 
@@ -142,6 +146,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             }
 
             OnPropertyChanged(nameof(JpegQualityDisplay));
+            OnPropertyChanged(nameof(FormatStatusSummary));
             OnPropertyChanged(nameof(ExportSummary));
             OnPropertyChanged(nameof(ExportSummaryToolTip));
             NotifyResetAvailability();
@@ -214,6 +219,7 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(FileNameExample));
         OnPropertyChanged(nameof(HeaderSummary));
+        OnPropertyChanged(nameof(FormatStatusSummary));
         OnPropertyChanged(nameof(IsConfigured));
         OnPropertyChanged(nameof(IsJpegQualityVisible));
     }

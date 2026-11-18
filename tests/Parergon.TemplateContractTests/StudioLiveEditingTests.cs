@@ -103,6 +103,17 @@ public sealed class StudioLiveEditingTests {
         Assert.Equal(4, Gap(draft));
         Assert.False(workspace.HasError);
         Assert.False(workspace.HasPendingInputs);
+
+        workspace.NodeEditor.StackGap = "-1";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.True(workspace.HasPendingInputs);
+
+        // Reverting the field back to its value before the error clears the error immediately.
+        workspace.NodeEditor.StackGap = "4";
+        Assert.False(workspace.HasError);
+        Assert.Equal("", workspace.ErrorMessage);
+        Assert.False(workspace.HasPendingInputs);
     }
 
     [Fact]

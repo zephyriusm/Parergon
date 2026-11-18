@@ -119,7 +119,7 @@ public sealed class GalleryWorkspaceLayoutTests {
             var studioView = fixture.Window.FindControl<StudioView>("StudioWorkspaceView")!;
             var studioToolbar = Assert.Single(studioView.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("workspace-toolbar"));
-            Assert.Equal(52d, studioToolbar.Bounds.Height, 1);
+            Assert.Equal(44d, studioToolbar.Bounds.Height, 1);
             foreach (var buttonName in new[] { "StudioTemplatesButton", "StudioNewButton", "StudioCloseDraftButton", "StudioSaveButton", "StudioMoreActionsButton" }) {
                 AssertInside(studioView.FindControl<Button>(buttonName)!, studioToolbar);
             }
@@ -142,21 +142,27 @@ public sealed class GalleryWorkspaceLayoutTests {
         var header = fixture.Window.FindControl<Grid>("WorkspaceHeader")!;
         var galleryTab = fixture.Window.FindControl<RadioButton>("GalleryWorkspaceTab")!;
         var studioTab = fixture.Window.FindControl<RadioButton>("StudioWorkspaceTab")!;
-        Assert.Equal(56d, header.Bounds.Height, 1);
+        var statusBar = fixture.Window.FindControl<Border>("WorkspaceStatusBar")!;
+        Assert.Equal(74d, header.Bounds.Height, 1);
         AssertInside(header, content);
         AssertInside(galleryTab, header);
         AssertInside(studioTab, header);
         var galleryBounds = BoundsIn(galleryTab, header);
         var studioBounds = BoundsIn(studioTab, header);
-        Assert.InRange(Math.Abs((galleryBounds.Left + studioBounds.Right) / 2 - header.Bounds.Width / 2), 0, 1);
+        Assert.True(galleryBounds.Top >= 31);
+        Assert.True(studioBounds.Top >= 31);
+        Assert.True(galleryBounds.Left < studioBounds.Left);
+        Assert.True(studioBounds.Right < header.Bounds.Width / 2);
         Assert.Equal(fixture.Workspace.IsGalleryActive, galleryTab.IsChecked == true);
         Assert.Equal(fixture.Workspace.IsStudioActive, studioTab.IsChecked == true);
+        Assert.Equal(27d, statusBar.Bounds.Height, 1);
+        AssertInside(statusBar, content);
     }
 
     private static void AssertGalleryLayout(Fixture fixture) {
         var gallery = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
         var toolbar = gallery.FindControl<Border>("GalleryContextToolbar")!;
-        Assert.Equal(52d, toolbar.Bounds.Height, 1);
+        Assert.Equal(44d, toolbar.Bounds.Height, 1);
         AssertInside(toolbar, gallery);
 
         var grid = gallery.FindControl<Grid>("GalleryWorkspaceGrid")!;

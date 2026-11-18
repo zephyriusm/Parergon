@@ -404,6 +404,32 @@ public sealed class GalleryRealtimeEditingTests {
         Assert.Equal(2, fixture.Gallery.SelectedInspectorTabIndex);
     });
 
+    [Fact]
+    public Task Reverting_an_invalid_field_to_its_prior_value_clears_the_error() => AvaloniaTestRuntime.RunAsync(async () => {
+        using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        var photo = fixture.AddPhoto("revert");
+        fixture.Focus(photo);
+        var font = fixture.Field("text.fontSize");
+        var originalMode = font.SelectedMode;
+        var originalText = font.FontSizeText;
+
+        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+        font.FontSizeText = "-";
+        await Task.Delay(400, TestContext.Current.CancellationToken);
+        await fixture.Gallery.AutoEditWork;
+        Assert.True(font.HasValidationError);
+        Assert.True(fixture.Gallery.HasError);
+
+        font.FontSizeText = originalText;
+        font.SelectedMode = originalMode;
+        Assert.False(font.IsDirty);
+        Assert.False(font.HasValidationError);
+        Assert.False(fixture.Gallery.HasError);
+        Assert.Equal("", fixture.Gallery.Error);
+        Assert.Same(photo, fixture.Gallery.Session.SelectedImage);
+    });
+
     private sealed class Fixture : IDisposable {
         private readonly ServiceProvider _services;
         public Fixture() {

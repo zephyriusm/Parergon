@@ -36,10 +36,13 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
             thumbnailLongEdge,
             ThumbnailColorConfiguration.SourceIccToSrgb);
         DisplayName = Path.GetFileName(SourcePath);
+        DirectoryPath = Path.GetDirectoryName(SourcePath) ?? string.Empty;
         Metadata = new ImageMetadata { Orientation = Orientation };
     }
 
     public string DisplayName { get; }
+
+    public string DirectoryPath { get; }
 
     public string PhotoId { get; } = Guid.NewGuid().ToString("N");
 

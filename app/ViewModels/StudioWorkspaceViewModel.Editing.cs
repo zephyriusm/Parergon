@@ -22,6 +22,10 @@ public sealed partial class StudioWorkspaceViewModel {
         OnPropertyChanged(nameof(HasPendingInputs));
         OnPropertyChanged(nameof(HasUnsavedChanges));
         SetNotification("");
+        if (!HasPendingInputs) {
+            ValidationErrors.Clear();
+            SetError("");
+        }
         RefreshCommands();
         RefreshFeedback();
         ScheduleLiveApply();

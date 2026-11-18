@@ -44,6 +44,11 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style Selector=".gallery-workspace TextBlock.gallery-photo-path">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
 
     <Style Selector=".gallery-workspace Grid.photo-panel-header">
         <Setter Property="Margin" Value="14,12,12,10" />

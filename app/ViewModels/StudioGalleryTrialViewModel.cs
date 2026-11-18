@@ -99,7 +99,13 @@ public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable {
                 field.SetValidationError(exception.Message);
             }
         }
-        if (edits.Count != 0) Commit(_instances.CaptureCandidate(_instance, edits));
+        if (edits.Count != 0) {
+            Commit(_instances.CaptureCandidate(_instance, edits));
+        } else if (HasError && !_fields.Any(field => field.IsDirty || field.HasValidationError)) {
+            Error = "";
+            OnPropertyChanged(nameof(Error));
+            OnPropertyChanged(nameof(HasError));
+        }
         return Task.CompletedTask;
     }
 

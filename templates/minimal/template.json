@@ -3,7 +3,6 @@
   "formatVersion": 9,
   "id": "builtin.minimal-v8",
   "name": "Minimal",
-  "description": "A quiet four-edge frame with equal white borders and no information bar.",
   "category": "frame",
   "tags": ["minimal", "border"],
   "thumbnailId": "v8.minimal",

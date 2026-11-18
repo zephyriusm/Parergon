@@ -22,7 +22,7 @@
             <x:Double x:Key="FilmstripItem.Height">76</x:Double>
         </UserControl.Resources>
         <Grid x:Name="GalleryDropTarget" DragDrop.AllowDrop="True" Background="Transparent">
-        <Grid RowDefinitions="52,*">
+        <Grid RowDefinitions="44,*">
             <Border Grid.Row="0" Classes="workspace-toolbar" x:Name="GalleryContextToolbar">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -34,12 +34,22 @@
                                 ToolTip.Tip="{DynamicResource Gallery_NextPhoto}" AutomationProperties.Name="{DynamicResource Gallery_NextPhoto}">
                             <PathIcon Classes="lucide" Data="{StaticResource Geometry.ChevronRight}" />
                         </Button>
+                        <TextBlock Classes="gallery-photo-position" Margin="6,0,2,0"
+                                   Text="{Binding CurrentPhotoPosition}" IsVisible="{Binding HasCurrentPhoto}" />
+                        <Border Classes="toolbar-divider" IsVisible="{Binding HasCurrentPhoto}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Classes="gallery-photo-name" Text="{Binding Session.SelectedImage.DisplayName}"
-                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Session.SelectedImage.DisplayName}" />
-                        <TextBlock Classes="gallery-photo-position" Text="{Binding CurrentPhotoPosition}" />
-                    </StackPanel>
+                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center"
+                          IsVisible="{Binding HasCurrentPhoto}"
+                          ToolTip.Tip="{Binding Session.SelectedImage.SourcePath}">
+                        <PathIcon Grid.Column="0" Classes="lucide" Width="14" Height="14"
+                                  Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                  Data="{StaticResource Geometry.Folder}" />
+                        <TextBlock Grid.Column="1" x:Name="GalleryPhotoDirectory"
+                                   Classes="gallery-photo-path"
+                                   MaxWidth="520"
+                                   Text="{Binding Session.SelectedImage.DirectoryPath}"
+                                   TextTrimming="LeadingCharacterEllipsis" />
+                    </Grid>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                         <Button x:Name="GalleryUndoButton" Classes="ghost toolbar-icon" Command="{Binding UndoCommand}"
                                 ToolTip.Tip="{DynamicResource Gallery_UndoHint}" AutomationProperties.Name="{DynamicResource Studio_Undo}">

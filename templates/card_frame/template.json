@@ -3,7 +3,6 @@
   "formatVersion": 9,
   "id": "builtin.card-frame-v8",
   "name": "Card Frame",
-  "description": "A white card with a centered camera logo and model beneath the photo.",
   "category": "horizontal",
   "tags": ["card", "camera"],
   "thumbnailId": "v8.card-frame",

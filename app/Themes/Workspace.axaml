@@ -1,20 +1,34 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- The selected workspace tab shares the workspace surface, so the toolbar
-         and panels read as hanging from it. -->
+    <!-- Dual-row Chrome header (32px title bar + 42px left-aligned tab bar)
+         keeps workspace surfaces rectangular below a continuous divider. -->
     <Style Selector="Grid.workspace-header">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Chrome}" />
     </Style>
+    <Style Selector="Grid.workspace-header TextBlock.brand-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
+    </Style>
+    <Style Selector="TextBlock.window-document-title">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.workspace-tab-bar">
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.TabBar}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,1" />
+    </Style>
     <Style Selector="RadioButton.workspace-tab">
-        <Setter Property="Height" Value="44" />
-        <Setter Property="MinWidth" Value="132" />
-        <Setter Property="Padding" Value="24,0" />
-        <Setter Property="VerticalAlignment" Value="Bottom" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.WorkspaceTab}" />
+        <Setter Property="MinWidth" Value="104" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="10,10,0,0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -23,11 +37,17 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
     <Style Selector="RadioButton.workspace-tab TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.WorkspaceTab}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="RadioButton.workspace-tab:checked">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="RadioButton.workspace-tab:checked:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="RadioButton.workspace-tab:checked PathIcon">
@@ -37,15 +57,15 @@
         <Setter Property="Opacity" Value="0.5" />
     </Style>
     <Style Selector="Grid.workspace-header Border.window-chrome">
-        <Setter Property="Height" Value="56" />
+        <Setter Property="Height" Value="32" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Grid.workspace-header Button.window-control">
-        <Setter Property="Height" Value="56" />
+        <Setter Property="Height" Value="32" />
     </Style>
     <Style Selector="Border.workspace-toolbar">
-        <Setter Property="Height" Value="52" />
+        <Setter Property="Height" Value="44" />
         <Setter Property="Padding" Value="20,0" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
@@ -60,6 +80,46 @@
         <Setter Property="Margin" Value="4,0" />
         <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.workspace-status-bar">
+        <Setter Property="Height" Value="27" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Chrome}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-text">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-text.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-text.error">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Border.status-bar-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Margin" Value="2,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Ellipse.status-bar-dot">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+    </Style>
+    <Style Selector="Ellipse.status-bar-dot.unsaved">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="Ellipse.status-bar-dot.busy">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Ellipse.status-bar-dot.error">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
     </Style>
     <!-- Studio: the Gallery cards of the selected object's info bar. -->
     <Style Selector="Border.studio-card-section">

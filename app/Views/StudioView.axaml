@@ -206,6 +206,32 @@
             <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
         </Style>
+        <Style Selector="Expander.studio-inspector-expander">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader Grid > ContentPresenter">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Expander.studio-inspector-expander /template/ Border#ExpanderContent">
+            <Setter Property="Padding" Value="0,8,0,4" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
     </UserControl.Styles>
     <Grid Background="{DynamicResource Brush.Background.Surface}">
         <Grid RowDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsModalOpen}">
@@ -357,7 +383,7 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Background="{DynamicResource Brush.Background.Workspace}">
+                <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Workspace}">
                     <Border Padding="12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
                         <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                             <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
@@ -421,14 +447,6 @@
                         <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsPreviewBusy}" />
                     </Grid>
                     </Grid>
-                    <Border Grid.Row="2" Padding="12,8">
-                        <StackPanel Spacing="6">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasPreviewError}">
-                                <TextBlock Text="{Binding PreviewError}" TextWrapping="Wrap" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.Status.Error}" />
-                            </Grid>
-                            <TextBlock Text="{Binding PreviewContextSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                        </StackPanel>
-                    </Border>
                 </Grid>
 
                 <Border Grid.Column="2" Background="{DynamicResource Brush.Background.Panel}"
@@ -886,19 +904,6 @@
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StyleHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                 </StackPanel>
                                             </StackPanel>
-                                            <!-- A text's own label, such as F or ISO. -->
-                                            <StackPanel x:Name="StudioLabelGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsText, FallbackValue=False}">
-                                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLabel}" HorizontalAlignment="Left" />
-                                                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                                    <TextBlock Text="{DynamicResource Studio_GroupLabel}" VerticalAlignment="Center" />
-                                                    <ComboBox x:Name="StudioLabelModeInput" Grid.Column="1" ItemsSource="{Binding LabelOptions}" SelectedItem="{Binding Label, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelLabelText}" VerticalAlignment="Center" IsVisible="{Binding HasLabel}" />
-                                                    <TextBox x:Name="StudioLabelTextInput" Grid.Row="1" Grid.Column="1" Text="{Binding LabelText, Mode=TwoWay}" IsVisible="{Binding HasLabel}" />
-                                                </Grid>
-                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLabelHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                            </StackPanel>
                                             <!-- Arrangement of a stack: direction, alignment both ways, spacing. -->
                                             <StackPanel x:Name="StudioArrangementGroup" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack, FallbackValue=False}">
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupArrangement}" HorizontalAlignment="Left" />
@@ -1029,9 +1034,20 @@
                                             </StackPanel>
                                             <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
                                                        TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                            <Expander x:Name="StudioMoreGroup" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch"
+                                            <Expander x:Name="StudioMoreGroup" Classes="studio-inspector-expander" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch"
                                                       IsVisible="{Binding HasSelectedNode}">
                                                 <StackPanel Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel">
+                                                    <!-- A text's own label, such as F or ISO. -->
+                                                    <Grid x:Name="StudioLabelGroup" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"
+                                                          IsVisible="{Binding IsText}" ToolTip.Tip="{DynamicResource Studio_PanelLabelHint}">
+                                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GroupLabel}" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                                                        <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLabelText}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                   IsVisible="{Binding HasLabel}" />
+                                                        <ComboBox x:Name="StudioLabelModeInput" Grid.Row="1" ItemsSource="{Binding LabelOptions}" SelectedItem="{Binding Label, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBox x:Name="StudioLabelTextInput" Grid.Row="1" Grid.Column="1" MinWidth="0" Text="{Binding LabelText, Mode=TwoWay}" IsVisible="{Binding HasLabel}" />
+                                                    </Grid>
                                                     <!-- Pairs of half-width controls with their names above, as in the arrangement. A pair hides while it
                                                          could not show anything. -->
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding HasSizeUnderMore}">
@@ -1100,15 +1116,21 @@
                                                 </StackPanel>
                                             </Expander>
                                         </StackPanel>
-                                <Expander x:Name="StudioTemplateDetails" Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Text="{DynamicResource Studio_TemplateName}" />
-                                        <TextBox x:Name="StudioTemplateNameInput" Text="{Binding MetadataName, Mode=TwoWay}" />
-                                        <TextBlock Text="{DynamicResource Studio_TemplateDescription}" />
-                                        <TextBox x:Name="StudioTemplateDescriptionInput" Text="{Binding MetadataDescription, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="120" />
-                                        <TextBlock Text="{DynamicResource Studio_TemplateTags}" />
-                                        <TextBox x:Name="StudioTemplateTagsInput" Text="{Binding MetadataTags, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_TemplateTagsHint}" />
-                                    </StackPanel>
+                                <Expander x:Name="StudioTemplateDetails" Classes="studio-inspector-expander"
+                                          Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
+                                    <Expander.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                            <Binding Path="IsCanvasSelected" />
+                                            <Binding Path="$self.IsExpanded" />
+                                        </MultiBinding>
+                                    </Expander.IsVisible>
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                                        <TextBlock Classes="panel-subtitle" MinWidth="64" Text="{DynamicResource Studio_TemplateName}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                        <TextBox x:Name="StudioTemplateNameInput" Grid.Column="1" Text="{Binding MetadataName, Mode=TwoWay}" />
+                                        <TextBlock Grid.Row="1" Classes="panel-subtitle" MinWidth="64" Text="{DynamicResource Studio_TemplateTags}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                        <TextBox x:Name="StudioTemplateTagsInput" Grid.Row="1" Grid.Column="1" Text="{Binding MetadataTags, Mode=TwoWay}"
+                                                 PlaceholderText="{DynamicResource Studio_TemplateTagsHint}" />
+                                    </Grid>
                                 </Expander>
                             </StackPanel>
                         </ScrollViewer>
@@ -1134,18 +1156,19 @@
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" Padding="12,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Padding="12,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0"
+                    IsVisible="{Binding HasFooterNotice}">
                 <StackPanel Spacing="4">
                     <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
                     <TextBlock Text="{DynamicResource Studio_Saving}" IsVisible="{Binding IsSaving}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasError}">
                         <TextBlock x:Name="StudioErrorMessage" Text="{Binding ErrorMessage}" TextWrapping="Wrap" HorizontalAlignment="Left"
-                                   Foreground="{DynamicResource Brush.Status.Error}" />
+                                   VerticalAlignment="Center" Foreground="{DynamicResource Brush.Status.Error}" />
                         <Button x:Name="StudioLocateErrorButton" Grid.Column="1" Content="{DynamicResource Studio_LocateError}"
-                                Command="{Binding LocateErrorCommand}" IsVisible="{Binding CanLocateError}" VerticalAlignment="Top" />
+                                Command="{Binding LocateErrorCommand}" IsVisible="{Binding CanLocateError}" VerticalAlignment="Center" />
                     </Grid>
                     <TextBlock Text="{Binding NotificationMessage}" IsVisible="{Binding HasNotification}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding ValidationErrors}" MaxHeight="96">
+                    <ItemsControl ItemsSource="{Binding ValidationErrors}" MaxHeight="96" IsVisible="{Binding HasValidationErrors}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>

@@ -584,8 +584,8 @@
   <data name="Studio_AddInfoBar" xml:space="preserve"><value>新建内容</value></data>
   <data name="Studio_PlaceInfoBarFrame" xml:space="preserve"><value>将当前内容放置到侧边</value></data>
   <data name="Studio_PlaceInfoBarOverlay" xml:space="preserve"><value>叠加放置当前内容</value></data>
-  <data name="Library_Search" xml:space="preserve"><value>搜索名称、说明、标签</value></data>
-  <data name="Library_SearchHint" xml:space="preserve"><value>搜索模板名称、说明和标签</value></data>
+  <data name="Library_Search" xml:space="preserve"><value>搜索名称、标签</value></data>
+  <data name="Library_SearchHint" xml:space="preserve"><value>搜索模板名称和标签</value></data>
   <data name="Library_All" xml:space="preserve"><value>全部</value></data>
   <data name="Library_AllCategories" xml:space="preserve"><value>全部分类</value></data>
   <data name="Library_AllFrames" xml:space="preserve"><value>全部 Frame 模板</value></data>
@@ -1240,7 +1240,7 @@
   <data name="Studio_OverlayInset" xml:space="preserve"><value>留白</value></data>
   <data name="Studio_ClipCanvas" xml:space="preserve"><value>超出画布的部分裁掉</value></data>
   <data name="Studio_ClipReference" xml:space="preserve"><value>超出所在区域的部分裁掉</value></data>
-  <data name="Studio_TemplateTags" xml:space="preserve"><value>标签</value></data>
+  <data name="Studio_TemplateTags" xml:space="preserve"><value>搜索标签</value></data>
   <data name="Studio_TemplateTagsHint" xml:space="preserve"><value>用逗号分隔</value></data>
   <data name="Studio_InvalidFrameThickness" xml:space="preserve"><value>请输入不小于零的边框厚度。</value></data>
   <data name="Studio_InvalidBarSize" xml:space="preserve"><value>请输入不小于零的厚度。</value></data>

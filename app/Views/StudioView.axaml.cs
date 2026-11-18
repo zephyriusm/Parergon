@@ -81,6 +81,9 @@ public partial class StudioView : UserControl {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) || e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft)) {
             CancelToolbarTitleEdit();
         }
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.SelectedNode) && _workspace?.SelectedNode is not null) {
+            StudioTemplateDetails.IsExpanded = false;
+        }
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen)) return;
         if (_workspace?.IsModalOpen == true) {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();

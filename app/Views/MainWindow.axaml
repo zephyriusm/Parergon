@@ -12,7 +12,7 @@
         MinWidth="980"
         MinHeight="620"
         Icon="/Assets/Branding/zephyrius_yuanjiao_logo.ico"
-        Title="{Binding Gallery.Session.ApplicationTitle}"
+        Title="{Binding HeaderTitle}"
         WindowDecorations="{OnPlatform Windows=BorderOnly, Default=None}"
         ExtendClientAreaToDecorationsHint="{OnPlatform Windows=True, Default=False}"
         ExtendClientAreaTitleBarHeightHint="0"
@@ -25,115 +25,121 @@
         d:DesignHeight="780">
     <Border Classes="window-root" PointerPressed="OnWindowPointerPressed">
         <Grid>
-            <Grid RowDefinitions="56,*" IsEnabled="{Binding !IsCloseConfirmationOpen}">
-                <Grid x:Name="WorkspaceHeader" Grid.Row="0" Classes="workspace-header" ColumnDefinitions="*,Auto,*">
-                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="20,0" VerticalAlignment="Center">
-                        <Image Width="24" Height="24" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
-                        <TextBlock Classes="brand-title" VerticalAlignment="Center" Text="{Binding Gallery.Session.ApplicationTitle}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Stretch"
-                                IsEnabled="{Binding CanSwitchWorkspace}">
-                        <RadioButton x:Name="GalleryWorkspaceTab" GroupName="Workspace"
-                                     Classes="workspace-tab"
-                                     Theme="{StaticResource Theme.InspectorSegment}"
-                                     IsChecked="{Binding IsGalleryActive, Mode=OneWay}"
-                                     Command="{Binding ShowGalleryCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <PathIcon Classes="lucide" Width="20" Height="20" Data="{StaticResource Geometry.Image}" />
-                                <TextBlock Text="{DynamicResource Workspace_Gallery}" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton x:Name="StudioWorkspaceTab" GroupName="Workspace"
-                                     Classes="workspace-tab"
-                                     Theme="{StaticResource Theme.InspectorSegment}"
-                                     IsChecked="{Binding IsStudioActive, Mode=OneWay}"
-                                     Command="{Binding ShowStudioCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <PathIcon Classes="lucide" Width="20" Height="20" Data="{StaticResource Geometry.Workspaces}" />
-                                <TextBlock Text="{DynamicResource Workspace_Studio}" />
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-            <Border Grid.Row="0"
-                    Grid.Column="2"
-                    Classes="window-chrome"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top">
-                <Grid HorizontalAlignment="Right"
-                      ColumnDefinitions="46,46,46,46">
-                    <Button Grid.Column="0"
-                            x:Name="SettingsButton"
-                            Classes="window-control settings"
-                            ToolTip.Tip="{DynamicResource Window_Settings}">
-                        <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <Border MinWidth="200"
-                                        Padding="16"
-                                        Background="{DynamicResource Brush.Background.Surface}"
-                                        BorderBrush="{DynamicResource Brush.Border.Default}"
-                                        BorderThickness="1"
-                                        CornerRadius="8">
-                                    <StackPanel Spacing="{DynamicResource Spacing.S}">
-                                        <TextBlock Classes="inspector-group-title"
-                                                   Text="{DynamicResource Settings_Language}" />
-                                        <RadioButton GroupName="ApplicationLanguage"
-                                                     Content="{DynamicResource Language_Chinese}"
-                                                     IsChecked="{Binding Gallery.Session.IsChineseLanguage, Mode=OneWay}"
-                                                     Command="{Binding Gallery.Session.ChangeLanguageCommand}"
-                                                     CommandParameter="zh-CN" />
-                                        <RadioButton GroupName="ApplicationLanguage"
-                                                     Content="{DynamicResource Language_English}"
-                                                     IsChecked="{Binding Gallery.Session.IsEnglishLanguage, Mode=OneWay}"
-                                                     Command="{Binding Gallery.Session.ChangeLanguageCommand}"
-                                                     CommandParameter="en-US" />
-                                        <Border Height="1" Margin="0,8"
-                                                Background="{DynamicResource Brush.Divider}" />
-                                        <TextBlock Classes="inspector-group-title"
-                                                   Text="{DynamicResource Settings_Theme}" />
-                                        <RadioButton GroupName="ApplicationTheme"
-                                                     Content="{DynamicResource Theme_Dark}"
-                                                     IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
-                                                     Command="{Binding ChangeThemeCommand}"
-                                                     CommandParameter="{x:Static appearance:ApplicationTheme.Dark}" />
-                                        <RadioButton GroupName="ApplicationTheme"
-                                                     Content="{DynamicResource Theme_Light}"
-                                                     IsChecked="{Binding IsLightTheme, Mode=OneWay}"
-                                                     Command="{Binding ChangeThemeCommand}"
-                                                     CommandParameter="{x:Static appearance:ApplicationTheme.Light}" />
-                                        <Border Height="1" Margin="0,8"
-                                                Background="{DynamicResource Brush.Divider}" />
-                                        <Button Classes="ghost"
-                                                HorizontalAlignment="Stretch"
-                                                HorizontalContentAlignment="Left"
-                                                Content="{DynamicResource Settings_About}"
-                                                Click="OnAboutClick" />
-                                    </StackPanel>
-                                </Border>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-                    <Button Grid.Column="1"
-                            Classes="window-control minimize"
-                            Click="OnMinimizeClick"
-                            ToolTip.Tip="{DynamicResource Window_Minimize}">
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Minimize}" />
-                    </Button>
-                    <Button Grid.Column="2"
-                            Classes="window-control maximize"
-                            Click="OnMaximizeClick"
-                            ToolTip.Tip="{DynamicResource Window_MaximizeRestore}">
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Maximize}" />
-                    </Button>
-                    <Button Grid.Column="3"
-                            Classes="window-control close"
-                            Click="OnCloseClick"
-                            ToolTip.Tip="{DynamicResource Window_Close}">
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
-                    </Button>
-                </Grid>
-            </Border>
-
+            <Grid RowDefinitions="74,*,27" IsEnabled="{Binding !IsCloseConfirmationOpen}">
+                <Grid x:Name="WorkspaceHeader" Grid.Row="0" Classes="workspace-header" RowDefinitions="32,42">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="14,0" VerticalAlignment="Center">
+                            <Image Width="18" Height="18" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
+                            <TextBlock Classes="brand-title" VerticalAlignment="Center" Text="{Binding Gallery.Session.ApplicationTitle}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" x:Name="WorkspaceDocumentTitle" Classes="window-document-title"
+                                   HorizontalAlignment="Center" MaxWidth="460" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding HeaderTitle}" />
+                        <Border Grid.Column="2"
+                                Classes="window-chrome"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top">
+                            <Grid HorizontalAlignment="Right"
+                                  ColumnDefinitions="46,46,46,46">
+                                <Button Grid.Column="0"
+                                        x:Name="SettingsButton"
+                                        Classes="window-control settings"
+                                        ToolTip.Tip="{DynamicResource Window_Settings}">
+                                    <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <Border MinWidth="200"
+                                                    Padding="16"
+                                                    Background="{DynamicResource Brush.Background.Surface}"
+                                                    BorderBrush="{DynamicResource Brush.Border.Default}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <StackPanel Spacing="{DynamicResource Spacing.S}">
+                                                    <TextBlock Classes="inspector-group-title"
+                                                               Text="{DynamicResource Settings_Language}" />
+                                                    <RadioButton GroupName="ApplicationLanguage"
+                                                                 Content="{DynamicResource Language_Chinese}"
+                                                                 IsChecked="{Binding Gallery.Session.IsChineseLanguage, Mode=OneWay}"
+                                                                 Command="{Binding Gallery.Session.ChangeLanguageCommand}"
+                                                                 CommandParameter="zh-CN" />
+                                                    <RadioButton GroupName="ApplicationLanguage"
+                                                                 Content="{DynamicResource Language_English}"
+                                                                 IsChecked="{Binding Gallery.Session.IsEnglishLanguage, Mode=OneWay}"
+                                                                 Command="{Binding Gallery.Session.ChangeLanguageCommand}"
+                                                                 CommandParameter="en-US" />
+                                                    <Border Height="1" Margin="0,8"
+                                                            Background="{DynamicResource Brush.Divider}" />
+                                                    <TextBlock Classes="inspector-group-title"
+                                                               Text="{DynamicResource Settings_Theme}" />
+                                                    <RadioButton GroupName="ApplicationTheme"
+                                                                 Content="{DynamicResource Theme_Dark}"
+                                                                 IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                                                 Command="{Binding ChangeThemeCommand}"
+                                                                 CommandParameter="{x:Static appearance:ApplicationTheme.Dark}" />
+                                                    <RadioButton GroupName="ApplicationTheme"
+                                                                 Content="{DynamicResource Theme_Light}"
+                                                                 IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                                                 Command="{Binding ChangeThemeCommand}"
+                                                                 CommandParameter="{x:Static appearance:ApplicationTheme.Light}" />
+                                                    <Border Height="1" Margin="0,8"
+                                                            Background="{DynamicResource Brush.Divider}" />
+                                                    <Button Classes="ghost"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            Content="{DynamicResource Settings_About}"
+                                                            Click="OnAboutClick" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button Grid.Column="1"
+                                        Classes="window-control minimize"
+                                        Click="OnMinimizeClick"
+                                        ToolTip.Tip="{DynamicResource Window_Minimize}">
+                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Minimize}" />
+                                </Button>
+                                <Button Grid.Column="2"
+                                        Classes="window-control maximize"
+                                        Click="OnMaximizeClick"
+                                        ToolTip.Tip="{DynamicResource Window_MaximizeRestore}">
+                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Maximize}" />
+                                </Button>
+                                <Button Grid.Column="3"
+                                        Classes="window-control close"
+                                        Click="OnCloseClick"
+                                        ToolTip.Tip="{DynamicResource Window_Close}">
+                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Border Grid.Row="1" x:Name="WorkspaceTabBar" Classes="workspace-tab-bar">
+                        <StackPanel Orientation="Horizontal" Spacing="2" Margin="10,0"
+                                    HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                    IsEnabled="{Binding CanSwitchWorkspace}">
+                            <RadioButton x:Name="GalleryWorkspaceTab" GroupName="Workspace"
+                                         Classes="workspace-tab"
+                                         Theme="{StaticResource Theme.InspectorSegment}"
+                                         IsChecked="{Binding IsGalleryActive, Mode=OneWay}"
+                                         Command="{Binding ShowGalleryCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Image}" />
+                                    <TextBlock Text="{DynamicResource Workspace_Gallery}" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="StudioWorkspaceTab" GroupName="Workspace"
+                                         Classes="workspace-tab"
+                                         Theme="{StaticResource Theme.InspectorSegment}"
+                                         IsChecked="{Binding IsStudioActive, Mode=OneWay}"
+                                         Command="{Binding ShowStudioCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Workspaces}" />
+                                    <TextBlock Text="{DynamicResource Workspace_Studio}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
                 </Grid>
                 <Grid Grid.Row="1">
                     <views:GalleryView x:Name="GalleryWorkspaceView" DataContext="{Binding Gallery}"
@@ -141,6 +147,72 @@
                     <views:StudioView x:Name="StudioWorkspaceView" DataContext="{Binding Studio}"
                                       IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).IsStudioActive}" />
                 </Grid>
+                <Border Grid.Row="2" x:Name="WorkspaceStatusBar" Classes="workspace-status-bar">
+                    <Grid>
+                        <Grid IsVisible="{Binding IsGalleryActive}">
+                            <Grid x:Name="GalleryStatusBar" DataContext="{Binding Gallery}" x:DataType="vm:GalleryWorkspaceViewModel"
+                                  ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                                    <Ellipse Grid.Column="0" Classes="status-bar-dot"
+                                             Classes.busy="{Binding Session.IsExporting}"
+                                             Classes.error="{Binding HasPreviewError}" />
+                                    <TextBlock Grid.Column="1" x:Name="GalleryStatusBarMessage" Classes="status-bar-text"
+                                               Text="{Binding Session.StatusMessage}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <ProgressBar Grid.Column="2" Width="88" Height="4"
+                                                 Minimum="0"
+                                                 Maximum="{Binding Session.ExportProgressMaximum}"
+                                                 Value="{Binding Session.ExportProgressValue}"
+                                                 IsVisible="{Binding Session.IsExporting}"
+                                                 VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" x:Name="GalleryStatusBarExportProgress" Classes="status-bar-text muted"
+                                               Text="{Binding Session.ExportProgressText}"
+                                               IsVisible="{Binding Session.IsExporting}" />
+                                </Grid>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock x:Name="GalleryStatusBarTemplate" Classes="status-bar-text"
+                                               Text="{Binding ActiveTemplateName}" />
+                                    <Border Classes="status-bar-divider" />
+                                    <TextBlock x:Name="GalleryStatusBarFormat" Classes="status-bar-text muted"
+                                               Text="{Binding Session.OutputEditor.FormatStatusSummary}"
+                                               ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                                    <Border Classes="status-bar-divider" IsVisible="{Binding HasCurrentPhoto}" />
+                                    <TextBlock x:Name="GalleryStatusBarDimensions" Classes="status-bar-text muted"
+                                               Text="{Binding CurrentPhotoDimensions}"
+                                               IsVisible="{Binding HasCurrentPhoto}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                        <Grid IsVisible="{Binding IsStudioActive}">
+                            <Grid x:Name="StudioStatusBar" DataContext="{Binding Studio}" x:DataType="vm:StudioWorkspaceViewModel"
+                                  ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                                    <Ellipse Grid.Column="0" Classes="status-bar-dot"
+                                             IsVisible="{Binding HasDraft}"
+                                             Classes.unsaved="{Binding HasUnsavedChanges}"
+                                             Classes.error="{Binding HasPreviewError}" />
+                                    <TextBlock Grid.Column="1" x:Name="StudioStatusBarState" Classes="status-bar-text"
+                                               Text="{Binding DraftStateText}"
+                                               ToolTip.Tip="{Binding DraftStateHint}" />
+                                    <TextBlock Grid.Column="2" x:Name="StudioStatusBarError" Classes="status-bar-text error"
+                                               Text="{Binding PreviewError}"
+                                               IsVisible="{Binding HasPreviewError}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock x:Name="StudioStatusBarPhoto" Classes="status-bar-text muted"
+                                               Text="{Binding PreviewPhotoName}"
+                                               IsVisible="{Binding PreviewPhotoName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <Border Classes="status-bar-divider"
+                                            IsVisible="{Binding PreviewContextSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock x:Name="StudioStatusBarContext" Classes="status-bar-text muted"
+                                               Text="{Binding PreviewContextSummary}"
+                                               IsVisible="{Binding PreviewContextSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
             </Grid>
             <Border x:Name="StudioExitConfirmation" Background="#99000000"
                     IsVisible="{Binding IsCloseConfirmationOpen}">

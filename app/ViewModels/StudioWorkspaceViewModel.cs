@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
@@ -107,6 +108,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         InitializeCards();
         InitializeTemplates();
         _localization.CultureChanged += OnCultureChanged;
+        ValidationErrors.CollectionChanged += OnValidationErrorsChanged;
     }
 
     public StudioDraft? ActiveDraft => _activeDraft;
@@ -143,6 +145,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public string NotificationMessage => _notificationMessage;
     public bool HasError => ErrorMessage.Length != 0;
     public bool HasNotification => NotificationMessage.Length != 0;
+    public bool HasValidationErrors => ValidationErrors.Count != 0;
+    public bool HasFooterNotice => IsBusy || IsSaving || HasError || HasNotification || HasValidationErrors;
     public string NamingDialogTitle => _namingOperation switch {
         StudioSaveOperation.SaveCopy => Text("Studio_SaveCopyTitle", "Save a template copy"),
         StudioSaveOperation.Save => Text("Studio_SaveTitle", "Save template"),
@@ -391,9 +395,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshCommands();
     }
 
-    private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); RefreshDraftState(); }
+    private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); OnPropertyChanged(nameof(HasFooterNotice)); RefreshDraftState(); }
     private void SetSaving(bool value) {
         SetProperty(ref _isSaving, value, nameof(IsSaving));
+        OnPropertyChanged(nameof(HasFooterNotice));
         RefreshDraftState();
         // Input typed while saving waited for the save; publish it now.
         if (!value) ScheduleLiveApply();
@@ -402,10 +407,19 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         ClearErrorLocation();
         SetProperty(ref _errorMessage, value, nameof(ErrorMessage));
         OnPropertyChanged(nameof(HasError));
+        OnPropertyChanged(nameof(HasFooterNotice));
         OnPropertyChanged(nameof(DraftStateText));
         OnPropertyChanged(nameof(DraftStateHint));
     }
-    private void SetNotification(string value) { SetProperty(ref _notificationMessage, value, nameof(NotificationMessage)); OnPropertyChanged(nameof(HasNotification)); }
+    private void SetNotification(string value) {
+        SetProperty(ref _notificationMessage, value, nameof(NotificationMessage));
+        OnPropertyChanged(nameof(HasNotification));
+        OnPropertyChanged(nameof(HasFooterNotice));
+    }
+    private void OnValidationErrorsChanged(object? sender, NotifyCollectionChangedEventArgs e) {
+        OnPropertyChanged(nameof(HasValidationErrors));
+        OnPropertyChanged(nameof(HasFooterNotice));
+    }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private void OnCultureChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(NamingDialogTitle));
@@ -443,6 +457,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _pendingDraftChange = null;
         ClosePendingPhotoEffectDraft();
         ClearPreview();
+        ValidationErrors.CollectionChanged -= OnValidationErrorsChanged;
         _localization.CultureChanged -= OnCultureChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();

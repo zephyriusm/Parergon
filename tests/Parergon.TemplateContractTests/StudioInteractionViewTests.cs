@@ -148,7 +148,10 @@ public sealed class StudioInteractionViewTests {
 
             studio.SelectedNode = studio.RootNodes[0].Children[0];
             await DrainAsync(window, view);
-            Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioLabelModeInput") && Shown("StudioMoreGroup"));
+            Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioMoreGroup"));
+            Assert.False(view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded);
+            Assert.Contains(view.FindControl<Expander>("StudioMoreGroup")!,
+                view.FindControl<Control>("StudioLabelModeInput")!.GetLogicalAncestors());
             // Alignment moves the lines inside the text's box. This text is as wide as its line, so there is none
             // to offer and italic takes the left half; a width of its own brings the alignment back.
             Assert.False(studio.TextStyleEditor!.ShowsAlignment || Shown("StudioStyleAlign"));
@@ -217,7 +220,7 @@ public sealed class StudioInteractionViewTests {
             view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
             await DrainAsync(window, view);
             // A text has a size and what it does when empty; there is no “shown when” condition and nothing about overflow.
-            Assert.True(Shown("StudioSizeWidthMode") && Shown("StudioSizeHeightMode") && Shown("StudioWhenEmptyInput"));
+            Assert.True(Shown("StudioLabelModeInput") && Shown("StudioSizeWidthMode") && Shown("StudioSizeHeightMode") && Shown("StudioWhenEmptyInput"));
             Assert.Null(view.FindControl<Control>("StudioVisibleFieldInput"));
             Assert.False(Shown("StudioOverflowInput") || Shown("StudioPaddingXInput"));
             Capture(view, "studio-panel-text");
@@ -298,7 +301,7 @@ public sealed class StudioInteractionViewTests {
             // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.
             studio.SelectCanvasCommand.Execute(null);
             await DrainAsync(window, view);
-            Assert.True(Shown("StudioLayoutPanel") && Shown("StudioLayoutDiagram") && Shown("StudioEdgeKind") && Shown("StudioPhotoRadiusInput"));
+            Assert.True(Shown("StudioLayoutPanel") && Shown("StudioLayoutDiagram") && Shown("StudioEdgeKind") && Shown("StudioPhotoRadiusInput") && Shown("StudioTemplateDetails"));
             // No object is selected, so none of an object's own groups shows, empty or not.
             Assert.False(Shown("StudioObjectPanel") || Shown("StudioTextStyleGroup") || Shown("StudioInfoBarGroup") || Shown("StudioLabelGroup")
                 || Shown("StudioArrangementGroup") || Shown("StudioSeparatorGroup") || Shown("StudioMoreGroup"));

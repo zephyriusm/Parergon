@@ -237,6 +237,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         InvalidatePreview();
         ActivateSelectedTemplate(refresh: false);
         RefreshFields();
+        ReportInputErrors(Fields);
         ScheduleAutoEdits();
     }
 
@@ -277,6 +278,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         if (e.PropertyName == nameof(GalleryFieldEditorViewModel.IsDirty)) {
             if (!_suppressAutoEdits && sender is GalleryFieldEditorViewModel field) {
                 field.SetValidationError("");
+                ReportInputErrors(Fields);
                 ScheduleAutoEdits();
             }
             OnPropertyChanged(nameof(HasPendingInputs));
@@ -286,7 +288,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SelectedImage)) OnPropertyChanged(nameof(CurrentPhotoPosition));
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SelectedImage)) {
+            OnPropertyChanged(nameof(HasCurrentPhoto));
+            OnPropertyChanged(nameof(CurrentPhotoDimensions));
+            OnPropertyChanged(nameof(CurrentPhotoPosition));
+        }
         if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting)) {
             if (Session.IsExporting) SelectedInspectorTabIndex = 2;
             OnPropertyChanged(nameof(ExportActionCommand));
@@ -300,6 +306,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             foreach (ImageItemViewModel photo in e.NewItems) InitializePhotoFromSelection(photo);
         }
         PrunePhotoState();
+        OnPropertyChanged(nameof(HasCurrentPhoto));
+        OnPropertyChanged(nameof(CurrentPhotoDimensions));
         OnPropertyChanged(nameof(CurrentPhotoPosition));
         OnPropertyChanged(nameof(HasClosePendingInputs));
         RefreshCommands();

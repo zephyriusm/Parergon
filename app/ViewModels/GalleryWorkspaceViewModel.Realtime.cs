@@ -51,7 +51,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         var targets = new[] { photo }.Concat(includePeers ? BatchPeers(photo) : []).Where(target => !UsesTemplate(target)).ToArray();
         if (targets.Length == 0) {
             if (includePeers) OnBatchSelectionChanged();
-            if (refresh) { RefreshFields(); ScheduleAutoEdits(); RequestPreview(_currentSource); }
+            if (refresh) { RefreshFields(); ReportInputErrors(Fields); ScheduleAutoEdits(); RequestPreview(_currentSource); }
             return;
         }
         CancelAutoEdits();
@@ -67,7 +67,7 @@ public sealed partial class GalleryWorkspaceViewModel {
         }
         RecordHistory(before, targets.Select(target => CapturePhotoState(target)).ToArray());
         if (targets.Contains(photo)) InvalidatePreview();
-        if (refresh) { RefreshFields(); ScheduleAutoEdits(); RequestPreview(_currentSource); }
+        if (refresh) { RefreshFields(); ReportInputErrors(Fields); ScheduleAutoEdits(); RequestPreview(_currentSource); }
         OnBatchSelectionChanged();
     }
 

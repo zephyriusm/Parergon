@@ -57,6 +57,7 @@
 
                     <!-- Hue-free greys keep frame and text colors in photos readable. -->
                     <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#E6E8EB" />
+                    <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#EFF1F4" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#EDEEF0" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#E2E4E7" />
                 </ResourceDictionary>
@@ -112,6 +113,7 @@
                     <!-- Semi's light dark-mode primary needs dark text to stay legible. -->
                     <SolidColorBrush x:Key="Brush.Accent.Foreground" Color="#0B1B30" />
                     <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#141417" />
+                    <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#1B1B1F" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1A1A1D" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#141417" />
                 </ResourceDictionary>

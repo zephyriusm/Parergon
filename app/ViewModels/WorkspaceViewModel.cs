@@ -37,6 +37,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
             () => CanApplyStudioDraftToGallery);
         Studio.ApplyToGalleryCommand = ApplyStudioDraftToGalleryCommand;
         Gallery.PropertyChanged += OnGalleryPropertyChanged;
+        Gallery.Session.PropertyChanged += OnGallerySessionPropertyChanged;
         Gallery.StudioDraftRequested += OnStudioDraftRequested;
         Studio.PropertyChanged += OnStudioPropertyChanged;
         Studio.LibraryEntries.CollectionChanged += OnStudioLibraryChanged;
@@ -53,6 +54,18 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     public ApplicationWorkspace ActiveWorkspace => _activeWorkspace;
     public bool IsGalleryActive => _activeWorkspace == ApplicationWorkspace.Gallery;
     public bool IsStudioActive => _activeWorkspace == ApplicationWorkspace.Studio;
+    public string CurrentDocumentTitle => IsGalleryActive
+        ? Gallery.Session.SelectedImage?.DisplayName ?? ""
+        : Studio.HasDraft
+            ? (Studio.HasUnsavedChanges ? $"● {Studio.DraftDisplayName}" : Studio.DraftDisplayName)
+            : "";
+    public string HeaderTitle {
+        get {
+            var appTitle = Gallery.Session.ApplicationTitle;
+            var docTitle = CurrentDocumentTitle;
+            return string.IsNullOrEmpty(docTitle) ? appTitle : $"{docTitle} — {appTitle}";
+        }
+    }
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
     public bool CanSwitchWorkspace => !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen;
     public string CloseConfirmationMessage => Gallery.HasClosePendingInputs
@@ -142,6 +155,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         OnPropertyChanged(nameof(ActiveWorkspace));
         OnPropertyChanged(nameof(IsGalleryActive));
         OnPropertyChanged(nameof(IsStudioActive));
+        RefreshHeaderTitle();
         RefreshGalleryLibraryIfNeeded();
     }
 
@@ -168,7 +182,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         RefreshNavigation();
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(CloseConfirmationMessage));
+    private void OnCultureChanged(object? sender, EventArgs e) {
+        OnPropertyChanged(nameof(CloseConfirmationMessage));
+        RefreshHeaderTitle();
+    }
 
     private void OnThemeChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(IsDarkTheme));
@@ -177,6 +194,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
 
     private void OnStudioPropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.HasUnsavedChanges)) OnPropertyChanged(nameof(CloseConfirmationMessage));
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.HasDraft)
+            or nameof(StudioWorkspaceViewModel.DraftDisplayName)
+            or nameof(StudioWorkspaceViewModel.HasUnsavedChanges)) RefreshHeaderTitle();
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.IsModalOpen)) RefreshNavigation();
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.HasDraft) or nameof(StudioWorkspaceViewModel.IsBusy)
             or nameof(StudioWorkspaceViewModel.IsSaving) or nameof(StudioWorkspaceViewModel.HasPendingInputs)) RefreshApplyDraft();
@@ -191,6 +211,16 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsBusy)) RefreshGalleryLibraryIfNeeded();
         if (e.PropertyName is nameof(GalleryWorkspaceViewModel.SelectedTemplate) or nameof(GalleryWorkspaceViewModel.IsBusy))
             OpenSelectedTemplateInStudioCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnGallerySessionPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectedImage)
+            or nameof(GalleryPhotoSessionViewModel.ApplicationTitle)) RefreshHeaderTitle();
+    }
+
+    private void RefreshHeaderTitle() {
+        OnPropertyChanged(nameof(CurrentDocumentTitle));
+        OnPropertyChanged(nameof(HeaderTitle));
     }
 
     private void OnStudioLibraryChanged(object? sender, NotifyCollectionChangedEventArgs e) {
@@ -234,6 +264,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         _disposed = true;
         if (ReferenceEquals(Gallery.LibraryEditInStudioCommand, OpenSelectedTemplateInStudioCommand)) Gallery.LibraryEditInStudioCommand = null;
         Gallery.StudioDraftRequested -= OnStudioDraftRequested;
+        Gallery.Session.PropertyChanged -= OnGallerySessionPropertyChanged;
         Gallery.PropertyChanged -= OnGalleryPropertyChanged;
         Studio.PropertyChanged -= OnStudioPropertyChanged;
         Studio.LibraryEntries.CollectionChanged -= OnStudioLibraryChanged;

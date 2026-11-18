@@ -3,7 +3,6 @@
   "formatVersion": 9,
   "id": "builtin.classic-camera-v8",
   "name": "Classic Camera",
-  "description": "A camera identity and exposure footer rebuilt with v8 containers and typed metadata bindings.",
   "category": "horizontal",
   "tags": ["camera", "classic"],
   "thumbnailId": "v8.classic-camera",
