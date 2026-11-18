@@ -412,6 +412,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_OperationFailed" xml:space="preserve"><value>Operation failed: {0}</value></data>
   <data name="Studio_SaveAsTitle" xml:space="preserve"><value>Save template as</value></data>
   <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>Save a template copy</value></data>
+  <data name="Studio_SaveTitle" xml:space="preserve"><value>Save template</value></data>
+  <data name="Studio_RenameTemplateHint" xml:space="preserve"><value>Click to rename template</value></data>
   <data name="Studio_CopyName" xml:space="preserve"><value>{0} copy</value></data>
   <data name="Studio_InvalidGap" xml:space="preserve"><value>Enter a finite nonnegative spacing value.</value></data>
   <data name="Studio_InvalidName" xml:space="preserve"><value>Enter a nonempty template name without control characters.</value></data>

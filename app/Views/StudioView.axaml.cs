@@ -23,10 +23,11 @@ public partial class StudioView : UserControl {
         InitializeOutline();
         // Leaving a text field publishes what was typed and ends that undo step.
         AddHandler(LostFocusEvent, (_, e) => {
-            if (e.Source is TextBox) _workspace?.CompleteTyping();
+            if (e.Source is TextBox input && !ReferenceEquals(input, StudioToolbarTitleInput)) _workspace?.CompleteTyping();
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, e) => {
-            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && e.Source is TextBox { AcceptsReturn: false }) _workspace?.CompleteTyping();
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
+                && e.Source is TextBox { AcceptsReturn: false } input && !ReferenceEquals(input, StudioToolbarTitleInput)) _workspace?.CompleteTyping();
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
@@ -41,6 +42,7 @@ public partial class StudioView : UserControl {
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e) {
+        CancelToolbarTitleEdit();
         DetachWorkspace();
         _workspace = DataContext as StudioWorkspaceViewModel;
         if (_workspace is not null) {
@@ -76,6 +78,9 @@ public partial class StudioView : UserControl {
     }
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) || e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft)) {
+            CancelToolbarTitleEdit();
+        }
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen)) return;
         if (_workspace?.IsModalOpen == true) {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -106,6 +111,43 @@ public partial class StudioView : UserControl {
     }
 
     private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => StudioNewButton.Flyout?.Hide();
+
+    private void OnToolbarTitleClick(object? sender, RoutedEventArgs e) {
+        if (_workspace is not { HasDraft: true } workspace) return;
+        StudioToolbarTitleInput.Text = workspace.DraftDisplayName;
+        StudioToolbarTitleButton.IsVisible = false;
+        StudioToolbarTitleInput.IsVisible = true;
+        StudioToolbarTitleInput.Focus();
+        StudioToolbarTitleInput.SelectAll();
+    }
+
+    private void OnToolbarTitleKeyDown(object? sender, KeyEventArgs e) {
+        if (e.Key == Key.Enter) {
+            CommitToolbarTitleEdit();
+            e.Handled = true;
+        } else if (e.Key == Key.Escape) {
+            CancelToolbarTitleEdit();
+            e.Handled = true;
+        }
+    }
+
+    private void OnToolbarTitleLostFocus(object? sender, RoutedEventArgs e) => CommitToolbarTitleEdit();
+
+    private void CommitToolbarTitleEdit() {
+        if (!StudioToolbarTitleInput.IsVisible) return;
+        var next = StudioToolbarTitleInput.Text?.Trim() ?? "";
+        StudioToolbarTitleInput.IsVisible = false;
+        StudioToolbarTitleButton.IsVisible = true;
+        if (_workspace is not { HasDraft: true } workspace || next.Length == 0 || next == workspace.DraftDisplayName) return;
+        workspace.MetadataName = next;
+        workspace.CompleteTyping();
+    }
+
+    private void CancelToolbarTitleEdit() {
+        if (!StudioToolbarTitleInput.IsVisible) return;
+        StudioToolbarTitleInput.IsVisible = false;
+        StudioToolbarTitleButton.IsVisible = true;
+    }
 
     private void OnErrorFocusRequested(string controlName) {
         var workspace = _workspace;

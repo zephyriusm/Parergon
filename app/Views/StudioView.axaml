@@ -167,16 +167,65 @@
         <Style Selector="TextBlock.draft-state.unsaved">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
         </Style>
+        <Style Selector="Ellipse.studio-state-dot">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+        </Style>
+        <Style Selector="Ellipse.studio-state-dot.unsaved">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+        </Style>
+        <Style Selector="Button.studio-title-trigger">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Cursor" Value="IBeam" />
+        </Style>
+        <Style Selector="Button.studio-title-trigger PathIcon.studio-title-edit-icon">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Button.studio-title-trigger:pointerover PathIcon.studio-title-edit-icon">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.studio-close-draft">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Button.studio-close-draft /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Button.studio-close-draft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Button.studio-close-draft:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
     </UserControl.Styles>
     <Grid Background="{DynamicResource Brush.Background.Surface}">
         <Grid RowDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsModalOpen}">
             <Border Classes="workspace-toolbar">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <ToggleButton x:Name="StudioTemplatesButton" Content="{DynamicResource Studio_Templates}"
-                                      IsChecked="{Binding IsLibraryExpanded, Mode=TwoWay}" IsEnabled="{Binding HasDraft}" />
-                        <Button x:Name="StudioNewButton" Content="{DynamicResource Studio_New}">
+                        <ToggleButton x:Name="StudioTemplatesButton" IsChecked="{Binding IsLibraryExpanded, Mode=TwoWay}"
+                                      IsEnabled="{Binding HasDraft}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Workspaces}" />
+                                <TextBlock Text="{DynamicResource Studio_Templates}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button x:Name="StudioNewButton">
                             <!-- A new template starts from one of five layouts, one per template category. -->
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
+                                <TextBlock Text="{DynamicResource Studio_New}" VerticalAlignment="Center" />
+                                <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.7" />
+                            </StackPanel>
                             <Button.Flyout>
                                 <Flyout Placement="BottomEdgeAlignedLeft">
                                     <StackPanel Spacing="8">
@@ -195,28 +244,54 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <Border Classes="toolbar-divider" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{Binding DraftDisplayName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="StudioBasedOn" Classes="panel-subtitle" Text="{Binding BasedOnText}" IsVisible="{Binding HasBasedOn}"
-                                       VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button x:Name="StudioToolbarTitleButton" Classes="ghost studio-title-trigger"
+                                IsVisible="{Binding HasDraft}" Click="OnToolbarTitleClick"
+                                ToolTip.Tip="{DynamicResource Studio_RenameTemplateHint}"
+                                AutomationProperties.Name="{DynamicResource Studio_RenameTemplateHint}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock x:Name="StudioToolbarTitleText" Text="{Binding DraftDisplayName}"
+                                           FontWeight="SemiBold" MaxWidth="240" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                                <PathIcon Classes="lucide studio-title-edit-icon" Width="12" Height="12" Data="{StaticResource Geometry.Edit}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBox x:Name="StudioToolbarTitleInput" IsVisible="False" Width="200" MinWidth="120"
+                                 Height="28" MinHeight="28" Padding="8,0" FontWeight="SemiBold"
+                                 VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Studio_TemplateName}"
+                                 KeyDown="OnToolbarTitleKeyDown" LostFocus="OnToolbarTitleLostFocus" />
+                        <TextBlock x:Name="StudioBasedOn" Classes="panel-subtitle" Text="{Binding BasedOnText}" IsVisible="{Binding HasBasedOn}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Ellipse Classes="studio-state-dot" Classes.unsaved="{Binding HasUnsavedChanges}" IsVisible="{Binding HasDraft}" />
+                            <TextBlock x:Name="StudioDraftState" Classes="panel-subtitle draft-state" Classes.unsaved="{Binding HasUnsavedChanges}"
+                                       Text="{Binding DraftStateText}" ToolTip.Tip="{Binding DraftStateHint}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock x:Name="StudioDraftState" Classes="panel-subtitle draft-state" Classes.unsaved="{Binding HasUnsavedChanges}"
-                                   Text="{Binding DraftStateText}" ToolTip.Tip="{Binding DraftStateHint}" TextTrimming="CharacterEllipsis"
-                                   HorizontalAlignment="Left" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="StudioUndoButton" Content="{DynamicResource Studio_Undo}" Command="{Binding UndoCommand}" />
-                        <Button x:Name="StudioRedoButton" Content="{DynamicResource Studio_Redo}" Command="{Binding RedoCommand}" />
-                        <Button x:Name="StudioSaveButton" Classes="primary" Content="{DynamicResource Studio_Save}" Command="{Binding SaveCommand}" />
-                        <Button x:Name="StudioMoreActionsButton" Content="{DynamicResource Studio_MoreActions}" IsEnabled="{Binding HasDraft}">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button x:Name="StudioUndoButton" Classes="ghost toolbar-icon" Command="{Binding UndoCommand}"
+                                ToolTip.Tip="{DynamicResource Studio_Undo}" AutomationProperties.Name="{DynamicResource Studio_Undo}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Undo}" />
+                        </Button>
+                        <Button x:Name="StudioRedoButton" Classes="ghost toolbar-icon" Command="{Binding RedoCommand}"
+                                ToolTip.Tip="{DynamicResource Studio_Redo}" AutomationProperties.Name="{DynamicResource Studio_Redo}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Redo}" />
+                        </Button>
+                        <Border Classes="toolbar-divider" />
+                        <Button x:Name="StudioCloseDraftButton" Classes="studio-close-draft" Margin="4,0,0,0"
+                                Content="{DynamicResource Studio_CloseDraft}"
+                                Command="{Binding CloseDraftCommand}" IsVisible="{Binding HasDraft}" />
+                        <Button x:Name="StudioSaveButton" Classes="primary" Margin="4,0" Content="{DynamicResource Studio_Save}" Command="{Binding SaveCommand}" />
+                        <Button x:Name="StudioMoreActionsButton" Classes="ghost toolbar-icon" IsEnabled="{Binding HasDraft}"
+                                ToolTip.Tip="{DynamicResource Studio_MoreActions}" AutomationProperties.Name="{DynamicResource Studio_MoreActions}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.More}" />
                             <Button.Flyout>
-                                <MenuFlyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="{DynamicResource Studio_SaveAs}" Command="{Binding SaveAsCommand}" />
                                     <MenuItem Header="{DynamicResource Studio_SaveCopy}" Command="{Binding SaveCopyCommand}" />
-                                    <Separator />
-                                    <MenuItem Header="{DynamicResource Studio_CloseDraft}" Command="{Binding CloseDraftCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -753,7 +828,7 @@
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                                                             <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="weight" /></ContextMenu></ComboBox.ContextMenu>
                                                         </ComboBox>
-                                                        <!-- The size box Gallery uses: common sizes in a list, or a double-click to type one. A template holds du. -->
+                                                        <!-- The size box Gallery uses: common sizes in a list, or typed directly. A template holds du. -->
                                                         <views:FontSizeEditor x:Name="StudioStyleFontSize" Grid.Column="1" Unit="Du" Text="{Binding FontSize, Mode=TwoWay}"
                                                                               ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}">
                                                             <views:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></views:FontSizeEditor.ContextMenu>

@@ -143,9 +143,15 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public string NotificationMessage => _notificationMessage;
     public bool HasError => ErrorMessage.Length != 0;
     public bool HasNotification => NotificationMessage.Length != 0;
-    public string NamingDialogTitle => Text(_namingOperation == StudioSaveOperation.SaveCopy
-        ? "Studio_SaveCopyTitle" : "Studio_SaveAsTitle", _namingOperation == StudioSaveOperation.SaveCopy
-            ? "Save a template copy" : "Save template as");
+    public string NamingDialogTitle => _namingOperation switch {
+        StudioSaveOperation.SaveCopy => Text("Studio_SaveCopyTitle", "Save a template copy"),
+        StudioSaveOperation.Save => Text("Studio_SaveTitle", "Save template"),
+        _ => Text("Studio_SaveAsTitle", "Save template as"),
+    };
+
+    private bool IsDefaultNewTemplateName(string? name) => string.IsNullOrWhiteSpace(name)
+        || name == Text("Studio_NewTemplateName", "Untitled template")
+        || name == "Untitled template" || name == "未命名模板";
 
     public StudioLibraryEntryViewModel? SelectedLibraryEntry {
         get => _selectedLibraryEntry;

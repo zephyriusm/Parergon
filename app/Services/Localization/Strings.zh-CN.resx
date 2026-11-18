@@ -412,6 +412,8 @@
   <data name="Studio_OperationFailed" xml:space="preserve"><value>操作失败：{0}</value></data>
   <data name="Studio_SaveAsTitle" xml:space="preserve"><value>模板另存为</value></data>
   <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>保存模板副本</value></data>
+  <data name="Studio_SaveTitle" xml:space="preserve"><value>保存模板</value></data>
+  <data name="Studio_RenameTemplateHint" xml:space="preserve"><value>点击重命名模板</value></data>
   <data name="Studio_CopyName" xml:space="preserve"><value>{0} 副本</value></data>
   <data name="Studio_InvalidGap" xml:space="preserve"><value>请输入有限且非负的间距。</value></data>
   <data name="Studio_InvalidName" xml:space="preserve"><value>模板名称不能为空或包含控制字符。</value></data>

@@ -58,8 +58,13 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private Task SaveAsync(CancellationToken cancellationToken) {
         if (!CanSave || !TryApplyInputs()) return Task.CompletedTask;
-        if (_activeDraft!.Baseline?.PublishedDocument?.Source == TemplateSourceKind.BuiltIn && _activeDraft.SaveTarget is null) {
+        var draft = _activeDraft!;
+        if (draft.Baseline?.PublishedDocument?.Source == TemplateSourceKind.BuiltIn && draft.SaveTarget is null) {
             BeginNaming(StudioSaveOperation.SaveAs);
+            return Task.CompletedTask;
+        }
+        if (draft.SaveTarget is null && !draft.IsCopy && IsDefaultNewTemplateName(draft.Metadata.Name)) {
+            BeginNaming(StudioSaveOperation.Save);
             return Task.CompletedTask;
         }
         return SaveCoreAsync(StudioSaveOperation.Save, null, cancellationToken);
@@ -68,7 +73,9 @@ public sealed partial class StudioWorkspaceViewModel {
     private void BeginNaming(StudioSaveOperation operation) {
         if (!CanSave || !TryApplyInputs()) return;
         _namingOperation = operation;
-        SaveName = string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), DraftDisplayName);
+        SaveName = operation == StudioSaveOperation.Save
+            ? DraftDisplayName
+            : string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), DraftDisplayName);
         _isNamingDialogOpen = true;
         OnPropertyChanged(nameof(NamingDialogTitle));
         ModalStateChanged();
@@ -96,6 +103,8 @@ public sealed partial class StudioWorkspaceViewModel {
         SetNotification("");
         try {
             var result = operation switch {
+                StudioSaveOperation.Save when name is { Length: > 0 } && draft.SaveTarget is null =>
+                    await _saveService.SaveAsAsync(draft, name, linked.Token),
                 StudioSaveOperation.Save => await _saveService.SaveAsync(draft, linked.Token),
                 StudioSaveOperation.SaveAs => await _saveService.SaveAsAsync(draft, name!, linked.Token),
                 StudioSaveOperation.SaveCopy => await _saveService.SaveCopyAsync(draft, name!, linked.Token),

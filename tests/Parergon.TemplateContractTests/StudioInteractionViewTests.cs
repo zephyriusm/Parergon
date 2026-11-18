@@ -31,6 +31,9 @@ public sealed class StudioInteractionViewTests {
             Assert.False(studio.IsLibraryExpanded);
             Assert.True(view.FindControl<Button>("StudioNewButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("StudioTemplatesButton")!.IsEffectivelyVisible);
+            var closeDraft = view.FindControl<Button>("StudioCloseDraftButton")!;
+            Assert.True(closeDraft.IsEffectivelyVisible);
+            Assert.Same(studio.CloseDraftCommand, closeDraft.Command);
             var status = view.FindControl<TextBlock>("StudioDraftState")!;
             Assert.Equal(studio.DraftStateText, status.Text);
             var savedStatus = status.Text;
@@ -38,6 +41,7 @@ public sealed class StudioInteractionViewTests {
             more.Flyout!.ShowAt(more);
             await DrainAsync(window, view);
             var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            Assert.Equal(2, menu.Items.Count);
             Assert.Same(studio.SaveAsCommand, Assert.IsType<MenuItem>(menu.Items[0]).Command);
             Assert.Same(studio.SaveCopyCommand, Assert.IsType<MenuItem>(menu.Items[1]).Command);
             menu.Hide();
@@ -65,6 +69,30 @@ public sealed class StudioInteractionViewTests {
             Assert.False(studio.HasUnsavedChanges);
             Assert.Equal(savedStatus, status.Text);
             Capture(view, "studio-interaction-saved");
+
+            // Clicking the toolbar title on an untitled new draft renames it inline and skips the save-naming prompt.
+            studio.NewCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.Equal("Untitled template", studio.DraftDisplayName);
+            var titleButton = view.FindControl<Button>("StudioToolbarTitleButton")!;
+            var titleInput = view.FindControl<TextBox>("StudioToolbarTitleInput")!;
+            Assert.True(titleButton.IsVisible);
+            Assert.False(titleInput.IsVisible);
+            titleButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await DrainAsync(window, view);
+            Assert.False(titleButton.IsVisible);
+            Assert.True(titleInput.IsVisible);
+            titleInput.SetCurrentValue(TextBox.TextProperty, "Toolbar named");
+            titleInput.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
+            await DrainAsync(window, view);
+            Assert.True(titleButton.IsVisible);
+            Assert.False(titleInput.IsVisible);
+            Assert.Equal("Toolbar named", studio.DraftDisplayName);
+            await studio.SaveCommand.ExecuteAsync(null);
+            Assert.False(studio.IsNamingDialogOpen);
+            Assert.False(studio.HasError, studio.ErrorMessage);
+            Assert.False(studio.HasUnsavedChanges);
+            Assert.Equal("Toolbar named", studio.ActiveDraft!.Metadata.Name);
         } finally {
             window.Close();
         }

@@ -4,14 +4,15 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views;
 
 /// <summary>
 /// The font size box shared by Studio and Gallery: the value at the left, its unit, and a list of common
-/// sizes. The arrow opens the list; double-clicking the value (or F2) lets it be typed, and Enter or
-/// leaving the box submits it in the unit's accepted form, a whole number for du.
+/// sizes. The value can be typed directly or chosen from the list, and Enter or leaving the box submits
+/// it in the unit's accepted form, a whole number for du.
 /// </summary>
 public partial class FontSizeEditor : UserControl {
     public static readonly StyledProperty<string> TextProperty = AvaloniaProperty.Register<FontSizeEditor, string>(
@@ -36,9 +37,16 @@ public partial class FontSizeEditor : UserControl {
         _presets = (ListBox)PresetFlyout.Content!;
         ApplyUnit();
         _presets.SelectionChanged += OnPresetSelectionChanged;
+        _presets.ContainerPrepared += OnPresetContainerPrepared;
         PresetFlyout.Opening += (_, _) => {
             _presetGeneration = _bindingGeneration;
+            if (FontSizeShell.Bounds.Width > 0) {
+                var width = Math.Max(88, Math.Round(FontSizeShell.Bounds.Width) - 10);
+                _presets.Width = width;
+                _presets.MinWidth = width;
+            }
             ClearPresetSelection();
+            UpdatePresetContainers();
         };
         PresetFlyout.Closed += (_, _) => ClearPresetSelection();
         FontSizeInput.PropertyChanged += OnInputPropertyChanged;
@@ -52,7 +60,24 @@ public partial class FontSizeEditor : UserControl {
             CancelEdit();
             PresetFlyout.Hide();
         };
+        SizeChanged += (_, e) => UpdateCompactGeometry(e.NewSize.Width);
         RestoreDraft();
+    }
+
+    protected override Size ArrangeOverride(Size finalSize) {
+        UpdateCompactGeometry(finalSize.Width);
+        return base.ArrangeOverride(finalSize);
+    }
+
+    private void UpdateCompactGeometry(double width) {
+        var compact = width is > 0 and < 84;
+        FontSizeGrid.ColumnDefinitions[3].Width = new GridLength(compact ? 16 : 28);
+        FontSizePresetButton.Width = compact ? 16 : 28;
+        FontSizePresetButton.MinWidth = compact ? 16 : 28;
+        FontSizeChevronIcon.Width = compact ? 12 : 16;
+        FontSizeChevronIcon.Height = compact ? 12 : 16;
+        FontSizeInput.Padding = new Thickness(compact ? 4 : 8, 0, 0, 0);
+        FontSizeUnitLabel.Margin = new Thickness(compact ? 1 : 2, 0, compact ? 3 : 6, 0);
     }
 
     public string Text {
@@ -63,22 +88,6 @@ public partial class FontSizeEditor : UserControl {
     public FontSizeUnit Unit {
         get => GetValue(UnitProperty);
         set => SetValue(UnitProperty, value);
-    }
-
-    /// <summary>True while the value is being typed; otherwise it is only shown.</summary>
-    public bool IsEditing => !FontSizeInput.IsReadOnly;
-
-    /// <summary>Lets the value be typed, with all of it selected.</summary>
-    public void BeginEdit() {
-        if (!IsEffectivelyEnabled) return;
-        FontSizeInput.IsReadOnly = false;
-        FontSizeInput.Focus();
-        FontSizeInput.SelectAll();
-    }
-
-    private void EndEdit() {
-        FontSizeInput.IsReadOnly = true;
-        FontSizeInput.ClearSelection();
     }
 
     private void ApplyUnit() {
@@ -102,13 +111,9 @@ public partial class FontSizeEditor : UserControl {
             CancelEdit();
             return false;
         }
-        if (!_hasDraft) {
-            EndEdit();
-            return false;
-        }
+        if (!_hasDraft) return false;
         if (!FontSizeDisplay.TryNormalize(Unit, DraftText, out var normalized)) {
             RestoreDraft();
-            EndEdit();
             FontSizeShell.Classes.Set("invalid", true);
             return false;
         }
@@ -116,7 +121,6 @@ public partial class FontSizeEditor : UserControl {
         try { SetCurrentValue(TextProperty, normalized); }
         finally { _committing = false; }
         RestoreDraft();
-        EndEdit();
         FontSizeShell.Classes.Set("invalid", false);
         RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
         return true;
@@ -124,7 +128,6 @@ public partial class FontSizeEditor : UserControl {
 
     public void CancelEdit() {
         RestoreDraft();
-        EndEdit();
         FontSizeShell.Classes.Set("invalid", false);
     }
 
@@ -142,7 +145,10 @@ public partial class FontSizeEditor : UserControl {
     }
 
     private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
-        if (e.Property == TextProperty && (!_hasDraft || _committing)) RestoreDraft();
+        if (e.Property == TextProperty && (!_hasDraft || _committing)) {
+            RestoreDraft();
+            if (PresetFlyout.IsOpen) UpdatePresetContainers();
+        }
         if (e.Property == UnitProperty) {
             CancelEdit();
             PresetFlyout.Hide();
@@ -154,18 +160,18 @@ public partial class FontSizeEditor : UserControl {
         }
     }
 
-    private void OnInputDoubleTapped(object? sender, TappedEventArgs e) {
-        if (IsEditing) return;
-        BeginEdit();
+    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e) {
+        if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(FontSizeShell).Properties.IsLeftButtonPressed) return;
+        if (e.Source is Visual source && source.GetSelfAndVisualAncestors()
+            .TakeWhile(visual => !ReferenceEquals(visual, FontSizeShell))
+            .Any(visual => visual is Button or TextBox)) return;
+        FontSizeInput.Focus();
+        FontSizeInput.SelectAll();
         e.Handled = true;
     }
 
     private void OnInputKeyDown(object? sender, KeyEventArgs e) {
-        if (!IsEditing && !_hasDraft && e.Key is Key.F2 or Key.Enter) {
-            // From the keyboard, F2 or Enter does what a double-click does.
-            BeginEdit();
-            e.Handled = true;
-        } else if (!IsEditing && e.Key == Key.Down) {
+        if (e.Key == Key.Down) {
             PresetFlyout.ShowAt(FontSizePresetButton);
             e.Handled = true;
         } else if (e.Key == Key.Enter) {
@@ -208,4 +214,22 @@ public partial class FontSizeEditor : UserControl {
         try { _presets.SelectedItem = null; }
         finally { _updatingPresets = false; }
     }
+
+    private void OnPresetContainerPrepared(object? sender, ContainerPreparedEventArgs e) =>
+        e.Container.Classes.Set("current", string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
+
+    private void UpdatePresetContainers() {
+        var current = CurrentPresetValue();
+        for (var i = 0; i < _presets.ItemCount; i++) {
+            if (_presets.ContainerFromIndex(i) is { } container) {
+                container.Classes.Set("current", string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
+            }
+        }
+        if (current is not null && _presets.Items.Cast<string>().Contains(current, StringComparer.Ordinal)) {
+            _presets.ScrollIntoView(current);
+        }
+    }
+
+    private string? CurrentPresetValue() =>
+        FontSizeDisplay.TryNormalize(Unit, Text ?? "", out var normalized) ? normalized : Text?.Trim();
 }

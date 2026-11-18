@@ -181,32 +181,26 @@ public sealed class FontSizeEditorTests {
     });
 
     [Fact]
-    public Task The_value_is_typed_after_a_double_click_and_only_shown_before_it() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task The_value_can_be_typed_directly_without_double_clicking() => AvaloniaTestRuntime.RunAsync(() => {
         using var host = new Host();
-        Assert.True(host.Input.IsReadOnly);
-        Assert.False(host.Editor.IsEditing);
-        host.Input.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, null!));
-        Assert.True(host.Editor.IsEditing);
         Assert.False(host.Input.IsReadOnly);
+        Assert.True(host.Input.Focusable);
         host.Input.SetCurrentValue(TextBox.TextProperty, "20.6");
         var enter = KeyEvent(Key.Enter);
         host.Input.RaiseEvent(enter);
         Assert.True(enter.Handled);
         Assert.Equal("21", host.Model.Text);
-        Assert.False(host.Editor.IsEditing);
+        Assert.False(host.Input.IsReadOnly);
 
-        // F2 starts typing from the keyboard, and Escape puts the value back and stops.
-        host.Input.RaiseEvent(KeyEvent(Key.F2));
-        Assert.True(host.Editor.IsEditing);
+        // Escape puts the value back while keeping the input directly editable.
         host.Input.SetCurrentValue(TextBox.TextProperty, "30");
         host.Input.RaiseEvent(KeyEvent(Key.Escape));
-        Assert.Equal(("21", "21", false), (host.Model.Text, host.Editor.DraftText, host.Editor.IsEditing));
+        Assert.Equal(("21", "21", false), (host.Model.Text, host.Editor.DraftText, host.Input.IsReadOnly));
 
         // Leaving the box submits what was typed.
-        host.Editor.BeginEdit();
         host.Input.SetCurrentValue(TextBox.TextProperty, "18");
         host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
-        Assert.Equal(("18", false), (host.Model.Text, host.Editor.IsEditing));
+        Assert.Equal(("18", false), (host.Model.Text, host.Input.IsReadOnly));
     });
 
     private static KeyEventArgs KeyEvent(Key key) => new() { RoutedEvent = InputElement.KeyDownEvent, Key = key };

@@ -153,6 +153,31 @@ public sealed class StudioTemplateEntryTests {
         Assert.Equal("Classic", serializer.Deserialize(serializer.Serialize(named)).Origin!.TemplateName);
     }
 
+    [Fact]
+    public async Task Saving_an_untitled_new_template_prompts_for_a_name_and_then_saves_under_that_name() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        workspace.NewCommand.Execute(null);
+        Assert.Equal("Untitled template", workspace.DraftDisplayName);
+        Assert.Null(workspace.ActiveDraft!.SaveTarget);
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        Assert.Equal("Save template", workspace.NamingDialogTitle);
+        Assert.Equal("Untitled template", workspace.SaveName);
+        Assert.Equal(0, repository.Calls);
+
+        workspace.SaveName = "My clean frame";
+        await workspace.ConfirmNameCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsNamingDialogOpen);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(1, repository.Calls);
+        Assert.Equal("My clean frame", repository.Latest.Name);
+        Assert.Equal("My clean frame", workspace.DraftDisplayName);
+        Assert.Equal(repository.Latest.TemplateId, workspace.ActiveDraft.SaveTarget!.TemplateId);
+        Assert.False(workspace.HasUnsavedChanges);
+    }
+
     private sealed class RecordingPreviews : ITemplatePreviewService {
         public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests { get; } = [];
 
