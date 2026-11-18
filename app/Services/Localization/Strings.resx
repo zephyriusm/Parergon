@@ -489,6 +489,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_SeparatorCross" xml:space="preserve"><value>Times</value></data>
   <data name="Gallery_SeparatorSpace" xml:space="preserve"><value>Space</value></data>
   <data name="Gallery_TextChipLiteral" xml:space="preserve"><value>Custom text</value></data>
+  <data name="Gallery_FieldExamples" xml:space="preserve"><value>Example data</value></data>
+  <data name="Gallery_FieldExampleCustomText" xml:space="preserve"><value>My photography</value></data>
   <data name="Gallery_TextChipRemove" xml:space="preserve"><value>Remove</value></data>
   <data name="Gallery_TextChipAdd" xml:space="preserve"><value>Add field</value></data>
   <data name="Gallery_TextChipEmpty" xml:space="preserve"><value>Choose fields</value></data>
@@ -542,6 +544,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_Metadata_capture_offsetTimeOriginal" xml:space="preserve"><value>Capture time zone offset</value></data>
   <data name="Gallery_Metadata_capture_subSecTimeOriginal" xml:space="preserve"><value>Capture time subsecond</value></data>
   <data name="Gallery_Metadata_gps_latitude" xml:space="preserve"><value>GPS latitude</value></data>
+  <data name="Gallery_Metadata_gps_coordinates" xml:space="preserve"><value>GPS coordinates</value></data>
   <data name="Gallery_Metadata_gps_longitude" xml:space="preserve"><value>GPS longitude</value></data>
   <data name="Gallery_Metadata_gps_altitude" xml:space="preserve"><value>GPS altitude</value></data>
   <data name="Gallery_Metadata_gps_direction" xml:space="preserve"><value>GPS direction</value></data>

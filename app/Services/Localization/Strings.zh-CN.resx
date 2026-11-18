@@ -489,6 +489,8 @@
   <data name="Gallery_SeparatorCross" xml:space="preserve"><value>乘号</value></data>
   <data name="Gallery_SeparatorSpace" xml:space="preserve"><value>空格</value></data>
   <data name="Gallery_TextChipLiteral" xml:space="preserve"><value>自定义文字</value></data>
+  <data name="Gallery_FieldExamples" xml:space="preserve"><value>示例数据</value></data>
+  <data name="Gallery_FieldExampleCustomText" xml:space="preserve"><value>我的摄影作品</value></data>
   <data name="Gallery_TextChipRemove" xml:space="preserve"><value>移除</value></data>
   <data name="Gallery_TextChipAdd" xml:space="preserve"><value>添加字段</value></data>
   <data name="Gallery_TextChipEmpty" xml:space="preserve"><value>选择字段</value></data>
@@ -542,6 +544,7 @@
   <data name="Gallery_Metadata_capture_offsetTimeOriginal" xml:space="preserve"><value>拍摄时区偏移</value></data>
   <data name="Gallery_Metadata_capture_subSecTimeOriginal" xml:space="preserve"><value>拍摄时间小数秒</value></data>
   <data name="Gallery_Metadata_gps_latitude" xml:space="preserve"><value>GPS 纬度</value></data>
+  <data name="Gallery_Metadata_gps_coordinates" xml:space="preserve"><value>GPS 坐标</value></data>
   <data name="Gallery_Metadata_gps_longitude" xml:space="preserve"><value>GPS 经度</value></data>
   <data name="Gallery_Metadata_gps_altitude" xml:space="preserve"><value>GPS 海拔</value></data>
   <data name="Gallery_Metadata_gps_direction" xml:space="preserve"><value>GPS 方向</value></data>

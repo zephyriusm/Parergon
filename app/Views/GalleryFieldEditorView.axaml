@@ -30,7 +30,8 @@
                 <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" ToolTip.Tip="{Binding Label}" />
                 <!-- Text content: the fields it shows, as removable chips in order, plus a list to add more. -->
                 <StackPanel x:Name="GalleryTextChipEditor" Spacing="8" IsVisible="{Binding IsTextContent}">
-                    <Border x:Name="GalleryTextChipBox" Classes="gallery-chip-box" PointerReleased="OnChipBoxReleased">
+                    <Border x:Name="GalleryTextChipBox" Classes="gallery-chip-box"
+                            PointerPressed="OnChipBoxPressed" PointerReleased="OnChipBoxReleased">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                             <ItemsControl x:Name="GalleryTextChips" ItemsSource="{Binding TextChips}" VerticalAlignment="Center">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -60,6 +61,10 @@
                                     <Flyout Placement="BottomEdgeAlignedRight">
                                         <Border x:Name="GalleryTextFieldPanel" Classes="gallery-chip-panel">
                                             <StackPanel Spacing="4">
+                                                <TextBlock x:Name="GalleryFieldExamplesHint" Classes="gallery-option-detail"
+                                                           FontSize="{DynamicResource Typography.Caption}" Margin="6,4"
+                                                           Text="{DynamicResource Gallery_FieldExamples}"
+                                                           IsVisible="{Binding ShowsFieldExamples}" />
                                                 <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
                                                     <ItemsControl x:Name="GalleryTextFieldOptions" ItemsSource="{Binding ChipFieldOptions}">
                                                         <ItemsControl.ItemTemplate>
@@ -78,9 +83,12 @@
                                                 </ScrollViewer>
                                                 <Separator Margin="0,2" />
                                                 <Button x:Name="GalleryTextChipAddLiteral" Classes="ghost gallery-chip-option" Click="OnChipLiteralClick">
-                                                    <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
+                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
                                                         <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
                                                         <TextBlock Grid.Column="1" Text="{DynamicResource Gallery_TextChipLiteral}" />
+                                                        <TextBlock Grid.Column="2" x:Name="GalleryCustomTextExample" Classes="gallery-option-detail" Text="{Binding CustomTextExample}"
+                                                                   IsVisible="{Binding ShowsFieldExamples}" TextTrimming="CharacterEllipsis"
+                                                                   HorizontalAlignment="Right" />
                                                     </Grid>
                                                 </Button>
                                             </StackPanel>

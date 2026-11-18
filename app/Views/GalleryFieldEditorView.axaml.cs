@@ -77,11 +77,28 @@ public partial class GalleryFieldEditorView : UserControl {
         e.Handled = true;
     }
 
-    /// <summary>A click on the empty part of the box opens the field list, like a drop-down.</summary>
+    private void OnChipBoxPressed(object? sender, PointerPressedEventArgs e) {
+        if (e.Handled || !e.GetCurrentPoint(GalleryTextChipBox).Properties.IsLeftButtonPressed
+            || DataContext is not GalleryFieldEditorViewModel { IsEditable: true } || IsChipOrControl(e.Source)) return;
+        e.Handled = true;
+    }
+
+    /// <summary>A click on the empty part of the box opens the same list as a field chip.</summary>
     private void OnChipBoxReleased(object? sender, PointerReleasedEventArgs e) {
-        if (e.Handled || e.InitialPressMouseButton != MouseButton.Left || DataContext is not GalleryFieldEditorViewModel { IsEditable: true }) return;
-        if (e.Source is Visual source && source.GetSelfAndVisualAncestors().Any(visual => visual is Border border && border.Classes.Contains("gallery-chip"))) return;
-        GalleryTextChipAdd.Flyout?.ShowAt(GalleryTextChipAdd);
+        if (e.Handled || e.InitialPressMouseButton != MouseButton.Left
+            || DataContext is not GalleryFieldEditorViewModel { IsEditable: true } || IsChipOrControl(e.Source)) return;
+        if (new Rect(GalleryTextChipBox.Bounds.Size).Contains(e.GetPosition(GalleryTextChipBox))) ShowChipFieldList();
+        e.Handled = true;
+    }
+
+    private bool IsChipOrControl(object? source) =>
+        source is Visual visual && visual.GetSelfAndVisualAncestors()
+            .TakeWhile(ancestor => !ReferenceEquals(ancestor, GalleryTextChipBox))
+            .Any(ancestor => ancestor is Button or TextBox || ancestor is Border border && border.Classes.Contains("gallery-chip"));
+
+    private void ShowChipFieldList() {
+        if (DataContext is GalleryFieldEditorViewModel { IsEditable: true }
+            && GalleryTextChipAdd.Flyout is { IsOpen: false } flyout) flyout.ShowAt(GalleryTextChipAdd);
     }
 
     // Dragging a chip onto another moves it to that place; the move happens on release.
@@ -91,7 +108,8 @@ public partial class GalleryFieldEditorView : UserControl {
 
     private void OnChipPointerPressed(object? sender, PointerPressedEventArgs e) {
         if (sender is not Border { DataContext: GalleryTextChip chip } border || !e.GetCurrentPoint(border).Properties.IsLeftButtonPressed
-            || DataContext is not GalleryFieldEditorViewModel { IsEditable: true } || e.Source is Visual source && source.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return;
+            || DataContext is not GalleryFieldEditorViewModel { IsEditable: true }
+            || e.Source is Visual source && source.GetSelfAndVisualAncestors().Any(visual => visual is Button or TextBox)) return;
         _dragChip = chip;
         _dragStart = e.GetPosition(GalleryTextChips);
         _dragging = false;
@@ -108,12 +126,16 @@ public partial class GalleryFieldEditorView : UserControl {
     }
 
     private void OnChipPointerReleased(object? sender, PointerReleasedEventArgs e) {
-        if (_dragChip is not { } chip || sender is not Border border) return;
+        if (_dragChip is not { } chip || sender is not Border border || e.InitialPressMouseButton != MouseButton.Left) return;
         var dragging = _dragging;
         EndChipDrag(border);
         e.Pointer.Capture(null);
         e.Handled = true;
-        if (!dragging || DataContext is not GalleryFieldEditorViewModel editor) return;
+        if (DataContext is not GalleryFieldEditorViewModel { IsEditable: true } editor || !editor.TextChips.Contains(chip)) return;
+        if (!dragging) {
+            if (!chip.IsLiteral && new Rect(border.Bounds.Size).Contains(e.GetPosition(border))) ShowChipFieldList();
+            return;
+        }
         var point = e.GetPosition(GalleryTextChips);
         for (var index = 0; index < editor.TextChips.Count; index++) {
             if (GalleryTextChips.ContainerFromIndex(index) is not { } container) continue;

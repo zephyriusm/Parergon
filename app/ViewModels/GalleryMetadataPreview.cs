@@ -1,6 +1,7 @@
 using System.Globalization;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Images;
 
 namespace Parergon.App.ViewModels;
 
@@ -41,7 +42,11 @@ internal static class GalleryMetadataPreview {
             MetadataFieldNames.ExposureShutterSpeed => Shutter(metadata.ShutterSpeedSeconds, culture),
             MetadataFieldNames.ExposureIso => metadata.Iso is { } iso ? "ISO " + iso.ToString(culture) : null,
             MetadataFieldNames.ExposureCompensation => Number(metadata.ExposureCompensation, "+0.#;-0.#;0") is { } ev ? ev + " EV" : null,
-            MetadataFieldNames.CaptureDateTimeOriginal => metadata.DateTimeOriginal?.ToString("yyyy-MM-dd HH:mm", culture),
+            MetadataFieldNames.CaptureDateTimeOriginal => metadata.DateTimeOriginal?.ToString(
+                GalleryTextFieldCatalog.CaptureDateTimeFormat, CultureInfo.InvariantCulture),
+            GalleryTextFieldCatalog.GpsCoordinates => metadata.GpsLatitude is { } latitude && double.IsFinite(latitude)
+                && metadata.GpsLongitude is { } longitude && double.IsFinite(longitude)
+                    ? GpsCoordinatesFormatting.Format(latitude, longitude) : null,
             MetadataFieldNames.GpsLatitude => Number(metadata.GpsLatitude, "0.####"),
             MetadataFieldNames.GpsLongitude => Number(metadata.GpsLongitude, "0.####"),
             MetadataFieldNames.GpsAltitude => Number(metadata.GpsAltitudeMeters, "0") is { } altitude ? altitude + "m" : null,
@@ -56,7 +61,7 @@ internal static class GalleryMetadataPreview {
     public static string Format(ImageMetadata? metadata, DesignTextContent content, CultureInfo? culture = null) =>
         string.Join(content.Separator, content.Segments.Select(segment => segment switch {
             LiteralSegment literal => literal.Value,
-            MetadataBinding binding => Format(metadata, binding.Field, culture, decorated: false) is { } value
+            MetadataBinding binding => Format(metadata, GalleryTextFieldCatalog.SelectionField(binding), culture, decorated: false) is { } value
                 ? binding.Prefix + value + Unit(binding.Formatter) + binding.Suffix : "",
             _ => "",
         }).Where(value => value.Length != 0)).Trim();

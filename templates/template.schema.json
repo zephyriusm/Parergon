@@ -319,7 +319,7 @@
     },
     "formatter": {
       "anyOf": [
-        { "enum": ["text", "number", "shutterSpeed"] },
+        { "enum": ["text", "number", "shutterSpeed", "gpsCoordinates"] },
         {
           "type": "object",
           "properties": { "kind": { "const": "text" } },
@@ -341,6 +341,12 @@
         {
           "type": "object",
           "properties": { "kind": { "const": "shutterSpeed" }, "precision": { "type": "integer" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "gpsCoordinates" } },
           "required": ["kind"],
           "additionalProperties": false
         }

@@ -115,7 +115,7 @@ public sealed partial class StudioWorkspaceViewModel {
                     && rule.Target is NodeCapabilityTarget target && target.NodeId == node.NodeId);
                 _contentEditor = new GalleryFieldEditorViewModel(new Models.Templates.Gallery.GalleryEditableField(rule.Target, rule),
                     new Models.Templates.Gallery.GalleryValue<DesignTextContent>(text.Content), _ => Task.CompletedTask, _ => Task.CompletedTask,
-                    _localization, _logos, definition, _fonts);
+                    _localization, _logos, definition, _fonts) { ShowsFieldExamples = true };
                 if (buffered is not null) _contentEditor.RestoreContentState(buffered);
                 _contentEditorNodeId = node.NodeId;
                 _contentEditor.PropertyChanged += OnContentEditorChanged;

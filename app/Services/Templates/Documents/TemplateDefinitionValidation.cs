@@ -561,6 +561,9 @@ public sealed partial class TemplateDocumentValidator {
                     if (field != MetadataFieldNames.ExposureShutterSpeed) Error(path, "The shutterSpeed formatter requires exposure.shutterSpeed.");
                     if (shutter.Precision is < 0 or > 15) Error(path + ".precision", "Shutter-speed precision must be between 0 and 15.");
                     break;
+                case GpsCoordinatesFormatter:
+                    if (field != MetadataFieldNames.GpsLatitude) Error(path, "The gpsCoordinates formatter requires gps.latitude.");
+                    break;
                 default: Error(path, "The formatter type is unsupported."); break;
             }
         }

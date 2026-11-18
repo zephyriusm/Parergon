@@ -1,10 +1,18 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels;
+using Parergon.App.Views;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -13,6 +21,110 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class StudioDesignTabTests {
     private static readonly TemplateDocumentSerializer Serializer = new();
+    private static readonly string[] TextFieldExamples = [
+        "SONY", "ILCE-6700", "SIGMA", "18-50mm F2.8 DC DN", "50mm", "75mm", "f/2.8", "1/250s", "ISO 400",
+        "2026-11-17 14:30:45", "30.5728° N, 104.0668° E", "Chang He",
+    ];
+
+    [Fact]
+    public async Task Studio_text_fields_show_fixed_menu_examples_without_writing_them_into_the_draft() {
+        using var workspace = Open();
+        Select(workspace, "exposure");
+        var editor = workspace.ContentEditor!;
+        var draft = workspace.ActiveDraft!;
+        var definition = Serializer.SerializeDefinition(draft.WorkingDefinition);
+        Assert.True(editor.ShowsFieldExamples);
+        Assert.Equal(TextFieldExamples, editor.ChipFieldOptions.Select(option => option.Detail));
+        Assert.Equal("我的摄影作品", editor.CustomTextExample);
+        Assert.All(editor.TextChips, chip => Assert.Null(chip.Detail));
+
+        await workspace.SetPreviewPhotoAsync("different-camera.jpg", TestContext.Current.CancellationToken,
+            new ImageMetadataOverride { HasCamera = true, CameraMake = "NIKON", CameraModel = "Z8", HasIso = true, Iso = 6400 });
+        await workspace.SetPreviewPhotoAsync("another-camera.jpg", TestContext.Current.CancellationToken,
+            new ImageMetadataOverride { HasCamera = true, CameraMake = "Canon", CameraModel = "EOS R5" });
+        Assert.Same(editor, workspace.ContentEditor);
+        Assert.Equal(TextFieldExamples, editor.ChipFieldOptions.Select(option => option.Detail));
+        Select(workspace, "camera-model");
+        editor = workspace.ContentEditor!;
+        Assert.True(editor.ShowsFieldExamples);
+        Assert.Equal(TextFieldExamples, editor.ChipFieldOptions.Select(option => option.Detail));
+        Assert.Equal(definition, Serializer.SerializeDefinition(draft.WorkingDefinition));
+        Assert.Empty(draft.InputBuffers);
+        Assert.False(draft.HasUnsavedChanges);
+        Assert.False(editor.IsDirty);
+        Assert.Equal(0, editor.InputRevision);
+
+        editor.AddLiteralChip("Authored caption");
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Same(editor, workspace.ContentEditor);
+        Assert.True(editor.ShowsFieldExamples);
+        Assert.Equal(TextFieldExamples, editor.ChipFieldOptions.Select(option => option.Detail));
+        var content = ((TextNode)Node(workspace, "camera-model")).Content;
+        Assert.Equal(MetadataFieldNames.CameraModel, Assert.IsType<MetadataBinding>(content.Segments[0]).Field);
+        Assert.Equal("Authored caption", Assert.IsType<LiteralSegment>(content.Segments[1]).Value);
+        Assert.Equal(2, content.Segments.Length);
+
+        workspace.CloseDraftCommand.Execute(null);
+        Assert.True(workspace.IsDraftChangeConfirmationOpen);
+        workspace.ConfirmDiscardCommand.Execute(null);
+        Assert.False(workspace.HasDraft);
+        workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+        workspace.SelectedNode = All(workspace.RootNodes).First(node => node.Node is TextNode);
+        Assert.True(workspace.ContentEditor!.ShowsFieldExamples);
+        Assert.Equal(TextFieldExamples, workspace.ContentEditor.ChipFieldOptions.Select(option => option.Detail));
+        Assert.False(workspace.ContentEditor.IsDirty);
+        Assert.False(workspace.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public Task Example_menu_labels_are_only_shown_in_studio_while_gallery_keeps_live_photo_values() => AvaloniaTestRuntime.RunAsync(async () => {
+        new LocalizationService("zh-CN", preferencePath: null).Initialize();
+        using var workspace = Open();
+        Select(workspace, "camera-model");
+        await WithFieldMenuAsync(workspace.ContentEditor!, panel => {
+            var hint = panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint");
+            Assert.True(hint.IsVisible);
+            Assert.Equal("示例数据", hint.Text);
+            var example = panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryCustomTextExample");
+            Assert.True(example.IsVisible);
+            Assert.Equal("我的摄影作品", example.Text);
+            // Expand only the review image's scroll viewport so every entry can be inspected at the real menu width.
+            panel.GetLogicalDescendants().OfType<ScrollViewer>().Single().MaxHeight = double.PositiveInfinity;
+            panel.Measure(Size.Infinity);
+            panel.Arrange(new Rect(panel.DesiredSize));
+            var repository = new DirectoryInfo(AppContext.BaseDirectory);
+            while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "Parergon.slnx"))) repository = repository.Parent;
+            Assert.NotNull(repository);
+            var directory = Path.Combine(repository.FullName, "build", "photo-panel-review-20261117");
+            Directory.CreateDirectory(directory);
+            using var bitmap = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(panel.Bounds.Width), (int)Math.Ceiling(panel.Bounds.Height)));
+            bitmap.Render(panel);
+            bitmap.Save(Path.Combine(directory, "studio-field-examples.png"), PngBitmapEncoderOptions.Default);
+        });
+
+        var rule = new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = CapabilityMode.Editable };
+        var gallery = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new() {
+            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
+        }), _ => Task.CompletedTask, _ => Task.CompletedTask, new LocalizationService("zh-CN", preferencePath: null));
+        var metadata = new ImageMetadata { CameraMake = "NIKON", CameraModel = "Z8" };
+        gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
+        Assert.False(gallery.ShowsFieldExamples);
+        Assert.Null(gallery.CustomTextExample);
+        Assert.Equal("Z8", gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
+        Assert.Equal("Z8", Assert.Single(gallery.TextChips).Detail);
+        await WithFieldMenuAsync(gallery, panel => {
+            Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint").IsVisible);
+            Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryCustomTextExample").IsVisible);
+        });
+
+        metadata = new ImageMetadata { CameraMake = "Canon", CameraModel = "EOS R5" };
+        gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
+        Assert.Equal("EOS R5", gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
+        Assert.Equal("EOS R5", Assert.Single(gallery.TextChips).Detail);
+        Assert.False(gallery.IsDirty);
+        Assert.Equal(0, gallery.InputRevision);
+    });
 
     [Fact]
     public async Task Text_style_shows_the_values_in_use_and_writes_only_what_changed() {
@@ -477,6 +589,27 @@ public sealed class StudioDesignTabTests {
             Serializer, new LocalizationService("zh-CN", preferencePath: null)) { LiveApplyDelay = TimeSpan.FromMilliseconds(1) };
         workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
         return workspace;
+    }
+
+    private static async Task WithFieldMenuAsync(GalleryFieldEditorViewModel editor, Action<Border> check) {
+        var view = new GalleryFieldEditorView { DataContext = editor };
+        var flyout = Assert.IsType<Flyout>(view.FindControl<Button>("GalleryTextChipAdd")!.Flyout);
+        var panel = Assert.IsType<Border>(flyout.Content);
+        // Host the actual flyout content without opening a native popup for this binding and render test.
+        flyout.Content = null;
+        var window = new Window { Content = panel, DataContext = editor };
+        try {
+            window.Measure(new Size(420, 900));
+            window.Arrange(new Rect(0, 0, 420, 900));
+            window.UpdateLayout();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            check(panel);
+        } finally {
+            window.Content = null;
+            flyout.Content = panel;
+            view.DataContext = null;
+            window.Close();
+        }
     }
 
     private static TemplateLibraryDocument Classic() {

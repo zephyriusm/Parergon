@@ -52,7 +52,7 @@ internal static partial class GalleryCardNames {
     /// kind's name ("Exposure"); a mix lists the first two ("ISO · Date taken").
     /// </summary>
     internal static string? Fields(DesignTextContent content, ILocalizationService localization) {
-        var fields = content.Segments.OfType<MetadataBinding>().Select(binding => binding.Field).Distinct().ToArray();
+        var fields = content.Segments.OfType<MetadataBinding>().Select(GalleryTextFieldCatalog.SelectionField).Distinct().ToArray();
         if (fields.Length == 0) return null;
         string Label(string field) => MetadataLabel(field, localization);
         if (fields.Length == 1) return Label(fields[0]);

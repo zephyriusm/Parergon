@@ -136,7 +136,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase {
 
     public string ContentSummary => ChipContent is not { } content ? "" : string.Join(content.Separator,
         content.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
-            : segment is MetadataBinding metadata ? "{" + metadata.Field + "}" : ""));
+            : segment is MetadataBinding metadata ? "{" + GalleryTextFieldCatalog.SelectionField(metadata) + "}" : ""));
 
     /// <summary>True when the photo overrides the template's value for this field.</summary>
     public bool IsOverridden {

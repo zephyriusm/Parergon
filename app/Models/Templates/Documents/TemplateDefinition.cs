@@ -386,6 +386,7 @@ public sealed record MetadataBinding : DesignTextSegment {
 [JsonDerivedType(typeof(NumberFormatter), "number")]
 [JsonDerivedType(typeof(DateTimeFormatter), "dateTime")]
 [JsonDerivedType(typeof(ShutterSpeedFormatter), "shutterSpeed")]
+[JsonDerivedType(typeof(GpsCoordinatesFormatter), "gpsCoordinates")]
 public abstract record MetadataFormatter;
 public sealed record TextFormatter : MetadataFormatter;
 public sealed record NumberFormatter : MetadataFormatter {
@@ -399,6 +400,8 @@ public sealed record DateTimeFormatter : MetadataFormatter {
 public sealed record ShutterSpeedFormatter : MetadataFormatter {
     public int Precision { get; init; } = 2;
 }
+/// <summary>Formats latitude and longitude together in decimal degrees with four fractional digits.</summary>
+public sealed record GpsCoordinatesFormatter : MetadataFormatter;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
 [JsonDerivedType(typeof(NoGraphicTint), "none")]

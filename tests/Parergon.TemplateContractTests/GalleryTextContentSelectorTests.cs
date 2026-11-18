@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Images;
@@ -17,6 +18,67 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Text content is edited as chips: one per segment, in order, joined by a chosen separator.</summary>
 public sealed class GalleryTextContentSelectorTests {
+    [Fact]
+    public Task Add_field_menu_contains_only_the_twelve_supported_choices_and_custom_text() => AvaloniaTestRuntime.RunAsync(async () => {
+        var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }] });
+        string[] expected = [
+            MetadataFieldNames.CameraMake, MetadataFieldNames.CameraModel, MetadataFieldNames.LensMake, MetadataFieldNames.LensModel,
+            MetadataFieldNames.ExposureFocalLength, MetadataFieldNames.ExposureFocalLength35mm, MetadataFieldNames.ExposureAperture,
+            MetadataFieldNames.ExposureShutterSpeed, MetadataFieldNames.ExposureIso,
+            MetadataFieldNames.CaptureDateTimeOriginal, GalleryTextFieldCatalog.GpsCoordinates, MetadataFieldNames.AuthorArtist,
+        ];
+        Assert.Equal(expected, editor.ChipFieldOptions.Select(option => option.Field));
+        Assert.Equal(27, MetadataFieldNames.All.Count);
+        Assert.DoesNotContain(GalleryTextFieldCatalog.GpsCoordinates, MetadataFieldNames.All);
+        await WithViewAsync(editor, view => {
+            var add = view.FindControl<Button>("GalleryTextChipAdd")!;
+            var flyout = Assert.IsType<Flyout>(add.Flyout);
+            var panel = Assert.IsType<Border>(flyout.Content);
+            var customText = Assert.Single(panel.GetLogicalDescendants().OfType<Button>(), button => button.Name == "GalleryTextChipAddLiteral");
+            Assert.NotNull(customText);
+            Assert.Equal(13, editor.ChipFieldOptions.Count + 1);
+            return Task.CompletedTask;
+        });
+    });
+
+    [Fact]
+    public void Hidden_existing_fields_and_authored_date_formats_remain_unchanged_and_clean() {
+        var content = new DesignTextContent { Separator = " / ", Segments = [
+            new MetadataBinding { Field = MetadataFieldNames.SoftwareName, Prefix = "Edited in ", OnMissing = new FallbackTextPolicy { Text = "Unknown" } },
+            new MetadataBinding { Field = MetadataFieldNames.ExposureMode },
+            new MetadataBinding { Field = MetadataFieldNames.GpsLatitude, Formatter = new NumberFormatter { Format = "+0.00;-0.00;0", Unit = "degree" } },
+            new MetadataBinding { Field = MetadataFieldNames.GpsLongitude, Formatter = new NumberFormatter { Format = "0.####" } },
+            new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal, Formatter = new DateTimeFormatter { Format = "dd MMM yyyy" } },
+        ] };
+        var editor = Editor(content);
+
+        Assert.Equal(content.Segments.Length, editor.TextChips.Count);
+        Assert.Equal(content.Segments.OfType<MetadataBinding>().Select(binding => binding.Field), editor.TextChips.Select(chip => chip.Field));
+        Assert.Same(content, Capture(editor));
+        Assert.False(editor.IsDirty);
+        Assert.Equal(0, editor.InputRevision);
+        Assert.DoesNotContain(editor.ChipFieldOptions, option => option.Field is MetadataFieldNames.SoftwareName
+            or MetadataFieldNames.ExposureMode or MetadataFieldNames.GpsLatitude or MetadataFieldNames.GpsLongitude);
+    }
+
+    [Fact]
+    public void Adding_or_reselecting_capture_date_uses_seconds_without_changing_an_untouched_template() {
+        var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }] });
+        editor.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
+        var added = Assert.IsType<MetadataBinding>(Capture(editor).Segments[1]);
+        Assert.Equal("yyyy-MM-dd HH:mm:ss", Assert.IsType<DateTimeFormatter>(added.Formatter).Format);
+
+        var authored = new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal,
+            Prefix = "Taken ", Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" } };
+        var existing = Editor(new DesignTextContent { Segments = [authored] });
+        Assert.False(existing.IsDirty);
+        existing.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
+        existing.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
+        var reselected = Assert.IsType<MetadataBinding>(Assert.Single(Capture(existing).Segments));
+        Assert.Equal("yyyy-MM-dd HH:mm:ss", Assert.IsType<DateTimeFormatter>(reselected.Formatter).Format);
+        Assert.Equal(authored.Prefix, reselected.Prefix);
+    }
+
     [Fact]
     public Task Chips_show_each_segment_and_editing_them_keeps_the_template_formatting() => AvaloniaTestRuntime.RunAsync(async () => {
         var aperture = new MetadataBinding { Field = MetadataFieldNames.ExposureAperture, Prefix = "f/", Formatter = new NumberFormatter { Format = "0.#" } };

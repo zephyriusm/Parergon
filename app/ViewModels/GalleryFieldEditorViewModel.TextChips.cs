@@ -25,7 +25,7 @@ public sealed class GalleryTextChip : ViewModelBase {
     internal DesignTextSegment Segment { get; }
     internal Func<bool> Editable { get; }
     public bool IsLiteral => Segment is LiteralSegment;
-    public string? Field => (Segment as MetadataBinding)?.Field;
+    public string? Field => Segment is MetadataBinding binding ? GalleryTextFieldCatalog.SelectionField(binding) : null;
     public string Label { get; }
 
     /// <summary>The field's value on the previewed photo, shown as the chip's tooltip.</summary>
@@ -153,22 +153,19 @@ public sealed partial class GalleryFieldEditorViewModel {
     }
 
     private GalleryTextChip CreateChip(DesignTextSegment segment) => segment switch {
-        MetadataBinding binding => new(binding, FieldLabel(binding.Field), _metadataPreview?.Invoke(binding.Field), () => IsEditable, ChipsChanged),
+        MetadataBinding binding => new(binding, FieldLabel(GalleryTextFieldCatalog.SelectionField(binding)),
+            _metadataPreview?.Invoke(GalleryTextFieldCatalog.SelectionField(binding)), () => IsEditable, ChipsChanged),
         _ => new(segment, Text("Gallery_TextChipLiteral", "Custom text"), null, () => IsEditable, ChipsChanged),
     };
 
-    private string FieldLabel(string field) => MetadataOptions.FirstOrDefault(option => option.Value == field)?.Label ?? field;
+    private string FieldLabel(string field) => field == GalleryTextFieldCatalog.GpsCoordinates
+        ? Text("Gallery_Metadata_gps_coordinates", "GPS coordinates")
+        : MetadataOptions.FirstOrDefault(option => option.Value == field)?.Label ?? field;
 
     private IReadOnlyList<GalleryTextFieldOption> BuildChipFieldOptions() {
-        // Camera, lens, exposure and date first, in the order a watermark usually reads; the rest after.
-        string[] common = [
-            MetadataFieldNames.CameraMake, MetadataFieldNames.CameraModel, MetadataFieldNames.LensMake, MetadataFieldNames.LensModel,
-            MetadataFieldNames.ExposureFocalLength, MetadataFieldNames.ExposureFocalLength35mm, MetadataFieldNames.ExposureAperture,
-            MetadataFieldNames.ExposureShutterSpeed, MetadataFieldNames.ExposureIso, MetadataFieldNames.ExposureCompensation,
-            MetadataFieldNames.CaptureDateTimeOriginal,
-        ];
-        var options = MetadataOptions.OrderBy(option => Array.IndexOf(common, option.Value) is var index and >= 0 ? index : common.Length)
-            .Select(option => new GalleryTextFieldOption(option.Value, option.Label, _metadataPreview?.Invoke(option.Value))).ToArray();
+        var options = GalleryTextFieldCatalog.SelectableFields
+            .Select(field => new GalleryTextFieldOption(field, FieldLabel(field),
+                ShowsFieldExamples ? StudioTextFieldExamples.Format(field) : _metadataPreview?.Invoke(field))).ToArray();
         foreach (var option in options) option.IsChecked = _chips.Any(chip => chip.Field == option.Field);
         return options;
     }
@@ -209,7 +206,14 @@ public sealed partial class GalleryFieldEditorViewModel {
     /// shows it; otherwise it gets the usual unit or symbol ("f/2.8", "70mm", "ISO 100").
     /// </summary>
     private MetadataBinding DefaultBinding(string field) {
-        return _textContent?.Segments.OfType<MetadataBinding>().FirstOrDefault(binding => binding.Field == field) ?? CatalogBinding(field);
+        if (field == GalleryTextFieldCatalog.GpsCoordinates) {
+            return _textContent?.Segments.OfType<MetadataBinding>()
+                .FirstOrDefault(binding => GalleryTextFieldCatalog.SelectionField(binding) == field)
+                ?? new MetadataBinding { Field = MetadataFieldNames.GpsLatitude, Formatter = new GpsCoordinatesFormatter() };
+        }
+        var binding = _textContent?.Segments.OfType<MetadataBinding>().FirstOrDefault(binding => binding.Field == field) ?? CatalogBinding(field);
+        return field == MetadataFieldNames.CaptureDateTimeOriginal
+            ? binding with { Formatter = CatalogBinding(field).Formatter } : binding;
     }
 
     private static MetadataBinding CatalogBinding(string field) {
@@ -220,7 +224,8 @@ public sealed partial class GalleryFieldEditorViewModel {
             MetadataFieldNames.ExposureShutterSpeed => new MetadataBinding { Field = field, Formatter = new ShutterSpeedFormatter { Precision = 2 }, Suffix = "s" },
             MetadataFieldNames.ExposureIso => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO " },
             MetadataFieldNames.ExposureCompensation => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "+0.#;-0.#;0", Unit = "ev" } },
-            MetadataFieldNames.CaptureDateTimeOriginal => new MetadataBinding { Field = field, Formatter = new DateTimeFormatter { Format = "yyyy-MM-dd" } },
+            MetadataFieldNames.CaptureDateTimeOriginal => new MetadataBinding { Field = field,
+                Formatter = new DateTimeFormatter { Format = GalleryTextFieldCatalog.CaptureDateTimeFormat } },
             MetadataFieldNames.GpsAltitude => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0", Unit = "m" } },
             _ => new MetadataBinding { Field = field },
         };
@@ -262,8 +267,11 @@ public sealed partial class GalleryFieldEditorViewModel {
         set {
             if (!IsEditable || !IsTextContent || value is null || value == MetadataField) return;
             // Only authored wording (a plain binding that is not just the field's default) carries over.
-            var binding = _chips is [{ Segment: MetadataBinding { Formatter: null } plain }] && plain != CatalogBinding(plain.Field)
+            var binding = value == GalleryTextFieldCatalog.GpsCoordinates
+                ? DefaultBinding(value)
+                : _chips is [{ Segment: MetadataBinding { Formatter: null } plain }] && plain != CatalogBinding(plain.Field)
                 ? plain with { Field = value } : DefaultBinding(value);
+            if (value == MetadataFieldNames.CaptureDateTimeOriginal) binding = binding with { Formatter = CatalogBinding(value).Formatter };
             _chips.Clear();
             _chips.Add(CreateChip(binding));
             ChipsChanged();

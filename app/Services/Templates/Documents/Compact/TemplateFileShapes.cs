@@ -57,7 +57,8 @@ internal static class TemplateFileShapes {
         .Add("text")
         .Add("number", new ObjectShape("a number formatter").Add("format", Text, fallback: "G").Add("unit", Text, fallback: "none"))
         .Add("dateTime", new ObjectShape("a date formatter").Add("format", Text, required: true))
-        .Add("shutterSpeed", new ObjectShape("a shutter speed formatter").Add("precision", Whole, fallback: 2));
+        .Add("shutterSpeed", new ObjectShape("a shutter speed formatter").Add("precision", Whole, fallback: 2))
+        .Add("gpsCoordinates");
 
     private static readonly UnionShape Segment = new UnionShape("a piece of text", "type")
         .Add("literal", new ObjectShape("fixed text").WithPrimary("value").Add("value", Text, required: true), shorthand: true)

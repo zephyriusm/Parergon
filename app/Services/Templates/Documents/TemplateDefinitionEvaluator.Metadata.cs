@@ -22,7 +22,9 @@ public sealed partial class TemplateDefinitionEvaluator {
                 var binding = (MetadataBinding)segment;
                 var segmentPath = path + ".segments[" + index.ToString(CultureInfo.InvariantCulture) + "]";
                 try {
-                    var raw = ReadField(binding.Field, segmentPath + ".field");
+                    var raw = binding.Formatter is GpsCoordinatesFormatter && binding.Field == MetadataFieldNames.GpsLatitude
+                        ? ReadGpsCoordinates(segmentPath + ".field")
+                        : ReadField(binding.Field, segmentPath + ".field");
                     string? value;
                     if (raw is null) {
                         var missing = binding.OnMissing ?? _definition.Formatting.OnMissing;
@@ -48,6 +50,7 @@ public sealed partial class TemplateDefinitionEvaluator {
                     NumberFormatter number => Number(raw, number.Format) + Unit(number.Unit),
                     DateTimeFormatter date => ((DateTime)raw).ToString(date.Format, _culture),
                     ShutterSpeedFormatter shutter => Shutter(Convert.ToDecimal(raw, CultureInfo.InvariantCulture), shutter.Precision, path),
+                    GpsCoordinatesFormatter when raw is string coordinates => coordinates,
                     null when raw is string => TextValue(raw, binding.Field, path),
                     null when raw is DateTime date => date.ToString("yyyy-MM-dd HH:mm", _culture),
                     null => Number(raw, "G"),
@@ -56,6 +59,13 @@ public sealed partial class TemplateDefinitionEvaluator {
             } catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException) {
                 throw Failure(path, "The metadata value could not be formatted: " + exception.Message, exception);
             }
+        }
+
+        private string? ReadGpsCoordinates(string path) {
+            var latitude = ReadField(MetadataFieldNames.GpsLatitude, path);
+            var longitude = ReadField(MetadataFieldNames.GpsLongitude, path);
+            if (latitude is not double lat || longitude is not double lon) return null;
+            return GpsCoordinatesFormatting.Format(lat, lon);
         }
 
         private string TextValue(object raw, string field, string path) => field == MetadataFieldNames.CameraModel && _definition.Formatting.CameraModelSymbols
