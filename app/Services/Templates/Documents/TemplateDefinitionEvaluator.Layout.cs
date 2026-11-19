@@ -2,6 +2,7 @@ using Parergon.App.Models.Logos;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Rendering;
 using TemplateModels = Parergon.App.Models.Templates;
 using DesignAutoLogoSource = Parergon.App.Models.Templates.Documents.AutoLogoSource;
 using DesignRegisteredLogoSource = Parergon.App.Models.Templates.Documents.RegisteredLogoSource;
@@ -10,7 +11,8 @@ namespace Parergon.App.Services.Templates.Documents;
 
 public sealed partial class TemplateDefinitionEvaluator {
     private sealed partial class Evaluation {
-        private sealed record EvaluatedNode(LayoutNode Node, bool Participates, bool HasSemanticContent);
+        private sealed record EvaluatedNode(LayoutNode Node, bool Participates, bool HasSemanticContent, double? GraphicAspectRatio = null);
+        private readonly record struct KnownSpace(double? KnownWidth, double? AvailableWidth, double? AvailableHeight);
 
         // The layout engine keeps its own placement/InfoBar pair; both carry the single design InfoBar ID.
         private ContainerPlacement Placement(InfoBar source, string infoBarId) {
@@ -36,14 +38,14 @@ public sealed partial class TemplateDefinitionEvaluator {
             return result with { Inset = Insets(source.Inset), EmptyBehavior = Empty(source.EmptyBehavior) };
         }
 
-        private EvaluatedNode Node(DesignNode source, string infoBarId, ResolvedStyle parent, string path, double labelColumn = 0) {
+        private EvaluatedNode Node(DesignNode source, string infoBarId, ResolvedStyle parent, string path, double labelColumn = 0, KnownSpace space = default) {
             var id = Key(infoBarId, source.NodeId);
             _occurrences.Add(id, new(infoBarId, source.NodeId));
             if (!source.Enabled || source is LogoNode { Source: NoLogoSource }) return Inactive(source, id);
             if (source.Visibility is MetadataPresentVisibility condition
                 && ReadField(condition.Field, path + ".visibility.field") is null) return Inactive(source, id);
             var style = Cascade(parent, source.StyleId, source.TextStyle);
-            if (source is ContainerNode container) return Container(container, id, infoBarId, style, path);
+            if (source is ContainerNode container) return Container(container, id, infoBarId, style, path, space);
             var empty = Empty(source.EmptyBehavior);
             switch (source) {
                 case TextNode text:
@@ -182,7 +184,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             _leaves.Add(id, new ContainerGraphicPaint(resource.AssetId, DuSize.Zero) {
                 ResolvedResource = resource, TintColor = color, Opacity = opacity,
             });
-            return new(new LayoutLeaf(id) { IntrinsicAspectRatio = ratio, EmptyBehavior = Empty(source.EmptyBehavior) }, true, true);
+            return new(new LayoutLeaf(id) { IntrinsicAspectRatio = ratio, EmptyBehavior = Empty(source.EmptyBehavior) }, true, true, ratio);
         }
 
         private static ResolvedLogo ResolveGraphic(Func<ResolvedLogo> resolve, string path) {
@@ -192,22 +194,38 @@ public sealed partial class TemplateDefinitionEvaluator {
             }
         }
 
-        private EvaluatedNode Container(ContainerNode source, string id, string infoBarId, ResolvedStyle style, string path) {
+        private EvaluatedNode Container(ContainerNode source, string id, string infoBarId, ResolvedStyle style, string path, KnownSpace containerSpace) {
             var children = new List<LayoutChildSlot>();
             var evaluatedChildren = new List<EvaluatedNode>();
             var labelColumn = LabelColumn(source, infoBarId, style, path);
+            var innerSpace = ShrinkByPadding(containerSpace, source.Padding);
             for (var index = 0; index < source.Children.Length; index++) {
                 var slot = source.Children[index];
-                var child = Node(slot.Node, infoBarId, style, path + ".children[" + index + "].node", labelColumn);
+                var childSpace = ChildSpace(source, slot, innerSpace);
+                var child = Node(slot.Node, infoBarId, style, path + ".children[" + index + "].node", labelColumn, childSpace);
                 evaluatedChildren.Add(child);
                 var size = slot.Node.Size ?? new NodeSize();
+                var widthAxis = Axis(size.Width);
+                var heightAxis = Axis(size.Height);
+                if (slot.Node is LogoNode logo && child.Participates && child.GraphicAspectRatio is { } ratio) {
+                    if (LogoSizePolicy.IsAutomatic(logo.Size)) {
+                        var targetHeight = LogoSizePolicy.ResolveAutoHeight(_output.PhotoSizeDu.Width, childSpace.KnownWidth, childSpace.AvailableHeight);
+                        var balanced = LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio, childSpace.AvailableWidth);
+                        widthAxis = LayoutAxisSize.Fixed(balanced.Width);
+                        heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                    } else if (LogoSizePolicy.IsSingleHeightSize(logo.Size, out var targetHeight)) {
+                        var balanced = LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio);
+                        widthAxis = LayoutAxisSize.Fixed(balanced.Width);
+                        heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                    }
+                }
                 var horizontal = slot.Layout.HorizontalAlign;
                 var vertical = slot.Layout.VerticalAlign;
                 if (source.Layout is StackLayout stack && slot.Layout.AlignSelf is { } self) {
                     if (stack.Direction == StackDirection.Horizontal) vertical = self; else horizontal = self;
                 }
                 children.Add(new LayoutChildSlot(child.Node) {
-                    Width = Axis(size.Width), Height = Axis(size.Height), Row = slot.Layout.Row ?? 0, Column = slot.Layout.Column ?? 0,
+                    Width = widthAxis, Height = heightAxis, Row = slot.Layout.Row ?? 0, Column = slot.Layout.Column ?? 0,
                     HorizontalAlignment = horizontal is { } h ? Align(h) : null,
                     VerticalAlignment = vertical is { } v ? Align(v) : null,
                 });
@@ -281,5 +299,203 @@ public sealed partial class TemplateDefinitionEvaluator {
         private static LayoutAlignment Align(MainAlignment value) => Enum.Parse<LayoutAlignment>(value.ToString());
         private static LayoutAlignment Align(CrossAlignment value) => Enum.Parse<LayoutAlignment>(value.ToString());
         private static LayoutEmptyBehavior Empty(EmptyBehavior value) => value == EmptyBehavior.Keep ? LayoutEmptyBehavior.Keep : LayoutEmptyBehavior.Collapse;
+
+        private KnownSpace InitialSpace(InfoBar bar) => bar switch {
+            FrameInfoBar frame => FrameInitialSpace(frame),
+            OverlayInfoBar overlay => OverlayInitialSpace(overlay),
+            _ => default,
+        };
+
+        private KnownSpace FrameInitialSpace(FrameInfoBar frame) {
+            var side = FindFrameSide(frame);
+            var horizontalInset = frame.Inset.Left + frame.Inset.Right;
+            var verticalInset = frame.Inset.Top + frame.Inset.Bottom;
+            if (side is FrameSide.Top or FrameSide.Bottom) {
+                var knownW = Math.Max(0, _output.PhotoSizeDu.Width - horizontalInset);
+                var availH = ResolveBoundMax(frame.Thickness, null, _output.PhotoSizeDu.Height, verticalInset);
+                return new(knownW, knownW, availH);
+            }
+
+            if (side is FrameSide.Left or FrameSide.Right) {
+                var spanHeight = FrameSpanHeight(frame.Span);
+                var availH = spanHeight is { } sh ? Math.Max(0, sh - verticalInset) : (double?)null;
+                var fixedW = frame.Thickness is FixedAxisSize fixedAxis
+                    ? ResolveKnownLength(fixedAxis.Value, _output.PhotoSizeDu.Width, null) : null;
+                var knownW = fixedW is { } fw ? Math.Max(0, fw - horizontalInset) : (double?)null;
+                var availW = knownW ?? ResolveBoundMax(frame.Thickness, _output.PhotoSizeDu.Width, null, horizontalInset);
+                return new(knownW, availW, availH);
+            }
+
+            return default;
+        }
+
+        private KnownSpace OverlayInitialSpace(OverlayInfoBar overlay) {
+            var (refW, refH) = OverlayReferenceSize(overlay.Reference);
+            var horizontalInset = overlay.Inset.Left + overlay.Inset.Right;
+            var verticalInset = overlay.Inset.Top + overlay.Inset.Bottom;
+            var (knownW, availW) = ResolveOverlayAxis(overlay.Width, refW, refW, refH, horizontalInset);
+            var (knownH, availH) = ResolveOverlayAxis(overlay.Height, refH, refW, refH, verticalInset);
+            return new(knownW, availW, knownH ?? availH);
+        }
+
+        private (double? Definite, double? UpperBound) ResolveOverlayAxis(
+            AxisSize axis, double? fillReference, double? parentWidth, double? parentHeight, double inset) {
+            var definite = axis switch {
+                FixedAxisSize fixedSize => ResolveKnownLength(fixedSize.Value, parentWidth, parentHeight),
+                FillAxisSize when fillReference is { } refSize => refSize,
+                _ => (double?)null,
+            };
+            var max = axis.Max is not null ? ResolveKnownLength(axis.Max, parentWidth, parentHeight) : null;
+            if (definite is { } value) {
+                if (max is { } cap) {
+                    value = Math.Min(value, cap);
+                }
+                var adjusted = Math.Max(0, value - inset);
+                return (adjusted, adjusted);
+            }
+
+            return (null, max is { } bound ? Math.Max(0, bound - inset) : null);
+        }
+
+        private (double? Width, double? Height) OverlayReferenceSize(OverlayReference reference) => reference switch {
+            PhotoOverlayReference => (_output.PhotoSizeDu.Width, _output.PhotoSizeDu.Height),
+            FrameSideOverlayReference sideRef => FrameSideSize(sideRef.Side),
+            CanvasOverlayReference => (CanvasKnownWidth(), CanvasKnownHeight()),
+            _ => (null, null),
+        };
+
+        private (double? Width, double? Height) FrameSideSize(FrameSide side) {
+            var edge = _definition.Frame.Edge(side);
+            if (edge is not InfoBarFrameEdge { Bar: var bar }) {
+                return (null, null);
+            }
+            if (side is FrameSide.Top or FrameSide.Bottom) {
+                return (_output.PhotoSizeDu.Width, TryResolveFrameExtent(edge));
+            }
+            return (TryResolveFrameExtent(edge), FrameSpanHeight(bar.Span));
+        }
+
+        private double? FrameSpanHeight(PlacementSpan span) => span == PlacementSpan.Photo
+            ? _output.PhotoSizeDu.Height
+            : CanvasKnownHeight();
+
+        private double? CanvasKnownWidth() =>
+            TryResolveFrameExtent(_definition.Frame.Left) is { } left
+            && TryResolveFrameExtent(_definition.Frame.Right) is { } right
+                ? _output.PhotoSizeDu.Width + left + right
+                : null;
+
+        private double? CanvasKnownHeight() =>
+            TryResolveFrameExtent(_definition.Frame.Top) is { } top
+            && TryResolveFrameExtent(_definition.Frame.Bottom) is { } bottom
+                ? _output.PhotoSizeDu.Height + top + bottom
+                : null;
+
+        private double? TryResolveFrameExtent(FrameEdge edge) => edge switch {
+            NoFrameEdge => 0,
+            BorderFrameEdge border => ResolveKnownLength(border.Thickness, null, null),
+            InfoBarFrameEdge { Bar.Thickness: FixedAxisSize fixedAxis } => ResolveKnownLength(fixedAxis.Value, null, null),
+            _ => null,
+        };
+
+        private FrameSide? FindFrameSide(FrameInfoBar target) {
+            foreach (var side in new[] { FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left }) {
+                if (_definition.Frame.Edge(side) is InfoBarFrameEdge edge && ReferenceEquals(edge.Bar, target)) {
+                    return side;
+                }
+            }
+            return null;
+        }
+
+        private double? ResolveBoundMax(AxisSize axis, double? parentWidth, double? parentHeight, double inset) {
+            var limit = axis switch {
+                FixedAxisSize fixedSize => ResolveKnownLength(fixedSize.Value, parentWidth, parentHeight),
+                _ => axis.Max is not null ? ResolveKnownLength(axis.Max, parentWidth, parentHeight) : null,
+            };
+            return limit is { } value ? Math.Max(0, value - inset) : null;
+        }
+
+        private double? ResolveKnownLength(DesignLength? length, double? parentWidth, double? parentHeight) => length switch {
+            AbsoluteLength absolute => absolute.Value,
+            RelativeLength { Reference: LengthReference.PhotoWidth, Ratio: var r } => _output.PhotoSizeDu.Width * r,
+            RelativeLength { Reference: LengthReference.PhotoHeight, Ratio: var r } => _output.PhotoSizeDu.Height * r,
+            RelativeLength { Reference: LengthReference.ParentWidth, Ratio: var r } => parentWidth is { } pw ? pw * r : null,
+            RelativeLength { Reference: LengthReference.ParentHeight, Ratio: var r } => parentHeight is { } ph ? ph * r : null,
+            _ => null,
+        };
+
+        private static KnownSpace ShrinkByPadding(KnownSpace space, Insets padding) {
+            var horizontal = padding.Left + padding.Right;
+            var vertical = padding.Top + padding.Bottom;
+            return new(
+                space.KnownWidth is { } kw ? Math.Max(0, kw - horizontal) : null,
+                space.AvailableWidth is { } aw ? Math.Max(0, aw - horizontal) : null,
+                space.AvailableHeight is { } ah ? Math.Max(0, ah - vertical) : null);
+        }
+
+        private KnownSpace ChildSpace(ContainerNode parent, ChildSlot slot, KnownSpace innerSpace) {
+            var knownW = innerSpace.KnownWidth;
+            var availW = innerSpace.AvailableWidth;
+            var availH = innerSpace.AvailableHeight;
+
+            if (parent.Layout is GridLayout grid) {
+                var colIndex = slot.Layout.Column ?? 0;
+                if (colIndex >= 0 && colIndex < grid.Columns.Length) {
+                    var col = grid.Columns[colIndex];
+                    if (col is FixedAxisSize fc) {
+                        var fixedColW = ResolveKnownLength(fc.Value, innerSpace.KnownWidth, innerSpace.AvailableHeight);
+                        knownW = fixedColW;
+                        availW = fixedColW;
+                    } else if (col is FillAxisSize && grid.Columns.Length == 1) {
+                        availW = MinNullable(innerSpace.AvailableWidth, ResolveBoundMax(col, innerSpace.KnownWidth, innerSpace.AvailableHeight, 0));
+                    } else {
+                        knownW = null;
+                        availW = MinNullable(innerSpace.AvailableWidth, ResolveBoundMax(col, innerSpace.KnownWidth, innerSpace.AvailableHeight, 0));
+                    }
+                }
+
+                var rowIndex = slot.Layout.Row ?? 0;
+                if (rowIndex >= 0 && rowIndex < grid.Rows.Length) {
+                    var row = grid.Rows[rowIndex];
+                    if (row is FixedAxisSize fr) {
+                        availH = ResolveKnownLength(fr.Value, innerSpace.KnownWidth, innerSpace.AvailableHeight);
+                    } else if (row is FillAxisSize && grid.Rows.Length == 1) {
+                        availH = MinNullable(innerSpace.AvailableHeight, ResolveBoundMax(row, innerSpace.KnownWidth, innerSpace.AvailableHeight, 0));
+                    } else {
+                        availH = ResolveBoundMax(row, innerSpace.KnownWidth, innerSpace.AvailableHeight, 0);
+                    }
+                }
+            }
+
+            if (slot.Node is ContainerNode childContainer && childContainer.Size is { } cs) {
+                if (cs.Width is FixedAxisSize fw) {
+                    var fixedWidth = ResolveKnownLength(fw.Value, knownW, availH);
+                    if (fixedWidth is { } w) {
+                        knownW = w;
+                        availW = w;
+                    }
+                } else {
+                    availW = MinNullable(availW, ResolveBoundMax(cs.Width, knownW, availH, 0));
+                }
+
+                if (cs.Height is FixedAxisSize fh) {
+                    var fixedHeight = ResolveKnownLength(fh.Value, knownW, availH);
+                    if (fixedHeight is { } h) {
+                        availH = h;
+                    }
+                } else {
+                    availH = MinNullable(availH, ResolveBoundMax(cs.Height, knownW, availH, 0));
+                }
+            }
+
+            return new(knownW, availW, availH);
+        }
+
+        private static double? MinNullable(double? a, double? b) => (a, b) switch {
+            ({ } x, { } y) => Math.Min(x, y),
+            ({ } x, null) => x,
+            (null, { } y) => y,
+            _ => null,
+        };
     }
 }

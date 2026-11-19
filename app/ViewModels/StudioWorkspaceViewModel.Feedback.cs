@@ -73,6 +73,7 @@ public sealed partial class StudioWorkspaceViewModel {
                 "Studio_InvalidGap" => "StudioStackGapInput",
                 "Studio_InvalidMetadata" => "StudioMetadataFieldInput",
                 "Studio_InvalidOpacity" => "StudioLogoOpacityInput",
+                "Studio_InvalidLogoSize" => "StudioLogoSizeInput",
                 "Studio_InvalidThickness" => "StudioLineThicknessInput",
                 "Studio_InvalidLength" => "StudioLineLengthInput",
                 "Studio_InvalidLabel" => "StudioLabelTextInput",

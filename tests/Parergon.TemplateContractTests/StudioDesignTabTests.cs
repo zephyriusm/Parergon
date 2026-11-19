@@ -9,6 +9,7 @@ using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels;
@@ -458,17 +459,17 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_logo_panel_sets_its_source_box_tint_and_opacity() {
+    public async Task A_logo_panel_sets_its_source_size_tint_and_opacity() {
         using var workspace = Open();
         Select(workspace, "camera-logo");
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsLogo && panel.HasBox && !panel.HasSizeUnderMore);
+        Assert.True(panel.IsLogo && !panel.HasBox && !panel.HasSizeUnderMore);
         Assert.False(workspace.HasTextStyle);
         Assert.Equal("Logo · Logo", workspace.InspectorTitle);
-        Assert.Equal(("auto", "80", "52", "100"), (panel.Source!.Value, panel.Width, panel.Height, panel.Opacity));
+        Assert.Equal(("auto", "52", "100"), (panel.Source!.Value, panel.LogoSize, panel.Opacity));
 
         panel.Source = panel.SourceOptions.Single(option => option.Value == "none");
-        panel.Width = "64";
+        panel.LogoSize = "64";
         panel.Tint = panel.TintOptions.Single(option => option.Value == "solid");
         panel.TintColor = "#336699";
         panel.Opacity = "50";
@@ -476,14 +477,42 @@ public sealed class StudioDesignTabTests {
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var logo = (LogoNode)Node(workspace, "camera-logo");
         Assert.IsType<NoLogoSource>(logo.Source);
-        Assert.Equal(64, ((AbsoluteLength)((FixedAxisSize)logo.Size!.Width).Value).Value);
-        Assert.Equal(52, ((AbsoluteLength)((FixedAxisSize)logo.Size.Height).Value).Value);
+        Assert.IsType<ContentAxisSize>(logo.Size!.Width);
+        Assert.Equal(64, ((AbsoluteLength)((FixedAxisSize)logo.Size.Height).Value).Value);
         Assert.Equal("#FF336699", Assert.IsType<SolidGraphicTint>(logo.Tint).Color);
         Assert.Equal(0.5, logo.Opacity);
         // The same panel follows the published object, so the control being typed in keeps focus.
         Assert.Same(panel, workspace.ObjectPanel);
 
-        panel.Opacity = "140";
+        // Out-of-range Logo sizes clamp into [16, 240] instead of failing.
+        panel.LogoSize = "500";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal("240", panel.LogoSize);
+        Assert.Equal(240, ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
+
+        panel.LogoSize = "4";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal("16", panel.LogoSize);
+        Assert.Equal(16, ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
+
+        // Switching to Auto clears explicit Size so the template stores automatic sizing.
+        panel.LogoSize = "auto";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal("auto", panel.LogoSize);
+        Assert.True(LogoSizePolicy.IsAutomatic(((LogoNode)Node(workspace, "camera-logo")).Size));
+
+        // Newly added Logos start on Auto.
+        workspace.AddLogoCommand.Execute(null);
+        var addedId = workspace.SelectedNode!.NodeId;
+        var addedPanel = workspace.ObjectPanel!;
+        Assert.Equal("auto", addedPanel.LogoSize);
+        Assert.True(LogoSizePolicy.IsAutomatic(((LogoNode)Node(workspace, addedId)).Size));
+
+        Select(workspace, "camera-logo");
+        workspace.ObjectPanel!.Opacity = "140";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
         Assert.Equal(0.5, ((LogoNode)Node(workspace, "camera-logo")).Opacity);

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
@@ -58,8 +59,8 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     public bool IsRule => _source is RuleNode;
     public bool IsSpacer => _source is SpacerNode;
     public bool IsText => _source is TextNode;
-    /// <summary>A logo and a spacer are a box; their width and height are the main thing to set.</summary>
-    public bool HasBox => IsLogo || IsSpacer;
+    /// <summary>A spacer is a box whose width and height are set independently.</summary>
+    public bool HasBox => IsSpacer;
     /// <summary>Texts and containers size themselves; their size sits under “More”.</summary>
     public bool HasSizeUnderMore => _source is TextNode or ContainerNode && _bar is null;
     public bool HasChanges => _original.Any(item => _current[item.Key] != item.Value);
@@ -93,6 +94,8 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     public string TintPickerColor { get => ColorPattern.IsMatch(TintColor) ? TintColor : "#FF000000"; set => TintColor = value; }
     /// <summary>0–100.</summary>
     public string Opacity { get => _current["opacity"]; set => Set("opacity", value); }
+    /// <summary>“auto” or a du size in [16, 240].</summary>
+    public string LogoSize { get => _current["logoSize"]; set => Set("logoSize", value); }
 
     // Line
     public bool IsHorizontalRule => _current["direction"] == nameof(RuleDirection.Horizontal);
@@ -143,7 +146,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["widthMode"] = widthMode, ["width"] = width, ["heightMode"] = heightMode, ["height"] = height,
             ["empty"] = node.EmptyBehavior.ToString(),
-            ["source"] = "", ["tint"] = "none", ["tintColor"] = "", ["opacity"] = "100",
+            ["source"] = "", ["tint"] = "none", ["tintColor"] = "", ["opacity"] = "100", ["logoSize"] = "",
             ["direction"] = nameof(RuleDirection.Horizontal), ["length"] = "", ["thickness"] = "", ["lineColor"] = "",
             ["label"] = "none", ["labelText"] = "",
         };
@@ -153,6 +156,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
                 fields["tint"] = logo.Tint switch { ForegroundGraphicTint => "foreground", SolidGraphicTint => "solid", _ => "none" };
                 fields["tintColor"] = logo.Tint is SolidGraphicTint solid ? solid.Color : "";
                 fields["opacity"] = Number(Math.Round(logo.Opacity * 100, 2));
+                fields["logoSize"] = LogoSizePolicy.ReadDisplaySize(logo.Size);
                 break;
             case RuleNode rule:
                 fields["direction"] = rule.Direction.ToString();
@@ -210,7 +214,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
     /// <summary>The node with the changed values written; untouched values stay as published.</summary>
     internal DesignNode BuildCandidate(DesignNode node) {
         if (!HasChanges) return node;
-        if (Changed("widthMode", "width", "heightMode", "height") && node is not RuleNode && _bar is null) {
+        if (Changed("widthMode", "width", "heightMode", "height") && node is not RuleNode and not LogoNode && _bar is null) {
             var size = node.Size ?? new NodeSize();
             if (Changed("widthMode", "width")) size = size with { Width = Axis("widthMode", "width", node.Size?.Width) };
             if (Changed("heightMode", "height")) size = size with { Height = Axis("heightMode", "height", node.Size?.Height) };
@@ -231,6 +235,13 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase {
                     var percent = Du(_current["opacity"], "Studio_InvalidOpacity", "Enter an opacity from 0 to 100.");
                     if (percent > 100) throw new StudioInputException("Studio_InvalidOpacity", "Enter an opacity from 0 to 100.");
                     logo = logo with { Opacity = percent / 100 };
+                }
+                if (Changed("logoSize")) {
+                    var autoLabel = _localization.Get("Studio_LogoSizeAuto", "Auto");
+                    if (!LogoSizePolicy.TryNormalize(_current["logoSize"], out var normalized, autoLabel)) {
+                        throw new StudioInputException("Studio_InvalidLogoSize", "Enter Auto or a Logo size between 16 and 240.");
+                    }
+                    logo = logo with { Size = LogoSizePolicy.CreateNodeSize(normalized) };
                 }
                 return logo;
             case RuleNode rule:

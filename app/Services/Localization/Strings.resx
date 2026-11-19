@@ -1183,6 +1183,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_PanelSource" xml:space="preserve"><value>Source</value></data>
   <data name="Studio_PanelWidth" xml:space="preserve"><value>Width</value></data>
   <data name="Studio_PanelHeight" xml:space="preserve"><value>Height</value></data>
+  <data name="Studio_PanelSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Studio_LogoSizeAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="Studio_PanelTint" xml:space="preserve"><value>Colouring</value></data>
   <data name="Studio_PanelOpacity" xml:space="preserve"><value>Opacity %</value></data>
   <data name="Studio_PanelLength" xml:space="preserve"><value>Length</value></data>
@@ -1197,6 +1199,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_GroupMore" xml:space="preserve"><value>More</value></data>
   <data name="Studio_PanelWhenEmpty" xml:space="preserve"><value>When empty</value></data>
   <data name="Studio_InvalidSize" xml:space="preserve"><value>Enter a size of zero or more.</value></data>
+  <data name="Studio_InvalidLogoSize" xml:space="preserve"><value>Enter Auto or a Logo size between 16 and 240.</value></data>
   <data name="Studio_InvalidOpacity" xml:space="preserve"><value>Enter an opacity from 0 to 100.</value></data>
   <data name="Studio_InvalidThickness" xml:space="preserve"><value>Enter a thickness greater than zero.</value></data>
   <data name="Studio_InvalidLength" xml:space="preserve"><value>Enter a length greater than zero.</value></data>

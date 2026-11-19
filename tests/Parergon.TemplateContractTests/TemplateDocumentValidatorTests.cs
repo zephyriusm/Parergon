@@ -181,13 +181,20 @@ public sealed class TemplateDocumentValidatorTests {
     }
 
     [Fact]
-    public void Graphics_require_a_design_axis_and_an_atomic_source() {
+    public void Automatic_and_explicit_logo_sizes_validate_while_invalid_explicit_sizes_still_fail() {
         var definition = Example();
-        var logo = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() };
-        var root = Root(definition) with { Children = [new ChildSlot { Node = logo }] };
-        AssertError(WithRoot(definition, root), ".size");
-        logo = logo with { Size = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(40) } } };
-        Assert.Empty(_validator.Validate(WithRoot(definition, root with { Children = [new ChildSlot { Node = logo }] })));
+        var omitted = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() };
+        var root = Root(definition) with { Children = [new ChildSlot { Node = omitted }] };
+        Assert.Empty(_validator.Validate(WithRoot(definition, root)));
+
+        var dualContent = omitted with { Size = new NodeSize { Width = new ContentAxisSize(), Height = new ContentAxisSize() } };
+        Assert.Empty(_validator.Validate(WithRoot(definition, root with { Children = [new ChildSlot { Node = dualContent }] })));
+
+        var invalidSize = omitted with { Size = new NodeSize {
+            Width = new FixedAxisSize { Value = new AbsoluteLength(-5) },
+            Height = new ContentAxisSize { Min = new AbsoluteLength(40), Max = new AbsoluteLength(20) },
+        } };
+        AssertError(WithRoot(definition, root with { Children = [new ChildSlot { Node = invalidSize }] }), ".size.width", ".size.height");
     }
 
     [Fact]

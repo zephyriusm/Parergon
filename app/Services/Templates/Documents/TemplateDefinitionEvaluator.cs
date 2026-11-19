@@ -69,7 +69,7 @@ public sealed partial class TemplateDefinitionEvaluator {
             foreach (var bar in _definition.InfoBars) {
                 var path = "$.definition.infoBars[" + bar.Id + "]";
                 var infoBarStyle = Cascade(rootStyle, bar.StyleId, bar.TextStyle);
-                var evaluated = Node(bar.Root, bar.Id, infoBarStyle, path + ".root");
+                var evaluated = Node(bar.Root, bar.Id, infoBarStyle, path + ".root", space: InitialSpace(bar));
                 var appearanceBarId = Key(bar.Id, bar.Id, 'b');
                 layoutBars.Add(new LayoutInfoBar(appearanceBarId, (LayoutContainer)evaluated.Node));
                 if (evaluated.Participates || bar.EmptyBehavior == EmptyBehavior.Keep) {

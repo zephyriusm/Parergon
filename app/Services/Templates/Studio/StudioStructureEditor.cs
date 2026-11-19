@@ -182,7 +182,7 @@ public sealed partial class StudioStructureEditor {
                 Foreground = new SolidForeground { Color = "#FF111111" },
             },
             StudioNewNodeKind.Logo => new LogoNode {
-                NodeId = id, Size = FixedSize(64, 64), Source = new NoLogoSource(),
+                NodeId = id, Size = null, Source = new NoLogoSource(),
             },
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };

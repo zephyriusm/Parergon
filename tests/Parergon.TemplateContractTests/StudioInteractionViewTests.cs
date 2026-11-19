@@ -216,31 +216,80 @@ public sealed class StudioInteractionViewTests {
             Assert.Equal(family.Bounds.Width, weight.Bounds.Width + 8 + size.Bounds.Width, 1.0);
             // Six hex digits still fit in the half-width colour field.
             Assert.True(colour.HexInput.Bounds.Width > 0 && colour.Bounds.Width >= 96);
-            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") || Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
             view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
             await DrainAsync(window, view);
             // A text has a size and what it does when empty; there is no “shown when” condition and nothing about overflow.
             Assert.True(Shown("StudioLabelModeInput") && Shown("StudioSizeWidthMode") && Shown("StudioSizeHeightMode") && Shown("StudioWhenEmptyInput"));
             Assert.Null(view.FindControl<Control>("StudioVisibleFieldInput"));
             Assert.False(Shown("StudioOverflowInput") || Shown("StudioPaddingXInput"));
+            var labelModeControl = view.FindControl<Control>("StudioLabelModeInput")!;
+            var sizeWidthModeControl = view.FindControl<Control>("StudioSizeWidthMode")!;
+            var sizeHeightModeControl = view.FindControl<Control>("StudioSizeHeightMode")!;
+            var whenEmptyControl = view.FindControl<Control>("StudioWhenEmptyInput")!;
+            Assert.Equal(labelModeControl.Bounds.Width, sizeWidthModeControl.Bounds.Width, 1.0);
+            Assert.Equal(labelModeControl.Bounds.Width, sizeHeightModeControl.Bounds.Width, 1.0);
+            Assert.Equal(labelModeControl.Bounds.Width, whenEmptyControl.Bounds.Width, 1.0);
+            var moreGroup = view.FindControl<Expander>("StudioMoreGroup")!;
+            var moreHeader = Assert.Single(moreGroup.GetVisualDescendants().OfType<ToggleButton>(), button =>
+                button.Name == "ExpanderHeader" && ReferenceEquals(button.GetVisualAncestors().OfType<Expander>().First(), moreGroup));
+            var moreHeaderContainer = Assert.IsType<LayoutTransformControl>(moreHeader.GetVisualParent());
+            Assert.True(moreHeader.Bounds.X >= 0, $"ExpanderHeader clipped on left: X={moreHeader.Bounds.X}");
+            Assert.True(moreHeader.Bounds.Right <= moreHeaderContainer.Bounds.Width + 0.5,
+                $"ExpanderHeader clipped on right: Right={moreHeader.Bounds.Right}, ContainerWidth={moreHeaderContainer.Bounds.Width}");
+            Assert.True(moreHeader.CornerRadius.TopLeft >= 6, $"Expected rounded header corner, got {moreHeader.CornerRadius}");
+            Assert.Equal(8, moreHeader.Padding.Left, 0.5);
+            Assert.Equal(8, moreHeader.Padding.Right, 0.5);
+            var moreHeaderText = Assert.Single(moreHeader.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsVisible && !string.IsNullOrEmpty(text.Text));
+            Assert.Equal(Left(labelModeControl), Left(moreHeaderText), 1.0);
+            Assert.Equal(Left(labelModeControl) - 8, Left(moreHeader), 1.0);
+            Assert.Equal(Left(sizeHeightModeControl) + sizeHeightModeControl.Bounds.Width + 8,
+                Left(moreHeader) + moreHeader.Bounds.Width, 1.0);
             Capture(view, "studio-panel-text");
+            ((IPseudoClasses)moreHeader.Classes).Set(":pointerover", true);
+            await DrainAsync(window, view);
+            Capture(view, "studio-panel-more-hover");
+            ((IPseudoClasses)moreHeader.Classes).Set(":pointerover", false);
+            await DrainAsync(window, view);
 
             studio.AddLogoCommand.Execute(null);
             await DrainAsync(window, view);
-            Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioBoxWidthMode") && Shown("StudioLogoOpacityInput"));
-            Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") || Shown("StudioSizeWidthMode") || Shown("StudioLineLengthInput"));
+            Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioLogoTintInput") && Shown("StudioLogoSizeInput") && Shown("StudioLogoOpacityInput"));
+            Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") || Shown("StudioSizeWidthMode") || Shown("StudioBoxWidthMode") || Shown("StudioBoxHeightMode") || Shown("StudioLineLengthInput"));
+            var logoSource = view.FindControl<Control>("StudioLogoSourceInput")!;
+            var logoTint = view.FindControl<LogoTintEditor>("StudioLogoTintInput")!;
+            var logoOpacity = view.FindControl<Control>("StudioLogoOpacityInput")!;
+            var logoSize = view.FindControl<Control>("StudioLogoSizeInput")!;
+            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize }) {
+                Assert.Equal(logoSource.Bounds.Width, control.Bounds.Width, 1.0);
+                Assert.Equal(Left(logoSource) + logoSource.Bounds.Width, Left(control) + control.Bounds.Width, 1.0);
+            }
             Capture(view, "studio-panel-logo");
+
+            studio.ObjectPanel!.Tint = studio.ObjectPanel.TintOptions.Single(option => option.Value == "solid");
+            studio.ObjectPanel!.TintColor = "#FFCCCCCC";
+            await DrainAsync(window, view);
+            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize }) {
+                Assert.Equal(logoSource.Bounds.Width, control.Bounds.Width, 1.0);
+                Assert.Equal(Left(logoSource) + logoSource.Bounds.Width, Left(control) + control.Bounds.Width, 1.0);
+            }
+            var logoTintTyped = logoTint.HexInput.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+            Assert.Equal("CCCCCC", logoTint.HexInput.Text);
+            Assert.True(logoTintTyped.Bounds.Width <= logoTintTyped.GetVisualAncestors().OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                $"The logo tint hex value is {logoTintTyped.Bounds.Width} wide.");
+            Capture(view, "studio-panel-logo-solid");
 
             studio.AddRuleCommand.Execute(null);
             await DrainAsync(window, view);
             Assert.True(Shown("StudioLineLengthInput") && Shown("StudioLineThicknessInput") && Shown("StudioLineColorInput"));
-            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioBoxWidthMode") || Shown("StudioTextStyleGroup"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") || Shown("StudioBoxWidthMode") || Shown("StudioTextStyleGroup"));
             Capture(view, "studio-panel-line");
 
             studio.AddSpacerCommand.Execute(null);
             await DrainAsync(window, view);
             Assert.True(Shown("StudioBoxWidthMode") && Shown("StudioBoxHeightMode"));
-            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLineLengthInput"));
+            Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") || Shown("StudioLineLengthInput"));
             Capture(view, "studio-panel-spacer");
 
             studio.SelectedNode = studio.RootNodes[0];
@@ -296,6 +345,13 @@ public sealed class StudioInteractionViewTests {
             await studio.LiveApplyWork;
             await DrainAsync(window, view);
             Assert.False(Shown("StudioInfoBarGroup"));
+            var containerBg = view.FindControl<Control>("StudioBackgroundInput")!;
+            var containerBorder = view.FindControl<Control>("StudioBorderWidthInput")!;
+            var containerOverflow = view.FindControl<Control>("StudioOverflowInput")!;
+            var containerWhenEmpty = view.FindControl<Control>("StudioWhenEmptyInput")!;
+            Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
+            Assert.Equal(containerBg.Bounds.Width, containerOverflow.Bounds.Width, 1.0);
+            Assert.Equal(containerBg.Bounds.Width, containerWhenEmpty.Bounds.Width, 1.0);
             Capture(view, "studio-panel-container");
 
             // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.

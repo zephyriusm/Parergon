@@ -197,7 +197,6 @@ public sealed partial class TemplateDocumentValidator {
                         LogoSource(logo.Source, item.Path + ".source");
                         Tint(logo.Tint, item.Path + ".tint");
                         UnitInterval(logo.Opacity, item.Path + ".opacity");
-                        GraphicSize(logo.Size, item.Path + ".size");
                         break;
                     case RuleNode rule:
                         EnumValue(rule.Direction, item.Path + ".direction");
@@ -325,12 +324,6 @@ public sealed partial class TemplateDocumentValidator {
             if (size is null) { Error(path, "A node size is required."); return; }
             Axis(size.Width, path + ".width");
             Axis(size.Height, path + ".height");
-        }
-
-        private void GraphicSize(NodeSize? size, string path) {
-            if (size is null || (size.Width is ContentAxisSize && size.Height is ContentAxisSize)) {
-                Error(path, "A graphic must have at least one axis determined by the design, rather than both resource pixel dimensions.");
-            }
         }
 
         private void Insets(Insets? insets, string path) {
