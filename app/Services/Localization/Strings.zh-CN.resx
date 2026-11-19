@@ -446,6 +446,9 @@
   <data name="Studio_SaveAs" xml:space="preserve"><value>另存为</value></data>
   <data name="Studio_SaveCopy" xml:space="preserve"><value>保存副本</value></data>
   <data name="Studio_CloseDraft" xml:space="preserve"><value>关闭草稿</value></data>
+  <data name="Studio_DeleteTemplate" xml:space="preserve"><value>删除模板</value></data>
+  <data name="Studio_DeleteBuiltInDisabledHint" xml:space="preserve"><value>内置模板与未保存副本不可删除。</value></data>
+  <data name="Studio_DeleteUnsavedDisabledHint" xml:space="preserve"><value>未保存的模板不可删除，可直接关闭草稿。</value></data>
   <data name="Studio_Library" xml:space="preserve"><value>模板库</value></data>
   <data name="Studio_Refresh" xml:space="preserve"><value>刷新</value></data>
   <data name="Studio_New" xml:space="preserve"><value>新建</value></data>

@@ -190,21 +190,40 @@
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         </Style>
-        <Style Selector="Button.studio-close-draft">
-            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
-        </Style>
-        <Style Selector="Button.studio-close-draft /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
-        </Style>
-        <Style Selector="Button.studio-close-draft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Button.studio-delete-template:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
         </Style>
-        <Style Selector="Button.studio-close-draft:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Button.studio-delete-template:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Button.studio-delete-template:pointerover PathIcon, Button.studio-delete-template:pressed PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Button.studio-delete-template:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+        <Style Selector="Button.studio-delete-template:disabled PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Button.primary.studio-danger-confirm">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDanger}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+        </Style>
+        <Style Selector="Button.primary.studio-danger-confirm /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDanger}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+        </Style>
+        <Style Selector="Button.primary.studio-danger-confirm:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerActive}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+        </Style>
+        <Style Selector="Button.primary.studio-danger-confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SemiColorDangerActive}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
         </Style>
         <Style Selector="Expander.studio-inspector-expander">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -307,7 +326,13 @@
                             <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Redo}" />
                         </Button>
                         <Border Classes="toolbar-divider" />
-                        <Button x:Name="StudioCloseDraftButton" Classes="studio-close-draft" Margin="4,0,0,0"
+                        <Button x:Name="StudioDeleteTemplateButton" Classes="ghost toolbar-icon studio-delete-template"
+                                Command="{Binding DeleteCurrentTemplateCommand}" IsVisible="{Binding HasDraft}"
+                                ToolTip.Tip="{Binding DeleteCurrentTemplateToolTip}" ToolTip.ShowOnDisabled="True"
+                                AutomationProperties.Name="{DynamicResource Studio_DeleteTemplate}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Trash}" />
+                        </Button>
+                        <Button x:Name="StudioCloseDraftButton" Margin="4,0,0,0"
                                 Content="{DynamicResource Studio_CloseDraft}"
                                 Command="{Binding CloseDraftCommand}" IsVisible="{Binding HasDraft}" />
                         <Button x:Name="StudioSaveButton" Classes="primary" Margin="4,0" Content="{DynamicResource Studio_Save}" Command="{Binding SaveCommand}" />
@@ -1204,7 +1229,8 @@
                                 Command="{Binding ConfirmNameCommand}" IsVisible="{Binding IsNamingDialogOpen}" />
                         <Button Classes="primary" Content="{DynamicResource Studio_DiscardDraft}"
                                 Command="{Binding ConfirmDiscardCommand}" IsVisible="{Binding IsDraftChangeConfirmationOpen}" />
-                        <Button x:Name="StudioConfirmLibraryButton" Classes="primary" Content="{Binding LibraryDialogTitle}"
+                        <Button x:Name="StudioConfirmLibraryButton" Classes="primary" Classes.studio-danger-confirm="{Binding IsLibraryDelete}"
+                                Content="{Binding LibraryDialogConfirmText}"
                                 Command="{Binding ConfirmLibraryOperationCommand}" IsVisible="{Binding IsLibraryDialogOpen}" />
                     </StackPanel>
                 </StackPanel>

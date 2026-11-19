@@ -446,6 +446,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_SaveAs" xml:space="preserve"><value>Save as</value></data>
   <data name="Studio_SaveCopy" xml:space="preserve"><value>Save copy</value></data>
   <data name="Studio_CloseDraft" xml:space="preserve"><value>Close draft</value></data>
+  <data name="Studio_DeleteTemplate" xml:space="preserve"><value>Delete template</value></data>
+  <data name="Studio_DeleteBuiltInDisabledHint" xml:space="preserve"><value>Built-in templates and unsaved copies cannot be deleted.</value></data>
+  <data name="Studio_DeleteUnsavedDisabledHint" xml:space="preserve"><value>Unsaved templates cannot be deleted. Close the draft to discard it.</value></data>
   <data name="Studio_Library" xml:space="preserve"><value>Template library</value></data>
   <data name="Studio_Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Studio_New" xml:space="preserve"><value>New</value></data>

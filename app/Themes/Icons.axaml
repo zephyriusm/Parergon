@@ -23,6 +23,7 @@
         <StreamGeometry x:Key="Geometry.Warning">M21.73 18 l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Copy">M10 8H20A2 2 0 0 1 22 10V20A2 2 0 0 1 20 22H10A2 2 0 0 1 8 20V10A2 2 0 0 1 10 8Z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Edit">M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z M15 5 l4 4</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Trash">M3 6h18 M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6 M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2 M10 11v6 M14 11v6</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Bold">M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Italic">M19 4L10 4 M14 20L5 20 M15 4L9 20</StreamGeometry>
         <StreamGeometry x:Key="Geometry.TextAlignLeft">M21 5H3 M15 12H3 M17 19H3</StreamGeometry>

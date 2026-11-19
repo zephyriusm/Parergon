@@ -5,9 +5,12 @@ using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Parergon.App.Services.Rendering;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -34,6 +37,11 @@ public sealed class StudioInteractionViewTests {
             var closeDraft = view.FindControl<Button>("StudioCloseDraftButton")!;
             Assert.True(closeDraft.IsEffectivelyVisible);
             Assert.Same(studio.CloseDraftCommand, closeDraft.Command);
+            var deleteTemplate = view.FindControl<Button>("StudioDeleteTemplateButton")!;
+            Assert.True(deleteTemplate.IsEffectivelyVisible);
+            Assert.True(deleteTemplate.IsEffectivelyEnabled);
+            Assert.Same(studio.DeleteCurrentTemplateCommand, deleteTemplate.Command);
+            Assert.True(ToolTip.GetShowOnDisabled(deleteTemplate));
             var status = view.FindControl<TextBlock>("StudioDraftState")!;
             Assert.Equal(studio.DraftStateText, status.Text);
             var savedStatus = status.Text;
@@ -443,6 +451,62 @@ public sealed class StudioInteractionViewTests {
             Assert.Equal(5, panel.GetVisualDescendants().OfType<StudioStarterTile>().Count());
             if (panel.GetVisualAncestors().LastOrDefault() is { } popup) Capture(popup, "studio-new-popup");
             button.Flyout.Hide();
+        } finally {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task Toolbar_delete_button_locks_for_built_in_draft_and_confirms_for_saved_user_template() => AvaloniaTestRuntime.RunAsync(async () => {
+        var localization = new LocalizationService("zh-CN", preferencePath: null);
+        localization.Initialize();
+        var userDocument = StudioTestFixtures.Document();
+        var repository = new ControlledStudioRepository(userDocument);
+        var serializer = new TemplateDocumentSerializer();
+        using var studio = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+            new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
+            new StudioStructureEditor(serializer), serializer, localization);
+        var view = new StudioView { DataContext = studio };
+        var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+        try {
+            window.Show();
+            // 1. 内置模板副本：删除按钮存在且置灰锁定，显示内置不可删提示 Tooltip。
+            studio.OpenDraft(studio.CreateLibraryDraft(StudioTestFixtures.Document(builtIn: true)));
+            await DrainAsync(window, view);
+            var deleteButton = view.FindControl<Button>("StudioDeleteTemplateButton")!;
+            var closeButton = view.FindControl<Button>("StudioCloseDraftButton")!;
+            Assert.True(deleteButton.IsEffectivelyVisible);
+            Assert.False(deleteButton.IsEffectivelyEnabled);
+            Assert.Contains(":disabled", deleteButton.Classes);
+            Assert.True(ToolTip.GetShowOnDisabled(deleteButton));
+            Assert.Equal("内置模板与未保存副本不可删除。", ToolTip.GetTip(deleteButton));
+            Assert.DoesNotContain("studio-close-draft", closeButton.Classes);
+            Capture(view, "studio-toolbar-delete-disabled");
+
+            // 2. 已保存用户模板：删除按钮启用，点击后居中确认框主按钮应用危险红色样式。
+            studio.CloseDraftCommand.Execute(null);
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            await studio.OpenTemplateCommand.ExecuteAsync(Assert.Single(studio.LibraryEntries));
+            await DrainAsync(window, view);
+            Assert.True(deleteButton.IsEffectivelyEnabled);
+            Assert.DoesNotContain(":disabled", deleteButton.Classes);
+            Assert.Equal("删除模板", ToolTip.GetTip(deleteButton));
+            Capture(view, "studio-toolbar-delete-enabled");
+
+            deleteButton.Command!.Execute(null);
+            await DrainAsync(window, view);
+            Assert.True(studio.IsLibraryDialogOpen);
+            Assert.True(studio.IsLibraryDelete);
+            var confirmDelete = view.FindControl<Button>("StudioConfirmLibraryButton")!;
+            Assert.True(confirmDelete.IsEffectivelyVisible);
+            Assert.Contains("studio-danger-confirm", confirmDelete.Classes);
+            Capture(view, "studio-delete-current-dialog");
+
+            await studio.ConfirmLibraryOperationCommand.ExecuteAsync(null);
+            await DrainAsync(window, view);
+            Assert.False(studio.IsModalOpen);
+            Assert.False(studio.HasDraft);
+            Assert.Equal(userDocument.TemplateId, repository.DeletedTemplateId);
         } finally {
             window.Close();
         }

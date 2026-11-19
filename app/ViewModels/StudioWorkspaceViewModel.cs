@@ -75,6 +75,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OpenSelectedCommand = new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
         CloseDraftCommand = new RelayCommand(BeginCloseDraft, () => HasDraft && CanChangeDraft);
+        DeleteCurrentTemplateCommand = new RelayCommand(BeginDeleteCurrentTemplate, () => CanDeleteCurrentTemplate);
         ApplyInputsCommand = new RelayCommand(() => TryApplyInputs(), () => CanEdit && !IsSaving && HasPendingInputs);
         DiscardInputsCommand = new RelayCommand(DiscardInputs, () => CanEdit && HasPendingInputs);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
@@ -220,6 +221,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public AsyncRelayCommand OpenSelectedCommand { get; }
     public AsyncRelayCommand RefreshLibraryCommand { get; }
     public RelayCommand CloseDraftCommand { get; }
+    public RelayCommand DeleteCurrentTemplateCommand { get; }
     public RelayCommand ApplyInputsCommand { get; }
     public RelayCommand DiscardInputsCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
@@ -387,7 +389,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _isDraftChangeConfirmationOpen = false;
         _pendingDraftChange = null;
         _libraryOperationEntry = null;
+        _activeDeleteTarget = null;
+        _deleteLibraryEntry = false;
         ClosePendingPhotoEffectDraft();
+        NotifyLibraryDialogChanged();
         ModalStateChanged();
     }
 
@@ -395,6 +400,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(IsNamingDialogOpen));
         OnPropertyChanged(nameof(IsDraftChangeConfirmationOpen));
         OnPropertyChanged(nameof(IsLibraryDialogOpen));
+        OnPropertyChanged(nameof(IsLibraryRename));
+        OnPropertyChanged(nameof(IsLibraryDelete));
         OnPropertyChanged(nameof(IsModalOpen));
         OnPropertyChanged(nameof(CanEdit));
         RefreshCommands();
@@ -431,6 +438,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(NamingDialogHint));
         OnPropertyChanged(nameof(LibraryDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogMessage));
+        OnPropertyChanged(nameof(LibraryDialogConfirmText));
+        OnPropertyChanged(nameof(DeleteCurrentTemplateToolTip));
         RefreshLayoutPanel(rebuild: true);
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
@@ -438,13 +447,15 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     private void RefreshCommands() {
-        foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
+        foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand, DeleteCurrentTemplateCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
             AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
             RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand }) command.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
+        OnPropertyChanged(nameof(CanDeleteCurrentTemplate));
+        OnPropertyChanged(nameof(DeleteCurrentTemplateToolTip));
         RefreshCompositionCommands();
         RefreshCardCommands();
         RefreshTemplateCommands();

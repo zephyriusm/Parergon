@@ -274,6 +274,123 @@ public sealed class StudioTemplateEntryTests {
         Assert.Equal("source-photo-instance", repository.CapturedMetadata!.Origin!.InstanceId);
     }
 
+    [Fact]
+    public async Task Delete_current_template_is_locked_for_built_in_and_unsaved_drafts_until_saved() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+        Assert.Equal("", workspace.DeleteCurrentTemplateToolTip);
+
+        // 内置模板打开为副本，应提示内置模板与未保存副本不可删除并置灰。
+        await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+        Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.", workspace.DeleteCurrentTemplateToolTip);
+
+        // 新建未保存草稿，应提示未保存的模板不可删除，可直接关闭草稿。
+        workspace.NewCommand.Execute(null);
+        Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+        Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.", workspace.DeleteCurrentTemplateToolTip);
+
+        // 再次从内置模板派生并在保存入库后，删除当前模板变为可用（先确认放弃上面新建的未保存草稿）。
+        await workspace.OpenTemplateCommand.ExecuteAsync(workspace.BuiltInTemplates[0].Entry);
+        Assert.True(workspace.IsDraftChangeConfirmationOpen);
+        workspace.ConfirmDiscardCommand.Execute(null);
+        Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.", workspace.DeleteCurrentTemplateToolTip);
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        await workspace.ConfirmNameCommand.ExecuteAsync(null);
+        Assert.True(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+        Assert.Equal("Delete template", workspace.DeleteCurrentTemplateToolTip);
+    }
+
+    [Fact]
+    public async Task Deleting_active_saved_user_template_confirms_removes_entry_and_thumbnail_then_closes_draft() {
+        var directory = Path.Combine(Path.GetTempPath(), "parergon-delete-active-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var document = StudioTestFixtures.Document();
+            var repository = new ControlledStudioRepository(document);
+            var serializer = new TemplateDocumentSerializer();
+            var thumbPath = Path.Combine(directory, document.TemplateId + ".png");
+            await File.WriteAllBytesAsync(thumbPath, [1, 2, 3], TestContext.Current.CancellationToken);
+            using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+                new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
+                new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null),
+                thumbnails: new UserTemplateThumbnailStore(directory));
+            await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+
+            // 从我的模板派生未保存副本同样不可删除。
+            await workspace.DeriveTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+            Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+            Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.", workspace.DeleteCurrentTemplateToolTip);
+            workspace.CloseDraftCommand.Execute(null);
+
+            // 打开已保存用户模板并制造未保存修改，顶栏删除仍可执行并弹出二次确认。
+            await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+            workspace.MetadataDescription = "Unsaved edits";
+            Assert.True(workspace.TryApplyInputs());
+            Assert.True(workspace.HasUnsavedChanges);
+            Assert.True(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
+
+            workspace.DeleteCurrentTemplateCommand.Execute(null);
+            Assert.True(workspace.IsLibraryDialogOpen);
+            Assert.True(workspace.IsLibraryDelete);
+            Assert.False(workspace.IsLibraryRename);
+            Assert.Equal("Delete template", workspace.LibraryDialogTitle);
+            Assert.Equal("Delete", workspace.LibraryDialogConfirmText);
+            Assert.Contains("Camera", workspace.LibraryDialogMessage);
+            Assert.Contains("removed", workspace.LibraryDialogMessage);
+            Assert.Equal(0, repository.Calls);
+
+            // 取消弹窗保留模板和当前草稿。
+            workspace.CancelDialogCommand.Execute(null);
+            Assert.False(workspace.IsLibraryDialogOpen);
+            Assert.True(workspace.HasDraft);
+            Assert.Single(workspace.LibraryEntries);
+            Assert.True(File.Exists(thumbPath));
+
+            // 确认删除：写库删除、移除缩略图与库条目，并直接退回起始页且显示通知。
+            workspace.DeleteCurrentTemplateCommand.Execute(null);
+            await workspace.ConfirmLibraryOperationCommand.ExecuteAsync(null);
+            Assert.False(workspace.HasError, workspace.ErrorMessage);
+            Assert.False(workspace.IsModalOpen);
+            Assert.False(workspace.IsDraftChangeConfirmationOpen);
+            Assert.False(workspace.HasDraft);
+            Assert.True(workspace.ShowsStartPage);
+            Assert.Empty(workspace.LibraryEntries);
+            Assert.Equal(document.TemplateId, repository.DeletedTemplateId);
+            Assert.Equal(document.EntryVersion, repository.DeletedExpectedVersion);
+            Assert.False(File.Exists(thumbPath));
+            Assert.True(workspace.HasNotification);
+            Assert.Equal("Template deleted.", workspace.NotificationMessage);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Conflict_when_deleting_active_template_keeps_open_draft_and_reports_error() {
+        var document = StudioTestFixtures.Document();
+        var repository = new ControlledStudioRepository(document) { ConflictOnDelete = true };
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+        await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+        var draft = workspace.ActiveDraft!;
+
+        workspace.DeleteCurrentTemplateCommand.Execute(null);
+        Assert.True(workspace.IsLibraryDialogOpen);
+        await workspace.ConfirmLibraryOperationCommand.ExecuteAsync(null);
+
+        Assert.False(workspace.IsModalOpen);
+        Assert.True(workspace.HasError);
+        Assert.Same(draft, workspace.ActiveDraft);
+        Assert.False(draft.IsClosed);
+        Assert.Single(workspace.LibraryEntries);
+    }
+
     private sealed class RecordingPreviews : ITemplatePreviewService {
         public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests { get; } = [];
 

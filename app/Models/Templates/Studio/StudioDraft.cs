@@ -27,7 +27,7 @@ public sealed partial class StudioDraft {
     private bool _isClosed;
 
     private StudioDraft(TemplateSnapshot snapshot, TemplateEntryMetadata metadata, TemplateOrigin? source,
-        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false) {
+        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false, bool derivedFromBuiltIn = false) {
         _serializer = serializer;
         var captured = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
         DraftId = Guid.NewGuid().ToString("N");
@@ -40,6 +40,7 @@ public sealed partial class StudioDraft {
             _openedBuiltIn = published.Source == TemplateSourceKind.BuiltIn;
             if (!_openedBuiltIn) _saveTarget = new(published.TemplateId, published.EntryVersion);
         }
+        IsFromBuiltIn = _openedBuiltIn || derivedFromBuiltIn;
         if (copy) {
             // An untouched copy is clean: closing it leaves nothing behind in the library.
             _baseline = new(captured, _metadata, null);
@@ -64,11 +65,14 @@ public sealed partial class StudioDraft {
             ContentRevision = captured.CurrentRevision.ContentRevision,
         };
         var metadata = TemplateEntryMetadata.FromDocument(captured) with { Name = copyName.Trim(), Origin = origin };
-        return new(captured.CurrentRevision.Snapshot, metadata, origin, null, serializer, copy: true);
+        return new(captured.CurrentRevision.Snapshot, metadata, origin, null, serializer, copy: true,
+            derivedFromBuiltIn: captured.Source == TemplateSourceKind.BuiltIn);
     }
 
     /// <summary>An unsaved copy of a library template; its first save creates a new user entry.</summary>
     public bool IsCopy { get; }
+    /// <summary>草稿最初是否来自内置模板（用于尚未保存入库前识别只读内置来源）。</summary>
+    public bool IsFromBuiltIn { get; }
 
     public static StudioDraft FromLibrary(TemplateLibraryDocument document, TemplateDocumentSerializer? serializer = null) {
         serializer ??= new TemplateDocumentSerializer();

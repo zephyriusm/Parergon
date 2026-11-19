@@ -49,6 +49,7 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository {
 
     public TemplateLibraryDocument Latest { get; private set; }
     public bool PauseWrites { get; init; }
+    public bool ConflictOnDelete { get; init; }
     public Exception? Failure { get; init; }
     public Action? AfterCommit { get; init; }
     public int Calls => _calls;
@@ -56,6 +57,8 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository {
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TemplateEntryMetadata? CapturedMetadata { get; private set; }
     public TemplateSnapshot? CapturedSnapshot { get; private set; }
+    public string? DeletedTemplateId { get; private set; }
+    public long? DeletedExpectedVersion { get; private set; }
 
     public Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<TemplateLibraryLoadResult>>([new("memory", Latest, null)]);
@@ -73,8 +76,17 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository {
     public Task<TemplateLibraryDocument> RenameAsync(string templateId, long expectedEntryVersion, string name,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+    public Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default) {
+        Interlocked.Increment(ref _calls);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Failure is not null) throw Failure;
+        if (ConflictOnDelete || Latest.TemplateId != templateId || Latest.EntryVersion != expectedEntryVersion) {
+            throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, Latest);
+        }
+        DeletedTemplateId = templateId;
+        DeletedExpectedVersion = expectedEntryVersion;
+        return Task.CompletedTask;
+    }
 
     private async Task<TemplateLibraryDocument> WriteAsync(string? id, long? expected, TemplateEntryMetadata metadata,
         TemplateSnapshot snapshot, CancellationToken cancellationToken) {
