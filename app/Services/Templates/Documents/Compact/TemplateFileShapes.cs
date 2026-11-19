@@ -207,6 +207,13 @@ internal static class TemplateFileShapes {
         .Add("cameraModelSymbols", Flag, fallback: true)
         .Add("onMissing", OnMissing, fallback: J("""{"mode":"hideSegment"}"""));
 
+    private static readonly ObjectShape Origin = new ObjectShape("a template origin")
+        .Add("templateId", Id)
+        .Add("templateName", Text)
+        .Add("contentRevision", Whole)
+        .Add("draftId", Id)
+        .Add("instanceId", Id);
+
     /// <summary>What the library shows for a bundled template. It is not part of the design or its content hash.</summary>
     public static readonly ObjectShape Header = new ObjectShape("a template")
         .Add("id", Id, required: true)
@@ -215,6 +222,21 @@ internal static class TemplateFileShapes {
         .Add("category", E<Parergon.App.Models.Templates.Documents.TemplateCategory>())
         .Add("tags", new ArrayShape(Text), fallback: new JsonArray())
         .Add("thumbnailId", Id, required: true);
+
+    /// <summary>用户模板库文件的紧凑头部元信息，与设计内容平铺在同一 JSON 对象中。</summary>
+    public static readonly ObjectShape LibraryHeader = new ObjectShape("a template")
+        .Add("id", Id, required: true)
+        .Add("name", Text, required: true)
+        .Add("description", Text, fallback: "")
+        .Add("category", E<Parergon.App.Models.Templates.Documents.TemplateCategory>())
+        .Add("tags", new ArrayShape(Text), fallback: new JsonArray())
+        .Add("thumbnailId", Id, required: true)
+        .Add("source", E<Parergon.App.Models.Templates.Documents.TemplateSourceKind>(), fallback: "user")
+        .Add("entryVersion", Whole, fallback: 1)
+        .Add("contentRevision", Whole, fallback: 1)
+        .Add("createdAt", Text, required: true)
+        .Add("updatedAt", Text, required: true)
+        .Add("origin", Origin);
 
     /// <summary>The design part of a template file.</summary>
     public static readonly ObjectShape Definition = new ObjectShape("a template")

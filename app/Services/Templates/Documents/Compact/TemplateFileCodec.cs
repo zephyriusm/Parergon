@@ -16,6 +16,32 @@ internal static class TemplateFileCodec {
     /// a file without any of them is a bare design.
     /// </summary>
     public static (string? Schema, JsonObject? Header, JsonObject Definition) Read(string text, string? file) {
+        var (document, schema, root) = ParseRoot(text, file);
+        var (headerPart, designPart) = Split(root, TemplateFileShapes.Header);
+        var header = headerPart.Properties.Count == 0 ? null : TemplateFileShapes.Header.ReadBody(headerPart, "$", document);
+        return (schema, header, TemplateFileShapes.Definition.ReadBody(designPart, "$", document));
+    }
+
+    /// <summary>
+    /// 读取紧凑格式的用户模板库文件，强制要求包含库头部必填元信息并校验设计体。
+    /// </summary>
+    public static (string? Schema, JsonObject Header, JsonObject Definition) ReadLibrary(string text, string? file) {
+        var (document, schema, root) = ParseRoot(text, file);
+        var (headerPart, designPart) = Split(root, TemplateFileShapes.LibraryHeader);
+        var header = TemplateFileShapes.LibraryHeader.ReadBody(headerPart, "$", document);
+        return (schema, header, TemplateFileShapes.Definition.ReadBody(designPart, "$", document));
+    }
+
+    public static string Write(string? schema, JsonNode? header, JsonNode definition) =>
+        FormatDocument(schema, header, TemplateFileShapes.Header, definition);
+
+    /// <summary>
+    /// 将用户模板库文档以紧凑顶层格式写出，省略等于默认值的头部与设计属性。
+    /// </summary>
+    public static string WriteLibrary(JsonNode header, JsonNode definition) =>
+        FormatDocument(null, header, TemplateFileShapes.LibraryHeader, definition);
+
+    private static (PositionedDocument Document, string? Schema, PNode Root) ParseRoot(string text, string? file) {
         var document = PositionedJson.Parse(text, file);
         var root = document.Root;
         if (root.Kind != PKind.Object) throw document.Error(root.Offset, "$", "A template file is one JSON object.");
@@ -23,23 +49,25 @@ internal static class TemplateFileCodec {
         if (schema is { Kind: not PKind.String }) {
             throw document.Error(schema.Offset, "$." + SchemaProperty, "Expected the schema location as text.");
         }
-        var headerNames = TemplateFileShapes.Header.Claim(root).ToHashSet(StringComparer.Ordinal);
+        return (document, schema?.Text, root);
+    }
+
+    private static (PNode HeaderPart, PNode DesignPart) Split(PNode root, ObjectShape headerShape) {
+        var headerNames = headerShape.Claim(root).ToHashSet(StringComparer.Ordinal);
         PNode Part(Func<string, bool> keep) => new() {
             Kind = PKind.Object, Offset = root.Offset, Properties = [.. root.Properties.Where(item => item.Name != SchemaProperty && keep(item.Name))],
         };
-        var headerPart = Part(headerNames.Contains);
-        var header = headerPart.Properties.Count == 0 ? null : TemplateFileShapes.Header.ReadBody(headerPart, "$", document);
-        return (schema?.Text, header, TemplateFileShapes.Definition.ReadBody(Part(name => !headerNames.Contains(name)), "$", document));
+        return (Part(headerNames.Contains), Part(name => !headerNames.Contains(name)));
     }
 
-    public static string Write(string? schema, JsonNode? header, JsonNode definition) {
+    private static string FormatDocument(string? schema, JsonNode? header, ObjectShape headerShape, JsonNode definition) {
         var design = TemplateFileShapes.Definition.WriteAsObject(definition, "$");
         ChildrenLast(design);
         var root = new JsonObject();
         if (schema is not null) root[SchemaProperty] = schema;
         Move(design, root, Version);
         if (header is not null) {
-            var head = TemplateFileShapes.Header.WriteAsObject(header, "$");
+            var head = headerShape.WriteAsObject(header, "$");
             foreach (var (name, _) in head.ToArray()) Move(head, root, name);
         }
         foreach (var (name, _) in design.ToArray()) Move(design, root, name);

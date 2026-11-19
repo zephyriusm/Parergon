@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
@@ -48,26 +49,95 @@ public sealed class TemplateLibraryDocumentContractTests {
     }
 
     [Fact]
-    public void Content_tampering_reports_the_hash_path_in_the_library_envelope() {
-        var json = JsonNode.Parse(_serializer.Serialize(Document()))!;
-        json["currentRevision"]!["snapshot"]!["definition"]!["formatting"]!["cameraModelSymbols"] = true;
+    public void Hand_edited_compact_library_document_loads_and_recomputes_content_hash() {
+        var original = Document();
+        var compactJson = _serializer.Serialize(original);
+        Assert.DoesNotContain("\"schemaVersion\"", compactJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"currentRevision\"", compactJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"contentHash\"", compactJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"node\":", compactJson, StringComparison.Ordinal);
 
-        var error = Assert.Throws<JsonException>(() => _serializer.Deserialize(json.ToJsonString()));
-        Assert.Equal("$.currentRevision.snapshot.contentHash", error.Path);
+        var json = JsonNode.Parse(compactJson)!.AsObject();
+        Assert.Equal(9, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(original.TemplateId, json["id"]!.GetValue<string>());
+        json["textStyle"]!["fontSize"] = 32;
+
+        var reloaded = _serializer.Deserialize(json.ToJsonString());
+        Assert.Equal(32, reloaded.CurrentRevision.Snapshot.Definition.RootTextStyle.FontSize!.Value!.Value);
+        Assert.NotEqual(original.CurrentRevision.Snapshot.ContentHash, reloaded.CurrentRevision.Snapshot.ContentHash);
+        Assert.Equal(_serializer.ComputeContentHash(reloaded.CurrentRevision.Snapshot.Definition),
+            reloaded.CurrentRevision.Snapshot.ContentHash);
     }
 
     [Theory]
     [InlineData("schemaVersion", "1")]
+    [InlineData("formatVersion", "8")]
     [InlineData("entryVersion", "0")]
+    [InlineData("contentRevision", "0")]
     [InlineData("source", "\"USER\"")]
-    [InlineData("templateId", "\"00000000000000000000000000000000\"")]
-    [InlineData("templateId", "\"58748A06A4844E30A73E70A990D816D1\"")]
+    [InlineData("id", "\"00000000000000000000000000000000\"")]
+    [InlineData("id", "\"58748A06A4844E30A73E70A990D816D1\"")]
     [InlineData("thumbnailId", "\"https://example.com/preview.png\"")]
+    [InlineData("createdAt", "\"not-a-date\"")]
     [InlineData("name", "null")]
     public void Invalid_library_metadata_is_rejected(string key, string value) {
         var json = JsonNode.Parse(_serializer.Serialize(Document()))!;
         json[key] = JsonNode.Parse(value);
-        Assert.Throws<JsonException>(() => _serializer.Deserialize(json.ToJsonString()));
+        Assert.ThrowsAny<JsonException>(() => _serializer.Deserialize(json.ToJsonString()));
+    }
+
+    [Fact]
+    public void Compact_user_library_omits_default_header_fields_and_auto_logo_size() {
+        var baseDoc = Document();
+        var definition = baseDoc.CurrentRevision.Snapshot.Definition;
+        var bar = definition.InfoBars[0];
+        var root = (ContainerNode)bar.Root;
+        var updatedDefinition = definition with {
+            InfoBars = [bar with {
+                Root = root with {
+                    Children = root.Children
+                        .Add(new ChildSlot { Node = new LogoNode { NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null } })
+                        .Add(new ChildSlot { Node = new LogoNode { NodeId = "manual-logo", Source = new AutoLogoSource(), Size = LogoSizePolicy.CreateNodeSize("72") } }),
+                },
+            }],
+        };
+        var userDoc = baseDoc with {
+            EntryVersion = 1,
+            Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic Camera", ContentRevision = 1 },
+            CurrentRevision = baseDoc.CurrentRevision with {
+                ContentRevision = 1,
+                Snapshot = _serializer.CreateSnapshot(updatedDefinition),
+            },
+        };
+
+        var jsonText = _serializer.Serialize(userDoc);
+        var rootObj = JsonNode.Parse(jsonText)!.AsObject();
+        Assert.False(rootObj.ContainsKey("source"));
+        Assert.False(rootObj.ContainsKey("entryVersion"));
+        Assert.False(rootObj.ContainsKey("contentRevision"));
+        Assert.False(rootObj.ContainsKey("description"));
+        Assert.False(rootObj.ContainsKey("tags"));
+        Assert.Equal(1, rootObj["origin"]!["contentRevision"]!.GetValue<long>());
+
+        var children = rootObj["frame"]!["bottom"]!["root"]!["children"]!.AsArray();
+        var autoLogoJson = children.Single(node => node!["id"]!.GetValue<string>() == "auto-logo")!.AsObject();
+        var manualLogoJson = children.Single(node => node!["id"]!.GetValue<string>() == "manual-logo")!.AsObject();
+        Assert.False(autoLogoJson.ContainsKey("size"));
+        Assert.Equal(72, manualLogoJson["size"]!["height"]!.GetValue<double>());
+        Assert.False(manualLogoJson["size"]!.AsObject().ContainsKey("width"));
+
+        var loaded = _serializer.Deserialize(jsonText);
+        var loadedChildren = ((ContainerNode)loaded.CurrentRevision.Snapshot.Definition.InfoBars[0].Root).Children;
+        var loadedAuto = Assert.IsType<LogoNode>(loadedChildren.Single(slot => slot.Node.NodeId == "auto-logo").Node);
+        var loadedManual = Assert.IsType<LogoNode>(loadedChildren.Single(slot => slot.Node.NodeId == "manual-logo").Node);
+        Assert.True(LogoSizePolicy.IsAutomatic(loadedAuto.Size));
+        Assert.True(LogoSizePolicy.IsSingleHeightSize(loadedManual.Size, out var height));
+        Assert.Equal(72, height);
+        Assert.Equal(userDoc.Origin, loaded.Origin);
+        Assert.Equal(userDoc.CreatedAt, loaded.CreatedAt);
+        Assert.Equal(userDoc.UpdatedAt, loaded.UpdatedAt);
+        Assert.Equal(userDoc.CurrentRevision.Snapshot.ContentHash, loaded.CurrentRevision.Snapshot.ContentHash);
+        Assert.Equal(jsonText, _serializer.Serialize(loaded));
     }
 
     [Fact]

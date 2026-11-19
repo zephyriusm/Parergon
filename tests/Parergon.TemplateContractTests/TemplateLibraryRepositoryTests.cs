@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Documents;
 using Xunit;
@@ -200,11 +201,57 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable {
         await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{}", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), _serializer.Serialize(created), TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{\"schemaVersion\":1}", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{\"schemaVersion\":2,\"templateId\":\"deadbeef\"}", TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(DocumentPath(Guid.NewGuid().ToString("N")), [0xff, 0xfe, 0x00, 0xd8], TestContext.Current.CancellationToken);
         var results = await repository.LoadAllAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(5, results.Count);
+        Assert.Equal(6, results.Count);
         Assert.Single(results, result => result.IsSuccess);
         Assert.All(results.Where(result => !result.IsSuccess), result => Assert.IsAssignableFrom<JsonException>(result.Error));
+    }
+
+    [Fact]
+    public async Task Saved_user_template_file_uses_compact_format_and_accepts_direct_edits() {
+        var repository = Repository();
+        var baseDefinition = Snapshot().Definition;
+        var bar = baseDefinition.InfoBars[0];
+        var root = (ContainerNode)bar.Root;
+        var snapshot = _serializer.CreateSnapshot(baseDefinition with {
+            InfoBars = [bar with {
+                Root = root with {
+                    Children = root.Children.Add(new ChildSlot {
+                        Node = new LogoNode { NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null },
+                    }),
+                },
+            }],
+        });
+
+        var created = await repository.CreateAsync(Metadata(), snapshot, TestContext.Current.CancellationToken);
+        var path = DocumentPath(created.TemplateId);
+        var diskText = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("\"schemaVersion\"", diskText, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"currentRevision\"", diskText, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"contentHash\"", diskText, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"node\":", diskText, StringComparison.Ordinal);
+
+        var diskNode = JsonNode.Parse(diskText)!.AsObject();
+        Assert.False(diskNode.ContainsKey("source"));
+        Assert.False(diskNode.ContainsKey("entryVersion"));
+        Assert.False(diskNode.ContainsKey("contentRevision"));
+        var logoJson = diskNode["frame"]!["bottom"]!["root"]!["children"]!.AsArray()
+            .Single(node => node!["id"]!.GetValue<string>() == "auto-logo")!.AsObject();
+        Assert.False(logoJson.ContainsKey("size"));
+
+        diskNode["textStyle"]!["fontSize"] = 32;
+        await File.WriteAllTextAsync(path, diskNode.ToJsonString(), TestContext.Current.CancellationToken);
+
+        var reloaded = await repository.LoadAsync(created.TemplateId, TestContext.Current.CancellationToken);
+        Assert.Equal(32, reloaded.CurrentRevision.Snapshot.Definition.RootTextStyle.FontSize!.Value!.Value);
+        Assert.NotEqual(created.CurrentRevision.Snapshot.ContentHash, reloaded.CurrentRevision.Snapshot.ContentHash);
+
+        var savedAfterHandEdit = await repository.SaveAsync(reloaded.TemplateId, reloaded.EntryVersion,
+            Metadata() with { Name = "Hand edited" }, reloaded.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
+        Assert.Equal(2, savedAfterHandEdit.EntryVersion);
+        Assert.Equal("Hand edited", savedAfterHandEdit.Name);
     }
 
     [Fact]

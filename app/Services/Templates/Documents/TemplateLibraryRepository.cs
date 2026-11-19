@@ -189,7 +189,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository {
         string json;
         try { json = Utf8.GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length)); }
         catch (DecoderFallbackException exception) { throw new JsonException($"Library document '{path}' must be valid UTF-8.", exception); }
-        var document = _serializer.Deserialize(json);
+        var document = _serializer.Deserialize(json, path);
         if (!string.Equals(document.TemplateId, fileId, StringComparison.Ordinal)) {
             throw new JsonException($"Template ID '{document.TemplateId}' does not match filename '{fileId}'.");
         }

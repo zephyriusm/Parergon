@@ -17,24 +17,68 @@ public sealed class TemplateDocumentSerializer {
     internal static JsonSerializerOptions Options { get; } = CreateOptions();
     private readonly TemplateDocumentValidator _validator = new();
 
-    public TemplateLibraryDocument Deserialize(string json) {
-        var document = Read<TemplateLibraryDocument>(json);
-        RequireValid(_validator.Validate(document));
-        return document with {
-            Category = TemplateCategoryClassifier.Classify(document.CurrentRevision.Snapshot.Definition),
-            CurrentRevision = document.CurrentRevision with {
-                Snapshot = document.CurrentRevision.Snapshot with {
-                    Definition = NormalizeDefinition(document.CurrentRevision.Snapshot.Definition),
-                },
+    public TemplateLibraryDocument Deserialize(string json) => Deserialize(json, file: null);
+
+    /// <summary>读取紧凑格式的用户模板库文件，并按当前设计内容实时计算哈希与分类。</summary>
+    public TemplateLibraryDocument Deserialize(string json, string? file) {
+        ArgumentNullException.ThrowIfNull(json);
+        var (_, headerNode, definitionNode) = Compact.TemplateFileCodec.ReadLibrary(json, file);
+        var header = Read<LibraryFileHeader>(headerNode.ToJsonString());
+        var definition = Read<TemplateDefinition>(definitionNode.ToJsonString());
+        RequireValid(_validator.Validate(definition));
+        var snapshot = CreateSnapshot(definition);
+        var document = new TemplateLibraryDocument {
+            SchemaVersion = LibrarySchemaVersion,
+            TemplateId = header.Id,
+            Name = header.Name,
+            Description = header.Description,
+            Tags = header.Tags,
+            Category = TemplateCategoryClassifier.Classify(snapshot.Definition),
+            Source = header.Source,
+            ThumbnailId = header.ThumbnailId,
+            CurrentRevision = new TemplateRevision {
+                TemplateId = header.Id,
+                ContentRevision = header.ContentRevision,
+                Snapshot = snapshot,
             },
+            EntryVersion = header.EntryVersion,
+            CreatedAt = header.CreatedAt,
+            UpdatedAt = header.UpdatedAt,
+            Origin = header.Origin,
         };
+        RequireValid(_validator.Validate(document));
+        return document;
     }
 
     public string Serialize(TemplateLibraryDocument document) {
         ArgumentNullException.ThrowIfNull(document);
         RequireValid(_validator.Validate(document));
-        var captured = Deserialize(Write(document));
-        return Write(captured);
+        var content = CaptureContent(document.CurrentRevision.Snapshot.Definition);
+        var header = new LibraryFileHeader {
+            Id = document.TemplateId,
+            Name = document.Name,
+            Description = document.Description,
+            Category = TemplateCategoryClassifier.Classify(content.Definition),
+            Tags = document.Tags,
+            ThumbnailId = document.ThumbnailId,
+            Source = document.Source,
+            EntryVersion = document.EntryVersion,
+            ContentRevision = document.CurrentRevision.ContentRevision,
+            CreatedAt = document.CreatedAt,
+            UpdatedAt = document.UpdatedAt,
+            Origin = document.Origin,
+        };
+        string json;
+        try {
+            json = Compact.TemplateFileCodec.WriteLibrary(
+                JsonSerializer.SerializeToNode(header, Options)!,
+                JsonSerializer.SerializeToNode(content.Definition, Options)!);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException) {
+            throw new JsonException("$: The in-memory library document cannot be represented by the file schema.", exception);
+        }
+        _ = Deserialize(json);
+        return json;
     }
 
     public TemplateSnapshot DeserializeSnapshot(string json) => ValidateSnapshot(Read<TemplateSnapshot>(json));
@@ -179,5 +223,20 @@ public sealed class TemplateDocumentSerializer {
 
     private sealed record ContentPayload {
         public required TemplateDefinition Definition { get; init; }
+    }
+
+    private sealed record LibraryFileHeader {
+        public required string Id { get; init; }
+        public required string Name { get; init; }
+        public string Description { get; init; } = "";
+        public TemplateCategory? Category { get; init; }
+        public ImmutableArray<string> Tags { get; init; } = [];
+        public required string ThumbnailId { get; init; }
+        public TemplateSourceKind Source { get; init; } = TemplateSourceKind.User;
+        public long EntryVersion { get; init; } = 1;
+        public long ContentRevision { get; init; } = 1;
+        public required DateTimeOffset CreatedAt { get; init; }
+        public required DateTimeOffset UpdatedAt { get; init; }
+        public TemplateOrigin? Origin { get; init; }
     }
 }
