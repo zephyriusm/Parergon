@@ -25,7 +25,7 @@
         d:DesignHeight="780">
     <Border Classes="window-root" PointerPressed="OnWindowPointerPressed">
         <Grid>
-            <Grid RowDefinitions="74,*,27" IsEnabled="{Binding !IsCloseConfirmationOpen}">
+            <Grid RowDefinitions="74,*,27" IsEnabled="{Binding !IsModalOverlayOpen}">
                 <Grid x:Name="WorkspaceHeader" Grid.Row="0" Classes="workspace-header" RowDefinitions="32,42">
                     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="14,0" VerticalAlignment="Center">
@@ -228,6 +228,76 @@
                                     Command="{Binding DiscardAndCloseCommand}" />
                         </StackPanel>
                     </StackPanel>
+                </Border>
+            </Border>
+            <Border x:Name="GalleryExportDialogOverlay" Background="#99000000">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="Gallery.IsExportDialogOpen" />
+                        <Binding Path="!IsCloseConfirmationOpen" />
+                    </MultiBinding>
+                </Border.IsVisible>
+                <Border x:Name="GalleryExportDialogCard"
+                        Width="460"
+                        Margin="24"
+                        CornerRadius="8"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource Brush.Background.Surface}"
+                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                        BorderThickness="1">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Border Padding="20,14"
+                                BorderBrush="{DynamicResource Brush.Divider}"
+                                BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Classes="inspector-group-title"
+                                               Text="{DynamicResource Output_DialogTitle}" />
+                                    <TextBlock Classes="inspector-help"
+                                               Text="{Binding Gallery.ExportDialogSummary}" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="ghost toolbar-icon"
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="{DynamicResource Action_Cancel}"
+                                        Command="{Binding Gallery.CancelExportDialogCommand}">
+                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Row="1"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ContentControl Margin="20,14,20,12"
+                                            Content="{Binding Gallery.ActiveExportDialogEditor}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:OutputEditorViewModel">
+                                        <views:ExportSettingsFormView x:Name="ExportDialogSettingsForm" />
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </ScrollViewer>
+                        <Border x:Name="ExportDialogFooter"
+                                Grid.Row="2"
+                                Padding="20,14"
+                                BorderBrush="{DynamicResource Brush.Divider}"
+                                BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Button x:Name="ExportDialogCancelButton"
+                                        Classes="secondary"
+                                        Content="{DynamicResource Action_Cancel}"
+                                        Command="{Binding Gallery.CancelExportDialogCommand}" />
+                                <Button x:Name="ExportDialogStartButton"
+                                        Classes="primary"
+                                        Content="{DynamicResource Output_StartExport}"
+                                        Command="{Binding Gallery.ConfirmExportCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Border>
             </Border>
         </Grid>

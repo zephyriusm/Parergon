@@ -22,6 +22,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
         var folder = OutputEditor.DestinationFolder;
         var format = OutputEditor.FormatMode;
         var quality = OutputEditor.JpegQuality;
+        var suffix = OutputEditor.EffectiveFileNameSuffix;
+        _lastExportFolder = folder;
+        OnPropertyChanged(nameof(LastExportFolder));
+        OnPropertyChanged(nameof(CanOpenExportFolder));
         using var cancellation = new CancellationTokenSource();
         _exportCancellation = cancellation;
         ClearExportResult();
@@ -36,7 +40,7 @@ public sealed partial class GalleryPhotoSessionViewModel {
             ExportProgressText = $"{value.Completed} / {value.Total}";
         });
         try {
-            var result = await renderer.ExportAsync(inputs, folder, format, quality, progress, cancellation.Token);
+            var result = await renderer.ExportAsync(inputs, folder, format, quality, suffix, progress, cancellation.Token);
             if (_isDisposed) return;
             if (result.Cancelled) {
                 SetExportResult("Status_ExportCancelledSummary", "Cancelled · {0} of {1} processed",

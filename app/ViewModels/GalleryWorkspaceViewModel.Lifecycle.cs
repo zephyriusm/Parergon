@@ -23,6 +23,7 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     // Called only after the window actually closes; other Closing guards may refuse.
     internal void CompleteClose() {
+        IsExportDialogOpen = false;
         CancelAutoEdits();
         if (!_disposed) _lifetime.Cancel();
         InvalidatePreview();

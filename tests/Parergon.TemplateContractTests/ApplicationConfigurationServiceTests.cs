@@ -266,6 +266,41 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
         Assert.Equal(0, changes);
     }
 
+    [Fact]
+    public void ExportDefaultsAndSkipDialogPersistSparsely() {
+        var settingsPath = Path.Combine(_directory, "settings.json");
+        var service = new ApplicationConfigurationService(null, settingsPath);
+        var customFolder = Path.Combine(_directory, "CustomExports");
+
+        service.SetExportDefaults(customFolder, Parergon.App.Models.Exporting.OutputFormatMode.Jpeg, 88, appendSuffix: false, outputSuffix: "_custom");
+        service.SetSkipExportDialog(true);
+
+        var reloaded = new ApplicationConfigurationService(null, settingsPath);
+        Assert.Equal(Path.GetFullPath(customFolder), reloaded.Configuration.Export.DefaultOutputFolder);
+        Assert.Equal(Parergon.App.Models.Exporting.OutputFormatMode.Jpeg, reloaded.Configuration.Export.DefaultFormatMode);
+        Assert.Equal(88, reloaded.Configuration.Export.DefaultJpegQuality);
+        Assert.False(reloaded.Configuration.Export.AppendSuffix);
+        Assert.Equal("_custom", reloaded.Configuration.Export.OutputSuffix);
+        Assert.True(reloaded.Configuration.Export.SkipExportDialog);
+
+        service.SetExportDefaults(null, Parergon.App.Models.Exporting.OutputFormatMode.Auto, 95, appendSuffix: true, outputSuffix: "_watermarked");
+        service.SetSkipExportDialog(false);
+
+        Assert.Null(JsonNode.Parse(File.ReadAllText(settingsPath))!["export"]);
+    }
+
+    [Theory]
+    [InlineData("{\"schemaVersion\":1,\"export\":{\"defaultJpegQuality\":101}}")]
+    [InlineData("{\"schemaVersion\":1,\"export\":{\"outputSuffix\":\"bad/suffix\"}}")]
+    public void InvalidExportSettingsFallBackToDefaults(string invalidJson) {
+        var settingsPath = Write("settings.json", invalidJson);
+        var service = new ApplicationConfigurationService(null, settingsPath);
+
+        Assert.Single(service.Warnings);
+        Assert.Equal(95, service.Configuration.Export.DefaultJpegQuality);
+        Assert.Equal("_watermarked", service.Configuration.Export.OutputSuffix);
+    }
+
     public void Dispose() {
         if (Directory.Exists(_directory)) {
             Directory.Delete(_directory, recursive: true);

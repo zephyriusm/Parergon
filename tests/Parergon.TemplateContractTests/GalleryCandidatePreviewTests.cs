@@ -44,6 +44,10 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.False(fixture.Gallery.Session.IsPreviewEmpty);
         Assert.NotNull(photo.WatermarkInstance);
         Assert.NotEmpty(fixture.Gallery.Fields);
+        Assert.True(fixture.Gallery.CanRequestExport);
+        Assert.True(fixture.Gallery.CanExport);
+        fixture.Gallery.Session.OutputEditor.DestinationFolder = string.Empty;
+        Assert.True(fixture.Gallery.CanRequestExport);
         Assert.False(fixture.Gallery.CanExport);
 
         Assert.Equal(fixture.Gallery.SelectedTemplate!.TemplateId, photo.WatermarkInstance!.Source.TemplateId);

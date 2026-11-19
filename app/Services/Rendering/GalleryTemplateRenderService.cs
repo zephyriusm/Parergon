@@ -25,6 +25,10 @@ public interface IGalleryTemplateRenderService {
     Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280, CancellationToken cancellationToken = default);
     Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
         OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default);
+    Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        ExportAsync(inputs, destinationFolder, formatMode, jpegQuality, progress, cancellationToken);
 }
 
 /// <summary>Shares one physical-plan pipeline between Gallery validation, preview and per-photo export.</summary>
@@ -63,16 +67,24 @@ public sealed class GalleryTemplateRenderService(
 
     public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
         OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        ExportAsync(inputs, destinationFolder, formatMode, jpegQuality, OutputPathPlanner.DefaultFileNameSuffix, progress, cancellationToken);
+
+    public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationFolder);
         if (!Enum.IsDefined(formatMode)) throw new ArgumentOutOfRangeException(nameof(formatMode));
         if (jpegQuality is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(jpegQuality));
+        if (!OutputPathPlanner.IsValidFileNameSuffix(fileNameSuffix)) {
+            throw new ArgumentException("The output file name suffix is invalid.", nameof(fileNameSuffix));
+        }
         // Capture before scheduling: later selection, overrides, settings or list changes
         // cannot affect an in-flight export batch.
         var captured = inputs.Select(Capture).ToArray();
         var folder = Path.GetFullPath(destinationFolder);
-        return Task.Run(() => Export(captured, folder, formatMode, jpegQuality, progress, cancellationToken), CancellationToken.None);
+        return Task.Run(() => Export(captured, folder, formatMode, jpegQuality, fileNameSuffix, progress, cancellationToken), CancellationToken.None);
     }
 
     private GalleryPhotoRenderInput Capture(GalleryPhotoRenderInput input) {
@@ -111,8 +123,8 @@ public sealed class GalleryTemplateRenderService(
     }
 
     private ExportResult Export(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-        OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress, CancellationToken cancellationToken) {
-        if (!Directory.Exists(destinationFolder)) throw new DirectoryNotFoundException($"The output folder does not exist: {destinationFolder}");
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress, CancellationToken cancellationToken) {
+        Directory.CreateDirectory(destinationFolder);
         var failures = new List<ExportFailure>();
         var reserved = OutputPathPlanner.CreateReservationSet();
         var succeeded = 0;
@@ -124,7 +136,7 @@ public sealed class GalleryTemplateRenderService(
                 while (true) {
                     cancellationToken.ThrowIfCancellationRequested();
                     var path = _paths.CreateAvailablePath(destinationFolder, input.SourcePath, evaluated.Source.Format,
-                        format, formatMode, reserved);
+                        format, formatMode, reserved, fileNameSuffix);
                     var output = new NativeOutputImage(path, format, format == NativeImageFormat.Jpeg ? jpegQuality : null);
                     try {
                         _renderer.Export(evaluated.Plan, evaluated.Source, output);

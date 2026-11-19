@@ -139,6 +139,11 @@
 
   <data name="Output_Folder" xml:space="preserve"><value>输出文件夹</value></data>
   <data name="Output_ChooseFolder" xml:space="preserve"><value>选择文件夹</value></data>
+  <data name="Output_DefaultFolderReady" xml:space="preserve"><value>默认路径</value></data>
+  <data name="Output_DefaultFolderAutoCreate" xml:space="preserve"><value>默认路径 · 导出时自动创建</value></data>
+  <data name="Output_TemporaryFolderReady" xml:space="preserve"><value>临时路径（仅本次生效）</value></data>
+  <data name="Output_TemporaryFolderAutoCreate" xml:space="preserve"><value>临时路径 · 导出时自动创建</value></data>
+  <data name="Output_RestoreDefault" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Output_Format" xml:space="preserve"><value>文件格式</value></data>
   <data name="Output_FormatAuto" xml:space="preserve"><value>自动</value></data>
   <data name="Output_AutoDescription" xml:space="preserve"><value>每张图片按照导入时的 JPEG 或 PNG 格式导出。</value></data>
@@ -147,7 +152,22 @@
   <data name="Output_JpegQuality" xml:space="preserve"><value>JPEG 质量</value></data>
   <data name="Output_JpegQualityDescription" xml:space="preserve"><value>只影响 JPEG 文件；PNG 仍为无损编码。</value></data>
   <data name="Output_FileName" xml:space="preserve"><value>文件名</value></data>
-  <data name="Output_NamingDescription" xml:space="preserve"><value>自动添加 _watermarked；重名时依次添加 _01、_02…，绝不覆盖已有文件。</value></data>
+  <data name="Output_AppendSuffix" xml:space="preserve"><value>添加文件名后缀</value></data>
+  <data name="Output_SuffixPlaceholder" xml:space="preserve"><value>_watermarked</value></data>
+  <data name="Output_ResetSuffix" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="Output_SuffixTooLong" xml:space="preserve"><value>后缀长度不能超过 {0} 个字符。</value></data>
+  <data name="Output_SuffixInvalidChars" xml:space="preserve"><value>不能包含 / \ : * ? " &lt; &gt; | 或控制字符。</value></data>
+  <data name="Output_InvalidSuffixPreview" xml:space="preserve"><value>后缀无效</value></data>
+  <data name="Output_ExampleFormat" xml:space="preserve"><value>示例：{0}</value></data>
+  <data name="Output_NamingDescription" xml:space="preserve"><value>重名时依次添加 _01、_02…，绝不覆盖已有文件。</value></data>
+  <data name="Output_SetAsDefault" xml:space="preserve"><value>设为默认</value></data>
+  <data name="Output_SavedAsDefault" xml:space="preserve"><value>已为默认</value></data>
+  <data name="Output_SkipExportDialog" xml:space="preserve"><value>导出时不再提示</value></data>
+  <data name="Output_SkipExportDialogShort" xml:space="preserve"><value>不再提示</value></data>
+  <data name="Output_DialogTitle" xml:space="preserve"><value>导出照片</value></data>
+  <data name="Output_DialogSelectionSummary" xml:space="preserve"><value>已选择 {0} 张照片准备导出</value></data>
+  <data name="Output_StartExport" xml:space="preserve"><value>开始导出</value></data>
+  <data name="Output_OpenFolder" xml:space="preserve"><value>打开文件夹</value></data>
   <data name="Output_AutoMixedSummary" xml:space="preserve"><value>自动 · {0} JPEG / {1} PNG</value></data>
   <data name="Output_AutoJpegSummary" xml:space="preserve"><value>自动 · {0} JPEG</value></data>
   <data name="Output_AutoPngSummary" xml:space="preserve"><value>自动 · {0} PNG</value></data>

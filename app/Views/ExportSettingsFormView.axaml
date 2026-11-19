@@ -1,0 +1,160 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views"
+             x:Class="Parergon.App.Views.ExportSettingsFormView"
+             x:Name="ExportFormRoot"
+             x:DataType="vm:OutputEditorViewModel">
+    <StackPanel HorizontalAlignment="Stretch"
+                Spacing="12">
+        <!-- 输出文件夹 -->
+        <StackPanel Spacing="6">
+            <TextBlock Classes="inspector-label"
+                       Text="{DynamicResource Output_Folder}" />
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="{DynamicResource Spacing.S}">
+                <Border x:Name="OutputFolderDisplay"
+                        Classes="path-display"
+                        ToolTip.Tip="{Binding DestinationFolder}">
+                    <TextBlock Text="{Binding DestinationDisplay}"
+                               TextTrimming="LeadingCharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </Border>
+                <Button x:Name="OutputBrowseButton"
+                        Grid.Column="1"
+                        Classes="secondary"
+                        Click="OnChooseOutputFolderClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Folder}" />
+                        <TextBlock Text="{DynamicResource Action_Browse}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="inspector-help"
+                           Text="{Binding DestinationFolderHint}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <Button x:Name="OutputRestoreDefaultFolderButton"
+                        Grid.Column="1"
+                        Classes="ghost"
+                        Padding="4,2"
+                        MinHeight="0"
+                        Height="NaN"
+                        FontSize="12"
+                        Foreground="{DynamicResource Brush.Accent.Default}"
+                        IsVisible="{Binding CanRestoreDefaultFolder}"
+                        Command="{Binding RestoreDefaultFolderCommand}"
+                        Content="{DynamicResource Output_RestoreDefault}" />
+            </Grid>
+        </StackPanel>
+
+        <!-- 文件格式 & JPEG 质量 -->
+        <StackPanel Spacing="6">
+            <TextBlock Classes="inspector-label"
+                       Text="{DynamicResource Output_Format}" />
+            <ItemsControl Classes="inspector-segmented"
+                          ItemsSource="{Binding FormatOptions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OutputFormatOptionViewModel">
+                        <RadioButton Classes="inspector-segment"
+                                     GroupName="{Binding #ExportFormRoot.FormatGroupName}"
+                                     Content="{Binding Label}"
+                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                     Command="{Binding SelectCommand}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="inspector-help"
+                       Text="{Binding FormatDescription}"
+                       TextWrapping="Wrap" />
+
+            <StackPanel Classes="inspector-property-editor"
+                        Margin="0,2,0,0"
+                        IsVisible="{Binding IsJpegQualityVisible}">
+                <Grid Classes="inspector-field-row"
+                      ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Classes="inspector-label"
+                               Text="{DynamicResource Output_JpegQuality}" />
+                    <Slider Grid.Column="1"
+                            Classes="inspector-control"
+                            views:SliderResetBehavior.Command="{Binding ResetJpegQualityCommand}"
+                            ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
+                            Minimum="0"
+                            Maximum="100"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding JpegQuality, Mode=TwoWay}" />
+                    <views:SliderValueEditor Grid.Column="2"
+                                             Value="{Binding JpegQuality, Mode=TwoWay}"
+                                             Minimum="0"
+                                             Maximum="100"
+                                             DisplayText="{Binding JpegQualityDisplay}"
+                                             AutomationProperties.Name="{DynamicResource Output_JpegQuality}" />
+                </Grid>
+                <TextBlock Classes="inspector-help"
+                           Text="{Binding JpegQualityDescription}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 文件命名与后缀 -->
+        <Border Height="1" Background="{DynamicResource Brush.Divider}" />
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <CheckBox x:Name="OutputAppendSuffixCheckBox"
+                          IsChecked="{Binding AppendSuffix, Mode=TwoWay}"
+                          Content="{DynamicResource Output_AppendSuffix}" />
+                <Button x:Name="OutputResetSuffixButton"
+                        Grid.Column="1"
+                        Classes="ghost"
+                        Padding="4,2"
+                        MinHeight="0"
+                        Height="NaN"
+                        FontSize="12"
+                        Foreground="{DynamicResource Brush.Accent.Default}"
+                        IsVisible="{Binding CanResetSuffix}"
+                        Command="{Binding ResetSuffixCommand}"
+                        Content="{DynamicResource Output_ResetSuffix}" />
+            </Grid>
+            <TextBox x:Name="OutputSuffixTextBox"
+                     Text="{Binding OutputSuffix, Mode=TwoWay}"
+                     IsEnabled="{Binding AppendSuffix}"
+                     MaxLength="64"
+                     PlaceholderText="{DynamicResource Output_SuffixPlaceholder}" />
+            <TextBlock x:Name="OutputSuffixErrorText"
+                       Classes="inspector-error"
+                       IsVisible="{Binding HasSuffixError}"
+                       Text="{Binding SuffixError}"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="OutputFileNameExampleText"
+                       Classes="inspector-help"
+                       Text="{Binding FileNameExampleDisplay}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{DynamicResource Output_NamingDescription}" />
+        </StackPanel>
+
+        <!-- 默认配置与不再提示偏好 -->
+        <Border x:Name="OutputPreferencesDivider"
+                Height="1"
+                Background="{DynamicResource Brush.Divider}" />
+        <StackPanel x:Name="OutputPreferencesGroup"
+                    Spacing="8">
+            <Button x:Name="OutputSetDefaultButton"
+                    Classes="secondary"
+                    HorizontalAlignment="Left"
+                    Command="{Binding SaveAsDefaultCommand}"
+                    Content="{Binding SaveAsDefaultLabel}" />
+            <CheckBox x:Name="OutputSkipDialogCheckBox"
+                      HorizontalAlignment="Left"
+                      IsChecked="{Binding SkipExportDialog, Mode=TwoWay}"
+                      Content="{DynamicResource Output_SkipExportDialogShort}"
+                      ToolTip.Tip="{DynamicResource Output_SkipExportDialog}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -67,7 +67,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         }
     }
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
-    public bool CanSwitchWorkspace => !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen;
+    public bool IsModalOverlayOpen => IsCloseConfirmationOpen || Gallery.IsExportDialogOpen;
+    public bool CanSwitchWorkspace => !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen && !Gallery.IsExportDialogOpen;
     public string CloseConfirmationMessage => Gallery.HasClosePendingInputs
         ? Studio.HasUnsavedChanges
             ? _localization.Get("Workspace_ExitBothMessage", "Gallery has unapplied input and the Studio draft has unsaved changes. Discard them and close Parergon?")
@@ -112,6 +113,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
         }
         if (Studio.IsModalOpen) {
             SetActiveWorkspace(ApplicationWorkspace.Studio);
+            return false;
+        }
+        if (Gallery.IsExportDialogOpen) {
+            SetActiveWorkspace(ApplicationWorkspace.Gallery);
             return false;
         }
         if (Gallery.IsBusy || Gallery.IsFlushingEdits || Gallery.Session.IsExporting) {
@@ -179,6 +184,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     private void SetCloseConfirmation(bool value) {
         OnPropertyChanged(nameof(CloseConfirmationMessage));
         SetProperty(ref _isCloseConfirmationOpen, value, nameof(IsCloseConfirmationOpen));
+        OnPropertyChanged(nameof(IsModalOverlayOpen));
         RefreshNavigation();
     }
 
@@ -206,6 +212,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable {
     }
 
     private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsExportDialogOpen)) {
+            OnPropertyChanged(nameof(IsModalOverlayOpen));
+            RefreshNavigation();
+        }
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.HasClosePendingInputs)) OnPropertyChanged(nameof(CloseConfirmationMessage));
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.CanApplyDraft)) RefreshApplyDraft();
         if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsBusy)) RefreshGalleryLibraryIfNeeded();

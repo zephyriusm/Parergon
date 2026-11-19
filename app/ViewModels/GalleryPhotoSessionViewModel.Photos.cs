@@ -412,7 +412,9 @@ public sealed partial class GalleryPhotoSessionViewModel {
         }
         if (e.PropertyName is nameof(OutputEditorViewModel.DestinationFolder)
             or nameof(OutputEditorViewModel.FormatMode)
-            or nameof(OutputEditorViewModel.JpegQuality)) {
+            or nameof(OutputEditorViewModel.JpegQuality)
+            or nameof(OutputEditorViewModel.AppendSuffix)
+            or nameof(OutputEditorViewModel.OutputSuffix)) {
             ClearExportResult();
         }
         OnPropertyChanged(nameof(ExportSummary));

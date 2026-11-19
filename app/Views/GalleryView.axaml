@@ -477,84 +477,34 @@
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_ExportSettings}">
                             <ScrollViewer x:Name="GalleryExportSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <StackPanel Margin="12" Spacing="16">
-                                    <StackPanel Classes="inspector-section-content"
-                                                HorizontalAlignment="Stretch"
-                                                IsEnabled="{Binding Session.IsNotExporting}">
-                                        <TextBlock Classes="inspector-label"
-                                                   Text="{DynamicResource Output_Folder}" />
-                                        <Grid ColumnDefinitions="*,Auto"
-                                              ColumnSpacing="{DynamicResource Spacing.S}">
-                                            <Border x:Name="GalleryOutputFolderDisplay" Classes="path-display"
-                                                    ToolTip.Tip="{Binding Session.OutputEditor.DestinationFolder}">
-                                                <TextBlock Text="{Binding Session.OutputEditor.DestinationDisplay}"
-                                                           TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
-                                            </Border>
-                                            <Button Grid.Column="1"
-                                                    Classes="secondary"
-                                                    Click="OnChooseOutputFolderClick">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Folder}" />
-                                                    <TextBlock Text="{DynamicResource Action_Browse}" VerticalAlignment="Center" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-
-                                        <TextBlock Classes="inspector-label"
-                                                   Text="{DynamicResource Output_Format}" />
-                                        <ItemsControl Classes="inspector-segmented"
-                                                      ItemsSource="{Binding Session.OutputEditor.FormatOptions}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:OutputFormatOptionViewModel">
-                                                    <RadioButton Classes="inspector-segment"
-                                                                 GroupName="OutputFormat"
-                                                                 Content="{Binding Label}"
-                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                                                 Command="{Binding SelectCommand}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Classes="inspector-help"
-                                                   Text="{Binding Session.OutputEditor.FormatDescription}"
-                                                   TextWrapping="Wrap" />
-
-                                        <StackPanel Classes="inspector-property-editor"
-                                                    IsVisible="{Binding Session.OutputEditor.IsJpegQualityVisible}">
-                                            <Grid Classes="inspector-field-row"
-                                                  ColumnDefinitions="Auto,*,Auto">
-                                                <TextBlock Classes="inspector-label"
-                                                           Text="{DynamicResource Output_JpegQuality}" />
-                                                <Slider Grid.Column="1"
-                                                        Classes="inspector-control"
-                                                        views:SliderResetBehavior.Command="{Binding Session.OutputEditor.ResetJpegQualityCommand}"
-                                                        ToolTip.Tip="{DynamicResource Inspector_SliderResetTooltip}"
-                                                        Minimum="0"
-                                                        Maximum="100"
-                                                        TickFrequency="1"
-                                                        IsSnapToTickEnabled="True"
-                                                        Value="{Binding Session.OutputEditor.JpegQuality, Mode=TwoWay}" />
-                                                <views:SliderValueEditor Grid.Column="2"
-                                                                         Value="{Binding Session.OutputEditor.JpegQuality, Mode=TwoWay}"
-                                                                         Minimum="0"
-                                                                         Maximum="100"
-                                                                         DisplayText="{Binding Session.OutputEditor.JpegQualityDisplay}"
-                                                                         AutomationProperties.Name="{DynamicResource Output_JpegQuality}" />
-                                            </Grid>
-                                            <TextBlock Classes="inspector-help"
-                                                       Text="{Binding Session.OutputEditor.JpegQualityDescription}"
-                                                       TextWrapping="Wrap" />
-                                        </StackPanel>
-
-                                    </StackPanel>
+                                <StackPanel Margin="12" Spacing="12">
+                                    <ContentControl IsEnabled="{Binding Session.IsNotExporting}">
+                                        <views:ExportSettingsFormView x:Name="GalleryExportSettingsForm"
+                                                                      DataContext="{Binding Session.OutputEditor}" />
+                                    </ContentControl>
                                     <StackPanel x:Name="GalleryExportStatus" Spacing="8">
-                                        <Border Classes="export-summary-card">
-                                            <TextBlock Classes="inspector-help" Text="{Binding Session.ExportSummary}"
-                                                       TextWrapping="Wrap" ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                                        <Border x:Name="GalleryExportStatusCard"
+                                                Classes="export-summary-card"
+                                                IsVisible="{Binding Session.HasExportStatusCard}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Classes="inspector-help"
+                                                           Text="{Binding Session.ExportSummary}"
+                                                           TextWrapping="Wrap"
+                                                           VerticalAlignment="Center"
+                                                           ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
+                                                <Button x:Name="GalleryOpenExportFolderButton"
+                                                        Grid.Column="1"
+                                                        Classes="ghost"
+                                                        Padding="6,2"
+                                                        MinHeight="0"
+                                                        Height="NaN"
+                                                        FontSize="12"
+                                                        Foreground="{DynamicResource Brush.Accent.Default}"
+                                                        IsVisible="{Binding Session.CanOpenExportFolder}"
+                                                        Content="{DynamicResource Output_OpenFolder}"
+                                                        Click="OnOpenExportFolderClick"
+                                                        VerticalAlignment="Center" />
+                                            </Grid>
                                         </Border>
                                         <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
                                                    TextWrapping="Wrap" Foreground="{DynamicResource Brush.Status.Error}" />

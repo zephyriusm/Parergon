@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
@@ -53,8 +54,16 @@ public sealed class GalleryWorkspaceLayoutTests {
             if (culture == "zh-CN" && width == 1280) {
                 var gallery = fixture.Workspace.Gallery;
                 var export = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>("GalleryExportButton")!;
-                Assert.Same(gallery.Session.ExportSelectedCommand, export.Command);
-                var exportCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
+                Assert.Same(gallery.RequestExportCommand, export.Command);
+                var requestCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
+                await requestCommand.ExecuteAsync(null);
+                Assert.True(gallery.IsExportDialogOpen);
+                fixture.Arrange();
+                var dialogCard = fixture.Window.FindControl<Border>("GalleryExportDialogCard")!;
+                Assert.True(dialogCard.IsVisible);
+                Assert.True(dialogCard.Bounds.Width <= width && dialogCard.Bounds.Height <= height);
+                Assert.Single(dialogCard.GetVisualDescendants().OfType<ExportSettingsFormView>());
+
                 var observedCancelAction = false;
                 void OnExportStateChanged(object? sender, PropertyChangedEventArgs e) {
                     if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting) && gallery.Session.IsExporting) {
@@ -65,7 +74,8 @@ public sealed class GalleryWorkspaceLayoutTests {
                 var previousFiles = Directory.GetFiles(destination, "sample_watermarked*.png");
                 gallery.Session.PropertyChanged += OnExportStateChanged;
                 try {
-                    var exporting = exportCommand.ExecuteAsync(null);
+                    var exporting = gallery.ConfirmExportCommand.ExecuteAsync(null);
+                    Assert.False(gallery.IsExportDialogOpen);
                     if (gallery.Session.IsExporting) {
                         fixture.Arrange();
                         Assert.Same(gallery.Session.CancelExportCommand, export.Command);
@@ -75,12 +85,20 @@ public sealed class GalleryWorkspaceLayoutTests {
                     await exporting;
                 } finally { gallery.Session.PropertyChanged -= OnExportStateChanged; }
                 Assert.True(observedCancelAction, "The existing export action did not switch to cancellation while exporting.");
-                Assert.Same(gallery.Session.ExportSelectedCommand, export.Command);
+                Assert.Same(gallery.RequestExportCommand, export.Command);
                 var exportedPath = Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles));
                 using var exported = new Bitmap(exportedPath);
                 var size = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
                 Assert.Equal(new PixelSize(size.Width, size.Height), exported.PixelSize);
                 Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
+
+                // When SkipExportDialog is enabled, clicking the toolbar export button skips the modal.
+                gallery.Session.OutputEditor.SkipExportDialog = true;
+                var previousFiles2 = Directory.GetFiles(destination, "sample_watermarked*.png");
+                await requestCommand.ExecuteAsync(null);
+                Assert.False(gallery.IsExportDialogOpen);
+                var secondExportedPath = Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles2));
+                File.Delete(secondExportedPath);
             }
             fixture.Workspace.Gallery.SelectTemplateForPreview(fixture.Workspace.Gallery.SelectedTemplate!);
             await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
@@ -135,6 +153,71 @@ public sealed class GalleryWorkspaceLayoutTests {
             Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
             Assert.NotNull(fixture.Workspace.Studio.ActiveDraft);
             AssertGalleryLayout(fixture);
+        });
+
+    [Theory]
+    [InlineData("en-US", 1280, 800)]
+    [InlineData("zh-CN", 1280, 800)]
+    [InlineData("en-US", 980, 620)]
+    [InlineData("zh-CN", 980, 620)]
+    public Task Export_dialog_places_default_and_skip_preferences_below_suffix_without_footer_overlap(string culture, int width, int height) =>
+        AvaloniaTestRuntime.RunAsync(async () => {
+            using var fixture = new Fixture(culture, width, height);
+            await fixture.PreparePhotoAsync();
+
+            var gallery = fixture.Workspace.Gallery;
+            var export = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>("GalleryExportButton")!;
+            var requestCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
+            await requestCommand.ExecuteAsync(null);
+            Assert.True(gallery.IsExportDialogOpen);
+            fixture.Arrange();
+
+            var content = (Control)fixture.Window.Content!;
+            var dialogCard = fixture.Window.FindControl<Border>("GalleryExportDialogCard")!;
+            Assert.True(dialogCard.IsVisible);
+            Assert.True(dialogCard.Bounds.Width <= width && dialogCard.Bounds.Height <= height);
+            AssertInside(dialogCard, content);
+
+            var dialogForm = Assert.Single(dialogCard.GetVisualDescendants().OfType<ExportSettingsFormView>());
+            AssertExportFormPreferencesLayout(dialogForm, culture);
+
+            var footer = fixture.Window.FindControl<Border>("ExportDialogFooter")!;
+            var cancelButton = fixture.Window.FindControl<Button>("ExportDialogCancelButton")!;
+            var startButton = fixture.Window.FindControl<Button>("ExportDialogStartButton")!;
+            Assert.Null(fixture.Window.FindControl<Button>("ExportDialogSetDefaultButton"));
+            Assert.Null(fixture.Window.FindControl<CheckBox>("ExportDialogSkipCheckBox"));
+            Assert.Empty(footer.GetVisualDescendants().OfType<CheckBox>());
+            Assert.Equal(2, footer.GetVisualDescendants().OfType<Button>().Count());
+            AssertInside(footer, dialogCard);
+            AssertInside(cancelButton, footer);
+            AssertInside(startButton, footer);
+            Assert.True(BoundsIn(cancelButton, footer).Right <= BoundsIn(startButton, footer).Left - 1,
+                $"Cancel button {BoundsIn(cancelButton, footer)} overlaps start button {BoundsIn(startButton, footer)}.");
+
+            var divider = dialogForm.FindControl<Border>("OutputPreferencesDivider")!;
+            var setDefaultButton = dialogForm.FindControl<Button>("OutputSetDefaultButton")!;
+            var skipDialogCheckBox = dialogForm.FindControl<CheckBox>("OutputSkipDialogCheckBox")!;
+            var topGap = BoundsIn(setDefaultButton, dialogCard).Top - BoundsIn(divider, dialogCard).Bottom;
+            var bottomGap = BoundsIn(footer, dialogCard).Top - BoundsIn(skipDialogCheckBox, dialogCard).Bottom;
+            Assert.Equal(topGap, bottomGap, 1.5);
+
+            if (width == 1280) {
+                fixture.Capture("export-dialog");
+            }
+
+            // 切换到 JPEG 展开质量滑块，确认在各种窗口尺寸下弹窗与底部栏都不会溢出或裁切。
+            var jpegOption = gallery.Session.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg);
+            jpegOption.SelectCommand.Execute(null);
+            Assert.True(gallery.Session.OutputEditor.IsJpegQualityVisible);
+            fixture.Arrange();
+
+            Assert.True(dialogCard.Bounds.Width <= width && dialogCard.Bounds.Height <= height,
+                $"Dialog card {dialogCard.Bounds.Size} exceeded window {width}x{height} when JPEG quality is expanded.");
+            AssertInside(dialogCard, content);
+            Assert.True(footer.IsVisible && cancelButton.IsVisible && startButton.IsVisible);
+            AssertInside(footer, dialogCard);
+            AssertInside(cancelButton, footer);
+            AssertInside(startButton, footer);
         });
 
     private static void AssertHeader(Fixture fixture) {
@@ -214,10 +297,47 @@ public sealed class GalleryWorkspaceLayoutTests {
         }
     }
 
-    private static Rect BoundsIn(Control control, Visual parent) => new(
+    internal static void AssertExportFormPreferencesLayout(ExportSettingsFormView form, string culture) {
+        var exampleText = form.FindControl<TextBlock>("OutputFileNameExampleText")!;
+        var divider = form.FindControl<Border>("OutputPreferencesDivider")!;
+        var setDefaultButton = form.FindControl<Button>("OutputSetDefaultButton")!;
+        var skipDialogCheckBox = form.FindControl<CheckBox>("OutputSkipDialogCheckBox")!;
+
+        Assert.True(divider.IsVisible);
+        Assert.True(setDefaultButton.IsVisible);
+        Assert.True(skipDialogCheckBox.IsVisible);
+
+        AssertInside(divider, form);
+        AssertInside(setDefaultButton, form);
+        AssertInside(skipDialogCheckBox, form);
+
+        var exampleBounds = BoundsIn(exampleText, form);
+        var dividerBounds = BoundsIn(divider, form);
+        var buttonBounds = BoundsIn(setDefaultButton, form);
+        var checkBoxBounds = BoundsIn(skipDialogCheckBox, form);
+
+        Assert.True(dividerBounds.Top >= exampleBounds.Bottom - 0.5,
+            $"Divider {dividerBounds} overlaps example text {exampleBounds}.");
+        Assert.True(buttonBounds.Top >= dividerBounds.Bottom - 0.5,
+            $"Set default button {buttonBounds} does not sit below divider {dividerBounds}.");
+        Assert.True(checkBoxBounds.Top >= buttonBounds.Bottom - 0.5,
+            $"Skip dialog checkbox {checkBoxBounds} overlaps set default button {buttonBounds}.");
+        Assert.Equal(buttonBounds.Left, checkBoxBounds.Left, 1);
+
+        var expectedText = culture == "zh-CN" ? "不再提示" : "Don't ask again";
+        Assert.Equal(expectedText, skipDialogCheckBox.Content?.ToString());
+        Assert.True(checkBoxBounds.Height <= 36,
+            $"Skip dialog checkbox {checkBoxBounds} wrapped into multiple lines.");
+        var labelText = Assert.Single(skipDialogCheckBox.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Text == expectedText);
+        Assert.True(labelText.Bounds.Height <= labelText.FontSize * 1.8,
+            $"Skip dialog text '{labelText.Text}' height {labelText.Bounds.Height} exceeds single-line threshold (font size {labelText.FontSize}).");
+    }
+
+    internal static Rect BoundsIn(Control control, Visual parent) => new(
         control.TranslatePoint(default, parent) ?? throw new InvalidOperationException("The layout control is detached."), control.Bounds.Size);
 
-    private static void AssertInside(Control control, Control container) {
+    internal static void AssertInside(Control control, Control container) {
         var bounds = BoundsIn(control, container);
         Assert.True(bounds.Width > 0 && bounds.Height > 0, $"{control.Name ?? control.GetType().Name} has no layout area.");
         Assert.True(bounds.Left >= -1 && bounds.Top >= -1

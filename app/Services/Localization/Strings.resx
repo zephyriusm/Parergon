@@ -139,6 +139,11 @@ Return to editing to save them, or discard them and exit.</value></data>
 
   <data name="Output_Folder" xml:space="preserve"><value>Output folder</value></data>
   <data name="Output_ChooseFolder" xml:space="preserve"><value>Choose a folder</value></data>
+  <data name="Output_DefaultFolderReady" xml:space="preserve"><value>Default folder</value></data>
+  <data name="Output_DefaultFolderAutoCreate" xml:space="preserve"><value>Default folder · Created on export</value></data>
+  <data name="Output_TemporaryFolderReady" xml:space="preserve"><value>Temporary folder (this session)</value></data>
+  <data name="Output_TemporaryFolderAutoCreate" xml:space="preserve"><value>Temporary folder · Created on export</value></data>
+  <data name="Output_RestoreDefault" xml:space="preserve"><value>Restore default</value></data>
   <data name="Output_Format" xml:space="preserve"><value>File format</value></data>
   <data name="Output_FormatAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="Output_AutoDescription" xml:space="preserve"><value>Each image is exported in its imported JPEG or PNG format.</value></data>
@@ -147,7 +152,22 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Output_JpegQuality" xml:space="preserve"><value>JPEG quality</value></data>
   <data name="Output_JpegQualityDescription" xml:space="preserve"><value>Applies only to JPEG files. PNG remains lossless.</value></data>
   <data name="Output_FileName" xml:space="preserve"><value>File name</value></data>
-  <data name="Output_NamingDescription" xml:space="preserve"><value>Adds _watermarked and uses _01, _02… when a name already exists. Existing files are never overwritten.</value></data>
+  <data name="Output_AppendSuffix" xml:space="preserve"><value>Append file name suffix</value></data>
+  <data name="Output_SuffixPlaceholder" xml:space="preserve"><value>_watermarked</value></data>
+  <data name="Output_ResetSuffix" xml:space="preserve"><value>Reset</value></data>
+  <data name="Output_SuffixTooLong" xml:space="preserve"><value>Suffix must be at most {0} characters.</value></data>
+  <data name="Output_SuffixInvalidChars" xml:space="preserve"><value>Cannot contain / \ : * ? " &lt; &gt; | or control characters.</value></data>
+  <data name="Output_InvalidSuffixPreview" xml:space="preserve"><value>Invalid suffix</value></data>
+  <data name="Output_ExampleFormat" xml:space="preserve"><value>Example: {0}</value></data>
+  <data name="Output_NamingDescription" xml:space="preserve"><value>Uses _01, _02… when a name already exists. Existing files are never overwritten.</value></data>
+  <data name="Output_SetAsDefault" xml:space="preserve"><value>Set as default</value></data>
+  <data name="Output_SavedAsDefault" xml:space="preserve"><value>Saved as default</value></data>
+  <data name="Output_SkipExportDialog" xml:space="preserve"><value>Don't ask again on export</value></data>
+  <data name="Output_SkipExportDialogShort" xml:space="preserve"><value>Don't ask again</value></data>
+  <data name="Output_DialogTitle" xml:space="preserve"><value>Export Photos</value></data>
+  <data name="Output_DialogSelectionSummary" xml:space="preserve"><value>{0} photo(s) selected for export</value></data>
+  <data name="Output_StartExport" xml:space="preserve"><value>Start Export</value></data>
+  <data name="Output_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="Output_AutoMixedSummary" xml:space="preserve"><value>Auto · {0} JPEG / {1} PNG</value></data>
   <data name="Output_AutoJpegSummary" xml:space="preserve"><value>Auto · {0} JPEG</value></data>
   <data name="Output_AutoPngSummary" xml:space="preserve"><value>Auto · {0} PNG</value></data>

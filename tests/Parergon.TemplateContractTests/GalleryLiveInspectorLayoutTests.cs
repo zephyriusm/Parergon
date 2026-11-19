@@ -170,7 +170,12 @@ public sealed class GalleryLiveInspectorLayoutTests {
             Assert.Contains(tabs, exportScroll.GetVisualAncestors());
             Assert.DoesNotContain(exportScroll.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("PPI", StringComparison.OrdinalIgnoreCase) == true);
             Assert.Single(exportScroll.GetVisualDescendants().OfType<ProgressBar>());
-            Assert.Contains(exportScroll.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == gallery.Session.ExportSummary);
+            var statusCard = exportScroll.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "GalleryExportStatusCard");
+            Assert.False(statusCard.IsVisible);
+            var exampleText = exportScroll.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "OutputFileNameExampleText");
+            Assert.Equal(gallery.Session.OutputEditor.FileNameExampleDisplay, exampleText.Text);
+            var exportForm = Assert.Single(exportScroll.GetVisualDescendants().OfType<ExportSettingsFormView>());
+            GalleryWorkspaceLayoutTests.AssertExportFormPreferencesLayout(exportForm, culture);
 
             AssertNoBatchControls(view, gallery);
         });

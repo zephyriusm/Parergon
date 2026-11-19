@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Parergon.App.Models.Configuration;
+using Parergon.App.Models.Exporting;
+using Parergon.App.Services.Exporting;
 
 namespace Parergon.App.Services.Configuration;
 
@@ -66,6 +68,96 @@ public sealed class ApplicationConfigurationService {
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Commits default export parameters as sparse user overrides.</summary>
+    public void SetExportDefaults(
+        string? defaultOutputFolder,
+        OutputFormatMode defaultFormatMode,
+        int defaultJpegQuality,
+        bool appendSuffix,
+        string? outputSuffix) {
+        if (!Enum.IsDefined(defaultFormatMode)) {
+            throw new ArgumentOutOfRangeException(nameof(defaultFormatMode));
+        }
+
+        var normalizedQuality = Math.Clamp(defaultJpegQuality, 0, 100);
+        var normalizedSuffix = outputSuffix ?? string.Empty;
+        if (!OutputPathPlanner.IsValidFileNameSuffix(normalizedSuffix)) {
+            throw new ArgumentException("The output file name suffix is invalid.", nameof(outputSuffix));
+        }
+
+        var normalizedFolder = string.IsNullOrWhiteSpace(defaultOutputFolder)
+            ? null
+            : Path.GetFullPath(defaultOutputFolder.Trim());
+        if (normalizedFolder is not null && _defaults.Export.DefaultOutputFolder is null) {
+            var systemDefault = DefaultOutputFolderProvider.GetDefaultFolder();
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (!string.IsNullOrEmpty(systemDefault) && string.Equals(normalizedFolder, systemDefault, comparison)) {
+                normalizedFolder = null;
+            }
+        }
+
+        UpdateExport(current => current with {
+            DefaultOutputFolder = normalizedFolder,
+            DefaultFormatMode = defaultFormatMode,
+            DefaultJpegQuality = normalizedQuality,
+            AppendSuffix = appendSuffix,
+            OutputSuffix = normalizedSuffix,
+        });
+    }
+
+    /// <summary>Commits whether export clicks skip the confirmation modal.</summary>
+    public void SetSkipExportDialog(bool skip) {
+        UpdateExport(current => current with { SkipExportDialog = skip });
+    }
+
+    private void UpdateExport(Func<ExportConfiguration, ExportConfiguration> transform) {
+        lock (_sync) {
+            var nextExport = transform(Configuration.Export);
+            if (nextExport == Configuration.Export) {
+                return;
+            }
+
+            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
+            var export = BuildExportOverrides(nextExport, _defaults.Export);
+            if (export.Count == 0) {
+                nextOverrides.Remove("export");
+            } else {
+                nextOverrides["export"] = export;
+            }
+
+            nextOverrides["schemaVersion"] = 1;
+            Save(nextOverrides);
+            _userOverrides = nextOverrides;
+            Configuration = Configuration with { Export = nextExport };
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static JsonObject BuildExportOverrides(ExportConfiguration next, ExportConfiguration defaults) {
+        var export = new JsonObject();
+        var folderComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.Equals(next.DefaultOutputFolder, defaults.DefaultOutputFolder, folderComparison)) {
+            export["defaultOutputFolder"] = next.DefaultOutputFolder;
+        }
+        if (next.DefaultFormatMode != defaults.DefaultFormatMode) {
+            export["defaultFormatMode"] = JsonSerializer.SerializeToNode(next.DefaultFormatMode, JsonOptions);
+        }
+        if (next.DefaultJpegQuality != defaults.DefaultJpegQuality) {
+            export["defaultJpegQuality"] = next.DefaultJpegQuality;
+        }
+        if (next.AppendSuffix != defaults.AppendSuffix) {
+            export["appendSuffix"] = next.AppendSuffix;
+        }
+        if (!string.Equals(next.OutputSuffix, defaults.OutputSuffix, StringComparison.Ordinal)) {
+            export["outputSuffix"] = next.OutputSuffix;
+        }
+        if (next.SkipExportDialog != defaults.SkipExportDialog) {
+            export["skipExportDialog"] = next.SkipExportDialog;
+        }
+        return export;
     }
 
     private void Save(JsonObject overrides) {
@@ -182,6 +274,13 @@ public sealed class ApplicationConfigurationService {
     private static void Validate(ApplicationConfiguration configuration) {
         if (configuration.SchemaVersion != 1) {
             throw new JsonException("Configuration schemaVersion must be 1.");
+        }
+        if (configuration.Export.DefaultJpegQuality is < 0 or > 100) {
+            throw new JsonException("Configuration export.defaultJpegQuality must be between 0 and 100.");
+        }
+        if (configuration.Export.OutputSuffix is null
+            || !OutputPathPlanner.IsValidFileNameSuffix(configuration.Export.OutputSuffix)) {
+            throw new JsonException("Configuration export.outputSuffix is invalid.");
         }
     }
 

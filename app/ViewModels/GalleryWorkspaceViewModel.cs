@@ -30,6 +30,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private bool _initialized;
     private bool _disposed;
     private bool _isBusy;
+    private bool _isExportDialogOpen;
     private string _error = "";
     private long _contextRevision;
     private StudioLibraryEntryViewModel? _selectedTemplate;
@@ -52,11 +53,15 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         RefreshLibraryCommand = new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
         CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft, () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
         RefreshPreviewCommand = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
+        RequestExportCommand = new AsyncRelayCommand(RequestExportAsync, () => CanRequestExport);
+        ConfirmExportCommand = new AsyncRelayCommand(ConfirmExportAsync, () => CanExport);
+        CancelExportDialogCommand = new RelayCommand(CancelExportDialog);
         Session.ConnectExport(ExportSelectedAsync, () => CanExport);
         Session.PhotoChanged += OnPhotoChanged;
         Session.PhotoMetadataChanged += OnPhotoMetadataChanged;
         Session.PreviewRequested += RequestPreview;
         Session.PropertyChanged += OnSessionChanged;
+        Session.OutputEditor.PropertyChanged += OnOutputEditorChanged;
         Session.Images.CollectionChanged += OnPhotosChanged;
         Session.ImageData.PropertyChanged += OnImageDataCloseStateChanged;
         InitializeInstanceEditing(fonts, fontHints);
@@ -71,17 +76,33 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public string ActiveTemplateName => ActiveInstance?.Metadata.Name ?? Text("Gallery_NoTemplate", "Choose a template");
     public bool HasInstance => ActiveInstance is not null;
     public bool IsBusy => _isBusy;
+    public bool IsExportDialogOpen {
+        get => _isExportDialogOpen;
+        private set {
+            if (!SetProperty(ref _isExportDialogOpen, value)) return;
+            OnPropertyChanged(nameof(ActiveExportDialogEditor));
+            OnPropertyChanged(nameof(ExportDialogSummary));
+            RefreshCommands();
+        }
+    }
+    public OutputEditorViewModel? ActiveExportDialogEditor => IsExportDialogOpen ? Session.OutputEditor : null;
+    public string ExportDialogSummary => string.Format(_localization.Culture,
+        Text("Output_DialogSelectionSummary", "{0} photo(s) selected for export"), Session.SelectedImageCount);
     public string Error => _error;
     public bool HasError => Error.Length != 0;
     public bool HasPendingInputs => Fields.Any(editor => editor.IsDirty);
     public bool CanApplyDraft => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
         && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
-    public bool CanExport => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting && Session.OutputEditor.IsConfigured
+    public bool CanRequestExport => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
         && Session.Images.Any(photo => photo.IsSelected) && Session.Images.Where(photo => photo.IsSelected).All(photo => photo.WatermarkInstance is not null);
+    public bool CanExport => CanRequestExport && Session.OutputEditor.IsConfigured && !Session.OutputEditor.HasSuffixError;
     public AsyncRelayCommand RefreshLibraryCommand { get; }
     public RelayCommand CreateStudioDraftCommand { get; }
     public RelayCommand RefreshPreviewCommand { get; }
-    public System.Windows.Input.ICommand ExportActionCommand => Session.IsExporting ? Session.CancelExportCommand : Session.ExportSelectedCommand;
+    public AsyncRelayCommand RequestExportCommand { get; }
+    public AsyncRelayCommand ConfirmExportCommand { get; }
+    public RelayCommand CancelExportDialogCommand { get; }
+    public System.Windows.Input.ICommand ExportActionCommand => Session.IsExporting ? Session.CancelExportCommand : RequestExportCommand;
 
     public StudioLibraryEntryViewModel? SelectedTemplate {
         get => _selectedTemplate;
@@ -206,8 +227,27 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         finally { SetBusy(false); }
     }
 
+    public async Task RequestExportAsync() {
+        if (!CanRequestExport) return;
+        if (Session.OutputEditor.SkipExportDialog && Session.OutputEditor.IsConfigured && !Session.OutputEditor.HasSuffixError) {
+            await ExportSelectedAsync();
+            return;
+        }
+        OnPropertyChanged(nameof(ExportDialogSummary));
+        IsExportDialogOpen = true;
+    }
+
+    private async Task ConfirmExportAsync() {
+        if (!CanExport) return;
+        IsExportDialogOpen = false;
+        await ExportSelectedAsync();
+    }
+
+    private void CancelExportDialog() => IsExportDialogOpen = false;
+
     public async Task ExportSelectedAsync() {
         if (!CanExport) return;
+        IsExportDialogOpen = false;
         SelectedInspectorTabIndex = 2;
         try {
             var selected = Session.Images.Where(photo => photo.IsSelected).ToArray();
@@ -297,8 +337,17 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             if (Session.IsExporting) SelectedInspectorTabIndex = 2;
             OnPropertyChanged(nameof(ExportActionCommand));
         }
-        if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectedImageCount) or nameof(GalleryPhotoSessionViewModel.IsExporting)) RefreshCommands();
+        if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectedImageCount) or nameof(GalleryPhotoSessionViewModel.IsExporting)) {
+            OnPropertyChanged(nameof(ExportDialogSummary));
+            RefreshCommands();
+        }
         if (e.PropertyName is nameof(GalleryPhotoSessionViewModel.SelectionSummary) or nameof(GalleryPhotoSessionViewModel.SelectedImage)) OnBatchSelectionChanged();
+    }
+
+    private void OnOutputEditorChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName is nameof(OutputEditorViewModel.IsConfigured) or nameof(OutputEditorViewModel.HasSuffixError)) {
+            RefreshCommands();
+        }
     }
 
     private void OnPhotosChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
@@ -316,9 +365,12 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private void RefreshCommands() {
         foreach (var card in ObjectCards) card.RefreshAppearanceResetCommand();
         OnPropertyChanged(nameof(CanApplyDraft));
+        OnPropertyChanged(nameof(CanRequestExport));
         OnPropertyChanged(nameof(CanExport));
         CreateStudioDraftCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
+        RequestExportCommand.NotifyCanExecuteChanged();
+        ConfirmExportCommand.NotifyCanExecuteChanged();
         RefreshHistoryCommands();
         Session.RefreshExportCommands();
         RefreshInstanceEditingState();
@@ -349,6 +401,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         Session.PhotoMetadataChanged -= OnPhotoMetadataChanged;
         Session.PreviewRequested -= RequestPreview;
         Session.PropertyChanged -= OnSessionChanged;
+        Session.OutputEditor.PropertyChanged -= OnOutputEditorChanged;
         Session.Images.CollectionChanged -= OnPhotosChanged;
         Session.ImageData.PropertyChanged -= OnImageDataCloseStateChanged;
         foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;

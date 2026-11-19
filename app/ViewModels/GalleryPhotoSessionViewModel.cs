@@ -52,6 +52,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private int _exportProgressMaximum = 1;
     private string _exportProgressText = string.Empty;
     private ExportResultPresentation? _exportResult;
+    private string? _lastExportFolder;
     private string _statusResourceKey = "Status_Ready";
     private string _statusFallback = "Choose photos and a template to begin.";
     private Func<object?[]> _statusArgumentsFactory = static () => [];
@@ -71,7 +72,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         _applicationConfiguration = applicationConfiguration ?? throw new ArgumentNullException(nameof(applicationConfiguration));
         _cameraModelSymbolsEnabled = _applicationConfiguration.Configuration.Global.CameraModelSymbols;
         ImageData = new ImageDataViewModel(_localizationService, ApplyImageMetadataOverride);
-        OutputEditor = new OutputEditorViewModel(_localizationService);
+        OutputEditor = new OutputEditorViewModel(
+            _localizationService,
+            _applicationConfiguration,
+            reportConfigurationError: message => SetStatus(
+                "Status_ConfigurationSaveFailed",
+                "Unable to save application settings: {0}",
+                message));
         ChangeLanguageCommand = new RelayCommand<string?>(ChangeLanguage);
         OutputEditor.PropertyChanged += OnOutputEditorPropertyChanged;
         Images.CollectionChanged += OnImagesChanged;
@@ -204,6 +211,8 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
             OnPropertyChanged(nameof(CanImportFromPreview));
             OnPropertyChanged(nameof(ExportSummary));
             OnPropertyChanged(nameof(ExportSummaryToolTip));
+            OnPropertyChanged(nameof(HasExportStatusCard));
+            OnPropertyChanged(nameof(CanOpenExportFolder));
             OnPropertyChanged(nameof(ExportDisabledReason));
             ExportSelectedCommand.NotifyCanExecuteChanged();
             CancelExportCommand.NotifyCanExecuteChanged();
@@ -254,20 +263,33 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
             : ExportProgressText
         : _exportResult is not null ? FormatExportResult(detail: false) : OutputEditor.ExportSummary;
 
+    public bool HasExportResult => _exportResult is not null;
+
+    public bool HasExportStatusCard => IsExporting || HasExportResult;
+
+    public string? LastExportFolder => _lastExportFolder;
+
+    public bool CanOpenExportFolder => !IsExporting
+        && !string.IsNullOrWhiteSpace(_lastExportFolder)
+        && Directory.Exists(_lastExportFolder);
+
     public string ExportSummaryToolTip => IsExporting || _exportResult is not null
         ? $"{(IsExporting ? ExportSummary : FormatExportResult(detail: true))}{Environment.NewLine}{OutputEditor.ExportSummaryToolTip}"
         : OutputEditor.ExportSummaryToolTip;
 
     public string ExportDisabledReason {
         get {
-            if (!OutputEditor.IsConfigured) {
-                return _localizationService.Get("Status_ChooseOutputFolder", "Choose an output folder");
-            }
             if (!HasSelectedImages) {
                 return _localizationService.Get("Status_NoImagesSelected", "No images selected");
             }
             if (Images.Any(image => image.IsSelected && image.WatermarkInstance is null)) {
                 return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
+            }
+            if (!OutputEditor.IsConfigured) {
+                return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
+            }
+            if (OutputEditor.HasSuffixError) {
+                return OutputEditor.SuffixError;
             }
 
             return _localizationService.Get("Action_Export", "Export");

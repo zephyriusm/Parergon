@@ -35,12 +35,14 @@ public partial class MainWindow : Window {
         if (_workspace is null) return;
         _workspace.CloseRequested += OnCloseRequested;
         _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+        _workspace.Gallery.PropertyChanged += OnGalleryPropertyChanged;
     }
 
     private void DetachWorkspace() {
         if (_workspace is null) return;
         _workspace.CloseRequested -= OnCloseRequested;
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
+        _workspace.Gallery.PropertyChanged -= OnGalleryPropertyChanged;
         _workspace = null;
     }
 
@@ -50,6 +52,23 @@ public partial class MainWindow : Window {
             _returnFocus = FocusManager?.GetFocusedElement();
             Dispatcher.UIThread.Post(() => {
                 if (_workspace?.IsCloseConfirmationOpen == true) KeepWorkingButton.Focus();
+            }, DispatcherPriority.Input);
+        } else {
+            var returnFocus = _returnFocus;
+            _returnFocus = null;
+            Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
+        }
+    }
+
+    private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName != nameof(GalleryWorkspaceViewModel.IsExportDialogOpen)) return;
+        if (_workspace?.Gallery.IsExportDialogOpen == true) {
+            _returnFocus ??= FocusManager?.GetFocusedElement();
+            Dispatcher.UIThread.Post(() => {
+                if (_workspace?.Gallery.IsExportDialogOpen == true) {
+                    var target = ExportDialogStartButton.IsEffectivelyEnabled ? ExportDialogStartButton : ExportDialogCancelButton;
+                    target.Focus();
+                }
             }, DispatcherPriority.Input);
         } else {
             var returnFocus = _returnFocus;
@@ -72,9 +91,14 @@ public partial class MainWindow : Window {
     }
 
     protected override void OnKeyDown(KeyEventArgs e) {
-        if (e.Key == Key.Escape && _workspace?.IsCloseConfirmationOpen == true) {
-            _workspace.CancelCloseCommand.Execute(null);
-            e.Handled = true;
+        if (e.Key == Key.Escape) {
+            if (_workspace?.IsCloseConfirmationOpen == true) {
+                _workspace.CancelCloseCommand.Execute(null);
+                e.Handled = true;
+            } else if (_workspace?.Gallery.IsExportDialogOpen == true) {
+                _workspace.Gallery.CancelExportDialogCommand.Execute(null);
+                e.Handled = true;
+            }
         }
         base.OnKeyDown(e);
     }

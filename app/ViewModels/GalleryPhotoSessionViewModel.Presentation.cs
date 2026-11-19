@@ -36,7 +36,12 @@ public sealed partial class GalleryPhotoSessionViewModel {
     }
 
     private void RefreshApplicationConfiguration() {
-        if (_isDisposed || !SetProperty(ref _cameraModelSymbolsEnabled,
+        if (_isDisposed) {
+            return;
+        }
+
+        OutputEditor.SyncFromConfiguration();
+        if (!SetProperty(ref _cameraModelSymbolsEnabled,
             _applicationConfiguration.Configuration.Global.CameraModelSymbols,
             nameof(CameraModelSymbolsEnabled))) {
             return;
@@ -83,6 +88,9 @@ public sealed partial class GalleryPhotoSessionViewModel {
         SetStatus(detailResourceKey, detailFallback, arguments);
         OnPropertyChanged(nameof(ExportSummary));
         OnPropertyChanged(nameof(ExportSummaryToolTip));
+        OnPropertyChanged(nameof(HasExportResult));
+        OnPropertyChanged(nameof(HasExportStatusCard));
+        OnPropertyChanged(nameof(CanOpenExportFolder));
     }
 
     private string FormatExportResult(bool detail) {
@@ -104,6 +112,9 @@ public sealed partial class GalleryPhotoSessionViewModel {
         _exportResult = null;
         OnPropertyChanged(nameof(ExportSummary));
         OnPropertyChanged(nameof(ExportSummaryToolTip));
+        OnPropertyChanged(nameof(HasExportResult));
+        OnPropertyChanged(nameof(HasExportStatusCard));
+        OnPropertyChanged(nameof(CanOpenExportFolder));
     }
 
     private void SetStatus(

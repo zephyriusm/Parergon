@@ -499,20 +499,23 @@ public partial class GalleryView : UserControl {
         }
     }
 
-    private async void OnChooseOutputFolderClick(object? sender, RoutedEventArgs e) {
-        if (DataContext is not GalleryWorkspaceViewModel { Session: var viewModel }
-            || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider) {
+    private async void OnOpenExportFolderClick(object? sender, RoutedEventArgs e) {
+        if (DataContext is not GalleryWorkspaceViewModel { Session: { CanOpenExportFolder: true, LastExportFolder: { } folder } }) {
             return;
         }
 
-        var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions {
-            Title = _localizationService.Get("FolderPicker_OutputTitle", "Choose an output folder"),
-            AllowMultiple = false,
-        });
-        if (folders.Count == 0 || string.IsNullOrWhiteSpace(folders[0].Path.LocalPath)) {
-            return;
-        }
+        try {
+            if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher
+                && await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder))) {
+                return;
+            }
 
-        viewModel.OutputEditor.DestinationFolder = folders[0].Path.LocalPath;
+            Process.Start(new ProcessStartInfo {
+                FileName = folder,
+                UseShellExecute = true,
+            });
+        } catch {
+            // Ignore OS launcher failures when opening external file managers.
+        }
     }
 }
