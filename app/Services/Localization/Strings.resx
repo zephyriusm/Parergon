@@ -433,6 +433,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_SaveAsTitle" xml:space="preserve"><value>Save template as</value></data>
   <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>Save a template copy</value></data>
   <data name="Studio_SaveTitle" xml:space="preserve"><value>Save template</value></data>
+  <data name="Studio_SaveNameHint" xml:space="preserve"><value>Give this template a name before saving it to My templates, or keep the suggested name.</value></data>
+  <data name="Studio_SaveAsNameHint" xml:space="preserve"><value>Enter a new name to save this design as a separate template.</value></data>
+  <data name="Studio_SaveCopyNameHint" xml:space="preserve"><value>Enter a name for the independent copy saved to My templates.</value></data>
   <data name="Studio_RenameTemplateHint" xml:space="preserve"><value>Click to rename template</value></data>
   <data name="Studio_CopyName" xml:space="preserve"><value>{0} copy</value></data>
   <data name="Studio_InvalidGap" xml:space="preserve"><value>Enter a finite nonnegative spacing value.</value></data>

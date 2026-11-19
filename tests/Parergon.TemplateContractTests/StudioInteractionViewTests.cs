@@ -70,10 +70,21 @@ public sealed class StudioInteractionViewTests {
             Assert.Equal(savedStatus, status.Text);
             Capture(view, "studio-interaction-saved");
 
-            // Clicking the toolbar title on an untitled new draft renames it inline and skips the save-naming prompt.
+            // Unmodified generated drafts prompt with a centred naming dialog; Enter confirms, while inline renaming skips the prompt.
             studio.NewCommand.Execute(null);
             await DrainAsync(window, view);
             Assert.Equal("Untitled template", studio.DraftDisplayName);
+            await studio.SaveCommand.ExecuteAsync(null);
+            await DrainAsync(window, view);
+            Assert.True(studio.IsNamingDialogOpen);
+            var saveNameInput = view.FindControl<TextBox>("StudioSaveNameInput")!;
+            Assert.True(saveNameInput.IsEffectivelyVisible);
+            Assert.Equal("Untitled template", saveNameInput.Text);
+            Capture(view, "studio-naming-dialog");
+            studio.CancelDialogCommand.Execute(null);
+            await DrainAsync(window, view);
+            Assert.False(studio.IsNamingDialogOpen);
+
             var titleButton = view.FindControl<Button>("StudioToolbarTitleButton")!;
             var titleInput = view.FindControl<TextBox>("StudioToolbarTitleInput")!;
             Assert.True(titleButton.IsVisible);
@@ -93,6 +104,20 @@ public sealed class StudioInteractionViewTests {
             Assert.False(studio.HasError, studio.ErrorMessage);
             Assert.False(studio.HasUnsavedChanges);
             Assert.Equal("Toolbar named", studio.ActiveDraft!.Metadata.Name);
+
+            studio.NewCommand.Execute(null);
+            await DrainAsync(window, view);
+            await studio.SaveCommand.ExecuteAsync(null);
+            await DrainAsync(window, view);
+            Assert.True(studio.IsNamingDialogOpen);
+            saveNameInput.SetCurrentValue(TextBox.TextProperty, "Enter named");
+            saveNameInput.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
+            await (studio.ConfirmNameCommand.ExecutionTask ?? Task.CompletedTask);
+            await DrainAsync(window, view);
+            Assert.False(studio.IsNamingDialogOpen);
+            Assert.False(studio.HasError, studio.ErrorMessage);
+            Assert.False(studio.HasUnsavedChanges);
+            Assert.Equal("Enter named", studio.ActiveDraft!.Metadata.Name);
         } finally {
             window.Close();
         }

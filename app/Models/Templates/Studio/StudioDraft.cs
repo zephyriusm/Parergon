@@ -45,6 +45,9 @@ public sealed partial class StudioDraft {
             _baseline = new(captured, _metadata, null);
             IsCopy = true;
         }
+        if (published is null) {
+            InitialGeneratedName = _metadata.Name.Trim();
+        }
     }
 
     /// <summary>
@@ -83,6 +86,14 @@ public sealed partial class StudioDraft {
 
     public string DraftId { get; }
     public TemplateOrigin Source { get; }
+    /// <summary>创建未入库草稿时自动生成的初始名称，用于判断保存前是否仍保留了自动命名。</summary>
+    public string? InitialGeneratedName { get; }
+    public bool UsesInitialGeneratedName {
+        get {
+            lock (_sync) return _saveTarget is null && InitialGeneratedName is { Length: > 0 } initial
+                && string.Equals(_metadata.Name.Trim(), initial, StringComparison.Ordinal);
+        }
+    }
     public TemplateDefinition WorkingDefinition { get { lock (_sync) return _definition; } }
     /// <summary>The fields Gallery would offer for the working design; derived, never edited.</summary>
     public TemplateCapabilities WorkingCapabilities => TemplateCapabilityCatalog.Derive(WorkingDefinition);

@@ -63,7 +63,7 @@ public sealed partial class StudioWorkspaceViewModel {
             BeginNaming(StudioSaveOperation.SaveAs);
             return Task.CompletedTask;
         }
-        if (draft.SaveTarget is null && !draft.IsCopy && IsDefaultNewTemplateName(draft.Metadata.Name)) {
+        if (draft.SaveTarget is null && (draft.UsesInitialGeneratedName || IsDefaultNewTemplateName(draft.Metadata.Name))) {
             BeginNaming(StudioSaveOperation.Save);
             return Task.CompletedTask;
         }
@@ -73,11 +73,13 @@ public sealed partial class StudioWorkspaceViewModel {
     private void BeginNaming(StudioSaveOperation operation) {
         if (!CanSave || !TryApplyInputs()) return;
         _namingOperation = operation;
+        SetError("");
         SaveName = operation == StudioSaveOperation.Save
             ? DraftDisplayName
             : string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), DraftDisplayName);
         _isNamingDialogOpen = true;
         OnPropertyChanged(nameof(NamingDialogTitle));
+        OnPropertyChanged(nameof(NamingDialogHint));
         ModalStateChanged();
     }
 

@@ -1180,12 +1180,13 @@
         </Grid>
 
         <Border Background="#99000000" IsVisible="{Binding IsModalOpen}">
-            <Border MaxWidth="440" Padding="24" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <Border MinWidth="380" MaxWidth="440" Padding="24" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="{DynamicResource Brush.Background.Surface}" BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                 <StackPanel Spacing="16">
                     <StackPanel Spacing="12" IsVisible="{Binding IsNamingDialogOpen}">
                         <TextBlock Classes="inspector-group-title" Text="{Binding NamingDialogTitle}" />
-                        <TextBox x:Name="StudioSaveNameInput" Text="{Binding SaveName, Mode=TwoWay}" />
+                        <TextBlock Classes="panel-subtitle" Text="{Binding NamingDialogHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                        <TextBox x:Name="StudioSaveNameInput" Text="{Binding SaveName, Mode=TwoWay}" KeyDown="OnNamingDialogInputKeyDown" />
                     </StackPanel>
                     <StackPanel Spacing="12" IsVisible="{Binding IsDraftChangeConfirmationOpen}">
                         <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_Unsaved}" />

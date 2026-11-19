@@ -152,6 +152,11 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         StudioSaveOperation.Save => Text("Studio_SaveTitle", "Save template"),
         _ => Text("Studio_SaveAsTitle", "Save template as"),
     };
+    public string NamingDialogHint => _namingOperation switch {
+        StudioSaveOperation.Save => Text("Studio_SaveNameHint", "Give this template a name before saving it to My templates, or keep the suggested name."),
+        StudioSaveOperation.SaveCopy => Text("Studio_SaveCopyNameHint", "Enter a name for the independent copy saved to My templates."),
+        _ => Text("Studio_SaveAsNameHint", "Enter a new name to save this design as a separate template."),
+    };
 
     private bool IsDefaultNewTemplateName(string? name) => string.IsNullOrWhiteSpace(name)
         || name == Text("Studio_NewTemplateName", "Untitled template")
@@ -423,6 +428,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private void OnCultureChanged(object? sender, EventArgs e) {
         OnPropertyChanged(nameof(NamingDialogTitle));
+        OnPropertyChanged(nameof(NamingDialogHint));
         OnPropertyChanged(nameof(LibraryDialogTitle));
         OnPropertyChanged(nameof(LibraryDialogMessage));
         RefreshLayoutPanel(rebuild: true);

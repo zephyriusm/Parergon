@@ -152,6 +152,14 @@ public partial class StudioView : UserControl {
         StudioToolbarTitleButton.IsVisible = true;
     }
 
+    private void OnNamingDialogInputKeyDown(object? sender, KeyEventArgs e) {
+        if (e.Key != Key.Enter || _workspace?.IsNamingDialogOpen != true) return;
+        if (_workspace.ConfirmNameCommand.CanExecute(null)) {
+            _workspace.ConfirmNameCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
     private void OnErrorFocusRequested(string controlName) {
         var workspace = _workspace;
         var draft = workspace?.ActiveDraft;

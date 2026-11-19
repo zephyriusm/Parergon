@@ -433,6 +433,9 @@
   <data name="Studio_SaveAsTitle" xml:space="preserve"><value>模板另存为</value></data>
   <data name="Studio_SaveCopyTitle" xml:space="preserve"><value>保存模板副本</value></data>
   <data name="Studio_SaveTitle" xml:space="preserve"><value>保存模板</value></data>
+  <data name="Studio_SaveNameHint" xml:space="preserve"><value>保存至“我的模板”前可自定义模板名称，也可直接沿用当前名称保存。</value></data>
+  <data name="Studio_SaveAsNameHint" xml:space="preserve"><value>输入新名称，将当前设计另存为独立模板。</value></data>
+  <data name="Studio_SaveCopyNameHint" xml:space="preserve"><value>输入名称，将当前设计的独立副本保存到“我的模板”。</value></data>
   <data name="Studio_RenameTemplateHint" xml:space="preserve"><value>点击重命名模板</value></data>
   <data name="Studio_CopyName" xml:space="preserve"><value>{0} 副本</value></data>
   <data name="Studio_InvalidGap" xml:space="preserve"><value>请输入有限且非负的间距。</value></data>

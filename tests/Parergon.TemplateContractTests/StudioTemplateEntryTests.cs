@@ -16,7 +16,7 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class StudioTemplateEntryTests {
     [Fact]
-    public async Task A_built_in_template_opens_as_a_clean_copy_that_saves_straight_into_my_templates() {
+    public async Task A_built_in_template_opens_as_a_clean_copy_whose_first_save_prompts_and_allows_the_suggested_name() {
         var builtIn = StudioTestFixtures.Document(builtIn: true);
         var repository = new ControlledStudioRepository(builtIn);
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
@@ -32,6 +32,12 @@ public sealed class StudioTemplateEntryTests {
         Assert.False(workspace.ShowsStartPage);
 
         await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        Assert.Equal("Save template", workspace.NamingDialogTitle);
+        Assert.Equal("Camera copy", workspace.SaveName);
+        Assert.Equal(0, repository.Calls);
+
+        await workspace.ConfirmNameCommand.ExecuteAsync(null);
         Assert.False(workspace.IsNamingDialogOpen);
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         Assert.Equal(1, repository.Calls);
@@ -43,6 +49,12 @@ public sealed class StudioTemplateEntryTests {
         Assert.Equal(repository.Latest.TemplateId, draft.SaveTarget!.TemplateId);
         // The saved copy still reads as based on its source.
         Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+
+        workspace.MetadataDescription = "Saved again";
+        Assert.True(workspace.TryApplyInputs());
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsNamingDialogOpen);
+        Assert.Equal(2, repository.Calls);
     }
 
     [Fact]
@@ -176,6 +188,90 @@ public sealed class StudioTemplateEntryTests {
         Assert.Equal("My clean frame", workspace.DraftDisplayName);
         Assert.Equal(repository.Latest.TemplateId, workspace.ActiveDraft.SaveTarget!.TemplateId);
         Assert.False(workspace.HasUnsavedChanges);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Renaming_an_unsaved_draft_away_and_back_to_its_generated_name_still_prompts_on_save(bool copyFromBuiltIn) {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+
+        string initialName;
+        if (copyFromBuiltIn) {
+            await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+            initialName = "Camera copy";
+        } else {
+            workspace.NewCommand.Execute(null);
+            initialName = "Untitled template";
+        }
+        Assert.Equal(initialName, workspace.DraftDisplayName);
+
+        // Manually rename away and then change back to the generated name.
+        workspace.MetadataName = "Custom draft";
+        Assert.True(workspace.TryApplyInputs());
+        workspace.MetadataName = initialName;
+        Assert.True(workspace.TryApplyInputs());
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        Assert.Equal(initialName, workspace.SaveName);
+        Assert.Equal(0, repository.Calls);
+        workspace.CancelDialogCommand.Execute(null);
+
+        // Rename away and undo back to the generated name.
+        workspace.MetadataName = "Temporary name";
+        Assert.True(workspace.TryApplyInputs());
+        Assert.True(workspace.UndoCommand.CanExecute(null));
+        workspace.UndoCommand.Execute(null);
+        Assert.Equal(initialName, workspace.DraftDisplayName);
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        Assert.Equal(initialName, workspace.SaveName);
+        Assert.Equal(0, repository.Calls);
+    }
+
+    [Fact]
+    public async Task A_copy_with_a_custom_name_skips_the_naming_prompt_on_save() {
+        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        await workspace.InitializeAsync(TestContext.Current.CancellationToken);
+        await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
+
+        workspace.MetadataName = "My camera";
+        Assert.True(workspace.TryApplyInputs());
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsNamingDialogOpen);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(1, repository.Calls);
+        Assert.Equal("My camera", repository.Latest.Name);
+    }
+
+    [Fact]
+    public async Task A_photo_effect_draft_keeping_its_initial_name_prompts_on_save_and_accepts_prefilled_name() {
+        var source = StudioTestFixtures.Document();
+        var repository = new ControlledStudioRepository(source);
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var origin = new TemplateOrigin { InstanceId = "source-photo-instance" };
+        var draft = StudioDraft.Create(source.CurrentRevision.Snapshot,
+            TemplateEntryMetadata.FromDocument(source) with { Origin = origin }, origin);
+        workspace.OpenDraft(draft);
+        Assert.Equal("Camera", workspace.DraftDisplayName);
+
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsNamingDialogOpen);
+        Assert.Equal("Camera", workspace.SaveName);
+        Assert.Equal(0, repository.Calls);
+
+        await workspace.ConfirmNameCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsNamingDialogOpen);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(1, repository.Calls);
+        Assert.Equal("Camera", repository.Latest.Name);
+        Assert.Equal("source-photo-instance", repository.CapturedMetadata!.Origin!.InstanceId);
     }
 
     private sealed class RecordingPreviews : ITemplatePreviewService {
