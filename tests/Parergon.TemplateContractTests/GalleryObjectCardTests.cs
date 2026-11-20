@@ -174,6 +174,9 @@ public sealed class GalleryObjectCardTests {
         Assert.Equal("ILCE-7M4", Assert.Single(content.TextChips).Detail);
         Assert.Equal("f/2.8", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureAperture, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal("1/250s", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureShutterSpeed, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("SONY", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Sony" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("NIKON", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "NIKON CORPORATION" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("CANON", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Canon" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
 
         Assert.Equal("1A1A1A", card.ForegroundHex);
         Assert.False(card.TrySetForegroundHex("12345"));

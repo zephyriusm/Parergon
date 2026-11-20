@@ -34,4 +34,7 @@ public static class CameraMakeFormatter {
         var value = cameraMake.Trim();
         return _names.TryGetValue(value, out var name) ? name : value;
     }
+
+    /// <summary>模板水印展示用的相机厂商名称：先按已知厂商规范化简化，再统一转为全大写。</summary>
+    public static string? FormatUppercase(string? cameraMake) => Format(cameraMake)?.ToUpperInvariant();
 }

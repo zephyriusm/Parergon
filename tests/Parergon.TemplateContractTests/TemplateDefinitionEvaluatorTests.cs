@@ -9,6 +9,7 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Studio;
 using Xunit;
 using Shared = Parergon.App.Models.Templates;
 
@@ -351,6 +352,34 @@ public sealed class TemplateDefinitionEvaluatorTests {
         var definition = Source;
         definition = definition with { InfoBars = [definition.InfoBars[0] with { Background = new BlurredPhotoBackground() }] };
         Assert.Contains("background", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
+    }
+
+    [Theory]
+    [InlineData("Sony", "SONY")]
+    [InlineData("SONY", "SONY")]
+    [InlineData("Canon", "CANON")]
+    [InlineData("CANON INC.", "CANON")]
+    [InlineData("NIKON CORPORATION", "NIKON")]
+    [InlineData("Leica Camera AG", "LEICA")]
+    [InlineData("OM Digital Solutions", "OM SYSTEM")]
+    [InlineData("Sigma", "SIGMA")]
+    public void Camera_make_field_evaluates_to_normalized_uppercase(string rawMake, string expected) {
+        var definition = WithContent(Source, new DesignTextContent {
+            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraMake }],
+        });
+        var result = Evaluate(definition, new ImageMetadata { CameraMake = rawMake });
+        Assert.Equal(expected, TextPaint(result).Text);
+    }
+
+    [Fact]
+    public void Card_frame_evaluates_studio_sample_camera_make_as_SONY() {
+        var cardFrame = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
+        var sampleMetadata = new StudioSamplePhoto().Metadata.ApplyTo(new ImageMetadata());
+        var result = Evaluate(cardFrame, sampleMetadata);
+        var occurrenceId = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-camera").Key;
+        var text = Assert.IsType<ContainerTextPaint>(result.Document.Leaves[occurrenceId]);
+        Assert.Equal("SONY", text.Text);
     }
 
     private TemplateDefinitionEvaluator Evaluator() => new(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());

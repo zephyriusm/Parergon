@@ -32,7 +32,7 @@ internal static class GalleryMetadataPreview {
             }
         }
         return field switch {
-            MetadataFieldNames.CameraMake => Text(metadata.CameraMake),
+            MetadataFieldNames.CameraMake => CameraMakeFormatter.FormatUppercase(metadata.CameraMake),
             MetadataFieldNames.CameraModel => Text(metadata.CameraModel),
             MetadataFieldNames.LensMake => Text(metadata.LensMake),
             MetadataFieldNames.LensModel => Text(metadata.LensModel),

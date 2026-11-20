@@ -68,8 +68,12 @@ public sealed partial class TemplateDefinitionEvaluator {
             return GpsCoordinatesFormatting.Format(lat, lon);
         }
 
-        private string TextValue(object raw, string field, string path) => field == MetadataFieldNames.CameraModel && _definition.Formatting.CameraModelSymbols
-            ? CameraModelFormatter.Format((string?)ReadField(MetadataFieldNames.CameraMake, path + ".camera.make"), (string)raw) ?? "" : (string)raw;
+        private string TextValue(object raw, string field, string path) => field switch {
+            MetadataFieldNames.CameraMake => CameraMakeFormatter.FormatUppercase((string)raw) ?? "",
+            MetadataFieldNames.CameraModel when _definition.Formatting.CameraModelSymbols =>
+                CameraModelFormatter.Format((string?)ReadField(MetadataFieldNames.CameraMake, path + ".camera.make"), (string)raw) ?? "",
+            _ => (string)raw,
+        };
 
         private string Number(object raw, string format) => raw is IFormattable number
             ? number.ToString(format, _culture) : throw Failure("metadata.formatter", "A numeric formatter requires a numeric value.");
