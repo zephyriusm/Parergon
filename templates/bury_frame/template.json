@@ -18,33 +18,32 @@
     "color": { "kind": "autoContrast", "reference": "placementBackground" }
   },
   "frame": {
-    "top": { "kind": "border", "thickness": 40, "color": "#00000000" },
-    "right": { "kind": "border", "thickness": 40, "color": "#00000000" },
+    "top": { "kind": "border", "thickness": 20, "color": "#00000000" },
+    "right": { "kind": "border", "thickness": 20, "color": "#00000000" },
     "bottom": {
       "kind": "infoBar",
       "id": "blur-info",
-      "inset": 20,
       "background": "#00000000",
-      "thickness": { "kind": "content", "min": 120, "max": 200 },
+      "thickness": 80,
       "root": {
         "kind": "container",
         "id": "blur-root",
         "layout": "vertical",
-        "gap": 10,
+        "gap": 4,
         "mainAlign": "center",
         "children": [
           {
             "kind": "container",
             "id": "blur-identity",
             "layout": "horizontal",
-            "gap": 14,
+            "gap": 12,
             "mainAlign": "center",
             "children": [
-              { "kind": "logo", "id": "blur-logo", "size": { "width": 64, "height": 36 }, "source": "none" },
+              { "kind": "logo", "id": "blur-logo", "size": { "height": 32 }, "source": "auto" },
               {
                 "kind": "text",
                 "id": "blur-camera",
-                "textStyle": { "weight": "bold", "fontSize": 20 },
+                "textStyle": { "weight": "bold", "fontSize": 18 },
                 "content": [{ "kind": "field", "field": "camera.make" }],
                 "separator": "  "
               }
@@ -83,6 +82,6 @@
         ]
       }
     },
-    "left": { "kind": "border", "thickness": 40, "color": "#00000000" }
+    "left": { "kind": "border", "thickness": 20, "color": "#00000000" }
   }
 }

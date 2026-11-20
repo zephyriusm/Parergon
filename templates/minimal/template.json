@@ -14,7 +14,7 @@
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
     "lineHeight": "natural",
-    "color": "#FF111111"
+    "color": "#FF222222"
   },
   "frame": {
     "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },

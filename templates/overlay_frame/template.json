@@ -30,6 +30,7 @@
       "root": {
         "kind": "container",
         "id": "overlay-root",
+        "textStyle": { "slant": "italic" },
         "layout": "vertical",
         "gap": 3,
         "crossAlign": "end",

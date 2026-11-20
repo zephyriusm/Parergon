@@ -6,7 +6,7 @@
   "category": "composite",
   "tags": ["travel", "journal", "composite"],
   "thumbnailId": "v8.travel-journal",
-  "canvas": { "photoCornerRadius": 6 },
+  "canvas": { "photoCornerRadius": 12 },
   "background": "#FFFFFFFF",
   "textStyle": {
     "font": "montserrat",
@@ -15,17 +15,16 @@
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
     "lineHeight": "natural",
-    "color": "#FF111111"
+    "color": "#FF222222"
   },
   "frame": {
-    "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
     "bottom": {
       "kind": "infoBar",
       "id": "journal-footer",
-      "inset": 20,
       "background": "#FFFFFFFF",
-      "thickness": { "kind": "content", "min": 90, "max": 170 },
+      "thickness": 80,
       "root": {
         "kind": "container",
         "id": "journal-footer-root",
@@ -56,7 +55,7 @@
         ]
       }
     },
-    "left": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" }
+    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
   },
   "overlays": [
     {
@@ -67,27 +66,19 @@
       "height": { "kind": "content", "max": { "ratio": 0.5, "reference": "photo.height" } },
       "reference": "photo",
       "clip": "reference",
-      "offset": { "x": 30, "y": 30 },
+      "anchor": "bottomCenter",
       "root": {
         "kind": "container",
         "id": "journal-caption-root",
         "layout": "horizontal",
-        "gap": 12,
-        "padding": 10,
-        "background": "#99000000",
-        "radius": 4,
+        "gap": 8,
+        "background": "#00000000",
         "children": [
           {
             "kind": "text",
             "id": "journal-date",
-            "textStyle": { "fontSize": 18, "color": "#FFFFFFFF" },
-            "content": [
-              {
-                "kind": "field",
-                "field": "capture.dateTimeOriginal",
-                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd" }
-              }
-            ],
+            "textStyle": { "font": "italianno", "weight": "bold", "fontSize": 28, "color": "#FFFFFFFF" },
+            "content": ["At the Heart of the Image"],
             "separator": "  "
           }
         ]

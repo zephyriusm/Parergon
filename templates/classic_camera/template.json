@@ -15,17 +15,17 @@
     "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
     "fontSize": 16,
     "lineHeight": "natural",
-    "color": "#FF111111"
+    "color": "#FF222222"
   },
   "frame": {
-    "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
     "bottom": {
       "kind": "infoBar",
       "id": "classic-info",
-      "inset": { "x": 24, "y": 16 },
+      "inset": { "x": 8, "y": 12 },
       "background": "#FFFFFFFF",
-      "thickness": { "kind": "content", "min": 92, "max": 180 },
+      "thickness": 80,
       "root": {
         "kind": "container",
         "id": "classic-root",
@@ -51,7 +51,7 @@
               {
                 "kind": "text",
                 "id": "camera-model",
-                "textStyle": { "fontSize": 15 },
+                "textStyle": { "fontSize": 16 },
                 "content": [{ "kind": "field", "field": "camera.model" }],
                 "separator": "  "
               }
@@ -74,13 +74,13 @@
                   {
                     "kind": "logo",
                     "id": "camera-logo",
-                    "size": { "width": 56, "height": 56 },
+                    "size": {"height": 42 },
                     "source": "auto"
                   },
                   {
                     "kind": "logo",
                     "id": "camera-logo-secondary",
-                    "size": { "width": 56, "height": 56 },
+                    "size": {"height": 42 },
                     "source": "none"
                   }
                 ]
@@ -91,7 +91,7 @@
                 "size": { "width": 1, "height": 56 },
                 "direction": "vertical",
                 "strokeWidth": 1,
-                "color": "#FFCCCCCC"
+                "color": "#FFA6A6A6"
               },
               {
                 "kind": "container",
@@ -135,7 +135,7 @@
                   {
                     "kind": "text",
                     "id": "capture-time",
-                    "textStyle": { "fontSize": 15 },
+                    "textStyle": { "fontSize": 16 },
                     "content": [
                       {
                         "kind": "field",
@@ -152,6 +152,6 @@
         ]
       }
     },
-    "left": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" }
+    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
   }
 }

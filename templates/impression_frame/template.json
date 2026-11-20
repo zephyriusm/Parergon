@@ -6,7 +6,7 @@
   "category": "vertical",
   "tags": ["impression", "portrait", "camera"],
   "thumbnailId": "v8.impression-frame",
-  "canvas": { "photoCornerRadius": 12, "minimumAspectRatio": 1.05 },
+  "canvas": { "photoCornerRadius": 20, "minimumAspectRatio": 1.05 },
   "background": "blurredPhoto",
   "textStyle": {
     "font": "montserrat",
