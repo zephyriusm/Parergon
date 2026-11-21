@@ -1,12 +1,120 @@
+# ========================================
+# Parergon C/C++ Code Style
+# K&R-based Modern C++ (C++20 / C11)
+# ========================================
+
 BasedOnStyle: LLVM
 Language: Cpp
 Standard: c++20
+
+# ========================================
+# 1. Indentation
+# ========================================
+
 IndentWidth: 4
+ContinuationIndentWidth: 4
 TabWidth: 4
 UseTab: Never
-BreakBeforeBraces: Attach
-PointerAlignment: Left
-ReferenceAlignment: Left
+
 ColumnLimit: 100
+
+# ========================================
+# 2. Brace Style - K&R Extended
+# ========================================
+
+BreakBeforeBraces: Custom
+
+BraceWrapping:
+    AfterFunction: true
+    AfterControlStatement: Never
+    AfterClass: false
+    AfterStruct: false
+    AfterUnion: false
+    AfterEnum: false
+    AfterNamespace: false
+    AfterExternBlock: false
+
+    BeforeElse: false
+    BeforeCatch: false
+    BeforeWhile: false
+    BeforeLambdaBody: false
+
+    SplitEmptyFunction: false
+
+# ========================================
+# 3. Pointers, References and Const
+# ========================================
+
+PointerAlignment: Right
+ReferenceAlignment: Right
+QualifierAlignment: Leave
+
+# ========================================
+# 4. Functions and Arguments
+# ========================================
+
+BreakFunctionDefinitionParameters: false
+
+BinPackParameters: false
+BinPackArguments: false
+
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortBlocksOnASingleLine: Never
+
+# ========================================
+# 5. Constructor Initializers
+# ========================================
+
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: NextLineOnly
+ConstructorInitializerIndentWidth: 4
+
+# ========================================
+# 6. Lambda Expressions
+# ========================================
+
+AllowShortLambdasOnASingleLine: All
+
+# ========================================
+# 7. Expressions
+# ========================================
+
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true
+
+# ========================================
+# 8. Vertical Alignment
+# ========================================
+
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+
+# ========================================
+# 9. Class and Switch
+# ========================================
+
+AccessModifierOffset: -4
+IndentAccessModifiers: false
+IndentCaseLabels: true
+
+# ========================================
+# 10. Namespaces
+# ========================================
+
 NamespaceIndentation: None
+FixNamespaceComments: true
+
+# ========================================
+# 11. Templates and Concepts
+# ========================================
+
+BreakTemplateDeclarations: Yes
+BreakBeforeConceptDeclarations: Always
+
+# ========================================
+# 12. Include Organization
+# ========================================
+
 SortIncludes: CaseSensitive
+IncludeBlocks: Preserve

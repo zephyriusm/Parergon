@@ -1,17 +1,51 @@
 * text=auto
 
+# C# / C / C++
 *.cs text eol=lf
 *.c text eol=lf
 *.cpp text eol=lf
+*.cc text eol=lf
+*.cxx text eol=lf
 *.h text eol=lf
+*.hpp text eol=lf
+
+# XAML / XML / MSBuild / Plist / SVG
 *.axaml text eol=lf
+*.xaml text eol=lf
 *.xml text eol=lf
 *.props text eol=lf
+*.targets text eol=lf
 *.csproj text eol=lf
 *.slnx text eol=lf
-*.md text eol=lf
+*.manifest text eol=lf
+*.resx text eol=lf
+*.plist text eol=lf
+*.plist.in text eol=lf
 *.svg text eol=lf
 
+# CMake / Python / 安装脚本
+CMakeLists.txt text eol=lf
+*.cmake text eol=lf
+*.py text eol=lf
+*.iss text eol=lf
+
+# 配置与文档
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+.editorconfig text eol=lf
+.clang-format text eol=lf
+.clang-tidy text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.gersemirc text eol=lf
+Settings.XamlStyler text eol=lf
+
+# 二进制资产
 *.ico binary
 *.jpg binary
 *.jpeg binary
@@ -20,7 +54,6 @@
 *.ttf binary
 *.ttc binary
 *.otc binary
-
 
 # 第三方库保持原样，不做换行符转换
 third_party/** -text

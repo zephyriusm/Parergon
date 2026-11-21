@@ -1,0 +1,27 @@
+{
+    "IndentSize": 4,
+    "IndentWithTabs": false,
+    "AttributesTolerance": 2,
+    "KeepFirstAttributeOnSameLine": true,
+    "MaxAttributeCharactersPerLine": 100,
+    "MaxAttributesPerLine": 1,
+    "PutAttributeOrderRuleGroupsOnSeparateLines": false,
+    "SpaceBeforeClosingSlash": true,
+    "RootElementLineBreakRule": "Default",
+    "ReorderVSM": "Last",
+    "ReorderSetters": "None",
+    "AttributeOrderingRuleGroups": [
+        "x:Class",
+        "xmlns, xmlns:x, xmlns:*",
+        "x:DataType",
+        "x:Key",
+        "x:Name, Name",
+        "Title, Classes",
+        "Grid.Row, Grid.RowSpan, Grid.Column, Grid.ColumnSpan, Canvas.Left, Canvas.Top, Canvas.Right, Canvas.Bottom, DockPanel.Dock",
+        "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, HorizontalAlignment, VerticalAlignment, HorizontalContentAlignment, VerticalContentAlignment",
+        "Margin, Padding, Spacing",
+        "*",
+        "Background, Foreground, BorderBrush, BorderThickness, CornerRadius, Opacity, IsVisible, IsEnabled, ToolTip.Tip",
+        "Style, Theme, Command, CommandParameter"
+    ]
+}

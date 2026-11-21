@@ -13,7 +13,7 @@ Copyright © 2026 zephyriusm。项目按 [GNU GPL v3.0](LICENSE)（`GPL-3.0-only
 - `templates/`：唯一生产模板库，包含七套 v8 定义、v2 编辑能力和稳定条目信息；旧格式解释器和整套历史模板目录已退役，测试仅保留一个真实旧文档用于拒绝验证。
 - `assets/`：共享字体、图标、厂商品牌素材及受控模板预览，发布边界见[资产管理](docs/assets.md)。
 - `branding/`：应用自身的品牌标识。
-- `docs/`：架构与开发文档。
+- `docs/`：架构与开发文档；各语言版本与格式规范见[代码规范](docs/code-style.md)。
 
 模板库、Gallery 实例与 Studio 草稿的完整目标规范见[模型契约](docs/model-contract.md)，讨论结论见[评审决策记录](docs/model-contract-review.md)；当前生产实现见[模板系统](docs/template.md)。
 

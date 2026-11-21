@@ -1,0 +1,4 @@
+indent: 4
+line_length: 100
+list_expansion: favour-inlining
+unsafe: false
