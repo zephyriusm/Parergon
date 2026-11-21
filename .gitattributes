@@ -42,6 +42,7 @@ CMakeLists.txt text eol=lf
 .clang-tidy text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
+.git-blame-ignore-revs text eol=lf
 .gersemirc text eol=lf
 Settings.XamlStyler text eol=lf
 
