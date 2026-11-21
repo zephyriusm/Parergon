@@ -1,9 +1,11 @@
 namespace Parergon.App.Services.Images;
 
 /// <summary>Shared camera manufacturer display names for image data and templates.</summary>
-public static class CameraMakeFormatter {
+public static class CameraMakeFormatter
+{
     private static readonly IReadOnlyDictionary<string, string> _names =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
             ["APPLE"] = "Apple",
             ["CANON"] = "Canon",
             ["CANON INC."] = "Canon",
@@ -26,8 +28,10 @@ public static class CameraMakeFormatter {
             ["SONY"] = "Sony",
         };
 
-    public static string? Format(string? cameraMake) {
-        if (string.IsNullOrWhiteSpace(cameraMake)) {
+    public static string? Format(string? cameraMake)
+    {
+        if (string.IsNullOrWhiteSpace(cameraMake))
+        {
             return null;
         }
 

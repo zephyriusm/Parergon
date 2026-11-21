@@ -1,10 +1,10 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Documents;
-using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Logos;
@@ -15,19 +15,28 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class FontFallbackIntegrationTests {
+public sealed class FontFallbackIntegrationTests
+{
     [Fact]
-    public void Measurement_preview_and_export_receive_the_same_ordered_bundled_fallback_faces() {
+    public void Measurement_preview_and_export_receive_the_same_ordered_bundled_fallback_faces()
+    {
         var registry = new FontRegistry();
         var measurement = new StubTextMeasurementService();
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ITextMeasurementService>(measurement).BuildServiceProvider();
         var snapshot = V8PipelineTestFixtures.Snapshot(new DesignTextContent { Segments = [new LiteralSegment { Value = "Photo 照片" }] });
         snapshot = new Parergon.App.Services.Templates.Documents.TemplateDocumentSerializer().CreateSnapshot(
-            snapshot.Definition with { RootTextStyle = snapshot.Definition.RootTextStyle with { Font = snapshot.Definition.RootTextStyle.Font! with {
-                FallbackFamilyIds = StyleValue<System.Collections.Immutable.ImmutableArray<string>>.Explicit(
+            snapshot.Definition with
+            {
+                RootTextStyle = snapshot.Definition.RootTextStyle with
+                {
+                    Font = snapshot.Definition.RootTextStyle.Font! with
+                    {
+                        FallbackFamilyIds = StyleValue<System.Collections.Immutable.ImmutableArray<string>>.Explicit(
                     ["source-han-sans-sc", "pingfang-sc", "alibaba-puhuiti-3", "source-han-serif-sc", "noto-sans-math"]),
-            } } });
+                    }
+                }
+            });
         var source = new LoadedImage("source.png", ImageFileFormat.Png,
             new RasterImageSize(1000, 500), null, new ImageMetadata());
         var plan = V8PipelineTestFixtures.Plan(services, source, snapshot);
@@ -48,7 +57,8 @@ public sealed class FontFallbackIntegrationTests {
             Families(fallbacks.Latin));
         Assert.Equal((4 << 16) | 2, fallbacks.Chinese[0].FontFaceIndex);
         Assert.Equal(sourceHan.AbsolutePath, fallbacks.Chinese[0].FontPath);
-        Assert.All(measurement.Calls.Where(call => call.Text == exportText.Text), call => {
+        Assert.All(measurement.Calls.Where(call => call.Text == exportText.Text), call =>
+        {
             Assert.Equal(fallbacks.Chinese, call.FontFallbacks!.Chinese);
             Assert.Equal(fallbacks.Latin, call.FontFallbacks.Latin);
         });
@@ -72,7 +82,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void Mixed_text_preserves_the_primary_Latin_face_and_measures_Chinese_with_the_SC_fallback() {
+    public void Mixed_text_preserves_the_primary_Latin_face_and_measures_Chinese_with_the_SC_fallback()
+    {
         var registry = new FontRegistry();
         var primary = registry.ResolveRequired("font.montserrat.regular");
         var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
@@ -91,7 +102,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void A_missing_fallback_file_and_a_fallback_without_the_glyph_continue_to_the_next_candidate() {
+    public void A_missing_fallback_file_and_a_fallback_without_the_glyph_continue_to_the_next_candidate()
+    {
         var registry = new FontRegistry();
         var primary = registry.ResolveRequired("font.montserrat.regular");
         var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
@@ -107,7 +119,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void An_unavailable_selected_font_uses_each_script_queue_in_Chinese_first_mixed_text() {
+    public void An_unavailable_selected_font_uses_each_script_queue_in_Chinese_first_mixed_text()
+    {
         var registry = new FontRegistry();
         var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
         var latin = registry.ResolveRequired("font.montserrat.regular");
@@ -125,7 +138,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void Latin_fallback_queue_retries_when_the_selected_face_cannot_render_Cyrillic() {
+    public void Latin_fallback_queue_retries_when_the_selected_face_cannot_render_Cyrillic()
+    {
         var registry = new FontRegistry();
         var primary = registry.ResolveRequired("font.italianno.regular");
         var latin = registry.ResolveRequired("font.montserrat.regular");
@@ -141,13 +155,15 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void Chinese_queue_reaches_Source_Han_Serif_when_all_earlier_files_are_unavailable() {
+    public void Chinese_queue_reaches_Source_Han_Serif_when_all_earlier_files_are_unavailable()
+    {
         var registry = new FontRegistry();
         var primary = registry.ResolveRequired("font.montserrat.regular");
         var serif = registry.ResolveRequired("font.source-han-serif-sc.regular");
         var configured = registry.ResolveGlyphFallbacks(primary)!;
         var queue = configured.Chinese.Select((face, index) => index == configured.Chinese.Count - 1
-            ? face : face with {
+            ? face : face with
+            {
                 FontPath = Path.Combine(AppContext.BaseDirectory, "assets", "fonts", $"missing-{Guid.NewGuid():N}.ttf"),
             }).ToArray();
         var service = new NativeTextMeasurementService();
@@ -161,7 +177,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void Exhausted_fallback_reports_the_missing_codepoint_instead_of_returning_tofu_metrics() {
+    public void Exhausted_fallback_reports_the_missing_codepoint_instead_of_returning_tofu_metrics()
+    {
         var primary = new FontRegistry().ResolveRequired("font.montserrat.regular");
         var service = new NativeTextMeasurementService();
         var fallbacks = new NativeFontFallbacks([Face(primary)], [Face(primary)]);
@@ -174,7 +191,8 @@ public sealed class FontFallbackIntegrationTests {
     }
 
     [Fact]
-    public void Spaces_with_no_ink_are_valid_and_do_not_trigger_fallback_exhaustion() {
+    public void Spaces_with_no_ink_are_valid_and_do_not_trigger_fallback_exhaustion()
+    {
         var primary = new FontRegistry().ResolveRequired("font.montserrat.regular");
         var service = new NativeTextMeasurementService();
         var fallback = new NativeFontFallbacks([], []);

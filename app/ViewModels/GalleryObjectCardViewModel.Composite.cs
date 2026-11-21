@@ -5,25 +5,52 @@ using Parergon.App.Models.Templates.Documents;
 namespace Parergon.App.ViewModels;
 
 /// <summary>A container marked "as card" gathers the objects inside it into one Gallery card.</summary>
-public static class GalleryCompositeCard {
+public static class GalleryCompositeCard
+{
     /// <summary>The card container holding (or being) the node, if any.</summary>
-    public static ContainerNode? CardOf(TemplateDefinition? definition, string nodeId) {
-        if (definition is null) return null;
-        foreach (var bar in definition.InfoBars) {
-            if (Path(bar.Root, nodeId) is { } path) return path.OfType<ContainerNode>().FirstOrDefault(container => container.AsCard);
+    public static ContainerNode? CardOf(TemplateDefinition? definition, string nodeId)
+    {
+        if (definition is null)
+        {
+            return null;
+        }
+
+        foreach (var bar in definition.InfoBars)
+        {
+            if (Path(bar.Root, nodeId) is { } path)
+            {
+                return path.OfType<ContainerNode>().FirstOrDefault(container => container.AsCard);
+            }
         }
         return null;
     }
 
     /// <summary>The card a field's object belongs to: its card container, or the object itself.</summary>
     public static CapabilityTarget CardTarget(TemplateDefinition? definition, CapabilityTarget target) =>
-        target is NodeCapabilityTarget node && CardOf(definition, node.NodeId) is { } card ? node with { NodeId = card.NodeId } : target;
+        target is NodeCapabilityTarget node && CardOf(definition, node.NodeId) is { } card ? node with
+        {
+            NodeId = card.NodeId
+        } : target;
 
-    private static List<DesignNode>? Path(DesignNode node, string nodeId) {
-        if (node.NodeId == nodeId) return [node];
-        if (node is not ContainerNode container) return null;
-        foreach (var child in container.Children) {
-            if (Path(child.Node, nodeId) is { } path) { path.Insert(0, node); return path; }
+    private static List<DesignNode>? Path(DesignNode node, string nodeId)
+    {
+        if (node.NodeId == nodeId)
+        {
+            return [node];
+        }
+
+        if (node is not ContainerNode container)
+        {
+            return null;
+        }
+
+        foreach (var child in container.Children)
+        {
+            if (Path(child.Node, nodeId) is { } path)
+            {
+                path.Insert(0, node);
+                return path;
+            }
         }
         return null;
     }
@@ -34,23 +61,43 @@ public static class GalleryCompositeCard {
 /// rows show only their content and share the container's text style and arrangement; split,
 /// each row opens as its own card for adjustments that apply to that row alone.
 /// </summary>
-public sealed partial class GalleryObjectCardViewModel {
+public sealed partial class GalleryObjectCardViewModel
+{
     private IReadOnlyList<GalleryObjectCardViewModel> _rows = [];
     private bool _isSplit;
 
     public IReadOnlyList<GalleryObjectCardViewModel> Rows => _rows;
     public bool IsComposite => _rows.Count != 0;
     /// <summary>The composite card this card is a row of.</summary>
-    public GalleryObjectCardViewModel? Parent { get; private set; }
+    public GalleryObjectCardViewModel? Parent
+    {
+        get; private set;
+    }
     public bool IsRow => Parent is not null;
 
-    public bool IsSplit {
+    public bool IsSplit
+    {
         get => _isSplit;
-        set {
-            if (!IsComposite || !SetProperty(ref _isSplit, value)) return;
-            if (!value) foreach (var row in _rows) row.IsExpanded = false;
+        set
+        {
+            if (!IsComposite || !SetProperty(ref _isSplit, value))
+            {
+                return;
+            }
+
+            if (!value)
+            {
+                foreach (var row in _rows)
+                {
+                    row.IsExpanded = false;
+                }
+            }
+
             UpdateRowLabels();
-            foreach (var name in new[] { nameof(MergedRows), nameof(SplitRows), nameof(SplitLabel), nameof(RowsTitle) }) OnPropertyChanged(name);
+            foreach (var name in new[] { nameof(MergedRows), nameof(SplitRows), nameof(SplitLabel), nameof(RowsTitle) })
+            {
+                OnPropertyChanged(name);
+            }
         }
     }
 
@@ -69,11 +116,17 @@ public sealed partial class GalleryObjectCardViewModel {
     /// <summary>This card's own fields and those of its rows.</summary>
     public IReadOnlyList<GalleryFieldEditorViewModel> CardFields => _rows.Count == 0 ? Fields : [.. Fields, .. _rows.SelectMany(row => row.CardFields)];
 
-    private void InitializeComposite(IReadOnlyList<GalleryObjectCardViewModel>? rows) {
+    private void InitializeComposite(IReadOnlyList<GalleryObjectCardViewModel>? rows)
+    {
         ToggleSplitCommand = new RelayCommand(() => IsSplit = !IsSplit, () => IsComposite);
-        if (rows is not { Count: > 0 }) return;
+        if (rows is not { Count: > 0 })
+        {
+            return;
+        }
+
         _rows = rows;
-        foreach (var row in rows) {
+        foreach (var row in rows)
+        {
             row.Parent = this;
             row.PropertyChanged += OnRowChanged;
         }
@@ -81,22 +134,47 @@ public sealed partial class GalleryObjectCardViewModel {
     }
 
     /// <summary>Merged, a row's text editor is labelled with the row's name; split, the row card's heading names it.</summary>
-    private void UpdateRowLabels() {
-        foreach (var row in _rows) {
-            if (row.ContentField is { } content) content.LabelOverride = IsSplit ? null : row.Name;
+    private void UpdateRowLabels()
+    {
+        foreach (var row in _rows)
+        {
+            if (row.ContentField is { } content)
+            {
+                content.LabelOverride = IsSplit ? null : row.Name;
+            }
         }
     }
 
     /// <summary>One row is open at a time, like the cards around it.</summary>
-    private void OnRowChanged(object? sender, PropertyChangedEventArgs e) {
-        if (sender is not GalleryObjectCardViewModel row) return;
-        if (e.PropertyName == nameof(Name)) {
-            if (!IsSplit && row.ContentField is { } content) content.LabelOverride = row.Name;
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not GalleryObjectCardViewModel row)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(Name))
+        {
+            if (!IsSplit && row.ContentField is { } content)
+            {
+                content.LabelOverride = row.Name;
+            }
+
             OnPropertyChanged(nameof(Name));
             return;
         }
-        if (e.PropertyName != nameof(IsExpanded) || !row.IsExpanded) return;
-        foreach (var other in _rows) if (!ReferenceEquals(other, row)) other.IsExpanded = false;
+        if (e.PropertyName != nameof(IsExpanded) || !row.IsExpanded)
+        {
+            return;
+        }
+
+        foreach (var other in _rows)
+        {
+            if (!ReferenceEquals(other, row))
+            {
+                other.IsExpanded = false;
+            }
+        }
     }
 
     /// <summary>The card's name when the template gives none, read from its rows.</summary>
@@ -104,25 +182,35 @@ public sealed partial class GalleryObjectCardViewModel {
         _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null), _rows.Select(row => row.Name), _localization);
 
     /// <summary>Each row's value on this photo: "ILCE-7M4 / FE 24-70mm F2.8 GM II".</summary>
-    private string? CompositePreview {
-        get {
+    private string? CompositePreview
+    {
+        get
+        {
             var parts = _rows.Select(row => row.ContentPreview ?? row.GraphicPreview).Where(part => !string.IsNullOrWhiteSpace(part)).ToArray();
             return parts.Length == 0 ? null : string.Join(" / ", parts);
         }
     }
 
-    private void DisposeRows() {
-        foreach (var row in _rows) {
+    private void DisposeRows()
+    {
+        foreach (var row in _rows)
+        {
             row.PropertyChanged -= OnRowChanged;
             row.Dispose();
         }
     }
 }
 
-public sealed partial class GalleryObjectCardViewModel {
+public sealed partial class GalleryObjectCardViewModel
+{
     /// <summary>Cross alignment reads "left/center/right" for rows and "top/middle/bottom" for one line.</summary>
-    private void UpdateCrossAxis() {
-        if (Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "stack.crossAlign") is not { } cross) return;
+    private void UpdateCrossAxis()
+    {
+        if (Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "stack.crossAlign") is not { } cross)
+        {
+            return;
+        }
+
         var direction = Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "stack.direction")?.ChoiceValue
             ?? (Target is NodeCapabilityTarget target && FindNode(target.NodeId) is ContainerNode { Layout: StackLayout stack } ? stack.Direction.ToString() : null);
         cross.CrossAxisHorizontal = direction != nameof(StackDirection.Horizontal);

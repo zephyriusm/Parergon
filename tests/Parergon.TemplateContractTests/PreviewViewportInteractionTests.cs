@@ -19,13 +19,15 @@ using Pointer = Avalonia.Input.Pointer;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class PreviewViewportInteractionTests {
+public sealed class PreviewViewportInteractionTests
+{
     [Theory]
     [InlineData(1536, 1152)]
     [InlineData(4096, 3072)]
     [InlineData(512, 384)]
     public Task Proxy_replacement_preserves_display_size_pan_and_mouse_anchor(int width, int height) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var position = new Point(fixture.Center.X * 0.7d, fixture.Center.Y * 0.7d);
             var expectedWidth = fixture.DisplayWidth * 1.15d;
@@ -51,7 +53,8 @@ public sealed class PreviewViewportInteractionTests {
         });
 
     [Fact]
-    public Task Full_canvas_and_proxy_replacement_do_not_resize_the_viewport_during_layout() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Full_canvas_and_proxy_replacement_do_not_resize_the_viewport_during_layout() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var viewportSize = fixture.Viewport.Bounds.Size;
         Assert.InRange(viewportSize.Width, 1d, fixture.Host.PreviewCanvasPixelSize.Width - 1d);
@@ -67,7 +70,8 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task First_wheel_uses_full_canvas_geometry_for_both_display_and_quality() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task First_wheel_uses_full_canvas_geometry_for_both_display_and_quality() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var fitScale = Math.Min(fixture.Viewport.Bounds.Width / 4096d, fixture.Viewport.Bounds.Height / 3072d);
         var expectedWidth = fixture.DisplayWidth * 1.15d;
@@ -84,7 +88,8 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task Pending_canvas_geometry_does_not_replace_the_displayed_frames_coordinates() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Pending_canvas_geometry_does_not_replace_the_displayed_frames_coordinates() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var expectedWidth = fixture.DisplayWidth * 1.15d;
         fixture.SetPendingCanvasSize(new PixelSize(8192, 6144));
@@ -96,11 +101,14 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task Bitmap_notifications_expose_matching_canvas_geometry_and_clear_it_with_the_frame() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Bitmap_notifications_expose_matching_canvas_geometry_and_clear_it_with_the_frame() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var snapshots = new List<PixelSize>();
-        fixture.Host.PropertyChanged += (_, args) => {
-            if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.PreviewBitmap)) {
+        fixture.Host.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.PreviewBitmap))
+            {
                 snapshots.Add(fixture.Host.PreviewCanvasPixelSize);
             }
         };
@@ -123,7 +131,8 @@ public sealed class PreviewViewportInteractionTests {
     [InlineData(double.NaN, 0.5d)]
     [InlineData(0.5d, double.PositiveInfinity)]
     public Task Outside_wheel_is_ignored_even_when_preview_has_pointer_capture(double x, double y) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             fixture.Wheel(fixture.Center, 1);
             fixture.BeginPan();
@@ -139,10 +148,12 @@ public sealed class PreviewViewportInteractionTests {
         });
 
     [Fact]
-    public Task Fractional_wheel_deltas_accumulate_like_one_complete_notch() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Fractional_wheel_deltas_accumulate_like_one_complete_notch() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fractional = new Fixture();
         using var complete = new Fixture();
-        for (var index = 0; index < 10; index++) {
+        for (var index = 0; index < 10; index++)
+        {
             fractional.Wheel(fractional.Center, 0.1d);
         }
         complete.Wheel(complete.Center, 1d);
@@ -158,7 +169,8 @@ public sealed class PreviewViewportInteractionTests {
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NegativeInfinity)]
-    public Task Non_finite_and_zero_wheel_deltas_are_ignored(double delta) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Non_finite_and_zero_wheel_deltas_are_ignored(double delta) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var before = fixture.Transform;
 
@@ -171,7 +183,8 @@ public sealed class PreviewViewportInteractionTests {
     [Theory]
     [InlineData(double.MaxValue, PreviewViewportState.MaximumCustomZoom)]
     [InlineData(double.MinValue, PreviewViewportState.MinimumCustomZoom)]
-    public Task Large_finite_wheel_deltas_respect_zoom_limits(double delta, double expected) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Large_finite_wheel_deltas_respect_zoom_limits(double delta, double expected) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
 
         fixture.Wheel(fixture.Center, delta);
@@ -183,7 +196,8 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task Viewport_resize_releases_pan_capture() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Viewport_resize_releases_pan_capture() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
         fixture.BeginPan();
@@ -196,7 +210,8 @@ public sealed class PreviewViewportInteractionTests {
 
     [Fact]
     public Task Hiding_gallery_releases_pan_capture_and_showing_it_preserves_zoom_and_pan() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             fixture.Wheel(fixture.Center, 1);
             fixture.BeginPan();
@@ -219,7 +234,8 @@ public sealed class PreviewViewportInteractionTests {
 
     [Fact]
     public Task Detaching_gallery_releases_capture_and_reattaching_resumes_preview_updates() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             fixture.Wheel(fixture.Center, 1);
             fixture.BeginPan();
@@ -244,7 +260,8 @@ public sealed class PreviewViewportInteractionTests {
         });
 
     [Fact]
-    public Task Missing_button_release_is_recovered_on_the_next_pointer_move() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Missing_button_release_is_recovered_on_the_next_pointer_move() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
         fixture.BeginPan();
@@ -257,7 +274,8 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task Lost_capture_does_not_release_the_new_capture_owner() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Lost_capture_does_not_release_the_new_capture_owner() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
         fixture.BeginPan();
@@ -274,14 +292,18 @@ public sealed class PreviewViewportInteractionTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task Clearing_the_frame_or_changing_context_releases_pan_capture(bool clearFrame) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Clearing_the_frame_or_changing_context_releases_pan_capture(bool clearFrame) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
         fixture.BeginPan();
 
-        if (clearFrame) {
+        if (clearFrame)
+        {
             fixture.ClearFrame();
-        } else {
+        }
+        else
+        {
             fixture.Gallery.DataContext = null;
         }
 
@@ -289,7 +311,8 @@ public sealed class PreviewViewportInteractionTests {
     });
 
     [Fact]
-    public Task Starting_a_wheel_zoom_ends_the_previous_pan_gesture() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Starting_a_wheel_zoom_ends_the_previous_pan_gesture() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Wheel(fixture.Center, 1);
         fixture.BeginPan();
@@ -302,14 +325,16 @@ public sealed class PreviewViewportInteractionTests {
         Assert.Equal(afterZoom, fixture.Transform);
     });
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly ServiceProvider _services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
 
             .BuildServiceProvider();
 
-        public Fixture() {
+        public Fixture()
+        {
             var workspace = _services.GetRequiredService<GalleryWorkspaceViewModel>();
             Host = workspace.Session;
             Gallery = new GalleryView { DataContext = workspace };
@@ -323,12 +348,30 @@ public sealed class PreviewViewportInteractionTests {
             Window.UpdateLayout();
         }
 
-        public GalleryPhotoSessionViewModel Host { get; }
-        public GalleryView Gallery { get; }
-        public Window Window { get; }
-        public Grid Viewport { get; }
-        public Image Surface { get; }
-        public PreviewViewportState State { get; }
+        public GalleryPhotoSessionViewModel Host
+        {
+            get;
+        }
+        public GalleryView Gallery
+        {
+            get;
+        }
+        public Window Window
+        {
+            get;
+        }
+        public Grid Viewport
+        {
+            get;
+        }
+        public Image Surface
+        {
+            get;
+        }
+        public PreviewViewportState State
+        {
+            get;
+        }
         public Pointer Pointer { get; } = new(Pointer.GetNextFreeId(), PointerType.Mouse, true);
         public Matrix Transform => ((MatrixTransform)Surface.RenderTransform!).Matrix;
         public double DisplayWidth => Surface.Width * Transform.M11;
@@ -339,8 +382,10 @@ public sealed class PreviewViewportInteractionTests {
         public void SetPendingCanvasSize(PixelSize size) =>
             typeof(GalleryPhotoSessionViewModel).GetField("_fullCanvasPixelSize", PrivateInstance)!.SetValue(Host, size);
 
-        public void SetFrame(PixelSize size, bool updateCanvas = true) {
-            if (updateCanvas) {
+        public void SetFrame(PixelSize size, bool updateCanvas = true)
+        {
+            if (updateCanvas)
+            {
                 SetPendingCanvasSize(new PixelSize(4096, 3072));
             }
             SetFrameCore(new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul));
@@ -355,7 +400,8 @@ public sealed class PreviewViewportInteractionTests {
             (position.X - Transform.M31) / Transform.M11,
             (position.Y - Transform.M32) / Transform.M22);
 
-        public PointerWheelEventArgs Wheel(Point position, double delta) {
+        public PointerWheelEventArgs Wheel(Point position, double delta)
+        {
             var args = new PointerWheelEventArgs(Viewport, Pointer, Window, ToWindowPoint(position), 0,
                 new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
                 KeyModifiers.None, new Vector(0, delta));
@@ -363,7 +409,8 @@ public sealed class PreviewViewportInteractionTests {
             return args;
         }
 
-        public void BeginPan() {
+        public void BeginPan()
+        {
             Viewport.RaiseEvent(new PointerPressedEventArgs(Viewport, Pointer, Window, ToWindowPoint(Center), 0,
                 new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
                 KeyModifiers.None, 1));
@@ -382,7 +429,8 @@ public sealed class PreviewViewportInteractionTests {
         private Point ToWindowPoint(Point position) => Viewport.TranslatePoint(position, Window)
             ?? throw new InvalidOperationException("The preview is not attached to its window.");
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Pointer.Capture(null);
             Gallery.DataContext = null;
             Window.Close();

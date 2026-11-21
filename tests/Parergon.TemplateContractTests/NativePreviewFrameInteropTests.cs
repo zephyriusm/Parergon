@@ -356,9 +356,15 @@ public sealed class NativePreviewFrameInteropTests
             Marshal.Copy(data, 0, Pointer, data.Length);
         }
 
-        public IntPtr Pointer { get; private set; }
+        public IntPtr Pointer
+        {
+            get; private set;
+        }
 
-        public int Length { get; }
+        public int Length
+        {
+            get;
+        }
 
         public void Dispose()
         {

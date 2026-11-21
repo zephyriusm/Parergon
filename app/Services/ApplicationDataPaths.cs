@@ -1,20 +1,29 @@
 namespace Parergon.App.Services;
 
 /// <summary>Current application data paths and the legacy language preference source.</summary>
-internal sealed class ApplicationDataPaths {
+internal sealed class ApplicationDataPaths
+{
     public ApplicationDataPaths()
-        : this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) {
+        : this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))
+    {
     }
 
-    internal ApplicationDataPaths(string localApplicationDataDirectory) {
+    internal ApplicationDataPaths(string localApplicationDataDirectory)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(localApplicationDataDirectory);
         var directory = Path.GetFullPath(localApplicationDataDirectory);
         RootDirectory = Path.Combine(directory, "Parergon");
         LegacyRootDirectory = Path.Combine(directory, "WatermarkTools");
     }
 
-    internal string RootDirectory { get; }
-    internal string LegacyRootDirectory { get; }
+    internal string RootDirectory
+    {
+        get;
+    }
+    internal string LegacyRootDirectory
+    {
+        get;
+    }
     internal string SettingsPath => Path.Combine(RootDirectory, "settings.json");
     internal string LanguagePreferencePath => Path.Combine(RootDirectory, "ui-language.txt");
     internal string ThemePreferencePath => Path.Combine(RootDirectory, "ui-theme.txt");

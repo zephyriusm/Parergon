@@ -5,7 +5,8 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>Version 1 of the size-checked, opt-in Native diagnostic ABI.</summary>
 [StructLayout(LayoutKind.Sequential)]
-internal struct NativePreviewDiagnosticsRaw {
+internal struct NativePreviewDiagnosticsRaw
+{
     internal static readonly uint Size = checked((uint)Marshal.SizeOf<NativePreviewDiagnosticsRaw>());
     public uint StructSize;
     public uint Version;

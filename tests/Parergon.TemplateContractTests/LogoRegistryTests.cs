@@ -150,12 +150,14 @@ public sealed class LogoRegistryTests
     }
 
     [Fact]
-    public void Product_registry_contains_only_available_svg_shapes_without_warnings() {
+    public void Product_registry_contains_only_available_svg_shapes_without_warnings()
+    {
         var registry = new LogoRegistry();
 
         Assert.Empty(registry.Warnings);
         Assert.NotEmpty(registry.Resources);
-        Assert.All(registry.Resources, resource => {
+        Assert.All(registry.Resources, resource =>
+        {
             Assert.True(resource.IsAvailable, resource.Id);
             Assert.Equal(LogoFormat.Svg, resource.Format);
             Assert.NotNull(resource.IntrinsicSize);
@@ -163,7 +165,8 @@ public sealed class LogoRegistryTests
         var sony = registry.Resources.Where(resource => resource.BrandId == "brand.sony").ToArray();
         Assert.Equal(new[] { "brand.sony.s", "brand.sony.g", "brand.sony.g-master", "brand.sony.alpha" },
             sony.Select(resource => resource.Id));
-        Assert.All(sony.Take(3), resource => {
+        Assert.All(sony.Take(3), resource =>
+        {
             Assert.True(resource.ColorVariant?.IsAvailable);
             Assert.Null(resource.BlackVariant);
             Assert.Null(resource.WhiteVariant);
@@ -177,7 +180,8 @@ public sealed class LogoRegistryTests
     }
 
     [Fact]
-    public void Auto_prefers_color_across_shapes_then_uses_manifest_order_while_manual_keeps_its_shape() {
+    public void Auto_prefers_color_across_shapes_then_uses_manifest_order_while_manual_keeps_its_shape()
+    {
         var directory = CreateVariantManifest("""
             { "version": 3, "brands": [{ "id": "brand.test", "name": "Test", "makePatterns": ["TEST"],
               "logos": [
@@ -201,7 +205,8 @@ public sealed class LogoRegistryTests
     }
 
     [Fact]
-    public void Missing_color_falls_back_to_the_same_shapes_available_monochrome_variants() {
+    public void Missing_color_falls_back_to_the_same_shapes_available_monochrome_variants()
+    {
         var directory = CreateVariantManifest("""
             { "version": 3, "brands": [{ "id": "brand.test", "name": "Test", "makePatterns": ["TEST"],
               "logos": [{ "id": "shape.test", "name": "Test", "variants": {
@@ -220,7 +225,8 @@ public sealed class LogoRegistryTests
     }
 
     [Fact]
-    public void Svg_point_units_and_an_external_doctype_load_without_resolving_external_resources() {
+    public void Svg_point_units_and_an_external_doctype_load_without_resolving_external_resources()
+    {
         var directory = CreateVariantManifest("""
             { "version": 3, "brands": [{ "id": "brand.test", "name": "Test",
               "logos": [{ "id": "shape.test", "name": "Test", "variants": { "black": "units.svg" } }] }] }
@@ -238,7 +244,8 @@ public sealed class LogoRegistryTests
     }
 
     [Fact]
-    public void A_mismatched_white_canvas_is_disabled_instead_of_stretching_the_shape() {
+    public void A_mismatched_white_canvas_is_disabled_instead_of_stretching_the_shape()
+    {
         var directory = CreateVariantManifest("""
             { "version": 3, "brands": [{ "id": "brand.test", "name": "Test",
               "logos": [{ "id": "shape.test", "name": "Test", "variants": {
@@ -256,9 +263,11 @@ public sealed class LogoRegistryTests
         Assert.Contains(registry.Warnings, warning => warning.Code == LogoRegistryWarningCode.InvalidLogoEntry);
     }
 
-    private static string CreateVariantManifest(string manifest) {
+    private static string CreateVariantManifest(string manifest)
+    {
         var directory = CreateTempManifestDirectory(manifest);
-        foreach (var (name, color) in new[] { ("black", "black"), ("white", "white"), ("color", "red") }) {
+        foreach (var (name, color) in new[] { ("black", "black"), ("white", "white"), ("color", "red") })
+        {
             File.WriteAllText(Path.Combine(directory, name + ".svg"),
                 $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><path fill=\"{color}\" d=\"M0 0H100V20H0Z\"/></svg>");
         }

@@ -9,7 +9,8 @@ using Avalonia.Threading;
 namespace Parergon.App.Views;
 
 /// <summary>Edits a slider value as a unit-free numeric draft, committing only whole values.</summary>
-public partial class SliderValueEditor : UserControl {
+public partial class SliderValueEditor : UserControl
+{
     public static readonly StyledProperty<double> ValueProperty = AvaloniaProperty.Register<SliderValueEditor, double>(
         nameof(Value), defaultBindingMode: BindingMode.TwoWay);
     public static readonly StyledProperty<double> MinimumProperty = AvaloniaProperty.Register<SliderValueEditor, double>(
@@ -29,65 +30,81 @@ public partial class SliderValueEditor : UserControl {
     private bool _isUpdatingInput;
     private string _acceptedDraft = string.Empty;
 
-    public SliderValueEditor() {
+    public SliderValueEditor()
+    {
         InitializeComponent();
         ValueInput.AddHandler(TextInputEvent, OnNumericTextInput, RoutingStrategies.Tunnel);
         ValueInput.PropertyChanged += OnInputPropertyChanged;
         PropertyChanged += OnEditorPropertyChanged;
-        DataContextChanged += delegate { CancelEdit(); };
+        DataContextChanged += delegate
+        {
+            CancelEdit();
+        };
     }
 
-    public double Value {
+    public double Value
+    {
         get => GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
     }
 
-    public double Minimum {
+    public double Minimum
+    {
         get => GetValue(MinimumProperty);
         set => SetValue(MinimumProperty, value);
     }
 
-    public double Maximum {
+    public double Maximum
+    {
         get => GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
     }
 
-    public string DisplayText {
+    public string DisplayText
+    {
         get => GetValue(DisplayTextProperty);
         set => SetValue(DisplayTextProperty, value);
     }
 
-    public bool IsReadOnly {
+    public bool IsReadOnly
+    {
         get => GetValue(IsReadOnlyProperty);
         set => SetValue(IsReadOnlyProperty, value);
     }
 
-    public bool IsEditing {
+    public bool IsEditing
+    {
         get => _isEditing;
         private set => SetAndRaise(IsEditingProperty, ref _isEditing, value);
     }
 
-    public string DraftText {
+    public string DraftText
+    {
         get => ValueInput.Text ?? string.Empty;
         set => ValueInput.Text = value;
     }
 
     /// <summary>Raised after the two-way value binding has received a committed whole value.</summary>
-    public event EventHandler<RoutedEventArgs>? ValueCommitted {
+    public event EventHandler<RoutedEventArgs>? ValueCommitted
+    {
         add => AddHandler(ValueCommittedEvent, value);
         remove => RemoveHandler(ValueCommittedEvent, value);
     }
 
-    public bool BeginEdit() {
-        if (IsEditing || IsReadOnly || !IsEffectivelyEnabled) {
+    public bool BeginEdit()
+    {
+        if (IsEditing || IsReadOnly || !IsEffectivelyEnabled)
+        {
             return false;
         }
 
         _acceptedDraft = FormatNumericValue();
         IsEditing = true;
         DraftText = _acceptedDraft;
-        Dispatcher.UIThread.Post(() => {
-            if (IsEditing && IsEffectivelyEnabled) {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsEditing && IsEffectivelyEnabled)
+            {
                 ValueInput.Focus();
                 ValueInput.SelectAll();
             }
@@ -95,8 +112,10 @@ public partial class SliderValueEditor : UserControl {
         return true;
     }
 
-    public bool CommitEdit() {
-        if (!IsEditing) {
+    public bool CommitEdit()
+    {
+        if (!IsEditing)
+        {
             return false;
         }
 
@@ -104,7 +123,8 @@ public partial class SliderValueEditor : UserControl {
         var canCommit = !IsReadOnly && IsEffectivelyEnabled
             && SliderValueInput.TryNormalize(DraftText, Minimum, Maximum, out value);
         IsEditing = false;
-        if (!canCommit) {
+        if (!canCommit)
+        {
             DraftText = FormatNumericValue();
             return false;
         }
@@ -115,8 +135,10 @@ public partial class SliderValueEditor : UserControl {
         return true;
     }
 
-    public void CancelEdit() {
-        if (IsEditing) {
+    public void CancelEdit()
+    {
+        if (IsEditing)
+        {
             IsEditing = false;
             DraftText = FormatNumericValue();
         }
@@ -126,41 +148,51 @@ public partial class SliderValueEditor : UserControl {
         ? Value.ToString("0.################", CultureInfo.InvariantCulture)
         : string.Empty;
 
-    private void OnValueDoubleTapped(object? sender, TappedEventArgs e) {
+    private void OnValueDoubleTapped(object? sender, TappedEventArgs e)
+    {
         e.Handled = BeginEdit();
     }
 
-    private void OnInputKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key == Key.Enter) {
+    private void OnInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
             CommitEdit();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape) {
+        else if (e.Key == Key.Escape)
+        {
             CancelEdit();
             e.Handled = true;
         }
     }
 
-    private void OnInputLostFocus(object? sender, RoutedEventArgs e) {
+    private void OnInputLostFocus(object? sender, RoutedEventArgs e)
+    {
         CommitEdit();
     }
 
-    private void OnNumericTextInput(object? sender, TextInputEventArgs e) {
+    private void OnNumericTextInput(object? sender, TextInputEventArgs e)
+    {
         var currentText = DraftText;
         var start = Math.Clamp(Math.Min(ValueInput.SelectionStart, ValueInput.SelectionEnd), 0, currentText.Length);
         var end = Math.Clamp(Math.Max(ValueInput.SelectionStart, ValueInput.SelectionEnd), start, currentText.Length);
         var proposedText = currentText[..start] + e.Text + currentText[end..];
-        if (!SliderValueInput.IsNumericDraft(proposedText)) {
+        if (!SliderValueInput.IsNumericDraft(proposedText))
+        {
             e.Handled = true;
         }
     }
 
-    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
-        if (e.Property != TextBox.TextProperty || !IsEditing || _isUpdatingInput) {
+    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != TextBox.TextProperty || !IsEditing || _isUpdatingInput)
+        {
             return;
         }
 
-        if (SliderValueInput.IsNumericDraft(DraftText)) {
+        if (SliderValueInput.IsNumericDraft(DraftText))
+        {
             _acceptedDraft = DraftText;
             return;
         }
@@ -168,19 +200,23 @@ public partial class SliderValueEditor : UserControl {
         // Text property validation also covers paste and input-method updates,
         // which do not always arrive through the TextInput routed event.
         _isUpdatingInput = true;
-        try {
+        try
+        {
             var caret = ValueInput.CaretIndex;
             DraftText = _acceptedDraft;
             ValueInput.CaretIndex = Math.Clamp(caret, 0, _acceptedDraft.Length);
         }
-        finally {
+        finally
+        {
             _isUpdatingInput = false;
         }
     }
 
-    private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
+    private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
         if ((e.Property == IsReadOnlyProperty || e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty)
-            && (IsReadOnly || !IsEffectivelyEnabled)) {
+            && (IsReadOnly || !IsEffectivelyEnabled))
+        {
             CancelEdit();
         }
     }

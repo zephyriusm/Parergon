@@ -3,35 +3,45 @@ using System.Text.Json;
 
 namespace Parergon.App.Services.Templates.Documents;
 
-internal static class TemplateJsonGuard {
+internal static class TemplateJsonGuard
+{
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    public static JsonDocument Parse(string json) {
+    public static JsonDocument Parse(string json)
+    {
         byte[] bytes;
-        try {
+        try
+        {
             bytes = Utf8.GetBytes(json);
         }
-        catch (EncoderFallbackException exception) {
+        catch (EncoderFallbackException exception)
+        {
             throw new JsonException("$: Unpaired Unicode surrogate.", exception);
         }
 
         var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 128 });
-        try {
+        try
+        {
             ValidateTree(document.RootElement, "$");
             return document;
         }
-        catch {
+        catch
+        {
             document.Dispose();
             throw;
         }
     }
 
-    public static void Object(JsonElement value, params string[] allowedProperties) {
-        if (value.ValueKind != JsonValueKind.Object) {
+    public static void Object(JsonElement value, params string[] allowedProperties)
+    {
+        if (value.ValueKind != JsonValueKind.Object)
+        {
             throw new JsonException("Expected an object.");
         }
-        foreach (var property in value.EnumerateObject()) {
-            if (!allowedProperties.Contains(property.Name, StringComparer.Ordinal)) {
+        foreach (var property in value.EnumerateObject())
+        {
+            if (!allowedProperties.Contains(property.Name, StringComparer.Ordinal))
+            {
                 throw new JsonException($"Unknown property '{property.Name}'.");
             }
         }
@@ -41,11 +51,14 @@ internal static class TemplateJsonGuard {
         ? property
         : throw new JsonException($"Required property '{name}' is missing.");
 
-    public static T? ReadValue<T>(JsonElement value, JsonSerializerOptions options) {
-        try {
+    public static T? ReadValue<T>(JsonElement value, JsonSerializerOptions options)
+    {
+        try
+        {
             return value.Deserialize<T>(options);
         }
-        catch (JsonException exception) {
+        catch (JsonException exception)
+        {
             // A converter's temporary JsonDocument starts at $, but the enclosing
             // serializer must report the property's path in the actual document.
             throw new JsonException(exception.Message, exception);
@@ -54,60 +67,79 @@ internal static class TemplateJsonGuard {
 
     public static JsonException Error(string path, string message) => new($"{path}: {message}", path, null, null);
 
-    private static void ValidateTree(JsonElement value, string path) {
-        if (value.ValueKind == JsonValueKind.Null) {
+    private static void ValidateTree(JsonElement value, string path)
+    {
+        if (value.ValueKind == JsonValueKind.Null)
+        {
             throw Error(path, "Explicit null is not a declaration; omit optional properties instead.");
         }
-        if (value.ValueKind == JsonValueKind.Object) {
+        if (value.ValueKind == JsonValueKind.Object)
+        {
             var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var property in value.EnumerateObject()) {
+            foreach (var property in value.EnumerateObject())
+            {
                 string name;
-                try {
+                try
+                {
                     name = property.Name;
                 }
-                catch (InvalidOperationException) {
+                catch (InvalidOperationException)
+                {
                     throw Error(path, "Invalid Unicode property name.");
                 }
                 var propertyPath = path + "." + name;
-                if (!names.Add(name)) {
+                if (!names.Add(name))
+                {
                     throw Error(propertyPath, "Duplicate property.");
                 }
                 ValidateTree(property.Value, propertyPath);
             }
         }
-        else if (value.ValueKind == JsonValueKind.Array) {
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
             var index = 0;
-            foreach (var item in value.EnumerateArray()) {
+            foreach (var item in value.EnumerateArray())
+            {
                 ValidateTree(item, $"{path}[{index++}]");
             }
         }
-        else if (value.ValueKind == JsonValueKind.String) {
-            try {
+        else if (value.ValueKind == JsonValueKind.String)
+        {
+            try
+            {
                 ValidateEscapedUnicode(Utf8.GetBytes(value.GetRawText()));
             }
-            catch (JsonException) {
+            catch (JsonException)
+            {
                 throw Error(path, "Unpaired Unicode surrogate escape.");
             }
         }
     }
 
-    private static void ValidateEscapedUnicode(ReadOnlySpan<byte> token) {
-        for (var index = 0; index < token.Length; index++) {
-            if (token[index] != '\\') {
+    private static void ValidateEscapedUnicode(ReadOnlySpan<byte> token)
+    {
+        for (var index = 0; index < token.Length; index++)
+        {
+            if (token[index] != '\\')
+            {
                 continue;
             }
             index++;
-            if (token[index] != 'u') {
+            if (token[index] != 'u')
+            {
                 continue;
             }
             var code = Hex(token.Slice(index + 1, 4));
             index += 4;
-            if (code is >= 0xdc00 and <= 0xdfff) {
+            if (code is >= 0xdc00 and <= 0xdfff)
+            {
                 throw Error("$", "Unpaired Unicode surrogate escape.");
             }
-            if (code is >= 0xd800 and <= 0xdbff) {
+            if (code is >= 0xd800 and <= 0xdbff)
+            {
                 if (index + 6 >= token.Length || token[index + 1] != '\\' || token[index + 2] != 'u'
-                    || Hex(token.Slice(index + 3, 4)) is not (>= 0xdc00 and <= 0xdfff)) {
+                    || Hex(token.Slice(index + 3, 4)) is not (>= 0xdc00 and <= 0xdfff))
+                {
                     throw Error("$", "Unpaired Unicode surrogate escape.");
                 }
                 index += 6;
@@ -115,9 +147,11 @@ internal static class TemplateJsonGuard {
         }
     }
 
-    private static int Hex(ReadOnlySpan<byte> text) {
+    private static int Hex(ReadOnlySpan<byte> text)
+    {
         var value = 0;
-        foreach (var digit in text) {
+        foreach (var digit in text)
+        {
             value = value * 16 + (digit <= '9' ? digit - '0' : (digit | 32) - 'a' + 10);
         }
         return value;

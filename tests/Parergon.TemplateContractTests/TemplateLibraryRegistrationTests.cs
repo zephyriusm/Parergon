@@ -9,14 +9,16 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class TemplateLibraryRegistrationTests : IDisposable {
+public sealed class TemplateLibraryRegistrationTests : IDisposable
+{
     private readonly string _temporaryParent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.RetiredStoreTests"));
     private readonly string _root;
 
     public TemplateLibraryRegistrationTests() => _root = Path.Combine(_temporaryParent, Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public void Application_registration_only_provides_the_new_template_store() {
+    public void Application_registration_only_provides_the_new_template_store()
+    {
         var services = new ServiceCollection().AddWatermarkApplication();
         string[] retired = ["UserTemplateStoreOptions", "IUserTemplateRepository", "UserTemplateService", "UserTemplateSerializer"];
         Assert.DoesNotContain(services, descriptor => retired.Contains(descriptor.ServiceType.Name));
@@ -25,7 +27,8 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
     }
 
     [Fact]
-    public Task Gallery_and_studio_ignore_retired_directories_and_only_save_to_the_new_library() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Gallery_and_studio_ignore_retired_directories_and_only_save_to_the_new_library() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var paths = new ApplicationDataPaths(_root);
         var retired = Path.Combine(paths.RootDirectory, "user-templates");
         var retiredLegacy = Path.Combine(paths.LegacyRootDirectory, "user-templates");
@@ -69,9 +72,13 @@ public sealed class TemplateLibraryRegistrationTests : IDisposable {
         Assert.False(File.Exists(Path.Combine(paths.RootDirectory, ".legacy-templates-migrated-v1")));
     });
 
-    public void Dispose() {
+    public void Dispose()
+    {
         var resolved = Path.GetFullPath(_root);
         if (resolved.StartsWith(_temporaryParent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            && Directory.Exists(resolved))
+        {
+            Directory.Delete(resolved, recursive: true);
+        }
     }
 }

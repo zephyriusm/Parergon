@@ -13,11 +13,13 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 /// <summary>A text may carry a caption that is drawn with it and belongs to it.</summary>
-public sealed class TextLabelTests {
+public sealed class TextLabelTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Fact]
-    public void A_label_is_written_only_when_present_and_survives_a_round_trip() {
+    public void A_label_is_written_only_when_present_and_survives_a_round_trip()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         Assert.DoesNotContain("\"label\"", _serializer.SerializeSnapshot(_serializer.CreateSnapshot(source)));
 
@@ -35,7 +37,8 @@ public sealed class TextLabelTests {
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("F\n")]
-    public void A_label_needs_visible_text(string text) {
+    public void A_label_needs_visible_text(string text)
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var definition = WithTexts(source, Labelled("aperture", text, TextLabelBox.None));
         Assert.Contains(new TemplateDocumentValidator().Validate(definition), error => error.Path.EndsWith(".label.text", StringComparison.Ordinal));
@@ -44,11 +47,14 @@ public sealed class TextLabelTests {
     }
 
     [Fact]
-    public void The_caption_is_drawn_before_the_value_smaller_upright_and_in_the_same_colour() {
+    public void The_caption_is_drawn_before_the_value_smaller_upright_and_in_the_same_colour()
+    {
         using var services = Services();
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var value = Labelled("aperture", "F", TextLabelBox.Outline) with {
-            TextStyle = new TextStyle {
+        var value = Labelled("aperture", "F", TextLabelBox.Outline) with
+        {
+            TextStyle = new TextStyle
+            {
                 FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 40 }),
                 Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF336699" }),
             },
@@ -68,10 +74,12 @@ public sealed class TextLabelTests {
     }
 
     [Fact]
-    public void A_label_disappears_with_a_value_that_is_hidden() {
+    public void A_label_disappears_with_a_value_that_is_hidden()
+    {
         using var services = Services();
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var missing = Labelled("iso", "ISO", TextLabelBox.Outline) with {
+        var missing = Labelled("iso", "ISO", TextLabelBox.Outline) with
+        {
             Content = new DesignTextContent { Segments = [new MetadataBinding { Field = "exposure.iso" }] },
         };
         var plan = Plan(services, WithTexts(source, missing, Labelled("aperture", "F", TextLabelBox.None)));
@@ -79,7 +87,8 @@ public sealed class TextLabelTests {
     }
 
     [Fact]
-    public void Framed_labels_in_one_column_share_a_width_so_their_values_line_up() {
+    public void Framed_labels_in_one_column_share_a_width_so_their_values_line_up()
+    {
         using var services = Services();
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var first = Labelled("aperture", "F", TextLabelBox.Outline);
@@ -98,15 +107,18 @@ public sealed class TextLabelTests {
     }
 
     [Fact]
-    public void A_labelled_text_is_one_gallery_object_with_the_ordinary_text_fields() {
+    public void A_labelled_text_is_one_gallery_object_with_the_ordinary_text_fields()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var rules = TemplateCapabilityCatalog.Derive(WithTexts(source, Labelled("aperture", "F", TextLabelBox.Outline))).Rules;
         Assert.Equal(7, rules.Count(rule => rule.Target is NodeCapabilityTarget { NodeId: "aperture" }));
         Assert.All(rules, rule => Assert.IsType<NodeCapabilityTarget>(rule.Target));
     }
 
-    private static TextNode Labelled(string id, string caption, TextLabelBox box) => new() {
-        NodeId = id, Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "VALUE" }] },
+    private static TextNode Labelled(string id, string caption, TextLabelBox box) => new()
+    {
+        NodeId = id,
+        Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "VALUE" }] },
         Label = new TextLabel { Text = caption, Box = box },
     };
 
@@ -115,17 +127,22 @@ public sealed class TextLabelTests {
     private static TemplateDefinition WithTexts(TemplateDefinition definition, params TextNode[] texts) =>
         WithTexts(definition, StackDirection.Horizontal, texts);
 
-    private static TemplateDefinition WithTexts(TemplateDefinition definition, StackDirection direction, params TextNode[] texts) {
+    private static TemplateDefinition WithTexts(TemplateDefinition definition, StackDirection direction, params TextNode[] texts)
+    {
         var root = Root(definition);
-        return definition with { InfoBars = [definition.InfoBars[0] with { Root = root with {
+        return definition with
+        {
+            InfoBars = [definition.InfoBars[0] with { Root = root with {
             Layout = new StackLayout { Direction = direction, Gap = 10 },
             Children = [.. texts.Select(text => new ChildSlot { Node = text })],
-        } }] };
+        } }]
+        };
     }
 
     private static ServiceProvider Services() => new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 
-    private ContainerNativePlan Plan(IServiceProvider services, TemplateDefinition definition) {
+    private ContainerNativePlan Plan(IServiceProvider services, TemplateDefinition definition)
+    {
         var source = new LoadedImage("source.png", ImageFileFormat.Png, new RasterImageSize(6000, 4000), null, new ImageMetadata());
         return V8PipelineTestFixtures.Plan(services, source, _serializer.CreateSnapshot(definition));
     }

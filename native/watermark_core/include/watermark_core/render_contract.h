@@ -5,11 +5,13 @@
 
 namespace watermark::core {
 
-inline constexpr std::uint32_t k_render_contract_version = 10;
+inline constexpr std::uint32_t k_render_contract_version        = 10;
 inline constexpr std::uint32_t k_legacy_render_contract_version = 7;
 
-[[nodiscard]] constexpr bool is_supported_render_contract_version(std::uint32_t version) noexcept {
-    return version == k_render_contract_version || version == 9 || version == 8 || version == k_legacy_render_contract_version;
+[[nodiscard]] constexpr bool is_supported_render_contract_version(std::uint32_t version) noexcept
+{
+    return version == k_render_contract_version || version == 9 || version == 8
+           || version == k_legacy_render_contract_version;
 }
 
 /// <summary>
@@ -24,10 +26,10 @@ enum class RenderRequestEncoding : std::uint32_t {
 /// The native renderer must not retain or mutate the payload memory after the call returns.
 /// </summary>
 struct RenderRequestEnvelope {
-    std::uint32_t contract_version;
+    std::uint32_t         contract_version;
     RenderRequestEncoding encoding;
-    const std::byte* payload;
-    std::size_t payload_size;
+    const std::byte      *payload;
+    std::size_t           payload_size;
 };
 
 enum class RenderRequestEnvelopeValidationResult : std::uint32_t {
@@ -38,7 +40,7 @@ enum class RenderRequestEnvelopeValidationResult : std::uint32_t {
     InvalidPayload,
 };
 
-[[nodiscard]] RenderRequestEnvelopeValidationResult validate_render_request_envelope(
-    const RenderRequestEnvelope& request) noexcept;
+[[nodiscard]] RenderRequestEnvelopeValidationResult
+validate_render_request_envelope(const RenderRequestEnvelope &request) noexcept;
 
-}  // namespace watermark::core
+} // namespace watermark::core

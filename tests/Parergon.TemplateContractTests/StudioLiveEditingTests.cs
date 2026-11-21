@@ -6,9 +6,11 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Studio edits publish as they are typed, without Apply or Discard.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioLiveEditingTests {
+public sealed class StudioLiveEditingTests
+{
     [Fact]
-    public async Task Typing_publishes_after_a_pause_and_one_run_is_one_undo_step() {
+    public async Task Typing_publishes_after_a_pause_and_one_run_is_one_undo_step()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -31,7 +33,8 @@ public sealed class StudioLiveEditingTests {
     }
 
     [Fact]
-    public async Task Leaving_a_field_closes_its_undo_step() {
+    public async Task Leaving_a_field_closes_its_undo_step()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -49,7 +52,8 @@ public sealed class StudioLiveEditingTests {
     }
 
     [Fact]
-    public async Task Publishing_keeps_the_editors_so_the_field_being_typed_in_keeps_focus() {
+    public async Task Publishing_keeps_the_editors_so_the_field_being_typed_in_keeps_focus()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -76,7 +80,8 @@ public sealed class StudioLiveEditingTests {
     }
 
     [Fact]
-    public async Task Invalid_input_keeps_the_last_valid_design_and_its_text_until_fixed() {
+    public async Task Invalid_input_keeps_the_last_valid_design_and_its_text_until_fixed()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -117,7 +122,8 @@ public sealed class StudioLiveEditingTests {
     }
 
     [Fact]
-    public void A_run_typed_back_to_its_start_leaves_nothing_to_undo() {
+    public void A_run_typed_back_to_its_start_leaves_nothing_to_undo()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -138,10 +144,12 @@ public sealed class StudioLiveEditingTests {
     private static double Gap(StudioDraft draft) =>
         Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(draft.WorkingDefinition.InfoBars[0].Root).Layout).Gap;
 
-    private static TemplateDefinition WithGap(TemplateDefinition definition, double gap) {
+    private static TemplateDefinition WithGap(TemplateDefinition definition, double gap)
+    {
         var root = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
         var stack = Assert.IsType<StackLayout>(root.Layout);
-        return definition with {
+        return definition with
+        {
             InfoBars = [definition.InfoBars[0] with { Root = root with { Layout = stack with { Gap = gap } } }, .. definition.InfoBars.Skip(1)],
         };
     }

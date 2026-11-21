@@ -10,7 +10,8 @@ namespace Parergon.App.ViewModels;
 /// and failure states intentionally replace the rows so stale metadata is
 /// never shown for a newly selected source.
 /// </summary>
-public sealed class ImageDataViewModel : ViewModelBase {
+public sealed class ImageDataViewModel : ViewModelBase
+{
     private readonly ILocalizationService _localizationService;
     private Action<ImageMetadataOverride>? _applyOverride;
     private ImageMetadata? _metadata;
@@ -23,7 +24,8 @@ public sealed class ImageDataViewModel : ViewModelBase {
 
     public ImageDataViewModel(
         ILocalizationService? localizationService = null,
-        Action<ImageMetadataOverride>? applyOverride = null) {
+        Action<ImageMetadataOverride>? applyOverride = null)
+    {
         _localizationService = localizationService ?? LocalizationService.English;
         _applyOverride = applyOverride;
         _placeholder = GetPlaceholder();
@@ -34,19 +36,32 @@ public sealed class ImageDataViewModel : ViewModelBase {
 
     public ObservableCollection<ImageDataField> Fields { get; } = [];
     public ObservableCollection<ImageDataField> ReadOnlyFields { get; } = [];
-    public IRelayCommand BeginEditCommand { get; }
-    public IRelayCommand CompleteEditCommand { get; }
-    public IRelayCommand CancelEditCommand { get; }
+    public IRelayCommand BeginEditCommand
+    {
+        get;
+    }
+    public IRelayCommand CompleteEditCommand
+    {
+        get;
+    }
+    public IRelayCommand CancelEditCommand
+    {
+        get;
+    }
 
-    public ImageDataEditDraftViewModel? Draft {
+    public ImageDataEditDraftViewModel? Draft
+    {
         get => _draft;
         private set => SetProperty(ref _draft, value);
     }
 
-    public bool IsEditing {
+    public bool IsEditing
+    {
         get => _isEditing;
-        private set {
-            if (SetProperty(ref _isEditing, value)) {
+        private set
+        {
+            if (SetProperty(ref _isEditing, value))
+            {
                 NotifyEditorStateChanged();
             }
         }
@@ -55,25 +70,32 @@ public sealed class ImageDataViewModel : ViewModelBase {
     public bool IsViewing => HasFields && !IsEditing;
     public bool CanEdit => HasFields && _metadata is not null && _applyOverride is not null;
 
-    public string ClipboardText {
+    public string ClipboardText
+    {
         get => _clipboardText;
-        private set {
-            if (SetProperty(ref _clipboardText, value)) {
+        private set
+        {
+            if (SetProperty(ref _clipboardText, value))
+            {
                 OnPropertyChanged(nameof(CanCopy));
             }
         }
     }
 
-    public string FileName {
+    public string FileName
+    {
         get => _fileName;
-        private set {
-            if (SetProperty(ref _fileName, value)) {
+        private set
+        {
+            if (SetProperty(ref _fileName, value))
+            {
                 OnPropertyChanged(nameof(HasFileName));
             }
         }
     }
 
-    public string Placeholder {
+    public string Placeholder
+    {
         get => _placeholder;
         private set => SetProperty(ref _placeholder, value);
     }
@@ -86,30 +108,36 @@ public sealed class ImageDataViewModel : ViewModelBase {
 
     public bool IsPlaceholderVisible => !HasFields;
 
-    public void Clear() {
+    public void Clear()
+    {
         SetState(string.Empty, PlaceholderState.NoSelection, null);
     }
 
-    public void BeginLoading(string fileName) {
+    public void BeginLoading(string fileName)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         SetState(fileName, PlaceholderState.Loading, null);
     }
 
-    public void SetUnavailable(string fileName) {
+    public void SetUnavailable(string fileName)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         SetState(fileName, PlaceholderState.Unavailable, null);
     }
 
-    public void SetPresentation(ImageDataPresentation presentation) {
+    public void SetPresentation(ImageDataPresentation presentation)
+    {
         ArgumentNullException.ThrowIfNull(presentation);
-        if (presentation.FileName != FileName) {
+        if (presentation.FileName != FileName)
+        {
             CancelEdit();
             _metadata = null;
         }
         SetState(presentation.FileName, PlaceholderState.None, presentation);
     }
 
-    public void SetImage(ImageDataPresentation presentation, ImageMetadata metadata) {
+    public void SetImage(ImageDataPresentation presentation, ImageMetadata metadata)
+    {
         ArgumentNullException.ThrowIfNull(presentation);
         ArgumentNullException.ThrowIfNull(metadata);
         CancelEdit();
@@ -118,8 +146,10 @@ public sealed class ImageDataViewModel : ViewModelBase {
         NotifyEditorStateChanged();
     }
 
-    public void ConfigureContext(ImageMetadata? metadata, Action<ImageMetadataOverride>? applyOverride) {
-        if (metadata is null) {
+    public void ConfigureContext(ImageMetadata? metadata, Action<ImageMetadataOverride>? applyOverride)
+    {
+        if (metadata is null)
+        {
             CancelEdit();
         }
         _metadata = metadata;
@@ -127,32 +157,44 @@ public sealed class ImageDataViewModel : ViewModelBase {
         NotifyEditorStateChanged();
     }
 
-    public void RefreshLocalization() {
+    public void RefreshLocalization()
+    {
         Placeholder = GetPlaceholder();
         Draft?.RefreshLocalization();
     }
 
-    private void BeginEdit() {
-        if (!CanEdit || IsEditing) { return; }
+    private void BeginEdit()
+    {
+        if (!CanEdit || IsEditing)
+        {
+            return;
+        }
         Draft = new ImageDataEditDraftViewModel(_metadata!, _localizationService);
         IsEditing = true;
     }
 
-    private void CompleteEdit() {
-        if (!CanEdit || !IsEditing || Draft is null || !Draft.TryCreateOverride(out var patch)) { return; }
+    private void CompleteEdit()
+    {
+        if (!CanEdit || !IsEditing || Draft is null || !Draft.TryCreateOverride(out var patch))
+        {
+            return;
+        }
         CancelEdit();
-        if (!patch.IsEmpty) {
+        if (!patch.IsEmpty)
+        {
             _metadata = patch.ApplyTo(_metadata!);
             _applyOverride!(patch);
         }
     }
 
-    private void CancelEdit() {
+    private void CancelEdit()
+    {
         IsEditing = false;
         Draft = null;
     }
 
-    private void NotifyEditorStateChanged() {
+    private void NotifyEditorStateChanged()
+    {
         OnPropertyChanged(nameof(IsViewing));
         OnPropertyChanged(nameof(CanEdit));
         BeginEditCommand.NotifyCanExecuteChanged();
@@ -163,18 +205,23 @@ public sealed class ImageDataViewModel : ViewModelBase {
     private void SetState(
         string fileName,
         PlaceholderState placeholderState,
-        ImageDataPresentation? presentation) {
-        if (presentation is null) {
+        ImageDataPresentation? presentation)
+    {
+        if (presentation is null)
+        {
             CancelEdit();
             _metadata = null;
         }
         Fields.Clear();
         ReadOnlyFields.Clear();
-        if (presentation is not null) {
-            for (var index = 0; index < presentation.Fields.Count; index++) {
+        if (presentation is not null)
+        {
+            for (var index = 0; index < presentation.Fields.Count; index++)
+            {
                 var field = presentation.Fields[index];
                 Fields.Add(field);
-                if (index < 2 || index == 6) {
+                if (index < 2 || index == 6)
+                {
                     ReadOnlyFields.Add(field);
                 }
             }
@@ -190,8 +237,10 @@ public sealed class ImageDataViewModel : ViewModelBase {
         NotifyEditorStateChanged();
     }
 
-    private string GetPlaceholder() {
-        return _placeholderState switch {
+    private string GetPlaceholder()
+    {
+        return _placeholderState switch
+        {
             PlaceholderState.NoSelection => _localizationService.Get(
                 "ImageData_NoImageSelected",
                 "No image selected"),
@@ -205,7 +254,8 @@ public sealed class ImageDataViewModel : ViewModelBase {
         };
     }
 
-    private enum PlaceholderState {
+    private enum PlaceholderState
+    {
         None,
         NoSelection,
         Loading,

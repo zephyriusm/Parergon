@@ -4,14 +4,16 @@ using Avalonia.Media;
 namespace Parergon.App.Themes;
 
 /// <summary>Applies consistent text rendering to windows and their UI controls.</summary>
-public sealed class UiRenderingOptions : AvaloniaObject {
+public sealed class UiRenderingOptions : AvaloniaObject
+{
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<UiRenderingOptions, Visual, bool>("IsEnabled");
 
     public static readonly AttachedProperty<bool> UseNaturalTextProperty =
         AvaloniaProperty.RegisterAttached<UiRenderingOptions, Visual, bool>("UseNaturalText");
 
-    static UiRenderingOptions() {
+    static UiRenderingOptions()
+    {
         IsEnabledProperty.Changed.AddClassHandler<Visual>((visual, _) => Apply(visual));
         UseNaturalTextProperty.Changed.AddClassHandler<Visual>((visual, _) => Apply(visual));
     }
@@ -26,7 +28,8 @@ public sealed class UiRenderingOptions : AvaloniaObject {
     public static void SetUseNaturalText(Visual visual, bool useNaturalText) =>
         visual.SetValue(UseNaturalTextProperty, useNaturalText);
 
-    private static void Apply(Visual visual) {
+    private static void Apply(Visual visual)
+    {
         var isEnabled = GetIsEnabled(visual);
         var hintingMode = GetUseNaturalText(visual) ? TextHintingMode.Light : TextHintingMode.Strong;
         TextOptions.SetTextRenderingMode(visual, isEnabled

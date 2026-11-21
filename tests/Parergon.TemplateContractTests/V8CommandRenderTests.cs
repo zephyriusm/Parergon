@@ -16,7 +16,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class V8CommandRenderTests {
+public sealed class V8CommandRenderTests
+{
     [Theory]
     [InlineData("minimal")]
     [InlineData("classic_camera")]
@@ -26,7 +27,8 @@ public sealed class V8CommandRenderTests {
     [InlineData("overlay_frame")]
     [InlineData("travel_journal")]
     public Task Native_review_accepts_every_production_v8_template_and_preserves_the_published_design(string directory) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var templatePath = fixture.Template(directory);
             var original = File.ReadAllBytes(templatePath);
@@ -61,7 +63,8 @@ public sealed class V8CommandRenderTests {
     [InlineData("minimal")]
     [InlineData("classic_camera")]
     public Task Render_command_exports_v8_with_production_geometry_and_keeps_existing_outputs(string directory) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var request = RenderCommandOptions.Parse([
                 "render", "--input", fixture.Sample.FilePath, "--template", fixture.Template(directory),
@@ -80,7 +83,8 @@ public sealed class V8CommandRenderTests {
 
     [Fact]
     public Task Rotated_photos_use_render_instead_of_an_unexecutable_native_review_request() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture(new ImageMetadata { Orientation = 6 });
             var command = new NativeReviewRequestCommand(fixture.Sample.FilePath, fixture.Template("minimal"),
                 fixture.Path("rotated.png"), fixture.Path("rotated.json"));
@@ -104,7 +108,8 @@ public sealed class V8CommandRenderTests {
     [InlineData("[]")]
     [InlineData("null")]
     public Task File_loading_preserves_path_aware_diagnostics_for_invalid_template_json(string json) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var template = fixture.Path("invalid.json");
             File.WriteAllText(template, json);
@@ -122,7 +127,8 @@ public sealed class V8CommandRenderTests {
 
     [Fact]
     public Task File_loading_preserves_the_read_error_wrapper_for_an_unreadable_template() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var template = fixture.Path("locked.json");
             File.Copy(fixture.Template("minimal"), template);
@@ -136,7 +142,8 @@ public sealed class V8CommandRenderTests {
         });
 
     [Fact]
-    public void Commands_accept_explicit_ppi_and_reject_duplicate_ppi_options() {
+    public void Commands_accept_explicit_ppi_and_reject_duplicate_ppi_options()
+    {
         var render = RenderCommandOptions.Parse([
             "render", "--input", "input.png", "--template", "template.json", "--output", "out.jpg", "--ppi", "300.5",
         ]);
@@ -156,10 +163,12 @@ public sealed class V8CommandRenderTests {
         ]));
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Parergon.V8Commands", Guid.NewGuid().ToString("N"));
 
-        public Fixture(ImageMetadata? metadata = null) {
+        public Fixture(ImageMetadata? metadata = null)
+        {
             Directory.CreateDirectory(_directory);
             Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
                 ?? throw new InvalidOperationException("The registered v8 sample is missing.");
@@ -169,14 +178,21 @@ public sealed class V8CommandRenderTests {
                 .BuildServiceProvider();
         }
 
-        public TemplatePreviewSample Sample { get; }
-        public ServiceProvider Services { get; }
+        public TemplatePreviewSample Sample
+        {
+            get;
+        }
+        public ServiceProvider Services
+        {
+            get;
+        }
         public string Path(string name) => System.IO.Path.Combine(_directory, name);
         public string Template(string name) => System.IO.Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json");
         public void Dispose() => Services.Dispose();
     }
 
-    private sealed class SampleMetadataSource(ImageMetadata metadata) : IImageMetadataSource {
+    private sealed class SampleMetadataSource(ImageMetadata metadata) : IImageMetadataSource
+    {
         public ImageMetadata Read(ImageMetadataReadRequest request) => metadata;
     }
 }

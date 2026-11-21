@@ -23,12 +23,14 @@ using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryV8TransactionTests {
+public sealed class GalleryV8TransactionTests
+{
     [Theory]
     [InlineData(typeof(ITemplateLibraryRepository))]
     [InlineData(typeof(GalleryInstanceService))]
     [InlineData(typeof(IGalleryTemplateRenderService))]
-    public Task Missing_v8_services_fail_workspace_creation_instead_of_opening_a_legacy_gallery(Type serviceType) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Missing_v8_services_fail_workspace_creation_instead_of_opening_a_legacy_gallery(Type serviceType) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var registrations = new ServiceCollection().AddWatermarkApplication();
         registrations.RemoveAll(serviceType);
         using var services = registrations.BuildServiceProvider();
@@ -37,7 +39,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Refreshing_the_library_keeps_the_photo_instance_and_unapplied_input() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Refreshing_the_library_keeps_the_photo_instance_and_unapplied_input() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var photo = fixture.AddPhoto("one");
@@ -68,7 +71,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task A_second_photo_validation_failure_keeps_both_previous_instances_and_their_snapshots() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_second_photo_validation_failure_keeps_both_previous_instances_and_their_snapshots() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -93,7 +97,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task A_revision_change_while_an_apply_waits_rejects_the_whole_batch_without_losing_the_newer_edit() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_revision_change_while_an_apply_waits_rejects_the_whole_batch_without_losing_the_newer_edit() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -127,7 +132,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Selection_changes_during_apply_do_not_redirect_the_captured_photo_targets() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Selection_changes_during_apply_do_not_redirect_the_captured_photo_targets() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -158,7 +164,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Preview_context_refresh_during_apply_preserves_every_previous_instance() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Preview_context_refresh_during_apply_preserves_every_previous_instance() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -181,7 +188,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Invalid_field_input_is_retained_and_valid_pt_text_uses_the_internal_ppi_default() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Invalid_field_input_is_retained_and_valid_pt_text_uses_the_internal_ppi_default() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var photo = fixture.AddPhoto("one");
@@ -217,7 +225,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Switching_photos_keeps_each_instances_uncommitted_field_buffer_separate() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Switching_photos_keeps_each_instances_uncommitted_field_buffer_separate() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -247,7 +256,8 @@ public sealed class GalleryV8TransactionTests {
     });
 
     [Fact]
-    public Task Late_preview_results_cannot_replace_a_different_photo_or_commit_after_disposal() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Late_preview_results_cannot_replace_a_different_photo_or_commit_after_disposal() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         var first = fixture.AddPhoto("one");
@@ -286,10 +296,12 @@ public sealed class GalleryV8TransactionTests {
     private static Task<bool> ApplyDraftToCheckedPhotosAsync(Fixture fixture) =>
         fixture.Gallery.ApplyDraftAsync(fixture.Instances.CreateDraft(fixture.Session.Images.First(photo => photo.WatermarkInstance is not null).WatermarkInstance!));
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
         private readonly TemplateLibraryDocument _document = StudioTestFixtures.Document();
-        public Fixture() {
+        public Fixture()
+        {
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(_document))
                 .AddSingleton<IGalleryTemplateRenderService>(Renderer)
@@ -301,41 +313,68 @@ public sealed class GalleryV8TransactionTests {
             Instances = _services.GetRequiredService<GalleryInstanceService>();
         }
         public ControlledRenderer Renderer { get; } = new();
-        public GalleryWorkspaceViewModel Gallery { get; }
+        public GalleryWorkspaceViewModel Gallery
+        {
+            get;
+        }
         public GalleryPhotoSessionViewModel Session => Gallery.Session;
-        public GalleryInstanceService Instances { get; }
+        public GalleryInstanceService Instances
+        {
+            get;
+        }
         public Task InitializeAsync() => Gallery.InitializeAsync(TestContext.Current.CancellationToken);
-        public ImageItemViewModel AddPhoto(string name, bool selected = true) {
+        public ImageItemViewModel AddPhoto(string name, bool selected = true)
+        {
             var size = new RasterImageSize(1000, 600);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = selected };
-            photo.WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
+                ImageFileFormat.Jpeg, size, size, 1), 192)
+            {
+                IsSelected = selected
+            };
+            photo.WatermarkInstance = Instances.Apply(_document with
+            {
+                Name = "Previous " + name
+            }, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }
         public LoadedImage Source(ImageItemViewModel photo) => new(photo.SourcePath, photo.Format, photo.EncodedPixelSize,
             null, new ImageMetadata { Orientation = 1, CameraModel = "Controlled camera" });
-        public void Dispose() {
+        public void Dispose()
+        {
             Gallery.Dispose();
             Renderer.CancelPending();
             _services.Dispose();
         }
     }
 
-    private sealed class ControlledRenderer : IGalleryTemplateRenderService {
+    private sealed class ControlledRenderer : IGalleryTemplateRenderService
+    {
         public List<GalleryPhotoRenderInput> Validations { get; } = [];
         public List<PreviewRequest> Previews { get; } = [];
-        public bool HoldPreviews { get; set; }
-        public Func<GalleryPhotoRenderInput, CancellationToken, Task<GalleryPhotoValidationResult>> Validation { get; set; } =
+        public bool HoldPreviews
+        {
+            get; set;
+        }
+        public Func<GalleryPhotoRenderInput, CancellationToken, Task<GalleryPhotoValidationResult>> Validation
+        {
+            get; set;
+        } =
             (_, _) => Task.FromResult<GalleryPhotoValidationResult>(null!);
-        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) {
+        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default)
+        {
             Validations.Add(input);
             return Validation(input, cancellationToken);
         }
         public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
-            CancellationToken cancellationToken = default) {
-            if (previewLongEdge == 192 || !HoldPreviews) return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            CancellationToken cancellationToken = default)
+        {
+            if (previewLongEdge == 192 || !HoldPreviews)
+            {
+                return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            }
+
             var request = new PreviewRequest(input, cancellationToken);
             Previews.Add(request);
             return request.Completion.Task; // Ignore cancellation deliberately to exercise stale-result protection.
@@ -343,7 +382,8 @@ public sealed class GalleryV8TransactionTests {
         public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
             OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
             CancellationToken cancellationToken = default) => Task.FromResult(new ExportResult(inputs.Count, inputs.Count, 0, false, []));
-        public TemplatePreviewResult Complete(PreviewRequest request) {
+        public TemplatePreviewResult Complete(PreviewRequest request)
+        {
             var size = new RasterImageSize(1000, 600);
             var output = new ContainerOutputContext(size, size, request.Input.OutputPpi);
             var rect = new DuRect(0, 0, output.PhotoSizeDu.Width, output.PhotoSizeDu.Height);
@@ -357,12 +397,17 @@ public sealed class GalleryV8TransactionTests {
             request.Completion.SetResult(result);
             return result;
         }
-        public void CancelPending() {
-            foreach (var request in Previews) request.Completion.TrySetCanceled(new CancellationToken(canceled: true));
+        public void CancelPending()
+        {
+            foreach (var request in Previews)
+            {
+                request.Completion.TrySetCanceled(new CancellationToken(canceled: true));
+            }
         }
     }
 
-    private sealed record PreviewRequest(GalleryPhotoRenderInput Input, CancellationToken Cancellation) {
+    private sealed record PreviewRequest(GalleryPhotoRenderInput Input, CancellationToken Cancellation)
+    {
         public TaskCompletionSource<TemplatePreviewResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

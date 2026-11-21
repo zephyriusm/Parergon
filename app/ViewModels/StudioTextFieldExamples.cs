@@ -3,8 +3,10 @@ using Parergon.App.Models.Images;
 namespace Parergon.App.ViewModels;
 
 /// <summary>Fixed explanations for Studio's field menu, independent of the preview photo.</summary>
-internal static class StudioTextFieldExamples {
-    public static string? Format(string field) => field switch {
+internal static class StudioTextFieldExamples
+{
+    public static string? Format(string field) => field switch
+    {
         MetadataFieldNames.CameraMake => "SONY",
         MetadataFieldNames.CameraModel => "ILCE-6700",
         MetadataFieldNames.LensMake => "SIGMA",

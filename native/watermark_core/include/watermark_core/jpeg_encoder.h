@@ -25,9 +25,8 @@ class JpegEncoder final {
 public:
     [[nodiscard]] ImageFormat format() const noexcept;
 
-    [[nodiscard]] ImageResult<EncodedImage> encode(
-        const DecodedImage& image,
-        const JpegEncodeOptions& options) const;
+    [[nodiscard]] ImageResult<EncodedImage> encode(const DecodedImage      &image,
+                                                   const JpegEncodeOptions &options) const;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

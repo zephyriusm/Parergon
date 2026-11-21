@@ -15,11 +15,13 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Phase 5: dragging in a real rendered preview — drop zones, combining, snapping, bars and handles.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioPreviewDragTests {
+public sealed class StudioPreviewDragTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public Task An_objects_outer_quarters_insert_beside_it_and_its_middle_combines() => Run(Classic(), async workspace => {
+    public Task An_objects_outer_quarters_insert_beside_it_and_its_middle_combines() => Run(Classic(), async workspace =>
+    {
         var settings = Region(workspace, "metadata-group");
         var y = settings.Y + settings.Height / 2;
         var before = workspace.PlanPreviewDrop("camera-brand", settings.X + settings.Width * 0.1, y, siblingsOnly: false)!;
@@ -54,7 +56,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task Between_two_rows_of_a_vertical_card_the_object_becomes_a_row() => Run(Classic(), async workspace => {
+    public Task Between_two_rows_of_a_vertical_card_the_object_becomes_a_row() => Run(Classic(), async workspace =>
+    {
         var settings = (ContainerNode)Root(workspace).Children.Single(slot => slot.Node.NodeId == "metadata-group").Node;
         var first = Region(workspace, settings.Children[0].Node.NodeId);
         var second = Region(workspace, settings.Children[1].Node.NodeId);
@@ -71,7 +74,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task Dropping_in_free_space_snaps_the_containers_alignment() => Run(StudioTestFixtures.Document(), async workspace => {
+    public Task Dropping_in_free_space_snaps_the_containers_alignment() => Run(StudioTestFixtures.Document(), async workspace =>
+    {
         workspace.SelectedNode = Assert.Single(workspace.RootNodes);
         workspace.AddTextCommand.Execute(null);
         await workspace.PreviewWork;
@@ -88,7 +92,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task A_frame_bar_dragged_to_another_edge_moves_there_and_offers_to_turn() => Run(Classic(), async workspace => {
+    public Task A_frame_bar_dragged_to_another_edge_moves_there_and_offers_to_turn() => Run(Classic(), async workspace =>
+    {
         var definition = workspace.ActiveDraft!.WorkingDefinition;
         var placement = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar.Id;
         var canvas = workspace.PreviewPlan!.Layout.Canvas;
@@ -104,7 +109,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task An_overlay_snaps_to_the_nearest_anchor_and_arrows_nudge_its_offset() => Run(StudioTestFixtures.Document(), async workspace => {
+    public Task An_overlay_snaps_to_the_nearest_anchor_and_arrows_nudge_its_offset() => Run(StudioTestFixtures.Document(), async workspace =>
+    {
         workspace.AddOverlayPlacementCommand.Execute(null);
         await workspace.PreviewWork;
         var overlay = workspace.ActiveDraft!.WorkingDefinition.Overlays.Single();
@@ -127,7 +133,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task Spacing_handles_change_the_gap_and_padding_of_the_selected_stack() => Run(Classic(), async workspace => {
+    public Task Spacing_handles_change_the_gap_and_padding_of_the_selected_stack() => Run(Classic(), async workspace =>
+    {
         workspace.SelectedNode = Assert.Single(workspace.RootNodes).Children.Single(node => node.NodeId == "metadata-group");
         var handles = workspace.PreviewHandles();
         Assert.Single(handles, handle => handle.Kind == StudioHandleKind.Gap);
@@ -147,7 +154,8 @@ public sealed class StudioPreviewDragTests {
         await Task.CompletedTask;
     });
 
-    private static Task Run(TemplateLibraryDocument document, Func<StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () => {
+    private static Task Run(TemplateLibraryDocument document, Func<StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var store = Path.Combine(Path.GetTempPath(), "parergon-drag-" + Guid.NewGuid().ToString("N"));
         var localization = new LocalizationService("zh-CN", preferencePath: null);
         using var services = new ServiceCollection().AddWatermarkApplication()
@@ -155,7 +163,8 @@ public sealed class StudioPreviewDragTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
             .BuildServiceProvider();
-        try {
+        try
+        {
             var repository = new ControlledStudioRepository(document);
             using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
                 new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
@@ -165,13 +174,19 @@ public sealed class StudioPreviewDragTests {
             await workspace.SetPreviewPhotoAsync(sample.Path, TestContext.Current.CancellationToken, sample.Metadata);
             Assert.False(workspace.HasPreviewError, workspace.PreviewError);
             await test(workspace);
-        } finally {
-            if (Directory.Exists(store)) Directory.Delete(store, recursive: true);
+        }
+        finally
+        {
+            if (Directory.Exists(store))
+            {
+                Directory.Delete(store, recursive: true);
+            }
         }
     });
 
     [Fact]
-    public Task The_whole_layout_marks_edge_thickness_and_bar_content_lined_up_with_the_photo() => Run(Classic(), async workspace => {
+    public Task The_whole_layout_marks_edge_thickness_and_bar_content_lined_up_with_the_photo() => Run(Classic(), async workspace =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         await workspace.PreviewWork;
         var guides = workspace.LayoutGuides();
@@ -183,15 +198,19 @@ public sealed class StudioPreviewDragTests {
         Assert.Equal(photo.X + 24, content.X, 3);
         // The bar's inset at each end equals the border beside it, so both lines along its content light up.
         Assert.Equal(2, guides.Count(guide => guide.Kind == StudioLayoutGuideKind.AlignedGuide));
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
+        {
             var view = new Parergon.App.Views.StudioView { DataContext = workspace };
             var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
             window.Show();
-            try {
+            try
+            {
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 StudioInteractionViewTests.Capture(view, "studio-layout-guides");
-            } finally {
+            }
+            finally
+            {
                 window.Close();
             }
         }
@@ -207,7 +226,8 @@ public sealed class StudioPreviewDragTests {
     });
 
     [Fact]
-    public Task The_info_bar_view_shows_the_selected_bar_and_the_finished_photo_shows_everything() => Run(Classic(), async workspace => {
+    public Task The_info_bar_view_shows_the_selected_bar_and_the_finished_photo_shows_everything() => Run(Classic(), async workspace =>
+    {
         await workspace.PreviewWork;
         var canvas = workspace.PreviewPlan!.Layout.Canvas;
         // An opened draft selects its first object, so the centre starts at its info bar.
@@ -227,14 +247,18 @@ public sealed class StudioPreviewDragTests {
         Assert.True(viewport.Height < canvas.Height / 2);
         var crop = Assert.IsType<Avalonia.Media.Imaging.CroppedBitmap>(workspace.PreviewImage);
         Assert.True(crop.SourceRect.Height < workspace.PreviewBitmap!.PixelSize.Height / 2);
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
+        {
             var view = new Parergon.App.Views.StudioView { DataContext = workspace };
             var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
             window.Show();
-            try {
+            try
+            {
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 StudioInteractionViewTests.Capture(view, "studio-centre-infobar");
-            } finally {
+            }
+            finally
+            {
                 window.Close();
             }
         }
@@ -259,28 +283,40 @@ public sealed class StudioPreviewDragTests {
     [InlineData(StudioStarterLayouts.Overlay)]
     [InlineData(StudioStarterLayouts.Frame)]
     [InlineData(StudioStarterLayouts.Composite)]
-    public Task Every_starting_layout_renders_on_the_sample_photo(string starter) => Run(Starter(starter), async workspace => {
+    public Task Every_starting_layout_renders_on_the_sample_photo(string starter) => Run(Starter(starter), async workspace =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         await workspace.PreviewWork;
         Assert.False(workspace.HasPreviewError, workspace.PreviewError);
         Assert.NotNull(workspace.PreviewPlan);
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY"))) {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
+        {
             var view = new Parergon.App.Views.StudioView { DataContext = workspace };
             var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
             window.Show();
-            try {
+            try
+            {
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 StudioInteractionViewTests.Capture(view, "studio-starter-" + starter);
-            } finally {
+            }
+            finally
+            {
                 window.Close();
             }
         }
     });
 
-    private static TemplateLibraryDocument Starter(string key) {
+    private static TemplateLibraryDocument Starter(string key)
+    {
         var snapshot = Serializer.CreateSnapshot(StudioStarterLayouts.Load(Serializer, key));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 
     private static DuRect Region(StudioWorkspaceViewModel workspace, string nodeId) => Assert.Single(workspace.PreviewRegions(nodeId));
@@ -290,11 +326,18 @@ public sealed class StudioPreviewDragTests {
 
     private static string[] RootIds(StudioWorkspaceViewModel workspace) => [.. Root(workspace).Children.Select(slot => slot.Node.NodeId)];
 
-    private static TemplateLibraryDocument Classic() {
+    private static TemplateLibraryDocument Classic()
+    {
         var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 }

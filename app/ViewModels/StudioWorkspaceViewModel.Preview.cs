@@ -1,7 +1,7 @@
 using System.Globalization;
-using Parergon.App.Models.Images;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
@@ -9,7 +9,8 @@ using Parergon.App.Services.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class StudioWorkspaceViewModel {
+public sealed partial class StudioWorkspaceViewModel
+{
     private readonly ITemplatePreviewService? _previewService;
     private readonly StudioSamplePhoto? _samplePhoto;
     private bool _previewIsSample;
@@ -43,12 +44,21 @@ public sealed partial class StudioWorkspaceViewModel {
     public bool IsPreviewBusy => _isPreviewBusy;
     public bool CanChoosePreviewPhoto => HasDraft && !IsModalOpen && !_disposed && _previewService is not null;
     private bool CanRefreshPreview => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
-    public AsyncRelayCommand RefreshPreviewCommand { get; }
+    public AsyncRelayCommand RefreshPreviewCommand
+    {
+        get;
+    }
     public Task PreviewWork { get; private set; } = Task.CompletedTask;
 
-    public string PreviewContextSummary {
-        get {
-            if (_previewPlan is null) return "";
+    public string PreviewContextSummary
+    {
+        get
+        {
+            if (_previewPlan is null)
+            {
+                return "";
+            }
+
             var output = _previewPlan.OutputContext;
             var dimensions = $"{output.TargetPhotoSize.Width} × {output.TargetPhotoSize.Height} px";
             return output.OutputPpi is { } ppi ? dimensions + " · " + ppi.ToString("0.##", CultureInfo.InvariantCulture) + " PPI" : dimensions;
@@ -59,51 +69,86 @@ public sealed partial class StudioWorkspaceViewModel {
         SetPreviewPhotoCoreAsync(path, metadataOverride, isSample: false, cancellationToken);
 
     /// <summary>A draft opened without a photo is previewed on the sample, so the preview is never empty.</summary>
-    private void ShowSampleIfNoPhoto() {
+    private void ShowSampleIfNoPhoto()
+    {
         if (_disposed || !HasDraft || _previewService is null || !string.IsNullOrEmpty(_previewPhotoPath)
-            || _samplePhoto is not { IsAvailable: true } sample) return;
+            || _samplePhoto is not { IsAvailable: true } sample)
+        {
+            return;
+        }
+
         _ = SetPreviewPhotoCoreAsync(sample.Path, sample.Metadata, isSample: true, _lifetime.Token);
     }
 
-    private Task SetPreviewPhotoCoreAsync(string path, ImageMetadataOverride? metadataOverride, bool isSample, CancellationToken cancellationToken) {
-        if (_disposed) return Task.CompletedTask;
+    private Task SetPreviewPhotoCoreAsync(string path, ImageMetadataOverride? metadataOverride, bool isSample, CancellationToken cancellationToken)
+    {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _previewPhotoPath = Path.GetFullPath(path);
         _previewIsSample = isSample;
         OnPropertyChanged(nameof(IsPreviewSample));
         OnPropertyChanged(nameof(ShowsChoosePhotoHint));
-        _previewMetadataOverride = metadataOverride is null ? null : metadataOverride with { };
+        _previewMetadataOverride = metadataOverride is null ? null : metadataOverride with
+        {
+        };
         OnPropertyChanged(nameof(PreviewPhotoPath));
         OnPropertyChanged(nameof(PreviewPhotoName));
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         return QueuePreview(cancellationToken);
     }
 
-    public void ReportPreviewSelectionFailure(string message) {
-        if (_disposed) return;
+    public void ReportPreviewSelectionFailure(string message)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
         ClearPreview();
         SetPreviewError(string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"), message));
     }
 
     private Task RefreshPreviewAsync(CancellationToken cancellationToken) => QueuePreview(cancellationToken);
 
-    private void UpdatePreviewForDraft() {
+    private void UpdatePreviewForDraft()
+    {
         var draftId = HasDraft ? _activeDraft!.DraftId : null;
         var definition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-        if (_previewDraftId == draftId && ReferenceEquals(_previewDefinition, definition)) return;
+        if (_previewDraftId == draftId && ReferenceEquals(_previewDefinition, definition))
+        {
+            return;
+        }
+
         _previewDraftId = draftId;
         _previewDefinition = definition;
         QueuePreview();
     }
 
-    private Task QueuePreview(CancellationToken cancellationToken = default) {
+    private Task QueuePreview(CancellationToken cancellationToken = default)
+    {
         var draft = _activeDraft;
         // The same draft keeps showing its last good image until the new one is ready or fails.
         var keepImage = draft is { IsClosed: false } && _renderedDraftId == draft.DraftId && _renderedPhotoPath == _previewPhotoPath;
-        if (keepImage) CancelPreviewRender();
-        else ClearPreview();
-        if (_disposed || !HasDraft || _previewService is null || string.IsNullOrEmpty(_previewPhotoPath)) {
-            if (keepImage) ClearPreview();
+        if (keepImage)
+        {
+            CancelPreviewRender();
+        }
+        else
+        {
+            ClearPreview();
+        }
+
+        if (_disposed || !HasDraft || _previewService is null || string.IsNullOrEmpty(_previewPhotoPath))
+        {
+            if (keepImage)
+            {
+                ClearPreview();
+            }
+
             PreviewWork = Task.CompletedTask;
             return PreviewWork;
         }
@@ -116,10 +161,15 @@ public sealed partial class StudioWorkspaceViewModel {
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
         var definition = PreviewDesign(draft);
-        if (_previewIsSample) {
+        if (_previewIsSample)
+        {
             var placeholders = StudioSamplePhoto.ShowMissingFields(definition);
             // A template whose rules forbid the placeholder is previewed with its own policy.
-            try { _serializer.CreateSnapshot(placeholders); definition = placeholders; }
+            try
+            {
+                _serializer.CreateSnapshot(placeholders);
+                definition = placeholders;
+            }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.Text.Json.JsonException) { }
         }
         PreviewWork = RenderPreviewAsync(draft.DraftId, definition,
@@ -128,13 +178,16 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     private async Task RenderPreviewAsync(string draftId, TemplateDefinition definition,
-        string photoPath, double? ppi, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation) {
-        try {
+        string photoPath, double? ppi, ImageMetadataOverride? metadataOverride, long generation, CancellationTokenSource cancellation)
+    {
+        try
+        {
             var snapshot = _serializer.CreateSnapshot(definition);
             var result = metadataOverride is null
                 ? await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
                 : await _previewService!.RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, ppi, 1280, cancellation.Token);
-            if (!IsCurrentPreview(draftId, generation) || cancellation.IsCancellationRequested) {
+            if (!IsCurrentPreview(draftId, generation) || cancellation.IsCancellationRequested)
+            {
                 result.Bitmap.Dispose();
                 return;
             }
@@ -143,16 +196,31 @@ public sealed partial class StudioWorkspaceViewModel {
             _renderedPhotoPath = photoPath;
             SetPreviewError("");
             SetPreviewBitmap(result.Bitmap);
-        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
-        } catch (Exception exception) {
-            if (IsCurrentPreview(draftId, generation)) {
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (IsCurrentPreview(draftId, generation))
+            {
                 var message = exception is StudioInputException input ? Text(input.ResourceKey, input.Message)
                     : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"), exception.Message);
                 SetPreviewError(message);
             }
-        } finally {
-            if (IsCurrentPreview(draftId, generation)) SetPreviewBusy(false);
-            if (ReferenceEquals(_previewCancellation, cancellation)) _previewCancellation = null;
+        }
+        finally
+        {
+            if (IsCurrentPreview(draftId, generation))
+            {
+                SetPreviewBusy(false);
+            }
+
+            if (ReferenceEquals(_previewCancellation, cancellation))
+            {
+                _previewCancellation = null;
+            }
+
             cancellation.Dispose();
         }
     }
@@ -160,7 +228,8 @@ public sealed partial class StudioWorkspaceViewModel {
     private bool IsCurrentPreview(string draftId, long generation) => !_disposed && generation == _previewGeneration
         && _activeDraft is { IsClosed: false } draft && draft.DraftId == draftId;
 
-    private void ClearPreview() {
+    private void ClearPreview()
+    {
         CancelPreviewRender();
         _renderedDraftId = null;
         _renderedPhotoPath = null;
@@ -170,7 +239,8 @@ public sealed partial class StudioWorkspaceViewModel {
         SetPreviewBusy(false);
     }
 
-    private void CancelPreviewRender() {
+    private void CancelPreviewRender()
+    {
         _previewGeneration = checked(_previewGeneration + 1);
         var cancellation = _previewCancellation;
         _previewCancellation = null;
@@ -178,7 +248,8 @@ public sealed partial class StudioWorkspaceViewModel {
         // The running operation owns and disposes its linked cancellation source.
     }
 
-    private void SetPreviewBitmap(WriteableBitmap? bitmap) {
+    private void SetPreviewBitmap(WriteableBitmap? bitmap)
+    {
         var previous = _previewBitmap;
         _previewBitmap = bitmap;
         OnPropertyChanged(nameof(PreviewBitmap));
@@ -193,7 +264,8 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private void SetPreviewBusy(bool value) => SetProperty(ref _isPreviewBusy, value, nameof(IsPreviewBusy));
 
-    private void SetPreviewError(string value) {
+    private void SetPreviewError(string value)
+    {
         SetProperty(ref _previewError, value, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
         RefreshErrorCommands();

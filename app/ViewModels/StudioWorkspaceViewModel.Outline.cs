@@ -7,13 +7,17 @@ using Parergon.App.Services.Templates.Studio;
 namespace Parergon.App.ViewModels;
 
 /// <summary>Where a dragged object lands relative to the object under the pointer.</summary>
-public enum StudioDropPosition { Before, After, Inside }
+public enum StudioDropPosition
+{
+    Before, After, Inside
+}
 
 /// <summary>
 /// The outline: Ctrl/Shift multi-selection, its right-click commands, drag to reorder or move,
 /// and the preview's click-to-select that keeps the outline in step.
 /// </summary>
-public sealed partial class StudioWorkspaceViewModel {
+public sealed partial class StudioWorkspaceViewModel
+{
     private IReadOnlyList<StudioNodeViewModel> _outlineSelection = [];
     private RelayCommand? _duplicateHereCommand;
     private RelayCommand? _combineSelectionCommand;
@@ -29,25 +33,41 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private bool CanDuplicateHere => CanStructureEdit && SelectedNode is { IsRoot: false } node && Parent(node)?.Node is ContainerNode { Layout: StackLayout };
 
-    private bool CanCombineSelection {
-        get {
-            if (!CanStructureEdit || !HasDraft) return false;
+    private bool CanCombineSelection
+    {
+        get
+        {
+            if (!CanStructureEdit || !HasDraft)
+            {
+                return false;
+            }
+
             var selection = OutlineSelection;
-            if (selection.Count == 0 || selection.Any(node => node.IsRoot) || selection.Select(node => node.ParentNodeId).Distinct().Count() != 1) return false;
-            if (StudioStructureEditor.CardAncestor(_activeDraft!.WorkingDefinition, selection[0].ParentNodeId!) is not null) return false;
+            if (selection.Count == 0 || selection.Any(node => node.IsRoot) || selection.Select(node => node.ParentNodeId).Distinct().Count() != 1)
+            {
+                return false;
+            }
+
+            if (StudioStructureEditor.CardAncestor(_activeDraft!.WorkingDefinition, selection[0].ParentNodeId!) is not null)
+            {
+                return false;
+            }
+
             return selection.Count == 1 ? !selection[0].IsCard : selection.All(node => !node.IsCard);
         }
     }
 
     /// <summary>Called by the outline when its selection changes; the last item is the one inspected.</summary>
-    public void SetOutlineSelection(IEnumerable<StudioNodeViewModel> nodes) {
+    public void SetOutlineSelection(IEnumerable<StudioNodeViewModel> nodes)
+    {
         var ids = nodes.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
         _outlineSelection = [.. Flatten(RootNodes).Where(node => ids.Contains(node.NodeId))];
         OnPropertyChanged(nameof(OutlineSelection));
         RefreshOutlineCommands();
     }
 
-    private void RefreshOutlineCommands() {
+    private void RefreshOutlineCommands()
+    {
         _duplicateHereCommand?.NotifyCanExecuteChanged();
         _combineSelectionCommand?.NotifyCanExecuteChanged();
     }
@@ -55,10 +75,16 @@ public sealed partial class StudioWorkspaceViewModel {
     private StudioNodeViewModel? Parent(StudioNodeViewModel node) =>
         node.ParentNodeId is { } id ? Flatten(RootNodes).FirstOrDefault(item => item.NodeId == id) : null;
 
-    private void DuplicateHere() {
-        if (!CanDuplicateHere) return;
+    private void DuplicateHere()
+    {
+        if (!CanDuplicateHere)
+        {
+            return;
+        }
+
         var node = SelectedNode!;
-        RunCompositionEdit(() => {
+        RunCompositionEdit(() =>
+        {
             var draft = _activeDraft!;
             var parent = (ContainerNode)FindNode(draft.WorkingDefinition, node.ParentNodeId!)!;
             var layout = parent.Children[node.Index].Layout;
@@ -67,24 +93,40 @@ public sealed partial class StudioWorkspaceViewModel {
         });
     }
 
-    private void CombineSelection() {
-        if (!CanCombineSelection) return;
+    private void CombineSelection()
+    {
+        if (!CanCombineSelection)
+        {
+            return;
+        }
+
         var ids = OutlineSelection.Select(node => node.NodeId).ToArray();
         _outlineSelection = [];
         RunStructureEdit(capture => _structureEditor.CombineAsCard(capture.Definition, ids));
     }
 
     /// <summary>Removes every selected object (an info bar root stays).</summary>
-    private void RemoveSelection() {
+    private void RemoveSelection()
+    {
         var ids = OutlineSelection.Where(node => !node.IsRoot).Select(node => node.NodeId).ToArray();
-        if (ids.Length == 0) return;
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
         _outlineSelection = [];
-        RunStructureEdit(capture => {
+        RunStructureEdit(capture =>
+        {
             StudioStructureEditResult? result = null;
             var definition = capture.Definition;
             // A selected object inside another selected one goes with its ancestor.
-            foreach (var id in ids.Where(id => FindNode(definition, id) is not null)) {
-                if (FindNode(definition, id) is null) continue;
+            foreach (var id in ids.Where(id => FindNode(definition, id) is not null))
+            {
+                if (FindNode(definition, id) is null)
+                {
+                    continue;
+                }
+
                 result = _structureEditor.RemoveNode(definition, id);
                 definition = result.Definition;
             }
@@ -100,13 +142,23 @@ public sealed partial class StudioWorkspaceViewModel {
         CanStructureEdit && DropDestination(nodeId, targetId, position) is not null;
 
     /// <summary>Moves the object to the drop point as one undoable step.</summary>
-    public void DropNode(string nodeId, string targetId, StudioDropPosition position) {
-        if (!CanDropNode(nodeId, targetId, position)) return;
+    public void DropNode(string nodeId, string targetId, StudioDropPosition position)
+    {
+        if (!CanDropNode(nodeId, targetId, position))
+        {
+            return;
+        }
+
         var (parentId, index) = DropDestination(nodeId, targetId, position)!.Value;
         var source = Flatten(RootNodes).First(node => node.NodeId == nodeId);
-        if (source.ParentNodeId == parentId && source.Index == index) return;
+        if (source.ParentNodeId == parentId && source.Index == index)
+        {
+            return;
+        }
+
         _outlineSelection = [];
-        RunStructureEdit(capture => {
+        RunStructureEdit(capture =>
+        {
             var parent = (ContainerNode)FindNode(capture.Definition, source.ParentNodeId!)!;
             var layout = parent.Children[source.Index].Layout;
             return _structureEditor.MoveNode(capture.Definition, nodeId, parentId, index, layout);
@@ -114,41 +166,83 @@ public sealed partial class StudioWorkspaceViewModel {
     }
 
     /// <summary>The destination container and insertion index (counted after removing the source), or null.</summary>
-    private (string ParentId, int Index)? DropDestination(string nodeId, string targetId, StudioDropPosition position) {
-        if (!HasDraft || nodeId == targetId) return null;
+    private (string ParentId, int Index)? DropDestination(string nodeId, string targetId, StudioDropPosition position)
+    {
+        if (!HasDraft || nodeId == targetId)
+        {
+            return null;
+        }
+
         var nodes = Flatten(RootNodes).ToArray();
         var source = nodes.FirstOrDefault(node => node.NodeId == nodeId);
         var target = nodes.FirstOrDefault(node => node.NodeId == targetId);
-        if (source is null || target is null || source.IsRoot) return null;
-        if (Flatten([source]).Any(node => node.NodeId == targetId)) return null;
+        if (source is null || target is null || source.IsRoot)
+        {
+            return null;
+        }
+
+        if (Flatten([source]).Any(node => node.NodeId == targetId))
+        {
+            return null;
+        }
+
         StudioNodeViewModel? parent;
         int index;
-        if (position == StudioDropPosition.Inside) {
-            if (target.Node is not ContainerNode { Layout: StackLayout }) return null;
+        if (position == StudioDropPosition.Inside)
+        {
+            if (target.Node is not ContainerNode { Layout: StackLayout })
+            {
+                return null;
+            }
+
             parent = target;
             index = target.Children.Count;
-        } else {
-            if (target.IsRoot) return null;
+        }
+        else
+        {
+            if (target.IsRoot)
+            {
+                return null;
+            }
+
             parent = Parent(target);
-            if (parent?.Node is not ContainerNode { Layout: StackLayout }) return null;
+            if (parent?.Node is not ContainerNode { Layout: StackLayout })
+            {
+                return null;
+            }
+
             index = target.Index + (position == StudioDropPosition.After ? 1 : 0);
         }
-        if (source.ParentNodeId == parent.NodeId && source.Index < index) index--;
+        if (source.ParentNodeId == parent.NodeId && source.Index < index)
+        {
+            index--;
+        }
+
         var definition = _activeDraft!.WorkingDefinition;
         var carriesCard = Flatten([source]).Any(node => node.IsCard);
-        if (carriesCard && StudioStructureEditor.CardAncestor(definition, parent.NodeId) is not null) return null;
+        if (carriesCard && StudioStructureEditor.CardAncestor(definition, parent.NodeId) is not null)
+        {
+            return null;
+        }
+
         return (parent.NodeId, index);
     }
 
-    private static DesignNode? FindNode(TemplateDefinition definition, string id) {
+    private static DesignNode? FindNode(TemplateDefinition definition, string id)
+    {
         DesignNode? Find(DesignNode node) => node.NodeId == id ? node
             : node is ContainerNode container ? container.Children.Select(slot => Find(slot.Node)).FirstOrDefault(found => found is not null) : null;
         return definition.InfoBars.Select(bar => Find(bar.Root)).FirstOrDefault(found => found is not null);
     }
 
     /// <summary>The object drawn at a canvas point of the preview (deepest first), or null.</summary>
-    public string? NodeAtPreviewPoint(double xDu, double yDu) {
-        if (PreviewPlan is not { } plan || !HasDraft) return null;
+    public string? NodeAtPreviewPoint(double xDu, double yDu)
+    {
+        if (PreviewPlan is not { } plan || !HasDraft)
+        {
+            return null;
+        }
+
         var targets = Flatten(RootNodes).Select(node => (CapabilityTarget)new NodeCapabilityTarget { NodeId = node.NodeId });
         return (GalleryPreviewObjectLocator.HitTest(plan, targets, xDu, yDu) as NodeCapabilityTarget)?.NodeId;
     }
@@ -158,8 +252,13 @@ public sealed partial class StudioWorkspaceViewModel {
         ? GalleryPreviewObjectLocator.GetRegions(plan, new NodeCapabilityTarget { NodeId = nodeId }) : [];
 
     /// <summary>Selects the object clicked in the preview, keeping the outline in step.</summary>
-    public bool SelectNodeAtPreviewPoint(double xDu, double yDu) {
-        if (NodeAtPreviewPoint(xDu, yDu) is not { } id || Flatten(RootNodes).FirstOrDefault(node => node.NodeId == id) is not { } node) return false;
+    public bool SelectNodeAtPreviewPoint(double xDu, double yDu)
+    {
+        if (NodeAtPreviewPoint(xDu, yDu) is not { } id || Flatten(RootNodes).FirstOrDefault(node => node.NodeId == id) is not { } node)
+        {
+            return false;
+        }
+
         _outlineSelection = [];
         SelectedNode = node;
         OnPropertyChanged(nameof(OutlineSelection));

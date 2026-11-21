@@ -7,19 +7,22 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ApplicationConfigurationServiceTests : IDisposable {
+public sealed class ApplicationConfigurationServiceTests : IDisposable
+{
     private readonly string _directory = Path.Combine(
         AppContext.BaseDirectory, "test-artifacts", "application-configuration", Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public void ApplicationPathsUseParergonSettingsJson() {
+    public void ApplicationPathsUseParergonSettingsJson()
+    {
         var paths = new ApplicationDataPaths(_directory);
 
         Assert.Equal(Path.Combine(_directory, "Parergon", "settings.json"), paths.SettingsPath);
     }
 
     [Fact]
-    public void LoadingMissingFilesDoesNotCreateDirectories() {
+    public void LoadingMissingFilesDoesNotCreateDirectories()
+    {
         var service = new ApplicationConfigurationService(
             Path.Combine(_directory, "config", "defaults.json"),
             Path.Combine(_directory, "user", "settings.json"));
@@ -30,7 +33,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void NullPathsAllowInMemoryPreferences() {
+    public void NullPathsAllowInMemoryPreferences()
+    {
         var service = new ApplicationConfigurationService(null, null);
         var changes = 0;
         service.Changed += (_, _) => changes++;
@@ -44,7 +48,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void PreferencesPersistAcrossRestartAndReturningToDefaultRemovesOverride() {
+    public void PreferencesPersistAcrossRestartAndReturningToDefaultRemovesOverride()
+    {
         var settingsPath = Path.Combine(_directory, "settings.json");
         var service = new ApplicationConfigurationService(null, settingsPath);
 
@@ -63,7 +68,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void UserFalseOverridesADefaultTrue() {
+    public void UserFalseOverridesADefaultTrue()
+    {
         var defaultsPath = Write("defaults.json", """
             { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
             """);
@@ -78,7 +84,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void RetiredTemplateDefaultsInOlderSettingsAreIgnoredAndDroppedOnTheNextSave() {
+    public void RetiredTemplateDefaultsInOlderSettingsAreIgnoredAndDroppedOnTheNextSave()
+    {
         var settingsPath = Write("settings.json", """
             {
               "schemaVersion": 1,
@@ -99,7 +106,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void SameValueDoesNotWriteOrRaiseChanged() {
+    public void SameValueDoesNotWriteOrRaiseChanged()
+    {
         var settingsPath = Write("settings.json", """{"schemaVersion":1} """);
         var original = File.ReadAllText(settingsPath);
         var service = new ApplicationConfigurationService(null, settingsPath);
@@ -121,7 +129,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     [InlineData("{\"schemaVersion\":1,\"global\":null}")]
     [InlineData("{\"schemaVersion\":1,\"unknown\":true}")]
     [InlineData("{\"schemaVersion\":1,\"global\":{\"cameraModelSymbols\":true,\"cameraModelSymbols\":false}}")]
-    public void InvalidUserConfigurationFallsBackToValidDefaults(string invalidJson) {
+    public void InvalidUserConfigurationFallsBackToValidDefaults(string invalidJson)
+    {
         var defaultsPath = Write("defaults.json", """
             { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
             """);
@@ -135,7 +144,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void InvalidDefaultsFallBackToBuiltInWhileValidUserSettingsStillLoad() {
+    public void InvalidDefaultsFallBackToBuiltInWhileValidUserSettingsStillLoad()
+    {
         var defaultsPath = Write("defaults.json", """{"schemaVersion":99}""");
         var settingsPath = Write("settings.json", """
             { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
@@ -151,7 +161,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     [InlineData("{")]
     [InlineData("{\"schemaVersion\":99,\"global\":{\"cameraModelSymbols\":true}}")]
     [InlineData("{\"schemaVersion\":1,\"futureSetting\":true}")]
-    public void InvalidSettingsAreBackedUpByteForByteOnlyWhenFirstReplaced(string invalidJson) {
+    public void InvalidSettingsAreBackedUpByteForByteOnlyWhenFirstReplaced(string invalidJson)
+    {
         Directory.CreateDirectory(_directory);
         var settingsPath = Path.Combine(_directory, "settings.json");
         byte[] originalBytes = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(invalidJson)];
@@ -180,13 +191,15 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public async Task ReplacingSettingsWaitsOutABriefLockHeldByAnotherReader() {
+    public async Task ReplacingSettingsWaitsOutABriefLockHeldByAnotherReader()
+    {
         Directory.CreateDirectory(_directory);
         var settingsPath = Write("settings.json", "old");
         var replacement = Write(".settings-replacement.tmp", "new");
         // Without FileShare.Delete, Windows refuses to replace the file while this handle is open.
         var reader = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () => {
+        var release = Task.Run(async () =>
+        {
             await Task.Delay(60, TestContext.Current.CancellationToken);
             await reader.DisposeAsync();
         }, TestContext.Current.CancellationToken);
@@ -199,12 +212,18 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void ReplacingSettingsStillFailsWhenTheLockOutlastsTheRetries() {
-        if (!OperatingSystem.IsWindows()) return;
+    public void ReplacingSettingsStillFailsWhenTheLockOutlastsTheRetries()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         Directory.CreateDirectory(_directory);
         var settingsPath = Write("settings.json", "old");
         var replacement = Write(".settings-replacement.tmp", "new");
-        using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+        using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
             var error = Assert.ThrowsAny<Exception>(() => ApplicationConfigurationService.ReplaceWithRetry(replacement, settingsPath));
             Assert.True(error is UnauthorizedAccessException or IOException, error.GetType().Name);
         }
@@ -213,7 +232,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void InvalidEncodingIsPreservedWithoutTranscodingInBackup() {
+    public void InvalidEncodingIsPreservedWithoutTranscodingInBackup()
+    {
         Directory.CreateDirectory(_directory);
         var settingsPath = Path.Combine(_directory, "settings.json");
         byte[] originalBytes = [0xFF, 0xFE, 0xFD, 0x00, 0x80];
@@ -227,14 +247,16 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void FailedBackupPreservesOriginalAndCanBeRetriedAfterAccessIsRestored() {
+    public void FailedBackupPreservesOriginalAndCanBeRetriedAfterAccessIsRestored()
+    {
         var settingsPath = Write("settings.json", "Invalid configuration");
         var originalBytes = File.ReadAllBytes(settingsPath);
         var service = new ApplicationConfigurationService(null, settingsPath);
         var changes = 0;
         service.Changed += (_, _) => changes++;
 
-        using (var lockedSettings = new FileStream(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+        using (var lockedSettings = new FileStream(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
             var exception = Record.Exception(() => service.SetCameraModelSymbols(true));
             Assert.True(exception is IOException or UnauthorizedAccessException,
                 $"Expected a backup failure, received {exception?.GetType().Name ?? "no exception"}.");
@@ -252,7 +274,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void FailedSaveDoesNotPublishNewValueOrRaiseChanged() {
+    public void FailedSaveDoesNotPublishNewValueOrRaiseChanged()
+    {
         Directory.CreateDirectory(_directory);
         var service = new ApplicationConfigurationService(null, _directory);
         var changes = 0;
@@ -267,7 +290,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     }
 
     [Fact]
-    public void ExportDefaultsAndSkipDialogPersistSparsely() {
+    public void ExportDefaultsAndSkipDialogPersistSparsely()
+    {
         var settingsPath = Path.Combine(_directory, "settings.json");
         var service = new ApplicationConfigurationService(null, settingsPath);
         var customFolder = Path.Combine(_directory, "CustomExports");
@@ -292,7 +316,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
     [Theory]
     [InlineData("{\"schemaVersion\":1,\"export\":{\"defaultJpegQuality\":101}}")]
     [InlineData("{\"schemaVersion\":1,\"export\":{\"outputSuffix\":\"bad/suffix\"}}")]
-    public void InvalidExportSettingsFallBackToDefaults(string invalidJson) {
+    public void InvalidExportSettingsFallBackToDefaults(string invalidJson)
+    {
         var settingsPath = Write("settings.json", invalidJson);
         var service = new ApplicationConfigurationService(null, settingsPath);
 
@@ -301,13 +326,16 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable {
         Assert.Equal("_watermarked", service.Configuration.Export.OutputSuffix);
     }
 
-    public void Dispose() {
-        if (Directory.Exists(_directory)) {
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+        {
             Directory.Delete(_directory, recursive: true);
         }
     }
 
-    private string Write(string name, string content) {
+    private string Write(string name, string content)
+    {
         Directory.CreateDirectory(_directory);
         var path = Path.Combine(_directory, name);
         File.WriteAllText(path, content);

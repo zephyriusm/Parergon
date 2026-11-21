@@ -13,9 +13,8 @@ class PngDecoder final : public ImageDecoder {
 public:
     [[nodiscard]] ImageFormat format() const noexcept override;
 
-    [[nodiscard]] ImageResult<DecodedImage> decode(
-        const std::filesystem::path& path,
-        const DecodeOptions& options) override;
+    [[nodiscard]] ImageResult<DecodedImage> decode(const std::filesystem::path &path,
+                                                   const DecodeOptions         &options) override;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

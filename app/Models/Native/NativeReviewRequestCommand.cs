@@ -9,8 +9,12 @@ public sealed record NativeReviewRequestCommand(
     string InputPath,
     string TemplatePath,
     string OutputPath,
-    string RequestPath) {
-    public double? OutputPpi { get; init; }
+    string RequestPath)
+{
+    public double? OutputPpi
+    {
+        get; init;
+    }
 }
 
 public sealed record NativeReviewRequestGenerationResult(

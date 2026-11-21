@@ -3,7 +3,10 @@ using Parergon.App.Services.Localization;
 namespace Parergon.App.ViewModels;
 
 /// <summary>The editor blocks an inspector card is composed of, in display order.</summary>
-public enum GalleryEditorBlockKind { Visibility, TextContent, Graphic, Typography, Arrangement, Box, Size, Placement, Other }
+public enum GalleryEditorBlockKind
+{
+    Visibility, TextContent, Graphic, Typography, Arrangement, Box, Size, Placement, Other
+}
 
 /// <summary>
 /// Maps each capability property to the block that edits it. Cards are assembled from
@@ -12,8 +15,10 @@ public enum GalleryEditorBlockKind { Visibility, TextContent, Graphic, Typograph
 /// without an entry falls back by prefix, then to <see cref="GalleryEditorBlockKind.Other"/>,
 /// whose generic editor keeps it reachable.
 /// </summary>
-public static class GalleryEditorBlockRegistry {
-    private static readonly Dictionary<string, GalleryEditorBlockKind> Properties = new(StringComparer.Ordinal) {
+public static class GalleryEditorBlockRegistry
+{
+    private static readonly Dictionary<string, GalleryEditorBlockKind> Properties = new(StringComparer.Ordinal)
+    {
         ["node.enabled"] = GalleryEditorBlockKind.Visibility,
         ["text.content"] = GalleryEditorBlockKind.TextContent,
         ["graphic.source"] = GalleryEditorBlockKind.Graphic,
@@ -39,10 +44,19 @@ public static class GalleryEditorBlockRegistry {
         ["node.size.height"] = GalleryEditorBlockKind.Size,
     };
 
-    public static GalleryEditorBlockKind KindOf(string property) {
-        if (Properties.TryGetValue(property, out var kind)) return kind;
-        foreach (var (prefix, fallback) in Prefixes) {
-            if (property.StartsWith(prefix, StringComparison.Ordinal)) return fallback;
+    public static GalleryEditorBlockKind KindOf(string property)
+    {
+        if (Properties.TryGetValue(property, out var kind))
+        {
+            return kind;
+        }
+
+        foreach (var (prefix, fallback) in Prefixes)
+        {
+            if (property.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return fallback;
+            }
         }
         return GalleryEditorBlockKind.Other;
     }
@@ -61,7 +75,8 @@ public static class GalleryEditorBlockRegistry {
     public static bool IsCollapsible(GalleryEditorBlockKind kind) =>
         kind is GalleryEditorBlockKind.Box or GalleryEditorBlockKind.Size or GalleryEditorBlockKind.Placement or GalleryEditorBlockKind.Other;
 
-    public static string Title(GalleryEditorBlockKind kind, ILocalizationService localization) => kind switch {
+    public static string Title(GalleryEditorBlockKind kind, ILocalizationService localization) => kind switch
+    {
         GalleryEditorBlockKind.Visibility => localization.Get("Gallery_BlockVisibility", "Visibility"),
         GalleryEditorBlockKind.TextContent => localization.Get("Gallery_ObjectContent", "Content"),
         GalleryEditorBlockKind.Graphic => localization.Get("Gallery_BlockGraphic", "Graphic"),
@@ -78,10 +93,12 @@ public static class GalleryEditorBlockRegistry {
 /// A block of generic field editors. Typography is not one of these: its fields are drawn by
 /// the card's compact toolbar, with any remaining typography fields listed under it.
 /// </summary>
-public sealed class GalleryFieldsBlockViewModel : ViewModelBase {
+public sealed class GalleryFieldsBlockViewModel : ViewModelBase
+{
     private bool _isExpanded;
 
-    internal GalleryFieldsBlockViewModel(GalleryEditorBlockKind kind, IReadOnlyList<GalleryFieldEditorViewModel> fields, string title) {
+    internal GalleryFieldsBlockViewModel(GalleryEditorBlockKind kind, IReadOnlyList<GalleryFieldEditorViewModel> fields, string title)
+    {
         Kind = kind;
         Fields = fields;
         Title = title;
@@ -89,15 +106,30 @@ public sealed class GalleryFieldsBlockViewModel : ViewModelBase {
         _isExpanded = !IsCollapsible;
     }
 
-    public GalleryEditorBlockKind Kind { get; }
-    public IReadOnlyList<GalleryFieldEditorViewModel> Fields { get; }
-    public string Title { get; }
-    public bool IsCollapsible { get; }
+    public GalleryEditorBlockKind Kind
+    {
+        get;
+    }
+    public IReadOnlyList<GalleryFieldEditorViewModel> Fields
+    {
+        get;
+    }
+    public string Title
+    {
+        get;
+    }
+    public bool IsCollapsible
+    {
+        get;
+    }
     public bool IsInline => !IsCollapsible;
     /// <summary>A single always-open field is labelled by the field itself; a block title would repeat it.</summary>
     public bool ShowHeader => IsInline && Fields.Count > 1;
     /// <summary>Each field is drawn once: inline blocks list it directly, collapsible ones inside their expander.</summary>
     public IReadOnlyList<GalleryFieldEditorViewModel> InlineFields => IsInline ? Fields : [];
     public IReadOnlyList<GalleryFieldEditorViewModel> CollapsibleFields => IsCollapsible ? Fields : [];
-    public bool IsExpanded { get => _isExpanded; set => SetProperty(ref _isExpanded, value); }
+    public bool IsExpanded
+    {
+        get => _isExpanded; set => SetProperty(ref _isExpanded, value);
+    }
 }

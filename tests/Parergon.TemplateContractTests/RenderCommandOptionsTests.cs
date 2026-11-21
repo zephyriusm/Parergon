@@ -3,9 +3,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class RenderCommandOptionsTests {
+public sealed class RenderCommandOptionsTests
+{
     [Fact]
-    public void Parse_creates_a_minimal_render_request() {
+    public void Parse_creates_a_minimal_render_request()
+    {
         var request = RenderCommandOptions.Parse([
             "render",
             "--input",
@@ -23,7 +25,8 @@ public sealed class RenderCommandOptionsTests {
     }
 
     [Fact]
-    public void Parse_rejects_missing_required_options() {
+    public void Parse_rejects_missing_required_options()
+    {
         var exception = Assert.Throws<ArgumentException>(() =>
             RenderCommandOptions.Parse([
                 "render",
@@ -35,7 +38,8 @@ public sealed class RenderCommandOptionsTests {
     }
 
     [Fact]
-    public void Parse_rejects_duplicate_and_unknown_options() {
+    public void Parse_rejects_duplicate_and_unknown_options()
+    {
         var duplicateException = Assert.Throws<ArgumentException>(() =>
             RenderCommandOptions.Parse([
                 "render",

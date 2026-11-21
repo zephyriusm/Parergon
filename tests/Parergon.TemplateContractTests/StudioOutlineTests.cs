@@ -14,11 +14,13 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Phase 3: the outline's commands and drag rules, and click-to-select in the preview.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioOutlineTests {
+public sealed class StudioOutlineTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public void Adding_inserts_right_after_the_selected_object_and_an_empty_container_or_root_takes_it_inside() {
+    public void Adding_inserts_right_after_the_selected_object_and_an_empty_container_or_root_takes_it_inside()
+    {
         using var workspace = Open();
         Select(workspace, "camera-brand");
         workspace.AddTextCommand.Execute(null);
@@ -43,7 +45,8 @@ public sealed class StudioOutlineTests {
     }
 
     [Fact]
-    public void Duplicate_places_the_copy_after_the_original_and_delete_removes_the_whole_selection() {
+    public void Duplicate_places_the_copy_after_the_original_and_delete_removes_the_whole_selection()
+    {
         using var workspace = Open();
         Select(workspace, "camera-brand");
         workspace.DuplicateHereCommand.Execute(null);
@@ -62,7 +65,8 @@ public sealed class StudioOutlineTests {
     }
 
     [Fact]
-    public void Dropping_reorders_moves_into_a_container_and_refuses_impossible_targets() {
+    public void Dropping_reorders_moves_into_a_container_and_refuses_impossible_targets()
+    {
         using var workspace = Open();
         // Logo after Settings: the space now belongs before it (“model, space, logo, settings” style reorders).
         Assert.True(workspace.CanDropNode("camera-brand", "metadata-group", StudioDropPosition.Before));
@@ -89,7 +93,8 @@ public sealed class StudioOutlineTests {
     }
 
     [Fact]
-    public Task Clicking_the_preview_selects_the_object_drawn_there() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Clicking_the_preview_selects_the_object_drawn_there() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var store = Path.Combine(Path.GetTempPath(), "parergon-outline-" + Guid.NewGuid().ToString("N"));
         var localization = new LocalizationService("zh-CN", preferencePath: null);
         using var services = new ServiceCollection().AddWatermarkApplication()
@@ -97,7 +102,8 @@ public sealed class StudioOutlineTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
             .BuildServiceProvider();
-        try {
+        try
+        {
             var repository = new ControlledStudioRepository(Classic());
             using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
                 new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
@@ -117,12 +123,18 @@ public sealed class StudioOutlineTests {
             var canvas = workspace.PreviewPlan!.Layout.Canvas;
             Assert.False(workspace.SelectNodeAtPreviewPoint(canvas.X + canvas.Width / 2, canvas.Y + 1));
             Assert.Equal(leaf.NodeId, workspace.SelectedNode!.NodeId);
-        } finally {
-            if (Directory.Exists(store)) Directory.Delete(store, recursive: true);
+        }
+        finally
+        {
+            if (Directory.Exists(store))
+            {
+                Directory.Delete(store, recursive: true);
+            }
         }
     });
 
-    private static StudioWorkspaceViewModel Open() {
+    private static StudioWorkspaceViewModel Open()
+    {
         var repository = new ControlledStudioRepository(Classic());
         var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
             new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
@@ -131,12 +143,19 @@ public sealed class StudioOutlineTests {
         return workspace;
     }
 
-    private static TemplateLibraryDocument Classic() {
+    private static TemplateLibraryDocument Classic()
+    {
         var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 
     private static StudioNodeViewModel Root(StudioWorkspaceViewModel workspace) => Assert.Single(workspace.RootNodes);

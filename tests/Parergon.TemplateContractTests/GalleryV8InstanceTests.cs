@@ -8,14 +8,16 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryV8InstanceTests {
+public sealed class GalleryV8InstanceTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
     private GalleryInstanceService Service => new(_serializer);
     private const string BarId = "camera-info";
     private const string NodeId = "camera-model";
 
     [Fact]
-    public void Missing_local_style_and_explicit_inherit_are_distinct_and_reset_restores_missing() {
+    public void Missing_local_style_and_explicit_inherit_are_distinct_and_reset_restores_missing()
+    {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
         Assert.IsType<GalleryMissingValue>(service.GetDeclaredValue(instance, Node(), "text.fontSize"));
@@ -29,7 +31,8 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Applying_a_published_snapshot_creates_photo_owned_identities_and_empty_independent_overrides() {
+    public void Applying_a_published_snapshot_creates_photo_owned_identities_and_empty_independent_overrides()
+    {
         var service = Service;
         var document = Document();
         var first = service.Apply(document, "photo-one");
@@ -47,11 +50,15 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Explicit_equal_values_and_inherit_remain_sparse_intent_until_reset_removes_the_field() {
+    public void Explicit_equal_values_and_inherit_remain_sparse_intent_until_reset_removes_the_field()
+    {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
         var target = Node();
-        var explicitSize = new GalleryFieldOverride(target, "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = 24 }));
+        var explicitSize = new GalleryFieldOverride(target, "text.fontSize", new GalleryValue<DesignFontSize>(new()
+        {
+            Value = 24
+        }));
         service.Commit(instance, service.CaptureCandidate(instance, [explicitSize]));
         Assert.Single(instance.Overrides);
         service.Commit(instance, service.CaptureCandidate(instance, [explicitSize]));
@@ -66,10 +73,14 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Typed_values_capability_units_ranges_and_allowed_values_are_checked_before_any_state_changes() {
+    public void Typed_values_capability_units_ranges_and_allowed_values_are_checked_before_any_state_changes()
+    {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
-        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new() { Value = -1 }));
+        var size = new GalleryFieldOverride(Node(), "text.fontSize", new GalleryValue<DesignFontSize>(new()
+        {
+            Value = -1
+        }));
         Assert.Throws<JsonException>(() => service.CaptureCandidate(instance, [size]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Value = new GalleryValue<double>(24) }]));
         Assert.Throws<InvalidOperationException>(() => service.CaptureCandidate(instance, [size with { Target = new NodeCapabilityTarget { NodeId = "missing-node" } }]));
@@ -82,13 +93,14 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void A_stale_candidate_prevents_every_instance_in_a_batch_from_publishing() {
+    public void A_stale_candidate_prevents_every_instance_in_a_batch_from_publishing()
+    {
         var service = Service;
         var first = service.Apply(Document(), "one");
         var second = service.Apply(Document(), "two");
         var firstCandidate = service.CaptureCandidate(first, [Text("batch first")]);
         var stale = service.CaptureCandidate(second, [Text("batch second")]);
-        service.Commit(second, service.CaptureCandidate(second, [Text("newer") ]));
+        service.Commit(second, service.CaptureCandidate(second, [Text("newer")]));
         Assert.Throws<InvalidOperationException>(() => service.CommitBatch([(first, firstCandidate), (second, stale)]));
         Assert.Empty(first.Overrides);
         Assert.Equal(0, first.EditRevision);
@@ -97,11 +109,13 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Stack_direction_and_cross_alignment_are_photo_overrides_that_rearrange_the_container() {
+    public void Stack_direction_and_cross_alignment_are_photo_overrides_that_rearrange_the_container()
+    {
         var document = Document();
         var root = (ContainerNode)document.CurrentRevision.Snapshot.Definition.InfoBars[0].Root;
         var target = new NodeCapabilityTarget { NodeId = root.NodeId };
-        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition with {
+        document = WithSnapshot(document, document.CurrentRevision.Snapshot.Definition with
+        {
             InfoBars = [document.CurrentRevision.Snapshot.Definition.InfoBars[0] with { Root = root with { AsCard = true } }],
         });
         var service = Service;
@@ -121,7 +135,8 @@ public sealed class GalleryV8InstanceTests {
     }
 
     [Fact]
-    public void Opening_a_photo_effect_in_studio_materializes_only_template_intent_without_a_library_save_binding() {
+    public void Opening_a_photo_effect_in_studio_materializes_only_template_intent_without_a_library_save_binding()
+    {
         var service = Service;
         var instance = service.Apply(Document(), "photo");
         var candidate = service.CaptureCandidate(instance, [new(Node(), "text.fontSize",
@@ -138,17 +153,27 @@ public sealed class GalleryV8InstanceTests {
         Assert.Equal(1, instance.EditRevision);
     }
 
-    private TemplateLibraryDocument Document() {
+    private TemplateLibraryDocument Document()
+    {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition;
         return WithSnapshot(document, definition);
     }
 
     private TemplateLibraryDocument WithSnapshot(TemplateLibraryDocument document, TemplateDefinition definition) =>
-        document with { CurrentRevision = document.CurrentRevision with { Snapshot = _serializer.CreateSnapshot(definition) } };
+        document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = _serializer.CreateSnapshot(definition)
+            }
+        };
     private static NodeCapabilityTarget Node() => new() { NodeId = NodeId };
     private static GalleryFieldOverride Text(string value) => new(Node(), "text.content",
-        new GalleryValue<DesignTextContent>(new() { Segments = [new LiteralSegment { Value = value }] }));
+        new GalleryValue<DesignTextContent>(new()
+        {
+            Segments = [new LiteralSegment { Value = value }]
+        }));
     private static TextNode TextNode(TemplateDefinition definition) => (TextNode)((ContainerNode)definition.InfoBars[0].Root).Children[0].Node;
     private static string Literal(TemplateDefinition definition) => ((LiteralSegment)TextNode(definition).Content.Segments[0]).Value;
 }

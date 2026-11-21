@@ -2,26 +2,42 @@ using System.Text.Json;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class StudioWorkspaceViewModel {
-    private void RestoreHistory(bool redo) {
-        if (redo ? !CanRedo : !CanUndo) return;
+public sealed partial class StudioWorkspaceViewModel
+{
+    private void RestoreHistory(bool redo)
+    {
+        if (redo ? !CanRedo : !CanUndo)
+        {
+            return;
+        }
+
         SettleInputs();
-        try {
+        try
+        {
             var result = redo ? _activeDraft!.Redo() : _activeDraft!.Undo();
-            if (result is null) return;
+            if (result is null)
+            {
+                return;
+            }
+
             SetError("");
             SetNotification("");
             ValidationErrors.Clear();
             RestoreCompositionSelection(result.SelectedInfoBarId);
             // Stepping through history never asks again about a direction already answered.
             _suppressDirectionSuggestion = true;
-            try {
+            try
+            {
                 RebuildTree(result.SelectedNodeId);
                 RefreshDraftState();
-            } finally {
+            }
+            finally
+            {
                 _suppressDirectionSuggestion = false;
             }
-        } catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException) {
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        {
             ReportFailure(exception);
         }
     }

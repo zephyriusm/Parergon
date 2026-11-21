@@ -23,12 +23,14 @@ using ArgbColor = Parergon.App.Models.Templates.ArgbColor;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class V8TemplatePreviewIntegrationTests {
+public sealed class V8TemplatePreviewIntegrationTests
+{
     [Theory]
     [InlineData("DSC_0411-3.jpg")]
     [InlineData("_DSC9219-2.png")]
     public Task Formal_v8_template_renders_real_metadata_and_keeps_full_geometry_while_displaying_a_proxy(string file) =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             var document = await fixture.BuiltInAsync();
             var result = await fixture.Services.GetRequiredService<ITemplatePreviewService>().RenderAsync(
@@ -50,7 +52,8 @@ public sealed class V8TemplatePreviewIntegrationTests {
 
     [Fact]
     public Task Edited_structure_saved_and_reopened_produces_identical_native_composition_and_export_pixels() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             var original = await fixture.BuiltInAsync();
             var studio = fixture.Services.GetRequiredService<StudioWorkspaceViewModel>();
@@ -93,32 +96,47 @@ public sealed class V8TemplatePreviewIntegrationTests {
 
     [Fact]
     public Task Automatic_contrast_uses_the_photo_and_each_surface_without_container_decoration_feedback() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var source = fixture.SolidSource("dark-source.png", new ArgbColor(255, 0, 0, 0));
             var document = StudioTestFixtures.Document().CurrentRevision.Snapshot;
             var root = (ContainerNode)document.Definition.InfoBars[0].Root;
-            var text = new TextNode {
-                NodeId = "contrast-text", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "AUTO" }] },
+            var text = new TextNode
+            {
+                NodeId = "contrast-text",
+                Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "AUTO" }] },
                 TextStyle = new TextStyle { Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground { Reference = ContrastReference.PlacementBackground }) },
             };
-            var bar = document.Definition.InfoBars[0] with {
+            var bar = document.Definition.InfoBars[0] with
+            {
                 Background = new SolidBackground { Color = "#FFFFFFFF" },
-                Root = root with {
+                Root = root with
+                {
                     Background = new SolidBackground { Color = "#FF000000" },
                     Children = [new ChildSlot { Node = text }],
                 },
             };
-            var definition = document.Definition with { InfoBars = [bar] };
+            var definition = document.Definition with
+            {
+                InfoBars = [bar]
+            };
             var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
             var service = fixture.Services.GetRequiredService<TemplatePreviewService>();
             var context = new ContainerOutputContext(source.PixelSize, source.PixelSize);
             var placementPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context, TestContext.Current.CancellationToken);
             Assert.Equal(new ArgbColor(255, 0, 0, 0), Assert.Single(Texts(placementPlan)).Color);
-            text = text with { TextStyle = new TextStyle {
-                Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground { Reference = ContrastReference.Photo }),
-            }};
-            definition = definition with { InfoBars = [bar with { Root = root with { Children = [new ChildSlot { Node = text }] } }] };
+            text = text with
+            {
+                TextStyle = new TextStyle
+                {
+                    Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground { Reference = ContrastReference.Photo }),
+                }
+            };
+            definition = definition with
+            {
+                InfoBars = [bar with { Root = root with { Children = [new ChildSlot { Node = text }] } }]
+            };
             var photoPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context, TestContext.Current.CancellationToken);
             Assert.Equal(new ArgbColor(255, 255, 255, 255), Assert.Single(Texts(photoPlan)).Color);
         });
@@ -129,7 +147,8 @@ public sealed class V8TemplatePreviewIntegrationTests {
     [InlineData(7)]
     [InlineData(8)]
     public Task Swapped_exif_axes_use_the_same_oriented_dimensions_for_preview_and_export(int orientation) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var original = fixture.Services.GetRequiredService<ImageService>().Open(Photo("DSC_0411-3.jpg"));
             var source = original.WithMetadata(new ImageMetadata { Orientation = orientation, CameraModel = "Rotated photo" });
@@ -150,12 +169,19 @@ public sealed class V8TemplatePreviewIntegrationTests {
         });
 
     [Fact]
-    public Task Rounded_display_photo_clamps_its_maximum_corner_radius_after_integer_rounding() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Rounded_display_photo_clamps_its_maximum_corner_radius_after_integer_rounding() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var source = fixture.SolidSource("radius-source.png", new ArgbColor(255, 50, 90, 140));
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var serializer = fixture.Services.GetRequiredService<TemplateDocumentSerializer>();
-        var definition = snapshot.Definition with { Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = 300 } };
+        var definition = snapshot.Definition with
+        {
+            Canvas = snapshot.Definition.Canvas with
+            {
+                PhotoCornerRadius = 300
+            }
+        };
         snapshot = serializer.CreateSnapshot(definition);
         var plan = fixture.Services.GetRequiredService<TemplatePreviewService>().BuildPlan(snapshot, source,
             new ContainerOutputContext(source.PixelSize, source.PixelSize), TestContext.Current.CancellationToken);
@@ -165,7 +191,8 @@ public sealed class V8TemplatePreviewIntegrationTests {
     });
 
     [Fact]
-    public Task Metadata_backend_failure_cannot_be_silently_hidden_as_missing_content_or_orientation() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Metadata_backend_failure_cannot_be_silently_hidden_as_missing_content_or_orientation() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var source = fixture.SolidSource("metadata-error.png", new ArgbColor(255, 50, 90, 140))
             .WithMetadata(new ImageMetadata { ReadError = "Backend unavailable" });
@@ -182,26 +209,35 @@ public sealed class V8TemplatePreviewIntegrationTests {
         ? container.Children.Select(slot => { try { return Find(slot.Node, id); } catch (KeyNotFoundException) { return null; } }).FirstOrDefault(found => found is not null)
             ?? throw new KeyNotFoundException(id) : throw new KeyNotFoundException(id);
 
-    private static void AssertPixelsClose(WriteableBitmap expected, Bitmap actual) {
+    private static void AssertPixelsClose(WriteableBitmap expected, Bitmap actual)
+    {
         using var frame = expected.Lock();
         var stride = expected.PixelSize.Width * 4;
         var bytes = new byte[stride * expected.PixelSize.Height];
         var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
-        try { actual.CopyPixels(new Avalonia.PixelRect(0, 0, actual.PixelSize.Width, actual.PixelSize.Height), pin.AddrOfPinnedObject(), bytes.Length, stride); }
+        try
+        {
+            actual.CopyPixels(new Avalonia.PixelRect(0, 0, actual.PixelSize.Width, actual.PixelSize.Height), pin.AddrOfPinnedObject(), bytes.Length, stride);
+        }
         finally { pin.Free(); }
-        for (var y = 0; y < expected.PixelSize.Height; y += Math.Max(1, expected.PixelSize.Height / 31)) {
-            for (var x = 0; x < expected.PixelSize.Width; x += Math.Max(1, expected.PixelSize.Width / 31)) {
-                for (var channel = 0; channel < 4; channel++) {
+        for (var y = 0; y < expected.PixelSize.Height; y += Math.Max(1, expected.PixelSize.Height / 31))
+        {
+            for (var x = 0; x < expected.PixelSize.Width; x += Math.Max(1, expected.PixelSize.Width / 31))
+            {
+                for (var channel = 0; channel < 4; channel++)
+                {
                     Assert.InRange(Math.Abs(Marshal.ReadByte(frame.Address, y * frame.RowBytes + x * 4 + channel) - bytes[y * stride + x * 4 + channel]), 0, 2);
                 }
             }
         }
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _temporaryParent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.V8Preview"));
         private readonly string _root;
-        public Fixture() {
+        public Fixture()
+        {
             _root = Path.Combine(_temporaryParent, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_root);
             Artifacts = Environment.GetEnvironmentVariable("PARERGON_V8_PREVIEW_ARTIFACT_DIR") ?? _root;
@@ -213,25 +249,46 @@ public sealed class V8TemplatePreviewIntegrationTests {
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") })
                 .BuildServiceProvider();
         }
-        public ServiceProvider Services { get; }
-        public string Artifacts { get; }
+        public ServiceProvider Services
+        {
+            get;
+        }
+        public string Artifacts
+        {
+            get;
+        }
         public ITemplateLibraryRepository Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
         public Task<TemplateLibraryDocument> BuiltInAsync() => Repository.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
-        public LoadedImage SolidSource(string name, ArgbColor color) {
+        public LoadedImage SolidSource(string name, ArgbColor color)
+        {
             var path = Path.Combine(_root, name);
             using var bitmap = new WriteableBitmap(new PixelSize(1000, 600), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-            using (var frame = bitmap.Lock()) {
+            using (var frame = bitmap.Lock())
+            {
                 var row = new byte[4000];
-                for (var x = 0; x < 1000; x++) { row[x * 4] = color.Blue; row[x * 4 + 1] = color.Green; row[x * 4 + 2] = color.Red; row[x * 4 + 3] = color.Alpha; }
-                for (var y = 0; y < 600; y++) Marshal.Copy(row, 0, frame.Address + y * frame.RowBytes, row.Length);
+                for (var x = 0; x < 1000; x++)
+                {
+                    row[x * 4] = color.Blue;
+                    row[x * 4 + 1] = color.Green;
+                    row[x * 4 + 2] = color.Red;
+                    row[x * 4 + 3] = color.Alpha;
+                }
+                for (var y = 0; y < 600; y++)
+                {
+                    Marshal.Copy(row, 0, frame.Address + y * frame.RowBytes, row.Length);
+                }
             }
             bitmap.Save(path, PngBitmapEncoderOptions.Default);
             return Services.GetRequiredService<ImageService>().Open(path);
         }
-        public void Dispose() {
+        public void Dispose()
+        {
             Services.Dispose();
             var resolved = Path.GetFullPath(_root);
-            if (resolved.StartsWith(_temporaryParent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            if (resolved.StartsWith(_temporaryParent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && Directory.Exists(resolved))
+            {
+                Directory.Delete(resolved, recursive: true);
+            }
         }
     }
 }

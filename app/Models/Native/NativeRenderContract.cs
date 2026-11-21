@@ -69,12 +69,14 @@ public sealed record NativeOutputImage(
 /// Fully resolved composition geometry. Native consumes only final physical
 /// pixels and filesystem resource paths.
 /// </summary>
-public sealed record NativeCompositionPlan {
+public sealed record NativeCompositionPlan
+{
     public NativeCompositionPlan(
         NativeResolvedLayout layout,
         IReadOnlyList<NativeInfoBarPlan> infoBarPlacements,
         NativeBackgroundPlan? background = null,
-        NativePhotoPlan? photo = null) {
+        NativePhotoPlan? photo = null)
+    {
         Layout = layout ?? throw new ArgumentNullException(nameof(layout));
         InfoBarPlacements = infoBarPlacements
             ?? throw new ArgumentNullException(nameof(infoBarPlacements));
@@ -82,17 +84,32 @@ public sealed record NativeCompositionPlan {
         Photo = photo;
     }
 
-    public NativeResolvedLayout Layout { get; }
+    public NativeResolvedLayout Layout
+    {
+        get;
+    }
 
-    public IReadOnlyList<NativeInfoBarPlan> InfoBarPlacements { get; }
+    public IReadOnlyList<NativeInfoBarPlan> InfoBarPlacements
+    {
+        get;
+    }
 
-    public NativeBackgroundPlan Background { get; }
+    public NativeBackgroundPlan Background
+    {
+        get;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NativePhotoPlan? Photo { get; }
+    public NativePhotoPlan? Photo
+    {
+        get;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public AutoForegroundPalette? ForegroundPalette { get; init; }
+    public AutoForegroundPalette? ForegroundPalette
+    {
+        get; init;
+    }
 }
 
 /// <summary>The complete source is resampled into Layout.ImageBounds, without cropping.</summary>
@@ -101,11 +118,18 @@ public sealed record NativePhotoPlan(double CornerRadiusPx);
 public sealed record NativeBackgroundPlan(
     NativeBackgroundMode Mode,
     double BlurIntensity,
-    double ShadowIntensity) {
+    double ShadowIntensity)
+{
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ArgbColor? SolidColor { get; init; }
+    public ArgbColor? SolidColor
+    {
+        get; init;
+    }
 
-    public static NativeBackgroundPlan Default { get; } = new(
+    public static NativeBackgroundPlan Default
+    {
+        get;
+    } = new(
         NativeBackgroundMode.Solid,
         0d,
         0d);
@@ -223,24 +247,43 @@ public sealed record NativeResolvedLogo(
     string AssetId,
     string ResourcePath,
     NativeLogoFormat Format,
-    NativeLogoIntrinsicSize IntrinsicSize) {
+    NativeLogoIntrinsicSize IntrinsicSize)
+{
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Opacity { get; init; }
+    public double? Opacity
+    {
+        get; init;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ArgbColor? TintColor { get; init; }
+    public ArgbColor? TintColor
+    {
+        get; init;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool AutoForeground { get; init; }
+    public bool AutoForeground
+    {
+        get; init;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool PreserveColor { get; init; }
+    public bool PreserveColor
+    {
+        get; init;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NativeLogoResource? BlackVariant { get; init; }
+    public NativeLogoResource? BlackVariant
+    {
+        get; init;
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NativeLogoResource? WhiteVariant { get; init; }
+    public NativeLogoResource? WhiteVariant
+    {
+        get; init;
+    }
 }
 
 public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);

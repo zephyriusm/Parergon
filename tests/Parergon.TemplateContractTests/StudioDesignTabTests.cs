@@ -20,7 +20,8 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Phase 4: the design tab's plain fields and the Gallery tab's exposures.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioDesignTabTests {
+public sealed class StudioDesignTabTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
     private static readonly string[] TextFieldExamples = [
         "SONY", "ILCE-6700", "SIGMA", "18-50mm F2.8 DC DN", "50mm", "75mm", "f/2.8", "1/250s", "ISO 400",
@@ -28,7 +29,8 @@ public sealed class StudioDesignTabTests {
     ];
 
     [Fact]
-    public async Task Studio_text_fields_show_fixed_menu_examples_without_writing_them_into_the_draft() {
+    public async Task Studio_text_fields_show_fixed_menu_examples_without_writing_them_into_the_draft()
+    {
         using var workspace = Open();
         Select(workspace, "exposure");
         var editor = workspace.ContentEditor!;
@@ -79,11 +81,13 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public Task Example_menu_labels_are_only_shown_in_studio_while_gallery_keeps_live_photo_values() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Example_menu_labels_are_only_shown_in_studio_while_gallery_keeps_live_photo_values() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         new LocalizationService("zh-CN", preferencePath: null).Initialize();
         using var workspace = Open();
         Select(workspace, "camera-model");
-        await WithFieldMenuAsync(workspace.ContentEditor!, panel => {
+        await WithFieldMenuAsync(workspace.ContentEditor!, panel =>
+        {
             var hint = panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint");
             Assert.True(hint.IsVisible);
             Assert.Equal("示例数据", hint.Text);
@@ -95,7 +99,11 @@ public sealed class StudioDesignTabTests {
             panel.Measure(Size.Infinity);
             panel.Arrange(new Rect(panel.DesiredSize));
             var repository = new DirectoryInfo(AppContext.BaseDirectory);
-            while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "Parergon.slnx"))) repository = repository.Parent;
+            while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "Parergon.slnx")))
+            {
+                repository = repository.Parent;
+            }
+
             Assert.NotNull(repository);
             var directory = Path.Combine(repository.FullName, "build", "photo-panel-review-20261117");
             Directory.CreateDirectory(directory);
@@ -105,7 +113,8 @@ public sealed class StudioDesignTabTests {
         });
 
         var rule = new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = CapabilityMode.Editable };
-        var gallery = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new() {
+        var gallery = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new()
+        {
             Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
         }), _ => Task.CompletedTask, _ => Task.CompletedTask, new LocalizationService("zh-CN", preferencePath: null));
         var metadata = new ImageMetadata { CameraMake = "NIKON", CameraModel = "Z8" };
@@ -114,7 +123,8 @@ public sealed class StudioDesignTabTests {
         Assert.Null(gallery.CustomTextExample);
         Assert.Equal("Z8", gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
         Assert.Equal("Z8", Assert.Single(gallery.TextChips).Detail);
-        await WithFieldMenuAsync(gallery, panel => {
+        await WithFieldMenuAsync(gallery, panel =>
+        {
             Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint").IsVisible);
             Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryCustomTextExample").IsVisible);
         });
@@ -128,7 +138,8 @@ public sealed class StudioDesignTabTests {
     });
 
     [Fact]
-    public async Task Text_style_shows_the_values_in_use_and_writes_only_what_changed() {
+    public async Task Text_style_shows_the_values_in_use_and_writes_only_what_changed()
+    {
         using var workspace = Open();
         Select(workspace, "camera-model");
         var style = workspace.TextStyleEditor!;
@@ -185,7 +196,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void The_weight_list_follows_the_font_and_a_missing_weight_or_italic_is_never_refused() {
+    public void The_weight_list_follows_the_font_and_a_missing_weight_or_italic_is_never_refused()
+    {
         static Parergon.App.Models.Fonts.FontResource Face(string family, int weight, string style = "normal") =>
             new("font." + family + "." + weight + style, family, family, style, weight, family + ".ttf", family + ".ttf", true);
         var faces = new[] {
@@ -251,7 +263,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_container_style_reaches_the_texts_inside_and_they_show_it() {
+    public async Task A_container_style_reaches_the_texts_inside_and_they_show_it()
+    {
         using var workspace = Open();
         Select(workspace, "identity-group");
         var style = workspace.TextStyleEditor!;
@@ -270,7 +283,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void A_colour_field_takes_short_long_and_translucent_values_and_shows_opaque_ones_in_six_digits() {
+    public void A_colour_field_takes_short_long_and_translucent_values_and_shows_opaque_ones_in_six_digits()
+    {
         Assert.False(Parergon.App.Views.ColorField.TryNormalize("12345", out _) || Parergon.App.Views.ColorField.TryNormalize("GGGGGG", out _)
             || Parergon.App.Views.ColorField.TryNormalize("", out _));
         Assert.True(Parergon.App.Views.ColorField.TryNormalize("#0a0", out var shortForm));
@@ -282,7 +296,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task Arrangement_sets_both_alignments_of_a_stack() {
+    public async Task Arrangement_sets_both_alignments_of_a_stack()
+    {
         using var workspace = Open();
         Select(workspace, "metadata-group");
         var editor = workspace.NodeEditor!;
@@ -295,7 +310,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task Arrangement_rows_set_left_right_and_up_down_whatever_the_direction() {
+    public async Task Arrangement_rows_set_left_right_and_up_down_whatever_the_direction()
+    {
         using var workspace = Open();
         Select(workspace, "metadata-group");
         StackLayout Stack() => Assert.IsType<StackLayout>(((ContainerNode)Node(workspace, "metadata-group")).Layout);
@@ -325,7 +341,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task Text_content_is_edited_as_ordered_chips_of_fields_and_typed_text() {
+    public async Task Text_content_is_edited_as_ordered_chips_of_fields_and_typed_text()
+    {
         using var workspace = Open();
         Select(workspace, "exposure");
         var editor = workspace.ContentEditor!;
@@ -362,7 +379,11 @@ public sealed class StudioDesignTabTests {
         Assert.Equal("@", workspace.ContentEditor!.TextChips[0].Text);
 
         // Content cannot be emptied.
-        foreach (var chip in workspace.ContentEditor.TextChips.ToArray()) workspace.ContentEditor.RemoveChip(chip);
+        foreach (var chip in workspace.ContentEditor.TextChips.ToArray())
+        {
+            workspace.ContentEditor.RemoveChip(chip);
+        }
+
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
         Assert.Equal(5, ((TextNode)Node(workspace, "exposure")).Content.Segments.Length);
@@ -373,7 +394,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_container_panel_sets_its_separator_and_box() {
+    public async Task A_container_panel_sets_its_separator_and_box()
+    {
         using var workspace = Open();
         Select(workspace, "camera-brand");
         var panel = workspace.ObjectPanel!;
@@ -413,7 +435,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void The_card_switch_marks_and_unmarks_a_container_as_one_gallery_card() {
+    public void The_card_switch_marks_and_unmarks_a_container_as_one_gallery_card()
+    {
         using var workspace = Open();
         Select(workspace, "camera-brand");
         Assert.True(workspace.CanToggleCard);
@@ -434,7 +457,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task An_info_bar_root_sets_the_bar_background_and_shows_its_size_from_the_whole_layout() {
+    public async Task An_info_bar_root_sets_the_bar_background_and_shows_its_size_from_the_whole_layout()
+    {
         using var workspace = Open();
         Select(workspace, "classic-root");
         var panel = workspace.ObjectPanel!;
@@ -459,7 +483,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_logo_panel_sets_its_source_size_tint_and_opacity() {
+    public async Task A_logo_panel_sets_its_source_size_tint_and_opacity()
+    {
         using var workspace = Open();
         Select(workspace, "camera-logo");
         var panel = workspace.ObjectPanel!;
@@ -519,7 +544,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_line_panel_keeps_length_and_thickness_along_its_direction() {
+    public async Task A_line_panel_keeps_length_and_thickness_along_its_direction()
+    {
         using var workspace = Open();
         Select(workspace, "camera-model");
         workspace.AddRuleCommand.Execute(null);
@@ -548,7 +574,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task A_text_panel_adds_and_removes_its_label() {
+    public async Task A_text_panel_adds_and_removes_its_label()
+    {
         using var workspace = Open();
         Select(workspace, "camera-model");
         var panel = workspace.ObjectPanel!;
@@ -572,7 +599,8 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public async Task More_sets_size_and_what_empty_means() {
+    public async Task More_sets_size_and_what_empty_means()
+    {
         using var workspace = Open();
         Select(workspace, "identity-group");
         var panel = workspace.ObjectPanel!;
@@ -593,10 +621,14 @@ public sealed class StudioDesignTabTests {
     }
 
     [Fact]
-    public void A_size_the_panel_cannot_express_is_shown_as_file_defined_and_left_alone() {
+    public void A_size_the_panel_cannot_express_is_shown_as_file_defined_and_left_alone()
+    {
         var relative = new NodeSize { Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) } };
-        var node = new TextNode {
-            NodeId = "text", Size = relative, Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "A" }] },
+        var node = new TextNode
+        {
+            NodeId = "text",
+            Size = relative,
+            Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "A" }] },
         };
         var panel = new StudioObjectPanelViewModel(node, [], (_, _, _) => { }, null, new LocalizationService("zh-CN", preferencePath: null));
         Assert.Equal(StudioObjectPanelViewModel.Custom, panel.WidthMode!.Value);
@@ -611,29 +643,37 @@ public sealed class StudioDesignTabTests {
         Assert.IsType<FillAxisSize>(changed.Size.Height);
     }
 
-    private static StudioWorkspaceViewModel Open() {
+    private static StudioWorkspaceViewModel Open()
+    {
         var repository = new ControlledStudioRepository(Classic());
         var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
             new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
-            Serializer, new LocalizationService("zh-CN", preferencePath: null)) { LiveApplyDelay = TimeSpan.FromMilliseconds(1) };
+            Serializer, new LocalizationService("zh-CN", preferencePath: null))
+        {
+            LiveApplyDelay = TimeSpan.FromMilliseconds(1)
+        };
         workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
         return workspace;
     }
 
-    private static async Task WithFieldMenuAsync(GalleryFieldEditorViewModel editor, Action<Border> check) {
+    private static async Task WithFieldMenuAsync(GalleryFieldEditorViewModel editor, Action<Border> check)
+    {
         var view = new GalleryFieldEditorView { DataContext = editor };
         var flyout = Assert.IsType<Flyout>(view.FindControl<Button>("GalleryTextChipAdd")!.Flyout);
         var panel = Assert.IsType<Border>(flyout.Content);
         // Host the actual flyout content without opening a native popup for this binding and render test.
         flyout.Content = null;
         var window = new Window { Content = panel, DataContext = editor };
-        try {
+        try
+        {
             window.Measure(new Size(420, 900));
             window.Arrange(new Rect(0, 0, 420, 900));
             window.UpdateLayout();
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             check(panel);
-        } finally {
+        }
+        finally
+        {
             window.Content = null;
             flyout.Content = panel;
             view.DataContext = null;
@@ -641,12 +681,19 @@ public sealed class StudioDesignTabTests {
         }
     }
 
-    private static TemplateLibraryDocument Classic() {
+    private static TemplateLibraryDocument Classic()
+    {
         var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 
     private static IEnumerable<StudioNodeViewModel> All(IEnumerable<StudioNodeViewModel> nodes) =>

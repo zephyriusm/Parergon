@@ -1,19 +1,21 @@
+using Avalonia.Media.Imaging;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Configuration;
-using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels;
-using Avalonia.Media.Imaging;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioDraftFactoryTests : IDisposable {
+public sealed class StudioDraftFactoryTests : IDisposable
+{
     private readonly string _directory = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "parergon-studio-factory-" + Guid.NewGuid().ToString("N")));
 
     [Fact]
-    public void New_design_is_complete_detached_dirty_and_has_unique_design_identities() {
+    public void New_design_is_complete_detached_dirty_and_has_unique_design_identities()
+    {
         var serializer = new TemplateDocumentSerializer();
         var factory = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null));
         var first = factory.Create("  First  ");
@@ -35,14 +37,17 @@ public sealed class StudioDraftFactoryTests : IDisposable {
     }
 
     [Fact]
-    public Task New_design_uses_a_registered_card_that_releases_its_bitmap_without_affecting_other_cards() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task New_design_uses_a_registered_card_that_releases_its_bitmap_without_affecting_other_cards() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var serializer = new TemplateDocumentSerializer();
         var draft = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)).Create("New design");
         var original = StudioTestFixtures.Document();
-        var document = original with {
+        var document = original with
+        {
             Name = draft.Metadata.Name,
             ThumbnailId = draft.Metadata.ThumbnailId,
-            CurrentRevision = original.CurrentRevision with {
+            CurrentRevision = original.CurrentRevision with
+            {
                 Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition),
             },
         };
@@ -65,7 +70,8 @@ public sealed class StudioDraftFactoryTests : IDisposable {
     });
 
     [Fact]
-    public void Creation_captures_the_model_symbol_setting_once() {
+    public void Creation_captures_the_model_symbol_setting_once()
+    {
         Directory.CreateDirectory(_directory);
         var path = Path.Combine(_directory, "defaults.json");
         File.WriteAllText(path, """{ "schemaVersion": 1, "global": { "cameraModelSymbols": true } }""");
@@ -83,10 +89,12 @@ public sealed class StudioDraftFactoryTests : IDisposable {
         Assert.True(first.WorkingDefinition.Formatting.CameraModelSymbols);
     }
 
-    public void Dispose() {
+    public void Dispose()
+    {
         var temporaryRoot = Path.GetFullPath(Path.GetTempPath())
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (_directory.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) && Directory.Exists(_directory)) {
+        if (_directory.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) && Directory.Exists(_directory))
+        {
             Directory.Delete(_directory, recursive: true);
         }
     }

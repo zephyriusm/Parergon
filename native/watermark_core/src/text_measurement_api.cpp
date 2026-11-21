@@ -1,8 +1,8 @@
 #include "watermark_core/text_measurement_api.h"
 
-#include <exception>
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <limits>
 #include <string>
 #include <utility>
@@ -14,7 +14,8 @@
 
 namespace {
 
-void copy_error(std::string_view message, char* output, std::uint64_t capacity) noexcept {
+void copy_error(std::string_view message, char *output, std::uint64_t capacity) noexcept
+{
     if (output == nullptr || capacity == 0) {
         return;
     }
@@ -25,122 +26,136 @@ void copy_error(std::string_view message, char* output, std::uint64_t capacity) 
     output[length] = '\0';
 }
 
-[[nodiscard]] watermark::core::NativeTextMeasurementStatus to_status(
-    const watermark::core::ImageResult<watermark::core::TextMeasurement>& result,
-    watermark::core::NativeTextMeasurement* output) {
+[[nodiscard]] watermark::core::NativeTextMeasurementStatus
+to_status(const watermark::core::ImageResult<watermark::core::TextMeasurement> &result,
+          watermark::core::NativeTextMeasurement                               *output)
+{
     if (!result.succeeded()) {
         return watermark::core::NativeTextMeasurementStatus::MeasurementFailed;
     }
 
-    const auto& measurement = result.value();
-    *output = watermark::core::NativeTextMeasurement {
-        .advance_width_px = measurement.advance_width_px,
-        .ascender_px = measurement.ascender_px,
-        .descender_px = measurement.descender_px,
-        .line_height_px = measurement.line_height_px,
-        .glyph_count = measurement.glyph_count,
-        .has_ink = measurement.has_ink ? 1 : 0,
-        .ink_left_px = measurement.ink_left_px,
-        .ink_top_px = measurement.ink_top_px,
-        .ink_right_px = measurement.ink_right_px,
-        .ink_bottom_px = measurement.ink_bottom_px,
+    const auto &measurement = result.value();
+    *output                 = watermark::core::NativeTextMeasurement{
+                        .advance_width_px = measurement.advance_width_px,
+                        .ascender_px      = measurement.ascender_px,
+                        .descender_px     = measurement.descender_px,
+                        .line_height_px   = measurement.line_height_px,
+                        .glyph_count      = measurement.glyph_count,
+                        .has_ink          = measurement.has_ink ? 1 : 0,
+                        .ink_left_px      = measurement.ink_left_px,
+                        .ink_top_px       = measurement.ink_top_px,
+                        .ink_right_px     = measurement.ink_right_px,
+                        .ink_bottom_px    = measurement.ink_bottom_px,
     };
     return watermark::core::NativeTextMeasurementStatus::Success;
 }
 
-}  // namespace
+} // namespace
 
-extern "C" std::int32_t watermark_measure_text_utf8(
-    const char* font_path_utf8,
-    const char* text_utf8,
-    double font_size_px,
-    watermark::core::NativeTextMeasurement* output) noexcept {
+extern "C" std::int32_t
+watermark_measure_text_utf8(const char                             *font_path_utf8,
+                            const char                             *text_utf8,
+                            double                                  font_size_px,
+                            watermark::core::NativeTextMeasurement *output) noexcept
+{
     return watermark_measure_text_face_utf8(font_path_utf8, 0, text_utf8, font_size_px, output);
 }
 
-extern "C" std::int32_t watermark_measure_text_face_utf8(
-    const char* font_path_utf8,
-    std::int32_t font_face_index,
-    const char* text_utf8,
-    double font_size_px,
-    watermark::core::NativeTextMeasurement* output) noexcept {
-    return watermark_measure_text_styled_utf8(font_path_utf8, font_face_index, 0, text_utf8, font_size_px, output);
+extern "C" std::int32_t
+watermark_measure_text_face_utf8(const char                             *font_path_utf8,
+                                 std::int32_t                            font_face_index,
+                                 const char                             *text_utf8,
+                                 double                                  font_size_px,
+                                 watermark::core::NativeTextMeasurement *output) noexcept
+{
+    return watermark_measure_text_styled_utf8(
+        font_path_utf8, font_face_index, 0, text_utf8, font_size_px, output);
 }
 
-extern "C" std::int32_t watermark_measure_text_styled_utf8(
-    const char* font_path_utf8,
-    std::int32_t font_face_index,
-    std::int32_t synthetic_italic,
-    const char* text_utf8,
-    double font_size_px,
-    watermark::core::NativeTextMeasurement* output) noexcept {
-    return watermark_measure_text_styled_v3_utf8(font_path_utf8, font_face_index, synthetic_italic,
-        0, text_utf8, font_size_px, output);
+extern "C" std::int32_t
+watermark_measure_text_styled_utf8(const char                             *font_path_utf8,
+                                   std::int32_t                            font_face_index,
+                                   std::int32_t                            synthetic_italic,
+                                   const char                             *text_utf8,
+                                   double                                  font_size_px,
+                                   watermark::core::NativeTextMeasurement *output) noexcept
+{
+    return watermark_measure_text_styled_v3_utf8(
+        font_path_utf8, font_face_index, synthetic_italic, 0, text_utf8, font_size_px, output);
 }
 
-extern "C" std::int32_t watermark_measure_text_styled_v3_utf8(
-    const char* font_path_utf8,
-    std::int32_t font_face_index,
-    std::int32_t synthetic_italic,
-    std::int32_t synthetic_bold,
-    const char* text_utf8,
-    double font_size_px,
-    watermark::core::NativeTextMeasurement* output) noexcept {
-    if (font_path_utf8 == nullptr || text_utf8 == nullptr || output == nullptr || font_face_index < 0
-        || (synthetic_italic != 0 && synthetic_italic != 1)
+extern "C" std::int32_t
+watermark_measure_text_styled_v3_utf8(const char                             *font_path_utf8,
+                                      std::int32_t                            font_face_index,
+                                      std::int32_t                            synthetic_italic,
+                                      std::int32_t                            synthetic_bold,
+                                      const char                             *text_utf8,
+                                      double                                  font_size_px,
+                                      watermark::core::NativeTextMeasurement *output) noexcept
+{
+    if (font_path_utf8 == nullptr || text_utf8 == nullptr || output == nullptr
+        || font_face_index < 0 || (synthetic_italic != 0 && synthetic_italic != 1)
         || (synthetic_bold != 0 && synthetic_bold != 1)) {
-        return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::InvalidArgument);
+        return static_cast<std::int32_t>(
+            watermark::core::NativeTextMeasurementStatus::InvalidArgument);
     }
 
     try {
         auto renderer = watermark::core::InfoBarTextRenderer::create();
         if (!renderer.succeeded()) {
-            return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
+            return static_cast<std::int32_t>(
+                watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
         }
 
         watermark::core::InfoBarTextRenderDiagnostics diagnostics;
-        const auto result = renderer.value().measure(
-            watermark::core::NativeTextInfoBarItem {
-                .id = "measurement",
-                .bounds = {
-                    .x = 0.0,
-                    .y = 0.0,
-                    .width = 1.0,
-                    .height = 1.0,
-                },
-                .clip_bounds = {
-                    .x = 0.0,
-                    .y = 0.0,
-                    .width = 1.0,
-                    .height = 1.0,
-                },
-                .text = std::string(text_utf8),
-                .font_path = std::string(font_path_utf8),
-                .color = {
-                    .alpha = 255,
-                    .red = 0,
-                    .green = 0,
-                    .blue = 0,
-                },
-                .font_size_px = font_size_px,
-                .font_face_index = font_face_index,
-                .synthetic_italic = synthetic_italic != 0,
-                .synthetic_bold = synthetic_bold != 0,
+        const auto                                    result = renderer.value().measure(
+            watermark::core::NativeTextInfoBarItem{
+                                                   .id = "measurement",
+                                                   .bounds =
+                                                       {
+                                                           .x      = 0.0,
+                                                           .y      = 0.0,
+                                                           .width  = 1.0,
+                                                           .height = 1.0,
+                    },
+                                                   .clip_bounds =
+                                                       {
+                                                           .x      = 0.0,
+                                                           .y      = 0.0,
+                                                           .width  = 1.0,
+                                                           .height = 1.0,
+                    },
+                                                   .text      = std::string(text_utf8),
+                                                   .font_path = std::string(font_path_utf8),
+                                                   .color =
+                                                       {
+                                                           .alpha = 255,
+                                                           .red   = 0,
+                                                           .green = 0,
+                                                           .blue  = 0,
+                    },
+                                                   .font_size_px     = font_size_px,
+                                                   .font_face_index  = font_face_index,
+                                                   .synthetic_italic = synthetic_italic != 0,
+                                                   .synthetic_bold   = synthetic_bold != 0,
             },
             diagnostics);
         return static_cast<std::int32_t>(to_status(result, output));
-    } catch (const std::exception&) {
-        return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
+    } catch (const std::exception &) {
+        return static_cast<std::int32_t>(
+            watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
     } catch (...) {
-        return static_cast<std::int32_t>(watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
+        return static_cast<std::int32_t>(
+            watermark::core::NativeTextMeasurementStatus::MeasurementFailed);
     }
 }
 
-extern "C" std::int32_t watermark_measure_text_fallback_v4_utf8(
-    const char* text_item_json_utf8,
-    watermark::core::NativeTextMeasurement* output,
-    char* error_message,
-    std::uint64_t error_message_capacity) noexcept {
+extern "C" std::int32_t
+watermark_measure_text_fallback_v4_utf8(const char                             *text_item_json_utf8,
+                                        watermark::core::NativeTextMeasurement *output,
+                                        char                                   *error_message,
+                                        std::uint64_t error_message_capacity) noexcept
+{
     using watermark::core::NativeTextMeasurementStatus;
     copy_error({}, error_message, error_message_capacity);
     if (text_item_json_utf8 == nullptr || output == nullptr
@@ -153,7 +168,9 @@ extern "C" std::int32_t watermark_measure_text_fallback_v4_utf8(
     try {
         auto parsed = watermark::core::parse_native_text_measurement_item(text_item_json_utf8);
         if (!parsed.succeeded()) {
-            copy_error(parsed.error.path + ": " + parsed.error.message, error_message, error_message_capacity);
+            copy_error(parsed.error.path + ": " + parsed.error.message,
+                       error_message,
+                       error_message_capacity);
             return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
         }
         auto renderer = watermark::core::InfoBarTextRenderer::create();
@@ -167,7 +184,7 @@ extern "C" std::int32_t watermark_measure_text_fallback_v4_utf8(
             copy_error(result.error().message, error_message, error_message_capacity);
         }
         return static_cast<std::int32_t>(to_status(result, output));
-    } catch (const std::exception& exception) {
+    } catch (const std::exception &exception) {
         copy_error(exception.what(), error_message, error_message_capacity);
         return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
     } catch (...) {
@@ -176,17 +193,20 @@ extern "C" std::int32_t watermark_measure_text_fallback_v4_utf8(
     }
 }
 
-extern "C" std::int32_t watermark_measure_text_fallback_v5_utf8(
-    const char* text_item_json_utf8,
-    watermark::core::NativeTextMeasurement* output,
-    char* diagnostics_json_utf8,
-    std::uint64_t diagnostics_capacity,
-    char* error_message,
-    std::uint64_t error_message_capacity) noexcept {
+extern "C" std::int32_t
+watermark_measure_text_fallback_v5_utf8(const char                             *text_item_json_utf8,
+                                        watermark::core::NativeTextMeasurement *output,
+                                        char         *diagnostics_json_utf8,
+                                        std::uint64_t diagnostics_capacity,
+                                        char         *error_message,
+                                        std::uint64_t error_message_capacity) noexcept
+{
     using watermark::core::NativeTextMeasurementStatus;
-    const auto error_buffer_valid = (error_message != nullptr || error_message_capacity == 0)
+    const auto error_buffer_valid =
+        (error_message != nullptr || error_message_capacity == 0)
         && error_message_capacity <= std::numeric_limits<std::size_t>::max();
-    const auto diagnostics_buffer_valid = diagnostics_json_utf8 != nullptr && diagnostics_capacity != 0
+    const auto diagnostics_buffer_valid =
+        diagnostics_json_utf8 != nullptr && diagnostics_capacity != 0
         && diagnostics_capacity <= std::numeric_limits<std::size_t>::max();
     if (error_buffer_valid) {
         copy_error({}, error_message, error_message_capacity);
@@ -197,17 +217,20 @@ extern "C" std::int32_t watermark_measure_text_fallback_v5_utf8(
     if (output != nullptr) {
         *output = {};
     }
-    if (text_item_json_utf8 == nullptr || output == nullptr
-        || !error_buffer_valid || !diagnostics_buffer_valid) {
+    if (text_item_json_utf8 == nullptr || output == nullptr || !error_buffer_valid
+        || !diagnostics_buffer_valid) {
         if (error_buffer_valid) {
-            copy_error("Invalid text measurement arguments.", error_message, error_message_capacity);
+            copy_error(
+                "Invalid text measurement arguments.", error_message, error_message_capacity);
         }
         return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
     }
     try {
         auto parsed = watermark::core::parse_native_text_measurement_item(text_item_json_utf8);
         if (!parsed.succeeded()) {
-            copy_error(parsed.error.path + ": " + parsed.error.message, error_message, error_message_capacity);
+            copy_error(parsed.error.path + ": " + parsed.error.message,
+                       error_message,
+                       error_message_capacity);
             return static_cast<std::int32_t>(NativeTextMeasurementStatus::InvalidArgument);
         }
         auto renderer = watermark::core::InfoBarTextRenderer::create();
@@ -222,22 +245,24 @@ extern "C" std::int32_t watermark_measure_text_fallback_v5_utf8(
             return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
         }
         auto fallback_json = nlohmann::json::array();
-        for (const auto& fallback : diagnostics.fallbacks) {
+        for (const auto &fallback : diagnostics.fallbacks) {
             fallback_json.push_back({
-                { "text", fallback.text },
-                { "fontPath", fallback.font_path },
-                { "fontFaceIndex", fallback.font_face_index },
+                {"text", fallback.text},
+                {"fontPath", fallback.font_path},
+                {"fontFaceIndex", fallback.font_face_index},
             });
         }
-        const auto json = nlohmann::json { { "fallbacks", std::move(fallback_json) } }.dump();
+        const auto json = nlohmann::json{{"fallbacks", std::move(fallback_json)}}.dump();
         if (json.size() >= diagnostics_capacity) {
             copy_error("The fallback diagnostics buffer is too small; required capacity: "
-                + std::to_string(json.size() + 1) + " bytes.", error_message, error_message_capacity);
+                           + std::to_string(json.size() + 1) + " bytes.",
+                       error_message,
+                       error_message_capacity);
             return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
         }
         std::memcpy(diagnostics_json_utf8, json.c_str(), json.size() + 1);
         return static_cast<std::int32_t>(to_status(result, output));
-    } catch (const std::exception& exception) {
+    } catch (const std::exception &exception) {
         copy_error(exception.what(), error_message, error_message_capacity);
         return static_cast<std::int32_t>(NativeTextMeasurementStatus::MeasurementFailed);
     } catch (...) {

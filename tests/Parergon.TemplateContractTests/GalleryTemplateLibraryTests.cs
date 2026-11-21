@@ -17,9 +17,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryTemplateLibraryTests {
+public sealed class GalleryTemplateLibraryTests
+{
     [Fact]
-    public Task An_unselected_cards_open_context_menu_edits_that_card_through_the_workspace_command() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task An_unselected_cards_open_context_menu_edits_that_card_through_the_workspace_command() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var localization = new LocalizationService("en-US", preferencePath: null);
         localization.Initialize();
         var original = StudioTestFixtures.Document();
@@ -32,14 +34,20 @@ public sealed class GalleryTemplateLibraryTests {
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var window = new MainWindow(localization) { DataContext = workspace, ShowInTaskbar = false };
         ContextMenu? menu = null;
-        try {
+        try
+        {
             window.Show();
             await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
             var selected = workspace.Gallery.SelectedTemplate;
             var id = Guid.NewGuid().ToString("N");
-            var other = new StudioLibraryEntryViewModel(original with {
-                TemplateId = id, Name = "Right-click camera",
-                CurrentRevision = original.CurrentRevision with { TemplateId = id },
+            var other = new StudioLibraryEntryViewModel(original with
+            {
+                TemplateId = id,
+                Name = "Right-click camera",
+                CurrentRevision = original.CurrentRevision with
+                {
+                    TemplateId = id
+                },
             });
             workspace.Gallery.LibraryEntries.Add(other);
             window.Measure(new Size(1280, 800));
@@ -69,7 +77,9 @@ public sealed class GalleryTemplateLibraryTests {
             Assert.Equal(other.Name, workspace.Studio.ActiveDraft.Metadata.Name);
             Assert.Same(selected, workspace.Gallery.SelectedTemplate);
             Assert.Empty(workspace.Gallery.Session.Images);
-        } finally {
+        }
+        finally
+        {
             menu?.Close();
             window.DataContext = null;
             window.Close();
@@ -78,7 +88,8 @@ public sealed class GalleryTemplateLibraryTests {
     });
 
     [Fact]
-    public void Search_narrows_the_card_list_and_clearing_restores_every_card() {
+    public void Search_narrows_the_card_list_and_clearing_restores_every_card()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         var selections = 0;
@@ -96,11 +107,13 @@ public sealed class GalleryTemplateLibraryTests {
     }
 
     [Fact]
-    public void Only_explicit_card_selection_requests_a_preview_and_selection_is_shared_across_categories() {
+    public void Only_explicit_card_selection_requests_a_preview_and_selection_is_shared_across_categories()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         var selected = new List<StudioLibraryEntryViewModel>();
-        using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => {
+        using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry =>
+        {
             selected.Add(entry);
             browser.SelectedEntry = entry;
         });
@@ -123,7 +136,8 @@ public sealed class GalleryTemplateLibraryTests {
     }
 
     [Fact]
-    public void Cards_keep_pure_frame_and_composite_templates_in_category_order_and_use_existing_entry_objects() {
+    public void Cards_keep_pure_frame_and_composite_templates_in_category_order_and_use_existing_entry_objects()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
@@ -133,7 +147,8 @@ public sealed class GalleryTemplateLibraryTests {
     }
 
     [Fact]
-    public void Style_strip_filters_narrow_the_flat_card_list_to_one_category() {
+    public void Style_strip_filters_narrow_the_flat_card_list_to_one_category()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
@@ -154,9 +169,14 @@ public sealed class GalleryTemplateLibraryTests {
     }
 
     [Fact]
-    public void Mine_shows_every_template_that_is_not_built_in() {
+    public void Mine_shows_every_template_that_is_not_built_in()
+    {
         var entries = Entries();
-        var builtIn = new StudioLibraryEntryViewModel(entries[0].Document with { TemplateId = "classic_camera", Source = TemplateSourceKind.BuiltIn });
+        var builtIn = new StudioLibraryEntryViewModel(entries[0].Document with
+        {
+            TemplateId = "classic_camera",
+            Source = TemplateSourceKind.BuiltIn
+        });
         entries[0] = builtIn;
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         using var library = new GalleryTemplateLibraryViewModel(browser, LocalizationService.English, entry => browser.SelectedEntry = entry);
@@ -176,18 +196,36 @@ public sealed class GalleryTemplateLibraryTests {
         Entry("frame", TemplateCategory.Frame),
     ];
 
-    private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category) {
+    private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category)
+    {
         var document = StudioTestFixtures.Document();
         var definition = document.CurrentRevision.Snapshot.Definition;
-        definition = StudioTestFixtures.OnSide(definition, category switch {
+        definition = StudioTestFixtures.OnSide(definition, category switch
+        {
             TemplateCategory.Horizontal or TemplateCategory.Composite => FrameSide.Bottom,
             TemplateCategory.Vertical => FrameSide.Left,
             _ => null,
         });
-        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with { Overlays = [StudioTestFixtures.Overlay()] };
-        return new(document with {
-            TemplateId = id, Name = category + " camera", Description = "",
-            CurrentRevision = document.CurrentRevision with { Snapshot = document.CurrentRevision.Snapshot with { Definition = definition } },
+        if (category is TemplateCategory.Overlay or TemplateCategory.Composite)
+        {
+            definition = definition with
+            {
+                Overlays = [StudioTestFixtures.Overlay()]
+            };
+        }
+
+        return new(document with
+        {
+            TemplateId = id,
+            Name = category + " camera",
+            Description = "",
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = document.CurrentRevision.Snapshot with
+                {
+                    Definition = definition
+                }
+            },
         });
     }
 }

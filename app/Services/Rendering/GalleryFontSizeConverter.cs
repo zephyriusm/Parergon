@@ -7,8 +7,10 @@ namespace Parergon.App.Services.Rendering;
 /// Converts between the stored du size and the points Gallery shows for one photo. The conversion uses
 /// the photo's output context only, independently of preview geometry; points are never stored.
 /// </summary>
-public static class GalleryFontSizeConverter {
-    public static double ToPoints(DesignFontSize size, ContainerOutputContext context) {
+public static class GalleryFontSizeConverter
+{
+    public static double ToPoints(DesignFontSize size, ContainerOutputContext context)
+    {
         ArgumentNullException.ThrowIfNull(size);
         ArgumentNullException.ThrowIfNull(context);
         Validate(size.Value);
@@ -23,22 +25,26 @@ public static class GalleryFontSizeConverter {
         var factor = Math.ScaleB(context.PixelsPerDu, -scaleExponent) * (1.125d / Math.ScaleB(ppi, -ppiExponent));
         var fraction = Math.ScaleB(size.Value, -sizeExponent) * factor;
         var points = Math.ScaleB(fraction, sizeExponent + scaleExponent + 6 - ppiExponent);
-        if (!double.IsFinite(points) || points <= 0) {
+        if (!double.IsFinite(points) || points <= 0)
+        {
             throw new ContainerLayoutException("fontSize", "Resolved font size must be positive, finite and representable in pt.");
         }
         return points;
     }
 
     /// <summary>The du size that reads as the given points on this photo.</summary>
-    public static double FromPoints(double points, ContainerOutputContext context) {
+    public static double FromPoints(double points, ContainerOutputContext context)
+    {
         ArgumentNullException.ThrowIfNull(context);
         Validate(points);
         RequirePpi(context);
         return context.ResolveFontSizeDu(new ContainerFontSize(points, ContainerFontSizeUnit.Pt));
     }
 
-    private static void Validate(double value) {
-        if (!double.IsFinite(value) || value <= 0) {
+    private static void Validate(double value)
+    {
+        if (!double.IsFinite(value) || value <= 0)
+        {
             throw new ContainerLayoutException("fontSize", "Font size requires a positive finite value.");
         }
     }

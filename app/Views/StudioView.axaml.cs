@@ -12,40 +12,54 @@ using Parergon.App.ViewModels;
 
 namespace Parergon.App.Views;
 
-public partial class StudioView : UserControl {
+public partial class StudioView : UserControl
+{
     private StudioWorkspaceViewModel? _workspace;
     private IInputElement? _returnFocus;
     private long _focusRequest;
 
-    public StudioView() {
+    public StudioView()
+    {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         InitializeOutline();
         // Leaving a text field publishes what was typed and ends that undo step.
-        AddHandler(LostFocusEvent, (_, e) => {
-            if (e.Source is TextBox input && !ReferenceEquals(input, StudioToolbarTitleInput)) _workspace?.CompleteTyping();
+        AddHandler(LostFocusEvent, (_, e) =>
+        {
+            if (e.Source is TextBox input && !ReferenceEquals(input, StudioToolbarTitleInput))
+            {
+                _workspace?.CompleteTyping();
+            }
         }, RoutingStrategies.Bubble, handledEventsToo: true);
-        AddHandler(KeyDownEvent, (_, e) => {
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
-                && e.Source is TextBox { AcceptsReturn: false } input && !ReferenceEquals(input, StudioToolbarTitleInput)) _workspace?.CompleteTyping();
+                && e.Source is TextBox { AcceptsReturn: false } input && !ReferenceEquals(input, StudioToolbarTitleInput))
+            {
+                _workspace?.CompleteTyping();
+            }
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
         base.OnAttachedToVisualTree(e);
         OnDataContextChanged(this, EventArgs.Empty);
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
         DetachWorkspace();
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnDataContextChanged(object? sender, EventArgs e) {
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
         CancelToolbarTitleEdit();
         DetachWorkspace();
         _workspace = DataContext as StudioWorkspaceViewModel;
-        if (_workspace is not null) {
+        if (_workspace is not null)
+        {
             _workspace.PropertyChanged += OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
             _workspace.NameFocusRequested += OnNameFocusRequested;
@@ -54,9 +68,11 @@ public partial class StudioView : UserControl {
         InitializeWhenVisible();
     }
 
-    private void DetachWorkspace() {
+    private void DetachWorkspace()
+    {
         _focusRequest++;
-        if (_workspace is not null) {
+        if (_workspace is not null)
+        {
             _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested -= OnErrorFocusRequested;
             _workspace.NameFocusRequested -= OnNameFocusRequested;
@@ -65,37 +81,64 @@ public partial class StudioView : UserControl {
         _returnFocus = null;
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
         base.OnPropertyChanged(change);
-        if (change.Property == IsVisibleProperty) InitializeWhenVisible();
+        if (change.Property == IsVisibleProperty)
+        {
+            InitializeWhenVisible();
+        }
     }
 
-    private void InitializeWhenVisible() {
-        if (!IsVisible || _workspace is null || TopLevel.GetTopLevel(this) is null) return;
-        Dispatcher.UIThread.Post(async () => {
-            if (IsVisible && _workspace is { } workspace) await workspace.InitializeAsync();
+    private void InitializeWhenVisible()
+    {
+        if (!IsVisible || _workspace is null || TopLevel.GetTopLevel(this) is null)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(async () =>
+        {
+            if (IsVisible && _workspace is { } workspace)
+            {
+                await workspace.InitializeAsync();
+            }
         }, DispatcherPriority.Loaded);
     }
 
-    private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) || e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft)) {
+    private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) || e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft))
+        {
             CancelToolbarTitleEdit();
         }
-        if (e.PropertyName == nameof(StudioWorkspaceViewModel.SelectedNode) && _workspace?.SelectedNode is not null) {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.SelectedNode) && _workspace?.SelectedNode is not null)
+        {
             StudioTemplateDetails.IsExpanded = false;
         }
-        if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen)) return;
-        if (_workspace?.IsModalOpen == true) {
+        if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen))
+        {
+            return;
+        }
+
+        if (_workspace?.IsModalOpen == true)
+        {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-            Dispatcher.UIThread.Post(() => {
-                if (_workspace?.IsNamingDialogOpen == true) {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_workspace?.IsNamingDialogOpen == true)
+                {
                     StudioSaveNameInput.Focus();
                     StudioSaveNameInput.SelectAll();
-                } else if (_workspace?.IsModalOpen == true) {
+                }
+                else if (_workspace?.IsModalOpen == true)
+                {
                     StudioCancelDialogButton.Focus();
                 }
             }, DispatcherPriority.Input);
-        } else {
+        }
+        else
+        {
             var returnFocus = _returnFocus;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
@@ -103,10 +146,16 @@ public partial class StudioView : UserControl {
     }
 
     /// <summary>A new object's name box takes the focus, so its name can be typed straight away.</summary>
-    private void OnNameFocusRequested() {
+    private void OnNameFocusRequested()
+    {
         var request = ++_focusRequest;
-        Dispatcher.UIThread.Post(() => {
-            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not { IsEffectivelyVisible: true } input) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not { IsEffectivelyVisible: true } input)
+            {
+                return;
+            }
+
             input.BringIntoView();
             input.Focus();
             input.SelectAll();
@@ -115,8 +164,13 @@ public partial class StudioView : UserControl {
 
     private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => StudioNewButton.Flyout?.Hide();
 
-    private void OnToolbarTitleClick(object? sender, RoutedEventArgs e) {
-        if (_workspace is not { HasDraft: true } workspace) return;
+    private void OnToolbarTitleClick(object? sender, RoutedEventArgs e)
+    {
+        if (_workspace is not { HasDraft: true } workspace)
+        {
+            return;
+        }
+
         StudioToolbarTitleInput.Text = workspace.DraftDisplayName;
         StudioToolbarTitleButton.IsVisible = false;
         StudioToolbarTitleInput.IsVisible = true;
@@ -124,11 +178,15 @@ public partial class StudioView : UserControl {
         StudioToolbarTitleInput.SelectAll();
     }
 
-    private void OnToolbarTitleKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key == Key.Enter) {
+    private void OnToolbarTitleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
             CommitToolbarTitleEdit();
             e.Handled = true;
-        } else if (e.Key == Key.Escape) {
+        }
+        else if (e.Key == Key.Escape)
+        {
             CancelToolbarTitleEdit();
             e.Handled = true;
         }
@@ -136,31 +194,52 @@ public partial class StudioView : UserControl {
 
     private void OnToolbarTitleLostFocus(object? sender, RoutedEventArgs e) => CommitToolbarTitleEdit();
 
-    private void CommitToolbarTitleEdit() {
-        if (!StudioToolbarTitleInput.IsVisible) return;
+    private void CommitToolbarTitleEdit()
+    {
+        if (!StudioToolbarTitleInput.IsVisible)
+        {
+            return;
+        }
+
         var next = StudioToolbarTitleInput.Text?.Trim() ?? "";
         StudioToolbarTitleInput.IsVisible = false;
         StudioToolbarTitleButton.IsVisible = true;
-        if (_workspace is not { HasDraft: true } workspace || next.Length == 0 || next == workspace.DraftDisplayName) return;
+        if (_workspace is not { HasDraft: true } workspace || next.Length == 0 || next == workspace.DraftDisplayName)
+        {
+            return;
+        }
+
         workspace.MetadataName = next;
         workspace.CompleteTyping();
     }
 
-    private void CancelToolbarTitleEdit() {
-        if (!StudioToolbarTitleInput.IsVisible) return;
+    private void CancelToolbarTitleEdit()
+    {
+        if (!StudioToolbarTitleInput.IsVisible)
+        {
+            return;
+        }
+
         StudioToolbarTitleInput.IsVisible = false;
         StudioToolbarTitleButton.IsVisible = true;
     }
 
-    private void OnNamingDialogInputKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key != Key.Enter || _workspace?.IsNamingDialogOpen != true) return;
-        if (_workspace.ConfirmNameCommand.CanExecute(null)) {
+    private void OnNamingDialogInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || _workspace?.IsNamingDialogOpen != true)
+        {
+            return;
+        }
+
+        if (_workspace.ConfirmNameCommand.CanExecute(null))
+        {
             _workspace.ConfirmNameCommand.Execute(null);
             e.Handled = true;
         }
     }
 
-    private void OnErrorFocusRequested(string controlName) {
+    private void OnErrorFocusRequested(string controlName)
+    {
         var workspace = _workspace;
         var draft = workspace?.ActiveDraft;
         var inputs = draft?.InputBuffers;
@@ -171,56 +250,91 @@ public partial class StudioView : UserControl {
             && ReferenceEquals(workspace?.ActiveDraft, draft) && draft is { IsClosed: false }
             && ReferenceEquals(draft.InputBuffers, inputs) && draft.EditRevision == revision
             && workspace!.CanLocateError && workspace.ErrorMessage == message;
-        Dispatcher.UIThread.Post(() => {
-            if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control) return;
-            foreach (var expander in control.GetLogicalAncestors().OfType<Expander>()) {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control)
+            {
+                return;
+            }
+
+            foreach (var expander in control.GetLogicalAncestors().OfType<Expander>())
+            {
                 expander.SetCurrentValue(Expander.IsExpandedProperty, true);
             }
-            Dispatcher.UIThread.Post(() => {
-                if (!IsCurrent() || !control.IsEffectivelyVisible) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!IsCurrent() || !control.IsEffectivelyVisible)
+                {
+                    return;
+                }
+
                 control.BringIntoView();
                 control.Focus();
-                if (control is TextBox input) input.SelectAll();
+                if (control is TextBox input)
+                {
+                    input.SelectAll();
+                }
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Loaded);
     }
 
-    private async void OnChoosePreviewPhotoClick(object? sender, RoutedEventArgs e) {
+    private async void OnChoosePreviewPhotoClick(object? sender, RoutedEventArgs e)
+    {
         if (_workspace is not { CanChoosePreviewPhoto: true } workspace
-            || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
-        try {
-            var selected = await storage.OpenFilePickerAsync(new FilePickerOpenOptions {
+            || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        {
+            return;
+        }
+
+        try
+        {
+            var selected = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
                 AllowMultiple = false,
                 FileTypeFilter = [new FilePickerFileType("JPEG / PNG") { Patterns = ["*.jpg", "*.jpeg", "*.png"] }],
             });
-            if (selected.Count == 0) return;
+            if (selected.Count == 0)
+            {
+                return;
+            }
+
             var path = selected[0].TryGetLocalPath();
-            if (string.IsNullOrWhiteSpace(path)) {
+            if (string.IsNullOrWhiteSpace(path))
+            {
                 workspace.ReportPreviewSelectionFailure("The selected photo must have a local file path.");
                 return;
             }
             await workspace.SetPreviewPhotoAsync(path);
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             workspace.ReportPreviewSelectionFailure(exception.Message);
         }
     }
 
-    protected override void OnKeyDown(KeyEventArgs e) {
-        if (_workspace is null) {
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (_workspace is null)
+        {
             base.OnKeyDown(e);
             return;
         }
         IRelayCommand? command = null;
-        if (e.Key == Key.Escape && _workspace.IsModalOpen) {
+        if (e.Key == Key.Escape && _workspace.IsModalOpen)
+        {
             command = _workspace.CancelDialogCommand;
-        } else if (!_workspace.IsModalOpen && (e.KeyModifiers & KeyModifiers.Control) != 0) {
+        }
+        else if (!_workspace.IsModalOpen && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
             var isHistoryKey = e.Key is Key.Z or Key.Y;
             if (isHistoryKey && (_workspace.HasPendingInputs
-                || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)) {
+                || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox))
+            {
                 base.OnKeyDown(e);
                 return;
             }
-            command = e.Key switch {
+            command = e.Key switch
+            {
                 Key.Z when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.RedoCommand,
                 Key.Z => _workspace.UndoCommand,
                 Key.Y => _workspace.RedoCommand,
@@ -230,7 +344,8 @@ public partial class StudioView : UserControl {
                 _ => null,
             };
         }
-        if (command?.CanExecute(null) == true) {
+        if (command?.CanExecute(null) == true)
+        {
             command.Execute(null);
             e.Handled = true;
         }

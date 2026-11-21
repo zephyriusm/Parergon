@@ -9,21 +9,24 @@ public sealed record GalleryMissingValue : GalleryOverrideValue;
 public sealed record GalleryValue<T>(T Value) : GalleryOverrideValue;
 public sealed record GalleryInheritValue : GalleryOverrideValue;
 public sealed record GalleryFieldKey(CapabilityTarget Target, string Property);
-public sealed record GalleryFieldOverride(CapabilityTarget Target, string Property, GalleryOverrideValue Value) {
+public sealed record GalleryFieldOverride(CapabilityTarget Target, string Property, GalleryOverrideValue Value)
+{
     public GalleryFieldKey Key => new(Target, Property);
 }
 public sealed record GalleryEditableField(CapabilityTarget Target, CapabilityRule Rule);
 public sealed record GalleryMaterialization(TemplateSnapshot Snapshot);
 
 /// <summary>A detached photo-owned published snapshot and its complete sparse configuration.</summary>
-public sealed class GalleryWatermarkInstance {
+public sealed class GalleryWatermarkInstance
+{
     // A batch publishes every instance while holding the same gate used by readers.
     internal static object StateGate { get; } = new();
     private ImmutableArray<GalleryFieldOverride> _overrides = [];
     private long _editRevision;
 
     internal GalleryWatermarkInstance(string photoId, TemplateSnapshot snapshot, TemplateOrigin source,
-        TemplateEntryMetadata metadata) {
+        TemplateEntryMetadata metadata)
+    {
         InstanceId = Guid.NewGuid().ToString("N");
         PhotoId = photoId;
         Snapshot = snapshot;
@@ -31,16 +34,54 @@ public sealed class GalleryWatermarkInstance {
         Metadata = metadata;
     }
 
-    public string InstanceId { get; }
-    public string PhotoId { get; }
-    public TemplateSnapshot Snapshot { get; }
-    public TemplateOrigin Source { get; }
-    public TemplateEntryMetadata Metadata { get; }
-    public ImmutableArray<GalleryFieldOverride> Overrides { get { lock (StateGate) return _overrides; } }
-    public long EditRevision { get { lock (StateGate) return _editRevision; } }
+    public string InstanceId
+    {
+        get;
+    }
+    public string PhotoId
+    {
+        get;
+    }
+    public TemplateSnapshot Snapshot
+    {
+        get;
+    }
+    public TemplateOrigin Source
+    {
+        get;
+    }
+    public TemplateEntryMetadata Metadata
+    {
+        get;
+    }
+    public ImmutableArray<GalleryFieldOverride> Overrides
+    {
+        get
+        {
+            lock (StateGate)
+            {
+                return _overrides;
+            }
+        }
+    }
+    public long EditRevision
+    {
+        get
+        {
+            lock (StateGate)
+            {
+                return _editRevision;
+            }
+        }
+    }
 
-    internal void Publish(ImmutableArray<GalleryFieldOverride> overrides, bool changed) {
-        if (!changed) return;
+    internal void Publish(ImmutableArray<GalleryFieldOverride> overrides, bool changed)
+    {
+        if (!changed)
+        {
+            return;
+        }
+
         var next = checked(_editRevision + 1);
         _overrides = overrides;
         _editRevision = next;
@@ -48,9 +89,11 @@ public sealed class GalleryWatermarkInstance {
 }
 
 /// <summary>Validated design candidate; callers can validate photo context before publishing it.</summary>
-public sealed class GalleryInstanceCandidate {
+public sealed class GalleryInstanceCandidate
+{
     internal GalleryInstanceCandidate(string instanceId, long expectedRevision,
-        ImmutableArray<GalleryFieldOverride> overrides, GalleryMaterialization materialized, bool changed) {
+        ImmutableArray<GalleryFieldOverride> overrides, GalleryMaterialization materialized, bool changed)
+    {
         InstanceId = instanceId;
         ExpectedRevision = expectedRevision;
         Overrides = overrides;
@@ -58,9 +101,24 @@ public sealed class GalleryInstanceCandidate {
         Changed = changed;
     }
 
-    public string InstanceId { get; }
-    public long ExpectedRevision { get; }
-    public ImmutableArray<GalleryFieldOverride> Overrides { get; }
-    public GalleryMaterialization Materialized { get; }
-    internal bool Changed { get; }
+    public string InstanceId
+    {
+        get;
+    }
+    public long ExpectedRevision
+    {
+        get;
+    }
+    public ImmutableArray<GalleryFieldOverride> Overrides
+    {
+        get;
+    }
+    public GalleryMaterialization Materialized
+    {
+        get;
+    }
+    internal bool Changed
+    {
+        get;
+    }
 }

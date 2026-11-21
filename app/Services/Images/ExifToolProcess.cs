@@ -7,7 +7,8 @@ namespace Parergon.App.Services.Images;
 /// Launches the bundled ExifTool executable or Perl script using absolute paths
 /// and UTF-8 standard input, without passing image paths through a shell.
 /// </summary>
-public sealed class ExifToolProcess {
+public sealed class ExifToolProcess
+{
     private const int TimeoutMilliseconds = 30_000;
 
     private static readonly string[] RequestedTags = [
@@ -53,36 +54,43 @@ public sealed class ExifToolProcess {
     private readonly string _executablePath;
 
     public ExifToolProcess()
-        : this(ResolveDefaultExecutablePath()) {
+        : this(ResolveDefaultExecutablePath())
+    {
     }
 
-    public ExifToolProcess(string executablePath) {
+    public ExifToolProcess(string executablePath)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         _executablePath = Path.GetFullPath(executablePath);
     }
 
-    public ExifToolProcessResult Read(string imagePath) {
+    public ExifToolProcessResult Read(string imagePath)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
 
         EnsureRuntimeIsAvailable();
         var fullImagePath = Path.GetFullPath(imagePath);
-        if (!File.Exists(fullImagePath)) {
+        if (!File.Exists(fullImagePath))
+        {
             throw new FileNotFoundException("The image file for ExifTool metadata reading was not found.", fullImagePath);
         }
 
         var startInfo = CreateStartInfo();
         using var process = new Process { StartInfo = startInfo };
-        if (!process.Start()) {
+        if (!process.Start())
+        {
             throw new InvalidOperationException("ExifTool process did not start.");
         }
 
         var standardOutputTask = process.StandardOutput.ReadToEndAsync();
         var standardErrorTask = process.StandardError.ReadToEndAsync();
-        using (var standardInput = process.StandardInput) {
+        using (var standardInput = process.StandardInput)
+        {
             standardInput.WriteLine(fullImagePath);
         }
 
-        if (!process.WaitForExit(TimeoutMilliseconds)) {
+        if (!process.WaitForExit(TimeoutMilliseconds))
+        {
             process.Kill(entireProcessTree: true);
             process.WaitForExit();
             throw new TimeoutException("ExifTool metadata reading timed out.");
@@ -90,7 +98,8 @@ public sealed class ExifToolProcess {
 
         var standardOutput = standardOutputTask.GetAwaiter().GetResult();
         var standardError = standardErrorTask.GetAwaiter().GetResult();
-        if (process.ExitCode != 0) {
+        if (process.ExitCode != 0)
+        {
             throw new InvalidDataException(
                 $"ExifTool exited with code {process.ExitCode}: {standardError.Trim()}");
         }
@@ -98,8 +107,10 @@ public sealed class ExifToolProcess {
         return new ExifToolProcessResult(standardOutput, ParseWarnings(standardError));
     }
 
-    internal ProcessStartInfo CreateStartInfo() {
-        var startInfo = new ProcessStartInfo {
+    internal ProcessStartInfo CreateStartInfo()
+    {
+        var startInfo = new ProcessStartInfo
+        {
             FileName = IsPerlScript ? "/usr/bin/perl" : _executablePath,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -110,7 +121,8 @@ public sealed class ExifToolProcess {
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             StandardErrorEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
-        if (IsPerlScript) {
+        if (IsPerlScript)
+        {
             // Invoke the interpreter directly: no PATH lookup, shell, or script
             // executable permission is needed in the macOS application bundle.
             startInfo.ArgumentList.Add(_executablePath);
@@ -125,7 +137,8 @@ public sealed class ExifToolProcess {
         startInfo.ArgumentList.Add("-s");
         startInfo.ArgumentList.Add("-charset");
         startInfo.ArgumentList.Add("filename=UTF8");
-        foreach (var tag in RequestedTags) {
+        foreach (var tag in RequestedTags)
+        {
             startInfo.ArgumentList.Add($"-{tag}");
         }
 
@@ -135,11 +148,13 @@ public sealed class ExifToolProcess {
         return startInfo;
     }
 
-    public static string ResolveDefaultExecutablePath() {
+    public static string ResolveDefaultExecutablePath()
+    {
         return ResolveDefaultExecutablePath(AppContext.BaseDirectory, OperatingSystem.IsWindows());
     }
 
-    internal static string ResolveDefaultExecutablePath(string baseDirectory, bool isWindows) {
+    internal static string ResolveDefaultExecutablePath(string baseDirectory, bool isWindows)
+    {
         return Path.Combine(
             baseDirectory,
             "tools",
@@ -150,38 +165,47 @@ public sealed class ExifToolProcess {
 
     private bool IsPerlScript => Path.GetExtension(_executablePath).Equals(".pl", StringComparison.OrdinalIgnoreCase);
 
-    private void EnsureRuntimeIsAvailable() {
-        if (!File.Exists(_executablePath)) {
+    private void EnsureRuntimeIsAvailable()
+    {
+        if (!File.Exists(_executablePath))
+        {
             throw new FileNotFoundException("ExifTool executable was not deployed.", _executablePath);
         }
 
         var runtimeDirectory = Path.GetDirectoryName(_executablePath)
             ?? throw new InvalidOperationException("ExifTool executable path has no parent directory.");
-        if (IsPerlScript) {
-            foreach (var relativePath in new[] { "Image/ExifTool.pm", "File/RandomAccess.pm" }) {
+        if (IsPerlScript)
+        {
+            foreach (var relativePath in new[] { "Image/ExifTool.pm", "File/RandomAccess.pm" })
+            {
                 var modulePath = Path.Combine(runtimeDirectory, "lib", relativePath);
-                if (!File.Exists(modulePath)) {
+                if (!File.Exists(modulePath))
+                {
                     throw new FileNotFoundException("ExifTool Perl support files were not deployed.", modulePath);
                 }
             }
-            if (!File.Exists("/usr/bin/perl")) {
+            if (!File.Exists("/usr/bin/perl"))
+            {
                 throw new FileNotFoundException("The system Perl interpreter required by ExifTool was not found.", "/usr/bin/perl");
             }
             return;
         }
 
-        if (!OperatingSystem.IsWindows()) {
+        if (!OperatingSystem.IsWindows())
+        {
             return;
         }
 
         var supportDirectory = Path.Combine(runtimeDirectory, "exiftool_files");
-        if (!Directory.Exists(supportDirectory)) {
+        if (!Directory.Exists(supportDirectory))
+        {
             throw new DirectoryNotFoundException(
                 "ExifTool support files were not deployed beside exiftool.exe.");
         }
     }
 
-    private static IReadOnlyList<string> ParseWarnings(string standardError) {
+    private static IReadOnlyList<string> ParseWarnings(string standardError)
+    {
         return standardError
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToArray();

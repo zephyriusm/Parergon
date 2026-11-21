@@ -1,11 +1,11 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
@@ -17,7 +17,8 @@ using Parergon.App.Services.Rendering;
 namespace Parergon.App.ViewModels;
 
 /// <summary>Owns photos, metadata, viewport and output state, independently of template editing.</summary>
-public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable {
+public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable
+{
     private readonly ImageService _imageService;
     private readonly ImageDataFormatter _imageDataFormatter;
     private readonly ImageProbeService _imageProbeService;
@@ -60,7 +61,8 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public GalleryPhotoSessionViewModel(ImageService imageService, ImageDataFormatter imageDataFormatter,
         ImageProbeService imageProbeService, PreviewResolutionEvaluator previewResolutionEvaluator,
         ThumbnailCache thumbnailCache, ThumbnailScheduler thumbnailScheduler, ThumbnailSettings thumbnailSettings,
-        ILocalizationService localizationService, ApplicationConfigurationService applicationConfiguration) {
+        ILocalizationService localizationService, ApplicationConfigurationService applicationConfiguration)
+    {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter ?? throw new ArgumentNullException(nameof(imageDataFormatter));
         _imageProbeService = imageProbeService ?? throw new ArgumentNullException(nameof(imageProbeService));
@@ -95,22 +97,37 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public event Action? PhotoMetadataChanged;
     public event Action<LoadedImage?>? PreviewRequested;
     public ObservableCollection<ImageItemViewModel> Images { get; } = [];
-    public ImageDataViewModel ImageData { get; }
-    public OutputEditorViewModel OutputEditor { get; }
-    public IRelayCommand<string?> ChangeLanguageCommand { get; }
+    public ImageDataViewModel ImageData
+    {
+        get;
+    }
+    public OutputEditorViewModel OutputEditor
+    {
+        get;
+    }
+    public IRelayCommand<string?> ChangeLanguageCommand
+    {
+        get;
+    }
     public bool IsChineseLanguage => _localizationService.IsChinese;
     public bool IsEnglishLanguage => _localizationService.IsEnglish;
 
-    internal void ConnectExport(Func<Task> export, Func<bool> canExport) {
+    internal void ConnectExport(Func<Task> export, Func<bool> canExport)
+    {
         ArgumentNullException.ThrowIfNull(export);
         ArgumentNullException.ThrowIfNull(canExport);
-        if (_export is not null) throw new InvalidOperationException("The photo session already has an export coordinator.");
+        if (_export is not null)
+        {
+            throw new InvalidOperationException("The photo session already has an export coordinator.");
+        }
+
         _export = export;
         _canExport = canExport;
         RefreshExportCommands();
     }
 
-    internal void DisconnectExport() {
+    internal void DisconnectExport()
+    {
         _export = null;
         _canExport = null;
         RefreshExportCommands();
@@ -119,22 +136,29 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     internal ImageMetadataOverride? CaptureMetadataOverride(ImageItemViewModel photo) =>
         _imageMetadataEdits.TryGetValue(photo.Identity, out var edits) && edits.Version == photo.Version ? edits.MetadataOverride : null;
 
-    public bool CameraModelSymbolsEnabled {
+    public bool CameraModelSymbolsEnabled
+    {
         get => _cameraModelSymbolsEnabled;
-        set {
-            if (_cameraModelSymbolsEnabled == value) {
+        set
+        {
+            if (_cameraModelSymbolsEnabled == value)
+            {
                 return;
             }
 
-            if (IsExporting) {
+            if (IsExporting)
+            {
                 OnPropertyChanged();
                 return;
             }
 
-            try {
+            try
+            {
                 _applicationConfiguration.SetCameraModelSymbols(value);
-            } catch (Exception exception) when (exception is IOException
-                or UnauthorizedAccessException or System.Security.SecurityException) {
+            }
+            catch (Exception exception) when (exception is IOException
+                or UnauthorizedAccessException or System.Security.SecurityException)
+            {
                 OnPropertyChanged();
                 SetStatus("Status_ConfigurationSaveFailed", "Unable to save application settings: {0}",
                     exception.GetBaseException().Message);
@@ -142,10 +166,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         }
     }
 
-    public int SelectedImageCount {
+    public int SelectedImageCount
+    {
         get => _selectedImageCount;
-        private set {
-            if (_selectedImageCount == value) {
+        private set
+        {
+            if (_selectedImageCount == value)
+            {
                 return;
             }
 
@@ -156,10 +183,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         }
     }
 
-    public bool AreAllImagesSelected {
+    public bool AreAllImagesSelected
+    {
         get => _areAllImagesSelected;
-        private set {
-            if (_areAllImagesSelected == value) {
+        private set
+        {
+            if (_areAllImagesSelected == value)
+            {
                 return;
             }
 
@@ -190,19 +220,31 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public partial string StatusMessage { get; set; } = "Choose photos and a template to begin.";
 
     [ObservableProperty]
-    public partial bool HasSourceImage { get; set; }
+    public partial bool HasSourceImage
+    {
+        get; set;
+    }
     [ObservableProperty]
     public partial bool IsPreviewEmpty { get; set; } = true;
     [ObservableProperty]
-    public partial ImageItemViewModel? SelectedImage { get; set; }
+    public partial ImageItemViewModel? SelectedImage
+    {
+        get; set;
+    }
     public WriteableBitmap? PreviewBitmap => _previewBitmap;
-    public PixelSize PreviewCanvasPixelSize { get; private set; }
+    public PixelSize PreviewCanvasPixelSize
+    {
+        get; private set;
+    }
     public bool HasPreviewBitmap => _previewBitmap is not null;
 
-    public bool IsExporting {
+    public bool IsExporting
+    {
         get => _isExporting;
-        private set {
-            if (!SetProperty(ref _isExporting, value)) {
+        private set
+        {
+            if (!SetProperty(ref _isExporting, value))
+            {
                 return;
             }
 
@@ -224,10 +266,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
 
     public bool CanResetOutput => IsNotExporting && OutputEditor.CanReset;
 
-    public bool IsCancellingExport {
+    public bool IsCancellingExport
+    {
         get => _isCancellingExport;
-        private set {
-            if (!SetProperty(ref _isCancellingExport, value)) {
+        private set
+        {
+            if (!SetProperty(ref _isCancellingExport, value))
+            {
                 return;
             }
 
@@ -237,20 +282,25 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         }
     }
 
-    public int ExportProgressValue {
+    public int ExportProgressValue
+    {
         get => _exportProgressValue;
         private set => SetProperty(ref _exportProgressValue, value);
     }
 
-    public int ExportProgressMaximum {
+    public int ExportProgressMaximum
+    {
         get => _exportProgressMaximum;
         private set => SetProperty(ref _exportProgressMaximum, Math.Max(1, value));
     }
 
-    public string ExportProgressText {
+    public string ExportProgressText
+    {
         get => _exportProgressText;
-        private set {
-            if (SetProperty(ref _exportProgressText, value)) {
+        private set
+        {
+            if (SetProperty(ref _exportProgressText, value))
+            {
                 OnPropertyChanged(nameof(ExportSummary));
                 OnPropertyChanged(nameof(ExportSummaryToolTip));
             }
@@ -277,18 +327,24 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         ? $"{(IsExporting ? ExportSummary : FormatExportResult(detail: true))}{Environment.NewLine}{OutputEditor.ExportSummaryToolTip}"
         : OutputEditor.ExportSummaryToolTip;
 
-    public string ExportDisabledReason {
-        get {
-            if (!HasSelectedImages) {
+    public string ExportDisabledReason
+    {
+        get
+        {
+            if (!HasSelectedImages)
+            {
                 return _localizationService.Get("Status_NoImagesSelected", "No images selected");
             }
-            if (Images.Any(image => image.IsSelected && image.WatermarkInstance is null)) {
+            if (Images.Any(image => image.IsSelected && image.WatermarkInstance is null))
+            {
                 return _localizationService.Get("Output_NoTemplate", "Choose a watermark template first.");
             }
-            if (!OutputEditor.IsConfigured) {
+            if (!OutputEditor.IsConfigured)
+            {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
-            if (OutputEditor.HasSuffixError) {
+            if (OutputEditor.HasSuffixError)
+            {
                 return OutputEditor.SuffixError;
             }
 
@@ -296,8 +352,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         }
     }
 
-    public void Dispose() {
-        if (_isDisposed) return;
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
         _isDisposed = true;
         _lifetime.Cancel();
         _applicationConfiguration.Changed -= OnApplicationConfigurationChanged;
@@ -311,7 +372,11 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
         _selectedImageLoadCancellation = null;
-        foreach (var image in Images) { UntrackImage(image); image.Dispose(); }
+        foreach (var image in Images)
+        {
+            UntrackImage(image);
+            image.Dispose();
+        }
         Images.Clear();
         SelectedImage = null;
         HasSourceImage = false;

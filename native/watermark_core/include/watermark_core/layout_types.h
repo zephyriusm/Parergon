@@ -19,7 +19,7 @@ enum class FrameSideType : std::uint32_t {
 };
 
 struct PixelSize {
-    std::uint32_t width = 0;
+    std::uint32_t width  = 0;
     std::uint32_t height = 0;
 };
 
@@ -29,9 +29,9 @@ struct PixelSize {
 /// remain non-negative in every successful layout.
 /// </summary>
 struct PixelRect {
-    std::int64_t x = 0;
-    std::int64_t y = 0;
-    std::uint32_t width = 0;
+    std::int64_t  x      = 0;
+    std::int64_t  y      = 0;
+    std::uint32_t width  = 0;
     std::uint32_t height = 0;
 };
 
@@ -40,10 +40,10 @@ struct PixelRect {
 /// contains no template percentage, reference axis, or visual-scale input.
 /// </summary>
 struct ResolvedFrameSide {
-    FrameSideType type = FrameSideType::None;
-    PixelRect bounds;
+    FrameSideType                type = FrameSideType::None;
+    PixelRect                    bounds;
     std::optional<SrgbRgbaColor> color;
-    std::optional<std::string> info_bar_id;
+    std::optional<std::string>   info_bar_id;
 };
 
 /// <summary>
@@ -51,8 +51,8 @@ struct ResolvedFrameSide {
 /// beyond the canvas; native performs no anchor or percentage calculation.
 /// </summary>
 struct ResolvedOverlay {
-    std::string id;
-    PixelRect bounds;
+    std::string                id;
+    PixelRect                  bounds;
     std::optional<std::string> info_bar_id;
 };
 
@@ -60,13 +60,13 @@ struct ResolvedOverlay {
 /// The pixel-only geometry consumed by a later raster renderer.
 /// </summary>
 struct ResolvedLayout {
-    PixelSize canvas_size;
-    PixelRect image_bounds;
-    ResolvedFrameSide top;
-    ResolvedFrameSide right;
-    ResolvedFrameSide bottom;
-    ResolvedFrameSide left;
+    PixelSize                    canvas_size;
+    PixelRect                    image_bounds;
+    ResolvedFrameSide            top;
+    ResolvedFrameSide            right;
+    ResolvedFrameSide            bottom;
+    ResolvedFrameSide            left;
     std::vector<ResolvedOverlay> overlays;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

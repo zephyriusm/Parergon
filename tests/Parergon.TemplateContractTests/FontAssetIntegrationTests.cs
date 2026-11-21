@@ -4,9 +4,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class FontAssetIntegrationTests {
+public sealed class FontAssetIntegrationTests
+{
     [Fact]
-    public void Bundled_registry_contains_the_current_families_and_no_missing_files() {
+    public void Bundled_registry_contains_the_current_families_and_no_missing_files()
+    {
         var registry = new FontRegistry();
 
         Assert.Empty(registry.Warnings);
@@ -22,7 +24,8 @@ public sealed class FontAssetIntegrationTests {
     }
 
     [Fact]
-    public void Bundled_registry_preserves_all_file_weight_and_instance_mappings() {
+    public void Bundled_registry_preserves_all_file_weight_and_instance_mappings()
+    {
         var registry = new FontRegistry();
         var checkedIds = new HashSet<string>(StringComparer.Ordinal);
         CheckFamily("alibaba-puhuiti-3", "Alibaba PuHuiTi 3.0", null, null, 0,
@@ -59,16 +62,20 @@ public sealed class FontAssetIntegrationTests {
             string? file,
             string? italicFile,
             int faceIndex,
-            (string Key, string Style, int Weight, int Instance, string? File)[] variants) {
-            foreach (var variant in variants) {
+            (string Key, string Style, int Weight, int Instance, string? File)[] variants)
+        {
+            foreach (var variant in variants)
+            {
                 CheckFace($"font.{key}.{variant.Key}", variant.Style, variant.File ?? file!);
-                if (italicFile is not null) {
+                if (italicFile is not null)
+                {
                     var italicKey = variant.Key == "regular" ? "italic" : variant.Key + "-italic";
                     var italicStyle = variant.Style == "Regular" ? "Italic" : variant.Style + " Italic";
                     CheckFace($"font.{key}.{italicKey}", italicStyle, italicFile);
                 }
 
-                void CheckFace(string id, string style, string expectedFile) {
+                void CheckFace(string id, string style, string expectedFile)
+                {
                     var font = registry.ResolveRequired(id);
                     Assert.True(checkedIds.Add(id));
                     Assert.Equal(name, font.Family);
@@ -86,7 +93,8 @@ public sealed class FontAssetIntegrationTests {
     [Theory]
     [InlineData("font.eb-garamond")]
     [InlineData("font.montserrat")]
-    public void Regular_and_bold_instances_in_one_file_produce_different_native_metrics(string familyId) {
+    public void Regular_and_bold_instances_in_one_file_produce_different_native_metrics(string familyId)
+    {
         var registry = new FontRegistry();
         var regular = registry.ResolveRequired(familyId + ".regular");
         var bold = registry.ResolveRequired(familyId + ".bold");
@@ -105,7 +113,8 @@ public sealed class FontAssetIntegrationTests {
     [InlineData("font.source-han-sans-sc.bold", 6)]
     [InlineData("font.source-han-serif-sc.regular", 3)]
     [InlineData("font.source-han-serif-sc.bold", 6)]
-    public void Chinese_collection_faces_use_the_SC_member_and_named_weight(string fontId, int instanceIndex) {
+    public void Chinese_collection_faces_use_the_SC_member_and_named_weight(string fontId, int instanceIndex)
+    {
         var font = new FontRegistry().ResolveRequired(fontId);
 
         Assert.Equal(2, font.FaceIndex);
@@ -123,7 +132,8 @@ public sealed class FontAssetIntegrationTests {
     [InlineData("font.italianno.regular", true)]
     [InlineData("font.pingfang-sc.regular", false)]
     public void Synthetic_bold_preserves_shaping_and_expands_real_ink_without_polluting_cached_faces(
-        string fontId, bool italic) {
+        string fontId, bool italic)
+    {
         var font = new FontRegistry().ResolveRequired(fontId);
         var service = new NativeTextMeasurementService();
         var regular = service.Measure(font.AbsolutePath, "Watermark 012345", 48, font.FreeTypeFaceIndex, italic);
@@ -145,7 +155,8 @@ public sealed class FontAssetIntegrationTests {
     [InlineData("font.source-han-sans-sc.bold")]
     [InlineData("font.source-han-serif-sc.regular")]
     [InlineData("font.source-han-serif-sc.bold")]
-    public void Synthetic_italic_changes_real_ink_bounds_and_preserves_shaped_advances(string fontId) {
+    public void Synthetic_italic_changes_real_ink_bounds_and_preserves_shaped_advances(string fontId)
+    {
         var font = new FontRegistry().ResolveRequired(fontId);
         var service = new NativeTextMeasurementService();
         var upright = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex);

@@ -9,9 +9,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class RetiredTemplatePipelineTests {
+public sealed class RetiredTemplatePipelineTests
+{
     [Fact]
-    public void Legacy_template_execution_types_are_absent_while_shared_native_contracts_remain() {
+    public void Legacy_template_execution_types_are_absent_while_shared_native_contracts_remain()
+    {
         var assembly = typeof(GalleryWorkspaceViewModel).Assembly;
         foreach (var name in new[] {
             "Models.Templates.WatermarkTemplate", "Models.Templates.EffectiveTemplate",
@@ -26,7 +28,10 @@ public sealed class RetiredTemplatePipelineTests {
             "Services.Rendering.PreviewRenderScheduler", "Services.Rendering.MinimalTemplateRenderer",
             "Services.Native.NativeRenderRequestBuilder", "Services.Native.NativePreviewBitmapRenderer",
             "Services.Exporting.ImageExportService", "Services.Logos.LogoSourceResolver",
-        }) Assert.Null(assembly.GetType("Parergon.App." + name));
+        })
+        {
+            Assert.Null(assembly.GetType("Parergon.App." + name));
+        }
 
         Assert.DoesNotContain(assembly.GetTypes(), type => type.Namespace is { } ns && (
             ns.StartsWith("Parergon.App.Models.WatermarkEditing", StringComparison.Ordinal)
@@ -39,11 +44,15 @@ public sealed class RetiredTemplatePipelineTests {
             "Models.Templates.ArgbColor",
             "Services.Native.NativeThumbnailBitmapRenderer", "Services.Images.ThumbnailScheduler",
             "Services.Templates.Documents.TemplateDocumentSerializer",
-        }) Assert.NotNull(assembly.GetType("Parergon.App." + name));
+        })
+        {
+            Assert.NotNull(assembly.GetType("Parergon.App." + name));
+        }
     }
 
     [Fact]
-    public Task Production_registration_resolves_workspaces_and_tools_without_legacy_services() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Production_registration_resolves_workspaces_and_tools_without_legacy_services() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var registrations = new ServiceCollection().AddWatermarkApplication();
         registrations.AddSingleton(new ApplicationConfigurationService(null, null));
         Assert.DoesNotContain(registrations, registration => registration.ServiceType.FullName is { } name && (
@@ -63,7 +72,8 @@ public sealed class RetiredTemplatePipelineTests {
     });
 
     [Fact]
-    public void File_tools_require_the_single_v8_execution_chain_and_have_no_version_probe() {
+    public void File_tools_require_the_single_v8_execution_chain_and_have_no_version_probe()
+    {
         Assert.Null(typeof(TemplateFileRenderService).GetMethod("IsV8"));
         var render = Assert.Single(typeof(MinimalImageRenderPipeline).GetConstructors());
         Assert.Contains(render.GetParameters(), parameter => parameter.ParameterType == typeof(TemplateFileRenderService) && !parameter.HasDefaultValue);

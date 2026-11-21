@@ -9,9 +9,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class LogoTintEditorTests {
+public sealed class LogoTintEditorTests
+{
     [Fact]
-    public Task Mode_switching_shows_or_hides_integrated_swatch_and_hex_field() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Mode_switching_shows_or_hides_integrated_swatch_and_hex_field() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new EditorHost();
         Assert.True(host.ModeLabel.IsVisible);
         Assert.Equal("Original colours", host.ModeLabel.Text);
@@ -42,7 +44,8 @@ public sealed class LogoTintEditorTests {
     });
 
     [Fact]
-    public Task Direct_hex_editing_and_inline_color_picker_sync_bidirectionally_and_validate() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Direct_hex_editing_and_inline_color_picker_sync_bidirectionally_and_validate() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new EditorHost();
         host.Model.SelectedOption = host.Model.Options.Single(option => option.Value == "solid");
 
@@ -88,11 +91,13 @@ public sealed class LogoTintEditorTests {
         Assert.DoesNotContain("invalid", host.Shell.Classes);
     });
 
-    private sealed class TintModel : ViewModelBase {
+    private sealed class TintModel : ViewModelBase
+    {
         private StudioPropertyOption _selectedOption;
         private string _colorText = "#FF336699";
 
-        public TintModel() {
+        public TintModel()
+        {
             Options = [
                 new("none", "Original colours"),
                 new("foreground", "Follow the text colour"),
@@ -101,18 +106,30 @@ public sealed class LogoTintEditorTests {
             _selectedOption = Options[0];
         }
 
-        public IReadOnlyList<StudioPropertyOption> Options { get; }
-        public StudioPropertyOption SelectedOption { get => _selectedOption; set => SetProperty(ref _selectedOption, value); }
-        public string ColorText { get => _colorText; set => SetProperty(ref _colorText, value); }
+        public IReadOnlyList<StudioPropertyOption> Options
+        {
+            get;
+        }
+        public StudioPropertyOption SelectedOption
+        {
+            get => _selectedOption; set => SetProperty(ref _selectedOption, value);
+        }
+        public string ColorText
+        {
+            get => _colorText; set => SetProperty(ref _colorText, value);
+        }
     }
 
-    private sealed class EditorHost : IDisposable {
+    private sealed class EditorHost : IDisposable
+    {
         private readonly Window _window;
         private readonly IDisposable _selectedBinding;
         private readonly IDisposable _colorBinding;
 
-        public EditorHost() {
-            Editor = new LogoTintEditor {
+        public EditorHost()
+        {
+            Editor = new LogoTintEditor
+            {
                 DataContext = Model,
                 Options = Model.Options,
                 Width = 160,
@@ -136,15 +153,37 @@ public sealed class LogoTintEditorTests {
         }
 
         public TintModel Model { get; } = new();
-        public LogoTintEditor Editor { get; }
-        public Border Shell { get; }
-        public BlockColorPicker ColorPicker { get; }
-        public TextBlock ModeLabel { get; }
-        public Grid HexRow { get; }
-        public TextBox HexInput { get; }
-        public Button ModeButton { get; }
+        public LogoTintEditor Editor
+        {
+            get;
+        }
+        public Border Shell
+        {
+            get;
+        }
+        public BlockColorPicker ColorPicker
+        {
+            get;
+        }
+        public TextBlock ModeLabel
+        {
+            get;
+        }
+        public Grid HexRow
+        {
+            get;
+        }
+        public TextBox HexInput
+        {
+            get;
+        }
+        public Button ModeButton
+        {
+            get;
+        }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             ((Flyout)ModeButton.Flyout!).Hide();
             ColorPicker.ColorFlyout.Hide();
             _window.Content = null;

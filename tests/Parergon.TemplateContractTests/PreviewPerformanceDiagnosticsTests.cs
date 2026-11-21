@@ -15,9 +15,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class PreviewPerformanceDiagnosticsTests {
+public sealed class PreviewPerformanceDiagnosticsTests
+{
     [Fact]
-    public async Task Disabled_diagnostics_do_not_create_a_file_or_operation() {
+    public async Task Disabled_diagnostics_do_not_create_a_file_or_operation()
+    {
         var path = ArtifactPath();
         using var diagnostics = new PreviewPerformanceDiagnostics(false, path);
 
@@ -30,16 +32,25 @@ public sealed class PreviewPerformanceDiagnosticsTests {
     }
 
     [Fact]
-    public async Task Timings_follow_async_contexts_and_record_each_completion_only_once() {
+    public async Task Timings_follow_async_contexts_and_record_each_completion_only_once()
+    {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
         using var operation = diagnostics.Start("template-switch", "classic-camera", resumedSession: true)!;
-        using (operation.Enter("ui")) {
-            using (PreviewTimingOperation.MeasureCurrent("text_measurement")) { }
-            await Task.Run(() => {
+        using (operation.Enter("ui"))
+        {
+            using (PreviewTimingOperation.MeasureCurrent("text_measurement"))
+            {
+            }
+            await Task.Run(() =>
+            {
                 using var worker = operation.Enter("worker");
-                using (PreviewTimingOperation.MeasureCurrent("text_measurement")) { }
+                using (PreviewTimingOperation.MeasureCurrent("text_measurement"))
+                {
+                }
             }, TestContext.Current.CancellationToken);
-            using (PreviewTimingOperation.MeasureCurrent("text_measurement")) { }
+            using (PreviewTimingOperation.MeasureCurrent("text_measurement"))
+            {
+            }
         }
 
         operation.Complete("committed");
@@ -52,14 +63,18 @@ public sealed class PreviewPerformanceDiagnosticsTests {
         Assert.Equal(2, Assert.Single(report.Stages, stage => stage.Stage == "ui.text_measurement").Calls);
         Assert.Equal(1, Assert.Single(report.Stages, stage => stage.Stage == "worker.text_measurement").Calls);
         Assert.All(report.Stages, stage => Assert.InRange(stage.Milliseconds, 0, report.TotalMilliseconds));
-        using (PreviewTimingOperation.MeasureCurrent("outside_operation")) { }
+        using (PreviewTimingOperation.MeasureCurrent("outside_operation"))
+        {
+        }
         Assert.DoesNotContain(report.Stages, stage => stage.Stage == "outside_operation");
     }
 
     [Fact]
-    public void Recent_reports_are_bounded_and_incomplete_selection_is_reported() {
+    public void Recent_reports_are_bounded_and_incomplete_selection_is_reported()
+    {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        for (var index = 0; index < 160; index++) {
+        for (var index = 0; index < 160; index++)
+        {
             using var operation = diagnostics.Start("template-switch", "minimal")!;
             operation.Checkpoint("ui.build_template");
         }
@@ -70,7 +85,8 @@ public sealed class PreviewPerformanceDiagnosticsTests {
     }
 
     [Fact]
-    public async Task Json_lines_are_flushed_without_source_paths_or_metadata_values() {
+    public async Task Json_lines_are_flushed_without_source_paths_or_metadata_values()
+    {
         var path = ArtifactPath();
         using var diagnostics = new PreviewPerformanceDiagnostics(true, path);
         using var operation = diagnostics.Start("preview", "minimal")!;
@@ -97,12 +113,16 @@ public sealed class PreviewPerformanceDiagnosticsTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Unwritable_or_existing_log_target_cannot_fail_the_operation_or_overwrite_data(bool existingFile) {
+    public async Task Unwritable_or_existing_log_target_cannot_fail_the_operation_or_overwrite_data(bool existingFile)
+    {
         var path = ArtifactPath();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        if (existingFile) {
+        if (existingFile)
+        {
             await File.WriteAllTextAsync(path, "Existing file", TestContext.Current.CancellationToken);
-        } else {
+        }
+        else
+        {
             Directory.CreateDirectory(path);
         }
         using var diagnostics = new PreviewPerformanceDiagnostics(true, path);
@@ -112,21 +132,27 @@ public sealed class PreviewPerformanceDiagnosticsTests {
 
         Assert.Equal("committed", Assert.Single(diagnostics.RecentReports).Outcome);
         Assert.NotNull(diagnostics.LogFailureType);
-        if (existingFile) {
+        if (existingFile)
+        {
             Assert.Equal("Existing file", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
-        } else {
+        }
+        else
+        {
             Assert.True(Directory.Exists(path));
         }
     }
 
     [Fact]
-    public void Canceled_and_failed_operations_keep_separate_outcomes_without_recording_private_values() {
+    public void Canceled_and_failed_operations_keep_separate_outcomes_without_recording_private_values()
+    {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        using (var canceled = diagnostics.Start("source-load", "captured")!) {
+        using (var canceled = diagnostics.Start("source-load", "captured")!)
+        {
             canceled.Checkpoint("source_load");
             canceled.Complete("canceled");
         }
-        using (var failed = diagnostics.Start("source-load", "captured")!) {
+        using (var failed = diagnostics.Start("source-load", "captured")!)
+        {
             failed.Complete("failed", new IOException("private-source-path"));
         }
         Assert.Equal(2, diagnostics.RecentReports.Count);
@@ -145,10 +171,12 @@ public sealed class PreviewPerformanceDiagnosticsTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(diagnostics).BuildServiceProvider();
 
-    private static async Task<PreviewTimingReport> WaitForReportAsync(PreviewPerformanceDiagnostics diagnostics, int count) {
+    private static async Task<PreviewTimingReport> WaitForReportAsync(PreviewPerformanceDiagnostics diagnostics, int count)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        while (diagnostics.RecentReports.Count < count) {
+        while (diagnostics.RecentReports.Count < count)
+        {
             await Task.Delay(10, timeout.Token);
         }
         return diagnostics.RecentReports[count - 1];

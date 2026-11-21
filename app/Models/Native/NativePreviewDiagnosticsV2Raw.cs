@@ -5,7 +5,8 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>V2 has an unchanged V1 layout prefix, with a separate size/version contract.</summary>
 [StructLayout(LayoutKind.Sequential)]
-internal struct NativePreviewDiagnosticsV2Raw {
+internal struct NativePreviewDiagnosticsV2Raw
+{
     internal static readonly uint Size = checked((uint)Marshal.SizeOf<NativePreviewDiagnosticsV2Raw>());
     public NativePreviewDiagnosticsRaw Preview;
     public ulong ProfileResolveMicroseconds;
@@ -20,7 +21,8 @@ internal struct NativePreviewDiagnosticsV2Raw {
     public ulong TransparentRows;
     public ulong MixedRows;
 
-    public readonly PreviewNativeTiming ToTiming() => Preview.ToTiming() with {
+    public readonly PreviewNativeTiming ToTiming() => Preview.ToTiming() with
+    {
         PhotoComposite = Preview.Version == 2 ? new PreviewPhotoCompositeTiming(
             OpaqueRows, TransparentRows, MixedRows, Array.AsReadOnly(new[] {
                 new PreviewNativeStageTiming("profile_resolve", ProfileResolveMicroseconds / 1000d),

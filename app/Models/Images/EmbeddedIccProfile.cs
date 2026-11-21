@@ -3,14 +3,17 @@ namespace Parergon.App.Models.Images;
 /// <summary>
 /// The raw bytes and descriptive fields of an ICC profile embedded in an image.
 /// </summary>
-public sealed class EmbeddedIccProfile {
+public sealed class EmbeddedIccProfile
+{
     private readonly byte[] _data;
 
     public EmbeddedIccProfile(
         ReadOnlySpan<byte> data,
         string? description,
-        string? colorSpace) {
-        if (data.IsEmpty) {
+        string? colorSpace)
+    {
+        if (data.IsEmpty)
+        {
             throw new ArgumentException("An ICC profile cannot be empty.", nameof(data));
         }
 
@@ -22,7 +25,8 @@ public sealed class EmbeddedIccProfile {
     private EmbeddedIccProfile(
         byte[] ownedData,
         string? description,
-        string? colorSpace) {
+        string? colorSpace)
+    {
         _data = ownedData;
         Description = description;
         ColorSpace = colorSpace;
@@ -35,9 +39,11 @@ public sealed class EmbeddedIccProfile {
     internal static EmbeddedIccProfile FromOwnedBytes(
         byte[] data,
         string? description,
-        string? colorSpace) {
+        string? colorSpace)
+    {
         ArgumentNullException.ThrowIfNull(data);
-        if (data.Length == 0) {
+        if (data.Length == 0)
+        {
             throw new ArgumentException("An ICC profile cannot be empty.", nameof(data));
         }
 
@@ -46,9 +52,15 @@ public sealed class EmbeddedIccProfile {
 
     public int ByteLength => _data.Length;
 
-    public string? Description { get; }
+    public string? Description
+    {
+        get;
+    }
 
-    public string? ColorSpace { get; }
+    public string? ColorSpace
+    {
+        get;
+    }
 
     public ReadOnlyMemory<byte> Data => _data;
 }

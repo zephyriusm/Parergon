@@ -2,34 +2,38 @@ using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
-using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Exporting;
-using Parergon.App.Services.Logos;
-using Parergon.App.Services.Native;
+using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.Services.Templates.Studio;
 using Parergon.App.Services.Templates.Gallery;
+using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels;
 
 namespace Parergon.App.Services;
 
-public static class ServiceCollectionExtensions {
-    public static IServiceCollection AddWatermarkApplication(this IServiceCollection services) {
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddWatermarkApplication(this IServiceCollection services)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ApplicationConfigurationService>();
         services.AddSingleton<TemplateDocumentSerializer>();
-        services.AddSingleton(new TemplateLibraryStoreOptions {
+        services.AddSingleton(new TemplateLibraryStoreOptions
+        {
             DirectoryPath = new ApplicationDataPaths().TemplateLibraryDirectory,
         });
         services.AddSingleton<TemplateLibraryRepository>();
-        services.AddSingleton(new BundledTemplateLibraryOptions {
+        services.AddSingleton(new BundledTemplateLibraryOptions
+        {
             DirectoryPath = Path.Combine(AppContext.BaseDirectory, "templates"),
         });
         services.AddSingleton<ITemplateLibraryRepository, BundledTemplateLibraryRepository>();
@@ -74,7 +78,10 @@ public static class ServiceCollectionExtensions {
         // Exported and previewed images fit long text (see ContainerNativePlanBuilder.FitsText).
         services.AddSingleton(provider => new ContainerNativePlanBuilder(provider.GetRequiredService<ContainerPlacementResolver>(),
             provider.GetRequiredService<FontRegistry>(), provider.GetRequiredService<LogoRegistry>(),
-            provider.GetRequiredService<ITextMeasurementService>()) { FitsText = true });
+            provider.GetRequiredService<ITextMeasurementService>())
+        {
+            FitsText = true
+        });
         services.AddSingleton<ContainerNativeRenderer>();
         services.AddSingleton<TemplateDefinitionEvaluator>();
         services.AddSingleton<TemplatePreviewService>();

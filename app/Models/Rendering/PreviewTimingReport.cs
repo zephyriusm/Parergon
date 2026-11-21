@@ -14,9 +14,16 @@ public sealed record PreviewTimingReport(
     string? ProxyLevel,
     bool? ProxyReused,
     string? FailureType,
-    IReadOnlyList<PreviewStageTiming> Stages) {
-    public PreviewLayerTiming? Layers { get; init; }
-    public PreviewNativeTiming? Native { get; init; }
+    IReadOnlyList<PreviewStageTiming> Stages)
+{
+    public PreviewLayerTiming? Layers
+    {
+        get; init;
+    }
+    public PreviewNativeTiming? Native
+    {
+        get; init;
+    }
 }
 
 public sealed record PreviewStageTiming(string Stage, int Calls, double Milliseconds);
@@ -26,8 +33,12 @@ public sealed record PreviewLayerTiming(
     double BaseRenderMilliseconds, double ContentRenderMilliseconds);
 
 /// <summary>Inclusive parent stages and their children must not be summed together.</summary>
-public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages) {
-    public PreviewPhotoCompositeTiming? PhotoComposite { get; init; }
+public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages)
+{
+    public PreviewPhotoCompositeTiming? PhotoComposite
+    {
+        get; init;
+    }
 }
 
 /// <summary>
@@ -36,7 +47,8 @@ public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList
 /// </summary>
 public sealed record PreviewPhotoCompositeTiming(
     ulong OpaqueRows, ulong TransparentRows, ulong MixedRows,
-    IReadOnlyList<PreviewNativeStageTiming> Stages) {
+    IReadOnlyList<PreviewNativeStageTiming> Stages)
+{
     public string TimingSemantics => "cumulative-worker-duration";
 }
 

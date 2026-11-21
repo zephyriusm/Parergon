@@ -5,7 +5,8 @@ namespace Parergon.App.Services.Rendering;
 
 /// <summary>One timing operation follows the request across UI and worker continuations.</summary>
 internal sealed class PreviewTimingOperation(
-    PreviewPerformanceDiagnostics owner, long id, string kind, string templateId, bool resumedSession) : IDisposable {
+    PreviewPerformanceDiagnostics owner, long id, string kind, string templateId, bool resumedSession) : IDisposable
+{
     private static readonly AsyncLocal<Ambient?> Current = new();
     private readonly object _sync = new();
     private readonly Dictionary<string, (int Calls, long Ticks)> _stages = new(StringComparer.Ordinal);
@@ -25,13 +26,17 @@ internal sealed class PreviewTimingOperation(
     public static Measurement MeasureCurrent(string stage) => Current.Value is { } current
         ? new Measurement(current.Operation, $"{current.Prefix}.{stage}") : default;
     public static void RecordCurrentProxyReuse(bool reused) => Current.Value?.Operation.SetProxyReused(reused);
-    public static void RecordCurrentLayers(PreviewLayerTiming layers) {
-        if (Current.Value is { } current) {
+    public static void RecordCurrentLayers(PreviewLayerTiming layers)
+    {
+        if (Current.Value is { } current)
+        {
             current.Operation._layers = layers;
         }
     }
-    public static void RecordCurrentNative(PreviewNativeTiming native) {
-        if (Current.Value is { } current) {
+    public static void RecordCurrentNative(PreviewNativeTiming native)
+    {
+        if (Current.Value is { } current)
+        {
             current.Operation._native = native;
         }
     }
@@ -39,7 +44,8 @@ internal sealed class PreviewTimingOperation(
     public Measurement Measure(string stage) => new(this, stage);
     public ContextScope Enter(string prefix) => new(this, prefix);
 
-    public void Checkpoint(string stage) {
+    public void Checkpoint(string stage)
+    {
         var started = _checkpoint;
         _checkpoint = Stopwatch.GetTimestamp();
         Add(stage, started);
@@ -48,13 +54,16 @@ internal sealed class PreviewTimingOperation(
     public void RecordElapsed(string stage, long started) => Add(stage, started);
     public void HandOff() => _handedOff = true;
 
-    public void Dispose() {
-        if (!_handedOff) {
+    public void Dispose()
+    {
+        if (!_handedOff)
+        {
             Complete("not-queued");
         }
     }
 
-    public void SetSource(RasterImageSize sourceSize, PreviewProxyLevel proxyLevel) {
+    public void SetSource(RasterImageSize sourceSize, PreviewProxyLevel proxyLevel)
+    {
         _sourceWidth = sourceSize.Width;
         _sourceHeight = sourceSize.Height;
         _proxyLevel = proxyLevel.ToString();
@@ -62,10 +71,13 @@ internal sealed class PreviewTimingOperation(
 
     public void SetProxyReused(bool reused) => _proxyReused = reused;
 
-    public void Complete(string outcome, Exception? failure = null) {
+    public void Complete(string outcome, Exception? failure = null)
+    {
         PreviewTimingReport report;
-        lock (_sync) {
-            if (_completed) {
+        lock (_sync)
+        {
+            if (_completed)
+            {
                 return;
             }
             _completed = true;
@@ -73,7 +85,8 @@ internal sealed class PreviewTimingOperation(
                 Stopwatch.GetElapsedTime(_started).TotalMilliseconds, _sourceWidth, _sourceHeight,
                 _proxyLevel, _proxyReused, failure?.GetType().Name,
                 Array.AsReadOnly(_stages.Select(pair => new PreviewStageTiming(pair.Key, pair.Value.Calls,
-                    TimeSpan.FromSeconds((double)pair.Value.Ticks / Stopwatch.Frequency).TotalMilliseconds)).ToArray())) {
+                    TimeSpan.FromSeconds((double)pair.Value.Ticks / Stopwatch.Frequency).TotalMilliseconds)).ToArray()))
+            {
                 Layers = _layers,
                 Native = _native,
             };
@@ -81,22 +94,27 @@ internal sealed class PreviewTimingOperation(
         owner.Publish(report);
     }
 
-    private void Add(string stage, long started) {
+    private void Add(string stage, long started)
+    {
         var elapsed = Stopwatch.GetTimestamp() - started;
-        lock (_sync) {
-            if (!_completed) {
+        lock (_sync)
+        {
+            if (!_completed)
+            {
                 var previous = _stages.GetValueOrDefault(stage);
                 _stages[stage] = (previous.Calls + 1, previous.Ticks + elapsed);
             }
         }
     }
 
-    internal readonly struct Measurement : IDisposable {
+    internal readonly struct Measurement : IDisposable
+    {
         private readonly PreviewTimingOperation? _operation;
         private readonly string _stage;
         private readonly long _started;
 
-        public Measurement(PreviewTimingOperation? operation, string stage) {
+        public Measurement(PreviewTimingOperation? operation, string stage)
+        {
             _operation = operation;
             _stage = stage;
             _started = operation is null ? 0 : Stopwatch.GetTimestamp();
@@ -105,10 +123,12 @@ internal sealed class PreviewTimingOperation(
         public void Dispose() => _operation?.Add(_stage, _started);
     }
 
-    internal readonly struct ContextScope : IDisposable {
+    internal readonly struct ContextScope : IDisposable
+    {
         private readonly Ambient? _previous;
 
-        public ContextScope(PreviewTimingOperation operation, string prefix) {
+        public ContextScope(PreviewTimingOperation operation, string prefix)
+        {
             _previous = Current.Value;
             Current.Value = new Ambient(operation, prefix);
         }

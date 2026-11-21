@@ -27,9 +27,8 @@ public:
 
     [[nodiscard]] virtual ImageFormat format() const noexcept = 0;
 
-    [[nodiscard]] virtual ImageResult<DecodedImage> decode(
-        const std::filesystem::path& path,
-        const DecodeOptions& options) = 0;
+    [[nodiscard]] virtual ImageResult<DecodedImage> decode(const std::filesystem::path &path,
+                                                           const DecodeOptions &options) = 0;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

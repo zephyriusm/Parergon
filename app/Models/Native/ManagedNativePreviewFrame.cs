@@ -31,17 +31,35 @@ public sealed class ManagedNativePreviewFrame : IDisposable
         _frameHandle = frameHandle;
     }
 
-    public uint Width { get; }
+    public uint Width
+    {
+        get;
+    }
 
-    public uint Height { get; }
+    public uint Height
+    {
+        get;
+    }
 
-    public NativePreviewPixelFormat PixelFormat { get; }
+    public NativePreviewPixelFormat PixelFormat
+    {
+        get;
+    }
 
-    public NativePreviewAlphaMode AlphaMode { get; }
+    public NativePreviewAlphaMode AlphaMode
+    {
+        get;
+    }
 
-    public ulong RowStride { get; }
+    public ulong RowStride
+    {
+        get;
+    }
 
-    public ulong DataSize { get; }
+    public ulong DataSize
+    {
+        get;
+    }
 
     public bool IsDisposed => Volatile.Read(ref _frameHandle) is null;
 

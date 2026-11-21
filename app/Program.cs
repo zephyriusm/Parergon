@@ -11,20 +11,25 @@ using Parergon.App.Services.Templates;
 
 namespace Parergon.App;
 
-internal static class Program {
+internal static class Program
+{
     private const string UiFontFamilyName = "avares://Parergon/Assets/Fonts/Inter#Inter";
 
     [STAThread]
-    public static int Main(string[] args) {
-        if (TemplatePreviewGenerationCommandOptions.IsCommand(args)) {
+    public static int Main(string[] args)
+    {
+        if (TemplatePreviewGenerationCommandOptions.IsCommand(args))
+        {
             return RunTemplatePreviewGenerationCommand(args);
         }
 
-        if (RenderCommandOptions.IsRenderCommand(args)) {
+        if (RenderCommandOptions.IsRenderCommand(args))
+        {
             return RunRenderCommand(args);
         }
 
-        if (NativeReviewRequestCommandOptions.IsCommand(args)) {
+        if (NativeReviewRequestCommandOptions.IsCommand(args))
+        {
             return RunNativeReviewRequestCommand(args);
         }
 
@@ -32,16 +37,19 @@ internal static class Program {
         return 0;
     }
 
-    public static AppBuilder BuildAvaloniaApp() {
+    public static AppBuilder BuildAvaloniaApp()
+    {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new FontManagerOptions {
+            .With(new FontManagerOptions
+            {
                 DefaultFamilyName = UiFontFamilyName,
             })
             .LogToTrace();
     }
 
-    private static void InitializeCommandRendering() {
+    private static void InitializeCommandRendering()
+    {
         // Command rendering uses real Skia codecs without creating a desktop window.
         AppBuilder.Configure<Application>()
             .With(new FontManagerOptions { DefaultFamilyName = UiFontFamilyName })
@@ -51,37 +59,45 @@ internal static class Program {
             .SetupWithoutStarting();
     }
 
-    private static int RunTemplatePreviewGenerationCommand(string[] args) {
-        try {
+    private static int RunTemplatePreviewGenerationCommand(string[] args)
+    {
+        try
+        {
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
             InitializeCommandRendering();
             var registrations = new ServiceCollection().AddWatermarkApplication();
             registrations.AddSingleton(new ApplicationConfigurationService(
                 Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
-            if (command.ExifToolPath is { } exifToolPath) {
+            if (command.ExifToolPath is { } exifToolPath)
+            {
                 registrations.AddSingleton(new ExifToolProcess(exifToolPath));
             }
             using var services = registrations.BuildServiceProvider();
             var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
             Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");
-            foreach (var warning in result.Warnings) {
+            foreach (var warning in result.Warnings)
+            {
                 Console.Error.WriteLine($"Template preview warning: {warning}");
             }
             return 0;
         }
-        catch (ArgumentException exception) {
+        catch (ArgumentException exception)
+        {
             Console.Error.WriteLine($"Template preview command error: {exception.Message}");
             Console.Error.WriteLine(TemplatePreviewGenerationCommandOptions.Usage);
             return 2;
         }
-        catch (Exception exception) {
+        catch (Exception exception)
+        {
             Console.Error.WriteLine($"Template preview generation failed: {exception.Message}");
             return 1;
         }
     }
 
-    private static int RunRenderCommand(string[] args) {
-        try {
+    private static int RunRenderCommand(string[] args)
+    {
+        try
+        {
             var request = RenderCommandOptions.Parse(args);
 
             InitializeCommandRendering();
@@ -97,19 +113,23 @@ internal static class Program {
                 $"Rendered '{result.InputPath}' with '{result.TemplatePath}' to '{result.OutputPath}' ({result.OutputImageSize.Width} × {result.OutputImageSize.Height} px).");
             return 0;
         }
-        catch (ArgumentException exception) {
+        catch (ArgumentException exception)
+        {
             Console.Error.WriteLine($"Render command error: {exception.Message}");
             Console.Error.WriteLine(RenderCommandOptions.Usage);
             return 2;
         }
-        catch (Exception exception) {
+        catch (Exception exception)
+        {
             Console.Error.WriteLine($"Render failed: {exception.Message}");
             return 1;
         }
     }
 
-    private static int RunNativeReviewRequestCommand(string[] args) {
-        try {
+    private static int RunNativeReviewRequestCommand(string[] args)
+    {
+        try
+        {
             var command = NativeReviewRequestCommandOptions.Parse(args);
             InitializeCommandRendering();
             using var serviceProvider = new ServiceCollection()
@@ -121,17 +141,20 @@ internal static class Program {
             Console.WriteLine(
                 $"Generated Native review request '{result.RequestPath}' for '{result.InputPath}'.");
             Console.WriteLine($"Native output path: '{result.OutputPath}'.");
-            foreach (var warning in result.MetadataWarnings.Concat(result.FontWarnings)) {
+            foreach (var warning in result.MetadataWarnings.Concat(result.FontWarnings))
+            {
                 Console.Error.WriteLine($"Review request warning: {warning}");
             }
             return 0;
         }
-        catch (ArgumentException exception) {
+        catch (ArgumentException exception)
+        {
             Console.Error.WriteLine($"Native review request error: {exception.Message}");
             Console.Error.WriteLine(NativeReviewRequestCommandOptions.Usage);
             return 2;
         }
-        catch (Exception exception) {
+        catch (Exception exception)
+        {
             Console.Error.WriteLine($"Native review request failed: {exception.Message}");
             return 1;
         }

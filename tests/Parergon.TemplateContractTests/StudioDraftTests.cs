@@ -6,9 +6,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioDraftTests {
+public sealed class StudioDraftTests
+{
     [Fact]
-    public void Library_opening_captures_source_baseline_and_independent_working_objects() {
+    public void Library_opening_captures_source_baseline_and_independent_working_objects()
+    {
         var document = StudioTestFixtures.Document();
         var first = StudioDraft.FromLibrary(document);
         var second = StudioDraft.FromLibrary(document);
@@ -20,14 +22,18 @@ public sealed class StudioDraftTests {
         Assert.Equal(document.CurrentRevision.ContentRevision, first.Source.ContentRevision);
         Assert.Equal(new StudioSaveTarget(document.TemplateId, document.EntryVersion), first.SaveTarget);
         Assert.False(first.HasUnsavedChanges);
-        first.UpdateMetadata(first.Metadata with { Name = "Edited" });
+        first.UpdateMetadata(first.Metadata with
+        {
+            Name = "Edited"
+        });
         Assert.True(first.HasUnsavedChanges);
         Assert.False(second.HasUnsavedChanges);
         Assert.Equal("Camera", document.Name);
     }
 
     [Fact]
-    public void New_drafts_are_unbound_and_do_not_reinitialize_published_design_defaults() {
+    public void New_drafts_are_unbound_and_do_not_reinitialize_published_design_defaults()
+    {
         var document = StudioTestFixtures.Document();
         var draft = StudioDraft.Create(document.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(document));
 
@@ -40,11 +46,19 @@ public sealed class StudioDraftTests {
     }
 
     [Fact]
-    public void Uppercase_source_hashes_do_not_make_an_unchanged_draft_dirty() {
+    public void Uppercase_source_hashes_do_not_make_an_unchanged_draft_dirty()
+    {
         var source = StudioTestFixtures.Document();
-        source = source with { CurrentRevision = source.CurrentRevision with {
-            Snapshot = source.CurrentRevision.Snapshot with { ContentHash = source.CurrentRevision.Snapshot.ContentHash.ToUpperInvariant() },
-        } };
+        source = source with
+        {
+            CurrentRevision = source.CurrentRevision with
+            {
+                Snapshot = source.CurrentRevision.Snapshot with
+                {
+                    ContentHash = source.CurrentRevision.Snapshot.ContentHash.ToUpperInvariant()
+                },
+            }
+        };
         var draft = StudioDraft.FromLibrary(source);
         Assert.False(draft.HasUnsavedChanges);
         draft.UpdateContent(draft.WorkingDefinition);
@@ -53,11 +67,14 @@ public sealed class StudioDraftTests {
     }
 
     [Fact]
-    public void Committed_edits_advance_revision_but_input_buffers_only_affect_dirty_state() {
+    public void Committed_edits_advance_revision_but_input_buffers_only_affect_dirty_state()
+    {
         var document = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(document);
         draft.UpdateContent(draft.WorkingDefinition);
-        draft.UpdateMetadata(draft.Metadata with { });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+        });
         Assert.Equal(0, draft.EditRevision);
 
         draft.SetInputBuffer("name", "");
@@ -66,7 +83,10 @@ public sealed class StudioDraftTests {
         draft.RemoveInputBuffer("name");
         Assert.False(draft.HasUnsavedChanges);
 
-        draft.UpdateMetadata(draft.Metadata with { Name = "Later" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = "Later"
+        });
         Assert.Equal(1, draft.EditRevision);
         draft.UpdateMetadata(TemplateEntryMetadata.FromDocument(document));
         Assert.Equal(2, draft.EditRevision);
@@ -74,10 +94,17 @@ public sealed class StudioDraftTests {
     }
 
     [Fact]
-    public void Incomplete_designs_remain_working_state_and_can_be_repaired() {
+    public void Incomplete_designs_remain_working_state_and_can_be_repaired()
+    {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var original = draft.WorkingDefinition;
-        draft.UpdateContent(original with { Canvas = original.Canvas with { PhotoCornerRadius = -1 } });
+        draft.UpdateContent(original with
+        {
+            Canvas = original.Canvas with
+            {
+                PhotoCornerRadius = -1
+            }
+        });
         Assert.True(draft.HasUnsavedChanges);
         Assert.Equal(-1, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
         draft.UpdateContent(original);
@@ -85,7 +112,8 @@ public sealed class StudioDraftTests {
     }
 
     [Fact]
-    public void Explicit_binding_changes_and_closure_invalidate_callbacks_without_editing_the_content() {
+    public void Explicit_binding_changes_and_closure_invalidate_callbacks_without_editing_the_content()
+    {
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var target = draft.SaveTarget;
         draft.RebindSaveTarget(target);

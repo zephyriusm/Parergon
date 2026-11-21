@@ -14,9 +14,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class BlockColorPickerTests {
+public sealed class BlockColorPickerTests
+{
     [Fact]
-    public Task A_real_flyout_selects_accessible_presets_through_the_default_two_way_binding_and_stays_open() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task A_real_flyout_selects_accessible_presets_through_the_default_two_way_binding_and_stays_open() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Open();
         Assert.Equal("ColorPickerPanel", host.Panel.Name);
@@ -38,7 +40,8 @@ public sealed class BlockColorPickerTests {
     [InlineData("#123456", "#FF123456", "#123456")]
     [InlineData("#aBcDeF", "#FFABCDEF", "#ABCDEF")]
     [InlineData("#80112233", "#80112233", "#80112233")]
-    public Task Valid_hex_publishes_live_as_argb_and_formats_only_when_the_draft_is_committed(string text, string expected, string formatted) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Valid_hex_publishes_live_as_argb_and_formats_only_when_the_draft_is_committed(string text, string expected, string formatted) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Open();
         host.Editor.DraftText = text;
@@ -61,7 +64,8 @@ public sealed class BlockColorPickerTests {
     [InlineData("#1234567")]
     [InlineData("#1122334455")]
     [InlineData("rgb(1,2,3)")]
-    public Task Partial_or_invalid_hex_never_publishes_and_failed_blur_restores_with_error_feedback(string text) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Partial_or_invalid_hex_never_publishes_and_failed_blur_restores_with_error_feedback(string text) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Open();
         host.Editor.DraftText = text;
@@ -79,7 +83,8 @@ public sealed class BlockColorPickerTests {
     [Theory]
     [InlineData("en-US")]
     [InlineData("zh-CN")]
-    public Task The_open_popup_resolves_the_same_localized_error_resource_as_the_application(string culture) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task The_open_popup_resolves_the_same_localized_error_resource_as_the_application(string culture) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host(culture: culture);
         host.Open();
         host.Editor.DraftText = "#12";
@@ -90,7 +95,8 @@ public sealed class BlockColorPickerTests {
     });
 
     [Fact]
-    public Task External_reset_and_undo_replace_old_drafts_and_opening_or_blurring_does_not_rewrite_external_short_hex() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task External_reset_and_undo_replace_old_drafts_and_opening_or_blurring_does_not_rewrite_external_short_hex() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Open();
         host.Editor.DraftText = "#12";
@@ -111,7 +117,8 @@ public sealed class BlockColorPickerTests {
     });
 
     [Fact]
-    public Task Alpha_uses_checkerboard_previews_and_text_contrast_accounts_for_transparency() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Alpha_uses_checkerboard_previews_and_text_contrast_accounts_for_transparency() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Editor.PresetColors = ["#fff", "#80000000", "invalid", "#00000000"];
         host.Open();
@@ -137,7 +144,8 @@ public sealed class BlockColorPickerTests {
     });
 
     [Fact]
-    public Task Disabled_or_readonly_controls_close_popups_and_stale_swatch_events_cannot_write() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Disabled_or_readonly_controls_close_popups_and_stale_swatch_events_cannot_write() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host();
         host.Open();
         var swatch = host.Swatches.First();
@@ -166,7 +174,8 @@ public sealed class BlockColorPickerTests {
     });
 
     [Fact]
-    public Task Rebinding_to_another_object_closes_the_old_popup_and_discards_its_draft() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Rebinding_to_another_object_closes_the_old_popup_and_discards_its_draft() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new Host(dataContextBinding: true);
         host.Open();
         var oldSwatch = host.Swatches.First();
@@ -185,24 +194,39 @@ public sealed class BlockColorPickerTests {
     private static T Part<T>(Control root, string name) where T : Control => root.GetLogicalDescendants().OfType<T>().Single(control => control.Name == name);
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-    private sealed class ColorValue : ViewModelBase {
+    private sealed class ColorValue : ViewModelBase
+    {
         private string _colorText = "#FF111111";
-        public int Writes { get; private set; }
-        public string ColorText {
+        public int Writes
+        {
+            get; private set;
+        }
+        public string ColorText
+        {
             get => _colorText;
-            set { Writes++; SetProperty(ref _colorText, value); }
+            set
+            {
+                Writes++;
+                SetProperty(ref _colorText, value);
+            }
         }
     }
 
-    private sealed class Host : IDisposable {
+    private sealed class Host : IDisposable
+    {
         private readonly Window _window;
         private readonly IDisposable _binding;
-        public Host(bool dataContextBinding = false, string culture = LocalizationService.EnglishCultureName) {
+        public Host(bool dataContextBinding = false, string culture = LocalizationService.EnglishCultureName)
+        {
             Localization = new LocalizationService(culture, preferencePath: null);
             Localization.Initialize();
             Editor = new BlockColorPicker { DataContext = Model };
             var binding = new Binding(nameof(ColorValue.ColorText));
-            if (!dataContextBinding) binding.Source = Model;
+            if (!dataContextBinding)
+            {
+                binding.Source = Model;
+            }
+
             _binding = Editor.Bind(BlockColorPicker.ColorTextProperty, binding);
             Container = new StackPanel { Children = { Editor, new Button { Content = "Other" } } };
             _window = new Window { Width = 360, Height = 300, Content = Container };
@@ -211,18 +235,29 @@ public sealed class BlockColorPickerTests {
             _window.UpdateLayout();
         }
         public ColorValue Model { get; } = new();
-        public ILocalizationService Localization { get; }
-        public BlockColorPicker Editor { get; }
-        public StackPanel Container { get; }
+        public ILocalizationService Localization
+        {
+            get;
+        }
+        public BlockColorPicker Editor
+        {
+            get;
+        }
+        public StackPanel Container
+        {
+            get;
+        }
         public TextBox Input => Editor.HexInput;
         public Button Button => Editor.FindControl<Button>("ColorPickerButton")!;
         public Border Panel => (Border)Editor.ColorFlyout.Content!;
         public Button[] Swatches => Panel.GetLogicalDescendants().OfType<Button>().Where(button => button.Classes.Contains("block-color-swatch")).ToArray();
-        public void Open() {
+        public void Open()
+        {
             Editor.ColorFlyout.ShowAt(Button);
             Assert.True(Editor.ColorFlyout.IsOpen);
         }
-        public void Dispose() {
+        public void Dispose()
+        {
             Editor.ColorFlyout.Hide();
             _window.Content = null;
             _binding.Dispose();

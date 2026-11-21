@@ -15,17 +15,15 @@ class JpegDecoder final : public ImageDecoder {
 public:
     [[nodiscard]] ImageFormat format() const noexcept override;
 
-    [[nodiscard]] ImageResult<DecodedImage> decode(
-        const std::filesystem::path& path,
-        const DecodeOptions& options) override;
+    [[nodiscard]] ImageResult<DecodedImage> decode(const std::filesystem::path &path,
+                                                   const DecodeOptions         &options) override;
 
     /// <summary>
     /// Decodes one complete JPEG byte sequence. Thumbnail extraction uses this
     /// for a validated EXIF IFD1 JPEG without materializing a temporary file.
     /// </summary>
-    [[nodiscard]] ImageResult<DecodedImage> decode_bytes(
-        std::span<const std::byte> encoded_bytes,
-        const DecodeOptions& options);
+    [[nodiscard]] ImageResult<DecodedImage> decode_bytes(std::span<const std::byte> encoded_bytes,
+                                                         const DecodeOptions       &options);
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

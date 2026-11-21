@@ -3,14 +3,24 @@ using System.Globalization;
 
 namespace Parergon.App.Services.Localization;
 
-public interface ILocalizationService : INotifyPropertyChanged {
+public interface ILocalizationService : INotifyPropertyChanged
+{
     event EventHandler? CultureChanged;
 
-    CultureInfo Culture { get; }
+    CultureInfo Culture
+    {
+        get;
+    }
 
-    bool IsChinese { get; }
+    bool IsChinese
+    {
+        get;
+    }
 
-    bool IsEnglish { get; }
+    bool IsEnglish
+    {
+        get;
+    }
 
     string Get(string key);
 

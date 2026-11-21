@@ -14,9 +14,11 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Phase 2: the template grid, copies of built-in templates and the recorded source template.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioTemplateEntryTests {
+public sealed class StudioTemplateEntryTests
+{
     [Fact]
-    public async Task A_built_in_template_opens_as_a_clean_copy_whose_first_save_prompts_and_allows_the_suggested_name() {
+    public async Task A_built_in_template_opens_as_a_clean_copy_whose_first_save_prompts_and_allows_the_suggested_name()
+    {
         var builtIn = StudioTestFixtures.Document(builtIn: true);
         var repository = new ControlledStudioRepository(builtIn);
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
@@ -58,7 +60,8 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task Closing_an_untouched_copy_asks_nothing_and_writes_nothing() {
+    public async Task Closing_an_untouched_copy_asks_nothing_and_writes_nothing()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
@@ -72,7 +75,8 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task A_user_template_opens_in_place_and_create_from_this_starts_a_copy() {
+    public async Task A_user_template_opens_in_place_and_create_from_this_starts_a_copy()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
@@ -91,7 +95,8 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task Duplicate_writes_a_based_on_copy_into_my_templates() {
+    public async Task Duplicate_writes_a_based_on_copy_into_my_templates()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
@@ -107,14 +112,21 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public void The_grid_lists_my_templates_newest_first_then_built_in_ones_and_search_narrows_both() {
+    public void The_grid_lists_my_templates_newest_first_then_built_in_ones_and_search_narrows_both()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var basis = StudioTestFixtures.Document();
-        StudioLibraryEntryViewModel Entry(string name, int day, bool builtIn) => new(basis with {
-            TemplateId = builtIn ? "builtin." + name.ToLowerInvariant() : Guid.NewGuid().ToString("N"), Name = name,
-            Source = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User, UpdatedAt = basis.CreatedAt.AddDays(day),
+        StudioLibraryEntryViewModel Entry(string name, int day, bool builtIn) => new(basis with
+        {
+            TemplateId = builtIn ? "builtin." + name.ToLowerInvariant() : Guid.NewGuid().ToString("N"),
+            Name = name,
+            Source = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User,
+            UpdatedAt = basis.CreatedAt.AddDays(day),
         });
-        foreach (var entry in new[] { Entry("Older", 1, false), Entry("Newer", 5, false), Entry("Classic", 0, true) }) workspace.LibraryEntries.Add(entry);
+        foreach (var entry in new[] { Entry("Older", 1, false), Entry("Newer", 5, false), Entry("Classic", 0, true) })
+        {
+            workspace.LibraryEntries.Add(entry);
+        }
 
         Assert.Equal(["Newer", "Older"], workspace.MyTemplates.Select(card => card.Entry.Name));
         Assert.Equal(["Classic"], workspace.BuiltInTemplates.Select(card => card.Entry.Name));
@@ -128,12 +140,14 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task Saving_a_user_template_renders_its_thumbnail_on_the_sample_and_a_failure_is_silent() {
+    public async Task Saving_a_user_template_renders_its_thumbnail_on_the_sample_and_a_failure_is_silent()
+    {
         var directory = Path.Combine(Path.GetTempPath(), "parergon-thumbs-" + Guid.NewGuid().ToString("N"));
         var sample = Path.Combine(directory, "sample.png");
         Directory.CreateDirectory(directory);
         await File.WriteAllBytesAsync(sample, [0], TestContext.Current.CancellationToken);
-        try {
+        try
+        {
             var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
             var previews = new RecordingPreviews();
             var serializer = new TemplateDocumentSerializer();
@@ -151,22 +165,32 @@ public sealed class StudioTemplateEntryTests {
             Assert.Equal(Path.GetFullPath(sample), Path.GetFullPath(request.Path));
             Assert.Equal("ILCE-7M4", request.Metadata!.CameraModel);
             Assert.False(File.Exists(Path.Combine(directory, "thumbs", repository.Latest.TemplateId + ".png")));
-        } finally {
+        }
+        finally
+        {
             Directory.Delete(directory, recursive: true);
         }
     }
 
     [Fact]
-    public void An_origin_name_needs_the_source_id() {
-        var document = StudioTestFixtures.Document() with { Origin = new TemplateOrigin { DraftId = Guid.NewGuid().ToString("N"), TemplateName = "Orphan" } };
+    public void An_origin_name_needs_the_source_id()
+    {
+        var document = StudioTestFixtures.Document() with
+        {
+            Origin = new TemplateOrigin { DraftId = Guid.NewGuid().ToString("N"), TemplateName = "Orphan" }
+        };
         var serializer = new TemplateDocumentSerializer();
         Assert.ThrowsAny<Exception>(() => serializer.Serialize(document));
-        var named = StudioTestFixtures.Document() with { Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic", ContentRevision = 6 } };
+        var named = StudioTestFixtures.Document() with
+        {
+            Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic", ContentRevision = 6 }
+        };
         Assert.Equal("Classic", serializer.Deserialize(serializer.Serialize(named)).Origin!.TemplateName);
     }
 
     [Fact]
-    public async Task Saving_an_untitled_new_template_prompts_for_a_name_and_then_saves_under_that_name() {
+    public async Task Saving_an_untitled_new_template_prompts_for_a_name_and_then_saves_under_that_name()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.NewCommand.Execute(null);
@@ -193,16 +217,20 @@ public sealed class StudioTemplateEntryTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Renaming_an_unsaved_draft_away_and_back_to_its_generated_name_still_prompts_on_save(bool copyFromBuiltIn) {
+    public async Task Renaming_an_unsaved_draft_away_and_back_to_its_generated_name_still_prompts_on_save(bool copyFromBuiltIn)
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
 
         string initialName;
-        if (copyFromBuiltIn) {
+        if (copyFromBuiltIn)
+        {
             await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
             initialName = "Camera copy";
-        } else {
+        }
+        else
+        {
             workspace.NewCommand.Execute(null);
             initialName = "Untitled template";
         }
@@ -234,7 +262,8 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task A_copy_with_a_custom_name_skips_the_naming_prompt_on_save() {
+    public async Task A_copy_with_a_custom_name_skips_the_naming_prompt_on_save()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
@@ -251,13 +280,17 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task A_photo_effect_draft_keeping_its_initial_name_prompts_on_save_and_accepts_prefilled_name() {
+    public async Task A_photo_effect_draft_keeping_its_initial_name_prompts_on_save_and_accepts_prefilled_name()
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source);
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         var origin = new TemplateOrigin { InstanceId = "source-photo-instance" };
         var draft = StudioDraft.Create(source.CurrentRevision.Snapshot,
-            TemplateEntryMetadata.FromDocument(source) with { Origin = origin }, origin);
+            TemplateEntryMetadata.FromDocument(source) with
+            {
+                Origin = origin
+            }, origin);
         workspace.OpenDraft(draft);
         Assert.Equal("Camera", workspace.DraftDisplayName);
 
@@ -275,7 +308,8 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task Delete_current_template_is_locked_for_built_in_and_unsaved_drafts_until_saved() {
+    public async Task Delete_current_template_is_locked_for_built_in_and_unsaved_drafts_until_saved()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
@@ -307,10 +341,12 @@ public sealed class StudioTemplateEntryTests {
     }
 
     [Fact]
-    public async Task Deleting_active_saved_user_template_confirms_removes_entry_and_thumbnail_then_closes_draft() {
+    public async Task Deleting_active_saved_user_template_confirms_removes_entry_and_thumbnail_then_closes_draft()
+    {
         var directory = Path.Combine(Path.GetTempPath(), "parergon-delete-active-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        try {
+        try
+        {
             var document = StudioTestFixtures.Document();
             var repository = new ControlledStudioRepository(document);
             var serializer = new TemplateDocumentSerializer();
@@ -366,13 +402,16 @@ public sealed class StudioTemplateEntryTests {
             Assert.False(File.Exists(thumbPath));
             Assert.True(workspace.HasNotification);
             Assert.Equal("Template deleted.", workspace.NotificationMessage);
-        } finally {
+        }
+        finally
+        {
             Directory.Delete(directory, recursive: true);
         }
     }
 
     [Fact]
-    public async Task Conflict_when_deleting_active_template_keeps_open_draft_and_reports_error() {
+    public async Task Conflict_when_deleting_active_template_keeps_open_draft_and_reports_error()
+    {
         var document = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(document) { ConflictOnDelete = true };
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
@@ -391,7 +430,8 @@ public sealed class StudioTemplateEntryTests {
         Assert.Single(workspace.LibraryEntries);
     }
 
-    private sealed class RecordingPreviews : ITemplatePreviewService {
+    private sealed class RecordingPreviews : ITemplatePreviewService
+    {
         public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests { get; } = [];
 
         public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
@@ -401,7 +441,8 @@ public sealed class StudioTemplateEntryTests {
             ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
             CancellationToken cancellationToken = default) => Record(photoPath, metadataOverride, previewLongEdge);
 
-        private Task<TemplatePreviewResult> Record(string path, ImageMetadataOverride? metadata, int longEdge) {
+        private Task<TemplatePreviewResult> Record(string path, ImageMetadataOverride? metadata, int longEdge)
+        {
             Requests.Add((path, metadata, longEdge));
             return Task.FromException<TemplatePreviewResult>(new InvalidOperationException("Recorded only."));
         }

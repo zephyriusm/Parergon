@@ -1,6 +1,7 @@
 namespace Parergon.App.Models.Exporting;
 
-public enum OutputFormatMode {
+public enum OutputFormatMode
+{
     Auto,
     Jpeg,
     Png,

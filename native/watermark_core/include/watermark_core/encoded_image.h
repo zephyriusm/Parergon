@@ -13,8 +13,8 @@ namespace watermark::core {
 /// remain outside this pixel-encoding result.
 /// </summary>
 struct EncodedImage {
-    ImageFormat format;
+    ImageFormat            format;
     std::vector<std::byte> data;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

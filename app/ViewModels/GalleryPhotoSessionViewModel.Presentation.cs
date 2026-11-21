@@ -1,11 +1,11 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
@@ -16,41 +16,53 @@ using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryPhotoSessionViewModel {
-    private void ChangeLanguage(string? cultureName) {
-        if (!string.IsNullOrWhiteSpace(cultureName)) {
+public sealed partial class GalleryPhotoSessionViewModel
+{
+    private void ChangeLanguage(string? cultureName)
+    {
+        if (!string.IsNullOrWhiteSpace(cultureName))
+        {
             _localizationService.SetCulture(cultureName);
         }
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) {
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
         RefreshLocalizedState();
     }
 
-    private void OnApplicationConfigurationChanged(object? sender, EventArgs e) {
-        if (Dispatcher.UIThread.CheckAccess()) {
+    private void OnApplicationConfigurationChanged(object? sender, EventArgs e)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
             RefreshApplicationConfiguration();
-        } else {
+        }
+        else
+        {
             Dispatcher.UIThread.Post(RefreshApplicationConfiguration);
         }
     }
 
-    private void RefreshApplicationConfiguration() {
-        if (_isDisposed) {
+    private void RefreshApplicationConfiguration()
+    {
+        if (_isDisposed)
+        {
             return;
         }
 
         OutputEditor.SyncFromConfiguration();
         if (!SetProperty(ref _cameraModelSymbolsEnabled,
             _applicationConfiguration.Configuration.Global.CameraModelSymbols,
-            nameof(CameraModelSymbolsEnabled))) {
+            nameof(CameraModelSymbolsEnabled)))
+        {
             return;
         }
 
         RequestPreview();
     }
 
-    private void RefreshLocalizedState() {
+    private void RefreshLocalizedState()
+    {
         ApplicationTitle = _localizationService.Get("App_Title", "Parergon");
         RefreshStatusMessage();
         OnPropertyChanged(nameof(SelectAllButtonLabel));
@@ -62,17 +74,21 @@ public sealed partial class GalleryPhotoSessionViewModel {
         OnPropertyChanged(nameof(ExportSummary));
         OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(ExportDisabledReason));
-        if (IsExporting) {
+        if (IsExporting)
+        {
             ExportProgressText = string.Format(
                 _localizationService.Culture,
                 _localizationService.Get("Status_ExportingProgress", "Exporting {0} of {1}…"),
                 ExportProgressValue,
                 ExportProgressMaximum);
         }
-        if (_loadedImage is not null && SelectedImage is not null) {
+        if (_loadedImage is not null && SelectedImage is not null)
+        {
             ImageData.SetPresentation(
                 _imageDataFormatter.Format(SelectedImage.DisplayName, _loadedImage));
-        } else {
+        }
+        else
+        {
             ImageData.RefreshLocalization();
         }
     }
@@ -82,7 +98,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         string summaryFallback,
         string detailResourceKey,
         string detailFallback,
-        params object?[] arguments) {
+        params object?[] arguments)
+    {
         _exportResult = new ExportResultPresentation(
             summaryResourceKey, summaryFallback, detailResourceKey, detailFallback, arguments);
         SetStatus(detailResourceKey, detailFallback, arguments);
@@ -93,8 +110,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
         OnPropertyChanged(nameof(CanOpenExportFolder));
     }
 
-    private string FormatExportResult(bool detail) {
-        if (_exportResult is not { } result) {
+    private string FormatExportResult(bool detail)
+    {
+        if (_exportResult is not { } result)
+        {
             return string.Empty;
         }
 
@@ -104,8 +123,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
         return string.Format(_localizationService.Culture, format, result.Arguments);
     }
 
-    private void ClearExportResult() {
-        if (_exportResult is null) {
+    private void ClearExportResult()
+    {
+        if (_exportResult is null)
+        {
             return;
         }
 
@@ -120,21 +141,24 @@ public sealed partial class GalleryPhotoSessionViewModel {
     private void SetStatus(
         string resourceKey,
         string fallback,
-        params object?[] arguments) {
+        params object?[] arguments)
+    {
         SetStatus(resourceKey, fallback, () => arguments);
     }
 
     private void SetStatus(
         string resourceKey,
         string fallback,
-        Func<object?[]> argumentsFactory) {
+        Func<object?[]> argumentsFactory)
+    {
         _statusResourceKey = resourceKey;
         _statusFallback = fallback;
         _statusArgumentsFactory = argumentsFactory;
         RefreshStatusMessage();
     }
 
-    private void RefreshStatusMessage() {
+    private void RefreshStatusMessage()
+    {
         var format = _localizationService.Get(_statusResourceKey, _statusFallback);
         var arguments = _statusArgumentsFactory();
         StatusMessage = arguments.Length == 0

@@ -24,7 +24,8 @@ internal sealed record StudioLayoutActions(
 /// “More”. Values are typed into fields and applied live like the object panel; adding or removing an info bar
 /// is a structure edit of its own.
 /// </summary>
-public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
+public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
+{
     public const string InputPrefix = "studio.layout.";
     public const string None = "none", Border = "border", InfoBar = "infoBar";
     public const string Content = "content", Fixed = "fixed", Custom = "custom";
@@ -44,7 +45,8 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
 
     internal StudioLayoutPanelViewModel(TemplateDefinition definition, Func<string, string> barName, StudioLayoutActions actions,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs, ILocalizationService localization,
-        FrameSide side, string? overlayId, bool? sameBorders) {
+        FrameSide side, string? overlayId, bool? sameBorders)
+    {
         _definition = definition;
         _barName = barName;
         _actions = actions;
@@ -52,9 +54,14 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         _localization = localization;
         _original = Read(definition);
         _current = new(_original, StringComparer.Ordinal);
-        if (inputs is not null) {
-            foreach (var name in _original.Keys) {
-                if (inputs.TryGetValue(InputPrefix + name, out var buffered)) _current[name] = buffered;
+        if (inputs is not null)
+        {
+            foreach (var name in _original.Keys)
+            {
+                if (inputs.TryGetValue(InputPrefix + name, out var buffered))
+                {
+                    _current[name] = buffered;
+                }
             }
         }
         _side = side;
@@ -92,21 +99,44 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public bool IsNone => Kind == None;
     public bool IsBorder => Kind == Border;
     public bool IsInfoBar => Kind == InfoBar;
-    public RelayCommand SetNoneCommand { get; }
-    public RelayCommand SetBorderCommand { get; }
-    public RelayCommand SetInfoBarCommand { get; }
+    public RelayCommand SetNoneCommand
+    {
+        get;
+    }
+    public RelayCommand SetBorderCommand
+    {
+        get;
+    }
+    public RelayCommand SetInfoBarCommand
+    {
+        get;
+    }
 
     // A border edge.
-    public string BorderThickness { get => _current[S("borderThickness")]; set => SetBorder("borderThickness", value); }
-    public string BorderColor { get => _current[S("borderColor")]; set => SetBorder("borderColor", value); }
-    public string BorderPickerColor { get => ColorPattern.IsMatch(BorderColor) ? BorderColor : "#FFFFFFFF"; set => BorderColor = value; }
+    public string BorderThickness
+    {
+        get => _current[S("borderThickness")]; set => SetBorder("borderThickness", value);
+    }
+    public string BorderColor
+    {
+        get => _current[S("borderColor")]; set => SetBorder("borderColor", value);
+    }
+    public string BorderPickerColor
+    {
+        get => ColorPattern.IsMatch(BorderColor) ? BorderColor : "#FFFFFFFF"; set => BorderColor = value;
+    }
     public bool IsBorderThicknessCustom => _original[S("borderCustom")] == "true";
     public bool CanEditBorderThickness => !IsBorderThicknessCustom;
     /// <summary>The border edges share one thickness and colour; changing one changes them all.</summary>
-    public bool SameBorders {
+    public bool SameBorders
+    {
         get => _sameBorders;
-        set {
-            if (!SetProperty(ref _sameBorders, value) || !value || !IsBorder) return;
+        set
+        {
+            if (!SetProperty(ref _sameBorders, value) || !value || !IsBorder)
+            {
+                return;
+            }
             // Turning it on makes the other borders match the edge being edited.
             SetBorder("borderThickness", BorderThickness);
             SetBorder("borderColor", BorderColor);
@@ -115,35 +145,98 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public bool HasSeveralBorders => Sides.Count(side => _original[S(side, "kind")] == Border) > 1;
 
     // An info bar edge.
-    public IReadOnlyList<StudioPropertyOption> BarModeOptions { get; }
-    public IReadOnlyList<StudioPropertyOption> CustomBarModeOptions { get; }
+    public IReadOnlyList<StudioPropertyOption> BarModeOptions
+    {
+        get;
+    }
+    public IReadOnlyList<StudioPropertyOption> CustomBarModeOptions
+    {
+        get;
+    }
     public IReadOnlyList<StudioPropertyOption> BarModes => IsBarCustom ? CustomBarModeOptions : BarModeOptions;
-    public StudioPropertyOption? BarMode { get => Option(BarModes, S("barMode")); set { if (value is not null && value.Value != Custom) Set(S("barMode"), value.Value); } }
+    public StudioPropertyOption? BarMode
+    {
+        get => Option(BarModes, S("barMode")); set
+        {
+            if (value is not null && value.Value != Custom)
+            {
+                Set(S("barMode"), value.Value);
+            }
+        }
+    }
     public bool IsBarContent => _current[S("barMode")] == Content;
     public bool IsBarFixed => _current[S("barMode")] == Fixed;
     public bool IsBarCustom => _original[S("barMode")] == Custom;
-    public string BarMin { get => _current[S("barMin")]; set => Set(S("barMin"), value); }
+    public string BarMin
+    {
+        get => _current[S("barMin")]; set => Set(S("barMin"), value);
+    }
     /// <summary>Empty sets no maximum. While this bar widens narrow pictures it has none.</summary>
-    public string BarMax { get => _current[S("barMax")]; set { if (!IsWidening) Set(S("barMax"), value); } }
+    public string BarMax
+    {
+        get => _current[S("barMax")]; set
+        {
+            if (!IsWidening)
+            {
+                Set(S("barMax"), value);
+            }
+        }
+    }
     public bool CanEditBarMax => !IsWidening;
-    public string BarValue { get => _current[S("barValue")]; set => Set(S("barValue"), value); }
-    public string InsetX { get => _current[S("insetX")]; set => Set(S("insetX"), value); }
-    public string InsetY { get => _current[S("insetY")]; set => Set(S("insetY"), value); }
+    public string BarValue
+    {
+        get => _current[S("barValue")]; set => Set(S("barValue"), value);
+    }
+    public string InsetX
+    {
+        get => _current[S("insetX")]; set => Set(S("insetX"), value);
+    }
+    public string InsetY
+    {
+        get => _current[S("insetY")]; set => Set(S("insetY"), value);
+    }
     public bool IsInsetCustom => _original[S("insetCustom")] == "true";
     public bool CanEditInset => !IsInsetCustom;
     /// <summary>A side bar may run past the top and bottom borders to the canvas edges.</summary>
     public bool CanSpan => _side is FrameSide.Left or FrameSide.Right;
-    public bool SpansCanvas { get => _current[S("span")] == nameof(PlacementSpan.Canvas); set => Set(S("span"), value ? nameof(PlacementSpan.Canvas) : nameof(PlacementSpan.Photo)); }
+    public bool SpansCanvas
+    {
+        get => _current[S("span")] == nameof(PlacementSpan.Canvas); set => Set(S("span"), value ? nameof(PlacementSpan.Canvas) : nameof(PlacementSpan.Photo));
+    }
 
     // The canvas.
-    public IReadOnlyList<StudioPropertyOption> BackgroundOptions { get; }
-    public StudioPropertyOption? Background { get => Option(BackgroundOptions, "background"); set { if (value is not null) Set("background", value.Value); } }
+    public IReadOnlyList<StudioPropertyOption> BackgroundOptions
+    {
+        get;
+    }
+    public StudioPropertyOption? Background
+    {
+        get => Option(BackgroundOptions, "background"); set
+        {
+            if (value is not null)
+            {
+                Set("background", value.Value);
+            }
+        }
+    }
     public bool IsBackgroundSolid => _current["background"] == Solid;
     /// <summary>The canvas shows the photo blurred instead of a colour.</summary>
-    public bool IsBackgroundBlurred { get => _current["background"] == Blurred; set => Set("background", value ? Blurred : Solid); }
-    public string BackgroundColor { get => _current["backgroundColor"]; set => Set("backgroundColor", value); }
-    public string BackgroundPickerColor { get => ColorPattern.IsMatch(BackgroundColor) ? BackgroundColor : "#FFFFFFFF"; set => BackgroundColor = value; }
-    public string PhotoRadius { get => _current["photoRadius"]; set => Set("photoRadius", value); }
+    public bool IsBackgroundBlurred
+    {
+        get => _current["background"] == Blurred; set => Set("background", value ? Blurred : Solid);
+    }
+    public string BackgroundColor
+    {
+        get => _current["backgroundColor"]; set => Set("backgroundColor", value);
+    }
+    public string BackgroundPickerColor
+    {
+        get => ColorPattern.IsMatch(BackgroundColor) ? BackgroundColor : "#FFFFFFFF"; set => BackgroundColor = value;
+    }
+    public string PhotoRadius
+    {
+        get => _current["photoRadius"]; set => Set("photoRadius", value);
+    }
 
     // Widening narrow pictures: a content-sized side bar takes the extra width.
     private const string SquareRatio = "1", PortraitRatio = "0.8";
@@ -157,32 +250,78 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     public bool IsWidenPortrait => IsWidening && !IsWidenCustom && SameNumber(_current["minAspect"], PortraitRatio);
     public bool IsWidenCustom => IsWidening && (_widenCustom || !SameNumber(_current["minAspect"], SquareRatio) && !SameNumber(_current["minAspect"], PortraitRatio));
     /// <summary>The finished picture's narrowest width ÷ height, such as 0.75 for 3:4.</summary>
-    public string WidenRatio { get => IsWidening ? _current["minAspect"] : ""; set { if (IsWidening) Set("minAspect", value); } }
-    public RelayCommand WidenNoneCommand { get; }
-    public RelayCommand WidenSquareCommand { get; }
-    public RelayCommand WidenPortraitCommand { get; }
-    public RelayCommand WidenCustomCommand { get; }
+    public string WidenRatio
+    {
+        get => IsWidening ? _current["minAspect"] : ""; set
+        {
+            if (IsWidening)
+            {
+                Set("minAspect", value);
+            }
+        }
+    }
+    public RelayCommand WidenNoneCommand
+    {
+        get;
+    }
+    public RelayCommand WidenSquareCommand
+    {
+        get;
+    }
+    public RelayCommand WidenPortraitCommand
+    {
+        get;
+    }
+    public RelayCommand WidenCustomCommand
+    {
+        get;
+    }
 
     // How text reads: a missing value and camera model symbols.
     public bool IsMissingSegment => _current["missing"] == "hideSegment";
     public bool IsMissingNode => _current["missing"] == "hideNode";
     public bool IsMissingFallback => _current["missing"] == "fallback";
-    public RelayCommand MissingSegmentCommand { get; }
-    public RelayCommand MissingNodeCommand { get; }
-    public RelayCommand MissingFallbackCommand { get; }
-    public string MissingText { get => _current["missingText"]; set => Set("missingText", value); }
+    public RelayCommand MissingSegmentCommand
+    {
+        get;
+    }
+    public RelayCommand MissingNodeCommand
+    {
+        get;
+    }
+    public RelayCommand MissingFallbackCommand
+    {
+        get;
+    }
+    public string MissingText
+    {
+        get => _current["missingText"]; set => Set("missingText", value);
+    }
     /// <summary>Camera model names written with each maker's symbols, such as Z 6_2 as ℤ 6Ⅱ.</summary>
-    public bool CameraModelSymbols { get => _current["symbols"] == "true"; set => Set("symbols", value ? "true" : "false"); }
+    public bool CameraModelSymbols
+    {
+        get => _current["symbols"] == "true"; set => Set("symbols", value ? "true" : "false");
+    }
 
     /// <summary>
     /// Widens pictures narrower than the ratio by adding blank width to this bar, or stops (null). The bar then
     /// has no maximum, so the widening can always be reached.
     /// </summary>
-    private void Widen(string? ratio) {
-        if (!CanSpan) return;
-        if (ratio is null) {
+    private void Widen(string? ratio)
+    {
+        if (!CanSpan)
+        {
+            return;
+        }
+
+        if (ratio is null)
+        {
             _widenCustom = false;
-            if (IsWidening) Set("minAspect", "");
+            if (IsWidening)
+            {
+                Set("minAspect", "");
+            }
+
             return;
         }
         Set("expansion", _side.ToString());
@@ -196,8 +335,10 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
 
     private FrameEdge EdgeOf(FrameSide side) => _definition.Frame.Edge(side);
 
-    private StudioLayoutEdge Edge(FrameSide side) {
-        var summary = _current[S(side, "kind")] switch {
+    private StudioLayoutEdge Edge(FrameSide side)
+    {
+        var summary = _current[S(side, "kind")] switch
+        {
             Border => Text("StudioType_BorderFrameEdge", "Border") + " " + (_current[S(side, "borderThickness")] is { Length: > 0 } thickness ? thickness : "…"),
             InfoBar => Text("Studio_GroupInfoBar", "Info bar") + " · " + BarSummary(side),
             _ => Text("Studio_EdgeNone", "None"),
@@ -206,34 +347,56 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
             new RelayCommand(() => SelectSide(side)));
     }
 
-    private string BarSummary(FrameSide side) => _current[S(side, "barMode")] switch {
+    private string BarSummary(FrameSide side) => _current[S(side, "barMode")] switch
+    {
         Fixed => _current[S(side, "barValue")],
         Content => _current[S(side, "barMin")] + "–" + (_current[S(side, "barMax")] is { Length: > 0 } max ? max : "∞"),
         _ => Text("Studio_SizeCustom", "Defined in the template file"),
     };
 
-    internal void SelectSide(FrameSide side) {
-        if (_side == side) return;
+    internal void SelectSide(FrameSide side)
+    {
+        if (_side == side)
+        {
+            return;
+        }
+
         _side = side;
         OnPropertyChanged(string.Empty);
         NotifyCommands();
     }
 
-    private void SetKind(string kind) {
-        if (Kind == kind) return;
+    private void SetKind(string kind)
+    {
+        if (Kind == kind)
+        {
+            return;
+        }
+
         _actions.SetEdgeKind(_side, kind);
     }
 
     /// <summary>A border value; with all borders the same, every border edge takes it.</summary>
-    private void SetBorder(string field, string? value) {
-        if (!IsBorder) return;
-        foreach (var side in _sameBorders ? Sides.Where(side => _original[S(side, "kind")] == Border) : [_side]) {
-            if (field == "borderThickness" && _original[S(side, "borderCustom")] == "true") continue;
+    private void SetBorder(string field, string? value)
+    {
+        if (!IsBorder)
+        {
+            return;
+        }
+
+        foreach (var side in _sameBorders ? Sides.Where(side => _original[S(side, "kind")] == Border) : [_side])
+        {
+            if (field == "borderThickness" && _original[S(side, "borderCustom")] == "true")
+            {
+                continue;
+            }
+
             Set(S(side, field), value);
         }
     }
 
-    private bool BordersMatch() {
+    private bool BordersMatch()
+    {
         var borders = Sides.Where(side => _original[S(side, "kind")] == Border).ToArray();
         return borders.Length > 1 && borders.All(side => _original[S(side, "borderThickness")] == _original[S(borders[0], "borderThickness")]
             && _original[S(side, "borderColor")] == _original[S(borders[0], "borderColor")]);
@@ -245,28 +408,44 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     private StudioPropertyOption? Option(IReadOnlyList<StudioPropertyOption> options, string name) =>
         options.FirstOrDefault(option => option.Value == _current[name]) ?? options.FirstOrDefault();
 
-    private void Set(string name, string? value) {
+    private void Set(string name, string? value)
+    {
         value = value?.Trim() ?? "";
-        if (_current[name] == value) return;
+        if (_current[name] == value)
+        {
+            return;
+        }
+
         _current[name] = value;
         OnPropertyChanged(string.Empty);
         _setInput(InputPrefix + name, value, _original[name]);
     }
 
-    private void NotifyCommands() {
-        foreach (var command in new[] { SetNoneCommand, SetBorderCommand, SetInfoBarCommand }) command.NotifyCanExecuteChanged();
+    private void NotifyCommands()
+    {
+        foreach (var command in new[] { SetNoneCommand, SetBorderCommand, SetInfoBarCommand })
+        {
+            command.NotifyCanExecuteChanged();
+        }
     }
 
     private string SideText(FrameSide side) => Text("StudioEnum_FrameSide_" + side, side.ToString());
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private static string Number(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 
-    private static Dictionary<string, string> Read(TemplateDefinition definition) {
+    private static Dictionary<string, string> Read(TemplateDefinition definition)
+    {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var side in Sides) {
+        foreach (var side in Sides)
+        {
             void F(string name, string value) => fields[S(side, name)] = value;
             var edge = definition.Frame.Edge(side);
-            F("kind", edge switch { BorderFrameEdge => Border, InfoBarFrameEdge => InfoBar, _ => None });
+            F("kind", edge switch
+            {
+                BorderFrameEdge => Border,
+                InfoBarFrameEdge => InfoBar,
+                _ => None
+            });
             F("borderThickness", edge is BorderFrameEdge { Thickness: AbsoluteLength thickness } ? Number(thickness.Value) : "");
             F("borderCustom", edge is BorderFrameEdge { Thickness: not AbsoluteLength } ? "true" : "false");
             F("borderColor", (edge as BorderFrameEdge)?.Color ?? "");
@@ -285,14 +464,20 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         fields["minAspect"] = definition.Canvas.MinimumAspectRatio is { } ratio ? Number(ratio) : "";
         fields["expansion"] = definition.Canvas.WidthExpansionSide.ToString();
         fields["symbols"] = definition.Formatting.CameraModelSymbols ? "true" : "false";
-        fields["missing"] = definition.Formatting.OnMissing switch { HideNodePolicy => "hideNode", FallbackTextPolicy => "fallback", _ => "hideSegment" };
+        fields["missing"] = definition.Formatting.OnMissing switch
+        {
+            HideNodePolicy => "hideNode",
+            FallbackTextPolicy => "fallback",
+            _ => "hideSegment"
+        };
         fields["missingText"] = (definition.Formatting.OnMissing as FallbackTextPolicy)?.Text ?? "—";
         ReadOverlays(definition, fields);
         return fields;
     }
 
     /// <summary>A size this panel edits: fitting content between plain minimum and maximum, or a plain fixed value.</summary>
-    private static (string Mode, string Min, string Max, string Value) ReadBarSize(AxisSize? size) => size switch {
+    private static (string Mode, string Min, string Max, string Value) ReadBarSize(AxisSize? size) => size switch
+    {
         null => (Content, "0", "", ""),
         ContentAxisSize { Min: AbsoluteLength min, Max: null or AbsoluteLength } content
             => (Content, Number(min.Value), content.Max is AbsoluteLength max ? Number(max.Value) : "", ""),
@@ -301,7 +486,8 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     };
 
     /// <summary>Left and right, top and bottom; a bar whose four sides differ is changed in the template file.</summary>
-    private static void ReadInset(Insets? inset, Action<string, string> write) {
+    private static void ReadInset(Insets? inset, Action<string, string> write)
+    {
         inset ??= new Insets();
         var symmetric = inset.Left == inset.Right && inset.Top == inset.Bottom;
         write("insetX", symmetric ? Number(inset.Left) : "");
@@ -315,22 +501,35 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) && (allowZero ? value >= 0 : value > 0)
             ? value : throw new StudioInputException(key, message);
 
-    private static string Colour(string text) {
-        if (!ColorPattern.IsMatch(text)) throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
+    private static string Colour(string text)
+    {
+        if (!ColorPattern.IsMatch(text))
+        {
+            throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
+        }
+
         var color = text.ToUpperInvariant();
         return color.Length == 7 ? "#FF" + color[1..] : color;
     }
 
     /// <summary>The definition with the changed values written; untouched values stay as published.</summary>
-    internal TemplateDefinition BuildCandidate(TemplateDefinition definition) {
-        if (!HasChanges) return definition;
+    internal TemplateDefinition BuildCandidate(TemplateDefinition definition)
+    {
+        if (!HasChanges)
+        {
+            return definition;
+        }
+
         var frame = definition.Frame;
-        foreach (var side in Sides) {
+        foreach (var side in Sides)
+        {
             string C(string name) => _current[S(side, name)];
             bool Moved(params string[] names) => Changed([.. names.Select(name => S(side, name))]);
-            switch (frame.Edge(side)) {
+            switch (frame.Edge(side))
+            {
                 case BorderFrameEdge border when Moved("borderThickness", "borderColor"):
-                    frame = frame.WithEdge(side, border with {
+                    frame = frame.WithEdge(side, border with
+                    {
                         Thickness = _original[S(side, "borderCustom")] == "true" ? border.Thickness
                             : new AbsoluteLength(Du(C("borderThickness"), "Studio_InvalidFrameThickness", "Enter a border thickness of zero or more.")),
                         Color = Colour(C("borderColor")),
@@ -338,55 +537,82 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
                     break;
                 case InfoBarFrameEdge { Bar: { } bar } when Moved("barMode", "barMin", "barMax", "barValue", "insetX", "insetY", "span"):
                     var thickness = bar.Thickness;
-                    if (Moved("barMode", "barMin", "barMax", "barValue") && C("barMode") != Custom) {
+                    if (Moved("barMode", "barMin", "barMax", "barValue") && C("barMode") != Custom)
+                    {
                         thickness = BarSize(C("barMode"), C("barMin"), C("barMax"), C("barValue"));
                     }
                     var inset = bar.Inset;
-                    if (Moved("insetX", "insetY") && _original[S(side, "insetCustom")] != "true") {
+                    if (Moved("insetX", "insetY") && _original[S(side, "insetCustom")] != "true")
+                    {
                         var x = Du(C("insetX"), "Studio_InvalidInset", "Enter an inset of zero or more.");
                         var y = Du(C("insetY"), "Studio_InvalidInset", "Enter an inset of zero or more.");
                         inset = new Insets { Left = x, Right = x, Top = y, Bottom = y };
                     }
-                    frame = frame.WithEdge(side, new InfoBarFrameEdge { Bar = bar with {
-                        Thickness = thickness, Inset = inset,
-                        Span = side is FrameSide.Left or FrameSide.Right ? Enum.Parse<PlacementSpan>(C("span")) : bar.Span,
-                    } });
+                    frame = frame.WithEdge(side, new InfoBarFrameEdge
+                    {
+                        Bar = bar with
+                        {
+                            Thickness = thickness,
+                            Inset = inset,
+                            Span = side is FrameSide.Left or FrameSide.Right ? Enum.Parse<PlacementSpan>(C("span")) : bar.Span,
+                        }
+                    });
                     break;
             }
         }
-        definition = definition with { Frame = frame };
-        if (Changed("background", "backgroundColor")) {
-            definition = definition with { Background = _current["background"] == Blurred
+        definition = definition with
+        {
+            Frame = frame
+        };
+        if (Changed("background", "backgroundColor"))
+        {
+            definition = definition with
+            {
+                Background = _current["background"] == Blurred
                 ? definition.Background as BlurredPhotoBackground ?? new BlurredPhotoBackground()
-                : new SolidBackground { Color = Colour(_current["backgroundColor"].Length == 0 ? "#FFFFFFFF" : _current["backgroundColor"]) } };
+                : new SolidBackground { Color = Colour(_current["backgroundColor"].Length == 0 ? "#FFFFFFFF" : _current["backgroundColor"]) }
+            };
         }
         var widened = Enum.Parse<FrameSide>(_current["expansion"]);
         if (_current["minAspect"].Length != 0 && Changed("minAspect", "expansion", S(widened, "barMode"))
-            && definition.Frame.Edge(widened) is not InfoBarFrameEdge { Bar.Thickness: ContentAxisSize }) {
+            && definition.Frame.Edge(widened) is not InfoBarFrameEdge { Bar.Thickness: ContentAxisSize })
+        {
             throw new StudioInputException("Studio_WidenNeedsContent", "Only an info bar that fits its content can widen narrow pictures.");
         }
-        if (Changed("photoRadius", "minAspect", "expansion")) {
-            definition = definition with { Canvas = definition.Canvas with {
-                PhotoCornerRadius = Du(_current["photoRadius"], "Studio_InvalidPhotoRadius", "Enter a corner radius of zero or more."),
-                MinimumAspectRatio = _current["minAspect"].Length == 0 ? null : Ratio(_current["minAspect"]),
-                WidthExpansionSide = Enum.Parse<WidthExpansionSide>(_current["expansion"]),
-            } };
+        if (Changed("photoRadius", "minAspect", "expansion"))
+        {
+            definition = definition with
+            {
+                Canvas = definition.Canvas with
+                {
+                    PhotoCornerRadius = Du(_current["photoRadius"], "Studio_InvalidPhotoRadius", "Enter a corner radius of zero or more."),
+                    MinimumAspectRatio = _current["minAspect"].Length == 0 ? null : Ratio(_current["minAspect"]),
+                    WidthExpansionSide = Enum.Parse<WidthExpansionSide>(_current["expansion"]),
+                }
+            };
         }
-        if (Changed("symbols", "missing", "missingText")) {
-            definition = definition with { Formatting = definition.Formatting with {
-                CameraModelSymbols = _current["symbols"] == "true",
-                OnMissing = _current["missing"] switch {
-                    "hideNode" => new HideNodePolicy(),
-                    "fallback" => new FallbackTextPolicy { Text = _current["missingText"] },
-                    _ => new HideSegmentPolicy(),
-                },
-            } };
+        if (Changed("symbols", "missing", "missingText"))
+        {
+            definition = definition with
+            {
+                Formatting = definition.Formatting with
+                {
+                    CameraModelSymbols = _current["symbols"] == "true",
+                    OnMissing = _current["missing"] switch
+                    {
+                        "hideNode" => new HideNodePolicy(),
+                        "fallback" => new FallbackTextPolicy { Text = _current["missingText"] },
+                        _ => new HideSegmentPolicy(),
+                    },
+                }
+            };
         }
         return BuildOverlays(definition);
     }
 
     /// <summary>A width ÷ height typed as a number (0.75) or as width:height (3:4).</summary>
-    private static double Ratio(string text) {
+    private static double Ratio(string text)
+    {
         var parts = text.Split(':', '：');
         var value = parts.Length == 2 && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
             && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var height) && height > 0 ? width / height
@@ -396,28 +622,49 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase {
     }
 
     /// <summary>Text typed as "24.0" or "3:4" that means the published value stays as typed.</summary>
-    private static bool Equivalent(string name, string typed, string published) {
-        if (name == "minAspect" && typed.Length != 0 && published.Length != 0) {
-            try { return Math.Abs(Ratio(typed) - Ratio(published)) < 1e-9; } catch (StudioInputException) { return false; }
+    private static bool Equivalent(string name, string typed, string published)
+    {
+        if (name == "minAspect" && typed.Length != 0 && published.Length != 0)
+        {
+            try
+            {
+                return Math.Abs(Ratio(typed) - Ratio(published)) < 1e-9;
+            }
+            catch (StudioInputException) { return false; }
         }
         return double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out var a)
             && double.TryParse(published, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && a == b;
     }
 
-    private static AxisSize BarSize(string mode, string min, string max, string value) {
-        if (mode == Fixed) return new FixedAxisSize { Value = new AbsoluteLength(Du(value, "Studio_InvalidBarSize", "Enter a thickness greater than zero.", allowZero: false)) };
+    private static AxisSize BarSize(string mode, string min, string max, string value)
+    {
+        if (mode == Fixed)
+        {
+            return new FixedAxisSize { Value = new AbsoluteLength(Du(value, "Studio_InvalidBarSize", "Enter a thickness greater than zero.", allowZero: false)) };
+        }
+
         var low = Du(min.Length == 0 ? "0" : min, "Studio_InvalidBarSize", "Enter a minimum of zero or more.");
         double? high = max.Length == 0 ? null : Du(max, "Studio_InvalidBarMax", "Enter a maximum of zero or more, or leave it empty.");
-        if (high < low) throw new StudioInputException("Studio_InvalidBarMax", "The maximum cannot be smaller than the minimum.");
+        if (high < low)
+        {
+            throw new StudioInputException("Studio_InvalidBarMax", "The maximum cannot be smaller than the minimum.");
+        }
+
         return new ContentAxisSize { Min = new AbsoluteLength(low), Max = high is { } top ? new AbsoluteLength(top) : null };
     }
 
     /// <summary>Follows the published definition, keeping this panel and its controls alive.</summary>
-    internal bool TryRebase(TemplateDefinition definition) {
+    internal bool TryRebase(TemplateDefinition definition)
+    {
         var published = Read(definition);
-        if (!published.Keys.ToHashSet().SetEquals(_original.Keys)) return false;
+        if (!published.Keys.ToHashSet().SetEquals(_original.Keys))
+        {
+            return false;
+        }
+
         _definition = definition;
-        foreach (var (name, value) in published) {
+        foreach (var (name, value) in published)
+        {
             // A number typed as "24.0" stays as typed while it means the published value.
             var typed = _current[name];
             _current[name] = Equivalent(name, typed, value) ? typed : value;

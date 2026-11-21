@@ -4,12 +4,14 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ExifToolProcessTests {
+public sealed class ExifToolProcessTests
+{
     [Theory]
     [InlineData(true, "win_x64", "exiftool.exe")]
     [InlineData(false, "perl", "exiftool.pl")]
     public void Default_runtime_is_resolved_inside_the_application_directory(
-        bool isWindows, string runtime, string entryPoint) {
+        bool isWindows, string runtime, string entryPoint)
+    {
         var baseDirectory = Path.GetFullPath(Path.Combine("Application 中文", "Contents", "MacOS"));
 
         var path = ExifToolProcess.ResolveDefaultExecutablePath(baseDirectory, isWindows);
@@ -18,7 +20,8 @@ public sealed class ExifToolProcessTests {
     }
 
     [Fact]
-    public void Perl_script_is_passed_as_one_argument_to_the_absolute_system_interpreter() {
+    public void Perl_script_is_passed_as_one_argument_to_the_absolute_system_interpreter()
+    {
         var scriptPath = Path.GetFullPath(Path.Combine("Application 中文 #1", "tools", "exiftool.pl"));
         var startInfo = new ExifToolProcess(scriptPath).CreateStartInfo();
 
@@ -35,7 +38,8 @@ public sealed class ExifToolProcessTests {
     }
 
     [Fact]
-    public void Windows_executable_keeps_the_direct_launch_contract() {
+    public void Windows_executable_keeps_the_direct_launch_contract()
+    {
         var executablePath = Path.GetFullPath(Path.Combine("Application 中文", "exiftool.exe"));
         var startInfo = new ExifToolProcess(executablePath).CreateStartInfo();
 
@@ -48,7 +52,8 @@ public sealed class ExifToolProcessTests {
     [Theory]
     [InlineData("exiftool.exe")]
     [InlineData("exiftool.pl")]
-    public void Missing_runtime_returns_an_explicit_warning_without_fabricating_metadata(string entryPoint) {
+    public void Missing_runtime_returns_an_explicit_warning_without_fabricating_metadata(string entryPoint)
+    {
         var missingPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), entryPoint);
         var source = new ExifToolImageMetadataSource(new ExifToolProcess(missingPath));
 

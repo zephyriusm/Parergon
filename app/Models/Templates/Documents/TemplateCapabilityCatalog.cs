@@ -7,7 +7,8 @@ namespace Parergon.App.Models.Templates.Documents;
 /// What Gallery may adjust on a photo, derived from the design itself. A template does not declare this:
 /// every text, logo, card container, separator and overlay offers the same fixed set of fields.
 /// </summary>
-public static class TemplateCapabilityCatalog {
+public static class TemplateCapabilityCatalog
+{
     /// <summary>Spacing between the rows of a card, in du.</summary>
     public static readonly NumericRange CardGapRange = new() { Min = 0, Max = 40 };
 
@@ -22,45 +23,73 @@ public static class TemplateCapabilityCatalog {
 
     private static readonly ConditionalWeakTable<TemplateDefinition, TemplateCapabilities> Cache = new();
 
-    public static TemplateCapabilities Derive(TemplateDefinition definition) {
+    public static TemplateCapabilities Derive(TemplateDefinition definition)
+    {
         ArgumentNullException.ThrowIfNull(definition);
         return Cache.GetValue(definition, Build);
     }
 
-    private static TemplateCapabilities Build(TemplateDefinition definition) {
+    private static TemplateCapabilities Build(TemplateDefinition definition)
+    {
         var rules = ImmutableArray.CreateBuilder<CapabilityRule>();
-        foreach (var bar in definition.InfoBars) {
-            if (bar.Root is not null) Node(bar.Root, parent: null, rules);
-            if (bar is OverlayInfoBar && bar.Id is not null) {
+        foreach (var bar in definition.InfoBars)
+        {
+            if (bar.Root is not null)
+            {
+                Node(bar.Root, parent: null, rules);
+            }
+
+            if (bar is OverlayInfoBar && bar.Id is not null)
+            {
                 rules.Add(Rule(new InfoBarCapabilityTarget { InfoBarId = bar.Id }, "placement.anchor"));
             }
         }
         return new TemplateCapabilities { Rules = rules.ToImmutable() };
     }
 
-    private static void Node(DesignNode node, ContainerNode? parent, ImmutableArray<CapabilityRule>.Builder rules) {
-        if (node.NodeId is null) return;
+    private static void Node(DesignNode node, ContainerNode? parent, ImmutableArray<CapabilityRule>.Builder rules)
+    {
+        if (node.NodeId is null)
+        {
+            return;
+        }
+
         var target = new NodeCapabilityTarget { NodeId = node.NodeId };
-        switch (node) {
+        switch (node)
+        {
             case TextNode:
-                foreach (var property in TextProperties) rules.Add(Rule(target, property));
+                foreach (var property in TextProperties)
+                {
+                    rules.Add(Rule(target, property));
+                }
+
                 break;
             case LogoNode:
                 rules.Add(Rule(target, "graphic.source"));
                 break;
             case ContainerNode container:
-                if (container is { AsCard: true, Layout: StackLayout }) {
-                    foreach (var property in CardProperties) rules.Add(Rule(target, property));
+                if (container is { AsCard: true, Layout: StackLayout })
+                {
+                    foreach (var property in CardProperties)
+                    {
+                        rules.Add(Rule(target, property));
+                    }
                 }
                 // A logo group always offers its separator, so one built without a separator can be given one.
                 // A card with a logo gets the same control; Gallery hides it while the card has no spacing
                 // and no separator, but keeps it reachable once either exists.
-                if (container.Layout is StackLayout { Separator: not null } || IsLogoGroup(container) || IsLogoCard(container)) {
+                if (container.Layout is StackLayout { Separator: not null } || IsLogoGroup(container) || IsLogoCard(container))
+                {
                     rules.Add(Rule(target, "stack.separator"));
                 }
-                if (!container.Children.IsDefault) {
-                    foreach (var slot in container.Children) {
-                        if (slot?.Node is not null) Node(slot.Node, container, rules);
+                if (!container.Children.IsDefault)
+                {
+                    foreach (var slot in container.Children)
+                    {
+                        if (slot?.Node is not null)
+                        {
+                            Node(slot.Node, container, rules);
+                        }
                     }
                 }
                 break;
@@ -78,7 +107,8 @@ public static class TemplateCapabilityCatalog {
     public static bool IsLogoCard(DesignNode node) => node is ContainerNode { AsCard: true, Layout: StackLayout { Direction: StackDirection.Horizontal } } container
         && !container.Children.IsDefault && container.Children.Length >= 2 && container.Children.Any(child => child.Node is LogoNode);
 
-    private static CapabilityRule Rule(CapabilityTarget target, string property) => property switch {
+    private static CapabilityRule Rule(CapabilityTarget target, string property) => property switch
+    {
         "stack.gap" => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable, Range = CardGapRange },
         _ => new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable },
     };

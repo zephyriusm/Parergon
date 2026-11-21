@@ -49,7 +49,10 @@ public sealed class FontRegistry
         .Where(resource => resource.IsAvailable)
         .ToArray();
 
-    public IReadOnlyList<FontRegistryWarning> Warnings { get; }
+    public IReadOnlyList<FontRegistryWarning> Warnings
+    {
+        get;
+    }
 
     public int Count => _resources.Count;
 
@@ -58,14 +61,17 @@ public sealed class FontRegistry
     /// Native can walk the glyph queues instead of replacing the whole text.
     /// Manifests without queues retain the legacy resolution behavior.
     /// </summary>
-    public FontResolution ResolveForText(string fontId, string text) {
+    public FontResolution ResolveForText(string fontId, string text)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(fontId);
         ArgumentNullException.ThrowIfNull(text);
-        if (_fallbackQueues is null) {
+        if (_fallbackQueues is null)
+        {
             return Resolve(fontId);
         }
 
-        if (_resources.TryGetValue(fontId, out var requested)) {
+        if (_resources.TryGetValue(fontId, out var requested))
+        {
             return new FontResolution(requested, requested.IsAvailable
                 ? Array.Empty<FontRegistryWarning>()
                 : [new FontRegistryWarning(
@@ -79,7 +85,8 @@ public sealed class FontRegistry
         var otherQueue = chinese ? _fallbackQueues.Latin : _fallbackQueues.Chinese;
         var replacement = queue.Concat(otherQueue).Select(key => SelectFallbackResource(key, false, false, 400))
             .FirstOrDefault(resource => resource is not null);
-        if (replacement is null) {
+        if (replacement is null)
+        {
             throw new FontResolutionException(
                 FontResolutionErrorCode.NoUsableFonts,
                 $"Font id '{fontId}' is not registered and both glyph fallback queues have no registered faces.");
@@ -91,7 +98,8 @@ public sealed class FontRegistry
         var placeholderPath = Path.Combine(
             ".unregistered",
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fontId))) + ".ttf");
-        var primary = replacement with {
+        var primary = replacement with
+        {
             Id = fontId,
             DisplayName = fontId,
             RelativePath = placeholderPath,
@@ -107,9 +115,11 @@ public sealed class FontRegistry
     public NativeFontFallbacks? ResolveGlyphFallbacks(
         FontResource primary,
         bool bold = false,
-        bool italic = false) {
+        bool italic = false)
+    {
         ArgumentNullException.ThrowIfNull(primary);
-        if (_fallbackQueues is null) {
+        if (_fallbackQueues is null)
+        {
             return null;
         }
 
@@ -125,11 +135,14 @@ public sealed class FontRegistry
         IReadOnlyList<string> queue,
         bool bold,
         bool italic,
-        int preferredWeight) {
+        int preferredWeight)
+    {
         var faces = new List<NativeFontFace>();
-        foreach (var key in queue) {
+        foreach (var key in queue)
+        {
             var resource = SelectFallbackResource(key, bold, italic, preferredWeight);
-            if (resource is not null) {
+            if (resource is not null)
+            {
                 faces.Add(new NativeFontFace(
                     resource.AbsolutePath,
                     resource.FreeTypeFaceIndex,
@@ -140,7 +153,8 @@ public sealed class FontRegistry
         return faces.AsReadOnly();
     }
 
-    private FontResource? SelectFallbackResource(string familyKey, bool bold, bool italic, int preferredWeight) {
+    private FontResource? SelectFallbackResource(string familyKey, bool bold, bool italic, int preferredWeight)
+    {
         var prefix = $"font.{familyKey}.";
         return _resources.Values
             .Where(resource => resource.Id.StartsWith(prefix, StringComparison.Ordinal))
@@ -151,8 +165,10 @@ public sealed class FontRegistry
             .FirstOrDefault();
     }
 
-    private static bool UsesChineseQueue(string text) {
-        foreach (var rune in text.EnumerateRunes()) {
+    private static bool UsesChineseQueue(string text)
+    {
+        foreach (var rune in text.EnumerateRunes())
+        {
             var codePoint = rune.Value;
             if (codePoint is >= 0x2E80 and <= 0x303F
                 or >= 0x3100 and <= 0x312F
@@ -163,10 +179,12 @@ public sealed class FontRegistry
                 or >= 0xFE10 and <= 0xFE1F
                 or >= 0xFE30 and <= 0xFE4F
                 or >= 0xFF01 and <= 0xFF60
-                or >= 0x20000 and <= 0x323AF) {
+                or >= 0x20000 and <= 0x323AF)
+            {
                 return true;
             }
-            if (Rune.IsLetterOrDigit(rune)) {
+            if (Rune.IsLetterOrDigit(rune))
+            {
                 return false;
             }
         }
@@ -340,11 +358,14 @@ public sealed class FontRegistry
         JsonElement json,
         IReadOnlyDictionary<string, FontResource> resources,
         string manifestPath,
-        List<FontRegistryWarning> warnings) {
-        if (json.ValueKind == JsonValueKind.Undefined) {
+        List<FontRegistryWarning> warnings)
+    {
+        if (json.ValueKind == JsonValueKind.Undefined)
+        {
             return null;
         }
-        if (json.ValueKind != JsonValueKind.Object) {
+        if (json.ValueKind != JsonValueKind.Object)
+        {
             warnings.Add(new FontRegistryWarning(
                 FontRegistryWarningCode.ManifestInvalid,
                 "Font fallbackQueues must be an object with chinese and latin arrays of family keys.",
@@ -361,8 +382,10 @@ public sealed class FontRegistry
         string name,
         IReadOnlyDictionary<string, FontResource> resources,
         string manifestPath,
-        List<FontRegistryWarning> warnings) {
-        if (!queues.TryGetProperty(name, out var queue) || queue.ValueKind != JsonValueKind.Array) {
+        List<FontRegistryWarning> warnings)
+    {
+        if (!queues.TryGetProperty(name, out var queue) || queue.ValueKind != JsonValueKind.Array)
+        {
             warnings.Add(new FontRegistryWarning(
                 FontRegistryWarningCode.ManifestInvalid,
                 $"Font fallbackQueues.{name} must be an array of family keys.",
@@ -372,23 +395,27 @@ public sealed class FontRegistry
 
         var keys = new List<string>();
         var seen = new HashSet<string>(IdComparer);
-        foreach (var entry in queue.EnumerateArray()) {
+        foreach (var entry in queue.EnumerateArray())
+        {
             var key = entry.ValueKind == JsonValueKind.String ? entry.GetString() : null;
-            if (key is null || !IsValidKey(key)) {
+            if (key is null || !IsValidKey(key))
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.ManifestInvalid,
                     $"Font fallbackQueues.{name} entries must be valid family keys.",
                     manifestPath));
                 continue;
             }
-            if (!seen.Add(key)) {
+            if (!seen.Add(key))
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.ManifestInvalid,
                     $"Font fallbackQueues.{name} contains duplicate family key '{key}'; the later entry is ignored.",
                     manifestPath));
                 continue;
             }
-            if (!resources.Keys.Any(id => id.StartsWith($"font.{key}.", StringComparison.Ordinal))) {
+            if (!resources.Keys.Any(id => id.StartsWith($"font.{key}.", StringComparison.Ordinal)))
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.ManifestInvalid,
                     $"Font fallbackQueues.{name} references unregistered family '{key}'; the entry is ignored.",
@@ -403,11 +430,14 @@ public sealed class FontRegistry
     private static IEnumerable<FontRegistryManifestEntry> ExpandFamilies(
         JsonElement families,
         string manifestPath,
-        List<FontRegistryWarning> warnings) {
+        List<FontRegistryWarning> warnings)
+    {
         var familyKeys = new HashSet<string>(IdComparer);
-        foreach (var familyProperty in families.EnumerateObject()) {
+        foreach (var familyProperty in families.EnumerateObject())
+        {
             var familyKey = familyProperty.Name;
-            if (!IsValidKey(familyKey)) {
+            if (!IsValidKey(familyKey))
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.InvalidFontEntry,
                     $"Font family key '{familyKey}' must contain lowercase letters or digits separated by single hyphens.",
@@ -415,7 +445,8 @@ public sealed class FontRegistry
                 continue;
             }
 
-            if (!familyKeys.Add(familyKey)) {
+            if (!familyKeys.Add(familyKey))
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.DuplicateFontId,
                     $"Font registry contains duplicate family key '{familyKey}'; the later family is ignored.",
@@ -424,13 +455,15 @@ public sealed class FontRegistry
             }
 
             var family = ReadEntry<FontRegistryFamily>(familyProperty.Value, $"family '{familyKey}'", manifestPath, warnings);
-            if (family is null) {
+            if (family is null)
+            {
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(family.Name)
                 || family.Variants.ValueKind != JsonValueKind.Object
-                || !family.Variants.EnumerateObject().Any()) {
+                || !family.Variants.EnumerateObject().Any())
+            {
                 warnings.Add(new FontRegistryWarning(
                     FontRegistryWarningCode.InvalidFontEntry,
                     $"Font family '{familyKey}' requires a name and a non-empty variants object.",
@@ -441,10 +474,12 @@ public sealed class FontRegistry
             var familyName = family.Name.Trim();
             var variantKeys = new HashSet<string>(IdComparer);
             var italicEntries = new List<FontRegistryManifestEntry>();
-            foreach (var variantProperty in family.Variants.EnumerateObject()) {
+            foreach (var variantProperty in family.Variants.EnumerateObject())
+            {
                 var variantKey = variantProperty.Name;
                 var id = $"font.{familyKey}.{variantKey}";
-                if (!IsValidKey(variantKey)) {
+                if (!IsValidKey(variantKey))
+                {
                     warnings.Add(new FontRegistryWarning(
                         FontRegistryWarningCode.InvalidFontEntry,
                         $"Font variant key '{variantKey}' in family '{familyKey}' must contain lowercase letters or digits separated by single hyphens.",
@@ -452,7 +487,8 @@ public sealed class FontRegistry
                     continue;
                 }
 
-                if (!variantKeys.Add(variantKey)) {
+                if (!variantKeys.Add(variantKey))
+                {
                     warnings.Add(new FontRegistryWarning(
                         FontRegistryWarningCode.DuplicateFontId,
                         $"Font registry contains duplicate font id '{id}'; the later variant is ignored.",
@@ -461,7 +497,8 @@ public sealed class FontRegistry
                 }
 
                 var variant = ReadEntry<FontRegistryVariant>(variantProperty.Value, $"variant '{id}'", manifestPath, warnings);
-                if (variant is null) {
+                if (variant is null)
+                {
                     continue;
                 }
 
@@ -480,12 +517,14 @@ public sealed class FontRegistry
                 var italicFile = variant.ItalicFile ?? family.ItalicFile;
                 if (italicFile is not null
                     && !style.Contains("italic", StringComparison.OrdinalIgnoreCase)
-                    && !style.Contains("oblique", StringComparison.OrdinalIgnoreCase)) {
+                    && !style.Contains("oblique", StringComparison.OrdinalIgnoreCase))
+                {
                     var italicKey = variantKey == "regular" ? "italic" : $"{variantKey}-italic";
                     var italicStyle = string.Equals(style, "Regular", StringComparison.OrdinalIgnoreCase)
                         ? "Italic"
                         : $"{style} Italic";
-                    italicEntries.Add(entry with {
+                    italicEntries.Add(entry with
+                    {
                         Id = $"font.{familyKey}.{italicKey}",
                         DisplayName = $"{familyName} {italicStyle}",
                         Style = italicStyle,
@@ -496,7 +535,8 @@ public sealed class FontRegistry
                 }
             }
 
-            foreach (var entry in italicEntries) {
+            foreach (var entry in italicEntries)
+            {
                 yield return entry;
             }
         }
@@ -506,13 +546,18 @@ public sealed class FontRegistry
         JsonElement json,
         string description,
         string manifestPath,
-        List<FontRegistryWarning> warnings) where T : class {
-        try {
+        List<FontRegistryWarning> warnings) where T : class
+    {
+        try
+        {
             var entry = json.Deserialize<T>(JsonOptions);
-            if (entry is not null) {
+            if (entry is not null)
+            {
                 return entry;
             }
-        } catch (JsonException exception) {
+        }
+        catch (JsonException exception)
+        {
             warnings.Add(new FontRegistryWarning(
                 FontRegistryWarningCode.InvalidFontEntry,
                 $"Font {description} has invalid fields: {exception.Message}",
@@ -535,12 +580,14 @@ public sealed class FontRegistry
         && key.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 
     /// <summary>A variant named after a weight tier needs no weight of its own; any other key must state one.</summary>
-    private static int TierWeight(string variantKey) {
+    private static int TierWeight(string variantKey)
+    {
         var key = variantKey.EndsWith("-italic", StringComparison.Ordinal) ? variantKey[..^7] : variantKey == "italic" ? "regular" : variantKey;
         return FontWeightTiers.TryParse(key, out var tier) ? FontWeightTiers.Weight(tier) : 0;
     }
 
-    private static string GetVariantStyle(string key) => key switch {
+    private static string GetVariantStyle(string key) => key switch
+    {
         _ when key.EndsWith("-italic", StringComparison.Ordinal) => $"{GetVariantStyle(key[..^7])} Italic",
         "semibold" => "SemiBold",
         _ => string.Join("", key.Split('-').Select(part => char.ToUpperInvariant(part[0]) + part[1..])),
@@ -584,9 +631,12 @@ public sealed class FontRegistry
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             + Path.DirectorySeparatorChar;
         string absolutePath;
-        try {
+        try
+        {
             absolutePath = Path.GetFullPath(Path.Combine(fontDirectory, relativePath));
-        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) {
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
             warning = new FontRegistryWarning(
                 FontRegistryWarningCode.InvalidFontEntry,
                 $"Font entry '{entry.Id}' has an invalid file path: {exception.Message}",
@@ -632,7 +682,8 @@ public sealed class FontRegistry
             entry.Weight,
             relativePath,
             absolutePath,
-            isAvailable) {
+            isAvailable)
+        {
             FaceIndex = entry.FaceIndex,
             NamedInstanceIndex = entry.NamedInstanceIndex,
         };

@@ -35,11 +35,23 @@ public readonly record struct ContentPixelRect
         Height = height;
     }
 
-    public double Height { get; }
+    public double Height
+    {
+        get;
+    }
 
-    public double Width { get; }
+    public double Width
+    {
+        get;
+    }
 
-    public double X { get; }
+    public double X
+    {
+        get;
+    }
 
-    public double Y { get; }
+    public double Y
+    {
+        get;
+    }
 }

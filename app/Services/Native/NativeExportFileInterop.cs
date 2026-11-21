@@ -3,7 +3,8 @@ using Parergon.App.Models.Native;
 
 namespace Parergon.App.Services.Native;
 
-internal static class NativeExportFileInterop {
+internal static class NativeExportFileInterop
+{
     private const string NativeLibraryName = "watermark_renderer";
 
     [DllImport(

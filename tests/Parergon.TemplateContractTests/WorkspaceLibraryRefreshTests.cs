@@ -16,10 +16,12 @@ namespace Parergon.TemplateContractTests;
 
 // Its bounded waits observe dispatcher continuations; see the collection note.
 [Collection(UiDispatcherTimingTestCollection.Name)]
-public sealed class WorkspaceLibraryRefreshTests {
+public sealed class WorkspaceLibraryRefreshTests
+{
     [Fact]
     public Task Publishing_while_gallery_refresh_is_running_retries_after_command_completion_without_reapplying_photos() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             var cancellationToken = TestContext.Current.CancellationToken;
             var source = StudioTestFixtures.Document();
             var repository = new PausedReadRepository(source);
@@ -42,7 +44,8 @@ public sealed class WorkspaceLibraryRefreshTests {
             workspace.Gallery.Session.Images.Add(photo);
             workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
 
-            try {
+            try
+            {
                 var firstRefresh = workspace.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
                 await staleRead.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
                 Assert.True(workspace.Gallery.IsBusy);
@@ -78,34 +81,44 @@ public sealed class WorkspaceLibraryRefreshTests {
                 Assert.Equal(source.TemplateId, instance.Source.TemplateId);
                 Assert.Equal(0, instance.EditRevision);
                 Assert.Empty(instance.Overrides);
-            } finally {
+            }
+            finally
+            {
                 staleRead.Release.TrySetResult();
                 latestRead.Release.TrySetResult();
             }
         });
 
-    private sealed class PausedRead {
+    private sealed class PausedRead
+    {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    private sealed class PausedReadRepository(TemplateLibraryDocument initial) : ITemplateLibraryRepository {
+    private sealed class PausedReadRepository(TemplateLibraryDocument initial) : ITemplateLibraryRepository
+    {
         private readonly ControlledStudioRepository _writes = new(initial);
         private readonly Dictionary<int, PausedRead> _reads = [];
 
-        public int ReadCalls { get; private set; }
+        public int ReadCalls
+        {
+            get; private set;
+        }
         public TemplateLibraryDocument Latest => _writes.Latest;
 
-        public PausedRead PauseRead(int call) {
+        public PausedRead PauseRead(int call)
+        {
             var read = new PausedRead();
             _reads.Add(call, read);
             return read;
         }
 
-        public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default) {
+        public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default)
+        {
             var call = ++ReadCalls;
             var captured = Latest;
-            if (_reads.TryGetValue(call, out var read)) {
+            if (_reads.TryGetValue(call, out var read))
+            {
                 read.Started.TrySetResult();
                 await read.Release.Task.WaitAsync(cancellationToken);
             }

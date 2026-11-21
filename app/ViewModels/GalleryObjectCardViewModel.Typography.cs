@@ -6,7 +6,8 @@ using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryObjectCardViewModel {
+public sealed partial class GalleryObjectCardViewModel
+{
     private readonly ContainerOutputContext? _fontSizeOutputContext;
     private AsyncRelayCommand? _resetFontSizeCommand;
 
@@ -37,30 +38,68 @@ public sealed partial class GalleryObjectCardViewModel {
         ? Text("Gallery_SharedFontSizeHint", "Font size of the first item. The other items are scaled with it.")
         : Text("Gallery_FieldFontSize", "Font size");
 
-    public string FontSizeText {
-        get {
-            if (SharesFontSize) return SizedRows[0].FontSizeText;
-            if (FontSizeField is not { } editor) return "";
+    public string FontSizeText
+    {
+        get
+        {
+            if (SharesFontSize)
+            {
+                return SizedRows[0].FontSizeText;
+            }
+
+            if (FontSizeField is not { } editor)
+            {
+                return "";
+            }
+
             var effective = EffectiveObject("text.fontSize") as DesignFontSize;
-            if (FontSizeUnit == FontSizeUnit.Du) return editor.GetFontSizeDuText(effective);
+            if (FontSizeUnit == FontSizeUnit.Du)
+            {
+                return editor.GetFontSizeDuText(effective);
+            }
+
             return _fontSizeOutputContext is { } context ? editor.GetFontSizePointsText(context, effective) : "";
         }
-        set {
-            if (SharesFontSize) { ScaleRows(value); return; }
-            if (!CanEditFontSize || FontSizeField is not { } editor) return;
-            if (FontSizeUnit == FontSizeUnit.Du) editor.SetFontSizeDuText(value);
-            else if (_fontSizeOutputContext is { } context) editor.SetFontSizePointsText(value, context);
+        set
+        {
+            if (SharesFontSize)
+            {
+                ScaleRows(value);
+                return;
+            }
+            if (!CanEditFontSize || FontSizeField is not { } editor)
+            {
+                return;
+            }
+
+            if (FontSizeUnit == FontSizeUnit.Du)
+            {
+                editor.SetFontSizeDuText(value);
+            }
+            else if (_fontSizeOutputContext is { } context)
+            {
+                editor.SetFontSizePointsText(value, context);
+            }
         }
     }
 
     /// <summary>Hands the size back to the template: this card's, or every row's on a composite card in one edit.</summary>
-    public AsyncRelayCommand ResetFontSizeCommand => _resetFontSizeCommand ??= new AsyncRelayCommand(async () => {
-        if (!SharesFontSize) {
-            if (FontSizeField is { } own) await own.ResetCommand.ExecuteAsync(null);
+    public AsyncRelayCommand ResetFontSizeCommand => _resetFontSizeCommand ??= new AsyncRelayCommand(async () =>
+    {
+        if (!SharesFontSize)
+        {
+            if (FontSizeField is { } own)
+            {
+                await own.ResetCommand.ExecuteAsync(null);
+            }
+
             return;
         }
         GalleryFieldEditorViewModel[] sizes = [.. SizedRows.Select(row => row.FontSizeField!).Where(editor => editor.IsEditable)];
-        if (sizes.Length != 0 && _resetAppearance is not null) await _resetAppearance(sizes);
+        if (sizes.Length != 0 && _resetAppearance is not null)
+        {
+            await _resetAppearance(sizes);
+        }
     });
 
     /// <summary>
@@ -68,23 +107,40 @@ public sealed partial class GalleryObjectCardViewModel {
     /// leave the allowed sizes, so the rows never lose their proportions at a limit. In du every row is
     /// rounded to a whole number, so a proportion can shift by the rounding of one du.
     /// </summary>
-    private void ScaleRows(string? text) {
+    private void ScaleRows(string? text)
+    {
         var rows = SizedRows;
         var unit = FontSizeUnit;
         if (!CanEditFontSize || !FontSizeDisplay.TryNormalize(unit, text, out var normalized)
-            || !TryPoints(normalized, out var target)) return;
+            || !TryPoints(normalized, out var target))
+        {
+            return;
+        }
+
         var sizes = new double[rows.Length];
-        for (var index = 0; index < rows.Length; index++) {
-            if (!TryPoints(rows[index].FontSizeText, out sizes[index])) return;
+        for (var index = 0; index < rows.Length; index++)
+        {
+            if (!TryPoints(rows[index].FontSizeText, out sizes[index]))
+            {
+                return;
+            }
         }
         var ratio = target / sizes[0];
         ratio = Math.Min(ratio, sizes.Min(size => FontSizeDisplay.Maximum(unit) / size));
         ratio = Math.Max(ratio, sizes.Max(size => FontSizeDisplay.Minimum(unit) / size));
-        if (!double.IsFinite(ratio) || ratio <= 0) return;
-        for (var index = 0; index < rows.Length; index++) {
+        if (!double.IsFinite(ratio) || ratio <= 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < rows.Length; index++)
+        {
             // The first row takes what was typed; the others are rounded as a typed size would be.
             var next = index == 0 && ratio == target / sizes[0] ? normalized : FontSizeDisplay.Format(unit, sizes[index] * ratio);
-            if (next != rows[index].FontSizeText) rows[index].FontSizeText = next;
+            if (next != rows[index].FontSizeText)
+            {
+                rows[index].FontSizeText = next;
+            }
         }
         OnPropertyChanged(nameof(FontSizeText));
     }

@@ -3,24 +3,27 @@ using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
-using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Documents;
 using SkiaSharp;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ImageMetadataPipelineTests {
+public sealed class ImageMetadataPipelineTests
+{
     [Fact]
-    public void Metadata_variant_preserves_image_resources_and_layout_without_mutating_the_source() {
+    public void Metadata_variant_preserves_image_resources_and_layout_without_mutating_the_source()
+    {
         var metadata = new ImageMetadata { LensModel = "Source lens", Orientation = 6 };
         var profile = new EmbeddedIccProfile([1, 2, 3], "Display P3", "RGB ");
         var source = new LoadedImage("source.jpg", ImageFileFormat.Jpeg,
-            new RasterImageSize(600, 400), profile, metadata) {
+            new RasterImageSize(600, 400), profile, metadata)
+        {
             LayoutReferenceSize = new RasterImageSize(6000, 4000),
         };
         var patch = new ImageMetadataOverride { HasLens = true, LensModel = "Session lens" };
@@ -40,10 +43,12 @@ public sealed class ImageMetadataPipelineTests {
     }
 
     [Fact]
-    public Task Preview_and_export_resolve_the_same_confirmed_metadata_text() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Preview_and_export_resolve_the_same_confirmed_metadata_text() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var services = CreateServices();
         var source = services.GetRequiredService<ImageService>().Open(SourcePath);
-        var patch = new ImageMetadataOverride {
+        var patch = new ImageMetadataOverride
+        {
             HasLens = true,
             LensModel = "Session lens",
             HasFocalLength = true,
@@ -76,7 +81,8 @@ public sealed class ImageMetadataPipelineTests {
     });
 
     [Fact]
-    public Task Export_applies_only_job_metadata_overrides_without_changing_source_files_or_later_jobs() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Export_applies_only_job_metadata_overrides_without_changing_source_files_or_later_jobs() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var services = CreateServices();
         var exporter = services.GetRequiredService<IGalleryTemplateRenderService>();
         var sourceBytes = File.ReadAllBytes(SourcePath);
@@ -84,7 +90,10 @@ public sealed class ImageMetadataPipelineTests {
         var outputDirectory = Directory.CreateTempSubdirectory("ParergonMetadataExport-");
         var input = new GalleryPhotoRenderInput("photo", SourcePath, LoadTemplate(services));
         var patch = new ImageMetadataOverride { HasLens = true, LensModel = "Session lens" };
-        var patchedInput = input with { MetadataOverride = patch };
+        var patchedInput = input with
+        {
+            MetadataOverride = patch
+        };
         var before = await exporter.ExportAsync([input], outputDirectory.FullName, OutputFormatMode.Png,
             NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
         var edited = await exporter.ExportAsync([patchedInput], outputDirectory.FullName, OutputFormatMode.Png,
@@ -110,51 +119,75 @@ public sealed class ImageMetadataPipelineTests {
 
     private static string SourcePath => Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
 
-    private static SKColor[] ReadPixels(string path) {
+    private static SKColor[] ReadPixels(string path)
+    {
         using var bitmap = SKBitmap.Decode(path);
         Assert.NotNull(bitmap);
         return bitmap.Pixels;
     }
 
-    private static ServiceProvider CreateServices() {
+    private static ServiceProvider CreateServices()
+    {
         return new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<IImageMetadataSource, SourceMetadata>()
             .BuildServiceProvider();
     }
 
-    private static TemplateSnapshot LoadTemplate(ServiceProvider services) {
+    private static TemplateSnapshot LoadTemplate(ServiceProvider services)
+    {
         var serializer = services.GetRequiredService<TemplateDocumentSerializer>();
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var bar = snapshot.Definition.InfoBars[0];
         var root = (ContainerNode)bar.Root;
         var slot = root.Children[0];
         var text = (TextNode)slot.Node;
-        var lens = text with { Content = new DesignTextContent {
-            Segments = [new MetadataBinding { Field = "lens.model" }],
-        } };
-        var details = text with { NodeId = "metadata-details", Content = new DesignTextContent {
-            Separator = " ", Segments = [
+        var lens = text with
+        {
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = "lens.model" }],
+            }
+        };
+        var details = text with
+        {
+            NodeId = "metadata-details",
+            Content = new DesignTextContent
+            {
+                Separator = " ",
+                Segments = [
                 new MetadataBinding { Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
                 new MetadataBinding { Field = "exposure.aperture", Formatter = new NumberFormatter { Format = "0.0" }, Prefix = "f/" },
                 new MetadataBinding { Field = "exposure.shutterSpeed", Formatter = new ShutterSpeedFormatter { Precision = 0 }, Suffix = "s" },
                 new MetadataBinding { Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO" },
             ],
-        } };
-        var captured = text with { NodeId = "metadata-captured", Content = new DesignTextContent {
-            Segments = [new MetadataBinding { Field = "capture.dateTimeOriginal", Formatter = new DateTimeFormatter { Format = "yyyy-MM-dd HH:mm" } }],
-        } };
-        return serializer.CreateSnapshot(snapshot.Definition with { InfoBars = [bar with { Root = root with {
+            }
+        };
+        var captured = text with
+        {
+            NodeId = "metadata-captured",
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = "capture.dateTimeOriginal", Formatter = new DateTimeFormatter { Format = "yyyy-MM-dd HH:mm" } }],
+            }
+        };
+        return serializer.CreateSnapshot(snapshot.Definition with
+        {
+            InfoBars = [bar with { Root = root with {
             Children = [slot with { Node = lens }, slot with { Node = details }, slot with { Node = captured }],
-        } }] });
+        } }]
+        });
     }
 
-    private static string[] Text(NativeCompositionPlan composition) {
+    private static string[] Text(NativeCompositionPlan composition)
+    {
         return composition.InfoBarPlacements.SelectMany(static bar => bar.Items)
             .OfType<NativeTextInfoBarItem>().Select(static item => item.Text).ToArray();
     }
 
-    private sealed class SourceMetadata : IImageMetadataSource {
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+    private sealed class SourceMetadata : IImageMetadataSource
+    {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             return new ImageMetadata { CameraMake = "NIKON", CameraModel = "Nikon Z30", Orientation = 1 };
         }
     }

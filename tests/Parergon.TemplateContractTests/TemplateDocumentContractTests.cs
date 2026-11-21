@@ -6,11 +6,13 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class TemplateDocumentContractTests {
+public sealed class TemplateDocumentContractTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Fact]
-    public void Contract_example_round_trips_as_a_complete_design_snapshot() {
+    public void Contract_example_round_trips_as_a_complete_design_snapshot()
+    {
         var snapshot = Capture(ReadExample());
 
         var json = _serializer.SerializeSnapshot(snapshot);
@@ -25,7 +27,8 @@ public sealed class TemplateDocumentContractTests {
     }
 
     [Fact]
-    public void Structure_edits_and_an_added_overlay_survive_a_snapshot_round_trip() {
+    public void Structure_edits_and_an_added_overlay_survive_a_snapshot_round_trip()
+    {
         var content = ReadExample();
         var definition = content["definition"]!;
         var children = definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray();
@@ -69,14 +72,17 @@ public sealed class TemplateDocumentContractTests {
     }
 
     [Fact]
-    public void Nested_grid_graphics_rules_and_inherited_styles_round_trip_without_flattening() {
+    public void Nested_grid_graphics_rules_and_inherited_styles_round_trip_without_flattening()
+    {
         var original = Capture(ReadExample());
         var definition = original.Definition;
         var root = (ContainerNode)definition.InfoBars[0].Root;
         var graphicSize = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(32) } };
-        var grid = new ContainerNode {
+        var grid = new ContainerNode
+        {
             NodeId = "parameter-grid",
-            Layout = new GridLayout {
+            Layout = new GridLayout
+            {
                 Rows = [new ContentAxisSize(), new FillAxisSize()],
                 Columns = [new FixedAxisSize { Value = new AbsoluteLength(40) }, new ContentAxisSize()],
             },
@@ -102,9 +108,12 @@ public sealed class TemplateDocumentContractTests {
                 },
             ],
         };
-        definition = definition with { InfoBars = [definition.InfoBars[0] with {
+        definition = definition with
+        {
+            InfoBars = [definition.InfoBars[0] with {
             Root = root with { Children = root.Children.Add(new ChildSlot { Node = grid }) },
-        }] };
+        }]
+        };
         var snapshot = _serializer.CreateSnapshot(definition);
 
         var json = _serializer.SerializeSnapshot(snapshot);
@@ -122,7 +131,8 @@ public sealed class TemplateDocumentContractTests {
     }
 
     [Fact]
-    public void Unregistered_font_requests_do_not_require_a_render_context_to_persist() {
+    public void Unregistered_font_requests_do_not_require_a_render_context_to_persist()
+    {
         var content = ReadExample();
         content["definition"]!["rootTextStyle"]!["font"]!["familyId"] = "not-yet-registered";
 
@@ -135,7 +145,8 @@ public sealed class TemplateDocumentContractTests {
         Assert.Equal(24, restored["definition"]!["rootTextStyle"]!["fontSize"]!.GetValue<double>());
     }
 
-    private TemplateSnapshot Capture(JsonObject content) {
+    private TemplateSnapshot Capture(JsonObject content)
+    {
         var definition = _serializer.DeserializeStoredDefinition(content["definition"]!.ToJsonString());
         return _serializer.CreateSnapshot(definition);
     }

@@ -43,14 +43,14 @@ struct NativeArgbColor {
 };
 
 struct NativeForegroundPalette {
-    NativeArgbColor dark { 255, 0, 0, 0 };
-    NativeArgbColor light { 255, 255, 255, 255 };
+    NativeArgbColor dark{255, 0, 0, 0};
+    NativeArgbColor light{255, 255, 255, 255};
 };
 
 struct NativeBackgroundPlan {
-    NativeBackgroundMode mode = NativeBackgroundMode::Solid;
-    double blur_intensity = 0.0;
-    double shadow_intensity = 0.0;
+    NativeBackgroundMode           mode             = NativeBackgroundMode::Solid;
+    double                         blur_intensity   = 0.0;
+    double                         shadow_intensity = 0.0;
     std::optional<NativeArgbColor> solid_color;
 };
 
@@ -75,8 +75,8 @@ struct NativeLogoIntrinsicSize {
 };
 
 struct NativeLogoResource {
-    std::string resource_path;
-    NativeLogoFormat format;
+    std::string             resource_path;
+    NativeLogoFormat        format;
     NativeLogoIntrinsicSize intrinsic_size;
 };
 
@@ -86,30 +86,30 @@ struct NativeLogoResource {
 /// this explicit file.
 /// </summary>
 struct NativeResolvedLogo {
-    std::string asset_id;
-    std::string resource_path;
-    NativeLogoFormat format;
-    NativeLogoIntrinsicSize intrinsic_size;
-    std::optional<NativeArgbColor> tint_color;
-    bool auto_foreground = false;
-    bool preserve_color = false;
+    std::string                       asset_id;
+    std::string                       resource_path;
+    NativeLogoFormat                  format;
+    NativeLogoIntrinsicSize           intrinsic_size;
+    std::optional<NativeArgbColor>    tint_color;
+    bool                              auto_foreground = false;
+    bool                              preserve_color  = false;
     std::optional<NativeLogoResource> black_variant;
     std::optional<NativeLogoResource> white_variant;
-    double opacity = 1.0;
+    double                            opacity = 1.0;
 };
 
 struct NativeLogoInfoBarItem {
-    std::string id;
+    std::string            id;
     NativeContentPixelRect bounds;
     NativeContentPixelRect clip_bounds;
-    NativeResolvedLogo logo;
+    NativeResolvedLogo     logo;
 };
 
 struct NativeFontFace {
-    std::string font_path;
-    std::int32_t font_face_index = 0;
-    bool synthetic_italic = false;
-    bool synthetic_bold = false;
+    std::string  font_path;
+    std::int32_t font_face_index  = 0;
+    bool         synthetic_italic = false;
+    bool         synthetic_bold   = false;
 };
 
 struct NativeFontFallbacks {
@@ -118,77 +118,76 @@ struct NativeFontFallbacks {
 };
 
 struct NativeTextInfoBarItem {
-    std::string id;
-    NativeContentPixelRect bounds;
-    NativeContentPixelRect clip_bounds;
-    std::string text;
-    std::string font_path;
-    NativeArgbColor color;
-    double font_size_px;
-    std::int32_t font_face_index = 0;
-    bool synthetic_italic = false;
-    bool synthetic_bold = false;
-    bool auto_foreground = false;
+    std::string                        id;
+    NativeContentPixelRect             bounds;
+    NativeContentPixelRect             clip_bounds;
+    std::string                        text;
+    std::string                        font_path;
+    NativeArgbColor                    color;
+    double                             font_size_px;
+    std::int32_t                       font_face_index  = 0;
+    bool                               synthetic_italic = false;
+    bool                               synthetic_bold   = false;
+    bool                               auto_foreground  = false;
     std::optional<NativeFontFallbacks> font_fallbacks;
 };
 
 struct NativeConnectorInfoBarItem {
-    std::string id;
-    NativeContentPixelRect bounds;
-    NativeContentPixelRect clip_bounds;
-    NativeConnectorRenderKind render_kind;
-    NativeArgbColor color;
+    std::string                id;
+    NativeContentPixelRect     bounds;
+    NativeContentPixelRect     clip_bounds;
+    NativeConnectorRenderKind  render_kind;
+    NativeArgbColor            color;
     std::optional<std::string> symbol;
     std::optional<std::string> font_path;
-    std::optional<double> font_size_px;
-    std::int32_t font_face_index = 0;
-    bool auto_foreground = false;
+    std::optional<double>      font_size_px;
+    std::int32_t               font_face_index = 0;
+    bool                       auto_foreground = false;
 };
 
 struct NativeRectangleDecoration {
-    double corner_radius_px = 0.0;
-    double stroke_width_px = 0.0;
+    double                         corner_radius_px = 0.0;
+    double                         stroke_width_px  = 0.0;
     std::optional<NativeArgbColor> stroke_color;
 };
 
 struct NativeDividerInfoBarItem {
-    std::string id;
+    std::string            id;
     NativeContentPixelRect bounds;
     NativeContentPixelRect clip_bounds;
-    NativeArgbColor color;
+    NativeArgbColor        color;
     // Presence selects subpixel rectangle coverage; absence retains legacy Divider rasterization.
     std::optional<NativeRectangleDecoration> decoration;
 };
 
-using NativeInfoBarItem = std::variant<
-    NativeLogoInfoBarItem,
-    NativeTextInfoBarItem,
-    NativeConnectorInfoBarItem,
-    NativeDividerInfoBarItem>;
+using NativeInfoBarItem = std::variant<NativeLogoInfoBarItem,
+                                       NativeTextInfoBarItem,
+                                       NativeConnectorInfoBarItem,
+                                       NativeDividerInfoBarItem>;
 
 struct NativeInfoBarPlan {
-    std::string id;
+    std::string                    id;
     std::optional<NativeArgbColor> background_color;
     std::vector<NativeInfoBarItem> items;
 };
 
 struct NativeCompositionPlan {
-    ResolvedLayout layout;
+    ResolvedLayout                 layout;
     std::vector<NativeInfoBarPlan> info_bars;
-    NativeBackgroundPlan background;
+    NativeBackgroundPlan           background;
     std::optional<NativePhotoPlan> photo;
-    NativeForegroundPalette foreground_palette;
+    NativeForegroundPalette        foreground_palette;
 };
 
 struct NativeInputImage {
-    std::string path;
+    std::string       path;
     NativeImageFormat format;
-    NativePixelSize pixel_size;
+    NativePixelSize   pixel_size;
 };
 
 struct NativeOutputImage {
-    std::string path;
-    NativeImageFormat format;
+    std::string                 path;
+    NativeImageFormat           format;
     std::optional<std::int32_t> jpeg_quality;
 };
 
@@ -197,9 +196,9 @@ struct NativeOutputImage {
 /// collection in this structure borrows memory from RenderRequestEnvelope.
 /// </summary>
 struct NativeRenderRequest {
-    std::uint32_t contract_version;
-    NativeInputImage input;
-    NativeOutputImage output;
+    std::uint32_t         contract_version;
+    NativeInputImage      input;
+    NativeOutputImage     output;
     NativeCompositionPlan composition;
 };
 
@@ -220,17 +219,17 @@ enum class NativeRenderRequestParseErrorCode : std::uint32_t {
 
 struct NativeRenderRequestParseError {
     NativeRenderRequestParseErrorCode code = NativeRenderRequestParseErrorCode::None;
-    std::string path;
-    std::string message;
+    std::string                       path;
+    std::string                       message;
 };
 
 struct NativeRenderRequestParseResult {
     std::optional<NativeRenderRequest> request;
-    NativeRenderRequestParseError error;
+    NativeRenderRequestParseError      error;
 
-    [[nodiscard]] bool succeeded() const noexcept {
-        return request.has_value()
-            && error.code == NativeRenderRequestParseErrorCode::None;
+    [[nodiscard]] bool succeeded() const noexcept
+    {
+        return request.has_value() && error.code == NativeRenderRequestParseErrorCode::None;
     }
 };
 
@@ -241,26 +240,27 @@ struct NativeRenderRequestParseResult {
 /// </summary>
 struct NativePreviewCompositionParseResult {
     std::optional<NativeCompositionPlan> composition;
-    NativeRenderRequestParseError error;
+    NativeRenderRequestParseError        error;
 
-    [[nodiscard]] bool succeeded() const noexcept {
-        return composition.has_value()
-            && error.code == NativeRenderRequestParseErrorCode::None;
+    [[nodiscard]] bool succeeded() const noexcept
+    {
+        return composition.has_value() && error.code == NativeRenderRequestParseErrorCode::None;
     }
 };
 
 struct NativeTextMeasurementItemParseResult {
     std::optional<NativeTextInfoBarItem> item;
-    NativeRenderRequestParseError error;
+    NativeRenderRequestParseError        error;
 
-    [[nodiscard]] bool succeeded() const noexcept {
+    [[nodiscard]] bool succeeded() const noexcept
+    {
         return item.has_value() && error.code == NativeRenderRequestParseErrorCode::None;
     }
 };
 
 /// Parses the same resolved text item used by preview and export rendering.
-[[nodiscard]] NativeTextMeasurementItemParseResult parse_native_text_measurement_item(
-    std::string_view text_item_json_utf8);
+[[nodiscard]] NativeTextMeasurementItemParseResult
+parse_native_text_measurement_item(std::string_view text_item_json_utf8);
 
 /// <summary>
 /// Validates the envelope, parses its UTF-8 JSON payload, and returns an owned
@@ -269,15 +269,15 @@ struct NativeTextMeasurementItemParseResult {
 /// resolves rows, columns, order, gap, template percentages, visual scales,
 /// or logical asset IDs.
 /// </summary>
-[[nodiscard]] NativeRenderRequestParseResult parse_native_render_request(
-    const RenderRequestEnvelope& envelope);
+[[nodiscard]] NativeRenderRequestParseResult
+parse_native_render_request(const RenderRequestEnvelope &envelope);
 
 /// <summary>
 /// Parses a file-export payload whose contractVersion is carried in JSON only.
 /// The envelope overload additionally checks an explicit transport version.
 /// </summary>
-[[nodiscard]] NativeRenderRequestParseResult parse_native_render_request(
-    std::string_view request_json_utf8);
+[[nodiscard]] NativeRenderRequestParseResult
+parse_native_render_request(std::string_view request_json_utf8);
 
 /// <summary>
 /// Parses a resolved composition JSON object for preview rendering. The optional
@@ -285,8 +285,8 @@ struct NativeTextMeasurementItemParseResult {
 /// source size is provided by the borrowed pixel descriptor rather than a
 /// file-based input section.
 /// </summary>
-[[nodiscard]] NativePreviewCompositionParseResult parse_native_preview_composition(
-    std::string_view composition_json_utf8,
-    NativePixelSize source_image_size);
+[[nodiscard]] NativePreviewCompositionParseResult
+parse_native_preview_composition(std::string_view composition_json_utf8,
+                                 NativePixelSize  source_image_size);
 
-}  // namespace watermark::core
+} // namespace watermark::core

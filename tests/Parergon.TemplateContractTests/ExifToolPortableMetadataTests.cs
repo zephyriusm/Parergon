@@ -4,19 +4,21 @@ using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Rendering.Containers;
-using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Rendering;
+using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ExifToolPortableMetadataTests {
+public sealed class ExifToolPortableMetadataTests
+{
     [Fact]
-    public void Default_image_service_reads_jpeg_exif_from_a_unicode_path_without_warnings() {
+    public void Default_image_service_reads_jpeg_exif_from_a_unicode_path_without_warnings()
+    {
         var path = WriteFixture("相机 #1 (原图).jpg", CreateJpegWithExifMetadata());
 
         var image = new ImageService().Open(path);
@@ -29,7 +31,8 @@ public sealed class ExifToolPortableMetadataTests {
     }
 
     [Fact]
-    public void Application_services_fill_watermark_text_from_the_bundled_metadata_runtime() {
+    public void Application_services_fill_watermark_text_from_the_bundled_metadata_runtime()
+    {
         var path = WriteFixture("水印 #2 (原图).jpg", CreateJpegWithExifMetadata());
         using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 
@@ -39,8 +42,10 @@ public sealed class ExifToolPortableMetadataTests {
         var root = (ContainerNode)bar.Root;
         var slot = root.Children[0];
         var node = (TextNode)slot.Node;
-        var content = new DesignTextContent {
-            Separator = " · ", Segments = [
+        var content = new DesignTextContent
+        {
+            Separator = " · ",
+            Segments = [
                 new MetadataBinding { Field = "camera.make" },
                 new MetadataBinding { Field = "camera.model" },
                 new MetadataBinding { Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
@@ -49,7 +54,8 @@ public sealed class ExifToolPortableMetadataTests {
                 new MetadataBinding { Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO" },
             ],
         };
-        snapshot = services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with {
+        snapshot = services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with
+        {
             InfoBars = [bar with { Root = root with { Children = [slot with { Node = node with { Content = content } }] } }],
         });
         var evaluated = services.GetRequiredService<TemplateDefinitionEvaluator>().Evaluate(snapshot, image.Metadata,
@@ -64,7 +70,8 @@ public sealed class ExifToolPortableMetadataTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Default_image_service_reads_plain_and_compressed_png_xmp_without_warnings(bool compressed) {
+    public void Default_image_service_reads_plain_and_compressed_png_xmp_without_warnings(bool compressed)
+    {
         var path = WriteFixture("编辑 #3 (副本).png", CreatePngWithXmpMetadata(compressed));
 
         var image = new ImageService().Open(path);
@@ -76,7 +83,8 @@ public sealed class ExifToolPortableMetadataTests {
         Assert.Equal(Path.GetFileName(path), image.Metadata.RawTags["System:FileName"]);
     }
 
-    private static void AssertCameraMetadata(ImageMetadata metadata) {
+    private static void AssertCameraMetadata(ImageMetadata metadata)
+    {
         Assert.Empty(metadata.Warnings);
         Assert.Equal("ACME", metadata.CameraMake);
         Assert.Equal("ModelX", metadata.CameraModel);
@@ -86,16 +94,19 @@ public sealed class ExifToolPortableMetadataTests {
         Assert.Equal(400, metadata.Iso);
     }
 
-    private static string WriteFixture(string fileName, byte[] data) {
+    private static string WriteFixture(string fileName, byte[] data)
+    {
         var directory = Directory.CreateTempSubdirectory("Parergon EXIF 回归 ");
         var path = Path.Combine(directory.FullName, fileName);
         File.WriteAllBytes(path, data);
         return path;
     }
 
-    private static byte[] CreateJpegWithExifMetadata() {
+    private static byte[] CreateJpegWithExifMetadata()
+    {
         using var tiff = new MemoryStream();
-        using (var writer = new BinaryWriter(tiff, Encoding.ASCII, leaveOpen: true)) {
+        using (var writer = new BinaryWriter(tiff, Encoding.ASCII, leaveOpen: true))
+        {
             writer.Write((ushort)0x4949);
             writer.Write((ushort)42);
             writer.Write(8u);
@@ -111,7 +122,8 @@ public sealed class ExifToolPortableMetadataTests {
             WriteIfdEntry(writer, 0x8827, 3, 1, 400); // ISO is an inline SHORT.
             WriteIfdEntry(writer, 0x920a, 5, 1, 132); // FocalLength = 50/1.
             writer.Write(0u);
-            foreach (var value in new uint[] { 1, 125, 28, 10, 50, 1 }) {
+            foreach (var value in new uint[] { 1, 125, 28, 10, 50, 1 })
+            {
                 writer.Write(value);
             }
         }
@@ -129,20 +141,23 @@ public sealed class ExifToolPortableMetadataTests {
         return jpeg.ToArray();
     }
 
-    private static void WriteIfdEntry(BinaryWriter writer, ushort tag, ushort type, uint count, uint value) {
+    private static void WriteIfdEntry(BinaryWriter writer, ushort tag, ushort type, uint count, uint value)
+    {
         writer.Write(tag);
         writer.Write(type);
         writer.Write(count);
         writer.Write(value);
     }
 
-    private static void AddJpegSegment(List<byte> jpeg, byte marker, ReadOnlySpan<byte> data) {
+    private static void AddJpegSegment(List<byte> jpeg, byte marker, ReadOnlySpan<byte> data)
+    {
         var length = checked((ushort)(data.Length + 2));
         jpeg.AddRange([0xff, marker, (byte)(length >> 8), (byte)length]);
         jpeg.AddRange(data.ToArray());
     }
 
-    private static byte[] CreatePngWithXmpMetadata(bool compressed) {
+    private static byte[] CreatePngWithXmpMetadata(bool compressed)
+    {
         var xmp = Encoding.UTF8.GetBytes("""
             <x:xmpmeta xmlns:x="adobe:ns:meta/">
               <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -158,9 +173,12 @@ public sealed class ExifToolPortableMetadataTests {
             """);
         var png = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
         AddPngChunk(png, "IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
-        if (compressed) {
+        if (compressed)
+        {
             AddPngChunk(png, "zTXt", [.. "XML:com.adobe.xmp"u8, 0, 0, .. Compress(xmp)]);
-        } else {
+        }
+        else
+        {
             AddPngChunk(png, "iTXt", [.. "XML:com.adobe.xmp"u8, 0, 0, 0, 0, 0, .. xmp]);
         }
         AddPngChunk(png, "IDAT", Compress([0, 128, 128, 128]));
@@ -168,15 +186,18 @@ public sealed class ExifToolPortableMetadataTests {
         return png.ToArray();
     }
 
-    private static byte[] Compress(ReadOnlySpan<byte> data) {
+    private static byte[] Compress(ReadOnlySpan<byte> data)
+    {
         using var output = new MemoryStream();
-        using (var stream = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true)) {
+        using (var stream = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
             stream.Write(data);
         }
         return output.ToArray();
     }
 
-    private static void AddPngChunk(List<byte> png, string type, ReadOnlySpan<byte> data) {
+    private static void AddPngChunk(List<byte> png, string type, ReadOnlySpan<byte> data)
+    {
         Span<byte> number = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(number, checked((uint)data.Length));
         png.AddRange(number.ToArray());
@@ -184,9 +205,11 @@ public sealed class ExifToolPortableMetadataTests {
         png.AddRange(payload);
 
         var crc = uint.MaxValue;
-        foreach (var value in payload) {
+        foreach (var value in payload)
+        {
             crc ^= value;
-            for (var bit = 0; bit < 8; bit++) {
+            for (var bit = 0; bit < 8; bit++)
+            {
                 crc = (crc >> 1) ^ ((crc & 1) == 0 ? 0u : 0xedb88320u);
             }
         }

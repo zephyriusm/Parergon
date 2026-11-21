@@ -7,13 +7,16 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ImageDataTests {
+public sealed class ImageDataTests
+{
     private readonly ImageColorProfileResolver _colorProfileResolver = new();
 
     [Fact]
-    public void Formatter_builds_the_fixed_seven_rows_and_exact_clipboard_text() {
+    public void Formatter_builds_the_fixed_seven_rows_and_exact_clipboard_text()
+    {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
-        var metadata = new ImageMetadata {
+        var metadata = new ImageMetadata
+        {
             CameraMake = "SONY",
             CameraModel = "ILCE-7RM5",
             LensModel = "FE 24-70mm F2.8 GM II",
@@ -66,11 +69,13 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Formatter_copies_file_first_with_localized_labels_and_complete_single_line_values() {
+    public void Formatter_copies_file_first_with_localized_labels_and_complete_single_line_values()
+    {
         var formatter = new ImageDataFormatter(
             _colorProfileResolver,
             new LocalizationService(LocalizationService.ChineseCultureName, preferencePath: null));
-        var metadata = new ImageMetadata {
+        var metadata = new ImageMetadata
+        {
             CameraMake = "SONY",
             CameraModel = "ILCE-7M4",
             LensModel = "24-70mm F2.8 DG DN | Art 019",
@@ -101,7 +106,8 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Presentation_marks_only_an_entirely_missing_value_as_missing() {
+    public void Presentation_marks_only_an_entirely_missing_value_as_missing()
+    {
         var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
             "partial.jpg",
             CreateImage(ImageFileFormat.Jpeg, 1200, 800, new ImageMetadata { Iso = 200 }));
@@ -125,15 +131,18 @@ public sealed class ImageDataTests {
     public void Camera_display_can_be_reused_by_the_editor_without_losing_normalization(
         string? make,
         string? model,
-        string expected) {
+        string expected)
+    {
         var metadata = new ImageMetadata { CameraMake = make, CameraModel = model };
 
         Assert.Equal(expected, ImageDataFormatter.FormatCameraDisplay(metadata));
     }
 
     [Fact]
-    public void Shooting_panel_and_clipboard_keep_numeric_rules_without_changing_metadata() {
-        var metadata = new ImageMetadata {
+    public void Shooting_panel_and_clipboard_keep_numeric_rules_without_changing_metadata()
+    {
+        var metadata = new ImageMetadata
+        {
             FocalLengthMillimeters = 69.5,
             Aperture = 7.95,
             ShutterSpeedSeconds = 0.00800001m,
@@ -162,8 +171,10 @@ public sealed class ImageDataTests {
     [Theory]
     [InlineData("0.4", "0.4s")]
     [InlineData("2.55", "2.6s")]
-    public void Decimal_shutter_seconds_keep_one_place_in_the_panel_and_clipboard(string seconds, string expected) {
-        var metadata = new ImageMetadata {
+    public void Decimal_shutter_seconds_keep_one_place_in_the_panel_and_clipboard(string seconds, string expected)
+    {
+        var metadata = new ImageMetadata
+        {
             ShutterSpeedSeconds = decimal.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture),
         };
         var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
@@ -176,8 +187,10 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Invalid_shooting_numbers_do_not_appear_in_the_panel_or_clipboard() {
-        var metadata = new ImageMetadata {
+    public void Invalid_shooting_numbers_do_not_appear_in_the_panel_or_clipboard()
+    {
+        var metadata = new ImageMetadata
+        {
             FocalLengthMillimeters = double.PositiveInfinity,
             Aperture = double.NaN,
             ShutterSpeedSeconds = 0m,
@@ -191,9 +204,11 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Formatter_omits_missing_shooting_parts_and_uses_em_dash_for_empty_values() {
+    public void Formatter_omits_missing_shooting_parts_and_uses_em_dash_for_empty_values()
+    {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
-        var metadata = new ImageMetadata {
+        var metadata = new ImageMetadata
+        {
             FocalLengthMillimeters = 35d,
             Iso = 200,
         };
@@ -213,9 +228,11 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Formatter_de_duplicates_and_normalizes_a_camera_make_already_in_the_model() {
+    public void Formatter_de_duplicates_and_normalizes_a_camera_make_already_in_the_model()
+    {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
-        var metadata = new ImageMetadata {
+        var metadata = new ImageMetadata
+        {
             CameraMake = "NIKON CORPORATION",
             CameraModel = "NIKON Z 30",
         };
@@ -235,7 +252,8 @@ public sealed class ImageDataTests {
     [InlineData("ITU-R BT.2020", "Rec.2020")]
     public void Color_profile_resolver_normalizes_common_embedded_profile_names(
         string description,
-        string expected) {
+        string expected)
+    {
         var profile = new EmbeddedIccProfile([1], description, "RGB ");
 
         var result = _colorProfileResolver.Resolve(profile, new ImageMetadata());
@@ -244,7 +262,8 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void Color_profile_resolver_preserves_an_unknown_embedded_profile_description() {
+    public void Color_profile_resolver_preserves_an_unknown_embedded_profile_description()
+    {
         var profile = new EmbeddedIccProfile([1], "Studio Working Space", "RGB ");
 
         var result = _colorProfileResolver.Resolve(profile, new ImageMetadata { ColorSpace = 1 });
@@ -257,9 +276,12 @@ public sealed class ImageDataTests {
     [InlineData("R03", "Adobe RGB")]
     public void Color_profile_resolver_uses_exif_interoperability_as_a_fallback(
         string interoperabilityIndex,
-        string expected) {
-        var metadata = new ImageMetadata {
-            RawTags = new Dictionary<string, string> {
+        string expected)
+    {
+        var metadata = new ImageMetadata
+        {
+            RawTags = new Dictionary<string, string>
+            {
                 ["InteropIFD:InteropIndex"] = interoperabilityIndex,
             },
         };
@@ -268,7 +290,8 @@ public sealed class ImageDataTests {
     }
 
     [Fact]
-    public void View_model_replaces_rows_with_compact_empty_and_loading_states() {
+    public void View_model_replaces_rows_with_compact_empty_and_loading_states()
+    {
         var viewModel = new ImageDataViewModel();
 
         Assert.Equal("No image selected", viewModel.Placeholder);
@@ -303,7 +326,8 @@ public sealed class ImageDataTests {
         int width,
         int height,
         ImageMetadata metadata,
-        EmbeddedIccProfile? profile = null) {
+        EmbeddedIccProfile? profile = null)
+    {
         return new LoadedImage(
             "source",
             format,
@@ -312,11 +336,13 @@ public sealed class ImageDataTests {
             metadata);
     }
 
-    private static string GetValue(ImageDataPresentation presentation, string label) {
+    private static string GetValue(ImageDataPresentation presentation, string label)
+    {
         return GetField(presentation, label).Value;
     }
 
-    private static ImageDataField GetField(ImageDataPresentation presentation, string label) {
+    private static ImageDataField GetField(ImageDataPresentation presentation, string label)
+    {
         return Assert.Single(presentation.Fields, field => field.Label == label);
     }
 }

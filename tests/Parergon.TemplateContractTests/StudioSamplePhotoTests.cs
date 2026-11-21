@@ -12,12 +12,15 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioSamplePhotoTests {
+public sealed class StudioSamplePhotoTests
+{
     [Fact]
-    public async Task A_draft_opened_without_a_photo_previews_on_the_sample_with_preset_data_and_null_placeholders() {
+    public async Task A_draft_opened_without_a_photo_previews_on_the_sample_with_preset_data_and_null_placeholders()
+    {
         var path = Path.Combine(Path.GetTempPath(), "parergon-sample-" + Guid.NewGuid().ToString("N") + ".png");
         await File.WriteAllBytesAsync(path, [0], TestContext.Current.CancellationToken);
-        try {
+        try
+        {
             var previews = new RecordingPreviews();
             using var workspace = Create(previews, new StudioSamplePhoto { Path = path });
             workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
@@ -43,13 +46,16 @@ public sealed class StudioSamplePhotoTests {
             Assert.False(workspace.IsPreviewSample);
             Assert.Null(previews.Metadata);
             Assert.IsNotType<FallbackTextPolicy>(previews.Snapshot!.Definition.Formatting.OnMissing);
-        } finally {
+        }
+        finally
+        {
             File.Delete(path);
         }
     }
 
     [Fact]
-    public void Without_a_sample_file_the_preview_waits_for_a_chosen_photo() {
+    public void Without_a_sample_file_the_preview_waits_for_a_chosen_photo()
+    {
         var previews = new RecordingPreviews();
         using var workspace = Create(previews, new StudioSamplePhoto { Path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png") });
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
@@ -57,7 +63,8 @@ public sealed class StudioSamplePhotoTests {
         Assert.Equal(0, previews.Calls);
     }
 
-    private static StudioWorkspaceViewModel Create(ITemplatePreviewService previews, StudioSamplePhoto sample) {
+    private static StudioWorkspaceViewModel Create(ITemplatePreviewService previews, StudioSamplePhoto sample)
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         var serializer = new TemplateDocumentSerializer();
         return new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
@@ -66,10 +73,20 @@ public sealed class StudioSamplePhotoTests {
             previews, samplePhoto: sample);
     }
 
-    private sealed class RecordingPreviews : ITemplatePreviewService {
-        public int Calls { get; private set; }
-        public TemplateSnapshot? Snapshot { get; private set; }
-        public ImageMetadataOverride? Metadata { get; private set; }
+    private sealed class RecordingPreviews : ITemplatePreviewService
+    {
+        public int Calls
+        {
+            get; private set;
+        }
+        public TemplateSnapshot? Snapshot
+        {
+            get; private set;
+        }
+        public ImageMetadataOverride? Metadata
+        {
+            get; private set;
+        }
 
         public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
             int previewLongEdge = 1280, CancellationToken cancellationToken = default) => Record(snapshot, null);
@@ -78,7 +95,8 @@ public sealed class StudioSamplePhotoTests {
             ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
             CancellationToken cancellationToken = default) => Record(snapshot, metadataOverride);
 
-        private Task<TemplatePreviewResult> Record(TemplateSnapshot snapshot, ImageMetadataOverride? metadata) {
+        private Task<TemplatePreviewResult> Record(TemplateSnapshot snapshot, ImageMetadataOverride? metadata)
+        {
             Calls++;
             Snapshot = snapshot;
             Metadata = metadata;

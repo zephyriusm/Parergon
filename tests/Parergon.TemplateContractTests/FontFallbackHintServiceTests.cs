@@ -7,11 +7,13 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class FontFallbackHintServiceTests {
+public sealed class FontFallbackHintServiceTests
+{
     [Theory]
     [InlineData("")]
     [InlineData("   \r\n\t")]
-    public async Task Empty_or_blank_text_has_no_hint_and_does_not_measure(string text) {
+    public async Task Empty_or_blank_text_has_no_hint_and_does_not_measure(string text)
+    {
         var diagnostics = new FakeDiagnosticsService(_ => throw new InvalidOperationException());
         var service = CreateService(diagnostics);
 
@@ -22,7 +24,8 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public void Null_arguments_are_rejected_without_starting_diagnostics() {
+    public void Null_arguments_are_rejected_without_starting_diagnostics()
+    {
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = CreateService(diagnostics);
 
@@ -32,7 +35,8 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public async Task Text_that_uses_only_the_selected_font_has_no_hint() {
+    public async Task Text_that_uses_only_the_selected_font_has_no_hint()
+    {
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = CreateService(diagnostics);
 
@@ -46,7 +50,8 @@ public sealed class FontFallbackHintServiceTests {
     [InlineData(LocalizationService.ChineseCultureName, "部分字符已使用回退字体：", "（“照片”）")]
     [InlineData(LocalizationService.EnglishCultureName, "Font fallback used: ", "(\"照片\")")]
     public async Task Mixed_text_hint_names_only_the_actual_fallback_characters(
-        string culture, string prefix, string quotedCharacters) {
+        string culture, string prefix, string quotedCharacters)
+    {
         var registry = new FontRegistry();
         var selected = registry.ResolveRequired("font.montserrat.regular");
         var fallback = registry.ResolveRequired("font.source-han-sans-sc.regular");
@@ -70,7 +75,8 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public async Task Multiline_diagnostics_skip_blank_lines_and_group_characters_by_actual_face() {
+    public async Task Multiline_diagnostics_skip_blank_lines_and_group_characters_by_actual_face()
+    {
         var registry = new FontRegistry();
         var sans = registry.ResolveRequired("font.source-han-sans-sc.regular");
         var serif = registry.ResolveRequired("font.source-han-serif-sc.regular");
@@ -91,7 +97,8 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public async Task Hint_preserves_full_unicode_characters_when_shortening_long_text() {
+    public async Task Hint_preserves_full_unicode_characters_when_shortening_long_text()
+    {
         var registry = new FontRegistry();
         var fallback = registry.ResolveRequired("font.source-han-sans-sc.regular");
         var text = string.Concat(Enumerable.Repeat("𠀀", 40));
@@ -108,7 +115,8 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public async Task Requested_styles_are_passed_to_both_primary_and_fallback_diagnostics() {
+    public async Task Requested_styles_are_passed_to_both_primary_and_fallback_diagnostics()
+    {
         var registry = new FontRegistry();
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = new FontFallbackHintService(registry, diagnostics, Localization());
@@ -131,7 +139,8 @@ public sealed class FontFallbackHintServiceTests {
     [InlineData("fallback queue exhausted", "部分字符无法显示")]
     [InlineData("The bundled Native text measurement component is unavailable.", "字体回退信息暂不可用")]
     public async Task Diagnostic_failures_return_a_lightweight_hint_without_throwing(
-        string failure, string expectedHint) {
+        string failure, string expectedHint)
+    {
         var diagnostics = new FakeDiagnosticsService(_ => throw new InvalidOperationException(failure));
         var service = CreateService(diagnostics);
 
@@ -143,22 +152,26 @@ public sealed class FontFallbackHintServiceTests {
     }
 
     [Fact]
-    public void Cancellation_before_measurement_prevents_diagnostics() {
+    public void Cancellation_before_measurement_prevents_diagnostics()
+    {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var diagnostics = new FakeDiagnosticsService(_ => new TextMeasurementDiagnostics(Metrics, []));
         var service = CreateService(diagnostics);
 
-        Assert.ThrowsAny<OperationCanceledException>(() => {
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+        {
             _ = service.GetResolvedHintAsync(Request("照片"), cancellation.Token);
         });
         Assert.Empty(diagnostics.Calls);
     }
 
     [Fact]
-    public async Task Cancellation_during_multiline_measurement_does_not_publish_a_partial_hint() {
+    public async Task Cancellation_during_multiline_measurement_does_not_publish_a_partial_hint()
+    {
         using var cancellation = new CancellationTokenSource();
-        var diagnostics = new FakeDiagnosticsService(_ => {
+        var diagnostics = new FakeDiagnosticsService(_ =>
+        {
             cancellation.Cancel();
             return new TextMeasurementDiagnostics(Metrics, []);
         });
@@ -170,7 +183,8 @@ public sealed class FontFallbackHintServiceTests {
         Assert.Single(diagnostics.Calls);
     }
 
-    private static FontFallbackHintRequest Request(string text) {
+    private static FontFallbackHintRequest Request(string text)
+    {
         var registry = new FontRegistry();
         var selected = registry.ResolveRequired("font.montserrat.regular");
         return new(selected, 32, registry.ResolveGlyphFallbacks(selected), text);
@@ -186,12 +200,14 @@ public sealed class FontFallbackHintServiceTests {
         new TextInkBounds(true, 0, -25, 30, 7));
 
     private sealed class FakeDiagnosticsService(
-        Func<DiagnosticCall, TextMeasurementDiagnostics> measure) : IFontFallbackDiagnosticsService {
+        Func<DiagnosticCall, TextMeasurementDiagnostics> measure) : IFontFallbackDiagnosticsService
+    {
         public List<DiagnosticCall> Calls { get; } = [];
 
         public TextMeasurementDiagnostics MeasureWithFallbackDiagnostics(
             string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
-            bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) {
+            bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null)
+        {
             var call = new DiagnosticCall(fontPath, text, fontSizePx, fontFaceIndex,
                 syntheticItalic, syntheticBold, fontFallbacks);
             Calls.Add(call);

@@ -16,21 +16,29 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryV8RenderServiceTests {
+public sealed class GalleryV8RenderServiceTests
+{
     [Theory]
     [InlineData("DSC_0411-3.jpg", "NIKON Z 30")]
     [InlineData("_DSC9219-2.png", "ILCE-7M4")]
     public Task Real_photos_keep_native_geometry_and_read_photo_metadata_overrides_without_freezing_the_binding(string name, string expectedModel) =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
             var input = new GalleryPhotoRenderInput(Guid.NewGuid().ToString("N"), Path.Combine(AppContext.BaseDirectory, "photos", name), snapshot,
                 OutputPpi: 300);
             var original = await fixture.Renderer.ValidateAsync(input, TestContext.Current.CancellationToken);
             Assert.Equal(expectedModel, Assert.Single(Texts(original.Plan)).Text);
-            var overridden = input with { MetadataOverride = new ImageMetadataOverride {
-                HasCamera = true, CameraMake = "NIKON", CameraModel = "Photo-local camera",
-            } };
+            var overridden = input with
+            {
+                MetadataOverride = new ImageMetadataOverride
+                {
+                    HasCamera = true,
+                    CameraMake = "NIKON",
+                    CameraModel = "Photo-local camera",
+                }
+            };
             var preview = await fixture.Renderer.PreviewAsync(overridden, 300, TestContext.Current.CancellationToken);
             using var bitmap = preview.Bitmap;
             Assert.Equal("Photo-local camera", Assert.Single(Texts(preview.Plan)).Text);
@@ -43,7 +51,8 @@ public sealed class GalleryV8RenderServiceTests {
         });
 
     [Fact]
-    public Task Batch_captures_each_photo_snapshot_and_metadata_and_preserves_existing_files() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Batch_captures_each_photo_snapshot_and_metadata_and_preserves_existing_files() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var jpeg = fixture.Source("first/photo.jpg", SKEncodedImageFormat.Jpeg);
         var png = fixture.Source("second/photo.png", SKEncodedImageFormat.Png);
@@ -83,7 +92,8 @@ public sealed class GalleryV8RenderServiceTests {
     });
 
     [Fact]
-    public Task Export_reports_a_missing_photo_and_invalid_output_context_individually_and_keeps_the_valid_photo() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Export_reports_a_missing_photo_and_invalid_output_context_individually_and_keeps_the_valid_photo() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var png = fixture.Source("valid.png", SKEncodedImageFormat.Png);
         var snapshot = fixture.LiteralSnapshot("VALID PHOTO");
@@ -104,7 +114,8 @@ public sealed class GalleryV8RenderServiceTests {
     });
 
     [Fact]
-    public Task Cancelling_between_photos_keeps_the_completed_file_and_does_not_start_the_next_photo() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Cancelling_between_photos_keeps_the_completed_file_and_does_not_start_the_next_photo() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var first = fixture.Source("first.png", SKEncodedImageFormat.Png);
         var second = fixture.Source("second.png", SKEncodedImageFormat.Png);
@@ -126,29 +137,37 @@ public sealed class GalleryV8RenderServiceTests {
     private static NativeTextInfoBarItem[] Texts(Parergon.App.Models.Rendering.Containers.ContainerNativePlan plan) =>
         plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
 
-    private static byte[] Pixels(Bitmap bitmap) {
+    private static byte[] Pixels(Bitmap bitmap)
+    {
         var stride = bitmap.PixelSize.Width * 4;
         var pixels = new byte[stride * bitmap.PixelSize.Height];
         var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try {
+        try
+        {
             bitmap.CopyPixels(new Avalonia.PixelRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height), handle.AddrOfPinnedObject(), pixels.Length, stride);
-        } finally {
+        }
+        finally
+        {
             handle.Free();
         }
         return pixels;
     }
 
-    private sealed class ImmediateProgress(Action<ExportProgress>? action = null) : IProgress<ExportProgress> {
+    private sealed class ImmediateProgress(Action<ExportProgress>? action = null) : IProgress<ExportProgress>
+    {
         public List<ExportProgress> Values { get; } = [];
-        public void Report(ExportProgress value) {
+        public void Report(ExportProgress value)
+        {
             Values.Add(value);
             action?.Invoke(value);
         }
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.GalleryV8Render"));
-        public Fixture() {
+        public Fixture()
+        {
             Root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
             Output = Path.Combine(Root, "output");
             Directory.CreateDirectory(Output);
@@ -158,28 +177,49 @@ public sealed class GalleryV8RenderServiceTests {
                 Services.GetRequiredService<TemplatePreviewService>(), Services.GetRequiredService<ContainerNativeRenderer>(),
                 Serializer, Services.GetRequiredService<OutputPathPlanner>());
         }
-        public string Root { get; }
-        public string Output { get; }
-        public ServiceProvider Services { get; }
-        public TemplateDocumentSerializer Serializer { get; }
-        public GalleryTemplateRenderService Renderer { get; }
+        public string Root
+        {
+            get;
+        }
+        public string Output
+        {
+            get;
+        }
+        public ServiceProvider Services
+        {
+            get;
+        }
+        public TemplateDocumentSerializer Serializer
+        {
+            get;
+        }
+        public GalleryTemplateRenderService Renderer
+        {
+            get;
+        }
 
-        public TemplateSnapshot LiteralSnapshot(string text) {
+        public TemplateSnapshot LiteralSnapshot(string text)
+        {
             var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
             var bar = snapshot.Definition.InfoBars[0];
             var root = (ContainerNode)bar.Root;
             var slot = root.Children[0];
             var node = (TextNode)slot.Node;
-            return Serializer.CreateSnapshot(snapshot.Definition with { InfoBars = [bar with { Root = root with {
+            return Serializer.CreateSnapshot(snapshot.Definition with
+            {
+                InfoBars = [bar with { Root = root with {
                 Children = [slot with { Node = node with { Content = new DesignTextContent { Segments = [new LiteralSegment { Value = text }] } } }],
-            } }] });
+            } }]
+            });
         }
 
-        public string Source(string name, SKEncodedImageFormat format) {
+        public string Source(string name, SKEncodedImageFormat format)
+        {
             var path = Path.Combine(Root, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var bitmap = new SKBitmap(300, 200);
-            using (var canvas = new SKCanvas(bitmap)) {
+            using (var canvas = new SKCanvas(bitmap))
+            {
                 canvas.Clear(new SKColor(40, 80, 120));
                 using var paint = new SKPaint { Color = new SKColor(160, 70, 50) };
                 canvas.DrawRect(new SKRect(90, 30, 210, 170), paint);
@@ -190,13 +230,18 @@ public sealed class GalleryV8RenderServiceTests {
             return path;
         }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Services.Dispose();
             var resolved = Path.GetFullPath(Root);
-            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
+            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException("The Gallery render test directory escaped its temporary boundary.");
             }
-            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            if (Directory.Exists(resolved))
+            {
+                Directory.Delete(resolved, recursive: true);
+            }
         }
     }
 }

@@ -5,9 +5,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ExifToolMetadataMapperTests {
+public sealed class ExifToolMetadataMapperTests
+{
     [Fact]
-    public void Map_normalizes_equivalent_direct_sources() {
+    public void Map_normalizes_equivalent_direct_sources()
+    {
         Assert.Equal("NIKON", Map("""{ "IFD0:Make": "NIKON" }""").CameraMake);
         Assert.Equal("SONY", Map("""{ "XMP-tiff:Make": "SONY" }""").CameraMake);
         Assert.Equal(
@@ -19,7 +21,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_respects_direct_source_priority_and_unique_camera_model_fallback() {
+    public void Map_respects_direct_source_priority_and_unique_camera_model_fallback()
+    {
         var preferred = Map("""
             {
               "IFD0:Model": "NIKON Z 30",
@@ -34,7 +37,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_ignores_disallowed_composite_and_processing_sources() {
+    public void Map_ignores_disallowed_composite_and_processing_sources()
+    {
         var metadata = Map("""
             {
               "Composite:LensID": "12345",
@@ -55,7 +59,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_resolves_iso_only_from_the_direct_or_sensitivity_selected_source() {
+    public void Map_resolves_iso_only_from_the_direct_or_sensitivity_selected_source()
+    {
         Assert.Equal(320, Map("""
             { "ExifIFD:ISO": 320, "ExifIFD:SensitivityType": 3, "ExifIFD:ISOSpeed": 640 }
             """).Iso);
@@ -75,7 +80,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_preserves_typed_v2_values_until_formatting() {
+    public void Map_preserves_typed_v2_values_until_formatting()
+    {
         var metadata = Map("""
             {
               "ExifIFD:FocalLength": 70,
@@ -130,7 +136,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_uses_source_priority_and_first_valid_duplicate_but_keeps_the_last_raw_value() {
+    public void Map_uses_source_priority_and_first_valid_duplicate_but_keeps_the_last_raw_value()
+    {
         var metadata = Map("""
             {
               "XMP-tiff:Make": "Fallback",
@@ -152,7 +159,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_preserves_numeric_source_priority_and_first_valid_duplicate() {
+    public void Map_preserves_numeric_source_priority_and_first_valid_duplicate()
+    {
         var metadata = Map("""
             {
               "XMP-exif:FocalLength": 85,
@@ -185,7 +193,8 @@ public sealed class ExifToolMetadataMapperTests {
     [InlineData("false", "False")]
     public void Map_accepts_raw_subseconds_without_coercing_regular_text_fields(
         string jsonValue,
-        string expectedRawText) {
+        string expectedRawText)
+    {
         var metadata = Map($$"""
             {
               "IFD0:Make": {{jsonValue}},
@@ -208,7 +217,8 @@ public sealed class ExifToolMetadataMapperTests {
     [InlineData("{}")]
     [InlineData("[]")]
     [InlineData("\"   \"")]
-    public void Map_skips_unusable_primary_text_and_raw_values(string jsonValue) {
+    public void Map_skips_unusable_primary_text_and_raw_values(string jsonValue)
+    {
         var metadata = Map($$"""
             {
               "IFD0:Make": {{jsonValue}},
@@ -223,7 +233,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_preserves_whitespace_in_nonblank_text_and_raw_values() {
+    public void Map_preserves_whitespace_in_nonblank_text_and_raw_values()
+    {
         var metadata = Map("""
             {
               "IFD0:Make": "  NIKON  ",
@@ -238,7 +249,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_enumerates_tags_and_warnings_once_and_preserves_filtered_snapshots() {
+    public void Map_enumerates_tags_and_warnings_once_and_preserves_filtered_snapshots()
+    {
         using var document = JsonDocument.Parse("""
             {
               "IFD0:Make": "NIKON",
@@ -266,9 +278,11 @@ public sealed class ExifToolMetadataMapperTests {
     [Theory]
     [InlineData("SourceFile")]
     [InlineData("System:FileName")]
-    public void Map_validates_json_paths_before_enumerating_warnings(string mismatchedKey) {
+    public void Map_validates_json_paths_before_enumerating_warnings(string mismatchedKey)
+    {
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
-        var record = new Dictionary<string, string> {
+        var record = new Dictionary<string, string>
+        {
             ["SourceFile"] = expectedPath.Replace('\\', '/'),
             ["System:FileName"] = Path.GetFileName(expectedPath),
         };
@@ -289,7 +303,8 @@ public sealed class ExifToolMetadataMapperTests {
     [InlineData("[]")]
     [InlineData("[1]")]
     [InlineData("[{}, {}]")]
-    public void Map_rejects_invalid_json_record_shapes_before_enumerating_warnings(string json) {
+    public void Map_rejects_invalid_json_record_shapes_before_enumerating_warnings(string json)
+    {
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo.png"));
         var warnings = new SingleUseEnumerable<string>(["warning"]);
 
@@ -298,7 +313,8 @@ public sealed class ExifToolMetadataMapperTests {
     }
 
     [Fact]
-    public void Map_json_preserves_duplicate_values_and_enumerates_warnings_once() {
+    public void Map_json_preserves_duplicate_values_and_enumerates_warnings_once()
+    {
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
         var json = $$"""
             [{
@@ -322,11 +338,17 @@ public sealed class ExifToolMetadataMapperTests {
         Assert.Equal(1, warnings.EnumerationCount);
     }
 
-    private sealed class SingleUseEnumerable<T>(IEnumerable<T> values) : IEnumerable<T> {
-        public int EnumerationCount { get; private set; }
+    private sealed class SingleUseEnumerable<T>(IEnumerable<T> values) : IEnumerable<T>
+    {
+        public int EnumerationCount
+        {
+            get; private set;
+        }
 
-        public IEnumerator<T> GetEnumerator() {
-            if (++EnumerationCount != 1) {
+        public IEnumerator<T> GetEnumerator()
+        {
+            if (++EnumerationCount != 1)
+            {
                 throw new InvalidOperationException("The input was enumerated more than once.");
             }
 
@@ -336,7 +358,8 @@ public sealed class ExifToolMetadataMapperTests {
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    private static ImageMetadata Map(string json) {
+    private static ImageMetadata Map(string json)
+    {
         using var document = JsonDocument.Parse(json);
         return ExifToolMetadataMapper.Map(document.RootElement
             .EnumerateObject()

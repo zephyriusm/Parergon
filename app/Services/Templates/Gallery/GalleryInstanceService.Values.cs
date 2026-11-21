@@ -6,18 +6,33 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Gallery;
 
-public sealed partial class GalleryInstanceService {
-    private static GalleryFieldOverride Capture(GalleryFieldOverride edit) {
+public sealed partial class GalleryInstanceService
+{
+    private static GalleryFieldOverride Capture(GalleryFieldOverride edit)
+    {
         var element = Element(edit.Value, edit.Property);
-        return edit with { Value = Decode(edit.Property, element) };
+        return edit with
+        {
+            Value = Decode(edit.Property, element)
+        };
     }
 
-    private static JsonElement Element(GalleryOverrideValue value, string property) {
-        if (value is GalleryInheritValue) {
-            if (!IsStyle(property)) throw new InvalidOperationException("Only text style properties support inherit.");
-            return JsonSerializer.SerializeToElement(new { mode = "inherit" });
+    private static JsonElement Element(GalleryOverrideValue value, string property)
+    {
+        if (value is GalleryInheritValue)
+        {
+            if (!IsStyle(property))
+            {
+                throw new InvalidOperationException("Only text style properties support inherit.");
+            }
+
+            return JsonSerializer.SerializeToElement(new
+            {
+                mode = "inherit"
+            });
         }
-        return property switch {
+        return property switch
+        {
             "text.content" => Json<DesignTextContent>(value),
             "text.font.familyId" or "formatting.locale" => Json<string>(value),
             "text.font.weight" => Json<int>(value),
@@ -48,10 +63,16 @@ public sealed partial class GalleryInstanceService {
         };
     }
 
-    private static GalleryOverrideValue Decode(string property, JsonElement value) {
+    private static GalleryOverrideValue Decode(string property, JsonElement value)
+    {
         if (IsStyle(property) && value.ValueKind == JsonValueKind.Object && value.TryGetProperty("mode", out var mode)
-            && mode.GetString() == "inherit") return new GalleryInheritValue();
-        return property switch {
+            && mode.GetString() == "inherit")
+        {
+            return new GalleryInheritValue();
+        }
+
+        return property switch
+        {
             "text.content" => Read<DesignTextContent>(value),
             "text.font.familyId" or "formatting.locale" => Read<string>(value),
             "text.font.weight" => Read<int>(value),
@@ -83,7 +104,8 @@ public sealed partial class GalleryInstanceService {
     }
 
     private static JsonElement Json<T>(GalleryOverrideValue value) => JsonSerializer.SerializeToElement(Typed<T>(value), TemplateDocumentSerializer.Options);
-    private static GalleryValue<T> Read<T>(JsonElement value) {
+    private static GalleryValue<T> Read<T>(JsonElement value)
+    {
         var typed = value.Deserialize<T>(TemplateDocumentSerializer.Options);
         return typed is null ? throw new InvalidOperationException("A complete non-null typed field value is required.") : new(typed);
     }
@@ -95,10 +117,12 @@ public sealed partial class GalleryInstanceService {
     private static StyleValue<T> Styled<T>(GalleryOverrideValue value) => value is GalleryInheritValue
         ? StyleValue<T>.Inherited() : StyleValue<T>.Explicit(Typed<T>(value));
 
-    private static TextStyle WriteStyle(TextStyle? source, string property, GalleryOverrideValue value) {
+    private static TextStyle WriteStyle(TextStyle? source, string property, GalleryOverrideValue value)
+    {
         source ??= new TextStyle();
         var font = source.Font ?? new FontRequest();
-        return property switch {
+        return property switch
+        {
             "text.font.familyId" => source with { Font = font with { FamilyId = Styled<string>(value) } },
             "text.font.weight" => source with { Font = font with { Weight = Styled<int>(value) } },
             "text.font.slant" => source with { Font = font with { Slant = Styled<FontSlant>(value) } },
@@ -111,7 +135,8 @@ public sealed partial class GalleryInstanceService {
         };
     }
 
-    private static GalleryOverrideValue Style(TextStyle? style, string property) => property switch {
+    private static GalleryOverrideValue Style(TextStyle? style, string property) => property switch
+    {
         "text.font.familyId" => FromStyle(style?.Font?.FamilyId),
         "text.font.weight" => FromStyle(style?.Font?.Weight),
         "text.font.slant" => FromStyle(style?.Font?.Slant),
@@ -126,17 +151,29 @@ public sealed partial class GalleryInstanceService {
     private static GalleryOverrideValue FromStyle<T>(StyleValue<T>? value) => value is null ? new GalleryMissingValue()
         : value.Inherit ? new GalleryInheritValue() : new GalleryValue<T>(value.Value!);
 
-    private static GalleryOverrideValue Declared(TemplateDefinition definition, CapabilityTarget target, string property) {
-        if (target is TemplateCapabilityTarget) return property switch {
-            "formatting.locale" => new GalleryValue<string>(definition.Formatting.Locale),
-            "formatting.cameraModelSymbols" => new GalleryValue<bool>(definition.Formatting.CameraModelSymbols),
-            "formatting.onMissing" => new GalleryValue<MissingValuePolicy>(definition.Formatting.OnMissing),
-            _ => throw new InvalidOperationException("Unsupported template field."),
-        };
-        if (target is InfoBarCapabilityTarget barTarget) {
+    private static GalleryOverrideValue Declared(TemplateDefinition definition, CapabilityTarget target, string property)
+    {
+        if (target is TemplateCapabilityTarget)
+        {
+            return property switch
+            {
+                "formatting.locale" => new GalleryValue<string>(definition.Formatting.Locale),
+                "formatting.cameraModelSymbols" => new GalleryValue<bool>(definition.Formatting.CameraModelSymbols),
+                "formatting.onMissing" => new GalleryValue<MissingValuePolicy>(definition.Formatting.OnMissing),
+                _ => throw new InvalidOperationException("Unsupported template field."),
+            };
+        }
+
+        if (target is InfoBarCapabilityTarget barTarget)
+        {
             var bar = definition.FindBar(barTarget.InfoBarId) ?? throw new InvalidOperationException("The target InfoBar does not exist.");
-            if (IsStyle(property)) return Style(bar.TextStyle, property);
-            return property switch {
+            if (IsStyle(property))
+            {
+                return Style(bar.TextStyle, property);
+            }
+
+            return property switch
+            {
                 "placement.thickness" => new GalleryValue<AxisSize>(((FrameInfoBar)bar).Thickness),
                 "placement.width" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Width),
                 "placement.height" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Height),
@@ -151,8 +188,13 @@ public sealed partial class GalleryInstanceService {
         }
         var nodeTarget = (NodeCapabilityTarget)target;
         var node = definition.InfoBars.SelectMany(bar => Flatten(bar.Root)).Single(node => node.NodeId == nodeTarget.NodeId);
-        if (IsStyle(property)) return Style(node.TextStyle, property);
-        return property switch {
+        if (IsStyle(property))
+        {
+            return Style(node.TextStyle, property);
+        }
+
+        return property switch
+        {
             "text.content" => new GalleryValue<DesignTextContent>(((TextNode)node).Content),
             "node.enabled" => new GalleryValue<bool>(node.Enabled),
             "node.size.width" => new GalleryValue<AxisSize>((node.Size ?? new()).Width),

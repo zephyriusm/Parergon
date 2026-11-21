@@ -7,12 +7,14 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioStructureTransactionTests {
+public sealed class StudioStructureTransactionTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
     private StudioStructureEditor Editor => new(_serializer);
 
     [Fact]
-    public void Updating_a_child_slot_keeps_the_node_and_policy_and_validates_parent_ownership() {
+    public void Updating_a_child_slot_keeps_the_node_and_policy_and_validates_parent_ownership()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var child = root.Children[0].Node;
@@ -29,7 +31,8 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Grid_child_positions_are_explicit_and_collisions_or_out_of_range_cells_are_rejected() {
+    public void Grid_child_positions_are_explicit_and_collisions_or_out_of_range_cells_are_rejected()
+    {
         var source = GridSource();
         var root = Root(source.Definition);
         var child = root.Children[0].Node;
@@ -49,7 +52,8 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Layout_conversion_replaces_every_slot_and_preserves_node_ids_order_content_and_policy() {
+    public void Layout_conversion_replaces_every_slot_and_preserves_node_ids_order_content_and_policy()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var text = root.Children[0].Node;
@@ -68,7 +72,8 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Layout_conversion_rejects_missing_extra_or_incompatible_slots_without_losing_rules() {
+    public void Layout_conversion_rejects_missing_extra_or_incompatible_slots_without_losing_rules()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var childId = root.Children[0].Node.NodeId;
@@ -76,11 +81,14 @@ public sealed class StudioStructureTransactionTests {
         Assert.Throws<InvalidOperationException>(() => Editor.ConvertLayout(source.Definition,
             root.NodeId, Grid(1), new Dictionary<string, ChildLayout>()));
         Assert.Throws<InvalidOperationException>(() => Editor.ConvertLayout(source.Definition,
-            root.NodeId, Grid(1), new Dictionary<string, ChildLayout> {
-                [childId] = new() { Row = 0, Column = 0 }, ["extra"] = new(),
+            root.NodeId, Grid(1), new Dictionary<string, ChildLayout>
+            {
+                [childId] = new() { Row = 0, Column = 0 },
+                ["extra"] = new(),
             }));
         Assert.Throws<InvalidOperationException>(() => Editor.ConvertLayout(source.Definition,
-            root.NodeId, Grid(1), new Dictionary<string, ChildLayout>(StringComparer.OrdinalIgnoreCase) {
+            root.NodeId, Grid(1), new Dictionary<string, ChildLayout>(StringComparer.OrdinalIgnoreCase)
+            {
                 [childId.ToUpperInvariant()] = new() { Row = 0, Column = 0 },
             }));
         Assert.Throws<JsonException>(() => Editor.ConvertLayout(source.Definition,
@@ -89,13 +97,16 @@ public sealed class StudioStructureTransactionTests {
 
         var grid = GridSource();
         Assert.Throws<JsonException>(() => Editor.ConvertLayout(grid.Definition,
-            Root(grid.Definition).NodeId, Grid(3), new Dictionary<string, ChildLayout> {
-                [childId] = new() { Row = 0, Column = 0 }, ["second"] = new() { Row = 0, Column = 0 },
+            Root(grid.Definition).NodeId, Grid(3), new Dictionary<string, ChildLayout>
+            {
+                [childId] = new() { Row = 0, Column = 0 },
+                ["second"] = new() { Row = 0, Column = 0 },
             }));
     }
 
     [Fact]
-    public void Moving_between_parents_requires_new_slot_settings_and_preserves_identity_content_and_rules() {
+    public void Moving_between_parents_requires_new_slot_settings_and_preserves_identity_content_and_rules()
+    {
         var source = NestedSource();
         var before = _serializer.SerializeSnapshot(source);
         var result = Editor.MoveNode(source.Definition, "camera-model", "target", 0,
@@ -118,7 +129,8 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Moving_to_an_ancestor_does_not_restore_the_removed_source_and_same_parent_index_is_final() {
+    public void Moving_to_an_ancestor_does_not_restore_the_removed_source_and_same_parent_index_is_final()
+    {
         var source = NestedSource();
         var root = Root(source.Definition);
         var result = Editor.MoveNode(source.Definition, "camera-model", root.NodeId, 1,
@@ -133,7 +145,8 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Invalid_moves_leave_the_original_tree_and_policy_unchanged() {
+    public void Invalid_moves_leave_the_original_tree_and_policy_unchanged()
+    {
         var source = NestedSource();
         var root = Root(source.Definition);
         var before = _serializer.SerializeSnapshot(source);
@@ -151,9 +164,14 @@ public sealed class StudioStructureTransactionTests {
 
         var group = Assert.IsType<ContainerNode>(root.Children[0].Node);
         var nested = new ContainerNode { NodeId = "nested", Layout = new StackLayout { Direction = StackDirection.Vertical } };
-        var definition = WithRoot(source.Definition, root with {
-            Children = root.Children.SetItem(0, root.Children[0] with {
-                Node = group with { Children = group.Children.Add(new ChildSlot { Node = nested }) },
+        var definition = WithRoot(source.Definition, root with
+        {
+            Children = root.Children.SetItem(0, root.Children[0] with
+            {
+                Node = group with
+                {
+                    Children = group.Children.Add(new ChildSlot { Node = nested })
+                },
             }),
         });
         Assert.Throws<InvalidOperationException>(() => Editor.MoveNode(definition,
@@ -161,11 +179,16 @@ public sealed class StudioStructureTransactionTests {
     }
 
     [Fact]
-    public void Cross_InfoBar_moves_keep_node_rules() {
+    public void Cross_InfoBar_moves_keep_node_rules()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
-        var definition = source.Definition with {
-            Overlays = source.Definition.Overlays.Add(new OverlayInfoBar {
-                Id = "other-info", Background = new SolidBackground { Color = "#FFFFFFFF" }, Reference = new PhotoOverlayReference(),
+        var definition = source.Definition with
+        {
+            Overlays = source.Definition.Overlays.Add(new OverlayInfoBar
+            {
+                Id = "other-info",
+                Background = new SolidBackground { Color = "#FFFFFFFF" },
+                Reference = new PhotoOverlayReference(),
                 Root = new ContainerNode { NodeId = "other-root", Layout = new StackLayout { Direction = StackDirection.Vertical } },
             }),
         };
@@ -174,24 +197,31 @@ public sealed class StudioStructureTransactionTests {
         Assert.Equal("camera-model", Assert.Single(Root(result.Definition, 1).Children).Node.NodeId);
     }
 
-    private TemplateSnapshot NestedSource() {
+    private TemplateSnapshot NestedSource()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
-        var definition = WithRoot(source.Definition, root with { Children = [
+        var definition = WithRoot(source.Definition, root with
+        {
+            Children = [
             new ChildSlot { Node = new ContainerNode {
                 NodeId = "group", Layout = new StackLayout { Direction = StackDirection.Vertical },
                 Children = [root.Children[0] with { Layout = new ChildLayout { AlignSelf = CrossAlignment.End } }],
             } },
             new ChildSlot { Node = new ContainerNode { NodeId = "target", Layout = Grid(2) } },
-        ] });
+        ]
+        });
         return _serializer.CreateSnapshot(definition);
     }
 
-    private TemplateSnapshot GridSource() {
+    private TemplateSnapshot GridSource()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
-        var definition = WithRoot(source.Definition, root with {
-            Layout = Grid(3), Children = [
+        var definition = WithRoot(source.Definition, root with
+        {
+            Layout = Grid(3),
+            Children = [
                 root.Children[0] with { Layout = new ChildLayout { Row = 0, Column = 0 } },
                 new ChildSlot {
                     Node = root.Children[0].Node with { NodeId = "second" }, Layout = new ChildLayout { Row = 0, Column = 1 },
@@ -201,13 +231,19 @@ public sealed class StudioStructureTransactionTests {
         return _serializer.CreateSnapshot(definition);
     }
 
-    private static GridLayout Grid(int columns) => new() {
-        Rows = [new ContentAxisSize()], Columns = Enumerable.Range(0, columns).Select(_ => (AxisSize)new ContentAxisSize()).ToImmutableArray(),
+    private static GridLayout Grid(int columns) => new()
+    {
+        Rows = [new ContentAxisSize()],
+        Columns = Enumerable.Range(0, columns).Select(_ => (AxisSize)new ContentAxisSize()).ToImmutableArray(),
     };
 
     private static ContainerNode Root(TemplateDefinition definition, int index = 0) => (ContainerNode)definition.InfoBars[index].Root;
 
-    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with {
-        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }),
+    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
+    {
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with
+        {
+            Root = root
+        }),
     };
 }

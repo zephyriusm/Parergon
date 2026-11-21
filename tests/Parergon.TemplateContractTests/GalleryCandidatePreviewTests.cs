@@ -21,9 +21,11 @@ using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryCandidatePreviewTests {
+public sealed class GalleryCandidatePreviewTests
+{
     [Fact]
-    public Task Selecting_a_template_is_live_and_preview_matches_the_existing_photo_instance() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Selecting_a_template_is_live_and_preview_matches_the_existing_photo_instance() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("trial");
@@ -60,13 +62,18 @@ public sealed class GalleryCandidatePreviewTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task A_missing_template_prompts_selection_then_generating_and_current_failure_replace_the_prompt(bool includesPeer) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_missing_template_prompts_selection_then_generating_and_current_failure_replace_the_prompt(bool includesPeer) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var template = fixture.Gallery.SelectedTemplate!;
         fixture.Gallery.SelectedTemplate = null;
         var photo = fixture.AddPhoto("missing-template");
-        if (includesPeer) fixture.AddPhoto("missing-template-peer");
+        if (includesPeer)
+        {
+            fixture.AddPhoto("missing-template-peer");
+        }
+
         await fixture.SelectPhotoAsync(photo);
         fixture.Gallery.RequestPreview(fixture.Source(photo));
 
@@ -91,7 +98,8 @@ public sealed class GalleryCandidatePreviewTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task A_late_preview_failure_cannot_replace_the_new_preview_status(bool completeNewestFirst) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_late_preview_failure_cannot_replace_the_new_preview_status(bool completeNewestFirst) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("late-failure");
@@ -101,10 +109,14 @@ public sealed class GalleryCandidatePreviewTests {
         var oldWork = fixture.Gallery.PreviewWork;
         var original = fixture.Gallery.SelectedTemplate!;
         var id = Guid.NewGuid().ToString("N");
-        var alternative = new StudioLibraryEntryViewModel(original.Document with {
+        var alternative = new StudioLibraryEntryViewModel(original.Document with
+        {
             TemplateId = id,
             Name = "Alternative",
-            CurrentRevision = original.Document.CurrentRevision with { TemplateId = id },
+            CurrentRevision = original.Document.CurrentRevision with
+            {
+                TemplateId = id
+            },
         });
         fixture.Gallery.LibraryEntries.Add(alternative);
         fixture.Gallery.SelectTemplateForPreview(alternative);
@@ -112,7 +124,8 @@ public sealed class GalleryCandidatePreviewTests {
         var newWork = fixture.Gallery.PreviewWork;
         Assert.True(oldRequest.Cancellation.IsCancellationRequested);
         Assert.Equal("Generating preview…", fixture.Gallery.Session.StatusMessage);
-        if (completeNewestFirst) {
+        if (completeNewestFirst)
+        {
             fixture.Renderer.Complete(newRequest);
             await newWork;
         }
@@ -123,7 +136,8 @@ public sealed class GalleryCandidatePreviewTests {
 
         Assert.Equal(currentStatus, fixture.Gallery.Session.StatusMessage);
         Assert.False(fixture.Gallery.HasPreviewError);
-        if (!completeNewestFirst) {
+        if (!completeNewestFirst)
+        {
             fixture.Renderer.Complete(newRequest);
             await newWork;
         }
@@ -131,7 +145,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Rapid_card_selection_and_photo_switch_reject_late_live_preview_results() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Rapid_card_selection_and_photo_switch_reject_late_live_preview_results() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("first");
@@ -140,10 +155,14 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Gallery.RequestPreview(fixture.Source(first));
         var original = fixture.Gallery.SelectedTemplate!;
         var id = Guid.NewGuid().ToString("N");
-        var alternative = new StudioLibraryEntryViewModel(original.Document with {
+        var alternative = new StudioLibraryEntryViewModel(original.Document with
+        {
             TemplateId = id,
             Name = "Alternative",
-            CurrentRevision = original.Document.CurrentRevision with { TemplateId = id },
+            CurrentRevision = original.Document.CurrentRevision with
+            {
+                TemplateId = id
+            },
         });
         fixture.Gallery.LibraryEntries.Add(alternative);
 
@@ -174,7 +193,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Fixed_300_ppi_refresh_uses_the_live_instance() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Fixed_300_ppi_refresh_uses_the_live_instance() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("ppi-trial");
@@ -197,7 +217,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Search_selection_and_live_effect_stay_in_sync() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Search_selection_and_live_effect_stay_in_sync() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("search-trial");
@@ -205,10 +226,14 @@ public sealed class GalleryCandidatePreviewTests {
         fixture.Gallery.RequestPreview(fixture.Source(photo));
         var original = fixture.Gallery.SelectedTemplate!;
         var id = Guid.NewGuid().ToString("N");
-        var alternative = new StudioLibraryEntryViewModel(original.Document with {
+        var alternative = new StudioLibraryEntryViewModel(original.Document with
+        {
             TemplateId = id,
             Name = "Alternative",
-            CurrentRevision = original.Document.CurrentRevision with { TemplateId = id },
+            CurrentRevision = original.Document.CurrentRevision with
+            {
+                TemplateId = id
+            },
         });
         fixture.Gallery.LibraryEntries.Add(alternative);
         fixture.Gallery.SelectTemplateForPreview(original);
@@ -226,7 +251,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Refresh_preserves_the_captured_snapshot_until_the_updated_card_is_explicitly_selected() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Refresh_preserves_the_captured_snapshot_until_the_updated_card_is_explicitly_selected() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("revision-trial");
@@ -240,8 +266,12 @@ public sealed class GalleryCandidatePreviewTests {
         var instance = photo.WatermarkInstance;
         var bitmap = fixture.Gallery.Session.PreviewBitmap;
         var snapshot = original.Document.CurrentRevision.Snapshot;
-        var updatedSnapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition with {
-            Canvas = snapshot.Definition.Canvas with { PhotoCornerRadius = snapshot.Definition.Canvas.PhotoCornerRadius + 1 },
+        var updatedSnapshot = new TemplateDocumentSerializer().CreateSnapshot(snapshot.Definition with
+        {
+            Canvas = snapshot.Definition.Canvas with
+            {
+                PhotoCornerRadius = snapshot.Definition.Canvas.PhotoCornerRadius + 1
+            },
         });
         await fixture.Repository.SaveAsync(original.TemplateId, original.Document.EntryVersion,
             TemplateEntryMetadata.FromDocument(original.Document), updatedSnapshot, TestContext.Current.CancellationToken);
@@ -262,7 +292,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Switching_to_a_new_photo_version_waits_for_its_source_before_rendering() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Switching_to_a_new_photo_version_waits_for_its_source_before_rendering() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var original = fixture.AddPhoto("version-trial");
@@ -275,7 +306,10 @@ public sealed class GalleryCandidatePreviewTests {
         await work;
         var size = original.EncodedPixelSize;
         var replacement = new ImageItemViewModel(new ImageProbe(original.SourcePath, new ImageFileVersion(2, 2), original.DisplayName,
-            original.Format, size, size, 1), 192) { IsSelected = true };
+            original.Format, size, size, 1), 192)
+        {
+            IsSelected = true
+        };
         fixture.Gallery.Session.Images.Add(replacement);
 
         fixture.Gallery.Session.SelectedImage = replacement;
@@ -294,7 +328,8 @@ public sealed class GalleryCandidatePreviewTests {
     });
 
     [Fact]
-    public Task Editing_a_library_card_in_studio_preserves_the_existing_draft_when_replacement_is_canceled() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Editing_a_library_card_in_studio_preserves_the_existing_draft_when_replacement_is_canceled() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var workspace = fixture.Services.GetRequiredService<WorkspaceViewModel>();
@@ -319,8 +354,10 @@ public sealed class GalleryCandidatePreviewTests {
         Assert.Empty(fixture.Gallery.Session.Images);
     });
 
-    private sealed class Fixture : IDisposable {
-        public Fixture() {
+    private sealed class Fixture : IDisposable
+    {
+        public Fixture()
+        {
             Services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(Repository)
                 .AddSingleton<IGalleryTemplateRenderService>(Renderer)
@@ -331,16 +368,26 @@ public sealed class GalleryCandidatePreviewTests {
             Gallery = Services.GetRequiredService<GalleryWorkspaceViewModel>();
         }
 
-        public ServiceProvider Services { get; }
+        public ServiceProvider Services
+        {
+            get;
+        }
         public ControlledStudioRepository Repository { get; } = new(StudioTestFixtures.Document());
-        public GalleryWorkspaceViewModel Gallery { get; }
+        public GalleryWorkspaceViewModel Gallery
+        {
+            get;
+        }
         public TrialRenderer Renderer { get; } = new();
 
-        public ImageItemViewModel AddPhoto(string name) {
+        public ImageItemViewModel AddPhoto(string name)
+        {
             var size = new RasterImageSize(1000, 600);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = true };
+                ImageFileFormat.Jpeg, size, size, 1), 192)
+            {
+                IsSelected = true
+            };
             Gallery.Session.Images.Add(photo);
             return photo;
         }
@@ -348,39 +395,56 @@ public sealed class GalleryCandidatePreviewTests {
         public LoadedImage Source(ImageItemViewModel photo) => new(photo.SourcePath, photo.Format, photo.EncodedPixelSize,
             null, new ImageMetadata { Orientation = 1, CameraModel = "Controlled camera" });
 
-        public async Task SelectPhotoAsync(ImageItemViewModel photo) {
+        public async Task SelectPhotoAsync(ImageItemViewModel photo)
+        {
             // Complete the unavailable fixture file's background load before controlling preview status.
             var failedLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+            void OnStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
                 if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.StatusMessage)
-                    && Gallery.Session.StatusMessage.StartsWith("Unable to load source image:", StringComparison.Ordinal)) {
+                    && Gallery.Session.StatusMessage.StartsWith("Unable to load source image:", StringComparison.Ordinal))
+                {
                     failedLoad.TrySetResult();
                 }
             }
             Gallery.Session.PropertyChanged += OnStatusChanged;
-            try {
+            try
+            {
                 Gallery.Session.SelectedImage = photo;
                 await failedLoad.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            } finally {
+            }
+            finally
+            {
                 Gallery.Session.PropertyChanged -= OnStatusChanged;
             }
         }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Gallery.Dispose();
-            foreach (var request in Renderer.Requests) request.Completion.TrySetCanceled();
+            foreach (var request in Renderer.Requests)
+            {
+                request.Completion.TrySetCanceled();
+            }
+
             Services.Dispose();
         }
     }
 
-    private sealed class TrialRenderer : IGalleryTemplateRenderService {
+    private sealed class TrialRenderer : IGalleryTemplateRenderService
+    {
         public List<TrialRequest> Requests { get; } = [];
         public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input,
             CancellationToken cancellationToken = default) => Task.FromResult<GalleryPhotoValidationResult>(null!);
 
         public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
-            CancellationToken cancellationToken = default) {
-            if (previewLongEdge == 192) return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            CancellationToken cancellationToken = default)
+        {
+            if (previewLongEdge == 192)
+            {
+                return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            }
+
             var request = new TrialRequest(input, cancellationToken);
             Requests.Add(request);
             return request.Completion.Task;
@@ -390,7 +454,8 @@ public sealed class GalleryCandidatePreviewTests {
             OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public TemplatePreviewResult Complete(TrialRequest request) {
+        public TemplatePreviewResult Complete(TrialRequest request)
+        {
             var size = new RasterImageSize(1000, 600);
             var output = new ContainerOutputContext(size, size, request.Input.OutputPpi);
             var rect = new DuRect(0, 0, output.PhotoSizeDu.Width, output.PhotoSizeDu.Height);
@@ -406,7 +471,8 @@ public sealed class GalleryCandidatePreviewTests {
         }
     }
 
-    private sealed record TrialRequest(GalleryPhotoRenderInput Input, CancellationToken Cancellation) {
+    private sealed record TrialRequest(GalleryPhotoRenderInput Input, CancellationToken Cancellation)
+    {
         public TaskCompletionSource<TemplatePreviewResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

@@ -4,21 +4,24 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class LogoSizingRuleRegistryTests {
+public sealed class LogoSizingRuleRegistryTests
+{
     [Theory]
     [InlineData(189, 100, "compact")]
     [InlineData(190, 100, "wide")]
     [InlineData(191, 100, "wide")]
     [InlineData(100, 200, "compact")]
     public void Default_rules_select_the_container_from_intrinsic_aspect_ratio(
-        int width, int height, string expectedRuleId) {
+        int width, int height, string expectedRuleId)
+    {
         var rule = LogoSizingRule.Select(new LogoIntrinsicSize(width, height));
 
         Assert.Equal(expectedRuleId, rule.Id);
     }
 
     [Fact]
-    public void Omitted_rules_use_the_default_containers_for_version_three_manifests() {
+    public void Omitted_rules_use_the_default_containers_for_version_three_manifests()
+    {
         var registry = CreateRegistry(null, 500, 100);
 
         var resource = Assert.Single(registry.Resources);
@@ -34,7 +37,8 @@ public sealed class LogoSizingRuleRegistryTests {
     [InlineData(800, "ultrawide")]
     [InlineData(1300, "ultrawide")]
     public void An_additional_manifest_threshold_selects_a_new_container_without_code_changes(
-        int width, string expectedRuleId) {
+        int width, string expectedRuleId)
+    {
         var registry = CreateRegistry("""
             [
               { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
@@ -47,14 +51,16 @@ public sealed class LogoSizingRuleRegistryTests {
 
         Assert.Empty(registry.Warnings);
         Assert.Equal(expectedRuleId, resolved.SizingRule!.Id);
-        if (expectedRuleId == "ultrawide") {
+        if (expectedRuleId == "ultrawide")
+        {
             Assert.Equal(240m, resolved.SizingRule.WidthLogical);
             Assert.Equal(40m, resolved.SizingRule.HeightLogical);
         }
     }
 
     [Fact]
-    public void Primary_design_keeps_one_rule_when_color_variants_have_different_intrinsic_sizes() {
+    public void Primary_design_keeps_one_rule_when_color_variants_have_different_intrinsic_sizes()
+    {
         var registry = CreateRegistry("""
             [
               { "id": "compact", "minAspectRatio": 0, "widthLogical": 60, "heightLogical": 60 },
@@ -104,14 +110,16 @@ public sealed class LogoSizingRuleRegistryTests {
           { "id": "ultrawide", "minAspectRatio": 2, "widthLogical": 240, "heightLogical": 40 }
         ]
         """)]
-    public void Invalid_sizing_configuration_rejects_the_entire_brand_manifest(string sizingRules) {
+    public void Invalid_sizing_configuration_rejects_the_entire_brand_manifest(string sizingRules)
+    {
         var registry = CreateRegistry(sizingRules, 500, 100);
 
         Assert.Empty(registry.Resources);
         Assert.Contains(registry.Warnings, warning => warning.Code == LogoRegistryWarningCode.ManifestInvalid);
     }
 
-    private static LogoRegistry CreateRegistry(string? sizingRules, int width, int height) {
+    private static LogoRegistry CreateRegistry(string? sizingRules, int width, int height)
+    {
         var sizingProperty = sizingRules is null ? string.Empty : $"\"sizingRules\": {sizingRules},";
         var directory = CreateManifestDirectory($$"""
             {
@@ -127,7 +135,8 @@ public sealed class LogoSizingRuleRegistryTests {
         return new LogoRegistry(new LogoRegistryOptions(directory));
     }
 
-    private static string CreateManifestDirectory(string manifest, int width, int height) {
+    private static string CreateManifestDirectory(string manifest, int width, int height)
+    {
         var directory = Path.Combine(Path.GetTempPath(), "logo-sizing-fixtures-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "logos.json"), manifest);

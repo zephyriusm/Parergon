@@ -5,12 +5,14 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioEdgeDirectionTests {
+public sealed class StudioEdgeDirectionTests
+{
     [Theory]
     [InlineData(FrameSide.Left, StackDirection.Vertical)]
     [InlineData(FrameSide.Right, StackDirection.Vertical)]
     [InlineData(FrameSide.Top, StackDirection.Horizontal)]
-    public void A_new_info_bar_runs_along_its_edge(FrameSide side, StackDirection expected) {
+    public void A_new_info_bar_runs_along_its_edge(FrameSide side, StackDirection expected)
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -26,7 +28,8 @@ public sealed class StudioEdgeDirectionTests {
     }
 
     [Fact]
-    public void Moving_a_bar_to_the_other_axis_offers_to_turn_it_once_and_undo_does_not_ask_again() {
+    public void Moving_a_bar_to_the_other_axis_offers_to_turn_it_once_and_undo_does_not_ask_again()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -53,7 +56,8 @@ public sealed class StudioEdgeDirectionTests {
     }
 
     [Fact]
-    public void Keeping_the_direction_dismisses_the_offer_and_leaves_the_design_alone() {
+    public void Keeping_the_direction_dismisses_the_offer_and_leaves_the_design_alone()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -69,30 +73,46 @@ public sealed class StudioEdgeDirectionTests {
         Assert.Equal(direction, RootDirection(draft, bar));
     }
 
-    private static (string InfoBarId, FrameSide Side) FrameBar(TemplateDefinition definition) {
+    private static (string InfoBarId, FrameSide Side) FrameBar(TemplateDefinition definition)
+    {
         foreach (var (side, edge) in new[] { (FrameSide.Top, definition.Frame.Top), (FrameSide.Right, definition.Frame.Right),
-            (FrameSide.Bottom, definition.Frame.Bottom), (FrameSide.Left, definition.Frame.Left) }) {
-            if (edge is InfoBarFrameEdge frame) return (frame.Bar.Id, side);
+            (FrameSide.Bottom, definition.Frame.Bottom), (FrameSide.Left, definition.Frame.Left) })
+        {
+            if (edge is InfoBarFrameEdge frame)
+            {
+                return (frame.Bar.Id, side);
+            }
         }
         throw new InvalidOperationException("The fixture has no frame info bar.");
     }
 
-    private static void MoveBar(Parergon.App.ViewModels.StudioWorkspaceViewModel workspace, StudioDraft draft, FrameSide from, FrameSide to) {
+    private static void MoveBar(Parergon.App.ViewModels.StudioWorkspaceViewModel workspace, StudioDraft draft, FrameSide from, FrameSide to)
+    {
         var capture = draft.CaptureEdit();
         var frame = capture.Definition.Frame;
         var edge = Edge(frame, from);
         frame = With(With(frame, from, new NoFrameEdge()), to, edge);
-        draft.CommitEdit(capture, capture.Definition with { Frame = frame }, capture.Metadata);
+        draft.CommitEdit(capture, capture.Definition with
+        {
+            Frame = frame
+        }, capture.Metadata);
         workspace.RefreshDraftState();
     }
 
-    private static FrameEdge Edge(DesignFrame frame, FrameSide side) => side switch {
-        FrameSide.Top => frame.Top, FrameSide.Right => frame.Right, FrameSide.Bottom => frame.Bottom, _ => frame.Left,
+    private static FrameEdge Edge(DesignFrame frame, FrameSide side) => side switch
+    {
+        FrameSide.Top => frame.Top,
+        FrameSide.Right => frame.Right,
+        FrameSide.Bottom => frame.Bottom,
+        _ => frame.Left,
     };
 
-    private static DesignFrame With(DesignFrame frame, FrameSide side, FrameEdge edge) => side switch {
-        FrameSide.Top => frame with { Top = edge }, FrameSide.Right => frame with { Right = edge },
-        FrameSide.Bottom => frame with { Bottom = edge }, _ => frame with { Left = edge },
+    private static DesignFrame With(DesignFrame frame, FrameSide side, FrameEdge edge) => side switch
+    {
+        FrameSide.Top => frame with { Top = edge },
+        FrameSide.Right => frame with { Right = edge },
+        FrameSide.Bottom => frame with { Bottom = edge },
+        _ => frame with { Left = edge },
     };
 
     private static StackDirection RootDirection(StudioDraft draft, string bar) => Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(

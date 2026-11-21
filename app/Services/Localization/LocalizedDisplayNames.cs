@@ -2,12 +2,15 @@ using Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Localization;
 
-internal static class LocalizedDisplayNames {
+internal static class LocalizedDisplayNames
+{
     public static string Template(
         ILocalizationService localizationService,
         string templateId,
-        string fallback) {
-        return templateId switch {
+        string fallback)
+    {
+        return templateId switch
+        {
             "minimal" => localizationService.Get("Template_Minimal", fallback),
             "classic-camera" => localizationService.Get("Template_ClassicCamera", fallback),
             "bury-frame" => localizationService.Get("Template_BuryFrame", fallback),
@@ -20,8 +23,10 @@ internal static class LocalizedDisplayNames {
 
     public static string Capability(
         ILocalizationService localizationService,
-        string displayName) {
-        return displayName switch {
+        string displayName)
+    {
+        return displayName switch
+        {
             "Primary" => localizationService.Get("Content_TargetPrimary", displayName),
             "Secondary" => localizationService.Get("Content_TargetSecondary", displayName),
             "Details" => localizationService.Get("Content_TargetDetails", displayName),
@@ -37,8 +42,10 @@ internal static class LocalizedDisplayNames {
     public static string InfoBar(
         ILocalizationService localizationService,
         string infoBarId,
-        string fallback) {
-        return infoBarId switch {
+        string fallback)
+    {
+        return infoBarId switch
+        {
             "bottom-info" => localizationService.Get("Content_InfoBarBottom", fallback),
             "left-info" => localizationService.Get("Content_InfoBarLeft", fallback),
             "overlay-info" => localizationService.Get("Content_InfoBarOverlay", fallback),
@@ -48,8 +55,10 @@ internal static class LocalizedDisplayNames {
 
     public static string CanvasSide(
         ILocalizationService localizationService,
-        global::Parergon.App.Models.Templates.CanvasSide side) {
-        var key = side switch {
+        global::Parergon.App.Models.Templates.CanvasSide side)
+    {
+        var key = side switch
+        {
             global::Parergon.App.Models.Templates.CanvasSide.Top => "Position_Top",
             global::Parergon.App.Models.Templates.CanvasSide.Right => "Position_Right",
             global::Parergon.App.Models.Templates.CanvasSide.Bottom => "Position_Bottom",
@@ -61,8 +70,10 @@ internal static class LocalizedDisplayNames {
 
     public static string OverlayAnchor(
         ILocalizationService localizationService,
-        global::Parergon.App.Models.Templates.OverlayAnchor anchor) {
-        var key = anchor switch {
+        global::Parergon.App.Models.Templates.OverlayAnchor anchor)
+    {
+        var key = anchor switch
+        {
             global::Parergon.App.Models.Templates.OverlayAnchor.TopLeft => "OverlayPosition_TopLeft",
             global::Parergon.App.Models.Templates.OverlayAnchor.TopCenter => "OverlayPosition_TopCenter",
             global::Parergon.App.Models.Templates.OverlayAnchor.TopRight => "OverlayPosition_TopRight",
@@ -81,8 +92,10 @@ internal static class LocalizedDisplayNames {
         ILocalizationService localizationService,
         string source,
         string fallback,
-        bool summary = false) {
-        var key = source switch {
+        bool summary = false)
+    {
+        var key = source switch
+        {
             "camera.make" => "ContentField_CameraMake",
             "camera.model" => "ContentField_CameraModel",
             "lens.model" => "ContentField_LensModel",
@@ -106,8 +119,10 @@ internal static class LocalizedDisplayNames {
     public static string ContentPreset(
         ILocalizationService localizationService,
         string presetId,
-        string fallback) {
-        var key = presetId switch {
+        string fallback)
+    {
+        var key = presetId switch
+        {
             "camera-model" => "ContentPreset_CameraModel",
             "lens-model" => "ContentPreset_LensModel",
             "camera-lens" => "ContentPreset_CameraLens",

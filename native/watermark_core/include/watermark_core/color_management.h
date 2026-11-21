@@ -49,19 +49,19 @@ struct RgbColorSpaceDefinition {
 /// </summary>
 class RgbColorProfile final {
 public:
-    RgbColorProfile(const RgbColorProfile&) = delete;
-    RgbColorProfile& operator=(const RgbColorProfile&) = delete;
+    RgbColorProfile(const RgbColorProfile &)            = delete;
+    RgbColorProfile &operator=(const RgbColorProfile &) = delete;
 
-    RgbColorProfile(RgbColorProfile&&) noexcept;
-    RgbColorProfile& operator=(RgbColorProfile&&) noexcept;
+    RgbColorProfile(RgbColorProfile &&) noexcept;
+    RgbColorProfile &operator=(RgbColorProfile &&) noexcept;
     ~RgbColorProfile();
 
     /// <summary>
     /// Validates an embedded RGB ICC profile. Empty, malformed, non-RGB, and
     /// non-image/device color-space profiles are rejected explicitly.
     /// </summary>
-    [[nodiscard]] static ImageResult<RgbColorProfile> from_icc_bytes(
-        const std::vector<std::byte>& icc_data);
+    [[nodiscard]] static ImageResult<RgbColorProfile>
+    from_icc_bytes(const std::vector<std::byte> &icc_data);
 
     /// <summary>
     /// Returns the canonical sRGB profile used when an input has no color
@@ -74,24 +74,23 @@ public:
     /// a gamma transfer curve. This is used for PNG files that declare gAMA
     /// and cHRM but do not embed iCCP.
     /// </summary>
-    [[nodiscard]] static ImageResult<RgbColorProfile> from_rgb_color_space(
-        const RgbColorSpaceDefinition& definition);
+    [[nodiscard]] static ImageResult<RgbColorProfile>
+    from_rgb_color_space(const RgbColorSpaceDefinition &definition);
 
-    [[nodiscard]] const std::vector<std::byte>& icc_data() const noexcept;
-    [[nodiscard]] const std::string& description() const noexcept;
+    [[nodiscard]] const std::vector<std::byte> &icc_data() const noexcept;
+    [[nodiscard]] const std::string            &description() const noexcept;
 
 private:
     class Handle;
 
-    RgbColorProfile(
-        std::vector<std::byte> icc_data,
-        std::string description,
-        std::unique_ptr<Handle> handle) noexcept;
+    RgbColorProfile(std::vector<std::byte>  icc_data,
+                    std::string             description,
+                    std::unique_ptr<Handle> handle) noexcept;
 
-    [[nodiscard]] void* native_handle() const noexcept;
+    [[nodiscard]] void *native_handle() const noexcept;
 
-    std::vector<std::byte> _icc_data;
-    std::string _description;
+    std::vector<std::byte>  _icc_data;
+    std::string             _description;
     std::unique_ptr<Handle> _handle;
 
     friend class ColorTransform;
@@ -102,8 +101,7 @@ private:
 /// Resolves an image profile for rendering. A missing embedded profile is
 /// explicitly assigned canonical sRGB; a present but invalid profile fails.
 /// </summary>
-[[nodiscard]] ImageResult<RgbColorProfile> resolve_image_color_profile(
-    const DecodedImage& image);
+[[nodiscard]] ImageResult<RgbColorProfile> resolve_image_color_profile(const DecodedImage &image);
 
 /// <summary>
 /// Re-encodes RGB/RGBA 8/16-bit samples from a source RGB profile into a
@@ -112,35 +110,34 @@ private:
 /// </summary>
 class ColorTransform final {
 public:
-    ColorTransform(const ColorTransform&) = delete;
-    ColorTransform& operator=(const ColorTransform&) = delete;
+    ColorTransform(const ColorTransform &)            = delete;
+    ColorTransform &operator=(const ColorTransform &) = delete;
 
-    ColorTransform(ColorTransform&&) noexcept;
-    ColorTransform& operator=(ColorTransform&&) noexcept;
+    ColorTransform(ColorTransform &&) noexcept;
+    ColorTransform &operator=(ColorTransform &&) noexcept;
     ~ColorTransform();
 
-    [[nodiscard]] static ImageResult<ColorTransform> create(
-        const RgbColorProfile& source,
-        const RgbColorProfile& target,
-        PixelFormat format,
-        ColorRenderingIntent intent = ColorRenderingIntent::RelativeColorimetric);
+    [[nodiscard]] static ImageResult<ColorTransform>
+    create(const RgbColorProfile &source,
+           const RgbColorProfile &target,
+           PixelFormat            format,
+           ColorRenderingIntent   intent = ColorRenderingIntent::RelativeColorimetric);
 
     /// <summary>
     /// Converts all effective pixels from source to destination. Both buffers
     /// must use the format supplied to create() and have identical dimensions.
     /// Padding bytes are not read or written.
     /// </summary>
-    [[nodiscard]] ImageResult<void> apply(
-        const PixelBuffer& source,
-        PixelBuffer& destination) const;
+    [[nodiscard]] ImageResult<void> apply(const PixelBuffer &source,
+                                          PixelBuffer       &destination) const;
 
 private:
     class Handle;
 
     ColorTransform(PixelFormat format, std::unique_ptr<Handle> handle) noexcept;
 
-    PixelFormat _format;
+    PixelFormat             _format;
     std::unique_ptr<Handle> _handle;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

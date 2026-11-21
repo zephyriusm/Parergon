@@ -13,14 +13,15 @@ enum class ImageFormat : std::uint32_t {
     Png,
 };
 
-[[nodiscard]] constexpr bool is_supported_image_format(ImageFormat format) noexcept {
+[[nodiscard]] constexpr bool is_supported_image_format(ImageFormat format) noexcept
+{
     switch (format) {
-    case ImageFormat::Jpeg:
-    case ImageFormat::Png:
-        return true;
-    default:
-        return false;
+        case ImageFormat::Jpeg:
+        case ImageFormat::Png:
+            return true;
+        default:
+            return false;
     }
 }
 
-}  // namespace watermark::core
+} // namespace watermark::core

@@ -15,8 +15,8 @@
 #include "watermark_core/pixel_format.h"
 #include "watermark_core/png_decoder.h"
 #include "watermark_core/png_encoder.h"
-#include "watermark_core/render_contract.h"
 #include "watermark_core/raster_frame_renderer.h"
+#include "watermark_core/render_contract.h"
 #include "watermark_core/text_measurement_api.h"
 
 namespace watermark::core {
@@ -29,4 +29,4 @@ struct Version {
 
 [[nodiscard]] Version get_version() noexcept;
 
-}  // namespace watermark::core
+} // namespace watermark::core

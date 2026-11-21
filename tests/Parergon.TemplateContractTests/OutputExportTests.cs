@@ -13,9 +13,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class OutputExportTests {
+public sealed class OutputExportTests
+{
     [Fact]
-    public void Native_and_managed_export_request_layouts_match() {
+    public void Native_and_managed_export_request_layouts_match()
+    {
         var status = NativeExportFileInterop.GetNativeExportFileRequestAbiLayout(out var nativeLayout);
 
         Assert.Equal(NativeExportFileStatus.Success, status);
@@ -26,7 +28,8 @@ public sealed class OutputExportTests {
     }
 
     [Fact]
-    public Task Auto_export_preserves_png_and_never_overwrites() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Auto_export_preserves_png_and_never_overwrites() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
@@ -36,7 +39,8 @@ public sealed class OutputExportTests {
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var outputDirectory = Directory.CreateTempSubdirectory("WatermarkOutputTests-");
 
-        try {
+        try
+        {
             GalleryPhotoRenderInput[] inputs = [new("photo", sourcePath, snapshot)];
             var first = await exportService.ExportAsync(inputs, outputDirectory.FullName, OutputFormatMode.Auto,
                 NativeRenderContract.DefaultJpegQuality, null, CancellationToken.None);
@@ -66,13 +70,15 @@ public sealed class OutputExportTests {
                 new byte[] { 0xff, 0xd8, 0xff },
                 File.ReadAllBytes(jpegPath)[..3]);
         }
-        finally {
+        finally
+        {
             outputDirectory.Delete(recursive: true);
         }
     });
 
     [Fact]
-    public void Output_editor_shows_jpeg_quality_only_when_the_batch_can_emit_jpeg() {
+    public void Output_editor_shows_jpeg_quality_only_when_the_batch_can_emit_jpeg()
+    {
         var editor = new OutputEditorViewModel(
             new Parergon.App.Services.Localization.LocalizationService("en-US", preferencePath: null));
         editor.DestinationFolder = AppContext.BaseDirectory;
@@ -90,7 +96,8 @@ public sealed class OutputExportTests {
     }
 
     [Fact]
-    public void Output_reset_restores_folder_format_and_quality_defaults() {
+    public void Output_reset_restores_folder_format_and_quality_defaults()
+    {
         var systemDefault = Path.Combine(AppContext.BaseDirectory, "default-pictures", "Parergon");
         var editor = new OutputEditorViewModel(
             new LocalizationService("en-US", preferencePath: null),
@@ -115,7 +122,8 @@ public sealed class OutputExportTests {
     }
 
     [Fact]
-    public void Default_output_folder_resolves_pictures_parergon_and_falls_back_to_user_profile() {
+    public void Default_output_folder_resolves_pictures_parergon_and_falls_back_to_user_profile()
+    {
         var picturesRoot = Path.Combine(AppContext.BaseDirectory, "sample-pictures");
         Assert.Equal(
             Path.GetFullPath(Path.Combine(picturesRoot, "Parergon")),
@@ -132,7 +140,8 @@ public sealed class OutputExportTests {
     }
 
     [Fact]
-    public Task Export_creates_missing_folder_and_supports_custom_or_empty_suffix_safely() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Export_creates_missing_folder_and_supports_custom_or_empty_suffix_safely() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var serviceProvider = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
@@ -143,7 +152,8 @@ public sealed class OutputExportTests {
         var root = Directory.CreateTempSubdirectory("ParergonExportNamingTests-");
         var nonExistentFolder = Path.Combine(root.FullName, "Parergon");
 
-        try {
+        try
+        {
             GalleryPhotoRenderInput[] inputs = [new("photo", sourcePath, snapshot)];
             var noSuffixFirst = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
                 NativeRenderContract.DefaultJpegQuality, string.Empty, null, CancellationToken.None);
@@ -159,15 +169,18 @@ public sealed class OutputExportTests {
             Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_01.png")));
             Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_parergon.png")));
         }
-        finally {
+        finally
+        {
             root.Delete(recursive: true);
         }
     });
 
     [Fact]
-    public void Output_editor_validates_suffix_and_persists_defaults_via_configuration() {
+    public void Output_editor_validates_suffix_and_persists_defaults_via_configuration()
+    {
         var tempRoot = Directory.CreateTempSubdirectory("OutputEditorDefaults-");
-        try {
+        try
+        {
             var settingsPath = Path.Combine(tempRoot.FullName, "settings.json");
             var systemDefault = Path.Combine(tempRoot.FullName, "Pictures", "Parergon");
             var customFolder = Path.Combine(tempRoot.FullName, "CustomExport");
@@ -205,12 +218,14 @@ public sealed class OutputExportTests {
             reloaded.AppendSuffix = false;
             Assert.Equal("IMG_0001.jpg", reloaded.FileNameExample);
         }
-        finally {
+        finally
+        {
             tempRoot.Delete(recursive: true);
         }
     }
 
-    private static uint OffsetOf(string fieldName) {
+    private static uint OffsetOf(string fieldName)
+    {
         return checked((uint)Marshal.OffsetOf<NativeExportFileRequestRaw>(fieldName).ToInt64());
     }
 }

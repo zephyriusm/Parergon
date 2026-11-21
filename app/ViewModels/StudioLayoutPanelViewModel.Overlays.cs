@@ -7,7 +7,8 @@ namespace Parergon.App.ViewModels;
 /// One overlay in the whole layout's list, in paint order (later ones on top). A row is kept while the list keeps
 /// its order, so the popup with its details stays open while values are typed and applied.
 /// </summary>
-public sealed class StudioLayoutOverlay : ViewModelBase {
+public sealed class StudioLayoutOverlay : ViewModelBase
+{
     private string _name;
     private string _summary;
     private bool _isSelected;
@@ -15,7 +16,8 @@ public sealed class StudioLayoutOverlay : ViewModelBase {
     private int _count;
 
     internal StudioLayoutOverlay(StudioLayoutPanelViewModel panel, string id, string name, string summary, bool selected, int index, int count,
-        Action<string, int> move, Action<string> remove) {
+        Action<string, int> move, Action<string> remove)
+    {
         Panel = panel;
         Id = id;
         _name = name;
@@ -30,17 +32,45 @@ public sealed class StudioLayoutOverlay : ViewModelBase {
     }
 
     /// <summary>The panel, for the popup that edits the selected overlay.</summary>
-    public StudioLayoutPanelViewModel Panel { get; }
-    public string Id { get; }
-    public string Name { get => _name; private set => SetProperty(ref _name, value); }
-    public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
-    public bool IsSelected { get => _isSelected; internal set => SetProperty(ref _isSelected, value); }
-    public RelayCommand SelectCommand { get; }
-    public RelayCommand MoveUpCommand { get; }
-    public RelayCommand MoveDownCommand { get; }
-    public RelayCommand RemoveCommand { get; }
+    public StudioLayoutPanelViewModel Panel
+    {
+        get;
+    }
+    public string Id
+    {
+        get;
+    }
+    public string Name
+    {
+        get => _name; private set => SetProperty(ref _name, value);
+    }
+    public string Summary
+    {
+        get => _summary; private set => SetProperty(ref _summary, value);
+    }
+    public bool IsSelected
+    {
+        get => _isSelected; internal set => SetProperty(ref _isSelected, value);
+    }
+    public RelayCommand SelectCommand
+    {
+        get;
+    }
+    public RelayCommand MoveUpCommand
+    {
+        get;
+    }
+    public RelayCommand MoveDownCommand
+    {
+        get;
+    }
+    public RelayCommand RemoveCommand
+    {
+        get;
+    }
 
-    internal void Update(string name, string summary, bool selected, int index, int count) {
+    internal void Update(string name, string summary, bool selected, int index, int count)
+    {
         Name = name;
         Summary = summary;
         IsSelected = selected;
@@ -55,14 +85,18 @@ public sealed class StudioLayoutOverlay : ViewModelBase {
 /// them; the selected one is placed by what it is measured against, its anchor and an offset, and sized to its
 /// content or fixed.
 /// </summary>
-public sealed partial class StudioLayoutPanelViewModel {
+public sealed partial class StudioLayoutPanelViewModel
+{
     private string? _selectedOverlay;
     private IReadOnlyList<StudioLayoutOverlay> _overlayRows = [];
 
     public IReadOnlyList<StudioLayoutOverlay> Overlays => _overlayRows;
     public bool HasOverlays => _overlayRows.Count != 0;
     public bool HasSelectedOverlay => _selectedOverlay is not null && _current.ContainsKey(O("reference"));
-    public RelayCommand AddOverlayCommand { get; }
+    public RelayCommand AddOverlayCommand
+    {
+        get;
+    }
     public string SelectedOverlayName => _selectedOverlay is { } id ? _barName(id) : "";
 
     public IReadOnlyList<StudioPropertyOption> ReferenceOptions { get; private set; } = [];
@@ -71,25 +105,71 @@ public sealed partial class StudioLayoutPanelViewModel {
     public IReadOnlyList<StudioPropertyOption> CustomSizeModeOptions { get; private set; } = [];
     public IReadOnlyList<StudioPropertyOption> ClipOptions { get; private set; } = [];
 
-    public StudioPropertyOption? OverlayReference { get => OverlayOption(ReferenceOptions, "reference"); set => SetOverlay("reference", value?.Value); }
-    public StudioPropertyOption? OverlayAnchor { get => OverlayOption(AnchorOptions, "anchor"); set => SetOverlay("anchor", value?.Value); }
-    public string OverlayOffsetX { get => OverlayField("offsetX"); set => SetOverlay("offsetX", value); }
-    public string OverlayOffsetY { get => OverlayField("offsetY"); set => SetOverlay("offsetY", value); }
+    public StudioPropertyOption? OverlayReference
+    {
+        get => OverlayOption(ReferenceOptions, "reference"); set => SetOverlay("reference", value?.Value);
+    }
+    public StudioPropertyOption? OverlayAnchor
+    {
+        get => OverlayOption(AnchorOptions, "anchor"); set => SetOverlay("anchor", value?.Value);
+    }
+    public string OverlayOffsetX
+    {
+        get => OverlayField("offsetX"); set => SetOverlay("offsetX", value);
+    }
+    public string OverlayOffsetY
+    {
+        get => OverlayField("offsetY"); set => SetOverlay("offsetY", value);
+    }
     public bool CanEditOverlayOffset => HasSelectedOverlay && _original[O("offsetCustom")] != "true";
     public IReadOnlyList<StudioPropertyOption> OverlayWidthModes => OverlayOriginal("widthMode") == Custom ? CustomSizeModeOptions : SizeModeOptions;
     public IReadOnlyList<StudioPropertyOption> OverlayHeightModes => OverlayOriginal("heightMode") == Custom ? CustomSizeModeOptions : SizeModeOptions;
-    public StudioPropertyOption? OverlayWidthMode { get => OverlayOption(OverlayWidthModes, "widthMode"); set { if (value?.Value != Custom) SetOverlay("widthMode", value?.Value); } }
-    public StudioPropertyOption? OverlayHeightMode { get => OverlayOption(OverlayHeightModes, "heightMode"); set { if (value?.Value != Custom) SetOverlay("heightMode", value?.Value); } }
+    public StudioPropertyOption? OverlayWidthMode
+    {
+        get => OverlayOption(OverlayWidthModes, "widthMode"); set
+        {
+            if (value?.Value != Custom)
+            {
+                SetOverlay("widthMode", value?.Value);
+            }
+        }
+    }
+    public StudioPropertyOption? OverlayHeightMode
+    {
+        get => OverlayOption(OverlayHeightModes, "heightMode"); set
+        {
+            if (value?.Value != Custom)
+            {
+                SetOverlay("heightMode", value?.Value);
+            }
+        }
+    }
     public bool IsOverlayWidthFixed => OverlayField("widthMode") == Fixed;
     public bool IsOverlayHeightFixed => OverlayField("heightMode") == Fixed;
-    public string OverlayWidth { get => OverlayField("width"); set => SetOverlay("width", value); }
-    public string OverlayHeight { get => OverlayField("height"); set => SetOverlay("height", value); }
-    public string OverlayInsetX { get => OverlayField("insetX"); set => SetOverlay("insetX", value); }
-    public string OverlayInsetY { get => OverlayField("insetY"); set => SetOverlay("insetY", value); }
+    public string OverlayWidth
+    {
+        get => OverlayField("width"); set => SetOverlay("width", value);
+    }
+    public string OverlayHeight
+    {
+        get => OverlayField("height"); set => SetOverlay("height", value);
+    }
+    public string OverlayInsetX
+    {
+        get => OverlayField("insetX"); set => SetOverlay("insetX", value);
+    }
+    public string OverlayInsetY
+    {
+        get => OverlayField("insetY"); set => SetOverlay("insetY", value);
+    }
     public bool CanEditOverlayInset => HasSelectedOverlay && _original[O("insetCustom")] != "true";
-    public StudioPropertyOption? OverlayClip { get => OverlayOption(ClipOptions, "clip"); set => SetOverlay("clip", value?.Value); }
+    public StudioPropertyOption? OverlayClip
+    {
+        get => OverlayOption(ClipOptions, "clip"); set => SetOverlay("clip", value?.Value);
+    }
 
-    private void InitializeOverlayOptions() {
+    private void InitializeOverlayOptions()
+    {
         string T(string key, string fallback) => _localization.Get(key, fallback);
         AnchorOptions = [.. Enum.GetNames<OverlayAnchor>().Select(name => new StudioPropertyOption(name, T("StudioEnum_OverlayAnchor_" + name, name)))];
         SizeModeOptions = [new(Content, T("Studio_SizeContent", "Fit content")), new(Fixed, T("Studio_SizeFixed", "Fixed"))];
@@ -100,23 +180,31 @@ public sealed partial class StudioLayoutPanelViewModel {
     }
 
     /// <summary>What an overlay can be placed on: the photo, the canvas, or the info bar on a frame edge.</summary>
-    private void RebuildReferenceOptions() {
+    private void RebuildReferenceOptions()
+    {
         string T(string key, string fallback) => _localization.Get(key, fallback);
         ReferenceOptions = [new("photo", T("StudioType_PhotoOverlayReference", "Photo")), new("canvas", T("StudioType_CanvasOverlayReference", "Canvas")),
             .. Sides.Where(side => _definition.Frame.Edge(side) is InfoBarFrameEdge)
                 .Select(side => new StudioPropertyOption(side.ToString(), SideText(side) + " · " + T("Studio_GroupInfoBar", "Info bar")))];
     }
 
-    private void RebuildOverlayRows() {
+    private void RebuildOverlayRows()
+    {
         RebuildReferenceOptions();
-        if (_selectedOverlay is not null && _definition.Overlays.All(overlay => overlay.Id != _selectedOverlay)) _selectedOverlay = _definition.Overlays.FirstOrDefault()?.Id;
+        if (_selectedOverlay is not null && _definition.Overlays.All(overlay => overlay.Id != _selectedOverlay))
+        {
+            _selectedOverlay = _definition.Overlays.FirstOrDefault()?.Id;
+        }
+
         var count = _definition.Overlays.Length;
         string Summary(string id) => (ReferenceOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".reference"])?.Label ?? "")
             + " · " + (AnchorOptions.FirstOrDefault(option => option.Value == _original["overlay." + id + ".anchor"])?.Label ?? "");
         var ids = _definition.Overlays.Select(overlay => overlay.Id).ToArray();
-        if (ids.SequenceEqual(_overlayRows.Select(row => row.Id))) {
+        if (ids.SequenceEqual(_overlayRows.Select(row => row.Id)))
+        {
             // Same overlays in the same order: update the rows in place, so an open popup stays open.
-            for (var index = 0; index < ids.Length; index++) {
+            for (var index = 0; index < ids.Length; index++)
+            {
                 _overlayRows[index].Update(_barName(ids[index]), Summary(ids[index]), ids[index] == _selectedOverlay, index, count);
             }
             return;
@@ -127,10 +215,19 @@ public sealed partial class StudioLayoutPanelViewModel {
 
     internal string? SelectedOverlayId => _selectedOverlay;
 
-    internal void SelectOverlay(string id) {
-        if (_selectedOverlay == id) return;
+    internal void SelectOverlay(string id)
+    {
+        if (_selectedOverlay == id)
+        {
+            return;
+        }
+
         _selectedOverlay = id;
-        foreach (var row in _overlayRows) row.IsSelected = row.Id == id;
+        foreach (var row in _overlayRows)
+        {
+            row.IsSelected = row.Id == id;
+        }
+
         OnPropertyChanged(string.Empty);
     }
 
@@ -139,14 +236,21 @@ public sealed partial class StudioLayoutPanelViewModel {
     private string OverlayOriginal(string field) => HasSelectedOverlay ? _original[O(field)] : "";
     private StudioPropertyOption? OverlayOption(IReadOnlyList<StudioPropertyOption> options, string field) =>
         HasSelectedOverlay ? options.FirstOrDefault(option => option.Value == _current[O(field)]) ?? options.FirstOrDefault() : null;
-    private void SetOverlay(string field, string? value) {
-        if (HasSelectedOverlay && value is not null) Set(O(field), value);
+    private void SetOverlay(string field, string? value)
+    {
+        if (HasSelectedOverlay && value is not null)
+        {
+            Set(O(field), value);
+        }
     }
 
-    private static void ReadOverlays(TemplateDefinition definition, Dictionary<string, string> fields) {
-        foreach (var overlay in definition.Overlays) {
+    private static void ReadOverlays(TemplateDefinition definition, Dictionary<string, string> fields)
+    {
+        foreach (var overlay in definition.Overlays)
+        {
             void F(string name, string value) => fields["overlay." + overlay.Id + "." + name] = value;
-            F("reference", overlay.Reference switch {
+            F("reference", overlay.Reference switch
+            {
                 CanvasOverlayReference => "canvas",
                 FrameSideOverlayReference frame => frame.Side.ToString(),
                 _ => "photo",
@@ -167,23 +271,36 @@ public sealed partial class StudioLayoutPanelViewModel {
         }
     }
 
-    private static (string Mode, string Value) ReadOverlaySize(AxisSize size) => size switch {
+    private static (string Mode, string Value) ReadOverlaySize(AxisSize size) => size switch
+    {
         ContentAxisSize { Min: AbsoluteLength { Value: 0 }, Max: null } => (Content, ""),
         FixedAxisSize { Value: AbsoluteLength value, Min: AbsoluteLength { Value: 0 }, Max: null } => (Fixed, Number(value.Value)),
         _ => (Custom, ""),
     };
 
-    private TemplateDefinition BuildOverlays(TemplateDefinition definition) {
+    private TemplateDefinition BuildOverlays(TemplateDefinition definition)
+    {
         var overlays = definition.Overlays;
-        for (var index = 0; index < overlays.Length; index++) {
+        for (var index = 0; index < overlays.Length; index++)
+        {
             var overlay = overlays[index];
             var prefix = "overlay." + overlay.Id + ".";
-            if (!_current.ContainsKey(prefix + "reference")) continue;
+            if (!_current.ContainsKey(prefix + "reference"))
+            {
+                continue;
+            }
+
             string C(string name) => _current[prefix + name];
             bool Moved(params string[] names) => Changed([.. names.Select(name => prefix + name)]);
-            if (!Moved("reference", "anchor", "offsetX", "offsetY", "widthMode", "width", "heightMode", "height", "insetX", "insetY", "clip")) continue;
-            var next = overlay with {
-                Reference = C("reference") switch {
+            if (!Moved("reference", "anchor", "offsetX", "offsetY", "widthMode", "width", "heightMode", "height", "insetX", "insetY", "clip"))
+            {
+                continue;
+            }
+
+            var next = overlay with
+            {
+                Reference = C("reference") switch
+                {
                     "photo" => new PhotoOverlayReference(),
                     "canvas" => new CanvasOverlayReference(),
                     var side => new FrameSideOverlayReference { Side = Enum.Parse<FrameSide>(side) },
@@ -191,21 +308,48 @@ public sealed partial class StudioLayoutPanelViewModel {
                 Anchor = Enum.Parse<OverlayAnchor>(C("anchor")),
                 Clip = Enum.Parse<OverlayClip>(C("clip")),
             };
-            if (Moved("offsetX", "offsetY") && _original[prefix + "offsetCustom"] != "true") {
-                next = next with { Offset = new DesignOffset {
-                    X = new AbsoluteLength(Offset(C("offsetX"))), Y = new AbsoluteLength(Offset(C("offsetY"))),
-                } };
+            if (Moved("offsetX", "offsetY") && _original[prefix + "offsetCustom"] != "true")
+            {
+                next = next with
+                {
+                    Offset = new DesignOffset
+                    {
+                        X = new AbsoluteLength(Offset(C("offsetX"))),
+                        Y = new AbsoluteLength(Offset(C("offsetY"))),
+                    }
+                };
             }
-            if (Moved("widthMode", "width") && C("widthMode") != Custom) next = next with { Width = OverlaySize(C("widthMode"), C("width")) };
-            if (Moved("heightMode", "height") && C("heightMode") != Custom) next = next with { Height = OverlaySize(C("heightMode"), C("height")) };
-            if (Moved("insetX", "insetY") && _original[prefix + "insetCustom"] != "true") {
+            if (Moved("widthMode", "width") && C("widthMode") != Custom)
+            {
+                next = next with
+                {
+                    Width = OverlaySize(C("widthMode"), C("width"))
+                };
+            }
+
+            if (Moved("heightMode", "height") && C("heightMode") != Custom)
+            {
+                next = next with
+                {
+                    Height = OverlaySize(C("heightMode"), C("height"))
+                };
+            }
+
+            if (Moved("insetX", "insetY") && _original[prefix + "insetCustom"] != "true")
+            {
                 var x = Du(C("insetX"), "Studio_InvalidOverlayInset", "Enter an inset of zero or more.");
                 var y = Du(C("insetY"), "Studio_InvalidOverlayInset", "Enter an inset of zero or more.");
-                next = next with { Inset = new Insets { Left = x, Right = x, Top = y, Bottom = y } };
+                next = next with
+                {
+                    Inset = new Insets { Left = x, Right = x, Top = y, Bottom = y }
+                };
             }
             overlays = overlays.SetItem(index, next);
         }
-        return definition with { Overlays = overlays };
+        return definition with
+        {
+            Overlays = overlays
+        };
 
         static double Offset(string text) => double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
             && double.IsFinite(value) ? value : throw new StudioInputException("Studio_InvalidOffset", "Enter an offset in du; it may be negative.");

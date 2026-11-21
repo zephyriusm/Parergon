@@ -13,11 +13,13 @@ namespace Parergon.TemplateContractTests;
 
 /// <summary>Phase 6: the canvas node, the overflow check with output-time fitting, and the Gallery view.</summary>
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioCanvasAndCheckTests {
+public sealed class StudioCanvasAndCheckTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public Task The_overflow_check_finds_the_narrow_portrait_and_phone_lens_cases_and_fitting_resolves_them() => Run(async (services, workspace) => {
+    public Task The_overflow_check_finds_the_narrow_portrait_and_phone_lens_cases_and_fitting_resolves_them() => Run(async (services, workspace) =>
+    {
         var check = services.GetRequiredService<StudioOverflowCheckService>();
         var draft = workspace.ActiveDraft!;
         var cases = check.Check(draft.WorkingDefinition, TestContext.Current.CancellationToken);
@@ -43,7 +45,8 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task The_whole_layout_sets_the_info_bar_size_beside_the_borders() => Run(async (_, workspace) => {
+    public Task The_whole_layout_sets_the_info_bar_size_beside_the_borders() => Run(async (_, workspace) =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         Assert.True(workspace.IsCanvasSelected);
         Assert.Null(workspace.SelectedNode);
@@ -89,7 +92,8 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task Borders_change_together_until_told_otherwise_and_an_edge_changes_kind() => Run(async (_, workspace) => {
+    public Task Borders_change_together_until_told_otherwise_and_an_edge_changes_kind() => Run(async (_, workspace) =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         var layout = workspace.LayoutPanel!;
         layout.TopEdge.SelectCommand.Execute(null);
@@ -99,7 +103,8 @@ public sealed class StudioCanvasAndCheckTests {
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var frame = workspace.ActiveDraft!.WorkingDefinition.Frame;
-        foreach (var edge in new[] { frame.Top, frame.Right, frame.Left }) {
+        foreach (var edge in new[] { frame.Top, frame.Right, frame.Left })
+        {
             var border = Assert.IsType<BorderFrameEdge>(edge);
             Assert.Equal((30d, "#FF000000"), (((AbsoluteLength)border.Thickness).Value, border.Color));
         }
@@ -130,7 +135,8 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task Overlays_are_added_placed_reordered_and_removed_in_the_whole_layout() => Run(async (_, workspace) => {
+    public Task Overlays_are_added_placed_reordered_and_removed_in_the_whole_layout() => Run(async (_, workspace) =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         Assert.False(workspace.LayoutPanel!.HasOverlays);
         workspace.LayoutPanel.AddOverlayCommand.Execute(null);
@@ -172,7 +178,8 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task A_side_bar_widens_narrow_pictures_without_a_maximum() => Run(async (_, workspace) => {
+    public Task A_side_bar_widens_narrow_pictures_without_a_maximum() => Run(async (_, workspace) =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         // Only a left or right info bar that fits its content can widen.
         Assert.False(workspace.LayoutPanel!.CanWiden);
@@ -212,7 +219,8 @@ public sealed class StudioCanvasAndCheckTests {
     });
 
     [Fact]
-    public Task Text_display_sets_what_a_missing_value_becomes_and_model_symbols() => Run(async (_, workspace) => {
+    public Task Text_display_sets_what_a_missing_value_becomes_and_model_symbols() => Run(async (_, workspace) =>
+    {
         workspace.SelectCanvasCommand.Execute(null);
         var layout = workspace.LayoutPanel!;
         Assert.True(layout.IsMissingSegment);
@@ -235,7 +243,8 @@ public sealed class StudioCanvasAndCheckTests {
         Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
 
     [Fact]
-    public Task The_gallery_view_builds_the_same_cards_as_gallery_and_trials_never_change_the_template() => Run(async (_, workspace) => {
+    public Task The_gallery_view_builds_the_same_cards_as_gallery_and_trials_never_change_the_template() => Run(async (_, workspace) =>
+    {
         Assert.True(workspace.CanShowGalleryView);
         workspace.IsGalleryView = true;
         var trial = Assert.IsType<StudioGalleryTrialViewModel>(workspace.GalleryTrial);
@@ -256,7 +265,8 @@ public sealed class StudioCanvasAndCheckTests {
         Assert.Null(workspace.GalleryTrial);
     });
 
-    private static Task Run(Func<ServiceProvider, StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () => {
+    private static Task Run(Func<ServiceProvider, StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var store = Path.Combine(Path.GetTempPath(), "parergon-canvas-" + Guid.NewGuid().ToString("N"));
         var localization = new LocalizationService("zh-CN", preferencePath: null);
         using var services = new ServiceCollection().AddWatermarkApplication()
@@ -264,25 +274,39 @@ public sealed class StudioCanvasAndCheckTests {
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
             .BuildServiceProvider();
-        try {
+        try
+        {
             var workspace = services.GetRequiredService<StudioWorkspaceViewModel>();
             workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
             workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
             await test(services, workspace);
-        } finally {
-            if (Directory.Exists(store)) Directory.Delete(store, recursive: true);
+        }
+        finally
+        {
+            if (Directory.Exists(store))
+            {
+                Directory.Delete(store, recursive: true);
+            }
         }
     });
 
-    private static TemplateLibraryDocument Classic() {
+    private static TemplateLibraryDocument Classic()
+    {
         var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 
-    private static class ContainerNativePlanBuilderScale {
+    private static class ContainerNativePlanBuilderScale
+    {
         public const double Minimum = Parergon.App.Services.Rendering.ContainerNativePlanBuilder.MinimumTextScale;
     }
 }

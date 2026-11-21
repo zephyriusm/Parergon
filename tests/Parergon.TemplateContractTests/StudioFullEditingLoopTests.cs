@@ -18,10 +18,12 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioFullEditingLoopTests {
+public sealed class StudioFullEditingLoopTests
+{
     [Fact]
     public Task Typed_edit_history_file_round_trip_and_draft_application_share_the_real_preview_and_export_plan() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             var root = Path.Combine(AppContext.BaseDirectory, "studio-full-editing-artifacts", Guid.NewGuid().ToString("N"));
             var output = Path.Combine(root, "output");
             Directory.CreateDirectory(output);

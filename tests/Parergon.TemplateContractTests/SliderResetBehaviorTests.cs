@@ -17,11 +17,14 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class SliderResetBehaviorTests {
+public sealed class SliderResetBehaviorTests
+{
     [Fact]
-    public Task Double_press_resets_before_child_controls_handle_the_pointer() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Double_press_resets_before_child_controls_handle_the_pointer() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var child = new Border();
-        var slider = new Slider {
+        var slider = new Slider
+        {
             Value = 72d,
             Template = new FuncControlTemplate<Slider>((_, _) => child),
         };
@@ -29,7 +32,8 @@ public sealed class SliderResetBehaviorTests {
         var childPresses = 0;
         child.AddHandler(InputElement.PointerPressedEvent, (_, _) => childPresses++);
         var resets = 0;
-        SliderResetBehavior.SetCommand(slider, new RelayCommand(() => {
+        SliderResetBehavior.SetCommand(slider, new RelayCommand(() =>
+        {
             resets++;
             slider.Value = 30d;
         }));
@@ -46,7 +50,8 @@ public sealed class SliderResetBehaviorTests {
     });
 
     [Fact]
-    public Task Disabled_controls_right_clicks_and_removed_commands_do_not_reset() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Disabled_controls_right_clicks_and_removed_commands_do_not_reset() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var slider = new Slider();
         var resets = 0;
         var command = new RelayCommand(() => resets++);
@@ -67,7 +72,8 @@ public sealed class SliderResetBehaviorTests {
     });
 
     [Fact]
-    public Task Output_quality_slider_resets_through_its_real_binding_without_changing_format_or_destination() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Output_quality_slider_resets_through_its_real_binding_without_changing_format_or_destination() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var services = new ServiceCollection()
             .AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
@@ -83,7 +89,8 @@ public sealed class SliderResetBehaviorTests {
         workspace.Gallery.SelectedInspectorTabIndex = 2;
         var gallery = new GalleryView { DataContext = workspace.Gallery };
         var window = new Window { Content = gallery };
-        try {
+        try
+        {
             window.Measure(new Size(1280, 780));
             window.Arrange(new Rect(0, 0, 1280, 780));
             var slider = Assert.Single(window.GetVisualDescendants().OfType<Slider>());
@@ -99,7 +106,8 @@ public sealed class SliderResetBehaviorTests {
             Assert.Equal("C:\\Export", host.OutputEditor.DestinationFolder);
             Assert.Equal(OutputFormatMode.Jpeg, host.OutputEditor.FormatMode);
         }
-        finally {
+        finally
+        {
             gallery.DataContext = null;
             window.Close();
         }

@@ -6,7 +6,8 @@ namespace Parergon.App.Services.Fonts;
 /// Selects registered faces for the text toolbar, preferring native styles
 /// before a regular face that can receive additional bold or italic styling.
 /// </summary>
-public static class FontStyleSelector {
+public static class FontStyleSelector
+{
     public static bool IsBold(FontResource font) => font.Weight >= 600;
 
     public static bool IsItalic(FontResource font) =>
@@ -19,7 +20,8 @@ public static class FontStyleSelector {
         string family,
         bool bold,
         bool italic,
-        int preferredWeight) {
+        int preferredWeight)
+    {
         var available = fonts.ToArray();
         return FindFace(available, family, bold, italic, preferredWeight)
             ?? (italic ? FindFace(available, family, bold, false, preferredWeight) : null)
@@ -32,7 +34,8 @@ public static class FontStyleSelector {
         string family,
         bool bold,
         bool italic,
-        int preferredWeight) {
+        int preferredWeight)
+    {
         return fonts
             .Where(font => font.IsAvailable
                 && string.Equals(font.Family, family, StringComparison.Ordinal)

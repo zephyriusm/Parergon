@@ -7,14 +7,19 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioSaveServiceTests {
+public sealed class StudioSaveServiceTests
+{
     [Fact]
-    public async Task Save_accepts_the_written_baseline_and_entry_version() {
+    public async Task Save_accepts_the_written_baseline_and_entry_version()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source);
         var service = new StudioSaveService(repository);
-        draft.UpdateMetadata(draft.Metadata with { Description = "Updated" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Description = "Updated"
+        });
 
         var result = await service.SaveAsync(draft, TestContext.Current.CancellationToken);
 
@@ -26,7 +31,8 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Save_as_rebinds_to_a_new_identity_and_uses_direct_source_provenance() {
+    public async Task Save_as_rebinds_to_a_new_identity_and_uses_direct_source_provenance()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source);
@@ -43,15 +49,24 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Save_as_merges_metadata_by_field_and_preserves_newer_content_and_input() {
+    public async Task Save_as_merges_metadata_by_field_and_preserves_newer_content_and_input()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         var save = new StudioSaveService(repository).SaveAsAsync(draft, "Written name", TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        draft.UpdateMetadata(draft.Metadata with { Description = "Newer description", ThumbnailId = "preview.newer" });
-        draft.UpdateContent(draft.WorkingDefinition with {
-            Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 9 },
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Description = "Newer description",
+            ThumbnailId = "preview.newer"
+        });
+        draft.UpdateContent(draft.WorkingDefinition with
+        {
+            Canvas = draft.WorkingDefinition.Canvas with
+            {
+                PhotoCornerRadius = 9
+            },
         });
         draft.SetInputBuffer("text", "pending");
         repository.Release.SetResult();
@@ -72,13 +87,17 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Save_as_preserves_a_name_edited_while_writing() {
+    public async Task Save_as_preserves_a_name_edited_while_writing()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         var save = new StudioSaveService(repository).SaveAsAsync(draft, "Written name", TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        draft.UpdateMetadata(draft.Metadata with { Name = "Newer name" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = "Newer name"
+        });
         repository.Release.SetResult();
         var result = await save;
 
@@ -89,14 +108,21 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Save_as_preserves_metadata_edited_away_and_back_during_the_write() {
+    public async Task Save_as_preserves_metadata_edited_away_and_back_during_the_write()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         var save = new StudioSaveService(repository).SaveAsAsync(draft, "Written name", TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        draft.UpdateMetadata(draft.Metadata with { Name = "Intermediate" });
-        draft.UpdateMetadata(draft.Metadata with { Name = source.Name });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = "Intermediate"
+        });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = source.Name
+        });
         repository.Release.SetResult();
 
         var result = await save;
@@ -108,10 +134,14 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Save_copy_leaves_source_baseline_binding_metadata_and_dirty_state_untouched() {
+    public async Task Save_copy_leaves_source_baseline_binding_metadata_and_dirty_state_untouched()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
-        draft.UpdateMetadata(draft.Metadata with { Name = "Working name" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = "Working name"
+        });
         var baseline = draft.Baseline;
         var target = draft.SaveTarget;
         var metadata = draft.Metadata;
@@ -134,10 +164,14 @@ public sealed class StudioSaveServiceTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Failed_or_conflicting_writes_keep_the_source_session(bool conflict) {
+    public async Task Failed_or_conflicting_writes_keep_the_source_session(bool conflict)
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
-        draft.UpdateMetadata(draft.Metadata with { Name = "Working" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = "Working"
+        });
         var baseline = draft.Baseline;
         var target = draft.SaveTarget;
         Exception failure = conflict ? new TemplateLibraryConflictException(source.TemplateId, 7, source)
@@ -156,15 +190,23 @@ public sealed class StudioSaveServiceTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Closed_or_rebound_sessions_do_not_accept_a_successful_late_callback(bool close) {
+    public async Task Closed_or_rebound_sessions_do_not_accept_a_successful_late_callback(bool close)
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var baseline = draft.Baseline;
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         var save = new StudioSaveService(repository).SaveAsAsync(draft, "Written", TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        if (close) draft.Close();
-        else draft.RebindSaveTarget(new StudioSaveTarget("e8f5110eac924d6da834de3af1cae311", 19));
+        if (close)
+        {
+            draft.Close();
+        }
+        else
+        {
+            draft.RebindSaveTarget(new StudioSaveTarget("e8f5110eac924d6da834de3af1cae311", 19));
+        }
+
         var target = draft.SaveTarget;
         repository.Release.SetResult();
 
@@ -178,7 +220,8 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Queued_commands_never_silently_write_to_a_new_save_as_target() {
+    public async Task Queued_commands_never_silently_write_to_a_new_save_as_target()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
@@ -196,7 +239,8 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Canceling_a_queued_save_never_starts_another_repository_write() {
+    public async Task Canceling_a_queued_save_never_starts_another_repository_write()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
@@ -214,7 +258,8 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Cancellation_before_commit_keeps_baseline_and_after_commit_still_returns_success() {
+    public async Task Cancellation_before_commit_keeps_baseline_and_after_commit_still_returns_success()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var baseline = draft.Baseline;
@@ -235,7 +280,8 @@ public sealed class StudioSaveServiceTests {
     }
 
     [Fact]
-    public async Task Invalid_designs_and_uncommitted_inputs_block_repository_writes() {
+    public async Task Invalid_designs_and_uncommitted_inputs_block_repository_writes()
+    {
         var source = StudioTestFixtures.Document();
         var draft = StudioDraft.FromLibrary(source);
         var repository = new ControlledStudioRepository(source);
@@ -243,14 +289,21 @@ public sealed class StudioSaveServiceTests {
         draft.SetInputBuffer("fontSize", "2.");
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(draft, TestContext.Current.CancellationToken));
         draft.RemoveInputBuffer("fontSize");
-        draft.UpdateContent(draft.WorkingDefinition with { Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = -1 } });
+        draft.UpdateContent(draft.WorkingDefinition with
+        {
+            Canvas = draft.WorkingDefinition.Canvas with
+            {
+                PhotoCornerRadius = -1
+            }
+        });
         await Assert.ThrowsAsync<JsonException>(() => service.SaveAsync(draft, TestContext.Current.CancellationToken));
         Assert.Equal(0, repository.Calls);
         Assert.True(draft.HasUnsavedChanges);
     }
 
     [Fact]
-    public async Task New_drafts_create_an_entry_and_built_in_drafts_require_save_as() {
+    public async Task New_drafts_create_an_entry_and_built_in_drafts_require_save_as()
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source);
         var service = new StudioSaveService(repository);

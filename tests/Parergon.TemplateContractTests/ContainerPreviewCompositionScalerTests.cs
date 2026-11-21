@@ -6,9 +6,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerPreviewCompositionScalerTests {
+public sealed class ContainerPreviewCompositionScalerTests
+{
     [Fact]
-    public void Offset_photo_keeps_its_source_ratio_after_display_rounding() {
+    public void Offset_photo_keeps_its_source_ratio_after_display_rounding()
+    {
         var none = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
         var layout = new NativeResolvedLayout(new RasterImageSize(6003, 4012), new PixelRect(1, 12, 6000, 4000),
             new NativeResolvedFrame(none, none, none, none), []);
@@ -21,7 +23,8 @@ public sealed class ContainerPreviewCompositionScalerTests {
     }
 
     [Fact]
-    public void Borders_smaller_than_one_display_pixel_collapse_without_creating_invalid_native_sides() {
+    public void Borders_smaller_than_one_display_pixel_collapse_without_creating_invalid_native_sides()
+    {
         var none = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
         var color = new ArgbColor(255, 255, 255, 255);
         var left = new NativeResolvedFrameSide(FrameSideType.Border, new PixelRect(0, 0, 1, 4000), color, null);

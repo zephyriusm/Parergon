@@ -4,7 +4,8 @@ namespace Parergon.App.Models.Images;
 /// Stable MetadataField v2 source names exposed to templates. These names are
 /// deliberately independent of ExifTool groups and namespaces.
 /// </summary>
-public static class MetadataFieldNames {
+public static class MetadataFieldNames
+{
     public const string CameraMake = "camera.make";
     public const string CameraModel = "camera.model";
     public const string LensMake = "lens.make";
@@ -67,7 +68,8 @@ public static class MetadataFieldNames {
         .OrderBy(static source => source, StringComparer.Ordinal)
         .ToArray();
 
-    public static bool IsSupported(string? source) {
+    public static bool IsSupported(string? source)
+    {
         return source is not null && SupportedSources.Contains(source);
     }
 }

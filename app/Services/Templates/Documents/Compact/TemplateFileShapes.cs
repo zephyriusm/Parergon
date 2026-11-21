@@ -8,7 +8,8 @@ namespace Parergon.App.Services.Templates.Documents.Compact;
 /// The template file table: every type that can appear in a template file, declared once.
 /// A property that is not listed here cannot be read or written, and a test compares the table with the model.
 /// </summary>
-internal static class TemplateFileShapes {
+internal static class TemplateFileShapes
+{
     private static JsonNode J(string json) => JsonNode.Parse(json)!;
     private static EnumShape E<T>() where T : struct, Enum =>
         new([.. Enum.GetNames<T>().Select(name => JsonNamingPolicy.CamelCase.ConvertName(name))]);
@@ -249,9 +250,11 @@ internal static class TemplateFileShapes {
         .Add("frame", Frame, fallback: J("""{"top":{"type":"none"},"right":{"type":"none"},"bottom":{"type":"none"},"left":{"type":"none"}}"""))
         .Add("overlays", new ArrayShape(Overlay), fallback: new JsonArray());
 
-    private static ObjectShape SharedTextStyle() {
+    private static ObjectShape SharedTextStyle()
+    {
         var shape = new ObjectShape("a shared text style").Add("styleId", Id, required: true);
-        foreach (var field in TextStyle.Fields) {
+        foreach (var field in TextStyle.Fields)
+        {
             shape.Add(field.Name, field.Shape, field.Required, field.Default, field.FullName, field.Inline, field.FillDefault);
         }
         return shape;

@@ -6,7 +6,8 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
-public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
+public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
+{
     private readonly TemplatePreviewRegistry? _previews;
     private readonly UserTemplateThumbnailStore? _thumbnails;
     private readonly ILocalizationService _localization;
@@ -15,16 +16,24 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
     private bool _disposed;
     public StudioLibraryEntryViewModel(TemplateLibraryDocument document,
         TemplatePreviewRegistry? previews = null, ILocalizationService? localization = null,
-        UserTemplateThumbnailStore? thumbnails = null) {
+        UserTemplateThumbnailStore? thumbnails = null)
+    {
         Document = document;
         _previews = previews;
         _thumbnails = thumbnails;
-        if (_thumbnails is not null && IsUserTemplate) _thumbnails.Changed += OnThumbnailChanged;
+        if (_thumbnails is not null && IsUserTemplate)
+        {
+            _thumbnails.Changed += OnThumbnailChanged;
+        }
+
         _localization = localization ?? LocalizationService.English;
         _localization.CultureChanged += OnCultureChanged;
     }
 
-    public TemplateLibraryDocument Document { get; }
+    public TemplateLibraryDocument Document
+    {
+        get;
+    }
     public string Name => Document.Name;
     public string Description => Document.Description;
     public string TagsText => string.Join(" · ", Document.Tags);
@@ -36,9 +45,12 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
     public TemplateCategory Category => TemplateCategoryClassifier.Classify(Document.CurrentRevision.Snapshot.Definition);
     public string CategoryPath => Category is TemplateCategory.Horizontal or TemplateCategory.Vertical ? $"Frame / {Category}" : Category.ToString();
     public string DetailLabel => $"{SourceLabel} · {CategoryPath}";
-    public Bitmap? Thumbnail {
-        get {
-            if (!_thumbnailRequested && !_disposed) {
+    public Bitmap? Thumbnail
+    {
+        get
+        {
+            if (!_thumbnailRequested && !_disposed)
+            {
                 _thumbnailRequested = true;
                 // A user template shows its own rendering; others (and a missing file) use the registered preview.
                 _thumbnail = (IsUserTemplate ? _thumbnails?.TryLoad(Document.TemplateId) : null)
@@ -50,8 +62,13 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
 
     public DateTimeOffset UpdatedAt => Document.UpdatedAt;
 
-    private void OnThumbnailChanged(string templateId) {
-        if (_disposed || templateId != Document.TemplateId) return;
+    private void OnThumbnailChanged(string templateId)
+    {
+        if (_disposed || templateId != Document.TemplateId)
+        {
+            return;
+        }
+
         var previous = _thumbnail;
         _thumbnail = null;
         _thumbnailRequested = false;
@@ -59,16 +76,26 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable {
         previous?.Dispose();
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) {
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
         OnPropertyChanged(nameof(SourceLabel));
         OnPropertyChanged(nameof(DetailLabel));
     }
 
-    public void Dispose() {
-        if (_disposed) return;
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _localization.CultureChanged -= OnCultureChanged;
-        if (_thumbnails is not null) _thumbnails.Changed -= OnThumbnailChanged;
+        if (_thumbnails is not null)
+        {
+            _thumbnails.Changed -= OnThumbnailChanged;
+        }
+
         _thumbnail?.Dispose();
         _thumbnail = null;
     }

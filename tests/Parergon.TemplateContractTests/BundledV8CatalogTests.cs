@@ -20,10 +20,12 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class BundledV8CatalogTests {
+public sealed class BundledV8CatalogTests
+{
     [Fact]
     public Task Every_builtin_and_its_saved_user_copy_apply_and_render_in_landscape_portrait_and_missing_metadata_contexts() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             var temporaryRoot = Directory.CreateTempSubdirectory("Parergon.V8Catalog-").FullName;
             using var services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
@@ -50,15 +52,23 @@ public sealed class BundledV8CatalogTests {
             var instances = services.GetRequiredService<GalleryInstanceService>();
             var cardsRegistry = services.GetRequiredService<TemplatePreviewRegistry>();
             var artifacts = Environment.GetEnvironmentVariable("PARERGON_V8_CATALOG_ARTIFACT_DIR");
-            if (!string.IsNullOrWhiteSpace(artifacts)) Directory.CreateDirectory(artifacts);
+            if (!string.IsNullOrWhiteSpace(artifacts))
+            {
+                Directory.CreateDirectory(artifacts);
+            }
+
             var cards = new List<object>();
             var html = new StringBuilder("<!doctype html><meta charset=\"utf-8\"><title>v8 built-in catalog</title><style>body{font:16px system-ui;background:#222;color:white}section{margin:24px 0}img{width:30%;vertical-align:top;margin-right:1%}h2{font-size:20px}</style><h1>v8 built-in catalog</h1>");
-            foreach (var document in documents) {
+            foreach (var document in documents)
+            {
                 Assert.Empty(new TemplateDocumentValidator().Validate(document));
                 Assert.StartsWith("v8.", document.ThumbnailId, StringComparison.Ordinal);
                 using var card = cardsRegistry.TryLoadFixedPreview(document.ThumbnailId);
                 Assert.NotNull(card);
-                var copy = await repository.CreateAsync(TemplateEntryMetadata.FromDocument(document) with { Name = document.Name + " copy" },
+                var copy = await repository.CreateAsync(TemplateEntryMetadata.FromDocument(document) with
+                {
+                    Name = document.Name + " copy"
+                },
                     document.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
                 var published = await repository.LoadAsync(copy.TemplateId, TestContext.Current.CancellationToken);
                 Assert.Equal(TemplateSourceKind.User, published.Source);
@@ -73,12 +83,14 @@ public sealed class BundledV8CatalogTests {
                 Assert.Equal(serializer.SerializeSnapshot(builtinInstance.Snapshot), serializer.SerializeSnapshot(userInstance.Snapshot));
                 var key = document.TemplateId["builtin.".Length..^"-v8".Length].Replace('-', '_');
                 html.Append("<section><h2>").Append(document.Name).Append(" — ").Append(document.Category).Append("</h2>");
-                foreach (var scenario in new[] { "landscape", "portrait", "missing" }) {
+                foreach (var scenario in new[] { "landscape", "portrait", "missing" })
+                {
                     var image = source.WithMetadata(scenario == "missing" ? new ImageMetadata { Orientation = 1 } : Metadata(scenario == "portrait" ? 6 : 1));
                     var oriented = PreviewImageGeometry.GetOrientedPixelSize(image);
                     var output = new ContainerOutputContext(oriented, oriented, 300);
                     var plan = previews.BuildPlan(builtinInstance.Snapshot, image, output, TestContext.Current.CancellationToken);
-                    if (scenario != "missing" && key is "card_frame" or "bury_frame") {
+                    if (scenario != "missing" && key is "card_frame" or "bury_frame")
+                    {
                         var texts = plan.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
                             .OfType<NativeTextInfoBarItem>().Select(text => text.Text).ToArray();
                         Assert.Contains("SONY", texts);
@@ -91,25 +103,45 @@ public sealed class BundledV8CatalogTests {
                     Assert.Equal(native.SerializeCompositionUtf8(plan.Composition), native.SerializeCompositionUtf8(userPlan.Composition));
                     using var bitmap = renderer.RenderPreview(plan, image, 768, TestContext.Current.CancellationToken);
                     Assert.Equal(768, Math.Max(bitmap.PixelSize.Width, bitmap.PixelSize.Height));
-                    if (!string.IsNullOrWhiteSpace(artifacts)) {
+                    if (!string.IsNullOrWhiteSpace(artifacts))
+                    {
                         var file = key + "-" + scenario + ".png";
                         bitmap.Save(Path.Combine(artifacts, file), PngBitmapEncoderOptions.Default);
                         html.Append("<img alt=\"").Append(scenario).Append("\" src=\"").Append(file).Append("\">");
-                        if (scenario == "landscape") cards.Add(new { templateId = document.TemplateId, key, file, width = bitmap.PixelSize.Width, height = bitmap.PixelSize.Height });
+                        if (scenario == "landscape")
+                        {
+                            cards.Add(new
+                            {
+                                templateId = document.TemplateId,
+                                key,
+                                file,
+                                width = bitmap.PixelSize.Width,
+                                height = bitmap.PixelSize.Height
+                            });
+                        }
                     }
                 }
                 html.Append("</section>");
             }
             Assert.Empty(cardsRegistry.Warnings);
-            if (!string.IsNullOrWhiteSpace(artifacts)) {
+            if (!string.IsNullOrWhiteSpace(artifacts))
+            {
                 await File.WriteAllTextAsync(Path.Combine(artifacts, "index.html"), html.ToString(), TestContext.Current.CancellationToken);
                 await File.WriteAllTextAsync(Path.Combine(artifacts, "cards.json"), JsonSerializer.Serialize(cards, new JsonSerializerOptions { WriteIndented = true }), TestContext.Current.CancellationToken);
             }
         });
 
-    private static ImageMetadata Metadata(int orientation) => new() {
-        Orientation = orientation, CameraMake = "SONY", CameraModel = "ILCE-7M4", LensModel = "24-70mm F2.8 DG DN | Art 019",
-        FocalLengthMillimeters = 70, Aperture = 14, ShutterSpeedSeconds = 0.004m, Iso = 100,
-        DateTimeOriginal = new DateTime(2025, 5, 4, 17, 13, 13), OffsetTimeOriginal = "+08:00",
+    private static ImageMetadata Metadata(int orientation) => new()
+    {
+        Orientation = orientation,
+        CameraMake = "SONY",
+        CameraModel = "ILCE-7M4",
+        LensModel = "24-70mm F2.8 DG DN | Art 019",
+        FocalLengthMillimeters = 70,
+        Aperture = 14,
+        ShutterSpeedSeconds = 0.004m,
+        Iso = 100,
+        DateTimeOriginal = new DateTime(2025, 5, 4, 17, 13, 13),
+        OffsetTimeOriginal = "+08:00",
     };
 }

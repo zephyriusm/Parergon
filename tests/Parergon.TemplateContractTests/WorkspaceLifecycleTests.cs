@@ -22,14 +22,17 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class WorkspaceLifecycleTests {
+public sealed class WorkspaceLifecycleTests
+{
     [Fact]
-    public Task Gallery_initialization_requires_the_workspace_and_never_loads_the_retired_browser() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Gallery_initialization_requires_the_workspace_and_never_loads_the_retired_browser() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var detachedHost = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .BuildServiceProvider();
-        using (detachedHost) {
+        using (detachedHost)
+        {
             var host = detachedHost.GetRequiredService<GalleryPhotoSessionViewModel>();
             var detachedView = new GalleryView { DataContext = host };
             await Assert.ThrowsAsync<InvalidOperationException>(() => detachedView.InitializeAsync());
@@ -44,10 +47,12 @@ public sealed class WorkspaceLifecycleTests {
     });
 
     [Fact]
-    public Task Shell_creates_only_current_template_views_and_keeps_shared_output_and_metadata_controls() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Shell_creates_only_current_template_views_and_keeps_shared_output_and_metadata_controls() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var window = new MainWindow { DataContext = fixture.Workspace };
-        try {
+        try
+        {
             window.Measure(new Size(1280, 800));
             window.Arrange(new Rect(0, 0, 1280, 800));
             window.UpdateLayout();
@@ -57,18 +62,22 @@ public sealed class WorkspaceLifecycleTests {
             Assert.NotEmpty(gallery.GetLogicalDescendants().OfType<SliderValueEditor>());
             Assert.NotNull(gallery.FindControl<Control>("ImageDataCopyStatus"));
 
-            foreach (var typeName in new[] { "TemplateBrowserView", "TemplateDialogView", "TemplateThumbnailView" }) {
+            foreach (var typeName in new[] { "TemplateBrowserView", "TemplateDialogView", "TemplateThumbnailView" })
+            {
                 Assert.Null(typeof(MainWindow).Assembly.GetType("Parergon.App.Views." + typeName));
                 Assert.DoesNotContain(gallery.GetLogicalDescendants(), control => control.GetType().Name == typeName);
             }
-        } finally {
+        }
+        finally
+        {
             window.DataContext = null;
             window.Close();
         }
     });
 
     [Fact]
-    public Task Cancelling_close_preserves_gallery_input_after_visiting_another_photo_and_workspace() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Cancelling_close_preserves_gallery_input_after_visiting_another_photo_and_workspace() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("first");
         var field = fixture.EditCaption(first, "Unapplied first caption");
@@ -81,7 +90,8 @@ public sealed class WorkspaceLifecycleTests {
         fixture.Workspace.ShowGalleryCommand.Execute(null);
         Assert.Same(second, fixture.Session.SelectedImage);
         var window = new MainWindow { DataContext = fixture.Workspace };
-        try {
+        try
+        {
             window.Close();
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             Assert.Contains("Gallery", fixture.Workspace.CloseConfirmationMessage);
@@ -94,14 +104,17 @@ public sealed class WorkspaceLifecycleTests {
             Assert.Same(instance, first.WatermarkInstance);
             Assert.Empty(instance.Overrides);
             Assert.Equal(0, instance.EditRevision);
-        } finally {
+        }
+        finally
+        {
             window.DataContext = null;
             window.Close();
         }
     });
 
     [Fact]
-    public Task Explicit_discard_closes_both_workspaces_without_applying_gallery_inputs_or_saving_the_studio_draft() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Explicit_discard_closes_both_workspaces_without_applying_gallery_inputs_or_saving_the_studio_draft() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("discard");
         fixture.EditCaption(photo, "Do not apply this");
@@ -132,7 +145,8 @@ public sealed class WorkspaceLifecycleTests {
     });
 
     [Fact]
-    public Task An_external_closing_guard_cannot_erase_inputs_after_discard_confirmation() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task An_external_closing_guard_cannot_erase_inputs_after_discard_confirmation() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("other-guard");
         var field = fixture.EditCaption(photo, "Still pending");
@@ -141,7 +155,8 @@ public sealed class WorkspaceLifecycleTests {
         draft.SetInputBuffer("name", "Still unsaved");
         var window = new MainWindow { DataContext = fixture.Workspace };
         window.Closing += RejectClose;
-        try {
+        try
+        {
             window.Close();
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Workspace.DiscardAndCloseCommand.Execute(null);
@@ -152,7 +167,9 @@ public sealed class WorkspaceLifecycleTests {
             Assert.False(fixture.Workspace.RequestClose());
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Workspace.CancelCloseCommand.Execute(null);
-        } finally {
+        }
+        finally
+        {
             window.Closing -= RejectClose;
             window.DataContext = null;
             window.Close();
@@ -164,18 +181,27 @@ public sealed class WorkspaceLifecycleTests {
     [InlineData("removed")]
     [InlineData("replaced")]
     [InlineData("revision")]
-    public Task Stale_photo_instance_or_revision_does_not_keep_a_close_prompt(string change) => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Stale_photo_instance_or_revision_does_not_keep_a_close_prompt(string change) => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("stale");
         var field = fixture.EditCaption(photo, "Obsolete input");
         var other = fixture.AddPhoto("current");
         fixture.Session.SelectedImage = other;
         Assert.True(fixture.Gallery.HasClosePendingInputs);
-        if (change == "replaced") photo.WatermarkInstance = fixture.Instances.Apply(fixture.Document, photo.PhotoId);
-        else if (change == "revision") {
+        if (change == "replaced")
+        {
+            photo.WatermarkInstance = fixture.Instances.Apply(fixture.Document, photo.PhotoId);
+        }
+        else if (change == "revision")
+        {
             var instance = photo.WatermarkInstance!;
             fixture.Instances.Commit(instance, fixture.Instances.CaptureCandidate(instance, [field.Capture()]));
-        } else fixture.Session.Images.Remove(photo);
+        }
+        else
+        {
+            fixture.Session.Images.Remove(photo);
+        }
 
         Assert.False(fixture.Gallery.HasClosePendingInputs);
         Assert.True(fixture.Workspace.RequestClose());
@@ -183,7 +209,8 @@ public sealed class WorkspaceLifecycleTests {
     });
 
     [Fact]
-    public Task Discard_confirmation_does_not_bypass_a_transaction_started_after_the_prompt() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Discard_confirmation_does_not_bypass_a_transaction_started_after_the_prompt() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("pending-before-operation");
@@ -193,7 +220,8 @@ public sealed class WorkspaceLifecycleTests {
         var closed = false;
         window.Closed += (_, _) => closed = true;
         Task? applying = null;
-        try {
+        try
+        {
             window.Close();
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Renderer.ValidationGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -211,16 +239,23 @@ public sealed class WorkspaceLifecycleTests {
             Assert.False(fixture.Workspace.RequestClose());
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Workspace.CancelCloseCommand.Execute(null);
-        } finally {
+        }
+        finally
+        {
             fixture.Renderer.ValidationGate?.TrySetException(new InvalidOperationException("Test finished"));
-            if (applying is not null) await applying;
+            if (applying is not null)
+            {
+                await applying;
+            }
+
             window.DataContext = null;
             window.Close();
         }
     });
 
     [Fact]
-    public Task Metadata_editing_has_close_protection_and_cancel_preserves_the_unapplied_draft() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Metadata_editing_has_close_protection_and_cancel_preserves_the_unapplied_draft() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var fixture = new Fixture();
         fixture.Session.ImageData.SetImage(new ImageDataPresentation("metadata.jpg", [new ImageDataField("ISO", "100")], "ISO 100"),
             new ImageMetadata { Iso = 100 });
@@ -228,7 +263,8 @@ public sealed class WorkspaceLifecycleTests {
         var metadataDraft = fixture.Session.ImageData.Draft!;
         metadataDraft.IsoText = "400";
         var window = new MainWindow { DataContext = fixture.Workspace };
-        try {
+        try
+        {
             window.Close();
             Assert.True(fixture.Workspace.IsCloseConfirmationOpen);
             fixture.Workspace.CancelCloseCommand.Execute(null);
@@ -239,14 +275,17 @@ public sealed class WorkspaceLifecycleTests {
             fixture.Workspace.DiscardAndCloseCommand.Execute(null);
             Assert.False(fixture.Session.ImageData.IsEditing);
             Assert.Null(fixture.Session.ImageData.Draft);
-        } finally {
+        }
+        finally
+        {
             window.DataContext = null;
             window.Close();
         }
     });
 
     [Fact]
-    public Task Applying_a_draft_blocks_close_until_its_captured_transaction_finishes() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Applying_a_draft_blocks_close_until_its_captured_transaction_finishes() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("applying");
@@ -256,14 +295,17 @@ public sealed class WorkspaceLifecycleTests {
         var window = new MainWindow { DataContext = fixture.Workspace };
         var closed = false;
         window.Closed += (_, _) => closed = true;
-        try {
+        try
+        {
             fixture.Workspace.ShowStudioCommand.Execute(null);
             window.Close();
             Assert.False(closed);
             Assert.True(fixture.Workspace.IsGalleryActive);
             Assert.True(fixture.Gallery.HasError);
             Assert.False(fixture.Workspace.IsCloseConfirmationOpen);
-        } finally {
+        }
+        finally
+        {
             fixture.Renderer.ValidationGate!.TrySetResult(null!);
             await applying;
             Assert.False(fixture.Gallery.IsBusy);
@@ -274,7 +316,8 @@ public sealed class WorkspaceLifecycleTests {
     });
 
     [Fact]
-    public Task Export_blocks_close_and_preserves_the_users_explicit_cancel_action() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Export_blocks_close_and_preserves_the_users_explicit_cancel_action() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         fixture.Session.SelectedImage = fixture.AddPhoto("exporting");
         fixture.Session.OutputEditor.DestinationFolder = AppContext.BaseDirectory;
@@ -283,7 +326,8 @@ public sealed class WorkspaceLifecycleTests {
         var window = new MainWindow { DataContext = fixture.Workspace };
         var closed = false;
         window.Closed += (_, _) => closed = true;
-        try {
+        try
+        {
             window.Close();
             Assert.False(closed);
             Assert.True(fixture.Session.IsExporting);
@@ -297,7 +341,9 @@ public sealed class WorkspaceLifecycleTests {
             Assert.True(fixture.Renderer.ExportCancellation.IsCancellationRequested);
             Assert.False(fixture.Session.IsExporting);
             Assert.True(fixture.Workspace.RequestClose());
-        } finally {
+        }
+        finally
+        {
             fixture.Session.CancelExportCommand.Execute(null);
             await exporting;
             window.Close();
@@ -309,9 +355,11 @@ public sealed class WorkspaceLifecycleTests {
     private static Task<bool> ApplyDraftToCheckedPhotosAsync(Fixture fixture) =>
         fixture.Gallery.ApplyDraftAsync(fixture.Instances.CreateDraft(fixture.Session.Images.First(photo => photo.WatermarkInstance is not null).WatermarkInstance!));
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
-        public Fixture() {
+        public Fixture()
+        {
             Repository = new ControlledStudioRepository(Document);
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(Repository)
@@ -323,23 +371,35 @@ public sealed class WorkspaceLifecycleTests {
             Instances = _services.GetRequiredService<GalleryInstanceService>();
         }
         public TemplateLibraryDocument Document { get; } = StudioTestFixtures.Document();
-        public ControlledStudioRepository Repository { get; }
+        public ControlledStudioRepository Repository
+        {
+            get;
+        }
         public ControlledRenderer Renderer { get; } = new();
-        public WorkspaceViewModel Workspace { get; }
+        public WorkspaceViewModel Workspace
+        {
+            get;
+        }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
         public GalleryPhotoSessionViewModel Session => Gallery.Session;
-        public GalleryInstanceService Instances { get; }
-        public ImageItemViewModel AddPhoto(string name) {
+        public GalleryInstanceService Instances
+        {
+            get;
+        }
+        public ImageItemViewModel AddPhoto(string name)
+        {
             var size = new RasterImageSize(100, 100);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-lifecycle-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
-            var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path, ImageFileFormat.Jpeg, size, size, 1), 100) {
+            var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path, ImageFileFormat.Jpeg, size, size, 1), 100)
+            {
                 IsSelected = true,
             };
             photo.WatermarkInstance = Instances.Apply(Document, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }
-        public GalleryFieldEditorViewModel EditCaption(ImageItemViewModel photo, string text) {
+        public GalleryFieldEditorViewModel EditCaption(ImageItemViewModel photo, string text)
+        {
             Session.SelectedImage = photo;
             var field = Gallery.Fields.Single(editor => editor.IsTextContent);
             field.LiteralText = text;
@@ -349,15 +409,23 @@ public sealed class WorkspaceLifecycleTests {
         public void Dispose() => _services.Dispose();
     }
 
-    private sealed class ControlledRenderer : IGalleryTemplateRenderService {
-        public TaskCompletionSource<GalleryPhotoValidationResult>? ValidationGate { get; set; }
-        public CancellationToken ExportCancellation { get; private set; }
+    private sealed class ControlledRenderer : IGalleryTemplateRenderService
+    {
+        public TaskCompletionSource<GalleryPhotoValidationResult>? ValidationGate
+        {
+            get; set;
+        }
+        public CancellationToken ExportCancellation
+        {
+            get; private set;
+        }
         public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) =>
             ValidationGate?.Task ?? Task.FromResult<GalleryPhotoValidationResult>(null!);
         public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
             CancellationToken cancellationToken = default) => Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
         public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-            OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default) {
+            OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
+        {
             ExportCancellation = cancellationToken;
             var completion = new TaskCompletionSource<ExportResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             cancellationToken.Register(() => completion.TrySetResult(new ExportResult(inputs.Count, 0, 0, true, [])));

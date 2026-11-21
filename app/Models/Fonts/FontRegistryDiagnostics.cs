@@ -34,7 +34,10 @@ public sealed class FontResolutionException : InvalidOperationException
         Code = code;
     }
 
-    public FontResolutionErrorCode Code { get; }
+    public FontResolutionErrorCode Code
+    {
+        get;
+    }
 }
 
 public sealed record FontResolution(

@@ -39,10 +39,10 @@ enum class PngFilterStrategy {
 /// final export selects it explicitly.
 /// </summary>
 struct PngEncodeOptions {
-    int compression_level = 6;
-    PngOutputBitDepth output_bit_depth = PngOutputBitDepth::PreserveSource;
-    bool dither_16bit_to_8bit = false;
-    PngFilterStrategy filter_strategy = PngFilterStrategy::Default;
+    int               compression_level    = 6;
+    PngOutputBitDepth output_bit_depth     = PngOutputBitDepth::PreserveSource;
+    bool              dither_16bit_to_8bit = false;
+    PngFilterStrategy filter_strategy      = PngFilterStrategy::Default;
 };
 
 /// <summary>
@@ -51,7 +51,7 @@ struct PngEncodeOptions {
 /// </summary>
 struct PngEncodeTiming {
     std::uint64_t quantization_microseconds = 0;
-    std::uint64_t encoding_microseconds = 0;
+    std::uint64_t encoding_microseconds     = 0;
 };
 
 /// <summary>
@@ -62,24 +62,28 @@ struct PngEncodeTiming {
 /// </summary>
 class PngPreparedImage final {
 public:
-    [[nodiscard]] const DecodedImage& image() const noexcept {
+    [[nodiscard]] const DecodedImage &image() const noexcept
+    {
         return prepared_image_.has_value() ? *prepared_image_ : *source_image_;
     }
 
-    [[nodiscard]] bool was_quantized() const noexcept {
+    [[nodiscard]] bool was_quantized() const noexcept
+    {
         return prepared_image_.has_value();
     }
 
 private:
     friend class PngEncoder;
 
-    explicit PngPreparedImage(const DecodedImage& source_image) noexcept
-        : source_image_(&source_image) {}
+    explicit PngPreparedImage(const DecodedImage &source_image) noexcept
+        : source_image_(&source_image)
+    {}
 
-    explicit PngPreparedImage(DecodedImage&& prepared_image)
-        : prepared_image_(std::move(prepared_image)) {}
+    explicit PngPreparedImage(DecodedImage &&prepared_image)
+        : prepared_image_(std::move(prepared_image))
+    {}
 
-    const DecodedImage* source_image_ = nullptr;
+    const DecodedImage         *source_image_ = nullptr;
     std::optional<DecodedImage> prepared_image_;
 };
 
@@ -96,26 +100,25 @@ public:
     /// Validates image storage and performs requested 16-bit-to-8-bit
     /// quantization at most once. Eight-bit images are borrowed without a copy.
     /// </summary>
-    [[nodiscard]] ImageResult<PngPreparedImage> prepare_for_encoding(
-        const DecodedImage& image,
-        PngOutputBitDepth output_bit_depth,
-        bool dither_16bit_to_8bit,
-        PngEncodeTiming* timing = nullptr) const;
+    [[nodiscard]] ImageResult<PngPreparedImage>
+    prepare_for_encoding(const DecodedImage &image,
+                         PngOutputBitDepth   output_bit_depth,
+                         bool                dither_16bit_to_8bit,
+                         PngEncodeTiming    *timing = nullptr) const;
 
     /// <summary>
     /// Encodes already prepared pixels. It never quantizes or otherwise changes
     /// samples, so only compression level and filter can affect the container.
     /// </summary>
-    [[nodiscard]] ImageResult<EncodedImage> encode_prepared(
-        const PngPreparedImage& prepared_image,
-        int compression_level,
-        PngFilterStrategy filter_strategy,
-        PngEncodeTiming* timing = nullptr) const;
+    [[nodiscard]] ImageResult<EncodedImage>
+    encode_prepared(const PngPreparedImage &prepared_image,
+                    int                     compression_level,
+                    PngFilterStrategy       filter_strategy,
+                    PngEncodeTiming        *timing = nullptr) const;
 
-    [[nodiscard]] ImageResult<EncodedImage> encode(
-        const DecodedImage& image,
-        const PngEncodeOptions& options,
-        PngEncodeTiming* timing = nullptr) const;
+    [[nodiscard]] ImageResult<EncodedImage> encode(const DecodedImage     &image,
+                                                   const PngEncodeOptions &options,
+                                                   PngEncodeTiming        *timing = nullptr) const;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

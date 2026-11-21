@@ -6,7 +6,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioStructureEditorTests {
+public sealed class StudioStructureEditorTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Theory]
@@ -15,7 +16,8 @@ public sealed class StudioStructureEditorTests {
     [InlineData(StudioNewNodeKind.Spacer)]
     [InlineData(StudioNewNodeKind.Rule)]
     [InlineData(StudioNewNodeKind.Logo)]
-    public void Adding_allocates_one_new_identity_and_keeps_existing_structure_and_policy(StudioNewNodeKind kind) {
+    public void Adding_allocates_one_new_identity_and_keeps_existing_structure_and_policy(StudioNewNodeKind kind)
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
@@ -33,10 +35,12 @@ public sealed class StudioStructureEditorTests {
     }
 
     [Fact]
-    public void Grid_add_uses_the_first_free_cell_and_a_full_grid_is_unchanged() {
+    public void Grid_add_uses_the_first_free_cell_and_a_full_grid_is_unchanged()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
-        var grid = root with {
+        var grid = root with
+        {
             Layout = new GridLayout { Rows = [new ContentAxisSize()], Columns = [new ContentAxisSize(), new FillAxisSize()] },
             Children = [root.Children[0] with { Layout = new ChildLayout { Row = 0, Column = 0 } }],
         };
@@ -55,10 +59,12 @@ public sealed class StudioStructureEditorTests {
     }
 
     [Fact]
-    public void Reordering_keeps_node_ids_slot_settings_and_policy_and_stops_at_the_edge() {
+    public void Reordering_keeps_node_ids_slot_settings_and_policy_and_stops_at_the_edge()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
-        var definition = WithRoot(source.Definition, root with {
+        var definition = WithRoot(source.Definition, root with
+        {
             Children = [root.Children[0] with { Layout = new ChildLayout { AlignSelf = CrossAlignment.End } }],
         });
         var editor = new StudioStructureEditor(_serializer);
@@ -76,13 +82,20 @@ public sealed class StudioStructureEditorTests {
     }
 
     [Fact]
-    public void Removing_a_subtree_selects_its_parent_and_leaves_the_source_untouched() {
+    public void Removing_a_subtree_selects_its_parent_and_leaves_the_source_untouched()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
-        var subtree = new ContainerNode {
-            NodeId = "group", Layout = new StackLayout { Direction = StackDirection.Vertical }, Children = root.Children,
+        var subtree = new ContainerNode
+        {
+            NodeId = "group",
+            Layout = new StackLayout { Direction = StackDirection.Vertical },
+            Children = root.Children,
         };
-        var definition = WithRoot(source.Definition, root with { Children = [new ChildSlot { Node = subtree }] });
+        var definition = WithRoot(source.Definition, root with
+        {
+            Children = [new ChildSlot { Node = subtree }]
+        });
         var editor = new StudioStructureEditor(_serializer);
         var result = editor.RemoveNode(definition, subtree.NodeId);
         Assert.Empty(Root(result.Definition).Children);
@@ -91,7 +104,8 @@ public sealed class StudioStructureEditorTests {
     }
 
     [Fact]
-    public void Roots_and_leaf_parents_are_protected_and_unknown_ids_do_not_change_the_source() {
+    public void Roots_and_leaf_parents_are_protected_and_unknown_ids_do_not_change_the_source()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
@@ -105,26 +119,46 @@ public sealed class StudioStructureEditorTests {
     }
 
     [Fact]
-    public void Property_edits_validate_before_returning_and_cannot_bypass_child_ownership_or_node_kind() {
+    public void Property_edits_validate_before_returning_and_cannot_bypass_child_ownership_or_node_kind()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         var root = Root(source.Definition);
         var editor = new StudioStructureEditor(_serializer);
-        var changed = editor.UpdateNode(source.Definition, root with {
-            Enabled = false, Layout = (StackLayout)root.Layout with { Direction = StackDirection.Vertical, Gap = 12 },
+        var changed = editor.UpdateNode(source.Definition, root with
+        {
+            Enabled = false,
+            Layout = (StackLayout)root.Layout with
+            {
+                Direction = StackDirection.Vertical,
+                Gap = 12
+            },
         });
         Assert.False(Root(changed.Definition).Enabled);
         Assert.Equal(12, Assert.IsType<StackLayout>(Root(changed.Definition).Layout).Gap);
         Assert.True(root.Enabled);
         Assert.Throws<JsonException>(() => editor.UpdateNode(source.Definition,
-            root with { Layout = (StackLayout)root.Layout with { Gap = -1 } }));
+            root with
+            {
+                Layout = (StackLayout)root.Layout with
+                {
+                    Gap = -1
+                }
+            }));
         Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
-            root with { Children = [] }));
+            root with
+            {
+                Children = []
+            }));
         Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
-            root with { Size = new NodeSize() }));
+            root with
+            {
+                Size = new NodeSize()
+            }));
         Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
             new SpacerNode { NodeId = root.Children[0].Node.NodeId }));
         var text = (TextNode)root.Children[0].Node;
-        var literal = editor.UpdateNode(source.Definition, text with {
+        var literal = editor.UpdateNode(source.Definition, text with
+        {
             Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Edited" }] },
         });
         Assert.Equal("Edited", Assert.IsType<LiteralSegment>(((TextNode)Root(literal.Definition).Children[0].Node).Content.Segments[0]).Value);
@@ -132,7 +166,11 @@ public sealed class StudioStructureEditorTests {
     }
 
     private static ContainerNode Root(TemplateDefinition definition) => (ContainerNode)definition.InfoBars[0].Root;
-    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with {
-        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }),
+    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
+    {
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with
+        {
+            Root = root
+        }),
     };
 }

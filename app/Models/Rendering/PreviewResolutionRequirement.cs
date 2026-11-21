@@ -12,7 +12,10 @@ public readonly record struct PreviewResolutionRequirement(
     int RequiredCanvasHeight,
     int RequiredSourceLongEdge)
 {
-    public static PreviewResolutionRequirement Invalid { get; } = new(
+    public static PreviewResolutionRequirement Invalid
+    {
+        get;
+    } = new(
         false,
         0d,
         0,

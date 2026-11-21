@@ -16,7 +16,8 @@ public sealed class NativeReviewRequestService
     private readonly TemplateFileRenderService _templates;
 
     public NativeReviewRequestService(ImageService imageService,
-        NativeRenderContractSerializer contractSerializer, TemplateFileRenderService templates) {
+        NativeRenderContractSerializer contractSerializer, TemplateFileRenderService templates)
+    {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _contractSerializer = contractSerializer ?? throw new ArgumentNullException(nameof(contractSerializer));
         _templates = templates ?? throw new ArgumentNullException(nameof(templates));
@@ -39,7 +40,8 @@ public sealed class NativeReviewRequestService
         var output = new NativeOutputImage(outputPath, MapOutputFormat(outputPath),
             IsJpegPath(outputPath) ? NativeRenderContract.DefaultJpegQuality : null);
         // The standalone review executable decodes raw pixels and has no orientation transport.
-        if (sourceImage.Metadata.Orientation is not (null or 1)) {
+        if (sourceImage.Metadata.Orientation is not (null or 1))
+        {
             throw new NotSupportedException(
                 "The standalone native review tool cannot apply EXIF orientation. Use the render command to export oriented v8 photos.");
         }
@@ -47,17 +49,27 @@ public sealed class NativeReviewRequestService
         var renderRequest = _templates.CreateExportRequest(plan, sourceImage, output);
         var json = _contractSerializer.SerializeUtf8(renderRequest);
         var temporaryPath = Path.Combine(Path.GetDirectoryName(requestPath)!, $".{Guid.NewGuid():N}.tmp");
-        try {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
                 stream.Write(json);
                 stream.Flush(flushToDisk: true);
             }
             File.Move(temporaryPath, requestPath, overwrite: false);
-        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
             throw new IOException($"Unable to create native review request '{requestPath}'.", exception);
-        } finally {
-            try { File.Delete(temporaryPath); }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(temporaryPath);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
                 // An orphan temporary file is never advertised as a review request.
             }
         }

@@ -9,9 +9,11 @@ namespace Parergon.TemplateContractTests;
 // One case switches the process-wide UI culture and application resources, so the
 // class joins the serialized localization collection instead of racing other tests.
 [Collection(LocalizationTestCollection.Name)]
-public sealed class ImageDataEditorTests {
+public sealed class ImageDataEditorTests
+{
     [Fact]
-    public void Draft_commits_only_changed_fields_without_rounding_untouched_values() {
+    public void Draft_commits_only_changed_fields_without_rounding_untouched_values()
+    {
         var source = CreateMetadata();
         var draft = new ImageDataEditDraftViewModel(source) { IsoText = "400" };
 
@@ -34,8 +36,10 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Blank_inputs_explicitly_clear_all_editable_values() {
-        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+    public void Blank_inputs_explicitly_clear_all_editable_values()
+    {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata())
+        {
             LensText = "",
             CameraText = " ",
             FocalLengthText = "",
@@ -67,8 +71,10 @@ public sealed class ImageDataEditorTests {
     [InlineData("Infinity")]
     [InlineData("1e999")]
     [InlineData("70mm")]
-    public void Focal_length_and_aperture_reject_nonpositive_or_nonfinite_values(string text) {
-        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+    public void Focal_length_and_aperture_reject_nonpositive_or_nonfinite_values(string text)
+    {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata())
+        {
             FocalLengthText = text,
             ApertureText = text,
         };
@@ -89,7 +95,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("0.4", "0.4")]
     [InlineData("2", "2")]
     [InlineData("1 / 125", "0.008")]
-    public void Shutter_accepts_positive_seconds_and_fractions(string text, string expected) {
+    public void Shutter_accepts_positive_seconds_and_fractions(string text, string expected)
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
         Assert.True(draft.TryCreateOverride(out var patch));
         Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), patch.ShutterSpeedSeconds);
@@ -103,7 +110,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("0")]
     [InlineData("NaN")]
     [InlineData("0.0000000000000000000000000001/9999999999999999999999999999")]
-    public void Shutter_rejects_invalid_or_underflowing_exposures(string text) {
+    public void Shutter_rejects_invalid_or_underflowing_exposures(string text)
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
         Assert.False(draft.TryCreateOverride(out _));
         Assert.True(draft.HasShutterError);
@@ -114,7 +122,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("+2e-2", "0.02")]
     [InlineData("1e-28", "0.0000000000000000000000000001")]
     [InlineData("79228162514264337593543950335", "79228162514264337593543950335")]
-    public void Shutter_preserves_whitespace_float_syntax_and_decimal_limits(string text, string expected) {
+    public void Shutter_preserves_whitespace_float_syntax_and_decimal_limits(string text, string expected)
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
 
         Assert.True(draft.TryCreateOverride(out var patch));
@@ -136,7 +145,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("79228162514264337593543950335/0.1")]
     [InlineData("1e-29")]
     [InlineData("1/1e-29")]
-    public void Shutter_rejects_empty_fraction_parts_separators_and_decimal_overflow(string text) {
+    public void Shutter_rejects_empty_fraction_parts_separators_and_decimal_overflow(string text)
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
 
         Assert.False(draft.TryCreateOverride(out var patch));
@@ -149,7 +159,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("")]
     [InlineData(" \t\r\n")]
     [InlineData("\u00A0\u2003")]
-    public void Blank_shutter_inputs_explicitly_clear_the_original_exposure(string text) {
+    public void Blank_shutter_inputs_explicitly_clear_the_original_exposure(string text)
+    {
         var source = CreateMetadata();
         var draft = new ImageDataEditDraftViewModel(source) { ShutterText = text };
 
@@ -166,7 +177,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("1/50", false)]
     [InlineData("1 / 50", true)]
     [InlineData("0.02", true)]
-    public void Shutter_change_detection_compares_the_original_text_even_when_values_match(string text, bool hasShutter) {
+    public void Shutter_change_detection_compares_the_original_text_even_when_values_match(string text, bool hasShutter)
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
 
         Assert.True(draft.TryCreateOverride(out var patch));
@@ -177,7 +189,8 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Iso_and_captured_errors_hold_the_whole_edit_until_valid() {
+    public void Iso_and_captured_errors_hold_the_whole_edit_until_valid()
+    {
         var submissions = new List<ImageMetadataOverride>();
         var model = new ImageDataViewModel(applyOverride: submissions.Add);
         model.SetImage(Presentation(), CreateMetadata());
@@ -203,7 +216,8 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Camera_edits_keep_a_matching_make_but_clear_it_for_a_different_full_name() {
+    public void Camera_edits_keep_a_matching_make_but_clear_it_for_a_different_full_name()
+    {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { CameraText = "Sony ILCE-7RM5" };
         Assert.True(draft.TryCreateOverride(out var sameMake));
         Assert.Equal("SONY", sameMake.CameraMake);
@@ -220,8 +234,10 @@ public sealed class ImageDataEditorTests {
     [InlineData("NIKON Z50_2")]
     [InlineData("NIKON Z 5_2C")]
     [InlineData("Nikon Z fc")]
-    public void Camera_edits_preserve_the_complete_entered_model_and_matching_manufacturer(string text) {
-        var source = new ImageMetadata {
+    public void Camera_edits_preserve_the_complete_entered_model_and_matching_manufacturer(string text)
+    {
+        var source = new ImageMetadata
+        {
             CameraMake = "NIKON CORPORATION",
             CameraModel = "NIKON Z 30",
         };
@@ -240,7 +256,8 @@ public sealed class ImageDataEditorTests {
     [InlineData("SONY", "Sony")]
     [InlineData("NIKON CORPORATION", "Nikon")]
     [InlineData("NIKON CORPORATION", "NIKON CORPORATION")]
-    public void Camera_brand_without_a_model_retains_the_manufacturer_only(string make, string text) {
+    public void Camera_brand_without_a_model_retains_the_manufacturer_only(string make, string text)
+    {
         var draft = new ImageDataEditDraftViewModel(new ImageMetadata { CameraMake = make }) { CameraText = text };
 
         Assert.True(draft.TryCreateOverride(out var patch));
@@ -250,8 +267,10 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Edited_camera_and_lens_values_remain_single_line() {
-        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) {
+    public void Edited_camera_and_lens_values_remain_single_line()
+    {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata())
+        {
             CameraText = "Nikon\nZ 8",
             LensText = "Example\r\nLens",
         };
@@ -262,11 +281,13 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public Task Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var originalCulture = CultureInfo.CurrentUICulture;
         var originalDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
         var localization = new LocalizationService("en-US", preferencePath: null);
-        try {
+        try
+        {
             var submissions = new List<ImageMetadataOverride>();
             var model = new ImageDataViewModel(localization, submissions.Add);
             model.SetImage(Presentation(), CreateMetadata());
@@ -290,7 +311,8 @@ public sealed class ImageDataEditorTests {
             Assert.False(model.IsEditing);
             Assert.Null(model.Draft);
         }
-        finally {
+        finally
+        {
             localization.SetCulture(originalCulture.Name);
             CultureInfo.DefaultThreadCurrentUICulture = originalDefaultCulture;
             CultureInfo.CurrentUICulture = originalCulture;
@@ -298,7 +320,8 @@ public sealed class ImageDataEditorTests {
     });
 
     [Fact]
-    public void Loading_or_switching_images_cancels_drafts_and_missing_exif_remains_editable() {
+    public void Loading_or_switching_images_cancels_drafts_and_missing_exif_remains_editable()
+    {
         var submissions = new List<ImageMetadataOverride>();
         var model = new ImageDataViewModel(applyOverride: submissions.Add);
         Assert.False(model.CanEdit);
@@ -321,7 +344,8 @@ public sealed class ImageDataEditorTests {
     }
 
     [Fact]
-    public void Untouched_completion_does_not_submit_or_rewrite_original_camera_or_date() {
+    public void Untouched_completion_does_not_submit_or_rewrite_original_camera_or_date()
+    {
         var submissions = new List<ImageMetadataOverride>();
         var model = new ImageDataViewModel(applyOverride: submissions.Add);
         model.SetImage(Presentation(), CreateMetadata());
@@ -339,7 +363,8 @@ public sealed class ImageDataEditorTests {
             new("Captured", "2026-05-02 19:17:17"), new("ICC Profile", "Rec.2020")],
         clipboard);
 
-    private static ImageMetadata CreateMetadata() => new() {
+    private static ImageMetadata CreateMetadata() => new()
+    {
         CameraMake = "SONY",
         CameraModel = "ILCE-7M4",
         LensMake = "SIGMA",

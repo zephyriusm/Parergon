@@ -1,14 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Media.Imaging;
 using Avalonia.Layout;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Models.Templates;
+using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
@@ -23,9 +23,11 @@ namespace Parergon.TemplateContractTests;
 
 // The shell test initializes localization, rewriting shared application resources.
 [Collection(LocalizationTestCollection.Name)]
-public sealed class WorkspaceNavigationTests {
+public sealed class WorkspaceNavigationTests
+{
     [Fact]
-    public Task Navigation_preserves_photo_instance_and_independent_studio_draft() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Navigation_preserves_photo_instance_and_independent_studio_draft() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var gallery = workspace.Gallery.Session;
@@ -57,7 +59,8 @@ public sealed class WorkspaceNavigationTests {
     });
 
     [Fact]
-    public Task Saving_allows_workspace_switches_but_blocks_exit_and_never_switches_back_on_completion() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Saving_allows_workspace_switches_but_blocks_exit_and_never_switches_back_on_completion() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         using var services = CreateServices(repository);
@@ -80,13 +83,18 @@ public sealed class WorkspaceNavigationTests {
         Assert.True(workspace.IsGalleryActive);
         Assert.False(workspace.Studio.IsSaving);
         Assert.Equal("Published copy", workspace.Studio.DraftDisplayName);
-        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh) await refresh;
+        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh)
+        {
+            await refresh;
+        }
+
         Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Published copy");
         Assert.True(workspace.RequestClose());
     });
 
     [Fact]
-    public Task Returning_to_gallery_refreshes_entries_published_in_studio() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Returning_to_gallery_refreshes_entries_published_in_studio() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source);
         using var services = CreateServices(repository);
@@ -100,13 +108,18 @@ public sealed class WorkspaceNavigationTests {
         Assert.DoesNotContain(workspace.Gallery.LibraryEntries, entry => entry.Name == "Studio library copy");
 
         workspace.ShowGalleryCommand.Execute(null);
-        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh) await refresh;
+        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh)
+        {
+            await refresh;
+        }
+
         Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Studio library copy");
         Assert.False(workspace.Gallery.HasError, workspace.Gallery.Error);
     });
 
     [Fact]
-    public Task Empty_gallery_cannot_open_an_invisible_template_edit_session_or_manage_library_entries() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Empty_gallery_cannot_open_an_invisible_template_edit_session_or_manage_library_entries() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var gallery = workspace.Gallery.Session;
@@ -123,13 +136,17 @@ public sealed class WorkspaceNavigationTests {
     [InlineData(false)]
     [InlineData(true)]
     public Task Studio_exit_protection_runs_in_either_workspace_and_cancel_preserves_the_draft(bool showStudio) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var services = CreateServices();
             var workspace = services.GetRequiredService<WorkspaceViewModel>();
             var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
             workspace.Studio.OpenDraft(draft);
             draft.SetInputBuffer("name", "pending");
-            if (showStudio) workspace.ShowStudioCommand.Execute(null);
+            if (showStudio)
+            {
+                workspace.ShowStudioCommand.Execute(null);
+            }
 
             Assert.False(workspace.RequestClose());
             Assert.True(workspace.IsCloseConfirmationOpen);
@@ -150,7 +167,8 @@ public sealed class WorkspaceNavigationTests {
         });
 
     [Fact]
-    public Task Window_close_cancels_for_dirty_studio_and_closes_the_session_only_after_confirmation() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Window_close_cancels_for_dirty_studio_and_closes_the_session_only_after_confirmation() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -168,12 +186,14 @@ public sealed class WorkspaceNavigationTests {
     });
 
     [Fact]
-    public Task Shell_tabs_keep_both_views_alive_and_close_confirmation_is_global() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Shell_tabs_keep_both_views_alive_and_close_confirmation_is_global() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var services = CreateServices();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         services.GetRequiredService<ILocalizationService>().Initialize();
         var window = new MainWindow { DataContext = workspace };
-        try {
+        try
+        {
             Arrange(window);
             var gallery = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var studio = window.FindControl<StudioView>("StudioWorkspaceView")!;
@@ -204,28 +224,37 @@ public sealed class WorkspaceNavigationTests {
             Assert.True(window.FindControl<Border>("StudioExitConfirmation")!.IsVisible);
             Capture(window, "studio-exit");
             workspace.CancelCloseCommand.Execute(null);
-        } finally {
+        }
+        finally
+        {
             window.DataContext = null;
             window.Close();
         }
     });
 
-    private static ServiceProvider CreateServices(ITemplateLibraryRepository? repository = null) {
+    private static ServiceProvider CreateServices(ITemplateLibraryRepository? repository = null)
+    {
         var registrations = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
             .AddSingleton(new ApplicationConfigurationService(null, null))
             ;
-        if (repository is not null) registrations.AddSingleton(repository);
+        if (repository is not null)
+        {
+            registrations.AddSingleton(repository);
+        }
+
         return registrations.BuildServiceProvider();
     }
 
-    private static void Arrange(Window window) {
+    private static void Arrange(Window window)
+    {
         window.Measure(new Size(1280, 780));
         window.Arrange(new Rect(0, 0, 1280, 780));
         window.UpdateLayout();
         var content = (Control)window.Content!;
         // Hidden test windows do not schedule layout passes when a workspace becomes visible.
-        foreach (var child in content.GetVisualDescendants().OfType<Layoutable>()) {
+        foreach (var child in content.GetVisualDescendants().OfType<Layoutable>())
+        {
             child.InvalidateMeasure();
             child.InvalidateArrange();
         }
@@ -236,9 +265,14 @@ public sealed class WorkspaceNavigationTests {
         content.UpdateLayout();
     }
 
-    private static void Capture(Window window, string name) {
+    private static void Capture(Window window, string name)
+    {
         var directory = Environment.GetEnvironmentVariable("PARERGON_WORKSPACE_REVIEW_DIRECTORY");
-        if (string.IsNullOrEmpty(directory)) return;
+        if (string.IsNullOrEmpty(directory))
+        {
+            return;
+        }
+
         Directory.CreateDirectory(directory);
         using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 780));
         bitmap.Render((Visual)window.Content!);

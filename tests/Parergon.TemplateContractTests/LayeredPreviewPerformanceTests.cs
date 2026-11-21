@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -8,15 +8,15 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
-using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Rendering.Containers;
-using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
 using Parergon.App.ViewModels;
 using Xunit;
 
@@ -24,9 +24,11 @@ namespace Parergon.TemplateContractTests;
 
 // Opt-in measurements, with no fragile machine-speed assertion in the normal
 // suite. Both producers use the same proxy, source, composition rules and fonts.
-public sealed class LayeredPreviewPerformanceTests {
+public sealed class LayeredPreviewPerformanceTests
+{
     [Fact(Explicit = true)]
-    public async Task Measure_template_switching() {
+    public async Task Measure_template_switching()
+    {
 #if DEBUG
         await Task.CompletedTask;
         throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
@@ -73,7 +75,8 @@ public sealed class LayeredPreviewPerformanceTests {
     }
 
     [Fact(Explicit = true)]
-    public async Task Measure_rapid_template_switching() {
+    public async Task Measure_rapid_template_switching()
+    {
 #if DEBUG
         await Task.CompletedTask;
         throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
@@ -131,7 +134,8 @@ public sealed class LayeredPreviewPerformanceTests {
     }
 
     [Fact(Explicit = true)]
-    public void Measure_full_and_layered_preview_edits() {
+    public void Measure_full_and_layered_preview_edits()
+    {
 #if DEBUG
         throw new InvalidOperationException("Run this measurement in Release with the Release native renderer.");
 #else
@@ -221,7 +225,8 @@ public sealed class LayeredPreviewPerformanceTests {
 
     private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
-    private static void Save(string name, object result) {
+    private static void Save(string name, object result)
+    {
         var outputDirectory = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_OUTPUT")
             ?? Path.Combine(AppContext.BaseDirectory, "test-artifacts", $"layered-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(outputDirectory);
@@ -230,27 +235,49 @@ public sealed class LayeredPreviewPerformanceTests {
         Console.WriteLine(outputPath);
     }
 
-    private static TemplateDefinition ChangeFontSize(TemplateDefinition definition) {
+    private static TemplateDefinition ChangeFontSize(TemplateDefinition definition)
+    {
         static StyleValue<DesignFontSize>? Size(StyleValue<DesignFontSize>? style) => style?.Value is { } size
-            ? style with { Value = size with { Value = size.Value * 1.5 } } : style;
-        static TextStyle? Style(TextStyle? style) => style is null ? null : style with { FontSize = Size(style.FontSize) };
-        static DesignNode Node(DesignNode node) {
-            var styled = node with { TextStyle = Style(node.TextStyle) };
-            return styled is ContainerNode container ? container with {
+            ? style with
+            {
+                Value = size with
+                {
+                    Value = size.Value * 1.5
+                }
+            } : style;
+        static TextStyle? Style(TextStyle? style) => style is null ? null : style with
+        {
+            FontSize = Size(style.FontSize)
+        };
+        static DesignNode Node(DesignNode node)
+        {
+            var styled = node with
+            {
+                TextStyle = Style(node.TextStyle)
+            };
+            return styled is ContainerNode container ? container with
+            {
                 Children = container.Children.Select(slot => slot with { Node = Node(slot.Node) }).ToImmutableArray(),
             } : styled;
         }
-        return definition with {
+        return definition with
+        {
             RootTextStyle = Style(definition.RootTextStyle)!,
             TextStyles = definition.TextStyles.Select(style => style with { FontSize = Size(style.FontSize) }).ToImmutableArray(),
             InfoBars = definition.InfoBars.Select(bar => bar with { TextStyle = Style(bar.TextStyle), Root = (ContainerNode)Node(bar.Root) }).ToImmutableArray(),
         };
     }
 
-    private sealed class SampleMetadata : IImageMetadataSource {
-        public ImageMetadata Read(ImageMetadataReadRequest request) => new() {
-            CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
-            FocalLengthMillimeters = 35, Aperture = 5.6, ShutterSpeedSeconds = 0.004m,
+    private sealed class SampleMetadata : IImageMetadataSource
+    {
+        public ImageMetadata Read(ImageMetadataReadRequest request) => new()
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "NIKON Z50_2",
+            Iso = 100,
+            FocalLengthMillimeters = 35,
+            Aperture = 5.6,
+            ShutterSpeedSeconds = 0.004m,
         };
     }
 }

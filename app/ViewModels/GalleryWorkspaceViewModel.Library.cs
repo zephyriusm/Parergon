@@ -2,14 +2,21 @@ using System.Windows.Input;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryWorkspaceViewModel {
+public sealed partial class GalleryWorkspaceViewModel
+{
     private GalleryTemplateLibraryViewModel? _galleryLibrary;
     private ICommand? _libraryEditInStudioCommand;
 
-    public ICommand? LibraryEditInStudioCommand {
+    public ICommand? LibraryEditInStudioCommand
+    {
         get => _libraryEditInStudioCommand;
-        internal set {
-            if (!SetProperty(ref _libraryEditInStudioCommand, value)) return;
+        internal set
+        {
+            if (!SetProperty(ref _libraryEditInStudioCommand, value))
+            {
+                return;
+            }
+
             _galleryLibrary?.SetEditInStudioCommand(value);
         }
     }

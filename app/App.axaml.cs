@@ -10,15 +10,19 @@ using Parergon.App.Views;
 
 namespace Parergon.App;
 
-public partial class App : Application {
+public partial class App : Application
+{
     private ServiceProvider? _serviceProvider;
 
-    public override void Initialize() {
+    public override void Initialize()
+    {
         AvaloniaXamlLoader.Load(this);
     }
 
-    public override void OnFrameworkInitializationCompleted() {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
             _serviceProvider = new ServiceCollection()
                 .AddWatermarkApplication()
                 .BuildServiceProvider();
@@ -27,7 +31,8 @@ public partial class App : Application {
             localizationService.Initialize();
             _serviceProvider.GetRequiredService<IThemeService>().Initialize();
             var workspace = _serviceProvider.GetRequiredService<WorkspaceViewModel>();
-            desktop.MainWindow = new MainWindow(localizationService) {
+            desktop.MainWindow = new MainWindow(localizationService)
+            {
                 DataContext = workspace,
             };
             desktop.Exit += OnDesktopExit;
@@ -36,7 +41,8 @@ public partial class App : Application {
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs e) {
+    private void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
+    {
         _serviceProvider?.Dispose();
         _serviceProvider = null;
     }

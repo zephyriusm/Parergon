@@ -6,9 +6,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class FontRegistryTests {
+public sealed class FontRegistryTests
+{
     [Fact]
-    public void Registry_uses_fonts_json_as_the_only_identity_source() {
+    public void Registry_uses_fonts_json_as_the_only_identity_source()
+    {
         using var directory = new TemporaryFontDirectory();
         var regularPath = directory.Add("PingFangSC-Regular.ttf");
         directory.Add("unregistered-font.ttf");
@@ -28,7 +30,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_accepts_block_and_line_comments_without_registering_example_variants() {
+    public void Registry_accepts_block_and_line_comments_without_registering_example_variants()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", """
@@ -53,7 +56,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Resolve_returns_the_exact_registered_font_id_and_final_path() {
+    public void Resolve_returns_the_exact_registered_font_id_and_final_path()
+    {
         using var directory = new TemporaryFontDirectory();
         var mediumPath = directory.Add("PingFangSC-Medium.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", """
@@ -80,7 +84,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Resolve_unknown_font_uses_configured_manifest_default_with_warning() {
+    public void Resolve_unknown_font_uses_configured_manifest_default_with_warning()
+    {
         using var directory = new TemporaryFontDirectory();
         var regularPath = directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
@@ -94,7 +99,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Resolve_required_never_uses_the_registry_fallback_chain() {
+    public void Resolve_required_never_uses_the_registry_fallback_chain()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
@@ -107,7 +113,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Resolve_unavailable_default_uses_first_available_manifest_entry_in_order() {
+    public void Resolve_unavailable_default_uses_first_available_manifest_entry_in_order()
+    {
         using var directory = new TemporaryFontDirectory();
         var fallbackPath = directory.Add("SourceHanSansSC-Regular.otf");
         directory.WriteManifest("font.pingfang-sc.regular", """
@@ -135,7 +142,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Resolve_throws_only_when_no_registered_font_file_is_usable() {
+    public void Resolve_throws_only_when_no_registered_font_file_is_usable()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.WriteManifest("font.pingfang-sc.regular", """
             {
@@ -154,7 +162,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_reports_duplicate_id_and_keeps_the_first_manifest_entry() {
+    public void Registry_reports_duplicate_id_and_keeps_the_first_manifest_entry()
+    {
         using var directory = new TemporaryFontDirectory();
         var firstPath = directory.Add("First.ttf");
         directory.Add("Second.ttf");
@@ -179,7 +188,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_does_not_scan_when_manifest_is_missing_or_invalid() {
+    public void Registry_does_not_scan_when_manifest_is_missing_or_invalid()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
 
@@ -200,7 +210,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_resolves_a_nested_collection_and_its_named_instance_without_scanning() {
+    public void Registry_resolves_a_nested_collection_and_its_named_instance_without_scanning()
+    {
         using var directory = new TemporaryFontDirectory();
         Directory.CreateDirectory(System.IO.Path.Combine(directory.Path, "Family"));
         var path = directory.Add("Family/font.otf.ttc");
@@ -235,7 +246,8 @@ public sealed class FontRegistryTests {
     [InlineData(65536, 0)]
     [InlineData(0, -1)]
     [InlineData(0, 32768)]
-    public void Registry_rejects_indices_that_cannot_select_a_font_face(int faceIndex, int instanceIndex) {
+    public void Registry_rejects_indices_that_cannot_select_a_font_face(int faceIndex, int instanceIndex)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
@@ -254,7 +266,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_expands_native_italic_with_shared_weights_and_named_instances() {
+    public void Registry_expands_native_italic_with_shared_weights_and_named_instances()
+    {
         using var directory = new TemporaryFontDirectory();
         var uprightPath = directory.Add("Variable.ttf");
         var italicPath = directory.Add("Variable-Italic.ttf");
@@ -293,7 +306,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Variant_overrides_shared_files_indices_and_descriptive_metadata() {
+    public void Variant_overrides_shared_files_indices_and_descriptive_metadata()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("Family.ttc");
         directory.Add("Family-Italic.ttc");
@@ -336,7 +350,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_does_not_expand_a_second_italic_from_an_explicit_italic_variant() {
+    public void Registry_does_not_expand_a_second_italic_from_an_explicit_italic_variant()
+    {
         using var directory = new TemporaryFontDirectory();
         var path = directory.Add("Italic.otf");
         directory.WriteManifest("font.family.italic", """
@@ -358,7 +373,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Registry_reports_duplicate_family_keys_and_keeps_the_first_family() {
+    public void Registry_reports_duplicate_family_keys_and_keeps_the_first_family()
+    {
         using var directory = new TemporaryFontDirectory();
         var firstPath = directory.Add("First.ttf");
         directory.Add("Second.ttf");
@@ -389,7 +405,8 @@ public sealed class FontRegistryTests {
     [InlineData("{\"weight\": 0}")]
     [InlineData("{\"weight\": 400, \"faceIndex\": 65536}")]
     [InlineData("{\"weight\": 400, \"file\": \"bad.woff\"}")]
-    public void Invalid_variant_does_not_discard_other_variants(string invalidVariant) {
+    public void Invalid_variant_does_not_discard_other_variants(string invalidVariant)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
@@ -416,7 +433,8 @@ public sealed class FontRegistryTests {
     [InlineData("{\"name\": \"Bad\", \"variants\": []}")]
     [InlineData("{\"name\": \"Bad\", \"variants\": {}}")]
     [InlineData("{\"variants\": {\"regular\": {\"weight\": 400}}}")]
-    public void Invalid_family_does_not_discard_other_families(string invalidFamily) {
+    public void Invalid_family_does_not_discard_other_families(string invalidFamily)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
@@ -441,7 +459,8 @@ public sealed class FontRegistryTests {
     [InlineData("family", "regular-italic-")]
     [InlineData("family", "extra--bold")]
     [InlineData("family", "")]
-    public void Registry_rejects_keys_that_cannot_form_stable_ids(string familyKey, string variantKey) {
+    public void Registry_rejects_keys_that_cannot_form_stable_ids(string familyKey, string variantKey)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
@@ -464,7 +483,8 @@ public sealed class FontRegistryTests {
     [InlineData("absolute")]
     [InlineData("bad.woff")]
     [InlineData("bad\0.ttf")]
-    public void Registry_rejects_font_paths_outside_the_supported_asset_contract(string file) {
+    public void Registry_rejects_font_paths_outside_the_supported_asset_contract(string file)
+    {
         using var directory = new TemporaryFontDirectory();
         var path = directory.Add("font.ttf");
         var relativePath = file == "absolute" ? path : file;
@@ -490,7 +510,8 @@ public sealed class FontRegistryTests {
     [InlineData("{\"version\":2,\"families\":null}")]
     [InlineData("{\"families\":{}}")]
     [InlineData("[]")]
-    public void Registry_requires_version_two_and_a_families_object(string json) {
+    public void Registry_requires_version_two_and_a_families_object(string json)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteRawManifest(json);
@@ -503,7 +524,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Glyph_fallback_queues_preserve_script_order_and_unavailable_registered_files() {
+    public void Glyph_fallback_queues_preserve_script_order_and_unavailable_registered_files()
+    {
         using var directory = new TemporaryFontDirectory();
         var sourceHanPath = directory.Add("SourceHan.otf");
         var montserratPath = directory.Add("Montserrat.ttf");
@@ -528,7 +550,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Glyph_fallback_uses_nearest_native_style_and_synthesizes_missing_styles() {
+    public void Glyph_fallback_uses_nearest_native_style_and_synthesizes_missing_styles()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("Primary.ttf");
         var nativeItalic = directory.Add("NativeItalic.ttf");
@@ -571,7 +594,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Text_resolution_keeps_missing_primary_for_per_glyph_native_fallback() {
+    public void Text_resolution_keeps_missing_primary_for_per_glyph_native_fallback()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("SourceHan.otf");
         directory.WriteManifest("font.source-han-sans-sc.regular", FallbackFamilies, FallbackQueueJson);
@@ -585,7 +609,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Glyph_fallback_prefers_real_bold_with_synthetic_italic_over_regular_native_italic() {
+    public void Glyph_fallback_prefers_real_bold_with_synthetic_italic_over_regular_native_italic()
+    {
         using var directory = new TemporaryFontDirectory();
         var boldPath = directory.Add("Bold.ttf");
         directory.Add("Italic.ttf");
@@ -616,7 +641,8 @@ public sealed class FontRegistryTests {
     [InlineData("Hello 世界", "Montserrat")]
     [InlineData("123", "Montserrat")]
     [InlineData("!", "Montserrat")]
-    public void Unknown_text_font_preserves_script_queues_with_an_unavailable_primary(string text, string expectedFamily) {
+    public void Unknown_text_font_preserves_script_queues_with_an_unavailable_primary(string text, string expectedFamily)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFang.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", FallbackFamilies, FallbackQueueJson);
@@ -632,7 +658,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Unknown_mixed_text_never_uses_available_queue_head_as_its_primary() {
+    public void Unknown_mixed_text_never_uses_available_queue_head_as_its_primary()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("SourceHan.otf");
         directory.Add("Montserrat.ttf");
@@ -650,7 +677,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Unknown_text_font_leaves_an_empty_script_queue_for_native_to_report() {
+    public void Unknown_text_font_leaves_an_empty_script_queue_for_native_to_report()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("Montserrat.ttf");
         directory.WriteManifest("font.montserrat.regular", FallbackFamilies,
@@ -666,7 +694,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Absent_glyph_fallback_queues_use_the_declared_font_resolution_contract() {
+    public void Absent_glyph_fallback_queues_use_the_declared_font_resolution_contract()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
@@ -683,7 +712,8 @@ public sealed class FontRegistryTests {
     [InlineData("[]")]
     [InlineData("{\"chinese\":\"pingfang-sc\",\"latin\":[]}")]
     [InlineData("{\"chinese\":[],\"latin\":[42,\"font.pingfang-sc.regular\",\"missing-family\"]}")]
-    public void Malformed_glyph_fallback_configuration_warns_without_discarding_fonts(string queuesJson) {
+    public void Malformed_glyph_fallback_configuration_warns_without_discarding_fonts(string queuesJson)
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily, queuesJson);
@@ -699,7 +729,8 @@ public sealed class FontRegistryTests {
     }
 
     [Fact]
-    public void Duplicate_glyph_fallback_families_keep_the_first_queue_entry() {
+    public void Duplicate_glyph_fallback_families_keep_the_first_queue_entry()
+    {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily,
@@ -750,23 +781,30 @@ public sealed class FontRegistryTests {
         }
         """;
 
-    private sealed class TemporaryFontDirectory : IDisposable {
-        public TemporaryFontDirectory() {
+    private sealed class TemporaryFontDirectory : IDisposable
+    {
+        public TemporaryFontDirectory()
+        {
             Path = System.IO.Path.Combine(
                 System.IO.Path.GetTempPath(),
                 "Parergon-FontRegistry-v2-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path);
         }
 
-        public string Path { get; }
+        public string Path
+        {
+            get;
+        }
 
-        public string Add(string fileName) {
+        public string Add(string fileName)
+        {
             var path = System.IO.Path.Combine(Path, fileName);
             File.WriteAllText(path, "font-registry-test-resource");
             return path;
         }
 
-        public void WriteManifest(string defaultFontId, string familiesJson, string? fallbackQueuesJson = null) {
+        public void WriteManifest(string defaultFontId, string familiesJson, string? fallbackQueuesJson = null)
+        {
             WriteRawManifest(
                 "{\n"
                 + "  \"version\": 2,\n"
@@ -776,12 +814,15 @@ public sealed class FontRegistryTests {
                 + "}");
         }
 
-        public void WriteRawManifest(string json) {
+        public void WriteRawManifest(string json)
+        {
             File.WriteAllText(System.IO.Path.Combine(Path, "fonts.json"), json);
         }
 
-        public void Dispose() {
-            if (Directory.Exists(Path)) {
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
                 Directory.Delete(Path, recursive: true);
             }
         }

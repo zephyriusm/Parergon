@@ -7,9 +7,9 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
-using Parergon.App.Services.Localization;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.ViewModels;
@@ -19,9 +19,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class TemplateLibraryBrowserTests {
+public sealed class TemplateLibraryBrowserTests
+{
     [Fact]
-    public Task Actual_views_bind_filters_cards_management_and_language_at_1280_by_780() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Actual_views_bind_filters_cards_management_and_language_at_1280_by_780() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var localization = new LocalizationService("en-US", preferencePath: null);
         localization.Initialize();
         var serializer = new TemplateDocumentSerializer();
@@ -31,8 +33,16 @@ public sealed class TemplateLibraryBrowserTests {
         var documents = (await bundled.LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.IsSuccess).Select(result => result.Document!).ToArray();
         var classic = documents.Single(document => document.TemplateId == "builtin.classic-camera-v8");
         var userId = Guid.NewGuid().ToString("N");
-        var user = classic with { TemplateId = userId, Name = "User camera", Source = TemplateSourceKind.User,
-            CurrentRevision = classic.CurrentRevision with { TemplateId = userId } };
+        var user = classic with
+        {
+            TemplateId = userId,
+            Name = "User camera",
+            Source = TemplateSourceKind.User,
+            CurrentRevision = classic.CurrentRevision with
+            {
+                TemplateId = userId
+            }
+        };
         var repository = new ViewLibrary([.. documents, user]);
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton<ILocalizationService>(localization).AddSingleton<ITemplateLibraryRepository>(repository)
@@ -40,7 +50,8 @@ public sealed class TemplateLibraryBrowserTests {
             .BuildServiceProvider();
         var workspace = services.GetRequiredService<WorkspaceViewModel>();
         var window = new MainWindow(localization) { DataContext = workspace, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
             var browser = workspace.Gallery.LibraryBrowser;
@@ -89,25 +100,40 @@ public sealed class TemplateLibraryBrowserTests {
             var studioView = window.FindControl<StudioView>("StudioWorkspaceView")!;
             Assert.True(studioView.FindControl<TreeView>("StudioStructureTree")!.Bounds.Height > 0);
             Capture("studio-library-design-opened");
-        } finally {
+        }
+        finally
+        {
             window.DataContext = null;
             window.Close();
             workspace.Studio.ActiveDraft?.Close();
         }
 
-        void Arrange() {
+        void Arrange()
+        {
             window.Measure(new Size(1280, 780));
             window.Arrange(new Rect(0, 0, 1280, 780));
             window.UpdateLayout();
             var content = (Control)window.Content!;
-            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>()) { child.InvalidateMeasure(); child.InvalidateArrange(); }
-            content.InvalidateMeasure(); content.InvalidateArrange();
-            content.Measure(new Size(1280, 780)); content.Arrange(new Rect(0, 0, 1280, 780)); content.UpdateLayout();
+            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>())
+            {
+                child.InvalidateMeasure();
+                child.InvalidateArrange();
+            }
+            content.InvalidateMeasure();
+            content.InvalidateArrange();
+            content.Measure(new Size(1280, 780));
+            content.Arrange(new Rect(0, 0, 1280, 780));
+            content.UpdateLayout();
         }
 
-        void Capture(string name) {
+        void Capture(string name)
+        {
             var directory = Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY");
-            if (string.IsNullOrWhiteSpace(directory)) return;
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                return;
+            }
+
             Arrange();
             Directory.CreateDirectory(directory);
             using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 780));
@@ -117,7 +143,8 @@ public sealed class TemplateLibraryBrowserTests {
     });
 
     [Fact]
-    public void Frame_parent_and_direction_children_follow_structure_in_both_sources() {
+    public void Frame_parent_and_direction_children_follow_structure_in_both_sources()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         Assert.Equal(5, browser.VisibleEntries.Count);
@@ -137,7 +164,8 @@ public sealed class TemplateLibraryBrowserTests {
     }
 
     [Fact]
-    public void Search_matches_name_description_and_tags_and_collection_updates_preserve_filter() {
+    public void Search_matches_name_description_and_tags_and_collection_updates_preserve_filter()
+    {
         var entries = Entries();
         using var browser = new TemplateLibraryBrowserViewModel(entries, LocalizationService.English);
         browser.SearchText = "TRAVEL Camera";
@@ -146,7 +174,11 @@ public sealed class TemplateLibraryBrowserTests {
         var original = entries.Single(entry => entry.TemplateId == "vertical");
         entries.Remove(original);
         Assert.True(browser.IsEmpty);
-        entries.Add(new StudioLibraryEntryViewModel(original.Document with { Name = "Another camera", EntryVersion = 8 }));
+        entries.Add(new StudioLibraryEntryViewModel(original.Document with
+        {
+            Name = "Another camera",
+            EntryVersion = 8
+        }));
         Assert.Equal("Another camera", Assert.Single(browser.VisibleEntries).Name);
         Assert.Contains("1", browser.CountLabel);
         browser.SearchText = "unmatched";
@@ -154,7 +186,8 @@ public sealed class TemplateLibraryBrowserTests {
     }
 
     [Fact]
-    public async Task Studio_renames_and_deletes_only_after_confirmation_without_modifying_open_draft() {
+    public async Task Studio_renames_and_deletes_only_after_confirmation_without_modifying_open_draft()
+    {
         var document = StudioTestFixtures.Document();
         var repository = new MemoryLibrary(document);
         using var studio = StudioMinimumLoopTests.CreateWorkspace(repository);
@@ -188,7 +221,8 @@ public sealed class TemplateLibraryBrowserTests {
     }
 
     [Fact]
-    public async Task Built_ins_are_read_only_and_stale_entry_operations_keep_the_library() {
+    public async Task Built_ins_are_read_only_and_stale_entry_operations_keep_the_library()
+    {
         using var builtInStudio = StudioMinimumLoopTests.CreateWorkspace(new MemoryLibrary(StudioTestFixtures.Document(true)));
         await builtInStudio.InitializeAsync(TestContext.Current.CancellationToken);
         Assert.False(builtInStudio.RenameLibraryEntryCommand.CanExecute(null));
@@ -213,48 +247,89 @@ public sealed class TemplateLibraryBrowserTests {
         Entry("composite", TemplateCategory.Composite, false, "Composite"),
     ];
 
-    private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category, bool builtIn, string name, string tag = "") {
+    private static StudioLibraryEntryViewModel Entry(string id, TemplateCategory category, bool builtIn, string name, string tag = "")
+    {
         var document = StudioTestFixtures.Document(builtIn);
         var definition = document.CurrentRevision.Snapshot.Definition;
-        definition = StudioTestFixtures.OnSide(definition, category switch {
+        definition = StudioTestFixtures.OnSide(definition, category switch
+        {
             TemplateCategory.Horizontal or TemplateCategory.Composite => FrameSide.Bottom,
             TemplateCategory.Vertical => FrameSide.Left,
             _ => null,
         });
-        if (category is TemplateCategory.Overlay or TemplateCategory.Composite) definition = definition with { Overlays = [StudioTestFixtures.Overlay()] };
-        return new StudioLibraryEntryViewModel(document with {
-            TemplateId = id, Name = name, Description = "Camera layout", Tags = tag.Length == 0 ? [] : [tag],
-            CurrentRevision = document.CurrentRevision with { Snapshot = document.CurrentRevision.Snapshot with { Definition = definition } },
+        if (category is TemplateCategory.Overlay or TemplateCategory.Composite)
+        {
+            definition = definition with
+            {
+                Overlays = [StudioTestFixtures.Overlay()]
+            };
+        }
+
+        return new StudioLibraryEntryViewModel(document with
+        {
+            TemplateId = id,
+            Name = name,
+            Description = "Camera layout",
+            Tags = tag.Length == 0 ? [] : [tag],
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = document.CurrentRevision.Snapshot with
+                {
+                    Definition = definition
+                }
+            },
         });
     }
 
-    private sealed class MemoryLibrary(TemplateLibraryDocument document) : ITemplateLibraryRepository {
+    private sealed class MemoryLibrary(TemplateLibraryDocument document) : ITemplateLibraryRepository
+    {
         private TemplateLibraryDocument? _document = document;
-        public int Writes { get; private set; }
-        public long ExpectedVersion { get; private set; }
-        public bool Conflict { get; init; }
+        public int Writes
+        {
+            get; private set;
+        }
+        public long ExpectedVersion
+        {
+            get; private set;
+        }
+        public bool Conflict
+        {
+            get; init;
+        }
         public Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<TemplateLibraryLoadResult>>(_document is null ? [] : [new("memory", _document, null)]);
         public Task<TemplateLibraryDocument> LoadAsync(string templateId, CancellationToken cancellationToken = default) => Task.FromResult(_document!);
         public Task<TemplateLibraryDocument> CreateAsync(TemplateEntryMetadata metadata, TemplateSnapshot snapshot, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<TemplateLibraryDocument> SaveAsync(string templateId, long expectedEntryVersion, TemplateEntryMetadata metadata, TemplateSnapshot snapshot, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<TemplateLibraryDocument> RenameAsync(string templateId, long expectedEntryVersion, string name, CancellationToken cancellationToken = default) {
+        public Task<TemplateLibraryDocument> RenameAsync(string templateId, long expectedEntryVersion, string name, CancellationToken cancellationToken = default)
+        {
             Check(templateId, expectedEntryVersion);
-            return Task.FromResult(_document = _document! with { Name = name, EntryVersion = expectedEntryVersion + 1 });
+            return Task.FromResult(_document = _document! with
+            {
+                Name = name,
+                EntryVersion = expectedEntryVersion + 1
+            });
         }
-        public Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default) {
+        public Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default)
+        {
             Check(templateId, expectedEntryVersion);
             _document = null;
             return Task.CompletedTask;
         }
-        private void Check(string templateId, long expectedEntryVersion) {
-            if (Conflict) throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, _document);
+        private void Check(string templateId, long expectedEntryVersion)
+        {
+            if (Conflict)
+            {
+                throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, _document);
+            }
+
             ExpectedVersion = expectedEntryVersion;
             Writes++;
         }
     }
 
-    private sealed class ViewLibrary(TemplateLibraryDocument[] documents) : ITemplateLibraryRepository {
+    private sealed class ViewLibrary(TemplateLibraryDocument[] documents) : ITemplateLibraryRepository
+    {
         public Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<TemplateLibraryLoadResult>>(documents.Select(document => new TemplateLibraryLoadResult("memory", document, null)).ToArray());
         public Task<TemplateLibraryDocument> LoadAsync(string templateId, CancellationToken cancellationToken = default) => Task.FromResult(documents.Single(document => document.TemplateId == templateId));

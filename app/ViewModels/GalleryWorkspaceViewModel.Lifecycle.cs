@@ -3,11 +3,17 @@ using Parergon.App.Models.Templates.Gallery;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryWorkspaceViewModel {
+public sealed partial class GalleryWorkspaceViewModel
+{
     public bool HasClosePendingInputs => Session.ImageData.IsEditing
-        || Session.Images.Any(photo => {
+        || Session.Images.Any(photo =>
+        {
             var active = photo.WatermarkInstance;
-            if (active is not null && HasCurrentPendingInputs(active)) return true;
+            if (active is not null && HasCurrentPendingInputs(active))
+            {
+                return true;
+            }
+
             return _photoTemplates.Where(pair => pair.Key.Photo == photo.PhotoId).Select(pair => pair.Value)
                 .Any(instance => (active is null || ReferenceEquals(instance, active)
                     || TemplateKey(photo, instance) != TemplateKey(photo, active)) && HasCurrentPendingInputs(instance));
@@ -22,12 +28,21 @@ public sealed partial class GalleryWorkspaceViewModel {
         : Text("Gallery_CloseBusy", "Wait for the Gallery operation to finish before closing."));
 
     // Called only after the window actually closes; other Closing guards may refuse.
-    internal void CompleteClose() {
+    internal void CompleteClose()
+    {
         IsExportDialogOpen = false;
         CancelAutoEdits();
-        if (!_disposed) _lifetime.Cancel();
+        if (!_disposed)
+        {
+            _lifetime.Cancel();
+        }
+
         InvalidatePreview();
-        foreach (var field in Fields) field.PropertyChanged -= OnFieldChanged;
+        foreach (var field in Fields)
+        {
+            field.PropertyChanged -= OnFieldChanged;
+        }
+
         Fields.Clear();
         _fieldEditors.Clear();
         _photoTemplates.Clear();
@@ -40,7 +55,11 @@ public sealed partial class GalleryWorkspaceViewModel {
         OnPropertyChanged(nameof(HasClosePendingInputs));
     }
 
-    private void OnImageDataCloseStateChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(ImageDataViewModel.IsEditing)) OnPropertyChanged(nameof(HasClosePendingInputs));
+    private void OnImageDataCloseStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ImageDataViewModel.IsEditing))
+        {
+            OnPropertyChanged(nameof(HasClosePendingInputs));
+        }
     }
 }

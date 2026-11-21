@@ -16,9 +16,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryInspectorGroupingTests {
+public sealed class GalleryInspectorGroupingTests
+{
     [Fact]
-    public Task Revisiting_a_photo_preserves_the_original_pending_editors_in_object_cards() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Revisiting_a_photo_preserves_the_original_pending_editors_in_object_cards() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("first");
@@ -60,22 +62,29 @@ public sealed class GalleryInspectorGroupingTests {
     private static GalleryFieldEditorViewModel[] GroupedFields(GalleryWorkspaceViewModel gallery) =>
         gallery.ObjectCards.SelectMany(card => card.Fields).ToArray();
 
-    private static void AssertExactProjection(GalleryWorkspaceViewModel gallery) {
+    private static void AssertExactProjection(GalleryWorkspaceViewModel gallery)
+    {
         var grouped = GroupedFields(gallery);
         Assert.Equal(gallery.Fields.Count, grouped.Length);
-        foreach (var field in gallery.Fields) Assert.Single(grouped, item => ReferenceEquals(item, field));
+        foreach (var field in gallery.Fields)
+        {
+            Assert.Single(grouped, item => ReferenceEquals(item, field));
+        }
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
         private readonly TemplateLibraryDocument _document;
         private readonly GalleryInstanceService _instances;
 
-        public Fixture() {
+        public Fixture()
+        {
             var serializer = new TemplateDocumentSerializer();
             var source = StudioTestFixtures.Document();
             var snapshot = source.CurrentRevision.Snapshot;
-            var capabilities = snapshot.Capabilities with {
+            var capabilities = snapshot.Capabilities with
+            {
                 Rules = [.. snapshot.Capabilities.Rules,
                     new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = "camera-model" },
                         Property = "node.enabled", Mode = CapabilityMode.Readonly },
@@ -87,9 +96,13 @@ public sealed class GalleryInspectorGroupingTests {
                         Property = "formatting.locale", Mode = CapabilityMode.Hidden },
                 ],
             };
-            _document = source with { CurrentRevision = source.CurrentRevision with {
-                Snapshot = serializer.CreateSnapshot(snapshot.Definition),
-            } };
+            _document = source with
+            {
+                CurrentRevision = source.CurrentRevision with
+                {
+                    Snapshot = serializer.CreateSnapshot(snapshot.Definition),
+                }
+            };
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(new ControlledStudioRepository(_document))
                 .AddSingleton<IGalleryTemplateRenderService>(new NoRenderService())
@@ -101,13 +114,20 @@ public sealed class GalleryInspectorGroupingTests {
             _instances = _services.GetRequiredService<GalleryInstanceService>();
         }
 
-        public GalleryWorkspaceViewModel Gallery { get; }
+        public GalleryWorkspaceViewModel Gallery
+        {
+            get;
+        }
 
-        public ImageItemViewModel AddPhoto(string name) {
+        public ImageItemViewModel AddPhoto(string name)
+        {
             var size = new RasterImageSize(1000, 600);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = true };
+                ImageFileFormat.Jpeg, size, size, 1), 192)
+            {
+                IsSelected = true
+            };
             photo.WatermarkInstance = _instances.Apply(_document, photo.PhotoId);
             Gallery.Session.Images.Add(photo);
             return photo;
@@ -116,7 +136,8 @@ public sealed class GalleryInspectorGroupingTests {
         public void Dispose() => _services.Dispose();
     }
 
-    private sealed class NoRenderService : IGalleryTemplateRenderService {
+    private sealed class NoRenderService : IGalleryTemplateRenderService
+    {
         public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) =>
             Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("Inspector presentation must not validate or publish a candidate."));
 

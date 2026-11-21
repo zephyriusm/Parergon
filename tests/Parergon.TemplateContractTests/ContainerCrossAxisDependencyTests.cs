@@ -4,15 +4,18 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerCrossAxisDependencyTests {
+public sealed class ContainerCrossAxisDependencyTests
+{
     private readonly ContainerLayoutEngine _engine = new();
 
     [Theory]
     [InlineData(true, 40, 20)]
     [InlineData(false, 30, 60)]
     public void Nested_container_in_content_cell_resolves_the_independent_axis_first(bool widthDependsOnHeight,
-        double expectedWidth, double expectedHeight) {
-        var leaf = new LayoutChildSlot(new LayoutLeaf("dependent")) {
+        double expectedWidth, double expectedHeight)
+    {
+        var leaf = new LayoutChildSlot(new LayoutLeaf("dependent"))
+        {
             Width = widthDependsOnHeight ? Relative(2, LayoutLengthReference.ParentHeight) : LayoutAxisSize.Content(),
             Height = widthDependsOnHeight ? LayoutAxisSize.Content() : Relative(2, LayoutLengthReference.ParentWidth),
         };
@@ -31,8 +34,10 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void A_stack_can_resolve_a_natural_cross_axis_before_a_parent_relative_main_size() {
-        var root = new LayoutContainer("root") {
+    public void A_stack_can_resolve_a_natural_cross_axis_before_a_parent_relative_main_size()
+    {
+        var root = new LayoutContainer("root")
+        {
             Children = [new LayoutChildSlot(new LayoutLeaf("dependent")) {
                 Width = Relative(2, LayoutLengthReference.ParentHeight),
             }],
@@ -45,8 +50,10 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void Nested_cross_axis_reference_uses_the_owning_containers_content_box_after_padding() {
-        var nested = new LayoutContainer("nested") {
+    public void Nested_cross_axis_reference_uses_the_owning_containers_content_box_after_padding()
+    {
+        var nested = new LayoutContainer("nested")
+        {
             Padding = new DuInsets(5, 4, 5, 4),
             Children = [new LayoutChildSlot(new LayoutContainer("inner") {
                 Children = [new LayoutChildSlot(new LayoutLeaf("text"))],
@@ -63,7 +70,8 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void Different_content_rows_supply_their_own_height_to_a_shared_content_column() {
+    public void Different_content_rows_supply_their_own_height_to_a_shared_content_column()
+    {
         var root = Grid([
             new LayoutChildSlot(new LayoutContainer("first") {
                 Children = [new LayoutChildSlot(new LayoutLeaf("short")) {
@@ -75,7 +83,11 @@ public sealed class ContainerCrossAxisDependencyTests {
                     Width = Relative(2, LayoutLengthReference.ParentHeight),
                 }],
             }) { Row = 1 },
-        ]) with { Gap = 4, Rows = [LayoutAxisSize.Content(), LayoutAxisSize.Content()] };
+        ]) with
+        {
+            Gap = 4,
+            Rows = [LayoutAxisSize.Content(), LayoutAxisSize.Content()]
+        };
         var measured = _engine.Measure(root, Intrinsic(), new RecordingMeasurer(leaf =>
             new LayoutLeafMeasurement(new DuSize(5, leaf.Id == "short" ? 20 : 30))));
         var arranged = Arrange(measured);
@@ -87,13 +99,16 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void Cross_axis_size_can_depend_on_a_stack_fill_allocation_with_definite_available_space() {
-        var content = new LayoutContainer("content") {
+    public void Cross_axis_size_can_depend_on_a_stack_fill_allocation_with_definite_available_space()
+    {
+        var content = new LayoutContainer("content")
+        {
             Children = [new LayoutChildSlot(new LayoutLeaf("dependent")) {
                 Height = Relative(0.5, LayoutLengthReference.ParentWidth),
             }],
         };
-        var root = new LayoutContainer("root") {
+        var root = new LayoutContainer("root")
+        {
             Children = [new LayoutChildSlot(new LayoutLeaf("fixed")) {
                 Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(10),
             }, new LayoutChildSlot(content) { Width = LayoutAxisSize.Fill() }],
@@ -108,7 +123,8 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void Cross_axis_size_can_depend_on_a_definite_grid_fill_cell() {
+    public void Cross_axis_size_can_depend_on_a_definite_grid_fill_cell()
+    {
         var root = Grid([
             new LayoutChildSlot(new LayoutLeaf("fixed")) { Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(10) },
             new LayoutChildSlot(new LayoutContainer("content") {
@@ -116,7 +132,11 @@ public sealed class ContainerCrossAxisDependencyTests {
                     Height = Relative(0.5, LayoutLengthReference.ParentWidth),
                 }],
             }) { Column = 1, Width = LayoutAxisSize.Fill() },
-        ]) with { Gap = 5, Columns = [LayoutAxisSize.Fixed(20), LayoutAxisSize.Fill()] };
+        ]) with
+        {
+            Gap = 5,
+            Columns = [LayoutAxisSize.Fixed(20), LayoutAxisSize.Fill()]
+        };
         var measured = _engine.Measure(root, new LayoutMeasureContext(new DuSize(1000, 500),
             AxisConstraint.Definite(100), AxisConstraint.Intrinsic()), new RecordingMeasurer(new DuSize(10, 10)));
         var arranged = Arrange(measured);
@@ -127,7 +147,8 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void A_real_cross_axis_cycle_is_rejected_with_the_dependent_node_path() {
+    public void A_real_cross_axis_cycle_is_rejected_with_the_dependent_node_path()
+    {
         var root = Grid([new LayoutChildSlot(new LayoutContainer("nested") {
             Children = [new LayoutChildSlot(new LayoutLeaf("dependent")) {
                 Width = Relative(2, LayoutLengthReference.ParentHeight),
@@ -145,8 +166,10 @@ public sealed class ContainerCrossAxisDependencyTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_finite_intrinsic_maximum_still_cannot_supply_the_same_axis_to_a_child(bool fill) {
-        var root = new LayoutContainer("root") {
+    public void A_finite_intrinsic_maximum_still_cannot_supply_the_same_axis_to_a_child(bool fill)
+    {
+        var root = new LayoutContainer("root")
+        {
             Children = [new LayoutChildSlot(new LayoutLeaf("dependent")) {
                 Width = fill ? LayoutAxisSize.Fill() : Relative(0.5, LayoutLengthReference.ParentWidth),
             }],
@@ -160,7 +183,8 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void A_content_grid_cell_does_not_borrow_the_grids_known_width() {
+    public void A_content_grid_cell_does_not_borrow_the_grids_known_width()
+    {
         var root = Grid([new LayoutChildSlot(new LayoutContainer("nested") {
             Children = [new LayoutChildSlot(new LayoutLeaf("dependent"))],
         }) { Width = Relative(0.5, LayoutLengthReference.ParentWidth) }]);
@@ -173,7 +197,8 @@ public sealed class ContainerCrossAxisDependencyTests {
     }
 
     [Fact]
-    public void Hidden_subtrees_are_not_dependencies_and_arrangement_never_remeasures_leaves() {
+    public void Hidden_subtrees_are_not_dependencies_and_arrangement_never_remeasures_leaves()
+    {
         var root = Grid([new LayoutChildSlot(new LayoutContainer("nested") {
             Children = [new LayoutChildSlot(new LayoutLeaf("visible")) {
                 Width = Relative(2, LayoutLengthReference.ParentHeight),
@@ -194,9 +219,12 @@ public sealed class ContainerCrossAxisDependencyTests {
     private LayoutBox Arrange(ContainerMeasurement measured) => _engine.Arrange(measured,
         new DuRect(0, 0, measured.DesiredSize.Width, measured.DesiredSize.Height), new DuRect(0, 0, 1000, 1000));
 
-    private static LayoutContainer Grid(IReadOnlyList<LayoutChildSlot> children) => new("root") {
+    private static LayoutContainer Grid(IReadOnlyList<LayoutChildSlot> children) => new("root")
+    {
         Kind = LayoutContainerKind.Grid,
-        Columns = [LayoutAxisSize.Content()], Rows = [LayoutAxisSize.Content()], Children = children,
+        Columns = [LayoutAxisSize.Content()],
+        Rows = [LayoutAxisSize.Content()],
+        Children = children,
     };
 
     private static LayoutAxisSize Relative(double ratio, LayoutLengthReference reference) =>
@@ -204,12 +232,14 @@ public sealed class ContainerCrossAxisDependencyTests {
 
     private static LayoutMeasureContext Intrinsic() => new(new DuSize(1000, 500), AxisConstraint.Intrinsic(), AxisConstraint.Intrinsic());
 
-    private sealed class RecordingMeasurer : ILayoutLeafMeasurer {
+    private sealed class RecordingMeasurer : ILayoutLeafMeasurer
+    {
         private readonly Func<LayoutLeaf, LayoutLeafMeasurement> _measure;
         public RecordingMeasurer(DuSize natural) : this(_ => new LayoutLeafMeasurement(natural)) { }
         public RecordingMeasurer(Func<LayoutLeaf, LayoutLeafMeasurement> measure) => _measure = measure;
         public List<string> Calls { get; } = [];
-        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) {
+        public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
+        {
             Calls.Add(leaf.Id);
             return _measure(leaf);
         }

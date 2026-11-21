@@ -13,7 +13,8 @@ using Parergon.App.Services.Templates.Studio;
 namespace Parergon.App.ViewModels;
 
 /// <summary>A Studio session owns its inputs, selection, and isolated design draft.</summary>
-public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposable {
+public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposable
+{
     private readonly ITemplateLibraryRepository _repository;
     private readonly StudioSaveService _saveService;
     private readonly StudioDraftFactory _factory;
@@ -50,7 +51,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
         StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null, Services.Fonts.FontRegistry? fonts = null,
         StudioOverflowCheckService? overflowCheck = null, Services.Templates.Gallery.GalleryInstanceService? galleryInstances = null,
-        Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null) {
+        Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null)
+    {
         _galleryInstances = galleryInstances;
         _logos = logos;
         _fontHints = fontHints;
@@ -133,11 +135,21 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool CanUndo => CanStructureEdit && (_activeDraft!.CanUndo || HasPendingInputs);
     public bool CanRedo => CanStructureEdit && _activeDraft!.CanRedo && !HasPendingInputs;
     public ObservableCollection<StudioLibraryEntryViewModel> LibraryEntries { get; } = [];
-    public TemplateLibraryBrowserViewModel LibraryBrowser { get; }
+    public TemplateLibraryBrowserViewModel LibraryBrowser
+    {
+        get;
+    }
     /// <summary>While editing, whether the template drawer covers the outline.</summary>
-    public bool IsLibraryExpanded {
+    public bool IsLibraryExpanded
+    {
         get => _isLibraryExpanded;
-        set { if (SetProperty(ref _isLibraryExpanded, value)) OnPropertyChanged(nameof(ShowsTemplateDrawer)); }
+        set
+        {
+            if (SetProperty(ref _isLibraryExpanded, value))
+            {
+                OnPropertyChanged(nameof(ShowsTemplateDrawer));
+            }
+        }
     }
     public ObservableCollection<StudioNodeViewModel> RootNodes { get; } = [];
     public ObservableCollection<string> ValidationErrors { get; } = [];
@@ -148,12 +160,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool HasNotification => NotificationMessage.Length != 0;
     public bool HasValidationErrors => ValidationErrors.Count != 0;
     public bool HasFooterNotice => IsBusy || IsSaving || HasError || HasNotification || HasValidationErrors;
-    public string NamingDialogTitle => _namingOperation switch {
+    public string NamingDialogTitle => _namingOperation switch
+    {
         StudioSaveOperation.SaveCopy => Text("Studio_SaveCopyTitle", "Save a template copy"),
         StudioSaveOperation.Save => Text("Studio_SaveTitle", "Save template"),
         _ => Text("Studio_SaveAsTitle", "Save template as"),
     };
-    public string NamingDialogHint => _namingOperation switch {
+    public string NamingDialogHint => _namingOperation switch
+    {
         StudioSaveOperation.Save => Text("Studio_SaveNameHint", "Give this template a name before saving it to My templates, or keep the suggested name."),
         StudioSaveOperation.SaveCopy => Text("Studio_SaveCopyNameHint", "Enter a name for the independent copy saved to My templates."),
         _ => Text("Studio_SaveAsNameHint", "Enter a new name to save this design as a separate template."),
@@ -163,20 +177,36 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         || name == Text("Studio_NewTemplateName", "Untitled template")
         || name == "Untitled template" || name == "未命名模板";
 
-    public StudioLibraryEntryViewModel? SelectedLibraryEntry {
+    public StudioLibraryEntryViewModel? SelectedLibraryEntry
+    {
         get => _selectedLibraryEntry;
-        set {
-            if (!SetProperty(ref _selectedLibraryEntry, value)) return;
+        set
+        {
+            if (!SetProperty(ref _selectedLibraryEntry, value))
+            {
+                return;
+            }
+
             LibraryBrowser.SelectedEntry = value;
             RefreshCommands();
         }
     }
 
-    public StudioNodeViewModel? SelectedNode {
+    public StudioNodeViewModel? SelectedNode
+    {
         get => _selectedNode;
-        set {
-            if (_isRebuildingTree) return;
-            if (ReferenceEquals(_selectedNode, value)) return;
+        set
+        {
+            if (_isRebuildingTree)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(_selectedNode, value))
+            {
+                return;
+            }
+
             var id = value?.NodeId;
             SettleInputs();
             // Publishing may have rebuilt the tree; select the same object in the current one.
@@ -184,71 +214,181 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         }
     }
 
-    public string MetadataName {
+    public string MetadataName
+    {
         get => ReadInput("studio.name", HasDraft ? _activeDraft!.Metadata.Name : "");
-        set {
-            if (!HasDraft) return;
+        set
+        {
+            if (!HasDraft)
+            {
+                return;
+            }
+
             SetInput("studio.name", value, _activeDraft!.Metadata.Name);
             OnPropertyChanged();
         }
     }
 
-    public string MetadataDescription {
+    public string MetadataDescription
+    {
         get => ReadInput("studio.description", HasDraft ? _activeDraft!.Metadata.Description : "");
-        set {
-            if (!HasDraft) return;
+        set
+        {
+            if (!HasDraft)
+            {
+                return;
+            }
+
             SetInput("studio.description", value, _activeDraft!.Metadata.Description);
             OnPropertyChanged();
         }
     }
 
     /// <summary>Tags separated by commas.</summary>
-    public string MetadataTags {
+    public string MetadataTags
+    {
         get => ReadInput("studio.tags", HasDraft ? string.Join(", ", _activeDraft!.Metadata.Tags) : "");
-        set {
-            if (!HasDraft) return;
+        set
+        {
+            if (!HasDraft)
+            {
+                return;
+            }
+
             SetInput("studio.tags", value, string.Join(", ", _activeDraft!.Metadata.Tags));
             OnPropertyChanged();
         }
     }
 
-    public string SaveName {
+    public string SaveName
+    {
         get => _saveName;
         set => SetProperty(ref _saveName, value);
     }
 
-    public RelayCommand NewCommand { get; }
-    public AsyncRelayCommand OpenSelectedCommand { get; }
-    public AsyncRelayCommand RefreshLibraryCommand { get; }
-    public RelayCommand CloseDraftCommand { get; }
-    public RelayCommand DeleteCurrentTemplateCommand { get; }
-    public RelayCommand ApplyInputsCommand { get; }
-    public RelayCommand DiscardInputsCommand { get; }
-    public AsyncRelayCommand SaveCommand { get; }
-    public RelayCommand SaveAsCommand { get; }
-    public RelayCommand SaveCopyCommand { get; }
-    public AsyncRelayCommand ConfirmNameCommand { get; }
-    public RelayCommand ConfirmDiscardCommand { get; }
-    public RelayCommand CancelDialogCommand { get; }
-    public RelayCommand RenameLibraryEntryCommand { get; }
-    public RelayCommand DeleteLibraryEntryCommand { get; }
-    public AsyncRelayCommand ConfirmLibraryOperationCommand { get; }
-    public RelayCommand AddTextCommand { get; }
-    public RelayCommand AddContainerCommand { get; }
-    public RelayCommand AddSpacerCommand { get; }
-    public RelayCommand AddRuleCommand { get; }
-    public RelayCommand AddLogoCommand { get; }
-    public RelayCommand RemoveNodeCommand { get; }
-    public RelayCommand MoveUpCommand { get; }
-    public RelayCommand MoveDownCommand { get; }
-    public RelayCommand UndoCommand { get; }
-    public RelayCommand RedoCommand { get; }
+    public RelayCommand NewCommand
+    {
+        get;
+    }
+    public AsyncRelayCommand OpenSelectedCommand
+    {
+        get;
+    }
+    public AsyncRelayCommand RefreshLibraryCommand
+    {
+        get;
+    }
+    public RelayCommand CloseDraftCommand
+    {
+        get;
+    }
+    public RelayCommand DeleteCurrentTemplateCommand
+    {
+        get;
+    }
+    public RelayCommand ApplyInputsCommand
+    {
+        get;
+    }
+    public RelayCommand DiscardInputsCommand
+    {
+        get;
+    }
+    public AsyncRelayCommand SaveCommand
+    {
+        get;
+    }
+    public RelayCommand SaveAsCommand
+    {
+        get;
+    }
+    public RelayCommand SaveCopyCommand
+    {
+        get;
+    }
+    public AsyncRelayCommand ConfirmNameCommand
+    {
+        get;
+    }
+    public RelayCommand ConfirmDiscardCommand
+    {
+        get;
+    }
+    public RelayCommand CancelDialogCommand
+    {
+        get;
+    }
+    public RelayCommand RenameLibraryEntryCommand
+    {
+        get;
+    }
+    public RelayCommand DeleteLibraryEntryCommand
+    {
+        get;
+    }
+    public AsyncRelayCommand ConfirmLibraryOperationCommand
+    {
+        get;
+    }
+    public RelayCommand AddTextCommand
+    {
+        get;
+    }
+    public RelayCommand AddContainerCommand
+    {
+        get;
+    }
+    public RelayCommand AddSpacerCommand
+    {
+        get;
+    }
+    public RelayCommand AddRuleCommand
+    {
+        get;
+    }
+    public RelayCommand AddLogoCommand
+    {
+        get;
+    }
+    public RelayCommand RemoveNodeCommand
+    {
+        get;
+    }
+    public RelayCommand MoveUpCommand
+    {
+        get;
+    }
+    public RelayCommand MoveDownCommand
+    {
+        get;
+    }
+    public RelayCommand UndoCommand
+    {
+        get;
+    }
+    public RelayCommand RedoCommand
+    {
+        get;
+    }
 
-    public void OpenDraft(StudioDraft draft) {
+    public void OpenDraft(StudioDraft draft)
+    {
         ArgumentNullException.ThrowIfNull(draft);
-        if (draft.IsClosed) throw new InvalidOperationException("A closed Studio draft cannot be opened again.");
-        if (ReferenceEquals(_activeDraft, draft)) { RefreshDraftState(); return; }
-        if (_activeDraft is { IsClosed: false }) throw new InvalidOperationException("Close the current Studio draft before opening another one.");
+        if (draft.IsClosed)
+        {
+            throw new InvalidOperationException("A closed Studio draft cannot be opened again.");
+        }
+
+        if (ReferenceEquals(_activeDraft, draft))
+        {
+            RefreshDraftState();
+            return;
+        }
+        if (_activeDraft is { IsClosed: false })
+        {
+            throw new InvalidOperationException("Close the current Studio draft before opening another one.");
+        }
+
         _activeDraft = draft;
         _isCanvasSelected = false;
         _overflowRows = [];
@@ -263,11 +403,20 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         ShowSampleIfNoPhoto();
     }
 
-    public void RefreshDraftState() {
-        if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null)) RebuildTree(_selectedNode?.NodeId);
+    public void RefreshDraftState()
+    {
+        if (!ReferenceEquals(_displayedDefinition, HasDraft ? _activeDraft!.WorkingDefinition : null))
+        {
+            RebuildTree(_selectedNode?.NodeId);
+        }
+
         RefreshDesignTab();
         foreach (var name in new[] { nameof(HasDraft), nameof(ShowsChoosePhotoHint), nameof(HasUnsavedChanges), nameof(HasPendingInputs), nameof(DraftDisplayName),
-            nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(MetadataTags), nameof(CanEdit) }) OnPropertyChanged(name);
+            nameof(DraftDescription), nameof(InfoBars), nameof(MetadataName), nameof(MetadataDescription), nameof(MetadataTags), nameof(CanEdit) })
+        {
+            OnPropertyChanged(name);
+        }
+
         RefreshCommands();
         RefreshGalleryTrial();
         UpdatePreviewForDraft();
@@ -278,18 +427,30 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public void ReportCloseBlocked() => SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
     internal void ReportGalleryApplyFailure(string message) => SetError(message);
 
-    private void SetSelectedNode(StudioNodeViewModel? node) {
+    private void SetSelectedNode(StudioNodeViewModel? node)
+    {
         ClearErrorLocation();
         _selectedNode = node;
-        if (node is not null) _isCanvasSelected = false;
+        if (node is not null)
+        {
+            _isCanvasSelected = false;
+        }
         // A selection made elsewhere (a command, the preview) replaces a multi-selection that does not include it.
-        if (node is null || !_outlineSelection.Any(item => item.NodeId == node.NodeId)) _outlineSelection = [];
+        if (node is null || !_outlineSelection.Any(item => item.NodeId == node.NodeId))
+        {
+            _outlineSelection = [];
+        }
+
         RefreshCompositionSelection(node);
         RefreshCards(node);
         // The same object after a publish keeps its editor, so the field being typed in keeps focus.
         var buffered = _activeDraft?.InputBuffers.Keys.Any(key => key.StartsWith("studio.node.", StringComparison.Ordinal)) == true;
-        if (node is null) _nodeEditor = null;
-        else if (buffered || _nodeEditor?.TryRebase(node.Node) != true) {
+        if (node is null)
+        {
+            _nodeEditor = null;
+        }
+        else if (buffered || _nodeEditor?.TryRebase(node.Node) != true)
+        {
             _nodeEditor = new StudioNodeEditorViewModel(node.Node, SetInput, _activeDraft?.InputBuffers);
             _nodeEditor.LocalizeOptions(_localization);
         }
@@ -307,84 +468,135 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshCommands();
     }
 
-    private void RebuildTree(string? selectedId) {
+    private void RebuildTree(string? selectedId)
+    {
         _isRebuildingTree = true;
-        try {
+        try
+        {
             RootNodes.Clear();
             _displayedDefinition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-            if (_displayedDefinition is not null) {
+            if (_displayedDefinition is not null)
+            {
                 var definition = _displayedDefinition;
-                foreach (var bar in definition.InfoBars) RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.Id, null, 0, _localization,
+                foreach (var bar in definition.InfoBars)
+                {
+                    RootNodes.Add(new StudioNodeViewModel(bar.Root, bar.Id, null, 0, _localization,
                     node => ObjectName(definition, node, _localization), InfoBarName(definition, bar.Id)));
+                }
             }
             var kept = _outlineSelection.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
             _outlineSelection = [.. Flatten(RootNodes).Where(node => kept.Contains(node.NodeId))];
             SetSelectedNode(Flatten(RootNodes).FirstOrDefault(node => node.NodeId == selectedId)
                 ?? (_isCanvasSelected ? null : RootNodes.FirstOrDefault()));
-        } finally {
+        }
+        finally
+        {
             _isRebuildingTree = false;
         }
         OnPropertyChanged(nameof(SelectedNode));
         OnPropertyChanged(nameof(SelectedPlacement));
     }
 
-    private static IEnumerable<StudioNodeViewModel> Flatten(IEnumerable<StudioNodeViewModel> roots) {
-        foreach (var node in roots) {
+    private static IEnumerable<StudioNodeViewModel> Flatten(IEnumerable<StudioNodeViewModel> roots)
+    {
+        foreach (var node in roots)
+        {
             yield return node;
-            foreach (var child in Flatten(node.Children)) yield return child;
+            foreach (var child in Flatten(node.Children))
+            {
+                yield return child;
+            }
         }
     }
 
     /// <summary>A new template from a starting layout; without a choice, a bar under the photo.</summary>
-    private void BeginNew(string starter) {
-        if (!CanChangeDraft) return;
-        try {
+    private void BeginNew(string starter)
+    {
+        if (!CanChangeDraft)
+        {
+            return;
+        }
+
+        try
+        {
             var draft = _factory.Create(Text("Studio_NewTemplateName", "Untitled template"), starter);
             RequestDraftChange(() => ReplaceDraft(draft));
-        } catch (Exception exception) when (IsUserOperationFailure(exception)) {
+        }
+        catch (Exception exception) when (IsUserOperationFailure(exception))
+        {
             ReportFailure(exception);
         }
     }
 
-    private void BeginCloseDraft() {
-        if (!CanChangeDraft || !HasDraft) return;
+    private void BeginCloseDraft()
+    {
+        if (!CanChangeDraft || !HasDraft)
+        {
+            return;
+        }
+
         RequestDraftChange(() => ReplaceDraft(null));
     }
 
-    private void RequestDraftChange(Action change) {
-        if (HasUnsavedChanges) {
+    private void RequestDraftChange(Action change)
+    {
+        if (HasUnsavedChanges)
+        {
             _pendingDraftChange = change;
             _isDraftChangeConfirmationOpen = true;
             ModalStateChanged();
-        } else change();
+        }
+        else
+        {
+            change();
+        }
     }
 
-    private void ConfirmDraftChange() {
-        if (!IsDraftChangeConfirmationOpen || IsSaving) return;
+    private void ConfirmDraftChange()
+    {
+        if (!IsDraftChangeConfirmationOpen || IsSaving)
+        {
+            return;
+        }
+
         var pending = _pendingDraftChange;
         _pendingDraftChange = null;
         _isDraftChangeConfirmationOpen = false;
         ModalStateChanged();
-        try { pending?.Invoke(); } catch (Exception exception) { ReportFailure(exception); }
+        try
+        {
+            pending?.Invoke();
+        }
+        catch (Exception exception) { ReportFailure(exception); }
     }
 
-    private void ReplaceDraft(StudioDraft? draft) {
+    private void ReplaceDraft(StudioDraft? draft)
+    {
         _activeDraft?.Close();
         _activeDraft = null;
         _displayedDefinition = null;
         ValidationErrors.Clear();
         SetError("");
         SetNotification("");
-        if (draft is not null) OpenDraft(draft);
-        else {
+        if (draft is not null)
+        {
+            OpenDraft(draft);
+        }
+        else
+        {
             RebuildTree(null);
             OnPropertyChanged(nameof(ActiveDraft));
             RefreshDraftState();
         }
     }
 
-    private void CancelDialog() {
-        if (IsSaving || IsBusy) return;
+    private void CancelDialog()
+    {
+        if (IsSaving || IsBusy)
+        {
+            return;
+        }
+
         _isNamingDialogOpen = false;
         _isDraftChangeConfirmationOpen = false;
         _pendingDraftChange = null;
@@ -396,7 +608,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         ModalStateChanged();
     }
 
-    private void ModalStateChanged() {
+    private void ModalStateChanged()
+    {
         OnPropertyChanged(nameof(IsNamingDialogOpen));
         OnPropertyChanged(nameof(IsDraftChangeConfirmationOpen));
         OnPropertyChanged(nameof(IsLibraryDialogOpen));
@@ -407,15 +620,25 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshCommands();
     }
 
-    private void SetBusy(bool value) { SetProperty(ref _isBusy, value, nameof(IsBusy)); OnPropertyChanged(nameof(HasFooterNotice)); RefreshDraftState(); }
-    private void SetSaving(bool value) {
+    private void SetBusy(bool value)
+    {
+        SetProperty(ref _isBusy, value, nameof(IsBusy));
+        OnPropertyChanged(nameof(HasFooterNotice));
+        RefreshDraftState();
+    }
+    private void SetSaving(bool value)
+    {
         SetProperty(ref _isSaving, value, nameof(IsSaving));
         OnPropertyChanged(nameof(HasFooterNotice));
         RefreshDraftState();
         // Input typed while saving waited for the save; publish it now.
-        if (!value) ScheduleLiveApply();
+        if (!value)
+        {
+            ScheduleLiveApply();
+        }
     }
-    private void SetError(string value) {
+    private void SetError(string value)
+    {
         ClearErrorLocation();
         SetProperty(ref _errorMessage, value, nameof(ErrorMessage));
         OnPropertyChanged(nameof(HasError));
@@ -423,17 +646,20 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(DraftStateText));
         OnPropertyChanged(nameof(DraftStateHint));
     }
-    private void SetNotification(string value) {
+    private void SetNotification(string value)
+    {
         SetProperty(ref _notificationMessage, value, nameof(NotificationMessage));
         OnPropertyChanged(nameof(HasNotification));
         OnPropertyChanged(nameof(HasFooterNotice));
     }
-    private void OnValidationErrorsChanged(object? sender, NotifyCollectionChangedEventArgs e) {
+    private void OnValidationErrorsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
         OnPropertyChanged(nameof(HasValidationErrors));
         OnPropertyChanged(nameof(HasFooterNotice));
     }
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
-    private void OnCultureChanged(object? sender, EventArgs e) {
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
         OnPropertyChanged(nameof(NamingDialogTitle));
         OnPropertyChanged(nameof(NamingDialogHint));
         OnPropertyChanged(nameof(LibraryDialogTitle));
@@ -446,12 +672,17 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshFeedback();
     }
 
-    private void RefreshCommands() {
+    private void RefreshCommands()
+    {
         foreach (var command in new IRelayCommand[] { NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand, DeleteCurrentTemplateCommand,
             ApplyInputsCommand, DiscardInputsCommand, SaveCommand, SaveAsCommand, SaveCopyCommand, ConfirmNameCommand,
             ConfirmDiscardCommand, CancelDialogCommand, AddTextCommand, AddContainerCommand, AddSpacerCommand,
             AddRuleCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
-            RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand }) command.NotifyCanExecuteChanged();
+            RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand })
+        {
+            command.NotifyCanExecuteChanged();
+        }
+
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
         OnPropertyChanged(nameof(CanDeleteCurrentTemplate));
@@ -466,8 +697,13 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshErrorCommands();
     }
 
-    public void Dispose() {
-        if (_disposed) return;
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         CancelLiveApply();
         _galleryTrial?.Dispose();

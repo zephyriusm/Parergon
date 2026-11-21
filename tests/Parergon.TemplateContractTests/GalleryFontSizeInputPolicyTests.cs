@@ -3,9 +3,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryFontSizeInputPolicyTests {
+public sealed class GalleryFontSizeInputPolicyTests
+{
     [Fact]
-    public void Presets_have_the_requested_values_and_order() {
+    public void Presets_have_the_requested_values_and_order()
+    {
         Assert.Equal(new double[] { 5, 5.5, 6, 6.5, 7.5, 8, 9, 10.5, 11, 12, 14, 15, 16, 18, 22, 24, 26, 36, 42, 48 },
             GalleryFontSizeInputPolicy.Presets);
         Assert.Equal(5, GalleryFontSizeInputPolicy.Minimum);
@@ -38,7 +40,8 @@ public sealed class GalleryFontSizeInputPolicyTests {
     [InlineData(6.15, 6.1, 6.2)]
     [InlineData(5.05, 5, 5.1)]
     [InlineData(47.95, 47.9, 48)]
-    public void Values_on_either_side_of_a_midpoint_remain_distinct(double midpoint, double below, double above) {
+    public void Values_on_either_side_of_a_midpoint_remain_distinct(double midpoint, double below, double above)
+    {
         Assert.Equal(below, GalleryFontSizeInputPolicy.Normalize(Math.BitDecrement(midpoint)));
         Assert.Equal(above, GalleryFontSizeInputPolicy.Normalize(Math.BitIncrement(midpoint)));
     }
@@ -70,7 +73,8 @@ public sealed class GalleryFontSizeInputPolicyTests {
     [InlineData("-1e300", "5")]
     [InlineData("1e-300", "5")]
     [InlineData("  +12.00  ", "12")]
-    public void Decimal_and_finite_scientific_text_normalizes_without_binary_midpoint_errors(string text, string expected) {
+    public void Decimal_and_finite_scientific_text_normalizes_without_binary_midpoint_errors(string text, string expected)
+    {
         Assert.True(GalleryFontSizeInputPolicy.TryNormalize(text, out var normalized));
         Assert.Equal(expected, normalized);
     }
@@ -87,7 +91,8 @@ public sealed class GalleryFontSizeInputPolicyTests {
     [InlineData("-Infinity")]
     [InlineData("1e999")]
     [InlineData("1e")]
-    public void Invalid_text_fails_without_silently_becoming_the_minimum(string? text) {
+    public void Invalid_text_fails_without_silently_becoming_the_minimum(string? text)
+    {
         Assert.False(GalleryFontSizeInputPolicy.TryNormalize(text, out var normalized));
         Assert.Equal("", normalized);
     }
@@ -96,7 +101,8 @@ public sealed class GalleryFontSizeInputPolicyTests {
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NegativeInfinity)]
-    public void Nonfinite_numeric_values_cannot_be_normalized_or_formatted(double value) {
+    public void Nonfinite_numeric_values_cannot_be_normalized_or_formatted(double value)
+    {
         Assert.Throws<ArgumentOutOfRangeException>(() => GalleryFontSizeInputPolicy.Normalize(value));
         Assert.Throws<ArgumentOutOfRangeException>(() => GalleryFontSizeInputPolicy.Format(value));
     }

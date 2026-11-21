@@ -7,12 +7,14 @@ namespace Parergon.App.Converters;
 /// <summary>
 /// Keeps visual tick marks readable without changing the Slider's snap step.
 /// </summary>
-public sealed class SliderTickFrequencyConverter : IMultiValueConverter {
+public sealed class SliderTickFrequencyConverter : IMultiValueConverter
+{
     public object Convert(
         IList<object?> values,
         Type targetType,
         object? parameter,
-        CultureInfo culture) {
+        CultureInfo culture)
+    {
         if (values.Count != 3
             || values[0] is not double minimum
             || values[1] is not double maximum
@@ -21,7 +23,8 @@ public sealed class SliderTickFrequencyConverter : IMultiValueConverter {
             || !double.IsFinite(maximum)
             || !double.IsFinite(step)
             || maximum <= minimum
-            || step <= 0d) {
+            || step <= 0d)
+        {
             return AvaloniaProperty.UnsetValue;
         }
 

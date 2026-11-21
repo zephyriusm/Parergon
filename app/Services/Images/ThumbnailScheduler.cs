@@ -305,15 +305,30 @@ public sealed class ThumbnailScheduler : IDisposable
             Priority = priority;
         }
 
-        public int Generation { get; set; }
+        public int Generation
+        {
+            get; set;
+        }
 
-        public bool IsCancelled { get; set; }
+        public bool IsCancelled
+        {
+            get; set;
+        }
 
-        public bool IsRunning { get; set; }
+        public bool IsRunning
+        {
+            get; set;
+        }
 
-        public ThumbnailPriority Priority { get; set; }
+        public ThumbnailPriority Priority
+        {
+            get; set;
+        }
 
-        public ThumbnailRequest Request { get; }
+        public ThumbnailRequest Request
+        {
+            get;
+        }
 
         public List<Subscriber> Subscribers { get; } = [];
     }

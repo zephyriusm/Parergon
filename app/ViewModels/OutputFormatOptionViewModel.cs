@@ -4,7 +4,8 @@ using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
 
-public sealed class OutputFormatOptionViewModel : ViewModelBase {
+public sealed class OutputFormatOptionViewModel : ViewModelBase
+{
     private readonly Action<OutputFormatMode> _select;
     private readonly ILocalizationService _localizationService;
     private bool _isSelected;
@@ -13,7 +14,8 @@ public sealed class OutputFormatOptionViewModel : ViewModelBase {
         OutputFormatMode value,
         bool isSelected,
         Action<OutputFormatMode> select,
-        ILocalizationService localizationService) {
+        ILocalizationService localizationService)
+    {
         Value = value;
         _isSelected = isSelected;
         _select = select ?? throw new ArgumentNullException(nameof(select));
@@ -21,31 +23,42 @@ public sealed class OutputFormatOptionViewModel : ViewModelBase {
         SelectCommand = new RelayCommand(Select);
     }
 
-    public bool IsSelected {
+    public bool IsSelected
+    {
         get => _isSelected;
         private set => SetProperty(ref _isSelected, value);
     }
 
-    public string Label => Value switch {
+    public string Label => Value switch
+    {
         OutputFormatMode.Auto => _localizationService.Get("Output_FormatAuto", "Auto"),
         OutputFormatMode.Jpeg => "JPEG",
         OutputFormatMode.Png => "PNG",
         _ => Value.ToString(),
     };
 
-    public RelayCommand SelectCommand { get; }
+    public RelayCommand SelectCommand
+    {
+        get;
+    }
 
-    public OutputFormatMode Value { get; }
+    public OutputFormatMode Value
+    {
+        get;
+    }
 
-    public void RefreshLocalization() {
+    public void RefreshLocalization()
+    {
         OnPropertyChanged(nameof(Label));
     }
 
-    public void SetSelected(bool isSelected) {
+    public void SetSelected(bool isSelected)
+    {
         IsSelected = isSelected;
     }
 
-    private void Select() {
+    private void Select()
+    {
         _select(Value);
     }
 }

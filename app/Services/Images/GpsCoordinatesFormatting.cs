@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace Parergon.App.Services.Images;
 
-internal static class GpsCoordinatesFormatting {
+internal static class GpsCoordinatesFormatting
+{
     public static string Format(double latitude, double longitude) =>
         Coordinate(latitude, "N", "S") + ", " + Coordinate(longitude, "E", "W");
 

@@ -65,7 +65,8 @@ public static class ManagedNativePreviewFrameFactory
 
     internal static ManagedNativePreviewFrame CreateLayeredPreviewFrameFromProxy(
         in NativePreviewProxyRenderRequestRaw request,
-        out NativePreviewLayerStatisticsRaw statistics) {
+        out NativePreviewLayerStatisticsRaw statistics)
+    {
         var status = NativePreviewFrameInterop.CreateLayeredPreviewFrameFromProxy(in request, out var raw, out statistics);
         return CreateFromRaw(raw, status);
     }
@@ -74,18 +75,24 @@ public static class ManagedNativePreviewFrameFactory
 
     internal static ManagedNativePreviewFrame CreateDiagnosticPreviewFrameV2FromProxy(
         in NativePreviewProxyRenderRequestRaw request, bool useLayers,
-        out NativePreviewDiagnosticsV2Raw statistics) {
-        if (Volatile.Read(ref _hasDiagnosticV2) != 0) {
-            try {
+        out NativePreviewDiagnosticsV2Raw statistics)
+    {
+        if (Volatile.Read(ref _hasDiagnosticV2) != 0)
+        {
+            try
+            {
                 var status = NativePreviewFrameInterop.CreateDiagnosticPreviewFrameV2FromProxy(
                     in request, useLayers ? 1U : 0U, out var raw, out statistics, NativePreviewDiagnosticsV2Raw.Size);
                 var frame = CreateFromRaw(raw, status);
-                if (statistics.Preview.StructSize != NativePreviewDiagnosticsV2Raw.Size || statistics.Preview.Version != 2) {
+                if (statistics.Preview.StructSize != NativePreviewDiagnosticsV2Raw.Size || statistics.Preview.Version != 2)
+                {
                     frame.Dispose();
                     throw new InvalidOperationException("Native preview V2 diagnostics have an incompatible size or version.");
                 }
                 return frame;
-            } catch (EntryPointNotFoundException) {
+            }
+            catch (EntryPointNotFoundException)
+            {
                 // Library capability is fixed for this process. Do not hide ABI,
                 // contract or missing-library failures behind this V1 fallback.
                 Volatile.Write(ref _hasDiagnosticV2, 0);
@@ -98,11 +105,13 @@ public static class ManagedNativePreviewFrameFactory
 
     internal static ManagedNativePreviewFrame CreateDiagnosticPreviewFrameFromProxy(
         in NativePreviewProxyRenderRequestRaw request, bool useLayers,
-        out NativePreviewDiagnosticsRaw statistics) {
+        out NativePreviewDiagnosticsRaw statistics)
+    {
         var status = NativePreviewFrameInterop.CreateDiagnosticPreviewFrameFromProxy(
             in request, useLayers ? 1U : 0U, out var raw, out statistics, NativePreviewDiagnosticsRaw.Size);
         var frame = CreateFromRaw(raw, status);
-        if (statistics.StructSize != NativePreviewDiagnosticsRaw.Size || statistics.Version != 1) {
+        if (statistics.StructSize != NativePreviewDiagnosticsRaw.Size || statistics.Version != 1)
+        {
             frame.Dispose();
             throw new InvalidOperationException("Native preview diagnostics have an incompatible size or version.");
         }

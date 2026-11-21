@@ -6,7 +6,8 @@ using Parergon.App.Services.Templates.Studio;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class StudioWorkspaceViewModel {
+public sealed partial class StudioWorkspaceViewModel
+{
     private string ReadInput(string key, string original) => HasDraft && _activeDraft!.InputBuffers.TryGetValue(key, out var value) ? value : original;
 
     /// <summary>Delay between the last keystroke and the live commit; tests may shorten it.</summary>
@@ -14,15 +15,28 @@ public sealed partial class StudioWorkspaceViewModel {
     /// <summary>The pending live commit, for callers that must observe its result.</summary>
     public Task LiveApplyWork { get; private set; } = Task.CompletedTask;
 
-    private void SetInput(string key, string value, string original) {
-        if (!CanEdit) return;
+    private void SetInput(string key, string value, string original)
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+
         ClearErrorLocation();
-        if (value == original && !IsSaving) _activeDraft!.RemoveInputBuffer(key);
-        else _activeDraft!.SetInputBuffer(key, value);
+        if (value == original && !IsSaving)
+        {
+            _activeDraft!.RemoveInputBuffer(key);
+        }
+        else
+        {
+            _activeDraft!.SetInputBuffer(key, value);
+        }
+
         OnPropertyChanged(nameof(HasPendingInputs));
         OnPropertyChanged(nameof(HasUnsavedChanges));
         SetNotification("");
-        if (!HasPendingInputs) {
+        if (!HasPendingInputs)
+        {
             ValidationErrors.Clear();
             SetError("");
         }
@@ -35,33 +49,57 @@ public sealed partial class StudioWorkspaceViewModel {
     public void SealLiveEdit() => _liveSession++;
 
     /// <summary>A field was left or confirmed: publish it now and close its undo step.</summary>
-    public void CompleteTyping() {
+    public void CompleteTyping()
+    {
         CancelLiveApply();
-        if (HasPendingInputs && CanEdit && !IsSaving) ApplyInputs(live: true);
+        if (HasPendingInputs && CanEdit && !IsSaving)
+        {
+            ApplyInputs(live: true);
+        }
+
         SealLiveEdit();
     }
 
-    private void ScheduleLiveApply() {
+    private void ScheduleLiveApply()
+    {
         CancelLiveApply();
-        if (!HasPendingInputs || IsSaving || _disposed) return;
+        if (!HasPendingInputs || IsSaving || _disposed)
+        {
+            return;
+        }
+
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _liveApplyCancellation = cancellation;
         LiveApplyWork = RunLiveApplyAsync(cancellation);
     }
 
-    private async Task RunLiveApplyAsync(CancellationTokenSource cancellation) {
-        try {
+    private async Task RunLiveApplyAsync(CancellationTokenSource cancellation)
+    {
+        try
+        {
             await Task.Delay(LiveApplyDelay, cancellation.Token);
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             return;
-        } finally {
-            if (ReferenceEquals(_liveApplyCancellation, cancellation)) _liveApplyCancellation = null;
+        }
+        finally
+        {
+            if (ReferenceEquals(_liveApplyCancellation, cancellation))
+            {
+                _liveApplyCancellation = null;
+            }
+
             cancellation.Dispose();
         }
-        if (!_disposed && HasDraft && !IsSaving) ApplyInputs(live: true);
+        if (!_disposed && HasDraft && !IsSaving)
+        {
+            ApplyInputs(live: true);
+        }
     }
 
-    private void CancelLiveApply() {
+    private void CancelLiveApply()
+    {
         var cancellation = _liveApplyCancellation;
         _liveApplyCancellation = null;
         cancellation?.Cancel();
@@ -71,24 +109,43 @@ public sealed partial class StudioWorkspaceViewModel {
     /// Publishes pending input before a command that needs the current design (selection,
     /// structure, history). Input that does not validate is dropped: the design keeps its last valid state.
     /// </summary>
-    private void SettleInputs() {
+    private void SettleInputs()
+    {
         CancelLiveApply();
         SealLiveEdit();
-        if (!HasPendingInputs || !CanEdit || IsSaving) return;
-        if (!ApplyInputs(live: true)) DiscardInputs();
+        if (!HasPendingInputs || !CanEdit || IsSaving)
+        {
+            return;
+        }
+
+        if (!ApplyInputs(live: true))
+        {
+            DiscardInputs();
+        }
     }
 
     /// <summary>Publishes pending input now; a failure is reported at its field.</summary>
-    public bool TryApplyInputs() {
+    public bool TryApplyInputs()
+    {
         CancelLiveApply();
         return ApplyInputs(live: false);
     }
 
-    private bool ApplyInputs(bool live) {
-        if (!HasDraft || IsBusy || IsSaving || IsModalOpen || _disposed) return false;
-        if (!HasPendingInputs) return true;
+    private bool ApplyInputs(bool live)
+    {
+        if (!HasDraft || IsBusy || IsSaving || IsModalOpen || _disposed)
+        {
+            return false;
+        }
+
+        if (!HasPendingInputs)
+        {
+            return true;
+        }
+
         var draft = _activeDraft!;
-        try {
+        try
+        {
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
             var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "content", "mainAlign", "crossAlign" };
@@ -97,38 +154,63 @@ public sealed partial class StudioWorkspaceViewModel {
             if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal)
                 && key is not ("studio.name" or "studio.description" or "studio.tags") && key != styleKey
                 && (panelPrefix is null || !key.StartsWith(panelPrefix, StringComparison.Ordinal))
-                && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..])))) {
+                && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..]))))
+            {
                 throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
-            var metadata = capture.Metadata with { Name = MetadataName, Description = MetadataDescription,
-                Tags = [.. MetadataTags.Split([',', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)] };
-            if (string.IsNullOrWhiteSpace(metadata.Name) || metadata.Name.Any(char.IsControl)) {
+            var metadata = capture.Metadata with
+            {
+                Name = MetadataName,
+                Description = MetadataDescription,
+                Tags = [.. MetadataTags.Split([',', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)]
+            };
+            if (string.IsNullOrWhiteSpace(metadata.Name) || metadata.Name.Any(char.IsControl))
+            {
                 throw new StudioInputException("Studio_InvalidName", "Enter a nonempty template name without control characters.");
             }
             var definition = capture.Definition;
-            if (_nodeEditor is not null) {
+            if (_nodeEditor is not null)
+            {
                 var result = _structureEditor.UpdateNode(definition, _nodeEditor.BuildCandidate());
                 definition = result.Definition;
             }
             if (_selectedNode is not null && draft.InputBuffers.TryGetValue(ContentKey(_selectedNode.NodeId), out var contentJson)
-                && FindNode(definition, _selectedNode.NodeId) is TextNode written) {
+                && FindNode(definition, _selectedNode.NodeId) is TextNode written)
+            {
                 var content = System.Text.Json.JsonSerializer.Deserialize<DesignTextContent>(contentJson, Services.Templates.Documents.TemplateDocumentSerializer.Options)!;
-                if (content.Segments.Length == 0) throw new StudioInputException("Studio_InvalidContent", "Add at least one field or piece of text.");
-                definition = _structureEditor.UpdateNode(definition, written with { Content = content }).Definition;
+                if (content.Segments.Length == 0)
+                {
+                    throw new StudioInputException("Studio_InvalidContent", "Add at least one field or piece of text.");
+                }
+
+                definition = _structureEditor.UpdateNode(definition, written with
+                {
+                    Content = content
+                }).Definition;
             }
             if (_textStyleEditor is { HasChanges: true } style && _selectedNode is not null
-                && FindNode(definition, _selectedNode.NodeId) is { } styled) {
+                && FindNode(definition, _selectedNode.NodeId) is { } styled)
+            {
                 var result = _structureEditor.UpdateNode(definition, style.BuildCandidate(styled));
                 definition = result.Definition;
             }
             if (_objectPanel is { HasChanges: true } panel && _selectedNode is not null
-                && FindNode(definition, _selectedNode.NodeId) is { } shaped) {
+                && FindNode(definition, _selectedNode.NodeId) is { } shaped)
+            {
                 definition = _structureEditor.UpdateNode(definition, panel.BuildCandidate(shaped)).Definition;
-                if (panel.IsInfoBarRoot && definition.FindBar(_selectedNode.InfoBarId) is { } bar && panel.BuildBarCandidate(bar) is { } changedBar) {
-                    definition = definition with { InfoBars = [changedBar] };
+                if (panel.IsInfoBarRoot && definition.FindBar(_selectedNode.InfoBarId) is { } bar && panel.BuildBarCandidate(bar) is { } changedBar)
+                {
+                    definition = definition with
+                    {
+                        InfoBars = [changedBar]
+                    };
                 }
             }
-            if (_layoutPanel is { HasChanges: true } layout) definition = layout.BuildCandidate(definition);
+            if (_layoutPanel is { HasChanges: true } layout)
+            {
+                definition = layout.BuildCandidate(definition);
+            }
+
             var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
             draft.CommitEdit(capture, definition, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
@@ -137,17 +219,28 @@ public sealed partial class StudioWorkspaceViewModel {
             _displayedDefinition = null;
             RefreshDraftState();
             return true;
-        } catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException) {
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        {
             // While typing, the error is shown beside the field without moving focus or the inspector.
             ReportFailure(exception, reveal: !live);
             return false;
         }
     }
 
-    private void DiscardInputs() {
+    private void DiscardInputs()
+    {
         CancelLiveApply();
-        if (!CanEdit) return;
-        foreach (var key in _activeDraft!.InputBuffers.Keys) _activeDraft.RemoveInputBuffer(key);
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        foreach (var key in _activeDraft!.InputBuffers.Keys)
+        {
+            _activeDraft.RemoveInputBuffer(key);
+        }
+
         ValidationErrors.Clear();
         SetError("");
         SetSelectedNode(_selectedNode);
@@ -166,38 +259,66 @@ public sealed partial class StudioWorkspaceViewModel {
 
     private static bool AddsInside(StudioNodeViewModel node) => node.IsRoot || node.Node is ContainerNode { Children.Length: 0 };
 
-    private void AddNode(StudioNewNodeKind kind) {
-        if (!CanAddNode) return;
+    private void AddNode(StudioNewNodeKind kind)
+    {
+        if (!CanAddNode)
+        {
+            return;
+        }
+
         var node = SelectedNode!;
-        if (AddsInside(node)) {
+        if (AddsInside(node))
+        {
             RunStructureEdit(capture => _structureEditor.AddNode(capture.Definition, node.NodeId, kind));
-        } else {
+        }
+        else
+        {
             var parentId = node.ParentNodeId!;
             var index = node.Index + 1;
-            RunStructureEdit(capture => {
+            RunStructureEdit(capture =>
+            {
                 var added = _structureEditor.AddNode(capture.Definition, parentId, kind);
                 return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index, new ChildLayout());
             });
         }
         // The new object is selected; its name can be typed straight away.
-        if (SelectedNode is { } added && added.NodeId != node.NodeId) RequestNameFocus();
+        if (SelectedNode is { } added && added.NodeId != node.NodeId)
+        {
+            RequestNameFocus();
+        }
     }
 
-    private bool CanMoveNode(int offset) {
-        if (!CanStructureEdit || SelectedNode is not { IsRoot: false } node) return false;
+    private bool CanMoveNode(int offset)
+    {
+        if (!CanStructureEdit || SelectedNode is not { IsRoot: false } node)
+        {
+            return false;
+        }
+
         var parent = Flatten(RootNodes).FirstOrDefault(item => item.NodeId == node.ParentNodeId);
         return parent?.Node is ContainerNode { Layout: StackLayout } && node.Index + offset >= 0 && node.Index + offset < parent.Children.Count;
     }
 
-    private void MoveNode(int offset) {
-        if (!CanMoveNode(offset)) return;
+    private void MoveNode(int offset)
+    {
+        if (!CanMoveNode(offset))
+        {
+            return;
+        }
+
         RunStructureEdit(capture => _structureEditor.MoveNode(capture.Definition, SelectedNode!.NodeId, offset));
     }
 
-    private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit) {
+    private void RunStructureEdit(Func<StudioEditCapture, StudioStructureEditResult> edit)
+    {
         SettleInputs();
-        if (!CanStructureEdit) return;
-        try {
+        if (!CanStructureEdit)
+        {
+            return;
+        }
+
+        try
+        {
             var draft = _activeDraft!;
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             var result = edit(capture);
@@ -211,7 +332,9 @@ public sealed partial class StudioWorkspaceViewModel {
             ValidationErrors.Clear();
             RebuildTree(result.SelectedNodeId);
             RefreshDraftState();
-        } catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException) {
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        {
             ReportFailure(exception);
         }
     }

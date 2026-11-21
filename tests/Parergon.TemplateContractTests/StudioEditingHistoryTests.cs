@@ -9,9 +9,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioEditingHistoryTests {
+public sealed class StudioEditingHistoryTests
+{
     [Fact]
-    public void Applying_node_properties_and_metadata_is_one_undoable_edit() {
+    public void Applying_node_properties_and_metadata_is_one_undoable_edit()
+    {
         var document = StudioTestFixtures.Document();
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(document);
@@ -40,7 +42,8 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public void Undo_and_redo_restore_structure_identity_capabilities_and_selection() {
+    public void Undo_and_redo_restore_structure_identity_capabilities_and_selection()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -63,7 +66,8 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public void Undo_drops_unusable_pending_input_and_undoes_the_last_valid_step() {
+    public void Undo_drops_unusable_pending_input_and_undoes_the_last_valid_step()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.AddTextCommand.Execute(null);
@@ -81,7 +85,8 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public async Task Saving_preserves_history_and_undo_redo_compare_against_the_saved_baseline() {
+    public async Task Saving_preserves_history_and_undo_redo_compare_against_the_saved_baseline()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
@@ -104,7 +109,8 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public async Task Saving_and_modal_dialogs_disable_history_commands() {
+    public async Task Saving_and_modal_dialogs_disable_history_commands()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document()) { PauseWrites = true };
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
@@ -127,7 +133,8 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public void Replacing_a_draft_has_independent_history_and_a_new_edit_discards_redo() {
+    public void Replacing_a_draft_has_independent_history_and_a_new_edit_discards_redo()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.AddTextCommand.Execute(null);
@@ -147,13 +154,15 @@ public sealed class StudioEditingHistoryTests {
     }
 
     [Fact]
-    public Task History_buttons_and_shortcuts_use_draft_history_and_leave_text_editing_in_control() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task History_buttons_and_shortcuts_use_draft_history_and_leave_text_editing_in_control() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         await workspace.InitializeAsync();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         var view = new StudioView { DataContext = workspace };
         var window = new Window { Content = view, Width = 1360, Height = 900, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             window.UpdateLayout();
             var undo = view.FindControl<Button>("StudioUndoButton")!;
@@ -187,12 +196,15 @@ public sealed class StudioEditingHistoryTests {
             view.RaiseEvent(HistoryKey(Key.Z));
             Assert.Equal(name, workspace.ActiveDraft.Metadata.Name);
             Assert.Equal(name, workspace.MetadataName);
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
-    private static KeyEventArgs HistoryKey(Key key, bool shift = false) => new() {
+    private static KeyEventArgs HistoryKey(Key key, bool shift = false) => new()
+    {
         RoutedEvent = InputElement.KeyDownEvent,
         Key = key,
         KeyModifiers = KeyModifiers.Control | (shift ? KeyModifiers.Shift : KeyModifiers.None),

@@ -111,21 +111,20 @@ constexpr std::string_view k_valid_render_request = R"json(
 }
 )json";
 
-[[nodiscard]] RenderRequestEnvelope make_envelope(
-    std::string_view payload,
-    std::uint32_t contract_version = 8) {
-    return RenderRequestEnvelope {
+[[nodiscard]] RenderRequestEnvelope make_envelope(std::string_view payload,
+                                                  std::uint32_t    contract_version = 8)
+{
+    return RenderRequestEnvelope{
         .contract_version = contract_version,
-        .encoding = RenderRequestEncoding::JsonUtf8,
-        .payload = reinterpret_cast<const std::byte*>(payload.data()),
-        .payload_size = payload.size(),
+        .encoding         = RenderRequestEncoding::JsonUtf8,
+        .payload          = reinterpret_cast<const std::byte *>(payload.data()),
+        .payload_size     = payload.size(),
     };
 }
 
-[[nodiscard]] bool replace_once(
-    std::string& value,
-    std::string_view source,
-    std::string_view replacement) {
+[[nodiscard]] bool
+replace_once(std::string &value, std::string_view source, std::string_view replacement)
+{
     const auto position = value.find(source);
     if (position == std::string::npos) {
         return false;
@@ -135,35 +134,50 @@ constexpr std::string_view k_valid_render_request = R"json(
     return true;
 }
 
-[[nodiscard]] bool parses_automatic_foreground_and_validates_its_fields() {
+[[nodiscard]] bool parses_automatic_foreground_and_validates_its_fields()
+{
     std::string payload(k_valid_render_request);
-    if (!replace_once(payload, "\"composition\": {",
-            "\"composition\": { \"foregroundPalette\": { \"dark\": \"#FF202124\", \"light\": \"#FFFFFFFF\" },")
-        || !replace_once(payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"autoForeground\": true")
-        || !replace_once(payload, "\"renderKind\": \"primitiveVerticalLine\"",
-            "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true")
-        || !replace_once(payload, "\"assetId\": \"brand.nikon\"", "\"assetId\": \"brand.nikon\", \"autoForeground\": true")) {
+    if (!replace_once(payload,
+                      "\"composition\": {",
+                      "\"composition\": { \"foregroundPalette\": { \"dark\": \"#FF202124\", "
+                      "\"light\": \"#FFFFFFFF\" },")
+        || !replace_once(
+            payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"autoForeground\": true")
+        || !replace_once(payload,
+                         "\"renderKind\": \"primitiveVerticalLine\"",
+                         "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true")
+        || !replace_once(payload,
+                         "\"assetId\": \"brand.nikon\"",
+                         "\"assetId\": \"brand.nikon\", \"autoForeground\": true")) {
         return false;
     }
     const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
     if (!result.succeeded()
-        || !std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0]).logo.auto_foreground
-        || !std::get<NativeTextInfoBarItem>(result.request->composition.info_bars[0].items[4]).auto_foreground
-        || !std::get<NativeConnectorInfoBarItem>(result.request->composition.info_bars[0].items[2]).auto_foreground
+        || !std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0])
+                .logo.auto_foreground
+        || !std::get<NativeTextInfoBarItem>(result.request->composition.info_bars[0].items[4])
+                .auto_foreground
+        || !std::get<NativeConnectorInfoBarItem>(result.request->composition.info_bars[0].items[2])
+                .auto_foreground
         || result.request->composition.foreground_palette.dark.green != 33) {
         return false;
     }
-    for (const auto invalid_flag : { "null", "0", "\"true\"", "{}" }) {
+    for (const auto invalid_flag : {"null", "0", "\"true\"", "{}"}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true",
-                std::string("\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": ") + invalid_flag)
+        if (!replace_once(
+                invalid,
+                "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true",
+                std::string("\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": ")
+                    + invalid_flag)
             || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
             return false;
         }
     }
-    for (const auto invalid_flag : { "null", "0", "\"true\"", "{}" }) {
+    for (const auto invalid_flag : {"null", "0", "\"true\"", "{}"}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"autoForeground\": true", std::string("\"autoForeground\": ") + invalid_flag)
+        if (!replace_once(invalid,
+                          "\"autoForeground\": true",
+                          std::string("\"autoForeground\": ") + invalid_flag)
             || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
             return false;
         }
@@ -175,76 +189,94 @@ constexpr std::string_view k_valid_render_request = R"json(
     }
     auto legacy = payload;
     return replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")
-        && !watermark::core::parse_native_render_request(make_envelope(legacy, 7)).succeeded();
+           && !watermark::core::parse_native_render_request(make_envelope(legacy, 7)).succeeded();
 }
 
-[[nodiscard]] bool selects_font_members_and_rejects_invalid_indices() {
+[[nodiscard]] bool selects_font_members_and_rejects_invalid_indices()
+{
     std::string payload(k_valid_render_request);
-    if (!replace_once(payload, "\"fontSizePx\": 80", "\"fontSizePx\": 80, \"fontFaceIndex\": 262146")
-        || !replace_once(payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"fontFaceIndex\": 458752, \"syntheticItalic\": true")) {
+    if (!replace_once(
+            payload, "\"fontSizePx\": 80", "\"fontSizePx\": 80, \"fontFaceIndex\": 262146")
+        || !replace_once(
+            payload,
+            "\"fontSizePx\": 16",
+            "\"fontSizePx\": 16, \"fontFaceIndex\": 458752, \"syntheticItalic\": true")) {
         return false;
     }
     const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
     if (!result.succeeded() || !result.request.has_value()) {
         return false;
     }
-    const auto& items = result.request->composition.info_bars.front().items;
-    const auto* glyph = std::get_if<NativeConnectorInfoBarItem>(&items[3]);
-    const auto* text = std::get_if<NativeTextInfoBarItem>(&items[4]);
+    const auto &items = result.request->composition.info_bars.front().items;
+    const auto *glyph = std::get_if<NativeConnectorInfoBarItem>(&items[3]);
+    const auto *text  = std::get_if<NativeTextInfoBarItem>(&items[4]);
     if (glyph == nullptr || text == nullptr || glyph->font_face_index != 262146
         || text->font_face_index != 458752 || !text->synthetic_italic) {
         return false;
     }
-    for (const auto replacement : { "null", "1", "\"true\"", "{}" }) {
+    for (const auto replacement : {"null", "1", "\"true\"", "{}"}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"syntheticItalic\": true", std::string("\"syntheticItalic\": ") + replacement)) {
+        if (!replace_once(invalid,
+                          "\"syntheticItalic\": true",
+                          std::string("\"syntheticItalic\": ") + replacement)) {
             return false;
         }
         const auto rejected = watermark::core::parse_native_render_request(make_envelope(invalid));
-        if (rejected.succeeded() || rejected.error.path != "$.composition.infoBarPlacements[0].items[4].syntheticItalic") {
+        if (rejected.succeeded()
+            || rejected.error.path
+                   != "$.composition.infoBarPlacements[0].items[4].syntheticItalic") {
             return false;
         }
     }
-    for (const auto replacement : { "-1", "1.5", "2147483648", "null" }) {
+    for (const auto replacement : {"-1", "1.5", "2147483648", "null"}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"fontFaceIndex\": 458752", std::string("\"fontFaceIndex\": ") + replacement)) {
+        if (!replace_once(invalid,
+                          "\"fontFaceIndex\": 458752",
+                          std::string("\"fontFaceIndex\": ") + replacement)) {
             return false;
         }
         const auto rejected = watermark::core::parse_native_render_request(make_envelope(invalid));
-        if (rejected.succeeded() || rejected.error.path != "$.composition.infoBarPlacements[0].items[4].fontFaceIndex") {
+        if (rejected.succeeded()
+            || rejected.error.path != "$.composition.infoBarPlacements[0].items[4].fontFaceIndex") {
             return false;
         }
     }
     auto primitive = payload;
-    if (!replace_once(primitive, "\"renderKind\": \"primitiveVerticalLine\"",
-            "\"renderKind\": \"primitiveVerticalLine\", \"fontFaceIndex\": 0")) {
+    if (!replace_once(primitive,
+                      "\"renderKind\": \"primitiveVerticalLine\"",
+                      "\"renderKind\": \"primitiveVerticalLine\", \"fontFaceIndex\": 0")) {
         return false;
     }
     return !watermark::core::parse_native_render_request(make_envelope(primitive)).succeeded();
 }
 
-[[nodiscard]] bool parses_synthetic_bold_and_rejects_non_boolean_flags() {
-    for (const auto enabled : { false, true }) {
+[[nodiscard]] bool parses_synthetic_bold_and_rejects_non_boolean_flags()
+{
+    for (const auto enabled : {false, true}) {
         std::string payload(k_valid_render_request);
-        if (!replace_once(payload, "\"fontSizePx\": 16",
+        if (!replace_once(
+                payload,
+                "\"fontSizePx\": 16",
                 enabled ? "\"fontSizePx\": 16, \"syntheticBold\": true, \"syntheticItalic\": true"
-                    : "\"fontSizePx\": 16, \"syntheticBold\": false")) {
+                        : "\"fontSizePx\": 16, \"syntheticBold\": false")) {
             return false;
         }
         const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
         if (!result.succeeded() || !result.request.has_value()) {
             return false;
         }
-        const auto* text = std::get_if<NativeTextInfoBarItem>(
+        const auto *text = std::get_if<NativeTextInfoBarItem>(
             &result.request->composition.info_bars.front().items[4]);
-        if (text == nullptr || text->synthetic_bold != enabled || text->synthetic_italic != enabled) {
+        if (text == nullptr || text->synthetic_bold != enabled
+            || text->synthetic_italic != enabled) {
             return false;
         }
     }
-    for (const auto replacement : { "null", "0", "1", "\"true\"", "{}", "[]" }) {
+    for (const auto replacement : {"null", "0", "1", "\"true\"", "{}", "[]"}) {
         std::string payload(k_valid_render_request);
-        if (!replace_once(payload, "\"fontSizePx\": 16",
-                std::string("\"fontSizePx\": 16, \"syntheticBold\": ") + replacement)) {
+        if (!replace_once(payload,
+                          "\"fontSizePx\": 16",
+                          std::string("\"fontSizePx\": 16, \"syntheticBold\": ") + replacement)) {
             return false;
         }
         const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
@@ -257,18 +289,17 @@ constexpr std::string_view k_valid_render_request = R"json(
     return true;
 }
 
-[[nodiscard]] bool parses_a_complete_v8_final_pixel_request() {
-    const auto result = watermark::core::parse_native_render_request(
-        make_envelope(k_valid_render_request));
+[[nodiscard]] bool parses_a_complete_v8_final_pixel_request()
+{
+    const auto result =
+        watermark::core::parse_native_render_request(make_envelope(k_valid_render_request));
     if (!result.succeeded() || !result.request.has_value()) {
         return false;
     }
 
-    const auto& request = *result.request;
-    if (request.contract_version != 8
-        || request.input.format != NativeImageFormat::Png
-        || request.output.format != NativeImageFormat::Jpeg
-        || request.output.jpeg_quality != 95
+    const auto &request = *result.request;
+    if (request.contract_version != 8 || request.input.format != NativeImageFormat::Png
+        || request.output.format != NativeImageFormat::Jpeg || request.output.jpeg_quality != 95
         || request.composition.layout.canvas_size.width != 1080
         || request.composition.layout.canvas_size.height != 700
         || request.composition.layout.image_bounds.x != 40
@@ -282,56 +313,52 @@ constexpr std::string_view k_valid_render_request = R"json(
         return false;
     }
 
-    const auto& info_bar = request.composition.info_bars.front();
+    const auto &info_bar = request.composition.info_bars.front();
     if (info_bar.id != "frame.bottom" || info_bar.items.size() != 5) {
         return false;
     }
 
-    const auto* logo = std::get_if<NativeLogoInfoBarItem>(&info_bar.items[0]);
-    const auto* divider = std::get_if<NativeDividerInfoBarItem>(&info_bar.items[1]);
-    const auto* primitive = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[2]);
-    const auto* glyph = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[3]);
-    const auto* text = std::get_if<NativeTextInfoBarItem>(&info_bar.items[4]);
-    if (logo == nullptr || divider == nullptr || primitive == nullptr || glyph == nullptr || text == nullptr) {
+    const auto *logo      = std::get_if<NativeLogoInfoBarItem>(&info_bar.items[0]);
+    const auto *divider   = std::get_if<NativeDividerInfoBarItem>(&info_bar.items[1]);
+    const auto *primitive = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[2]);
+    const auto *glyph     = std::get_if<NativeConnectorInfoBarItem>(&info_bar.items[3]);
+    const auto *text      = std::get_if<NativeTextInfoBarItem>(&info_bar.items[4]);
+    if (logo == nullptr || divider == nullptr || primitive == nullptr || glyph == nullptr
+        || text == nullptr) {
         return false;
     }
 
     return logo->logo.asset_id == "brand.nikon"
-        && logo->logo.resource_path == "C:/app/assets/logos/nikon.png"
-        && logo->logo.format == NativeLogoFormat::Png
-        && logo->logo.intrinsic_size.width_px == 2500.0
-        && logo->logo.intrinsic_size.height_px == 2500.0
-        && logo->bounds.width == 100.0
-        && divider->color.alpha == 255
-        && divider->color.red == 210
-        && primitive->render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine
-        && !primitive->symbol.has_value()
-        && glyph->render_kind == NativeConnectorRenderKind::Glyph
-        && glyph->symbol == "A&B"
-        && glyph->font_size_px == 80.0
-        && text->font_size_px == 16.0
-        && text->color.alpha == 255
-        && text->color.red == 32
-        && text->color.green == 33
-        && text->color.blue == 36
-        && !text->synthetic_italic
-        && !text->synthetic_bold;
+           && logo->logo.resource_path == "C:/app/assets/logos/nikon.png"
+           && logo->logo.format == NativeLogoFormat::Png
+           && logo->logo.intrinsic_size.width_px == 2500.0
+           && logo->logo.intrinsic_size.height_px == 2500.0 && logo->bounds.width == 100.0
+           && divider->color.alpha == 255 && divider->color.red == 210
+           && primitive->render_kind == NativeConnectorRenderKind::PrimitiveVerticalLine
+           && !primitive->symbol.has_value()
+           && glyph->render_kind == NativeConnectorRenderKind::Glyph && glyph->symbol == "A&B"
+           && glyph->font_size_px == 80.0 && text->font_size_px == 16.0 && text->color.alpha == 255
+           && text->color.red == 32 && text->color.green == 33 && text->color.blue == 36
+           && !text->synthetic_italic && !text->synthetic_bold;
 }
 
-[[nodiscard]] bool accepts_space_connectors_and_rejects_empty_or_control_text() {
+[[nodiscard]] bool accepts_space_connectors_and_rejects_empty_or_control_text()
+{
     std::string payload(k_valid_render_request);
     if (!replace_once(payload, "\"symbol\": \"A&B\"", "\"symbol\": \" \"")) {
         return false;
     }
     const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload));
     if (!parsed.succeeded()
-        || std::get<NativeConnectorInfoBarItem>(parsed.request->composition.info_bars[0].items[3]).symbol != " ") {
+        || std::get<NativeConnectorInfoBarItem>(parsed.request->composition.info_bars[0].items[3])
+                   .symbol
+               != " ") {
         return false;
     }
-    for (const auto invalid_text : { "", "\\t", "\\n", "\\u007f" }) {
+    for (const auto invalid_text : {"", "\\t", "\\n", "\\u007f"}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"symbol\": \" \"",
-                std::string("\"symbol\": \"") + invalid_text + "\"")
+        if (!replace_once(
+                invalid, "\"symbol\": \" \"", std::string("\"symbol\": \"") + invalid_text + "\"")
             || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
             return false;
         }
@@ -339,7 +366,8 @@ constexpr std::string_view k_valid_render_request = R"json(
     return true;
 }
 
-[[nodiscard]] bool accepts_final_sidebar_and_overlay_placements() {
+[[nodiscard]] bool accepts_final_sidebar_and_overlay_placements()
+{
     constexpr std::string_view request = R"json(
 {
   "contractVersion": 8,
@@ -373,20 +401,21 @@ constexpr std::string_view k_valid_render_request = R"json(
 )json";
 
     const auto result = watermark::core::parse_native_render_request(make_envelope(request));
-    return result.succeeded()
-        && result.request.has_value()
-        && result.request->composition.layout.right.bounds.x == 1000
-        && result.request->composition.layout.overlays.size() == 1
-        && result.request->composition.layout.overlays.front().bounds.y == 420
-        && result.request->composition.background.mode == NativeBackgroundMode::Image
-        && result.request->composition.background.blur_intensity == 1.0
-        && result.request->composition.background.shadow_intensity == 1.0;
+    return result.succeeded() && result.request.has_value()
+           && result.request->composition.layout.right.bounds.x == 1000
+           && result.request->composition.layout.overlays.size() == 1
+           && result.request->composition.layout.overlays.front().bounds.y == 420
+           && result.request->composition.background.mode == NativeBackgroundMode::Image
+           && result.request->composition.background.blur_intensity == 1.0
+           && result.request->composition.background.shadow_intensity == 1.0;
 }
 
-[[nodiscard]] bool validates_full_canvas_solid_color() {
+[[nodiscard]] bool validates_full_canvas_solid_color()
+{
     std::string solid(k_valid_render_request);
-    if (!replace_once(solid, "\"shadowIntensity\": 0.0",
-            "\"shadowIntensity\": 0.0, \"solidColor\": \"#FF000000\"")) {
+    if (!replace_once(solid,
+                      "\"shadowIntensity\": 0.0",
+                      "\"shadowIntensity\": 0.0, \"solidColor\": \"#FF000000\"")) {
         return false;
     }
     const auto accepted = watermark::core::parse_native_render_request(make_envelope(solid));
@@ -404,18 +433,22 @@ constexpr std::string_view k_valid_render_request = R"json(
         || !replace_once(old_version, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
         return false;
     }
-    const auto invalid_alpha = watermark::core::parse_native_render_request(make_envelope(transparent));
+    const auto invalid_alpha =
+        watermark::core::parse_native_render_request(make_envelope(transparent));
     const auto invalid_mode = watermark::core::parse_native_render_request(make_envelope(image));
-    const auto invalid_version = watermark::core::parse_native_render_request(make_envelope(old_version, 7));
+    const auto invalid_version =
+        watermark::core::parse_native_render_request(make_envelope(old_version, 7));
     return !invalid_alpha.succeeded()
-        && invalid_alpha.error.path == "$.composition.background.solidColor"
-        && !invalid_mode.succeeded()
-        && invalid_mode.error.path == "$.composition.background.solidColor"
-        && !invalid_version.succeeded()
-        && invalid_version.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+           && invalid_alpha.error.path == "$.composition.background.solidColor"
+           && !invalid_mode.succeeded()
+           && invalid_mode.error.path == "$.composition.background.solidColor"
+           && !invalid_version.succeeded()
+           && invalid_version.error.code
+                  == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
 }
 
-[[nodiscard]] bool accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7() {
+[[nodiscard]] bool accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7()
+{
     std::string request(k_valid_render_request);
     if (!replace_once(
             request,
@@ -425,10 +458,10 @@ constexpr std::string_view k_valid_render_request = R"json(
             request,
             "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }",
             "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 500, \"height\": 250 }")
-        || !replace_once(
-            request,
-            "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 }",
-            "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 },\n              \"tintColor\": \"#FFFFFFFF\"")) {
+        || !replace_once(request,
+                         "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 }",
+                         "\"intrinsicSize\": { \"widthPx\": 2500, \"heightPx\": 2500 },\n          "
+                         "    \"tintColor\": \"#FFFFFFFF\"")) {
         return false;
     }
 
@@ -439,12 +472,10 @@ constexpr std::string_view k_valid_render_request = R"json(
         return false;
     }
 
-    const auto* logo = std::get_if<NativeLogoInfoBarItem>(
+    const auto *logo = std::get_if<NativeLogoInfoBarItem>(
         &v8_result.request->composition.info_bars.front().items.front());
-    if (logo == nullptr || !logo->logo.tint_color.has_value()
-        || logo->logo.tint_color->alpha != 255
-        || logo->logo.tint_color->red != 255
-        || logo->logo.tint_color->green != 255
+    if (logo == nullptr || !logo->logo.tint_color.has_value() || logo->logo.tint_color->alpha != 255
+        || logo->logo.tint_color->red != 255 || logo->logo.tint_color->green != 255
         || logo->logo.tint_color->blue != 255) {
         return false;
     }
@@ -453,9 +484,8 @@ constexpr std::string_view k_valid_render_request = R"json(
     if (!replace_once(legacy_request, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
         return false;
     }
-    const auto legacy_result = watermark::core::parse_native_render_request(make_envelope(
-        legacy_request,
-        watermark::core::k_legacy_render_contract_version));
+    const auto legacy_result = watermark::core::parse_native_render_request(
+        make_envelope(legacy_request, watermark::core::k_legacy_render_contract_version));
     if (!legacy_result.succeeded() || !legacy_result.request.has_value()
         || legacy_result.request->composition.photo.has_value()) {
         return false;
@@ -465,11 +495,11 @@ constexpr std::string_view k_valid_render_request = R"json(
     if (!replace_once(legacy_with_v8_fields, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
         return false;
     }
-    const auto rejected_legacy = watermark::core::parse_native_render_request(make_envelope(
-        legacy_with_v8_fields,
-        watermark::core::k_legacy_render_contract_version));
+    const auto rejected_legacy = watermark::core::parse_native_render_request(
+        make_envelope(legacy_with_v8_fields, watermark::core::k_legacy_render_contract_version));
     if (rejected_legacy.succeeded()
-        || rejected_legacy.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
+        || rejected_legacy.error.code
+               != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
         || rejected_legacy.error.path != "$.composition.photo") {
         return false;
     }
@@ -478,13 +508,16 @@ constexpr std::string_view k_valid_render_request = R"json(
     if (!replace_once(invalid_photo, "\"photo\": { \"cornerRadiusPx\": 20.0 }", "\"photo\": 3")) {
         return false;
     }
-    const auto invalid_photo_result = watermark::core::parse_native_render_request(make_envelope(invalid_photo));
+    const auto invalid_photo_result =
+        watermark::core::parse_native_render_request(make_envelope(invalid_photo));
     return !invalid_photo_result.succeeded()
-        && invalid_photo_result.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyType
-        && invalid_photo_result.error.path == "$.composition.photo";
+           && invalid_photo_result.error.code
+                  == NativeRenderRequestParseErrorCode::InvalidPropertyType
+           && invalid_photo_result.error.path == "$.composition.photo";
 }
 
-[[nodiscard]] bool rejects_invalid_background_values() {
+[[nodiscard]] bool rejects_invalid_background_values()
+{
     std::string unknown_mode(k_valid_render_request);
     std::string invalid_blur(k_valid_render_request);
     if (!replace_once(unknown_mode, "\"mode\": \"solid\"", "\"mode\": \"unsupported\"")
@@ -492,17 +525,22 @@ constexpr std::string_view k_valid_render_request = R"json(
         return false;
     }
 
-    const auto unknown_mode_result = watermark::core::parse_native_render_request(make_envelope(unknown_mode));
-    const auto invalid_blur_result = watermark::core::parse_native_render_request(make_envelope(invalid_blur));
+    const auto unknown_mode_result =
+        watermark::core::parse_native_render_request(make_envelope(unknown_mode));
+    const auto invalid_blur_result =
+        watermark::core::parse_native_render_request(make_envelope(invalid_blur));
     return !unknown_mode_result.succeeded()
-        && unknown_mode_result.error.code == NativeRenderRequestParseErrorCode::UnsupportedEnumValue
-        && unknown_mode_result.error.path == "$.composition.background.mode"
-        && !invalid_blur_result.succeeded()
-        && invalid_blur_result.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyValue
-        && invalid_blur_result.error.path == "$.composition.background";
+           && unknown_mode_result.error.code
+                  == NativeRenderRequestParseErrorCode::UnsupportedEnumValue
+           && unknown_mode_result.error.path == "$.composition.background.mode"
+           && !invalid_blur_result.succeeded()
+           && invalid_blur_result.error.code
+                  == NativeRenderRequestParseErrorCode::InvalidPropertyValue
+           && invalid_blur_result.error.path == "$.composition.background";
 }
 
-[[nodiscard]] bool rejects_contract_v5() {
+[[nodiscard]] bool rejects_contract_v5()
+{
     std::string request(k_valid_render_request);
     if (!replace_once(request, "\"contractVersion\": 8", "\"contractVersion\": 5")) {
         return false;
@@ -510,10 +548,11 @@ constexpr std::string_view k_valid_render_request = R"json(
 
     const auto result = watermark::core::parse_native_render_request(make_envelope(request));
     return !result.succeeded()
-        && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+           && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
 }
 
-[[nodiscard]] bool rejects_legacy_composition_fields_even_with_v7_version() {
+[[nodiscard]] bool rejects_legacy_composition_fields_even_with_v7_version()
+{
     constexpr std::string_view request = R"json(
 {
   "contractVersion": 7,
@@ -523,15 +562,15 @@ constexpr std::string_view k_valid_render_request = R"json(
 }
 )json";
 
-    const auto result = watermark::core::parse_native_render_request(make_envelope(
-        request,
-        watermark::core::k_legacy_render_contract_version));
+    const auto result = watermark::core::parse_native_render_request(
+        make_envelope(request, watermark::core::k_legacy_render_contract_version));
     return !result.succeeded()
-        && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+           && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
 }
 
-[[nodiscard]] bool rejects_invalid_json_and_color() {
-    const auto invalid_json = watermark::core::parse_native_render_request(make_envelope("{"));
+[[nodiscard]] bool rejects_invalid_json_and_color()
+{
+    const auto  invalid_json = watermark::core::parse_native_render_request(make_envelope("{"));
     std::string invalid_color(k_valid_render_request);
     if (!replace_once(invalid_color, "#FFFFFFFF", "#FFFFFF")) {
         return false;
@@ -539,64 +578,77 @@ constexpr std::string_view k_valid_render_request = R"json(
 
     const auto color = watermark::core::parse_native_render_request(make_envelope(invalid_color));
     return !invalid_json.succeeded()
-        && invalid_json.error.code == NativeRenderRequestParseErrorCode::InvalidJson
-        && !color.succeeded()
-        && color.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyValue
-        && color.error.path == "$.composition.layout.frame.top.color";
+           && invalid_json.error.code == NativeRenderRequestParseErrorCode::InvalidJson
+           && !color.succeeded()
+           && color.error.code == NativeRenderRequestParseErrorCode::InvalidPropertyValue
+           && color.error.path == "$.composition.layout.frame.top.color";
 }
 
-[[nodiscard]] bool rejects_unknown_type_and_managed_grid_fields() {
+[[nodiscard]] bool rejects_unknown_type_and_managed_grid_fields()
+{
     std::string unknown(k_valid_render_request);
     std::string item_grid(k_valid_render_request);
     std::string plan_grid(k_valid_render_request);
     if (!replace_once(unknown, "\"type\": \"logo\"", "\"type\": \"unsupported\"")
-        || !replace_once(item_grid, "\"id\": \"primary-logo\",", "\"id\": \"primary-logo\", \"row\": 0,")
-        || !replace_once(plan_grid, "\"backgroundColor\": \"#FFFFFFFF\",", "\"backgroundColor\": \"#FFFFFFFF\", \"itemGapPx\": 12,")) {
+        || !replace_once(
+            item_grid, "\"id\": \"primary-logo\",", "\"id\": \"primary-logo\", \"row\": 0,")
+        || !replace_once(plan_grid,
+                         "\"backgroundColor\": \"#FFFFFFFF\",",
+                         "\"backgroundColor\": \"#FFFFFFFF\", \"itemGapPx\": 12,")) {
         return false;
     }
 
-    const auto unknown_result = watermark::core::parse_native_render_request(make_envelope(unknown));
-    const auto item_grid_result = watermark::core::parse_native_render_request(make_envelope(item_grid));
-    const auto plan_grid_result = watermark::core::parse_native_render_request(make_envelope(plan_grid));
+    const auto unknown_result =
+        watermark::core::parse_native_render_request(make_envelope(unknown));
+    const auto item_grid_result =
+        watermark::core::parse_native_render_request(make_envelope(item_grid));
+    const auto plan_grid_result =
+        watermark::core::parse_native_render_request(make_envelope(plan_grid));
     return !unknown_result.succeeded()
-        && unknown_result.error.code == NativeRenderRequestParseErrorCode::UnsupportedItemType
-        && !item_grid_result.succeeded()
-        && item_grid_result.error.path == "$.composition.infoBarPlacements[0].items[0].row"
-        && !plan_grid_result.succeeded()
-        && plan_grid_result.error.path == "$.composition.infoBarPlacements[0].itemGapPx";
+           && unknown_result.error.code == NativeRenderRequestParseErrorCode::UnsupportedItemType
+           && !item_grid_result.succeeded()
+           && item_grid_result.error.path == "$.composition.infoBarPlacements[0].items[0].row"
+           && !plan_grid_result.succeeded()
+           && plan_grid_result.error.path == "$.composition.infoBarPlacements[0].itemGapPx";
 }
 
-[[nodiscard]] bool rejects_invalid_logo_resolution_and_glyph_fields() {
+[[nodiscard]] bool rejects_invalid_logo_resolution_and_glyph_fields()
+{
     std::string relative_logo(k_valid_render_request);
     std::string incomplete_glyph(k_valid_render_request);
     std::string overlong_glyph(k_valid_render_request);
-    if (!replace_once(
-            relative_logo,
-            "\"resourcePath\": \"C:/app/assets/logos/nikon.png\"",
-            "\"resourcePath\": \"assets/logos/nikon.png\"")
-        || !replace_once(
-            incomplete_glyph,
-            "\"fontPath\": \"C:/app/assets/fonts/PingFangSC-Regular.ttf\",\n            \"fontSizePx\": 80",
-            "\"fontSizePx\": 80")
-        || !replace_once(
-            overlong_glyph,
-            "\"symbol\": \"A&B\"",
-            "\"symbol\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"")) {
+    if (!replace_once(relative_logo,
+                      "\"resourcePath\": \"C:/app/assets/logos/nikon.png\"",
+                      "\"resourcePath\": \"assets/logos/nikon.png\"")
+        || !replace_once(incomplete_glyph,
+                         "\"fontPath\": \"C:/app/assets/fonts/PingFangSC-Regular.ttf\",\n          "
+                         "  \"fontSizePx\": 80",
+                         "\"fontSizePx\": 80")
+        || !replace_once(overlong_glyph,
+                         "\"symbol\": \"A&B\"",
+                         "\"symbol\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"")) {
         return false;
     }
 
-    const auto relative_logo_result = watermark::core::parse_native_render_request(make_envelope(relative_logo));
-    const auto incomplete_glyph_result = watermark::core::parse_native_render_request(make_envelope(incomplete_glyph));
-    const auto overlong_glyph_result = watermark::core::parse_native_render_request(make_envelope(overlong_glyph));
+    const auto relative_logo_result =
+        watermark::core::parse_native_render_request(make_envelope(relative_logo));
+    const auto incomplete_glyph_result =
+        watermark::core::parse_native_render_request(make_envelope(incomplete_glyph));
+    const auto overlong_glyph_result =
+        watermark::core::parse_native_render_request(make_envelope(overlong_glyph));
     return !relative_logo_result.succeeded()
-        && relative_logo_result.error.path == "$.composition.infoBarPlacements[0].items[0].logo.resourcePath"
-        && !incomplete_glyph_result.succeeded()
-        && incomplete_glyph_result.error.code == NativeRenderRequestParseErrorCode::MissingRequiredProperty
-        && !overlong_glyph_result.succeeded()
-        && overlong_glyph_result.error.path == "$.composition.infoBarPlacements[0].items[3].symbol";
+           && relative_logo_result.error.path
+                  == "$.composition.infoBarPlacements[0].items[0].logo.resourcePath"
+           && !incomplete_glyph_result.succeeded()
+           && incomplete_glyph_result.error.code
+                  == NativeRenderRequestParseErrorCode::MissingRequiredProperty
+           && !overlong_glyph_result.succeeded()
+           && overlong_glyph_result.error.path
+                  == "$.composition.infoBarPlacements[0].items[3].symbol";
 }
 
-[[nodiscard]] bool validates_output_and_final_layout() {
+[[nodiscard]] bool validates_output_and_final_layout()
+{
     std::string png_quality(k_valid_render_request);
     std::string zero_quality(k_valid_render_request);
     std::string invalid_layout(k_valid_render_request);
@@ -607,45 +659,53 @@ constexpr std::string_view k_valid_render_request = R"json(
             invalid_layout,
             "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }",
             "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 999, \"height\": 500 }")
-        || !replace_once(unmatched_plan, "\"id\": \"frame.bottom\"", "\"id\": \"missing.placement\"")) {
+        || !replace_once(
+            unmatched_plan, "\"id\": \"frame.bottom\"", "\"id\": \"missing.placement\"")) {
         return false;
     }
 
-    const auto png_quality_result = watermark::core::parse_native_render_request(make_envelope(png_quality));
-    const auto zero_quality_result = watermark::core::parse_native_render_request(make_envelope(zero_quality));
-    const auto invalid_layout_result = watermark::core::parse_native_render_request(make_envelope(invalid_layout));
-    const auto unmatched_plan_result = watermark::core::parse_native_render_request(make_envelope(unmatched_plan));
+    const auto png_quality_result =
+        watermark::core::parse_native_render_request(make_envelope(png_quality));
+    const auto zero_quality_result =
+        watermark::core::parse_native_render_request(make_envelope(zero_quality));
+    const auto invalid_layout_result =
+        watermark::core::parse_native_render_request(make_envelope(invalid_layout));
+    const auto unmatched_plan_result =
+        watermark::core::parse_native_render_request(make_envelope(unmatched_plan));
     return !png_quality_result.succeeded()
-        && png_quality_result.error.path == "$.output.jpegQuality"
-        && zero_quality_result.succeeded()
-        && zero_quality_result.request.has_value()
-        && zero_quality_result.request->output.jpeg_quality == 0
-        && !invalid_layout_result.succeeded()
-        && invalid_layout_result.error.code == NativeRenderRequestParseErrorCode::InvalidResolvedLayout
-        && !unmatched_plan_result.succeeded()
-        && unmatched_plan_result.error.code == NativeRenderRequestParseErrorCode::InvalidResolvedLayout;
+           && png_quality_result.error.path == "$.output.jpegQuality"
+           && zero_quality_result.succeeded() && zero_quality_result.request.has_value()
+           && zero_quality_result.request->output.jpeg_quality == 0
+           && !invalid_layout_result.succeeded()
+           && invalid_layout_result.error.code
+                  == NativeRenderRequestParseErrorCode::InvalidResolvedLayout
+           && !unmatched_plan_result.succeeded()
+           && unmatched_plan_result.error.code
+                  == NativeRenderRequestParseErrorCode::InvalidResolvedLayout;
 }
 
-[[nodiscard]] bool rejects_invalid_envelope_before_parsing() {
-    const RenderRequestEnvelope envelope {
+[[nodiscard]] bool rejects_invalid_envelope_before_parsing()
+{
+    const RenderRequestEnvelope envelope{
         .contract_version = watermark::core::k_render_contract_version,
-        .encoding = RenderRequestEncoding::JsonUtf8,
-        .payload = nullptr,
-        .payload_size = 1,
+        .encoding         = RenderRequestEncoding::JsonUtf8,
+        .payload          = nullptr,
+        .payload_size     = 1,
     };
 
     const auto result = watermark::core::parse_native_render_request(envelope);
     return !result.succeeded()
-        && result.error.code == NativeRenderRequestParseErrorCode::InvalidEnvelope;
+           && result.error.code == NativeRenderRequestParseErrorCode::InvalidEnvelope;
 }
 
-[[nodiscard]] bool parses_logo_color_versions_and_validates_their_resources() {
+[[nodiscard]] bool parses_logo_color_versions_and_validates_their_resources()
+{
     const std::string versions = R"json("assetId": "brand.nikon", "preserveColor": true,
         "blackVariant": { "resourcePath": "C:/app/assets/logos/test_black.svg", "format": "svg",
             "intrinsicSize": { "widthPx": 120, "heightPx": 40 } },
         "whiteVariant": { "resourcePath": "C:/app/assets/logos/test_white.svg", "format": "svg",
             "intrinsicSize": { "widthPx": 240, "heightPx": 80 } })json";
-    std::string payload(k_valid_render_request);
+    std::string       payload(k_valid_render_request);
     if (!replace_once(payload, "\"assetId\": \"brand.nikon\"", versions)) {
         return false;
     }
@@ -653,73 +713,96 @@ constexpr std::string_view k_valid_render_request = R"json(
     if (!result.succeeded()) {
         return false;
     }
-    const auto& logo = std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0]).logo;
+    const auto &logo =
+        std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0]).logo;
     if (!logo.preserve_color || !logo.black_variant.has_value() || !logo.white_variant.has_value()
         || logo.black_variant->format != NativeLogoFormat::Svg
         || logo.black_variant->intrinsic_size.width_px != 120
         || logo.white_variant->intrinsic_size.width_px != 240) {
         return false;
     }
-    for (const auto invalid_flag : { "null", "0", "\"true\"" }) {
+    for (const auto invalid_flag : {"null", "0", "\"true\""}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"preserveColor\": true", std::string("\"preserveColor\": ") + invalid_flag)) {
+        if (!replace_once(invalid,
+                          "\"preserveColor\": true",
+                          std::string("\"preserveColor\": ") + invalid_flag)) {
             return false;
         }
         const auto parsed = watermark::core::parse_native_render_request(make_envelope(invalid));
-        if (parsed.succeeded() || parsed.error.path != "$.composition.infoBarPlacements[0].items[0].logo.preserveColor") {
+        if (parsed.succeeded()
+            || parsed.error.path
+                   != "$.composition.infoBarPlacements[0].items[0].logo.preserveColor") {
             return false;
         }
     }
-    const auto rejects = [&payload](std::string_view from, std::string_view to, std::string_view suffix) {
+    const auto rejects = [&payload](
+                             std::string_view from, std::string_view to, std::string_view suffix) {
         auto invalid = payload;
         if (!replace_once(invalid, from, to)) {
             return false;
         }
         const auto parsed = watermark::core::parse_native_render_request(make_envelope(invalid));
         return !parsed.succeeded()
-            && parsed.error.path == "$.composition.infoBarPlacements[0].items[0].logo." + std::string(suffix);
+               && parsed.error.path
+                      == "$.composition.infoBarPlacements[0].items[0].logo." + std::string(suffix);
     };
     return rejects("\"blackVariant\": {", "\"blackVariant\": 42, \"unused\": {", "blackVariant")
-        && rejects("C:/app/assets/logos/test_black.svg", "assets/logos/test_black.svg", "blackVariant.resourcePath")
-        && rejects("\"widthPx\": 120", "\"widthPx\": 0", "blackVariant.intrinsicSize")
-        && rejects("\"heightPx\": 80", "\"heightPx\": \"bad\"", "whiteVariant.intrinsicSize.heightPx")
-        && rejects("\"format\": \"svg\"", "\"format\": \"gif\"", "blackVariant.format");
+           && rejects("C:/app/assets/logos/test_black.svg",
+                      "assets/logos/test_black.svg",
+                      "blackVariant.resourcePath")
+           && rejects("\"widthPx\": 120", "\"widthPx\": 0", "blackVariant.intrinsicSize")
+           && rejects(
+               "\"heightPx\": 80", "\"heightPx\": \"bad\"", "whiteVariant.intrinsicSize.heightPx")
+           && rejects("\"format\": \"svg\"", "\"format\": \"gif\"", "blackVariant.format");
 }
 
-[[nodiscard]] bool parses_optional_rectangle_paint_and_preserves_legacy_dividers() {
-    for (const auto version : { 7u, 8u }) {
+[[nodiscard]] bool parses_optional_rectangle_paint_and_preserves_legacy_dividers()
+{
+    for (const auto version : {7u, 8u}) {
         std::string legacy(k_valid_render_request);
-        if (version == 7u && !replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+        if (version == 7u
+            && !replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
             return false;
         }
-        const auto parsed = watermark::core::parse_native_render_request(make_envelope(legacy, version));
+        const auto parsed =
+            watermark::core::parse_native_render_request(make_envelope(legacy, version));
         if (!parsed.succeeded()
-            || std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1]).decoration.has_value()) {
+            || std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1])
+                   .decoration.has_value()) {
             return false;
         }
     }
     std::string payload(k_valid_render_request);
     if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 9")
-        || !replace_once(payload, "\"id\": \"metadata-divider\",",
-            "\"id\": \"metadata-divider\", \"decoration\": { \"cornerRadiusPx\": 4.5, \"strokeWidthPx\": 0.25, \"strokeColor\": \"#80FF0000\" },")) {
+        || !replace_once(payload,
+                         "\"id\": \"metadata-divider\",",
+                         "\"id\": \"metadata-divider\", \"decoration\": { \"cornerRadiusPx\": 4.5, "
+                         "\"strokeWidthPx\": 0.25, \"strokeColor\": \"#80FF0000\" },")) {
         return false;
     }
     const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 9));
     if (!parsed.succeeded()) {
         return false;
     }
-    const auto& decoration = std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1]).decoration;
-    if (!decoration.has_value() || decoration->corner_radius_px != 4.5 || decoration->stroke_width_px != 0.25
-        || !decoration->stroke_color.has_value() || decoration->stroke_color->alpha != 128) {
+    const auto &decoration =
+        std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1])
+            .decoration;
+    if (!decoration.has_value() || decoration->corner_radius_px != 4.5
+        || decoration->stroke_width_px != 0.25 || !decoration->stroke_color.has_value()
+        || decoration->stroke_color->alpha != 128) {
         return false;
     }
-    for (const auto version : { 7u, 8u }) {
+    for (const auto version : {7u, 8u}) {
         auto older = payload;
-        if (!replace_once(older, "\"contractVersion\": 9", "\"contractVersion\": " + std::to_string(version))) {
+        if (!replace_once(older,
+                          "\"contractVersion\": 9",
+                          "\"contractVersion\": " + std::to_string(version))) {
             return false;
         }
-        const auto rejected = watermark::core::parse_native_render_request(make_envelope(older, version));
-        if (rejected.succeeded() || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
+        const auto rejected =
+            watermark::core::parse_native_render_request(make_envelope(older, version));
+        if (rejected.succeeded()
+            || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
             || rejected.error.path != "$.composition.infoBarPlacements[0].items[1].decoration") {
             return false;
         }
@@ -731,47 +814,73 @@ constexpr std::string_view k_valid_render_request = R"json(
         }
         const auto result = watermark::core::parse_native_render_request(make_envelope(invalid, 9));
         return !result.succeeded()
-            && result.error.path == "$.composition.infoBarPlacements[0].items[1].decoration" + std::string(field);
+               && result.error.path
+                      == "$.composition.infoBarPlacements[0].items[1].decoration"
+                             + std::string(field);
     };
     return rejects("\"cornerRadiusPx\": 4.5", "\"cornerRadiusPx\": -1", ".cornerRadiusPx")
-        && rejects("\"strokeWidthPx\": 0.25", "\"strokeWidthPx\": -1", ".strokeWidthPx")
-        && rejects("\"cornerRadiusPx\": 4.5", "\"cornerRadiusPx\": \"large\"", ".cornerRadiusPx")
-        && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": null", ".strokeColor")
-        && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": \"red\"", ".strokeColor");
+           && rejects("\"strokeWidthPx\": 0.25", "\"strokeWidthPx\": -1", ".strokeWidthPx")
+           && rejects("\"cornerRadiusPx\": 4.5", "\"cornerRadiusPx\": \"large\"", ".cornerRadiusPx")
+           && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": null", ".strokeColor")
+           && rejects("\"strokeColor\": \"#80FF0000\"", "\"strokeColor\": \"red\"", ".strokeColor");
 }
 
-[[nodiscard]] bool parses_graphic_opacity_without_changing_legacy_defaults() {
-    const auto legacy = watermark::core::parse_native_render_request(make_envelope(k_valid_render_request, 8));
-    if (!legacy.succeeded() || std::get<NativeLogoInfoBarItem>(legacy.request->composition.info_bars[0].items[0]).logo.opacity != 1.0) {
+[[nodiscard]] bool parses_graphic_opacity_without_changing_legacy_defaults()
+{
+    const auto legacy =
+        watermark::core::parse_native_render_request(make_envelope(k_valid_render_request, 8));
+    if (!legacy.succeeded()
+        || std::get<NativeLogoInfoBarItem>(legacy.request->composition.info_bars[0].items[0])
+                   .logo.opacity
+               != 1.0) {
         return false;
     }
     std::string payload(k_valid_render_request);
     if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 10")
-        || !replace_once(payload, "\"assetId\": \"brand.nikon\"", "\"assetId\": \"brand.nikon\", \"opacity\": 0.5")) {
+        || !replace_once(payload,
+                         "\"assetId\": \"brand.nikon\"",
+                         "\"assetId\": \"brand.nikon\", \"opacity\": 0.5")) {
         return false;
     }
     const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 10));
-    if (!parsed.succeeded() || std::get<NativeLogoInfoBarItem>(parsed.request->composition.info_bars[0].items[0]).logo.opacity != 0.5) return false;
+    if (!parsed.succeeded()
+        || std::get<NativeLogoInfoBarItem>(parsed.request->composition.info_bars[0].items[0])
+                   .logo.opacity
+               != 0.5)
+        return false;
     auto older = payload;
-    if (!replace_once(older, "\"contractVersion\": 10", "\"contractVersion\": 9")) return false;
+    if (!replace_once(older, "\"contractVersion\": 10", "\"contractVersion\": 9"))
+        return false;
     const auto rejected = watermark::core::parse_native_render_request(make_envelope(older, 9));
-    if (rejected.succeeded() || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion) return false;
-    for (const auto value : { "-0.1", "1.1", "null", "\"half\"" }) {
+    if (rejected.succeeded()
+        || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion)
+        return false;
+    for (const auto value : {"-0.1", "1.1", "null", "\"half\""}) {
         auto invalid = payload;
-        if (!replace_once(invalid, "\"opacity\": 0.5", "\"opacity\": " + std::string(value))) return false;
-        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid, 10));
-        if (result.succeeded() || result.error.path != "$.composition.infoBarPlacements[0].items[0].logo.opacity") return false;
+        if (!replace_once(invalid, "\"opacity\": 0.5", "\"opacity\": " + std::string(value)))
+            return false;
+        const auto result =
+            watermark::core::parse_native_render_request(make_envelope(invalid, 10));
+        if (result.succeeded()
+            || result.error.path != "$.composition.infoBarPlacements[0].items[0].logo.opacity")
+            return false;
     }
     auto transparent = payload;
-    if (!replace_once(transparent, "\"opacity\": 0.5", "\"opacity\": 0")) return false;
+    if (!replace_once(transparent, "\"opacity\": 0.5", "\"opacity\": 0"))
+        return false;
     const auto zero = watermark::core::parse_native_render_request(make_envelope(transparent, 10));
-    return zero.succeeded() && std::get<NativeLogoInfoBarItem>(zero.request->composition.info_bars[0].items[0]).logo.opacity == 0.0;
+    return zero.succeeded()
+           && std::get<NativeLogoInfoBarItem>(zero.request->composition.info_bars[0].items[0])
+                      .logo.opacity
+                  == 0.0;
 }
 
-}  // namespace
+} // namespace
 
-int main() {
-    if (!parses_graphic_opacity_without_changing_legacy_defaults()) return 18;
+int main()
+{
+    if (!parses_graphic_opacity_without_changing_legacy_defaults())
+        return 18;
     if (!parses_optional_rectangle_paint_and_preserves_legacy_dividers()) {
         return 17;
     }

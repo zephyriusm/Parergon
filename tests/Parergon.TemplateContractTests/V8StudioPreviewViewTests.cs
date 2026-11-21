@@ -19,9 +19,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class V8StudioPreviewViewTests {
+public sealed class V8StudioPreviewViewTests
+{
     [Fact]
-    public Task Formal_builtin_and_real_photo_render_in_studio_and_applied_structure_refreshes_the_image() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Formal_builtin_and_real_photo_render_in_studio_and_applied_structure_refreshes_the_image() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var studio = fixture.Workspace.Studio;
         await studio.InitializeAsync(TestContext.Current.CancellationToken);
@@ -100,12 +102,14 @@ public sealed class V8StudioPreviewViewTests {
         fixture.Capture("studio-v8-classic-edited");
     });
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.V8StudioPreviewViewTests"));
         private readonly string _root;
         private readonly ServiceProvider _services;
 
-        public Fixture() {
+        public Fixture()
+        {
             _root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
             var localization = new LocalizationService("en-US", preferencePath: null);
             localization.Initialize();
@@ -122,16 +126,27 @@ public sealed class V8StudioPreviewViewTests {
             Arrange();
         }
 
-        public WorkspaceViewModel Workspace { get; }
-        public MainWindow Window { get; }
-        public StudioView View { get; }
+        public WorkspaceViewModel Workspace
+        {
+            get;
+        }
+        public MainWindow Window
+        {
+            get;
+        }
+        public StudioView View
+        {
+            get;
+        }
 
-        public void Arrange() {
+        public void Arrange()
+        {
             Window.Measure(new Size(1280, 780));
             Window.Arrange(new Rect(0, 0, 1280, 780));
             Window.UpdateLayout();
             var content = (Control)Window.Content!;
-            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>()) {
+            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>())
+            {
                 child.InvalidateMeasure();
                 child.InvalidateArrange();
             }
@@ -142,9 +157,14 @@ public sealed class V8StudioPreviewViewTests {
             content.UpdateLayout();
         }
 
-        public void Capture(string name) {
+        public void Capture(string name)
+        {
             var directory = Environment.GetEnvironmentVariable("PARERGON_V8_PREVIEW_ARTIFACT_DIR");
-            if (string.IsNullOrEmpty(directory)) return;
+            if (string.IsNullOrEmpty(directory))
+            {
+                return;
+            }
+
             Arrange();
             Directory.CreateDirectory(directory);
             using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 780));
@@ -153,16 +173,21 @@ public sealed class V8StudioPreviewViewTests {
             Workspace.Studio.PreviewBitmap!.Save(Path.Combine(directory, name + "-preview.png"), PngBitmapEncoderOptions.Default);
         }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Window.DataContext = null;
             Window.Close();
             Workspace.Studio.ActiveDraft?.Close();
             _services.Dispose();
             var resolved = Path.GetFullPath(_root);
-            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
+            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException("The Studio preview test directory escaped its temporary boundary.");
             }
-            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            if (Directory.Exists(resolved))
+            {
+                Directory.Delete(resolved, recursive: true);
+            }
         }
     }
 }

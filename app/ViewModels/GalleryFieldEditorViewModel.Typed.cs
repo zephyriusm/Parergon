@@ -6,11 +6,15 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryFieldEditorViewModel {
+public sealed partial class GalleryFieldEditorViewModel
+{
     private JsonElement _typedSource;
     private bool _useTypedValue;
     private bool _simpleStyleInherit;
-    public long InputRevision { get; private set; }
+    public long InputRevision
+    {
+        get; private set;
+    }
     public StudioPropertyEditorViewModel TypedEditor { get; private set; } = null!;
     public bool UsesTypedEditor => !IsTextContent && !IsFontSize && !IsGraphicSource && !IsSeparatorPicker && !IsBoolean && !IsNumber && !IsString;
     public bool ShowTypedEditor => UsesTypedEditor;
@@ -21,25 +25,49 @@ public sealed partial class GalleryFieldEditorViewModel {
     public bool ShowGeneralTypedEditor => UsesTypedEditor && !IsFontFamily && !IsChoicePicker;
     public bool IsSimpleStyle => IsString && StudioPropertySchema.IsStyle(Field.Rule.Property);
     public bool ShowSimpleStyleInheritToggle => IsSimpleStyle && !IsFontFamily;
-    public bool SimpleStyleInherit {
+    public bool SimpleStyleInherit
+    {
         get => _simpleStyleInherit;
-        set { if (IsEditable && SetProperty(ref _simpleStyleInherit, value)) Changed(); }
+        set
+        {
+            if (IsEditable && SetProperty(ref _simpleStyleInherit, value))
+            {
+                Changed();
+            }
+        }
     }
     public bool ShowPlainString => IsString && !IsFontFamily;
     public IReadOnlyList<GalleryFieldOption> FontFamilyOptions { get; private set; } = [];
-    public GalleryFieldOption? SelectedFontFamily {
-        get {
+    public GalleryFieldOption? SelectedFontFamily
+    {
+        get
+        {
             string? current;
-            try { current = ReadBufferedValue() as string; }
+            try
+            {
+                current = ReadBufferedValue() as string;
+            }
             catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException) { current = null; }
             return FontFamilyOptions.FirstOrDefault(option => option.Value == (current ?? EffectiveStyleSummary));
         }
-        set { if (value is not null) SetToolbarValue(value.Value); }
+        set
+        {
+            if (value is not null)
+            {
+                SetToolbarValue(value.Value);
+            }
+        }
     }
-    public bool UseTypedValue {
+    public bool UseTypedValue
+    {
         get => _useTypedValue;
-        set {
-            if (!IsEditable || !SetProperty(ref _useTypedValue, value)) return;
+        set
+        {
+            if (!IsEditable || !SetProperty(ref _useTypedValue, value))
+            {
+                return;
+            }
+
             OnPropertyChanged(nameof(CanEditTypedValue));
             Changed();
         }
@@ -52,11 +80,19 @@ public sealed partial class GalleryFieldEditorViewModel {
             .Select(group => new GalleryFieldOption(group.Key, group.First().Family))
             .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
 
-    private void InitializeTypedEditor(TemplateDefinition? definition, FontRegistry? fonts) {
+    private void InitializeTypedEditor(TemplateDefinition? definition, FontRegistry? fonts)
+    {
         FontFamilyOptions = FontFamilyOptionsFor(fonts?.Resources.Where(resource => resource.IsAvailable) ?? []);
         var type = StudioPropertySchema.ValueType(Field.Rule.Property);
-        if (_original is GalleryInheritValue) _typedSource = JsonSerializer.SerializeToElement(new { mode = "inherit" });
-        else if (_original is not GalleryMissingValue) {
+        if (_original is GalleryInheritValue)
+        {
+            _typedSource = JsonSerializer.SerializeToElement(new
+            {
+                mode = "inherit"
+            });
+        }
+        else if (_original is not GalleryMissingValue)
+        {
             var value = _original.GetType().GetProperty("Value")!.GetValue(_original);
             _typedSource = JsonSerializer.SerializeToElement(value, type, TemplateDocumentSerializer.Options);
         }
@@ -64,18 +100,28 @@ public sealed partial class GalleryFieldEditorViewModel {
         var segment = Field.Rule.Property.Split('.').Last();
         var name = char.ToUpperInvariant(segment[0]) + segment[1..];
         TypedEditor = new StudioPropertyEditorViewModel(name, Label, typeof(JsonElement), _typedSource,
-            new StudioPropertyContext(definition, FontFamilyOptions.Select(option => option.Value).Order(StringComparer.Ordinal).ToArray()), Changed, capabilityProperty: Field.Rule.Property) { IsExpanded = IsTextContent };
+            new StudioPropertyContext(definition, FontFamilyOptions.Select(option => option.Value).Order(StringComparer.Ordinal).ToArray()), Changed, capabilityProperty: Field.Rule.Property)
+        {
+            IsExpanded = IsTextContent
+        };
     }
 
-    private object? BuildTypedPayload() {
+    private object? BuildTypedPayload()
+    {
         var value = (JsonElement)TypedEditor.BuildBufferedValue()!;
         return value.Deserialize(StudioPropertySchema.ValueType(Field.Rule.Property), TemplateDocumentSerializer.Options);
     }
 
-    private GalleryOverrideValue TypedCandidate() {
-        if (HasMissingDeclaration && !UseTypedValue) return _original;
+    private GalleryOverrideValue TypedCandidate()
+    {
+        if (HasMissingDeclaration && !UseTypedValue)
+        {
+            return _original;
+        }
+
         var element = (JsonElement)TypedEditor.BuildBufferedValue()!;
-        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("mode", out var mode) && mode.GetString() == "inherit") {
+        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("mode", out var mode) && mode.GetString() == "inherit")
+        {
             return new GalleryInheritValue();
         }
         var type = StudioPropertySchema.ValueType(Field.Rule.Property);
@@ -84,12 +130,21 @@ public sealed partial class GalleryFieldEditorViewModel {
         return (GalleryOverrideValue)Activator.CreateInstance(typeof(GalleryValue<>).MakeGenericType(type), value)!;
     }
 
-    private void CheckAllowed(GalleryOverrideValue value) {
-        if (Field.Rule.AllowedValues.IsDefaultOrEmpty) return;
-        var element = value is GalleryInheritValue ? JsonSerializer.SerializeToElement(new { mode = "inherit" })
+    private void CheckAllowed(GalleryOverrideValue value)
+    {
+        if (Field.Rule.AllowedValues.IsDefaultOrEmpty)
+        {
+            return;
+        }
+
+        var element = value is GalleryInheritValue ? JsonSerializer.SerializeToElement(new
+        {
+            mode = "inherit"
+        })
             : JsonSerializer.SerializeToElement(value.GetType().GetProperty("Value")!.GetValue(value),
                 StudioPropertySchema.ValueType(Field.Rule.Property), TemplateDocumentSerializer.Options);
-        if (!Field.Rule.AllowedValues.Any(allowed => JsonElement.DeepEquals(allowed, element))) {
+        if (!Field.Rule.AllowedValues.Any(allowed => JsonElement.DeepEquals(allowed, element)))
+        {
             throw new InvalidOperationException(Text("Gallery_FieldAllowedValues", "Choose one of the values allowed by this template."));
         }
     }
@@ -100,11 +155,16 @@ public sealed partial class GalleryFieldEditorViewModel {
     internal InputBuffer CaptureInputBuffer() => new(LiteralText, MetadataField, FontSizeText, AssetId, BooleanValue,
         NumberText, StringValue, SelectedMode.Value, TypedEditor.SerializeState(), UseTypedValue, SimpleStyleInherit,
         _scalarEditorKind, _pointSizeInput, SeparatorState(), ChipState());
-    internal void RestoreInputBuffer(InputBuffer buffer) {
+    internal void RestoreInputBuffer(InputBuffer buffer)
+    {
         _fontSizeText = buffer.FontSize;
-        _assetId = buffer.Asset; _booleanValue = buffer.Boolean; _numberText = buffer.Number; _stringValue = buffer.String;
+        _assetId = buffer.Asset;
+        _booleanValue = buffer.Boolean;
+        _numberText = buffer.Number;
+        _stringValue = buffer.String;
         _selectedMode = ModeOptions.FirstOrDefault(option => option.Value == buffer.Mode) ?? _selectedMode;
-        _useTypedValue = buffer.UseTyped; _simpleStyleInherit = buffer.SimpleInherit;
+        _useTypedValue = buffer.UseTyped;
+        _simpleStyleInherit = buffer.SimpleInherit;
         // A live field keeps the editor kind it started with. Carry that kind
         // across history/cache rebinding so its scalar and typed buffers never swap roles.
         _scalarEditorKind = buffer.ScalarKind;
@@ -118,7 +178,11 @@ public sealed partial class GalleryFieldEditorViewModel {
             nameof(UseTypedValue), nameof(CanEditTypedValue), nameof(SimpleStyleInherit), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText),
             nameof(TextSeparator), nameof(SelectedTextSeparator),
             nameof(IsBoolean), nameof(IsNumber), nameof(IsInlineNumber), nameof(IsBlockNumber), nameof(IsString), nameof(IsSimpleStyle), nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor), nameof(ShowGeneralTypedEditor), nameof(ShowPlainString),
-            nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo), nameof(SelectedSeparator) }) OnPropertyChanged(name);
+            nameof(ShowTypedEditor), nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector), nameof(SelectedLogo), nameof(SelectedSeparator) })
+        {
+            OnPropertyChanged(name);
+        }
+
         Changed();
     }
 }

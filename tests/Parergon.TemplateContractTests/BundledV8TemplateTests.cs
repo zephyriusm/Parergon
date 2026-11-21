@@ -7,7 +7,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class BundledV8TemplateTests : IDisposable {
+public sealed class BundledV8TemplateTests : IDisposable
+{
     private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.BundledV8Tests"));
     private readonly string _root;
     private readonly TemplateDocumentSerializer _serializer = new();
@@ -15,7 +16,8 @@ public sealed class BundledV8TemplateTests : IDisposable {
     public BundledV8TemplateTests() => _root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public async Task Formal_template_loads_as_a_deterministic_detached_v8_revision_without_creating_the_user_store() {
+    public async Task Formal_template_loads_as_a_deterministic_detached_v8_revision_without_creating_the_user_store()
+    {
         var catalog = CreateCatalog();
         var first = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
         var second = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
@@ -34,7 +36,8 @@ public sealed class BundledV8TemplateTests : IDisposable {
     }
 
     [Fact]
-    public async Task Builtin_is_read_only_and_save_as_publishes_an_independent_user_revision() {
+    public async Task Builtin_is_read_only_and_save_as_publishes_an_independent_user_revision()
+    {
         var catalog = CreateCatalog();
         var builtin = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
         var metadata = TemplateEntryMetadata.FromDocument(builtin);
@@ -63,11 +66,15 @@ public sealed class BundledV8TemplateTests : IDisposable {
     }
 
     [Fact]
-    public async Task A_user_file_cannot_impersonate_or_shadow_a_bundled_identity() {
+    public async Task A_user_file_cannot_impersonate_or_shadow_a_bundled_identity()
+    {
         var catalog = CreateCatalog();
         var builtin = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
         Directory.CreateDirectory(UserDirectory);
-        var forged = builtin with { Name = "An attempted shadow" };
+        var forged = builtin with
+        {
+            Name = "An attempted shadow"
+        };
         await File.WriteAllTextAsync(Path.Combine(UserDirectory, builtin.TemplateId + ".json"), _serializer.Serialize(forged), TestContext.Current.CancellationToken);
         var entries = await catalog.LoadAllAsync(TestContext.Current.CancellationToken);
         Assert.Single(entries, result => result.IsSuccess && result.Document!.TemplateId == builtin.TemplateId);
@@ -76,7 +83,8 @@ public sealed class BundledV8TemplateTests : IDisposable {
     }
 
     [Fact]
-    public async Task Duplicate_bundle_ids_fail_without_selecting_one_by_directory_order() {
+    public async Task Duplicate_bundle_ids_fail_without_selecting_one_by_directory_order()
+    {
         var directory = Path.Combine(_root, "duplicates");
         CopyFormalTemplate(Path.Combine(directory, "one"));
         CopyFormalTemplate(Path.Combine(directory, "two"));
@@ -88,7 +96,8 @@ public sealed class BundledV8TemplateTests : IDisposable {
     }
 
     [Fact]
-    public async Task Invalid_entry_metadata_is_isolated_and_disabling_bundles_does_not_scan_the_directory() {
+    public async Task Invalid_entry_metadata_is_isolated_and_disabling_bundles_does_not_scan_the_directory()
+    {
         var directory = Path.Combine(_root, "mixed");
         CopyFormalTemplate(Path.Combine(directory, "valid"));
         var invalidDirectory = Path.Combine(directory, "invalid");
@@ -112,14 +121,19 @@ public sealed class BundledV8TemplateTests : IDisposable {
     private BundledTemplateLibraryRepository CreateCatalog(string? directory = null) => new(CreateUserStore(), _serializer,
         new BundledTemplateLibraryOptions { DirectoryPath = directory ?? BundledDirectory });
 
-    private static void CopyFormalTemplate(string destination) {
+    private static void CopyFormalTemplate(string destination)
+    {
         Directory.CreateDirectory(destination);
         File.Copy(Path.Combine(BundledDirectory, "classic_camera", "template.json"), Path.Combine(destination, "template.json"));
     }
 
-    public void Dispose() {
+    public void Dispose()
+    {
         var resolved = Path.GetFullPath(_root);
         if (resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            && Directory.Exists(resolved))
+        {
+            Directory.Delete(resolved, recursive: true);
+        }
     }
 }

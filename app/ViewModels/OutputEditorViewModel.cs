@@ -10,7 +10,8 @@ using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
 
-public sealed class OutputEditorViewModel : ViewModelBase {
+public sealed class OutputEditorViewModel : ViewModelBase
+{
     private readonly ILocalizationService _localizationService;
     private readonly ApplicationConfigurationService? _configurationService;
     private readonly string _systemDefaultFolder;
@@ -27,14 +28,16 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     private int _selectedPngCount;
 
     public OutputEditorViewModel(ILocalizationService localizationService)
-        : this(localizationService, null, null, null) {
+        : this(localizationService, null, null, null)
+    {
     }
 
     public OutputEditorViewModel(
         ILocalizationService localizationService,
         ApplicationConfigurationService? configurationService,
         string? systemDefaultFolder = null,
-        Action<string>? reportConfigurationError = null) {
+        Action<string>? reportConfigurationError = null)
+    {
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         _configurationService = configurationService;
         _systemDefaultFolder = string.IsNullOrWhiteSpace(systemDefaultFolder)
@@ -63,11 +66,14 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         SaveAsDefaultCommand = new RelayCommand(SaveAsDefault, () => CanSaveAsDefault);
     }
 
-    public string DestinationFolder {
+    public string DestinationFolder
+    {
         get => _destinationFolder;
-        set {
+        set
+        {
             var normalized = NormalizeFolder(value);
-            if (!SetProperty(ref _destinationFolder, normalized)) {
+            if (!SetProperty(ref _destinationFolder, normalized))
+            {
                 return;
             }
 
@@ -83,11 +89,14 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public string FolderPickerTitle => _localizationService.Get("FolderPicker_OutputTitle", "Choose an output folder");
 
-    public bool IsDestinationValid {
-        get {
+    public bool IsDestinationValid
+    {
+        get
+        {
             if (string.IsNullOrWhiteSpace(DestinationFolder)
                 || !Path.IsPathFullyQualified(DestinationFolder)
-                || File.Exists(DestinationFolder)) {
+                || File.Exists(DestinationFolder))
+            {
                 return false;
             }
 
@@ -103,14 +112,18 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public bool CanRestoreDefaultFolder => !IsUsingDefaultFolder && !string.IsNullOrWhiteSpace(DefaultDestinationFolder);
 
-    public string DestinationFolderHint {
-        get {
-            if (!IsDestinationValid) {
+    public string DestinationFolderHint
+    {
+        get
+        {
+            if (!IsDestinationValid)
+            {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
 
             var exists = Directory.Exists(DestinationFolder);
-            if (IsUsingDefaultFolder) {
+            if (IsUsingDefaultFolder)
+            {
                 return exists
                     ? _localizationService.Get("Output_DefaultFolderReady", "Default folder")
                     : _localizationService.Get("Output_DefaultFolderAutoCreate", "Default folder · Created on export");
@@ -122,10 +135,13 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    public bool AppendSuffix {
+    public bool AppendSuffix
+    {
         get => _appendSuffix;
-        set {
-            if (!SetProperty(ref _appendSuffix, value)) {
+        set
+        {
+            if (!SetProperty(ref _appendSuffix, value))
+            {
                 return;
             }
 
@@ -133,11 +149,14 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    public string OutputSuffix {
+    public string OutputSuffix
+    {
         get => _outputSuffix;
-        set {
+        set
+        {
             var normalized = value ?? string.Empty;
-            if (!SetProperty(ref _outputSuffix, normalized)) {
+            if (!SetProperty(ref _outputSuffix, normalized))
+            {
                 return;
             }
 
@@ -147,13 +166,17 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public string EffectiveFileNameSuffix => AppendSuffix ? OutputSuffix : string.Empty;
 
-    public string SuffixError {
-        get {
-            if (!AppendSuffix) {
+    public string SuffixError
+    {
+        get
+        {
+            if (!AppendSuffix)
+            {
                 return string.Empty;
             }
 
-            return OutputPathPlanner.ValidateFileNameSuffix(OutputSuffix) switch {
+            return OutputPathPlanner.ValidateFileNameSuffix(OutputSuffix) switch
+            {
                 FileNameSuffixValidationError.TooLong => string.Format(
                     _localizationService.Culture,
                     _localizationService.Get("Output_SuffixTooLong", "Suffix must be at most {0} characters."),
@@ -171,21 +194,31 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     public bool CanResetSuffix => AppendSuffix
         && !string.Equals(OutputSuffix, OutputPathPlanner.DefaultFileNameSuffix, StringComparison.Ordinal);
 
-    public bool SkipExportDialog {
+    public bool SkipExportDialog
+    {
         get => _skipExportDialog;
-        set {
-            if (!SetProperty(ref _skipExportDialog, value)) {
+        set
+        {
+            if (!SetProperty(ref _skipExportDialog, value))
+            {
                 return;
             }
 
-            if (_configurationService is null) {
-                _fallbackDefaults = _fallbackDefaults with { SkipExportDialog = value };
+            if (_configurationService is null)
+            {
+                _fallbackDefaults = _fallbackDefaults with
+                {
+                    SkipExportDialog = value
+                };
                 return;
             }
 
-            try {
+            try
+            {
                 _configurationService.SetSkipExportDialog(value);
-            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException) {
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            {
                 _skipExportDialog = _configurationService.Configuration.Export.SkipExportDialog;
                 OnPropertyChanged();
                 _reportConfigurationError?.Invoke(exception.GetBaseException().Message);
@@ -193,8 +226,10 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    public bool MatchesSavedDefaults {
-        get {
+    public bool MatchesSavedDefaults
+    {
+        get
+        {
             var defaults = ActiveDefaults;
             return string.Equals(DestinationFolder, ResolveDefaultFolder(defaults), FolderComparison)
                 && FormatMode == defaults.DefaultFormatMode
@@ -210,9 +245,12 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         ? _localizationService.Get("Output_SavedAsDefault", "Saved as default")
         : _localizationService.Get("Output_SetAsDefault", "Set as default");
 
-    public string ExportSummary {
-        get {
-            if (!IsConfigured) {
+    public string ExportSummary
+    {
+        get
+        {
+            if (!IsConfigured)
+            {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
             return string.Format(
@@ -223,9 +261,12 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    public string ExportSummaryToolTip {
-        get {
-            if (!IsConfigured) {
+    public string ExportSummaryToolTip
+    {
+        get
+        {
+            if (!IsConfigured)
+            {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
 
@@ -233,7 +274,8 @@ public sealed class OutputEditorViewModel : ViewModelBase {
                 $"{_localizationService.Get("Output_Folder", "Output folder")}: {DestinationFolder}",
                 $"{_localizationService.Get("Output_Format", "File format")}: {FormatBatchSummary}",
             };
-            if (IsJpegQualityVisible) {
+            if (IsJpegQualityVisible)
+            {
                 details.Add($"{_localizationService.Get("Output_JpegQuality", "JPEG quality")}: {JpegQualityDisplay}");
             }
             details.Add(FileNameExampleDisplay);
@@ -244,16 +286,21 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    private string DestinationName {
-        get {
+    private string DestinationName
+    {
+        get
+        {
             var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(DestinationFolder));
             return string.IsNullOrEmpty(name) ? DestinationFolder : name;
         }
     }
 
-    public string FileNameExample {
-        get {
-            var extension = FormatMode switch {
+    public string FileNameExample
+    {
+        get
+        {
+            var extension = FormatMode switch
+            {
                 OutputFormatMode.Jpeg => ".jpg",
                 OutputFormatMode.Png => ".png",
                 OutputFormatMode.Auto when _selectedJpegCount > 0 && _selectedPngCount > 0 => ".{jpg|png}",
@@ -276,19 +323,38 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public bool CanReset => !MatchesSavedDefaults;
 
-    public RelayCommand ResetCommand { get; }
+    public RelayCommand ResetCommand
+    {
+        get;
+    }
 
-    public RelayCommand ResetJpegQualityCommand { get; }
+    public RelayCommand ResetJpegQualityCommand
+    {
+        get;
+    }
 
-    public RelayCommand RestoreDefaultFolderCommand { get; }
+    public RelayCommand RestoreDefaultFolderCommand
+    {
+        get;
+    }
 
-    public RelayCommand ResetSuffixCommand { get; }
+    public RelayCommand ResetSuffixCommand
+    {
+        get;
+    }
 
-    public RelayCommand SaveAsDefaultCommand { get; }
+    public RelayCommand SaveAsDefaultCommand
+    {
+        get;
+    }
 
-    public ObservableCollection<OutputFormatOptionViewModel> FormatOptions { get; }
+    public ObservableCollection<OutputFormatOptionViewModel> FormatOptions
+    {
+        get;
+    }
 
-    public string FormatDescription => FormatMode switch {
+    public string FormatDescription => FormatMode switch
+    {
         OutputFormatMode.Auto => _localizationService.Get(
             "Output_AutoDescription",
             "Each image is exported in its imported JPEG or PNG format."),
@@ -312,11 +378,14 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     public bool IsJpegQualityVisible => FormatMode == OutputFormatMode.Jpeg
         || (FormatMode == OutputFormatMode.Auto && _selectedJpegCount > 0);
 
-    public int JpegQuality {
+    public int JpegQuality
+    {
         get => _jpegQuality;
-        set {
+        set
+        {
             var normalized = Math.Clamp(value, 0, 100);
-            if (!SetProperty(ref _jpegQuality, normalized)) {
+            if (!SetProperty(ref _jpegQuality, normalized))
+            {
                 return;
             }
 
@@ -334,8 +403,10 @@ public sealed class OutputEditorViewModel : ViewModelBase {
 
     public string JpegQualityDisplay => $"{JpegQuality}%";
 
-    public void RefreshLocalization() {
-        foreach (var option in FormatOptions) {
+    public void RefreshLocalization()
+    {
+        foreach (var option in FormatOptions)
+        {
             option.RefreshLocalization();
         }
         NotifyAllOutputStates();
@@ -343,13 +414,16 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         OnPropertyChanged(nameof(JpegQualityDescription));
     }
 
-    public void SyncFromConfiguration() {
-        if (_configurationService is null) {
+    public void SyncFromConfiguration()
+    {
+        if (_configurationService is null)
+        {
             return;
         }
 
         var skip = _configurationService.Configuration.Export.SkipExportDialog;
-        if (_skipExportDialog != skip) {
+        if (_skipExportDialog != skip)
+        {
             _skipExportDialog = skip;
             OnPropertyChanged(nameof(SkipExportDialog));
         }
@@ -362,10 +436,12 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         RestoreDefaultFolderCommand.NotifyCanExecuteChanged();
     }
 
-    public void UpdateSelection(int selectedCount, int selectedJpegCount, int selectedPngCount) {
+    public void UpdateSelection(int selectedCount, int selectedJpegCount, int selectedPngCount)
+    {
         if (_selectedCount == selectedCount
             && _selectedJpegCount == selectedJpegCount
-            && _selectedPngCount == selectedPngCount) {
+            && _selectedPngCount == selectedPngCount)
+        {
             return;
         }
 
@@ -380,48 +456,62 @@ public sealed class OutputEditorViewModel : ViewModelBase {
     private static StringComparison FolderComparison =>
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    private string ResolveDefaultFolder(ExportConfiguration export) {
-        if (!string.IsNullOrWhiteSpace(export.DefaultOutputFolder)) {
+    private string ResolveDefaultFolder(ExportConfiguration export)
+    {
+        if (!string.IsNullOrWhiteSpace(export.DefaultOutputFolder))
+        {
             return NormalizeFolder(export.DefaultOutputFolder);
         }
 
         return _systemDefaultFolder;
     }
 
-    private static string NormalizeFolder(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) {
+    private static string NormalizeFolder(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
             return string.Empty;
         }
 
-        try {
+        try
+        {
             return Path.GetFullPath(value.Trim());
-        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) {
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
             return value.Trim();
         }
     }
 
-    private string FormatBatchSummary {
-        get {
-            if (FormatMode == OutputFormatMode.Jpeg) {
+    private string FormatBatchSummary
+    {
+        get
+        {
+            if (FormatMode == OutputFormatMode.Jpeg)
+            {
                 return "JPEG";
             }
-            if (FormatMode == OutputFormatMode.Png) {
+            if (FormatMode == OutputFormatMode.Png)
+            {
                 return "PNG";
             }
-            if (_selectedJpegCount > 0 && _selectedPngCount > 0) {
+            if (_selectedJpegCount > 0 && _selectedPngCount > 0)
+            {
                 return string.Format(
                     _localizationService.Culture,
                     _localizationService.Get("Output_AutoMixedSummary", "Auto · {0} JPEG / {1} PNG"),
                     _selectedJpegCount,
                     _selectedPngCount);
             }
-            if (_selectedJpegCount > 0) {
+            if (_selectedJpegCount > 0)
+            {
                 return string.Format(
                     _localizationService.Culture,
                     _localizationService.Get("Output_AutoJpegSummary", "Auto · {0} JPEG"),
                     _selectedJpegCount);
             }
-            if (_selectedPngCount > 0) {
+            if (_selectedPngCount > 0)
+            {
                 return string.Format(
                     _localizationService.Culture,
                     _localizationService.Get("Output_AutoPngSummary", "Auto · {0} PNG"),
@@ -432,12 +522,14 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         }
     }
 
-    private void NotifyAllOutputStates() {
+    private void NotifyAllOutputStates()
+    {
         NotifyComputedProperties();
         NotifyDefaultsAndCommands();
     }
 
-    private void NotifyComputedProperties() {
+    private void NotifyComputedProperties()
+    {
         OnPropertyChanged(nameof(DefaultDestinationFolder));
         OnPropertyChanged(nameof(DestinationDisplay));
         OnPropertyChanged(nameof(IsDestinationValid));
@@ -460,7 +552,8 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         ResetSuffixCommand.NotifyCanExecuteChanged();
     }
 
-    private void NotifyDefaultsAndCommands() {
+    private void NotifyDefaultsAndCommands()
+    {
         OnPropertyChanged(nameof(MatchesSavedDefaults));
         OnPropertyChanged(nameof(CanSaveAsDefault));
         OnPropertyChanged(nameof(SaveAsDefaultLabel));
@@ -469,13 +562,16 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         ResetCommand.NotifyCanExecuteChanged();
     }
 
-    private void SelectFormat(OutputFormatMode formatMode) {
-        if (_formatMode == formatMode) {
+    private void SelectFormat(OutputFormatMode formatMode)
+    {
+        if (_formatMode == formatMode)
+        {
             return;
         }
 
         _formatMode = formatMode;
-        foreach (var option in FormatOptions) {
+        foreach (var option in FormatOptions)
+        {
             option.SetSelected(option.Value == formatMode);
         }
         OnPropertyChanged(nameof(FormatMode));
@@ -483,25 +579,32 @@ public sealed class OutputEditorViewModel : ViewModelBase {
         NotifyAllOutputStates();
     }
 
-    private void RestoreDefaultFolder() {
-        if (!CanRestoreDefaultFolder) {
+    private void RestoreDefaultFolder()
+    {
+        if (!CanRestoreDefaultFolder)
+        {
             return;
         }
 
         DestinationFolder = DefaultDestinationFolder;
     }
 
-    private void ResetSuffix() {
+    private void ResetSuffix()
+    {
         OutputSuffix = OutputPathPlanner.DefaultFileNameSuffix;
     }
 
-    private void SaveAsDefault() {
-        if (!CanSaveAsDefault) {
+    private void SaveAsDefault()
+    {
+        if (!CanSaveAsDefault)
+        {
             return;
         }
 
-        if (_configurationService is null) {
-            _fallbackDefaults = _fallbackDefaults with {
+        if (_configurationService is null)
+        {
+            _fallbackDefaults = _fallbackDefaults with
+            {
                 DefaultOutputFolder = DestinationFolder,
                 DefaultFormatMode = FormatMode,
                 DefaultJpegQuality = JpegQuality,
@@ -512,7 +615,8 @@ public sealed class OutputEditorViewModel : ViewModelBase {
             return;
         }
 
-        try {
+        try
+        {
             _configurationService.SetExportDefaults(
                 DestinationFolder,
                 FormatMode,
@@ -520,12 +624,15 @@ public sealed class OutputEditorViewModel : ViewModelBase {
                 AppendSuffix,
                 OutputSuffix);
             NotifyAllOutputStates();
-        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException) {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        {
             _reportConfigurationError?.Invoke(exception.GetBaseException().Message);
         }
     }
 
-    private void Reset() {
+    private void Reset()
+    {
         var defaults = ActiveDefaults;
         DestinationFolder = ResolveDefaultFolder(defaults);
         SelectFormat(defaults.DefaultFormatMode);

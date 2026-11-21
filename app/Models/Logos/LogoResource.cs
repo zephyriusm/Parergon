@@ -14,22 +14,38 @@ public sealed record LogoResource(
     LogoIntrinsicSize? IntrinsicSize,
     bool IsAvailable,
     IReadOnlyList<string> MakePatterns,
-    bool IsFallback) {
+    bool IsFallback)
+{
     public string BrandId { get; init; } = Id;
 
     public string BrandName { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
 
     public string Name { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
 
-    public bool HasMultipleBrandLogos { get; init; }
+    public bool HasMultipleBrandLogos
+    {
+        get; init;
+    }
 
-    public LogoSizingRule? SizingRule { get; init; }
+    public LogoSizingRule? SizingRule
+    {
+        get; init;
+    }
 
-    public LogoVariantResource? ColorVariant { get; init; }
+    public LogoVariantResource? ColorVariant
+    {
+        get; init;
+    }
 
-    public LogoVariantResource? BlackVariant { get; init; }
+    public LogoVariantResource? BlackVariant
+    {
+        get; init;
+    }
 
-    public LogoVariantResource? WhiteVariant { get; init; }
+    public LogoVariantResource? WhiteVariant
+    {
+        get; init;
+    }
 
     /// <summary>
     /// Manifest-owned picker label, qualified by design for multi-logo brands.
@@ -46,8 +62,10 @@ public sealed record LogoVariantResource(
     LogoIntrinsicSize? IntrinsicSize,
     bool IsAvailable);
 
-internal static class LogoDisplayNameFormatter {
-    public static string FromAssetId(string assetId) {
+internal static class LogoDisplayNameFormatter
+{
+    public static string FromAssetId(string assetId)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(assetId);
 
         var name = assetId
@@ -69,16 +87,35 @@ public sealed record ResolvedLogo(
     string AssetId,
     string AbsolutePath,
     LogoFormat Format,
-    LogoIntrinsicSize IntrinsicSize) {
-    public ArgbColor? TintColor { get; init; }
+    LogoIntrinsicSize IntrinsicSize)
+{
+    public ArgbColor? TintColor
+    {
+        get; init;
+    }
 
-    public bool AutoForeground { get; init; }
+    public bool AutoForeground
+    {
+        get; init;
+    }
 
-    public bool PreserveColor { get; init; }
+    public bool PreserveColor
+    {
+        get; init;
+    }
 
-    public LogoSizingRule? SizingRule { get; init; }
+    public LogoSizingRule? SizingRule
+    {
+        get; init;
+    }
 
-    public LogoVariantResource? BlackVariant { get; init; }
+    public LogoVariantResource? BlackVariant
+    {
+        get; init;
+    }
 
-    public LogoVariantResource? WhiteVariant { get; init; }
+    public LogoVariantResource? WhiteVariant
+    {
+        get; init;
+    }
 }

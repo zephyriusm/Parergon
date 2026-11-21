@@ -17,9 +17,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 /// <summary>Text content is edited as chips: one per segment, in order, joined by a chosen separator.</summary>
-public sealed class GalleryTextContentSelectorTests {
+public sealed class GalleryTextContentSelectorTests
+{
     [Fact]
-    public Task Add_field_menu_contains_only_the_twelve_supported_choices_and_custom_text() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Add_field_menu_contains_only_the_twelve_supported_choices_and_custom_text() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }] });
         string[] expected = [
             MetadataFieldNames.CameraMake, MetadataFieldNames.CameraModel, MetadataFieldNames.LensMake, MetadataFieldNames.LensModel,
@@ -30,7 +32,8 @@ public sealed class GalleryTextContentSelectorTests {
         Assert.Equal(expected, editor.ChipFieldOptions.Select(option => option.Field));
         Assert.Equal(27, MetadataFieldNames.All.Count);
         Assert.DoesNotContain(GalleryTextFieldCatalog.GpsCoordinates, MetadataFieldNames.All);
-        await WithViewAsync(editor, view => {
+        await WithViewAsync(editor, view =>
+        {
             var add = view.FindControl<Button>("GalleryTextChipAdd")!;
             var flyout = Assert.IsType<Flyout>(add.Flyout);
             var panel = Assert.IsType<Border>(flyout.Content);
@@ -42,14 +45,19 @@ public sealed class GalleryTextContentSelectorTests {
     });
 
     [Fact]
-    public void Hidden_existing_fields_and_authored_date_formats_remain_unchanged_and_clean() {
-        var content = new DesignTextContent { Separator = " / ", Segments = [
+    public void Hidden_existing_fields_and_authored_date_formats_remain_unchanged_and_clean()
+    {
+        var content = new DesignTextContent
+        {
+            Separator = " / ",
+            Segments = [
             new MetadataBinding { Field = MetadataFieldNames.SoftwareName, Prefix = "Edited in ", OnMissing = new FallbackTextPolicy { Text = "Unknown" } },
             new MetadataBinding { Field = MetadataFieldNames.ExposureMode },
             new MetadataBinding { Field = MetadataFieldNames.GpsLatitude, Formatter = new NumberFormatter { Format = "+0.00;-0.00;0", Unit = "degree" } },
             new MetadataBinding { Field = MetadataFieldNames.GpsLongitude, Formatter = new NumberFormatter { Format = "0.####" } },
             new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal, Formatter = new DateTimeFormatter { Format = "dd MMM yyyy" } },
-        ] };
+        ]
+        };
         var editor = Editor(content);
 
         Assert.Equal(content.Segments.Length, editor.TextChips.Count);
@@ -62,14 +70,19 @@ public sealed class GalleryTextContentSelectorTests {
     }
 
     [Fact]
-    public void Adding_or_reselecting_capture_date_uses_seconds_without_changing_an_untouched_template() {
+    public void Adding_or_reselecting_capture_date_uses_seconds_without_changing_an_untouched_template()
+    {
         var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }] });
         editor.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
         var added = Assert.IsType<MetadataBinding>(Capture(editor).Segments[1]);
         Assert.Equal("yyyy-MM-dd HH:mm:ss", Assert.IsType<DateTimeFormatter>(added.Formatter).Format);
 
-        var authored = new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal,
-            Prefix = "Taken ", Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" } };
+        var authored = new MetadataBinding
+        {
+            Field = MetadataFieldNames.CaptureDateTimeOriginal,
+            Prefix = "Taken ",
+            Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" }
+        };
         var existing = Editor(new DesignTextContent { Segments = [authored] });
         Assert.False(existing.IsDirty);
         existing.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
@@ -80,13 +93,19 @@ public sealed class GalleryTextContentSelectorTests {
     }
 
     [Fact]
-    public Task Chips_show_each_segment_and_editing_them_keeps_the_template_formatting() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Chips_show_each_segment_and_editing_them_keeps_the_template_formatting() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var aperture = new MetadataBinding { Field = MetadataFieldNames.ExposureAperture, Prefix = "f/", Formatter = new NumberFormatter { Format = "0.#" } };
-        var content = new DesignTextContent { Separator = "  ", Segments = [
+        var content = new DesignTextContent
+        {
+            Separator = "  ",
+            Segments = [
             new MetadataBinding { Field = MetadataFieldNames.ExposureFocalLength, Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } }, aperture,
-        ] };
+        ]
+        };
         var editor = Editor(content);
-        await WithViewAsync(editor, async view => {
+        await WithViewAsync(editor, async view =>
+        {
             var chips = Chips(view);
             Assert.Equal(["Focal length", "Aperture"], chips.Select(chip => ((GalleryTextChip)chip.DataContext!).Label));
             Assert.False(editor.IsDirty);
@@ -127,9 +146,11 @@ public sealed class GalleryTextContentSelectorTests {
     });
 
     [Fact]
-    public Task Custom_text_chips_are_typed_inline_and_an_empty_content_is_refused() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Custom_text_chips_are_typed_inline_and_an_empty_content_is_refused() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var editor = Editor(new DesignTextContent { Segments = [new MetadataBinding { Field = "camera.model" }] });
-        await WithViewAsync(editor, async view => {
+        await WithViewAsync(editor, async view =>
+        {
             var chip = editor.AddLiteralChip()!;
             await DrainBindingsAsync();
             var input = Chips(view)[1].GetVisualDescendants().OfType<TextBox>().Single();
@@ -152,14 +173,16 @@ public sealed class GalleryTextContentSelectorTests {
     });
 
     [Fact]
-    public Task Buffer_restore_rebuilds_chips_and_readonly_content_stays_unchanged() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Buffer_restore_rebuilds_chips_and_readonly_content_stays_unchanged() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var initial = new DesignTextContent { Segments = [new MetadataBinding { Field = "camera.model" }] };
         var editor = Editor(initial);
         editor.ToggleChipField("lens.model");
         editor.SelectedTextSeparator = editor.TextSeparatorOptions.Single(option => option.Glyph == "·");
         var buffer = editor.CaptureInputBuffer();
         editor.ToggleChipField("lens.model");
-        await WithViewAsync(editor, async view => {
+        await WithViewAsync(editor, async view =>
+        {
             Assert.Single(Chips(view));
             editor.RestoreInputBuffer(buffer);
             await DrainBindingsAsync();
@@ -181,8 +204,10 @@ public sealed class GalleryTextContentSelectorTests {
     });
 
     /// <summary>The chip controls in item order, after a layout pass of the (never shown) test window.</summary>
-    internal static Control[] Chips(GalleryFieldEditorView view) {
-        if (TopLevel.GetTopLevel(view) is Layoutable root) {
+    internal static Control[] Chips(GalleryFieldEditorView view)
+    {
+        if (TopLevel.GetTopLevel(view) is Layoutable root)
+        {
             root.Measure(new Size(420, 900));
             root.Arrange(new Rect(0, 0, 420, 900));
         }
@@ -197,22 +222,27 @@ public sealed class GalleryTextContentSelectorTests {
     private static DesignTextContent Capture(GalleryFieldEditorViewModel editor) =>
         Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value;
 
-    private static GalleryFieldEditorViewModel Editor(DesignTextContent content, CapabilityMode mode = CapabilityMode.Editable) {
+    private static GalleryFieldEditorViewModel Editor(DesignTextContent content, CapabilityMode mode = CapabilityMode.Editable)
+    {
         var rule = new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = mode };
         return new(new(rule.Target, rule), new GalleryValue<DesignTextContent>(content), _ => Task.CompletedTask,
             _ => Task.CompletedTask, new LocalizationService("en-US", preferencePath: null));
     }
 
-    private static async Task WithViewAsync(GalleryFieldEditorViewModel editor, Func<GalleryFieldEditorView, Task> check) {
+    private static async Task WithViewAsync(GalleryFieldEditorViewModel editor, Func<GalleryFieldEditorView, Task> check)
+    {
         var view = new GalleryFieldEditorView { DataContext = editor };
         var window = new Window { Content = view };
-        try {
+        try
+        {
             window.Measure(new Size(420, 900));
             window.Arrange(new Rect(0, 0, 420, 900));
             window.UpdateLayout();
             await DrainBindingsAsync();
             await check(view);
-        } finally {
+        }
+        finally
+        {
             view.DataContext = null;
             window.Close();
         }

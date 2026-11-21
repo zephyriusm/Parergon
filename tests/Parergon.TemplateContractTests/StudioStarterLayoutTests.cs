@@ -7,20 +7,24 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 /// <summary>The starting layouts of a new template: one valid template file per category.</summary>
-public sealed class StudioStarterLayoutTests {
+public sealed class StudioStarterLayoutTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public void Each_starter_is_a_valid_template_file_of_its_own_category() {
+    public void Each_starter_is_a_valid_template_file_of_its_own_category()
+    {
         Assert.Equal(Enum.GetValues<TemplateCategory>().Where(category => category != TemplateCategory.None).Order(),
             StudioStarterLayouts.All.Select(starter => starter.Category).Order());
-        foreach (var starter in StudioStarterLayouts.All) {
+        foreach (var starter in StudioStarterLayouts.All)
+        {
             var definition = StudioStarterLayouts.Load(Serializer, starter.Key);
             Serializer.CreateSnapshot(definition);
             Assert.Equal(starter.Category, TemplateCategoryClassifier.Classify(definition));
             // Written the way the template writer writes it, so it reads like any other template file. Set
             // PARERGON_WRITE_STARTERS to the repository root to rewrite the files in that form.
-            if (Environment.GetEnvironmentVariable("PARERGON_WRITE_STARTERS") is { Length: > 0 } root) {
+            if (Environment.GetEnvironmentVariable("PARERGON_WRITE_STARTERS") is { Length: > 0 } root)
+            {
                 File.WriteAllText(Path.Combine(root, "app", "Services", "Templates", "Studio", "Starters", starter.Key + ".json"),
                     Serializer.SerializeDefinition(definition).Replace("\r\n", "\n").TrimEnd() + "\n");
                 continue;
@@ -30,7 +34,8 @@ public sealed class StudioStarterLayoutTests {
     }
 
     [Fact]
-    public void A_new_draft_starts_from_the_chosen_layout_with_the_current_model_symbol_setting() {
+    public void A_new_draft_starts_from_the_chosen_layout_with_the_current_model_symbol_setting()
+    {
         var configuration = new ApplicationConfigurationService(null, null);
         var factory = new StudioDraftFactory(Serializer, configuration);
         var draft = factory.Create("New", StudioStarterLayouts.LeftRight);
@@ -41,7 +46,8 @@ public sealed class StudioStarterLayoutTests {
     }
 
     [Fact]
-    public void New_offers_the_five_layouts_and_adding_an_object_asks_for_its_name() {
+    public void New_offers_the_five_layouts_and_adding_an_object_asks_for_its_name()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         Assert.Equal(StudioStarterLayouts.All.Select(starter => starter.Key), workspace.StarterOptions.Select(option => option.Key));
         Assert.All(workspace.StarterOptions, option => Assert.NotEmpty(option.Shapes));

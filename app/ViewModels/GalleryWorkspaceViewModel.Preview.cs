@@ -4,7 +4,8 @@ using Parergon.App.Models.Templates.Gallery;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryWorkspaceViewModel {
+public sealed partial class GalleryWorkspaceViewModel
+{
     private LoadedImage? _currentSource;
     private LoadedImage? _requestedSource;
     private string? _requestedInstance;
@@ -20,18 +21,28 @@ public sealed partial class GalleryWorkspaceViewModel {
     public string PreviewError => _previewError;
     public bool HasPreviewError => PreviewError.Length != 0;
 
-    internal void RequestPreview(LoadedImage? source) {
+    internal void RequestPreview(LoadedImage? source)
+    {
         if (_disposed || source is null || Session.SelectedImage is not { } photo
-            || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase)) return;
+            || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         _currentSource = source;
-        if (photo.WatermarkInstance is not { } instance) {
+        if (photo.WatermarkInstance is not { } instance)
+        {
             Session.ReportPreviewRequiresTemplate();
             return;
         }
         var edge = Session.CaptureDisplayLongEdge(source);
         var sameContent = ReferenceEquals(source, _requestedSource) && _requestedInstance == instance.InstanceId && _requestedRevision == instance.EditRevision
             && _requestedContext == _contextRevision;
-        if (sameContent && _requestedLongEdge == edge) return;
+        if (sameContent && _requestedLongEdge == edge)
+        {
+            return;
+        }
+
         InvalidatePreview(clearBitmap: !sameContent);
         _requestedSource = source;
         _requestedInstance = instance.InstanceId;
@@ -46,12 +57,15 @@ public sealed partial class GalleryWorkspaceViewModel {
     }
 
     private async Task RenderPreviewAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, int edge,
-        long generation, CancellationTokenSource cancellation) {
-        try {
+        long generation, CancellationTokenSource cancellation)
+    {
+        try
+        {
             var input = PreviewInput(photo, _instances.Materialize(instance).Snapshot);
             var result = await _renderer.PreviewAsync(input, edge, cancellation.Token);
             if (_disposed || cancellation.IsCancellationRequested || generation != _previewGeneration || !ReferenceEquals(Session.SelectedImage, photo)
-                || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != _requestedRevision) {
+                || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != _requestedRevision)
+            {
                 result.Bitmap.Dispose();
                 return;
             }
@@ -59,26 +73,39 @@ public sealed partial class GalleryWorkspaceViewModel {
             OnPropertyChanged(nameof(PreviewPlan));
             Session.CommitPreview(result, ActiveTemplateName);
             _ = RefreshFontFallbackHintsAsync(result.Plan);
-        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
-        } catch (Exception exception) {
-            if (!_disposed && generation == _previewGeneration) {
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed && generation == _previewGeneration)
+            {
                 SetPreviewError(exception.Message);
                 Session.ReportPreviewRenderFailure(ActiveTemplateName, exception.Message);
             }
-        } finally {
-            if (ReferenceEquals(_previewCancellation, cancellation)) _previewCancellation = null;
+        }
+        finally
+        {
+            if (ReferenceEquals(_previewCancellation, cancellation))
+            {
+                _previewCancellation = null;
+            }
+
             cancellation.Dispose();
         }
     }
 
-    private void InvalidatePreview(bool clearBitmap = true) {
+    private void InvalidatePreview(bool clearBitmap = true)
+    {
         _previewGeneration = checked(_previewGeneration + 1);
         var cancellation = _previewCancellation;
         _previewCancellation = null;
         cancellation?.Cancel();
         _requestedSource = null;
         _requestedInstance = null;
-        if (clearBitmap) {
+        if (clearBitmap)
+        {
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));
             Session.ClearPreview();
@@ -87,7 +114,8 @@ public sealed partial class GalleryWorkspaceViewModel {
         SetPreviewError("");
     }
 
-    private void SetPreviewError(string value) {
+    private void SetPreviewError(string value)
+    {
         SetProperty(ref _previewError, value, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
     }

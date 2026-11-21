@@ -8,5 +8,6 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryMissingFieldTests {
+public sealed class GalleryMissingFieldTests
+{
 }

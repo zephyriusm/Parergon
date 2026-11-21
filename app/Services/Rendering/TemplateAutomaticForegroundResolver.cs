@@ -11,31 +11,40 @@ using Parergon.App.Services.Native;
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>Scores declared reference boxes before any container decoration or content is painted.</summary>
-internal static class TemplateAutomaticForegroundResolver {
+internal static class TemplateAutomaticForegroundResolver
+{
     private static readonly ArgbColor Dark = new(255, 0, 0, 0);
     private static readonly ArgbColor Light = new(255, 255, 255, 255);
 
     public static ContainerPaintDocument Resolve(TemplateEvaluationResult evaluated, ContainerNativePlan plan,
-        LoadedImage source, ContainerNativeRenderer renderer, CancellationToken cancellationToken) {
+        LoadedImage source, ContainerNativeRenderer renderer, CancellationToken cancellationToken)
+    {
         var document = evaluated.Document;
         var colors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
         var references = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
         WriteableBitmap? photo = null;
         WriteableBitmap? background = null;
-        try {
-            foreach (var (appearance, request) in evaluated.AutomaticForegrounds) {
+        try
+        {
+            foreach (var (appearance, request) in evaluated.AutomaticForegrounds)
+            {
                 cancellationToken.ThrowIfCancellationRequested();
                 var placement = plan.Layout.Placements.Single(item => item.Id == request.InfoBarId);
-                if (!placement.Bounds.HasArea || !placement.Clip.HasArea) {
+                if (!placement.Bounds.HasArea || !placement.Clip.HasArea)
+                {
                     colors.Add(appearance, Dark);
                     continue;
                 }
                 var key = request.Reference == ContrastReference.Photo ? "photo" : "placement:" + request.InfoBarId;
-                if (!references.TryGetValue(key, out var color)) {
-                    if (request.Reference == ContrastReference.Photo) {
+                if (!references.TryGetValue(key, out var color))
+                {
+                    if (request.Reference == ContrastReference.Photo)
+                    {
                         photo ??= renderer.RenderPreview(PhotoBase(plan), source, cancellationToken);
                         color = Score(photo, new DuRect(0, 0, photo.PixelSize.Width, photo.PixelSize.Height));
-                    } else {
+                    }
+                    else
+                    {
                         background ??= renderer.RenderPreview(PlacementBase(document, plan), source, cancellationToken);
                         var rect = placement.Bounds.Intersect(plan.Layout.Canvas);
                         var k = plan.OutputContext.PixelsPerDu;
@@ -45,11 +54,14 @@ internal static class TemplateAutomaticForegroundResolver {
                 }
                 colors.Add(appearance, color);
             }
-        } finally {
+        }
+        finally
+        {
             photo?.Dispose();
             background?.Dispose();
         }
-        return document with {
+        return document with
+        {
             Leaves = document.Leaves.ToDictionary(pair => pair.Key, pair => colors.TryGetValue(pair.Key, out var color)
                 ? Recolor(pair.Value, color) : pair.Value, StringComparer.Ordinal),
             SeparatorColors = document.SeparatorColors.ToDictionary(pair => pair.Key,
@@ -60,34 +72,49 @@ internal static class TemplateAutomaticForegroundResolver {
         };
     }
 
-    private static ContainerLeafPaint Recolor(ContainerLeafPaint paint, ArgbColor color) => paint switch {
+    private static ContainerLeafPaint Recolor(ContainerLeafPaint paint, ArgbColor color) => paint switch
+    {
         ContainerTextPaint text => text with { Color = color },
         ContainerGraphicPaint graphic => graphic with { TintColor = color },
         ContainerRectanglePaint rectangle => rectangle with { Color = color },
         _ => paint,
     };
 
-    private static ContainerNativePlan PhotoBase(ContainerNativePlan plan) {
+    private static ContainerNativePlan PhotoBase(ContainerNativePlan plan)
+    {
         var size = plan.OutputContext.TargetPhotoSize;
         var none = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
         var layout = new NativeResolvedLayout(size, new PixelRect(0, 0, size.Width, size.Height),
             new NativeResolvedFrame(none, none, none, none), []);
-        return plan with { Composition = new NativeCompositionPlan(layout, [],
+        return plan with
+        {
+            Composition = new NativeCompositionPlan(layout, [],
             // White is used only while scoring transparent source samples.
             new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = new ArgbColor(255, 255, 255, 255) },
-            new NativePhotoPlan(0)) };
+            new NativePhotoPlan(0))
+        };
     }
 
-    private static ContainerNativePlan PlacementBase(ContainerPaintDocument document, ContainerNativePlan plan) {
+    private static ContainerNativePlan PlacementBase(ContainerPaintDocument document, ContainerNativePlan plan)
+    {
         var original = plan.Composition;
         var items = new List<NativeInfoBarItem>();
         var k = plan.OutputContext.PixelsPerDu;
-        foreach (var placement in plan.Layout.Placements) {
+        foreach (var placement in plan.Layout.Placements)
+        {
             if (!document.SurfaceColors.TryGetValue(placement.Id, out var color)
-                || color.Alpha == 0 || !placement.Bounds.HasArea) continue;
+                || color.Alpha == 0 || !placement.Bounds.HasArea)
+            {
+                continue;
+            }
+
             var rect = placement.Bounds;
             var clip = rect.Intersect(plan.Layout.Canvas);
-            if (!clip.HasArea) continue;
+            if (!clip.HasArea)
+            {
+                continue;
+            }
+
             items.Add(new NativeDividerInfoBarItem("base-" + items.Count,
                 new ContentPixelRect(rect.X * k, rect.Y * k, rect.Width * k, rect.Height * k),
                 new ContentPixelRect(clip.X * k, clip.Y * k, clip.Width * k, clip.Height * k), color,
@@ -95,27 +122,43 @@ internal static class TemplateAutomaticForegroundResolver {
         }
         const string baseId = "template-contrast-base";
         var bounds = new PixelRect(0, 0, original.Layout.CanvasSize.Width, original.Layout.CanvasSize.Height);
-        var layout = original.Layout with {
+        var layout = original.Layout with
+        {
             Overlays = items.Count == 0 ? [] : [new NativeResolvedOverlay(baseId, bounds, baseId)],
         };
-        return plan with { Composition = new NativeCompositionPlan(layout,
-            items.Count == 0 ? [] : [new NativeInfoBarPlan(baseId, null, items)], original.Background, original.Photo) };
+        return plan with
+        {
+            Composition = new NativeCompositionPlan(layout,
+            items.Count == 0 ? [] : [new NativeInfoBarPlan(baseId, null, items)], original.Background, original.Photo)
+        };
     }
 
     // The Native bridge returns premultiplied BGRA in sRGB. Coordinates here are physical pixels.
-    internal static ArgbColor Score(WriteableBitmap bitmap, DuRect reference) {
-        if (!reference.HasArea) throw new ContainerLayoutException("foreground.reference", "The contrast reference has no area.");
+    internal static ArgbColor Score(WriteableBitmap bitmap, DuRect reference)
+    {
+        if (!reference.HasArea)
+        {
+            throw new ContainerLayoutException("foreground.reference", "The contrast reference has no area.");
+        }
+
         using var pixels = bitmap.Lock();
         var dark = new double[64];
         var light = new double[64];
-        for (var row = 0; row < 8; row++) {
-            for (var column = 0; column < 8; column++) {
+        for (var row = 0; row < 8; row++)
+        {
+            for (var column = 0; column < 8; column++)
+            {
                 var x = Math.Clamp((int)Math.Floor(reference.X + reference.Width * (column + 0.5) / 8), 0, pixels.Size.Width - 1);
                 var y = Math.Clamp((int)Math.Floor(reference.Y + reference.Height * (row + 0.5) / 8), 0, pixels.Size.Height - 1);
                 var address = pixels.Address + y * pixels.RowBytes + x * 4;
                 var alpha = Marshal.ReadByte(address, 3) / 255d;
-                double Channel(int channel) {
-                    if (alpha == 0) return 1;
+                double Channel(int channel)
+                {
+                    if (alpha == 0)
+                    {
+                        return 1;
+                    }
+
                     var encoded = Math.Clamp(Marshal.ReadByte(address, channel) / 255d / alpha, 0, 1);
                     var linear = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
                     return linear * alpha + 1 - alpha;

@@ -1,22 +1,24 @@
-using Parergon.App.Models.Images;
 using System.Collections.Immutable;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
-using Parergon.App.Services.Localization;
 using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryObjectCardTests {
+public sealed class GalleryObjectCardTests
+{
     [Fact]
-    public void Explicit_child_style_can_inherit_a_live_parent_override_without_crossing_placement_scope() {
+    public void Explicit_child_style_can_inherit_a_live_parent_override_without_crossing_placement_scope()
+    {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var parent = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(700));
         var otherOccurrence = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(900));
         var child = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400));
-        using var card = new GalleryObjectCardViewModel([child], [parent,otherOccurrence,child], definition, null, LocalizationService.English);
+        using var card = new GalleryObjectCardViewModel([child], [parent, otherOccurrence, child], definition, null, LocalizationService.English);
         Assert.False(card.IsBold);
         child.TypedEditor.IsInherited = true;
         Assert.True(card.IsBold);
@@ -28,12 +30,16 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Author_object_names_take_priority_over_display_groups_and_card_fields_are_not_cloned() {
+    public void Author_object_names_take_priority_over_display_groups_and_card_fields_are_not_cloned()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var root = Assert.IsType<ContainerNode>(source.InfoBars[0].Root);
-        var definition = source with { InfoBars = [source.InfoBars[0] with { Root = root with {
+        var definition = source with
+        {
+            InfoBars = [source.InfoBars[0] with { Root = root with {
             Children = [root.Children[0] with { Node = root.Children[0].Node with { DisplayName = "Photographer signature" } }],
-        } }] };
+        } }]
+        };
         var editor = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400), "Author grouping");
         using var card = new GalleryObjectCardViewModel([editor], [editor], definition, null, LocalizationService.English);
         Assert.Equal("Photographer signature", card.Name);
@@ -42,17 +48,23 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void The_weight_list_follows_the_font_and_neither_weight_nor_italic_depends_on_fallback_families() {
+    public void The_weight_list_follows_the_font_and_neither_weight_nor_italic_depends_on_fallback_families()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
         var weight = Editor(target, new GalleryValue<int>(400));
         var slant = Editor(target, new GalleryValue<FontSlant>(FontSlant.Normal), property: "text.font.slant");
         var fonts = new FontRegistry();
-        TemplateDefinition With(string family, ImmutableArray<string> fallbacks) => source with {
-            RootTextStyle = source.RootTextStyle with { Font = source.RootTextStyle.Font! with {
-                FamilyId = StyleValue<string>.Explicit(family),
-                FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(fallbacks),
-            } },
+        TemplateDefinition With(string family, ImmutableArray<string> fallbacks) => source with
+        {
+            RootTextStyle = source.RootTextStyle with
+            {
+                Font = source.RootTextStyle.Font! with
+                {
+                    FamilyId = StyleValue<string>.Explicit(family),
+                    FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(fallbacks),
+                }
+            },
         };
         // A fallback family that is only regular no longer limits the choices: it is thickened or slanted when drawn.
         using var card = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("montserrat", ["noto-sans-math"]), fonts, LocalizationService.English);
@@ -89,7 +101,8 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Font_choices_show_family_names_but_store_family_ids() {
+    public void Font_choices_show_family_names_but_store_family_ids()
+    {
         var options = GalleryFieldEditorViewModel.FontFamilyOptionsFor(new FontRegistry().AvailableResources);
         var montserrat = Assert.Single(options, option => option.Value == "montserrat");
         Assert.Equal("Montserrat", montserrat.Label);
@@ -97,7 +110,8 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Every_known_capability_property_belongs_to_a_named_editor_block() {
+    public void Every_known_capability_property_belongs_to_a_named_editor_block()
+    {
         var unassigned = StudioPropertySchema.Properties.Keys
             .Where(property => GalleryEditorBlockRegistry.KindOf(property) == GalleryEditorBlockKind.Other).ToArray();
         Assert.Empty(unassigned);
@@ -109,7 +123,8 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Cards_are_composed_only_from_the_blocks_their_exposed_properties_need() {
+    public void Cards_are_composed_only_from_the_blocks_their_exposed_properties_need()
+    {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
         var padding = Editor(target, new GalleryMissingValue(), property: "container.padding");
@@ -141,7 +156,8 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void A_card_without_text_properties_has_no_typography_block() {
+    public void A_card_without_text_properties_has_no_typography_block()
+    {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
         var tint = Editor(target, new GalleryMissingValue(), property: "graphic.tint");
@@ -155,10 +171,12 @@ public sealed class GalleryObjectCardTests {
     }
 
     [Fact]
-    public void Card_heading_summarises_the_object_and_the_color_value_accepts_typed_hex() {
+    public void Card_heading_summarises_the_object_and_the_color_value_accepts_typed_hex()
+    {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
-        var content = Editor(target, new GalleryValue<DesignTextContent>(new DesignTextContent {
+        var content = Editor(target, new GalleryValue<DesignTextContent>(new DesignTextContent
+        {
             Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
         }), property: "text.content");
         var color = Editor(target, new GalleryValue<ForegroundSpec>(new SolidForeground { Color = "#FF1A1A1A" }), property: "text.foreground");

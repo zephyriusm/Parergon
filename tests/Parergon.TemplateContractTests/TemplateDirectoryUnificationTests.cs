@@ -6,7 +6,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class TemplateDirectoryUnificationTests {
+public sealed class TemplateDirectoryUnificationTests
+{
     private static readonly (string Directory, string TemplateId, string ThumbnailId)[] BundledTemplates = [
         ("bury_frame", "builtin.bury-frame-v8", "v8.bury-frame"),
         ("card_frame", "builtin.card-frame-v8", "v8.card-frame"),
@@ -18,14 +19,16 @@ public sealed class TemplateDirectoryUnificationTests {
     ];
 
     [Fact]
-    public void The_only_production_directory_contains_complete_v8_templates_with_stable_identities() {
+    public void The_only_production_directory_contains_complete_v8_templates_with_stable_identities()
+    {
         var root = RepositoryRoot();
         var templates = Path.Combine(root, "templates");
         Assert.False(Directory.Exists(Path.Combine(root, "templates-v8")));
         Assert.Equal(BundledTemplates.Select(template => template.Directory),
             Directory.GetDirectories(templates).Select(path => Path.GetFileName(path)!).Order(StringComparer.Ordinal));
         var serializer = new TemplateDocumentSerializer();
-        foreach (var template in BundledTemplates) {
+        foreach (var template in BundledTemplates)
+        {
             var directory = Path.Combine(templates, template.Directory);
             // One file per template: the library header and the design together, with no hand-kept revision.
             Assert.Equal(new[] { "template.json" }, Directory.GetFiles(directory, "*.json").Select(path => Path.GetFileName(path)!));
@@ -37,19 +40,31 @@ public sealed class TemplateDirectoryUnificationTests {
             var capabilities = TemplateCapabilityCatalog.Derive(definition);
             Assert.Equal(9, definition.FormatVersion);
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
-            if (template.Directory == "minimal") Assert.Empty(fontSizes);
-            else Assert.NotEmpty(fontSizes);
+            if (template.Directory == "minimal")
+            {
+                Assert.Empty(fontSizes);
+            }
+            else
+            {
+                Assert.NotEmpty(fontSizes);
+            }
+
             Assert.False(string.IsNullOrEmpty(serializer.CreateSnapshot(definition).ContentHash));
         }
     }
 
     [Fact]
-    public void Retired_template_data_is_absent_from_sources_and_copy_items() {
+    public void Retired_template_data_is_absent_from_sources_and_copy_items()
+    {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
         Assert.Equal(8, Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories).Length);
         var root = RepositoryRoot();
         var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
-        if (Directory.Exists(retired)) Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));
+        if (Directory.Exists(retired))
+        {
+            Assert.Empty(Directory.GetFiles(retired, "*", SearchOption.AllDirectories));
+        }
+
         var application = XDocument.Load(Path.Combine(root, "app", "Parergon.App.csproj"));
         var copiedItems = application.Descendants().Where(item => item.Attribute("Include") is not null
             && (item.Attribute("CopyToOutputDirectory")?.Value is "Always" or "PreserveNewest"
@@ -64,7 +79,8 @@ public sealed class TemplateDirectoryUnificationTests {
     }
 
     [Fact]
-    public void The_single_historical_document_is_a_rejected_input_not_an_executable_template() {
+    public void The_single_historical_document_is_a_rejected_input_not_an_executable_template()
+    {
         var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "classic_camera_v6.json");
         var json = File.ReadAllText(path);
         using var historical = JsonDocument.Parse(json);
@@ -73,9 +89,14 @@ public sealed class TemplateDirectoryUnificationTests {
         Assert.ThrowsAny<JsonException>(() => new TemplateDocumentSerializer().DeserializeDefinition(json));
     }
 
-    private static string RepositoryRoot() {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent) {
-            if (File.Exists(Path.Combine(directory.FullName, "Parergon.slnx"))) return directory.FullName;
+    private static string RepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Parergon.slnx")))
+            {
+                return directory.FullName;
+            }
         }
         throw new InvalidOperationException("The template directory contract requires a repository checkout.");
     }

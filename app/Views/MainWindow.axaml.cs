@@ -11,7 +11,8 @@ using Parergon.App.ViewModels;
 
 namespace Parergon.App.Views;
 
-public partial class MainWindow : Window {
+public partial class MainWindow : Window
+{
     private readonly ILocalizationService _localizationService;
     private WorkspaceViewModel? _workspace;
     private AboutWindow? _aboutWindow;
@@ -19,7 +20,8 @@ public partial class MainWindow : Window {
 
     public MainWindow() : this(null) { }
 
-    public MainWindow(ILocalizationService? localizationService = null) {
+    public MainWindow(ILocalizationService? localizationService = null)
+    {
         _localizationService = localizationService ?? LocalizationService.English;
         InitializeComponent();
         GalleryWorkspaceView.SetLocalizationService(_localizationService);
@@ -29,48 +31,80 @@ public partial class MainWindow : Window {
         Closed += OnClosed;
     }
 
-    private void OnDataContextChanged(object? sender, EventArgs e) {
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
         DetachWorkspace();
         _workspace = DataContext as WorkspaceViewModel;
-        if (_workspace is null) return;
+        if (_workspace is null)
+        {
+            return;
+        }
+
         _workspace.CloseRequested += OnCloseRequested;
         _workspace.PropertyChanged += OnWorkspacePropertyChanged;
         _workspace.Gallery.PropertyChanged += OnGalleryPropertyChanged;
     }
 
-    private void DetachWorkspace() {
-        if (_workspace is null) return;
+    private void DetachWorkspace()
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
         _workspace.CloseRequested -= OnCloseRequested;
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _workspace.Gallery.PropertyChanged -= OnGalleryPropertyChanged;
         _workspace = null;
     }
 
-    private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName != nameof(WorkspaceViewModel.IsCloseConfirmationOpen)) return;
-        if (_workspace?.IsCloseConfirmationOpen == true) {
+    private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(WorkspaceViewModel.IsCloseConfirmationOpen))
+        {
+            return;
+        }
+
+        if (_workspace?.IsCloseConfirmationOpen == true)
+        {
             _returnFocus = FocusManager?.GetFocusedElement();
-            Dispatcher.UIThread.Post(() => {
-                if (_workspace?.IsCloseConfirmationOpen == true) KeepWorkingButton.Focus();
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_workspace?.IsCloseConfirmationOpen == true)
+                {
+                    KeepWorkingButton.Focus();
+                }
             }, DispatcherPriority.Input);
-        } else {
+        }
+        else
+        {
             var returnFocus = _returnFocus;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
         }
     }
 
-    private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName != nameof(GalleryWorkspaceViewModel.IsExportDialogOpen)) return;
-        if (_workspace?.Gallery.IsExportDialogOpen == true) {
+    private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(GalleryWorkspaceViewModel.IsExportDialogOpen))
+        {
+            return;
+        }
+
+        if (_workspace?.Gallery.IsExportDialogOpen == true)
+        {
             _returnFocus ??= FocusManager?.GetFocusedElement();
-            Dispatcher.UIThread.Post(() => {
-                if (_workspace?.Gallery.IsExportDialogOpen == true) {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_workspace?.Gallery.IsExportDialogOpen == true)
+                {
                     var target = ExportDialogStartButton.IsEffectivelyEnabled ? ExportDialogStartButton : ExportDialogCancelButton;
                     target.Focus();
                 }
             }, DispatcherPriority.Input);
-        } else {
+        }
+        else
+        {
             var returnFocus = _returnFocus;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
@@ -79,23 +113,33 @@ public partial class MainWindow : Window {
 
     private async void OnOpened(object? sender, EventArgs e) => await GalleryWorkspaceView.InitializeAsync();
 
-    private void OnClosing(object? sender, WindowClosingEventArgs e) {
-        if (_workspace is not null && !_workspace.RequestClose()) e.Cancel = true;
+    private void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_workspace is not null && !_workspace.RequestClose())
+        {
+            e.Cancel = true;
+        }
     }
 
     private void OnCloseRequested() => Close();
 
-    private void OnClosed(object? sender, EventArgs e) {
+    private void OnClosed(object? sender, EventArgs e)
+    {
         _workspace?.CompleteClose();
         DetachWorkspace();
     }
 
-    protected override void OnKeyDown(KeyEventArgs e) {
-        if (e.Key == Key.Escape) {
-            if (_workspace?.IsCloseConfirmationOpen == true) {
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            if (_workspace?.IsCloseConfirmationOpen == true)
+            {
                 _workspace.CancelCloseCommand.Execute(null);
                 e.Handled = true;
-            } else if (_workspace?.Gallery.IsExportDialogOpen == true) {
+            }
+            else if (_workspace?.Gallery.IsExportDialogOpen == true)
+            {
                 _workspace.Gallery.CancelExportDialogCommand.Execute(null);
                 e.Handled = true;
             }
@@ -103,12 +147,21 @@ public partial class MainWindow : Window {
         base.OnKeyDown(e);
     }
 
-    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e) {
+    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
         if (_workspace?.CanSwitchWorkspace == false || e.Handled
-            || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent()) {
+            || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent())
+        {
             if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock
-                or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter) return;
+                or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter)
+            {
+                return;
+            }
         }
         BeginMoveDrag(e);
     }
@@ -118,13 +171,21 @@ public partial class MainWindow : Window {
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
-    private async void OnAboutClick(object? sender, RoutedEventArgs e) {
+    private async void OnAboutClick(object? sender, RoutedEventArgs e)
+    {
         SettingsButton.Flyout?.Hide();
-        if (_aboutWindow is not null) return;
+        if (_aboutWindow is not null)
+        {
+            return;
+        }
+
         _aboutWindow = new AboutWindow();
-        try {
+        try
+        {
             await _aboutWindow.ShowDialog(this);
-        } finally {
+        }
+        finally
+        {
             _aboutWindow = null;
             SettingsButton.Focus();
         }

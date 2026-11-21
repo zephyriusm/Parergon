@@ -14,13 +14,15 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioCardTests {
+public sealed class StudioCardTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
     private readonly StudioStructureEditor _editor = new(Serializer);
     private readonly LocalizationService _zh = Localization();
 
     [Fact]
-    public void Split_and_combine_round_trip_a_card_container_and_what_gallery_offers_for_it() {
+    public void Split_and_combine_round_trip_a_card_container_and_what_gallery_offers_for_it()
+    {
         var definition = Classic();
         Assert.Equal(["Logo", "型号", "参数"], Names(definition));
         var model = Preview(definition)[1];
@@ -43,7 +45,8 @@ public sealed class StudioCardTests {
     }
 
     [Fact]
-    public void Dissolving_puts_rows_back_and_combining_siblings_wraps_them_in_a_card_laid_out_like_their_parent() {
+    public void Dissolving_puts_rows_back_and_combining_siblings_wraps_them_in_a_card_laid_out_like_their_parent()
+    {
         var definition = Classic();
         var dissolved = _editor.SplitCard(definition, "metadata-group", dissolve: true);
         var root = (ContainerNode)dissolved.Definition.InfoBars[0].Root;
@@ -65,13 +68,18 @@ public sealed class StudioCardTests {
     }
 
     [Fact]
-    public void Combining_moves_a_shared_style_up_and_dissolving_carries_the_card_style_down() {
+    public void Combining_moves_a_shared_style_up_and_dissolving_carries_the_card_style_down()
+    {
         var definition = Classic();
         var split = _editor.SplitCard(definition, "identity-group", dissolve: false);
         var color = new StyleValue<ForegroundSpec> { Value = new SolidForeground { Color = "#FF112233" } };
-        var colored = Update(split.Definition, "identity-group", node => {
+        var colored = Update(split.Definition, "identity-group", node =>
+        {
             var group = (ContainerNode)node;
-            return group with { Children = [.. group.Children.Select(slot => slot with { Node = slot.Node with { TextStyle = new TextStyle { Foreground = color } } })] };
+            return group with
+            {
+                Children = [.. group.Children.Select(slot => slot with { Node = slot.Node with { TextStyle = new TextStyle { Foreground = color } } })]
+            };
         });
         var combined = _editor.CombineAsCard(colored, ["identity-group"]);
         var card = Container(combined.Definition, "identity-group");
@@ -84,14 +92,16 @@ public sealed class StudioCardTests {
         var dissolved = _editor.SplitCard(brand.Definition, "camera-logo", dissolve: true);
         var root = (ContainerNode)dissolved.Definition.InfoBars[0].Root;
         Assert.Equal(["camera-logo", "camera-logo-secondary"], root.Children.Take(2).Select(slot => slot.Node.NodeId));
-        Assert.All(root.Children.Take(2), slot => {
+        Assert.All(root.Children.Take(2), slot =>
+        {
             Assert.Equal(groupStyle.FontSize, slot.Node.TextStyle?.FontSize);
             Assert.Equal(groupStyle.Foreground, slot.Node.TextStyle?.Foreground);
         });
     }
 
     [Fact]
-    public void Roots_nested_cards_and_mixed_parents_are_refused() {
+    public void Roots_nested_cards_and_mixed_parents_are_refused()
+    {
         var definition = Classic();
         Assert.Throws<InvalidOperationException>(() => _editor.CombineAsCard(definition, ["classic-root"]));
         Assert.Throws<InvalidOperationException>(() => _editor.CombineAsCard(definition, ["camera-model"]));
@@ -102,7 +112,8 @@ public sealed class StudioCardTests {
     }
 
     [Fact]
-    public void Workspace_names_the_card_and_splits_and_combines_from_the_selected_object() {
+    public void Workspace_names_the_card_and_splits_and_combines_from_the_selected_object()
+    {
         using var workspace = Workspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(ClassicDocument()));
         Select(workspace, "camera-model");
@@ -139,13 +150,15 @@ public sealed class StudioCardTests {
     }
 
     [Fact]
-    public Task The_outline_names_objects_like_gallery_and_combines_a_multi_selection() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task The_outline_names_objects_like_gallery_and_combines_a_multi_selection() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         _zh.Initialize();
         using var workspace = Workspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(ClassicDocument()));
         var view = new StudioView { DataContext = workspace };
         var window = new Window { Content = view, Width = 1280, Height = 900, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             window.UpdateLayout();
             var root = Assert.Single(workspace.RootNodes);
@@ -178,7 +191,9 @@ public sealed class StudioCardTests {
             var card = Assert.IsType<ContainerNode>(Assert.Single(workspace.RootNodes).Children[0].Node);
             Assert.True(card.AsCard);
             Assert.Equal(["camera-brand", "identity-group"], card.Children.Select(slot => slot.Node.NodeId));
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
         return Task.CompletedTask;
@@ -192,45 +207,67 @@ public sealed class StudioCardTests {
 
     private static bool Targets(CapabilityRule rule, string nodeId) => rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId;
 
-    private static void Select(StudioWorkspaceViewModel workspace, string nodeId) {
+    private static void Select(StudioWorkspaceViewModel workspace, string nodeId)
+    {
         static IEnumerable<StudioNodeViewModel> All(IEnumerable<StudioNodeViewModel> nodes) => nodes.SelectMany(node => All(node.Children).Prepend(node));
         workspace.SelectedNode = All(workspace.RootNodes).Single(node => node.NodeId == nodeId);
     }
 
-    private static ContainerNode Container(TemplateDefinition definition, string nodeId) {
+    private static ContainerNode Container(TemplateDefinition definition, string nodeId)
+    {
         static DesignNode? Find(DesignNode node, string id) => node.NodeId == id ? node
             : node is ContainerNode container ? container.Children.Select(slot => Find(slot.Node, id)).FirstOrDefault(found => found is not null) : null;
         return Assert.IsType<ContainerNode>(definition.InfoBars.Select(bar => Find(bar.Root, nodeId)).First(node => node is not null));
     }
 
-    private static TemplateDefinition Update(TemplateDefinition definition, string nodeId, Func<DesignNode, DesignNode> change) {
+    private static TemplateDefinition Update(TemplateDefinition definition, string nodeId, Func<DesignNode, DesignNode> change)
+    {
         static DesignNode Walk(DesignNode node, string id, Func<DesignNode, DesignNode> change) => node.NodeId == id ? change(node)
-            : node is ContainerNode container ? container with { Children = [.. container.Children.Select(slot => slot with { Node = Walk(slot.Node, id, change) })] } : node;
-        return definition with { InfoBars = [.. definition.InfoBars.Select(bar => bar with { Root = Walk(bar.Root, nodeId, change) })] };
+            : node is ContainerNode container ? container with
+            {
+                Children = [.. container.Children.Select(slot => slot with { Node = Walk(slot.Node, id, change) })]
+            } : node;
+        return definition with
+        {
+            InfoBars = [.. definition.InfoBars.Select(bar => bar with { Root = Walk(bar.Root, nodeId, change) })]
+        };
     }
 
     private static TemplateDefinition Classic() => ClassicDocument().CurrentRevision.Snapshot.Definition;
 
-    private static TemplateLibraryDocument ClassicDocument() {
+    private static TemplateLibraryDocument ClassicDocument()
+    {
         var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "classic_structure");
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot
+            }
+        };
     }
 
     private static LocalizationService Localization() => new("zh-CN", preferencePath: null);
 
-    private StudioWorkspaceViewModel Workspace() {
+    private StudioWorkspaceViewModel Workspace()
+    {
         var repository = new ControlledStudioRepository(ClassicDocument());
         return new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
             new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)),
             new StudioStructureEditor(Serializer), Serializer, _zh);
     }
 
-    private static void Capture(Visual view, string name) {
+    private static void Capture(Visual view, string name)
+    {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Parergon.slnx"))) root = root.Parent;
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Parergon.slnx")))
+        {
+            root = root.Parent;
+        }
+
         var directory = Path.Combine(root?.FullName ?? Directory.GetCurrentDirectory(), "build", "gallery-simplified-review");
         Directory.CreateDirectory(directory);
         using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 900));

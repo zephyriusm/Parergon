@@ -26,18 +26,23 @@ using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryMigrationBehaviorTests {
+public sealed class GalleryMigrationBehaviorTests
+{
     [Theory]
     [InlineData("en-US")]
     [InlineData("zh-CN")]
-    public void Published_text_field_offers_manufacturer_metadata_without_the_retired_content_picker(string culture) {
+    public void Published_text_field_offers_manufacturer_metadata_without_the_retired_content_picker(string culture)
+    {
         var localization = new LocalizationService(culture, preferencePath: null);
         var editor = new GalleryFieldEditorViewModel(new GalleryEditableField(
             new NodeCapabilityTarget { NodeId = "caption" },
-            new CapabilityRule {
+            new CapabilityRule
+            {
                 Target = new NodeCapabilityTarget { NodeId = "caption" },
-                Property = "text.content", Mode = CapabilityMode.Editable,
-            }), new GalleryValue<DesignTextContent>(new DesignTextContent {
+                Property = "text.content",
+                Mode = CapabilityMode.Editable,
+            }), new GalleryValue<DesignTextContent>(new DesignTextContent
+            {
                 Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraMake }],
             }), _ => Task.CompletedTask, _ => Task.CompletedTask, localization);
 
@@ -51,8 +56,12 @@ public sealed class GalleryMigrationBehaviorTests {
     }
 
     [Fact]
-    public Task Fixed_library_card_reuses_its_registered_bitmap_and_releases_it_on_disposal() => AvaloniaTestRuntime.RunAsync(() => {
-        var original = StudioTestFixtures.Document() with { ThumbnailId = "v8.classic-camera" };
+    public Task Fixed_library_card_reuses_its_registered_bitmap_and_releases_it_on_disposal() => AvaloniaTestRuntime.RunAsync(() =>
+    {
+        var original = StudioTestFixtures.Document() with
+        {
+            ThumbnailId = "v8.classic-camera"
+        };
         var entry = new StudioLibraryEntryViewModel(original, new TemplatePreviewRegistry());
         var thumbnail = entry.Thumbnail;
         Assert.NotNull(thumbnail);
@@ -60,7 +69,10 @@ public sealed class GalleryMigrationBehaviorTests {
 
         // A renamed entry captures another immutable document; an existing card
         // keeps its own registered asset and does not acquire mutable design state.
-        using var renamed = new StudioLibraryEntryViewModel(original with { Name = "Renamed card" }, new TemplatePreviewRegistry());
+        using var renamed = new StudioLibraryEntryViewModel(original with
+        {
+            Name = "Renamed card"
+        }, new TemplatePreviewRegistry());
         Assert.Equal("Renamed card", renamed.Name);
         Assert.NotNull(renamed.Thumbnail);
         Assert.Equal(original.ThumbnailId, renamed.Document.ThumbnailId);
@@ -73,7 +85,8 @@ public sealed class GalleryMigrationBehaviorTests {
     });
 
     [Fact]
-    public Task Switching_photos_cancels_plan_hints_and_ignores_the_previous_photos_late_result() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Switching_photos_cancels_plan_hints_and_ignores_the_previous_photos_late_result() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new HintFixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var first = fixture.AddPhoto("first");
@@ -107,7 +120,8 @@ public sealed class GalleryMigrationBehaviorTests {
     });
 
     [Fact]
-    public Task Refreshing_a_preview_clears_its_hint_and_disposal_rejects_the_pending_result() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Refreshing_a_preview_clears_its_hint_and_disposal_rejects_the_pending_result() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new HintFixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var photo = fixture.AddPhoto("one");
@@ -136,17 +150,20 @@ public sealed class GalleryMigrationBehaviorTests {
         Assert.Equal(2, fixture.Hints.Calls.Count);
     });
 
-    private static async Task CompleteHintAsync(HintCall call, string message) {
+    private static async Task CompleteHintAsync(HintCall call, string message)
+    {
         call.Completion.SetResult(message);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
     }
 
-    private sealed class HintFixture : IDisposable {
+    private sealed class HintFixture : IDisposable
+    {
         private readonly ServiceProvider _services;
         private readonly TemplateLibraryDocument _document = StudioTestFixtures.Document();
         private readonly GalleryInstanceService _instances;
 
-        public HintFixture() {
+        public HintFixture()
+        {
             var fonts = new FontRegistry();
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton(fonts)
@@ -162,14 +179,21 @@ public sealed class GalleryMigrationBehaviorTests {
         }
 
         public ControlledHints Hints { get; } = new();
-        public GalleryWorkspaceViewModel Gallery { get; }
+        public GalleryWorkspaceViewModel Gallery
+        {
+            get;
+        }
         public GalleryPhotoSessionViewModel Session => Gallery.Session;
 
-        public ImageItemViewModel AddPhoto(string name) {
+        public ImageItemViewModel AddPhoto(string name)
+        {
             var size = new RasterImageSize(1000, 600);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = true };
+                ImageFileFormat.Jpeg, size, size, 1), 192)
+            {
+                IsSelected = true
+            };
             photo.WatermarkInstance = _instances.Apply(_document, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
@@ -178,17 +202,24 @@ public sealed class GalleryMigrationBehaviorTests {
         public LoadedImage Source(ImageItemViewModel photo) => new(photo.SourcePath, photo.Format, photo.EncodedPixelSize,
             null, new ImageMetadata { Orientation = 1 });
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Gallery.Dispose();
-            foreach (var call in Hints.Calls) call.Completion.TrySetCanceled();
+            foreach (var call in Hints.Calls)
+            {
+                call.Completion.TrySetCanceled();
+            }
+
             _services.Dispose();
         }
     }
 
-    private sealed class ControlledHints : IFontFallbackHintService {
+    private sealed class ControlledHints : IFontFallbackHintService
+    {
         public List<HintCall> Calls { get; } = [];
 
-        public Task<string?> GetResolvedHintAsync(FontFallbackHintRequest request, CancellationToken cancellationToken = default) {
+        public Task<string?> GetResolvedHintAsync(FontFallbackHintRequest request, CancellationToken cancellationToken = default)
+        {
             var call = new HintCall(request, cancellationToken);
             Calls.Add(call);
             return call.Completion.Task;
@@ -196,18 +227,25 @@ public sealed class GalleryMigrationBehaviorTests {
 
     }
 
-    private sealed record HintCall(FontFallbackHintRequest Request, CancellationToken Cancellation) {
+    private sealed record HintCall(FontFallbackHintRequest Request, CancellationToken Cancellation)
+    {
         // Complete on the UI dispatcher to observe the publication without timing-based sleeps.
         public TaskCompletionSource<string?> Completion { get; } = new();
     }
 
-    private sealed class HintPreviewRenderer(FontRegistry fonts) : IGalleryTemplateRenderService {
+    private sealed class HintPreviewRenderer(FontRegistry fonts) : IGalleryTemplateRenderService
+    {
         public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) =>
             Task.FromResult<GalleryPhotoValidationResult>(null!);
 
         public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
-            CancellationToken cancellationToken = default) {
-            if (previewLongEdge == 192) return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            CancellationToken cancellationToken = default)
+        {
+            if (previewLongEdge == 192)
+            {
+                return Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            }
+
             var size = new RasterImageSize(1000, 600);
             var output = new ContainerOutputContext(size, size, input.OutputPpi);
             var rect = new DuRect(0, 0, output.PhotoSizeDu.Width, output.PhotoSizeDu.Height);

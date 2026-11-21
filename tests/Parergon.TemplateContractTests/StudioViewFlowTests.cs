@@ -18,9 +18,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioViewFlowTests {
+public sealed class StudioViewFlowTests
+{
     [Fact]
-    public Task New_structure_and_text_bindings_round_trip_through_the_disk_library() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task New_structure_and_text_bindings_round_trip_through_the_disk_library() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         // New opens the starting layouts; the default one is a bar under the photo.
@@ -88,7 +90,8 @@ public sealed class StudioViewFlowTests {
     });
 
     [Fact]
-    public Task Invalid_spacing_input_keeps_the_buffer_old_file_and_save_baseline_until_repaired() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Invalid_spacing_input_keeps_the_buffer_old_file_and_save_baseline_until_repaired() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         // New opens the starting layouts; the default one is a bar under the photo.
@@ -135,7 +138,8 @@ public sealed class StudioViewFlowTests {
     });
 
     [Fact]
-    public Task Naming_dialog_copy_preserves_the_source_session_and_save_as_rebinds_only_after_commit() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Naming_dialog_copy_preserves_the_source_session_and_save_as_rebinds_only_after_commit() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync();
         // New opens the starting layouts; the default one is a bar under the photo.
@@ -189,21 +193,32 @@ public sealed class StudioViewFlowTests {
     private static DesignNode Find(TemplateDefinition definition, string nodeId) =>
         definition.InfoBars.SelectMany(bar => Flatten(bar.Root)).Single(node => node.NodeId == nodeId);
 
-    private static IEnumerable<DesignNode> Flatten(DesignNode node) {
+    private static IEnumerable<DesignNode> Flatten(DesignNode node)
+    {
         yield return node;
-        if (node is not ContainerNode container) yield break;
-        foreach (var child in container.Children) {
-            foreach (var descendant in Flatten(child.Node)) yield return descendant;
+        if (node is not ContainerNode container)
+        {
+            yield break;
+        }
+
+        foreach (var child in container.Children)
+        {
+            foreach (var descendant in Flatten(child.Node))
+            {
+                yield return descendant;
+            }
         }
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _root;
         private readonly string _temporaryParent;
         private readonly ServiceProvider _services;
         private readonly string _store;
 
-        public Fixture() {
+        public Fixture()
+        {
             _temporaryParent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.StudioViewFlowTests"));
             _root = Path.Combine(_temporaryParent, Guid.NewGuid().ToString("N"));
             _store = Path.Combine(_root, "library");
@@ -222,13 +237,23 @@ public sealed class StudioViewFlowTests {
             Arrange();
         }
 
-        public WorkspaceViewModel Workspace { get; }
+        public WorkspaceViewModel Workspace
+        {
+            get;
+        }
         public StudioWorkspaceViewModel Studio => Workspace.Studio;
-        public MainWindow Window { get; }
-        public StudioView View { get; }
+        public MainWindow Window
+        {
+            get;
+        }
+        public StudioView View
+        {
+            get;
+        }
         public ITemplateLibraryRepository Repository => _services.GetRequiredService<ITemplateLibraryRepository>();
 
-        public async Task InitializeAsync() {
+        public async Task InitializeAsync()
+        {
             await Studio.InitializeAsync(TestContext.Current.CancellationToken);
             Arrange();
         }
@@ -238,18 +263,21 @@ public sealed class StudioViewFlowTests {
 
         public TextBox InputControl(string name) => View.FindControl<TextBox>(name)!;
 
-        public void Input(string name, string value) {
+        public void Input(string name, string value)
+        {
             Arrange();
             InputControl(name).SetCurrentValue(TextBox.TextProperty, value);
         }
 
-        public void SelectNode(StudioNodeViewModel node) {
+        public void SelectNode(StudioNodeViewModel node)
+        {
             View.FindControl<TreeView>("StudioStructureTree")!.SelectedItem = node;
             Assert.Same(node, Studio.SelectedNode);
             Arrange();
         }
 
-        public async Task OpenTemplateAsync(string templateId) {
+        public async Task OpenTemplateAsync(string templateId)
+        {
             Arrange();
             var page = View.FindControl<Border>("StudioStartPage")!;
             Assert.True(page.IsVisible);
@@ -261,7 +289,8 @@ public sealed class StudioViewFlowTests {
             Arrange();
         }
 
-        public void Click(string name) {
+        public void Click(string name)
+        {
             var button = View.FindControl<Button>(name)!;
             Assert.NotNull(button.Command);
             Assert.True(button.Command.CanExecute(button.CommandParameter));
@@ -269,7 +298,8 @@ public sealed class StudioViewFlowTests {
             Arrange();
         }
 
-        public async Task ClickAsync(string name) {
+        public async Task ClickAsync(string name)
+        {
             var button = View.FindControl<Button>(name)!;
             var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(button.Command);
             Assert.True(command.CanExecute(button.CommandParameter));
@@ -277,14 +307,23 @@ public sealed class StudioViewFlowTests {
             Arrange();
         }
 
-        public async Task SaveAsync() {
+        public async Task SaveAsync()
+        {
             await ClickAsync("StudioSaveButton");
-            if (Studio.IsNamingDialogOpen) await ClickAsync("StudioConfirmNameButton");
+            if (Studio.IsNamingDialogOpen)
+            {
+                await ClickAsync("StudioConfirmNameButton");
+            }
         }
 
-        public void Capture(string name) {
+        public void Capture(string name)
+        {
             var directory = Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY");
-            if (string.IsNullOrEmpty(directory)) return;
+            if (string.IsNullOrEmpty(directory))
+            {
+                return;
+            }
+
             Arrange();
             Directory.CreateDirectory(directory);
             using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 780));
@@ -292,12 +331,14 @@ public sealed class StudioViewFlowTests {
             bitmap.Save(Path.Combine(directory, name + ".png"), PngBitmapEncoderOptions.Default);
         }
 
-        internal void Arrange() {
+        internal void Arrange()
+        {
             Window.Measure(new Size(1280, 780));
             Window.Arrange(new Rect(0, 0, 1280, 780));
             Window.UpdateLayout();
             var content = (Control)Window.Content!;
-            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>()) {
+            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>())
+            {
                 child.InvalidateMeasure();
                 child.InvalidateArrange();
             }
@@ -308,17 +349,22 @@ public sealed class StudioViewFlowTests {
             content.UpdateLayout();
         }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Window.DataContext = null;
             Window.Close();
             Studio.ActiveDraft?.Close();
             _services.Dispose();
             var target = Path.GetFullPath(_root);
             var boundary = _temporaryParent + Path.DirectorySeparatorChar;
-            if (!target.StartsWith(boundary, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) {
+            if (!target.StartsWith(boundary, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            {
                 throw new InvalidOperationException("The Studio UI test directory escaped its temporary boundary.");
             }
-            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+            if (Directory.Exists(target))
+            {
+                Directory.Delete(target, recursive: true);
+            }
         }
     }
 }

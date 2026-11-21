@@ -4,15 +4,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
-using Parergon.App.Models.Templates;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Studio;
-using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -20,10 +20,12 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class CameraModelSymbolsSettingsTests {
+public sealed class CameraModelSymbolsSettingsTests
+{
     [Fact]
     public Task Global_switch_persists_and_requests_preview_once() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             var directory = CreateArtifactDirectory();
             var settingsPath = Path.Combine(directory, "settings.json");
             var configuration = new ApplicationConfigurationService(null, settingsPath);
@@ -55,13 +57,16 @@ public sealed class CameraModelSymbolsSettingsTests {
 
     [Fact]
     public Task External_configuration_changes_update_the_switch_once_and_dispose_unsubscribes() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             var configuration = new ApplicationConfigurationService(null, null);
             using var services = CreateServices(configuration);
             var host = services.GetRequiredService<GalleryPhotoSessionViewModel>();
             var changes = 0;
-            host.PropertyChanged += (_, args) => {
-                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled)) {
+            host.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled))
+                {
                     changes++;
                 }
             };
@@ -81,7 +86,8 @@ public sealed class CameraModelSymbolsSettingsTests {
 
     [Fact]
     public Task Failed_save_restores_the_switch_and_reports_the_error_without_refreshing_the_preview() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             var directory = CreateArtifactDirectory();
             var configuration = new ApplicationConfigurationService(null, directory);
             using var services = CreateServices(configuration);
@@ -89,8 +95,10 @@ public sealed class CameraModelSymbolsSettingsTests {
             var previews = 0;
             host.PreviewRequested += _ => previews++;
             var restoredBindings = 0;
-            host.PropertyChanged += (_, args) => {
-                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled)) {
+            host.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(GalleryPhotoSessionViewModel.CameraModelSymbolsEnabled))
+                {
                     restoredBindings++;
                 }
             };
@@ -108,7 +116,8 @@ public sealed class CameraModelSymbolsSettingsTests {
     [InlineData("en-US")]
     [InlineData("zh-CN")]
     public Task Gallery_uses_published_instance_fields_and_photo_corner_design_belongs_to_studio(string culture) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             var previousCulture = CultureInfo.CurrentUICulture;
             var previousDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
             var localization = new LocalizationService(culture, preferencePath: null);
@@ -125,7 +134,8 @@ public sealed class CameraModelSymbolsSettingsTests {
             var originalInstance = photo.WatermarkInstance;
             var originalHash = originalInstance.Snapshot.ContentHash;
             var window = new MainWindow(localization) { DataContext = workspace };
-            try {
+            try
+            {
                 window.Measure(new Size(1280, 800));
                 window.Arrange(new Rect(0, 0, 1280, 800));
                 window.UpdateLayout();
@@ -146,7 +156,9 @@ public sealed class CameraModelSymbolsSettingsTests {
                 Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
                 Assert.Empty(originalInstance.Overrides);
                 Assert.Equal(0, originalInstance.EditRevision);
-            } finally {
+            }
+            finally
+            {
                 window.DataContext = null;
                 window.Close();
                 new LocalizationService(previousCulture.Name, preferencePath: null).Initialize();

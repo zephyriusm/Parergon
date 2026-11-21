@@ -9,26 +9,31 @@ namespace Parergon.App.Services.Images;
 /// Normalizes only documented, semantically equivalent ExifTool sources into
 /// MetadataField v2. Composite and inferred tags are deliberately ignored.
 /// </summary>
-public static class ExifToolMetadataMapper {
+public static class ExifToolMetadataMapper
+{
     public static ImageMetadata Map(
         string json,
         string expectedSourcePath,
-        IEnumerable<string>? warnings = null) {
+        IEnumerable<string>? warnings = null)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedSourcePath);
 
         using var document = JsonDocument.Parse(json);
-        if (document.RootElement.ValueKind != JsonValueKind.Array) {
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+        {
             throw new InvalidDataException("ExifTool JSON response must be an array.");
         }
 
         var records = document.RootElement.EnumerateArray();
-        if (!records.MoveNext()) {
+        if (!records.MoveNext())
+        {
             throw new InvalidDataException("ExifTool JSON response must contain exactly one metadata object.");
         }
 
         var record = records.Current;
-        if (record.ValueKind != JsonValueKind.Object || records.MoveNext()) {
+        if (record.ValueKind != JsonValueKind.Object || records.MoveNext())
+        {
             throw new InvalidDataException("ExifTool JSON response must contain exactly one metadata object.");
         }
 
@@ -43,7 +48,8 @@ public static class ExifToolMetadataMapper {
 
     public static ImageMetadata Map(
         IEnumerable<KeyValuePair<string, JsonElement>> tags,
-        IEnumerable<string>? warnings = null) {
+        IEnumerable<string>? warnings = null)
+    {
         ArgumentNullException.ThrowIfNull(tags);
 
         var copiedTags = tags
@@ -54,11 +60,14 @@ public static class ExifToolMetadataMapper {
 
     private static ImageMetadata MapCore(
         IReadOnlyList<KeyValuePair<string, JsonElement>> copiedTags,
-        IEnumerable<string>? warnings) {
+        IEnumerable<string>? warnings)
+    {
         var rawTags = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, value) in copiedTags) {
+        foreach (var (key, value) in copiedTags)
+        {
             var text = ToRawText(value);
-            if (text is not null) {
+            if (text is not null)
+            {
                 rawTags[key] = text;
             }
         }
@@ -67,7 +76,8 @@ public static class ExifToolMetadataMapper {
             .Where(static warning => !string.IsNullOrWhiteSpace(warning))
             .ToArray();
 
-        return new ImageMetadata {
+        return new ImageMetadata
+        {
             CameraMake = FindText(copiedTags, "IFD0:Make", "XMP-tiff:Make"),
             CameraModel = FindText(copiedTags, "IFD0:Model", "XMP-tiff:Model", "ExifIFD:UniqueCameraModel"),
             LensMake = FindText(copiedTags, "ExifIFD:LensMake", "XMP-exifEX:LensMake", "XMP-exif:LensMake"),
@@ -118,28 +128,34 @@ public static class ExifToolMetadataMapper {
 
     private static void ValidateReturnedPath(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        string expectedSourcePath) {
+        string expectedSourcePath)
+    {
         var sourceFile = FindText(tags, "SourceFile");
         var fileName = FindText(tags, "System:FileName");
         var normalizedExpectedPath = Path.GetFullPath(expectedSourcePath).Replace('\\', '/');
-        if (!string.Equals(sourceFile, normalizedExpectedPath, StringComparison.OrdinalIgnoreCase)) {
+        if (!string.Equals(sourceFile, normalizedExpectedPath, StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidDataException("ExifTool JSON SourceFile does not match the requested Unicode image path.");
         }
 
-        if (!string.Equals(fileName, Path.GetFileName(expectedSourcePath), StringComparison.Ordinal)) {
+        if (!string.Equals(fileName, Path.GetFileName(expectedSourcePath), StringComparison.Ordinal))
+        {
             throw new InvalidDataException("ExifTool JSON FileName does not match the requested Unicode image path.");
         }
     }
 
-    private static int? ResolveIso(IReadOnlyList<KeyValuePair<string, JsonElement>> tags) {
+    private static int? ResolveIso(IReadOnlyList<KeyValuePair<string, JsonElement>> tags)
+    {
         var directIso = FindPositiveInteger(tags, "ExifIFD:ISO", "XMP-exif:ISO");
-        if (directIso is not null) {
+        if (directIso is not null)
+        {
             return directIso;
         }
 
         // EXIF SensitivityType: 1 = SOS, 2 = REI, 3 = ISO speed. Combined
         // values intentionally return null rather than choosing arbitrarily.
-        return FindInteger(tags, "ExifIFD:SensitivityType", "XMP-exif:SensitivityType") switch {
+        return FindInteger(tags, "ExifIFD:SensitivityType", "XMP-exif:SensitivityType") switch
+        {
             1 => FindPositiveInteger(tags, "ExifIFD:StandardOutputSensitivity", "XMP-exif:StandardOutputSensitivity"),
             2 => FindPositiveInteger(tags, "ExifIFD:RecommendedExposureIndex", "XMP-exif:RecommendedExposureIndex"),
             3 => FindPositiveInteger(tags, "ExifIFD:ISOSpeed", "XMP-exif:ISOSpeed"),
@@ -154,12 +170,17 @@ public static class ExifToolMetadataMapper {
     private static string? FindText(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
         bool raw,
-        params string[] sources) {
-        foreach (var source in sources) {
-            foreach (var (key, value) in tags) {
-                if (string.Equals(key, source, StringComparison.Ordinal)) {
+        params string[] sources)
+    {
+        foreach (var source in sources)
+        {
+            foreach (var (key, value) in tags)
+            {
+                if (string.Equals(key, source, StringComparison.Ordinal))
+                {
                     var text = raw ? ToRawText(value) : ToText(value);
-                    if (!string.IsNullOrWhiteSpace(text)) {
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
                         return text;
                     }
                 }
@@ -171,11 +192,15 @@ public static class ExifToolMetadataMapper {
 
     private static double? FindDouble(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
-        foreach (var source in sources) {
-            foreach (var (key, value) in tags) {
+        params string[] sources)
+    {
+        foreach (var source in sources)
+        {
+            foreach (var (key, value) in tags)
+            {
                 if (string.Equals(key, source, StringComparison.Ordinal)
-                    && TryParseDouble(value, out var number)) {
+                    && TryParseDouble(value, out var number))
+                {
                     return number;
                 }
             }
@@ -188,7 +213,8 @@ public static class ExifToolMetadataMapper {
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
         double minimum,
         double maximum,
-        params string[] sources) {
+        params string[] sources)
+    {
         var value = FindDouble(tags, sources);
         return value is not null && value.Value >= minimum && value.Value <= maximum
             ? value
@@ -197,12 +223,16 @@ public static class ExifToolMetadataMapper {
 
     private static decimal? FindPositiveDecimal(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
-        foreach (var source in sources) {
-            foreach (var (key, value) in tags) {
+        params string[] sources)
+    {
+        foreach (var source in sources)
+        {
+            foreach (var (key, value) in tags)
+            {
                 if (string.Equals(key, source, StringComparison.Ordinal)
                     && TryParseDecimal(value, out var number)
-                    && number > 0) {
+                    && number > 0)
+                {
                     return number;
                 }
             }
@@ -213,11 +243,15 @@ public static class ExifToolMetadataMapper {
 
     private static int? FindInteger(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
-        foreach (var source in sources) {
-            foreach (var (key, value) in tags) {
+        params string[] sources)
+    {
+        foreach (var source in sources)
+        {
+            foreach (var (key, value) in tags)
+            {
                 if (string.Equals(key, source, StringComparison.Ordinal)
-                    && TryParseInteger(value, out var number)) {
+                    && TryParseInteger(value, out var number))
+                {
                     return number;
                 }
             }
@@ -228,16 +262,19 @@ public static class ExifToolMetadataMapper {
 
     private static int? FindPositiveInteger(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
+        params string[] sources)
+    {
         var value = FindInteger(tags, sources);
         return value is > 0 ? value : null;
     }
 
     private static DateTime? FindDateTimeOriginal(
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
-        params string[] sources) {
+        params string[] sources)
+    {
         var value = FindText(tags, sources);
-        if (value is null) {
+        if (value is null)
+        {
             return null;
         }
 
@@ -252,7 +289,8 @@ public static class ExifToolMetadataMapper {
             offsetFormats,
             CultureInfo.InvariantCulture,
             DateTimeStyles.AllowWhiteSpaces,
-            out var offsetDateTime)) {
+            out var offsetDateTime))
+        {
             return DateTime.SpecifyKind(offsetDateTime.DateTime, DateTimeKind.Unspecified);
         }
 
@@ -274,9 +312,11 @@ public static class ExifToolMetadataMapper {
             : null;
     }
 
-    private static bool TryParseDouble(JsonElement value, out double number) {
+    private static bool TryParseDouble(JsonElement value, out double number)
+    {
         number = default;
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out number)) {
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out number))
+        {
             return double.IsFinite(number);
         }
 
@@ -285,9 +325,11 @@ public static class ExifToolMetadataMapper {
             && double.IsFinite(number);
     }
 
-    private static bool TryParseDecimal(JsonElement value, out decimal number) {
+    private static bool TryParseDecimal(JsonElement value, out decimal number)
+    {
         number = default;
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out number)) {
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out number))
+        {
             return true;
         }
 
@@ -295,9 +337,11 @@ public static class ExifToolMetadataMapper {
             && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
     }
 
-    private static bool TryParseInteger(JsonElement value, out int number) {
+    private static bool TryParseInteger(JsonElement value, out int number)
+    {
         number = default;
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number)) {
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number))
+        {
             return true;
         }
 
@@ -305,12 +349,15 @@ public static class ExifToolMetadataMapper {
             && int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
     }
 
-    private static string? ToText(JsonElement value) {
+    private static string? ToText(JsonElement value)
+    {
         return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 
-    private static string? ToRawText(JsonElement value) {
-        return value.ValueKind switch {
+    private static string? ToRawText(JsonElement value)
+    {
+        return value.ValueKind switch
+        {
             JsonValueKind.String => value.GetString(),
             JsonValueKind.Number => value.GetRawText(),
             JsonValueKind.True => bool.TrueString,

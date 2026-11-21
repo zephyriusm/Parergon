@@ -10,8 +10,10 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioMinimumLoopTests {
-    internal static StudioWorkspaceViewModel CreateWorkspace(ITemplateLibraryRepository? repository = null) {
+public sealed class StudioMinimumLoopTests
+{
+    internal static StudioWorkspaceViewModel CreateWorkspace(ITemplateLibraryRepository? repository = null)
+    {
         repository ??= new ControlledStudioRepository(StudioTestFixtures.Document());
         var serializer = new TemplateDocumentSerializer();
         return new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
@@ -20,7 +22,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public async Task New_edit_structure_save_close_and_reopen_preserves_the_complete_design() {
+    public async Task New_edit_structure_save_close_and_reopen_preserves_the_complete_design()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = CreateWorkspace(repository);
         workspace.NewCommand.Execute(null);
@@ -57,7 +60,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public void Invalid_node_input_is_never_partially_applied_and_is_dropped_when_leaving_the_object() {
+    public void Invalid_node_input_is_never_partially_applied_and_is_dropped_when_leaving_the_object()
+    {
         using var workspace = CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -80,7 +84,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public async Task Failed_save_preserves_dirty_working_design_and_published_baseline() {
+    public async Task Failed_save_preserves_dirty_working_design_and_published_baseline()
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source) { Failure = new IOException("disk unavailable") };
         using var workspace = CreateWorkspace(repository);
@@ -96,11 +101,15 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public async Task Stale_target_conflicts_without_automatic_rebinding_or_discard() {
+    public async Task Stale_target_conflicts_without_automatic_rebinding_or_discard()
+    {
         var latest = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(latest);
         using var workspace = CreateWorkspace(repository);
-        workspace.OpenDraft(StudioDraft.FromLibrary(latest with { EntryVersion = latest.EntryVersion - 1 }));
+        workspace.OpenDraft(StudioDraft.FromLibrary(latest with
+        {
+            EntryVersion = latest.EntryVersion - 1
+        }));
         workspace.MetadataDescription = "My change";
         await workspace.SaveCommand.ExecuteAsync(null);
         Assert.Contains("changed in the library", workspace.ErrorMessage);
@@ -112,7 +121,8 @@ public sealed class StudioMinimumLoopTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Save_as_rebinds_and_save_copy_preserves_the_source_session(bool saveCopy) {
+    public async Task Save_as_rebinds_and_save_copy_preserves_the_source_session(bool saveCopy)
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source);
         using var workspace = CreateWorkspace(repository);
@@ -125,11 +135,14 @@ public sealed class StudioMinimumLoopTests {
         await workspace.ConfirmNameCommand.ExecuteAsync(null);
         Assert.False(workspace.IsModalOpen);
         Assert.NotEqual(source.TemplateId, repository.Latest.TemplateId);
-        if (saveCopy) {
+        if (saveCopy)
+        {
             Assert.Equal(target, workspace.ActiveDraft.SaveTarget);
             Assert.Same(baseline, workspace.ActiveDraft.Baseline);
             Assert.Equal(source.Name, workspace.ActiveDraft.Metadata.Name);
-        } else {
+        }
+        else
+        {
             Assert.Equal(repository.Latest.TemplateId, workspace.ActiveDraft.SaveTarget!.TemplateId);
             Assert.Equal("Independent entry", workspace.ActiveDraft.Metadata.Name);
             Assert.False(workspace.HasUnsavedChanges);
@@ -137,7 +150,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public async Task Save_as_allows_buffering_during_write_and_applies_against_the_successful_baseline() {
+    public async Task Save_as_allows_buffering_during_write_and_applies_against_the_successful_baseline()
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         using var workspace = CreateWorkspace(repository);
@@ -163,7 +177,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public async Task Save_as_preserves_a_name_input_edited_away_and_back_during_the_write() {
+    public async Task Save_as_preserves_a_name_input_edited_away_and_back_during_the_write()
+    {
         var source = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(source) { PauseWrites = true };
         using var workspace = CreateWorkspace(repository);
@@ -189,7 +204,8 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public void New_and_close_require_explicit_discard_of_dirty_drafts() {
+    public void New_and_close_require_explicit_discard_of_dirty_drafts()
+    {
         using var workspace = CreateWorkspace();
         workspace.NewCommand.Execute(null);
         var draft = workspace.ActiveDraft!;
@@ -205,19 +221,29 @@ public sealed class StudioMinimumLoopTests {
     }
 
     [Fact]
-    public void Complex_binding_is_preserved_until_an_explicit_conversion_is_applied() {
+    public void Complex_binding_is_preserved_until_an_explicit_conversion_is_applied()
+    {
         var source = StudioTestFixtures.Document();
         var definition = source.CurrentRevision.Snapshot.Definition;
         var bar = definition.InfoBars[0];
         var root = (ContainerNode)bar.Root;
         var text = (TextNode)root.Children[0].Node;
-        var complexText = text with { Content = text.Content with { Segments = [
+        var complexText = text with
+        {
+            Content = text.Content with
+            {
+                Segments = [
             new LiteralSegment { Value = "Camera:" },
             new MetadataBinding { Field = "camera.model" },
-        ] } };
-        definition = definition with { InfoBars = [bar with { Root = root with {
+        ]
+            }
+        };
+        definition = definition with
+        {
+            InfoBars = [bar with { Root = root with {
             Children = [root.Children[0] with { Node = complexText }],
-        } }] };
+        } }]
+        };
         var serializer = new TemplateDocumentSerializer();
         var draft = StudioDraft.Create(serializer.CreateSnapshot(definition),
             TemplateEntryMetadata.FromDocument(source));

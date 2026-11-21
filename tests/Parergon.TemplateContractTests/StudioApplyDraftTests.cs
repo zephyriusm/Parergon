@@ -18,9 +18,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioApplyDraftTests {
+public sealed class StudioApplyDraftTests
+{
     [Fact]
-    public void Domain_capture_rejects_pending_input_and_creates_detached_draft_sources_without_published_identity() {
+    public void Domain_capture_rejects_pending_input_and_creates_detached_draft_sources_without_published_identity()
+    {
         var serializer = new TemplateDocumentSerializer();
         var service = new GalleryInstanceService(serializer);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -40,8 +42,12 @@ public sealed class StudioApplyDraftTests {
         Assert.NotSame(first.Snapshot, second.Snapshot);
         Assert.NotSame(draft.WorkingDefinition, first.Snapshot.Definition);
         var originalHash = first.Snapshot.ContentHash;
-        draft.UpdateContent(draft.WorkingDefinition with {
-            Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 7 },
+        draft.UpdateContent(draft.WorkingDefinition with
+        {
+            Canvas = draft.WorkingDefinition.Canvas with
+            {
+                PhotoCornerRadius = 7
+            },
         });
         draft.Close();
         Assert.Equal(originalHash, service.ApplyDraft(capture, "three").Snapshot.ContentHash);
@@ -50,12 +56,16 @@ public sealed class StudioApplyDraftTests {
     }
 
     [Fact]
-    public void Domain_capture_rejects_invalid_metadata_without_changing_the_draft_or_its_baseline() {
+    public void Domain_capture_rejects_invalid_metadata_without_changing_the_draft_or_its_baseline()
+    {
         var service = new GalleryInstanceService(new TemplateDocumentSerializer());
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var baseline = draft.Baseline;
         var target = draft.SaveTarget;
-        draft.UpdateMetadata(draft.Metadata with { Name = "" });
+        draft.UpdateMetadata(draft.Metadata with
+        {
+            Name = ""
+        });
         Assert.Throws<JsonException>(() => service.CaptureDraft(draft));
         Assert.Equal("", draft.Metadata.Name);
         Assert.Same(baseline, draft.Baseline);
@@ -64,7 +74,8 @@ public sealed class StudioApplyDraftTests {
     }
 
     [Fact]
-    public Task Applying_from_Studio_applies_valid_input_to_checked_photos_and_can_restore_their_previous_instances() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Applying_from_Studio_applies_valid_input_to_checked_photos_and_can_restore_their_previous_instances() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
@@ -88,7 +99,8 @@ public sealed class StudioApplyDraftTests {
         Assert.Equal(target, fixture.Draft.SaveTarget);
         Assert.True(fixture.Draft.HasUnsavedChanges);
         Assert.Equal(0, fixture.Repository.Calls);
-        Assert.All(new[] { first, second }, photo => {
+        Assert.All(new[] { first, second }, photo =>
+        {
             Assert.Equal(fixture.Draft.DraftId, photo.WatermarkInstance!.Source.DraftId);
             Assert.Null(photo.WatermarkInstance.Source.TemplateId);
             Assert.Equal("Applied draft description", photo.WatermarkInstance.Metadata.Description);
@@ -105,7 +117,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task Applied_Studio_effect_survives_photo_switching_with_a_library_template_selected() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Applied_Studio_effect_survives_photo_switching_with_a_library_template_selected() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         var libraryTemplate = fixture.Gallery.SelectedTemplate;
@@ -130,7 +143,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task A_validation_failure_preserves_the_whole_batch_and_reports_the_problem_in_Studio() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_validation_failure_preserves_the_whole_batch_and_reports_the_problem_in_Studio() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
@@ -149,7 +163,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task Selection_and_later_draft_edits_do_not_redirect_or_change_an_in_flight_capture() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Selection_and_later_draft_edits_do_not_redirect_or_change_an_in_flight_capture() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
@@ -165,10 +180,17 @@ public sealed class StudioApplyDraftTests {
         second.IsSelected = false;
         third.IsSelected = true;
         fixture.Session.SelectedImage = third;
-        fixture.Draft.UpdateContent(fixture.Draft.WorkingDefinition with {
-            Canvas = fixture.Draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 7 },
+        fixture.Draft.UpdateContent(fixture.Draft.WorkingDefinition with
+        {
+            Canvas = fixture.Draft.WorkingDefinition.Canvas with
+            {
+                PhotoCornerRadius = 7
+            },
         });
-        fixture.Draft.UpdateMetadata(fixture.Draft.Metadata with { Name = "Edited while applying" });
+        fixture.Draft.UpdateMetadata(fixture.Draft.Metadata with
+        {
+            Name = "Edited while applying"
+        });
         release.SetResult(null!);
 
         Assert.True(await applying);
@@ -184,7 +206,8 @@ public sealed class StudioApplyDraftTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task A_later_Studio_input_error_is_preserved_when_an_apply_succeeds_or_fails(bool failApply) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_later_Studio_input_error_is_preserved_when_an_apply_succeeds_or_fails(bool failApply) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
         var previous = photo.WatermarkInstance;
@@ -196,19 +219,32 @@ public sealed class StudioApplyDraftTests {
         fixture.Studio.NodeEditor!.StackGap = "unfinished spacing";
         Assert.False(fixture.Studio.TryApplyInputs());
         var newerError = fixture.Studio.ErrorMessage;
-        if (failApply) release.SetException(new InvalidOperationException("The captured photo cannot render."));
-        else release.SetResult(null!);
+        if (failApply)
+        {
+            release.SetException(new InvalidOperationException("The captured photo cannot render."));
+        }
+        else
+        {
+            release.SetResult(null!);
+        }
 
         Assert.Equal(!failApply, await applying);
         Assert.Equal(newerError, fixture.Studio.ErrorMessage);
         Assert.True(fixture.Studio.HasPendingInputs);
         Assert.True(fixture.Workspace.IsStudioActive);
-        if (failApply) Assert.Same(previous, photo.WatermarkInstance);
-        else Assert.NotSame(previous, photo.WatermarkInstance);
+        if (failApply)
+        {
+            Assert.Same(previous, photo.WatermarkInstance);
+        }
+        else
+        {
+            Assert.NotSame(previous, photo.WatermarkInstance);
+        }
     });
 
     [Fact]
-    public Task Saving_as_a_new_binding_during_an_apply_keeps_Studio_visible_without_changing_the_captured_source() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Saving_as_a_new_binding_during_an_apply_keeps_Studio_visible_without_changing_the_captured_source() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
         var release = new TaskCompletionSource<GalleryPhotoValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -231,7 +267,8 @@ public sealed class StudioApplyDraftTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task Changed_photo_membership_or_output_context_rejects_the_captured_batch(bool changeContext) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Changed_photo_membership_or_output_context_rejects_the_captured_batch(bool changeContext) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var first = fixture.AddPhoto("one");
         var second = fixture.AddPhoto("two");
@@ -241,8 +278,15 @@ public sealed class StudioApplyDraftTests {
         fixture.Renderer.Validation = (input, _) => input.PhotoId == first.PhotoId
             ? release.Task : Task.FromResult<GalleryPhotoValidationResult>(null!);
         var applying = fixture.Workspace.ApplyStudioDraftToGalleryAsync(TestContext.Current.CancellationToken);
-        if (changeContext) fixture.Gallery.RefreshPreviewCommand.Execute(null);
-        else fixture.Session.Images.Remove(second);
+        if (changeContext)
+        {
+            fixture.Gallery.RefreshPreviewCommand.Execute(null);
+        }
+        else
+        {
+            fixture.Session.Images.Remove(second);
+        }
+
         release.SetResult(null!);
 
         Assert.False(await applying);
@@ -253,7 +297,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task Cancellation_and_invalid_Studio_input_never_replace_photo_instances() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Cancellation_and_invalid_Studio_input_never_replace_photo_instances() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
         var previous = photo.WatermarkInstance;
@@ -264,7 +309,8 @@ public sealed class StudioApplyDraftTests {
         Assert.Same(previous, photo.WatermarkInstance);
         fixture.Studio.DiscardInputsCommand.Execute(null);
         using var cancellation = new CancellationTokenSource();
-        fixture.Renderer.Validation = async (_, token) => {
+        fixture.Renderer.Validation = async (_, token) =>
+        {
             await Task.Delay(Timeout.Infinite, token);
             return null!;
         };
@@ -277,7 +323,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task Finishing_an_older_capture_does_not_navigate_away_from_a_replacement_Studio_session() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Finishing_an_older_capture_does_not_navigate_away_from_a_replacement_Studio_session() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
         var draftId = fixture.Draft.DraftId;
@@ -296,7 +343,8 @@ public sealed class StudioApplyDraftTests {
     });
 
     [Fact]
-    public Task Disposing_the_coordinator_cancels_its_in_flight_apply_and_disables_future_application() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Disposing_the_coordinator_cancels_its_in_flight_apply_and_disables_future_application() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var photo = fixture.AddPhoto("one");
         var previous = photo.WatermarkInstance;
@@ -315,11 +363,13 @@ public sealed class StudioApplyDraftTests {
         Assert.True(fixture.Workspace.IsStudioActive);
     });
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
         private readonly TemplateLibraryDocument _document = StudioTestFixtures.Document();
 
-        public Fixture() {
+        public Fixture()
+        {
             Repository = new ControlledStudioRepository(_document);
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(Repository)
@@ -335,21 +385,40 @@ public sealed class StudioApplyDraftTests {
             Workspace.ShowStudioCommand.Execute(null);
         }
 
-        public ControlledStudioRepository Repository { get; }
+        public ControlledStudioRepository Repository
+        {
+            get;
+        }
         public ControlledRenderer Renderer { get; } = new();
-        public WorkspaceViewModel Workspace { get; }
+        public WorkspaceViewModel Workspace
+        {
+            get;
+        }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
         public StudioWorkspaceViewModel Studio => Workspace.Studio;
         public GalleryPhotoSessionViewModel Session => Gallery.Session;
-        public GalleryInstanceService Instances { get; }
-        public StudioDraft Draft { get; }
+        public GalleryInstanceService Instances
+        {
+            get;
+        }
+        public StudioDraft Draft
+        {
+            get;
+        }
 
-        public ImageItemViewModel AddPhoto(string name, bool selected = true) {
+        public ImageItemViewModel AddPhoto(string name, bool selected = true)
+        {
             var size = new RasterImageSize(1000, 600);
             var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = selected };
-            photo.WatermarkInstance = Instances.Apply(_document with { Name = "Previous " + name }, photo.PhotoId);
+                ImageFileFormat.Jpeg, size, size, 1), 192)
+            {
+                IsSelected = selected
+            };
+            photo.WatermarkInstance = Instances.Apply(_document with
+            {
+                Name = "Previous " + name
+            }, photo.PhotoId);
             Session.Images.Add(photo);
             return photo;
         }
@@ -357,12 +426,17 @@ public sealed class StudioApplyDraftTests {
         public void Dispose() => _services.Dispose();
     }
 
-    private sealed class ControlledRenderer : IGalleryTemplateRenderService {
+    private sealed class ControlledRenderer : IGalleryTemplateRenderService
+    {
         public List<GalleryPhotoRenderInput> Validations { get; } = [];
-        public Func<GalleryPhotoRenderInput, CancellationToken, Task<GalleryPhotoValidationResult>> Validation { get; set; } =
+        public Func<GalleryPhotoRenderInput, CancellationToken, Task<GalleryPhotoValidationResult>> Validation
+        {
+            get; set;
+        } =
             (_, _) => Task.FromResult<GalleryPhotoValidationResult>(null!);
 
-        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) {
+        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default)
+        {
             Validations.Add(input);
             return Validation(input, cancellationToken);
         }

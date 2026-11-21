@@ -10,7 +10,8 @@ using TextAlignment = Parergon.App.Models.Templates.Documents.TextAlignment;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerTextAlignmentTests {
+public sealed class ContainerTextAlignmentTests
+{
     [Theory]
     [InlineData(TextAlignment.Left, false, 0, 0)]
     [InlineData(TextAlignment.Center, false, 20, 40)]
@@ -19,7 +20,8 @@ public sealed class ContainerTextAlignmentTests {
     [InlineData(TextAlignment.Center, true, 20, 40)]
     [InlineData(TextAlignment.Right, true, 40, 80)]
     public void Each_line_aligns_inside_its_assigned_fixed_or_fill_box_without_moving_the_box(
-        TextAlignment alignment, bool fill, double firstX, double secondX) {
+        TextAlignment alignment, bool fill, double firstX, double secondX)
+    {
         var plan = Build(alignment, fill);
         var box = Assert.Single(Assert.Single(plan.Layout.Placements).Root.Children);
         var texts = Texts(plan);
@@ -38,7 +40,8 @@ public sealed class ContainerTextAlignmentTests {
     [InlineData(TextAlignment.Left, 0)]
     [InlineData(TextAlignment.Center, 1.5)]
     [InlineData(TextAlignment.Right, 3)]
-    public void Alignment_reserves_negative_bearings_and_right_overhang(TextAlignment alignment, double inkLeft) {
+    public void Alignment_reserves_negative_bearings_and_right_overhang(TextAlignment alignment, double inkLeft)
+    {
         var metrics = new TextMeasurement(20, 8, -2, 10, 1, new TextInkBounds(true, -3, -8, 24, 2));
         var plan = Build(alignment, false, "overhang", 30, new Measurement(metrics));
         var text = Assert.Single(Texts(plan));
@@ -49,7 +52,8 @@ public sealed class ContainerTextAlignmentTests {
     }
 
     [Fact]
-    public void Oversized_right_aligned_lines_keep_the_right_edge_and_retain_parent_clipping() {
+    public void Oversized_right_aligned_lines_keep_the_right_edge_and_retain_parent_clipping()
+    {
         var plan = Build(TextAlignment.Right, false, "longer", 30);
         var text = Assert.Single(Texts(plan));
 
@@ -60,14 +64,18 @@ public sealed class ContainerTextAlignmentTests {
     }
 
     [Fact]
-    public void Unsupported_alignment_is_rejected_before_building_a_plan() {
+    public void Unsupported_alignment_is_rejected_before_building_a_plan()
+    {
         Assert.Throws<ContainerLayoutException>(() => Build((TextAlignment)99, false));
     }
 
     private static ContainerNativePlan Build(TextAlignment alignment, bool fill, string content = "longer\nhi",
-        double width = 100, ITextMeasurementService? measurement = null) {
-        var document = new ContainerPaintDocument {
-            Layout = new ContainerLayoutDocument {
+        double width = 100, ITextMeasurementService? measurement = null)
+    {
+        var document = new ContainerPaintDocument
+        {
+            Layout = new ContainerLayoutDocument
+            {
                 InfoBars = [new("bar", new LayoutContainer("root") {
                     CrossAlignment = LayoutAlignment.Start,
                     Children = [new(new LayoutLeaf("text")) {
@@ -79,9 +87,11 @@ public sealed class ContainerTextAlignmentTests {
                     Height = LayoutAxisSize.Fixed(80), Clip = LayoutOverlayClip.Reference,
                 }],
             },
-            Leaves = new Dictionary<string, ContainerLeafPaint> {
+            Leaves = new Dictionary<string, ContainerLeafPaint>
+            {
                 ["text"] = new ContainerTextPaint(content, "font.montserrat.regular",
-                    new ContainerFontSize(12, ContainerFontSizeUnit.Du), new ArgbColor(255, 0, 0, 0)) {
+                    new ContainerFontSize(12, ContainerFontSizeUnit.Du), new ArgbColor(255, 0, 0, 0))
+                {
                     Alignment = alignment,
                 },
             },
@@ -93,7 +103,8 @@ public sealed class ContainerTextAlignmentTests {
     private static NativeTextInfoBarItem[] Texts(ContainerNativePlan plan) => plan.Composition.InfoBarPlacements
         .SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
 
-    private sealed class Measurement(TextMeasurement? fixedMetrics = null) : ITextMeasurementService {
+    private sealed class Measurement(TextMeasurement? fixedMetrics = null) : ITextMeasurementService
+    {
         public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
             bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) =>
             fixedMetrics ?? new(text.Length * 10, 9, -3, 12, (uint)text.Length,

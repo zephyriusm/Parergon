@@ -40,42 +40,87 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
         Metadata = new ImageMetadata { Orientation = Orientation };
     }
 
-    public string DisplayName { get; }
+    public string DisplayName
+    {
+        get;
+    }
 
-    public string DirectoryPath { get; }
+    public string DirectoryPath
+    {
+        get;
+    }
 
     public string PhotoId { get; } = Guid.NewGuid().ToString("N");
 
-    public GalleryWatermarkInstance? WatermarkInstance { get; internal set; }
+    public GalleryWatermarkInstance? WatermarkInstance
+    {
+        get; internal set;
+    }
 
-    public RasterImageSize EncodedPixelSize { get; }
+    public RasterImageSize EncodedPixelSize
+    {
+        get;
+    }
 
-    public ImageFileFormat Format { get; }
+    public ImageFileFormat Format
+    {
+        get;
+    }
 
-    public string Identity { get; }
+    public string Identity
+    {
+        get;
+    }
 
-    public RasterImageSize NormalizedPixelSize { get; }
+    public RasterImageSize NormalizedPixelSize
+    {
+        get;
+    }
 
-    public int Orientation { get; }
+    public int Orientation
+    {
+        get;
+    }
 
-    public string SourcePath { get; }
+    public string SourcePath
+    {
+        get;
+    }
 
-    public ThumbnailKey ThumbnailKey { get; }
+    public ThumbnailKey ThumbnailKey
+    {
+        get;
+    }
 
-    public ImageFileVersion Version { get; }
+    public ImageFileVersion Version
+    {
+        get;
+    }
 
     [ObservableProperty]
-    public partial ImageMetadata Metadata { get; set; }
+    public partial ImageMetadata Metadata
+    {
+        get; set;
+    }
 
     [ObservableProperty]
-    public partial bool IsSelected { get; set; }
+    public partial bool IsSelected
+    {
+        get; set;
+    }
 
     /// <summary>Marks the photo shown in the preview, separately from the edit and export selection.</summary>
     [ObservableProperty]
-    public partial bool IsCurrent { get; set; }
+    public partial bool IsCurrent
+    {
+        get; set;
+    }
 
     [ObservableProperty]
-    public partial WriteableBitmap? ThumbnailBitmap { get; set; }
+    public partial WriteableBitmap? ThumbnailBitmap
+    {
+        get; set;
+    }
 
     [ObservableProperty]
     public partial ThumbnailState ThumbnailState { get; set; } = ThumbnailState.Placeholder;

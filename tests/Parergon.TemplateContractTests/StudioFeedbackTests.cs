@@ -1,6 +1,6 @@
+using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
-using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -11,9 +11,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioFeedbackTests {
+public sealed class StudioFeedbackTests
+{
     [Fact]
-    public async Task Status_distinguishes_buffered_input_applied_edits_and_the_saved_baseline() {
+    public async Task Status_distinguishes_buffered_input_applied_edits_and_the_saved_baseline()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         Assert.Equal("No template open", workspace.DraftStateText);
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
@@ -38,7 +40,8 @@ public sealed class StudioFeedbackTests {
     }
 
     [Fact]
-    public void Builtin_and_new_drafts_describe_their_distinct_save_destinations() {
+    public void Builtin_and_new_drafts_describe_their_distinct_save_destinations()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document(builtIn: true)));
         Assert.Equal("Built-in template", workspace.DraftStateText);
@@ -50,7 +53,8 @@ public sealed class StudioFeedbackTests {
     }
 
     [Fact]
-    public async Task Saving_reports_newer_pending_input_without_claiming_it_was_saved() {
+    public async Task Saving_reports_newer_pending_input_without_claiming_it_was_saved()
+    {
         var document = StudioTestFixtures.Document();
         var repository = new ControlledStudioRepository(document) { PauseWrites = true };
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
@@ -74,7 +78,8 @@ public sealed class StudioFeedbackTests {
     }
 
     [Fact]
-    public void Basic_input_errors_reveal_the_field_and_discard_removes_stale_navigation() {
+    public void Basic_input_errors_reveal_the_field_and_discard_removes_stale_navigation()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
@@ -105,7 +110,8 @@ public sealed class StudioFeedbackTests {
     }
 
     [Fact]
-    public void Whole_layout_errors_point_at_their_field_without_committing_input() {
+    public void Whole_layout_errors_point_at_their_field_without_committing_input()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);

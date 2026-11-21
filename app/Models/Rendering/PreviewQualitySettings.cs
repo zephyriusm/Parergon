@@ -6,7 +6,10 @@ namespace Parergon.App.Models.Rendering;
 /// </summary>
 public sealed class PreviewQualitySettings
 {
-    public static IReadOnlyList<PreviewProxyLevel> DefaultLevels { get; } =
+    public static IReadOnlyList<PreviewProxyLevel> DefaultLevels
+    {
+        get;
+    } =
     [
         PreviewProxyLevel.LongEdge1024,
         PreviewProxyLevel.LongEdge1536,

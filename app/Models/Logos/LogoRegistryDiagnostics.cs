@@ -29,5 +29,8 @@ public sealed class LogoResolutionException : InvalidOperationException
         Code = code;
     }
 
-    public LogoResolutionErrorCode Code { get; }
+    public LogoResolutionErrorCode Code
+    {
+        get;
+    }
 }

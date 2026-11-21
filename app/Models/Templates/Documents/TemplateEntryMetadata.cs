@@ -2,15 +2,26 @@ using System.Collections.Immutable;
 
 namespace Parergon.App.Models.Templates.Documents;
 
-public sealed record TemplateEntryMetadata {
-    public required string Name { get; init; }
+public sealed record TemplateEntryMetadata
+{
+    public required string Name
+    {
+        get; init;
+    }
     public string Description { get; init; } = "";
     public ImmutableArray<string> Tags { get; init; } = [];
     public TemplateCategory Category { get; init; } = TemplateCategory.None;
-    public required string ThumbnailId { get; init; }
-    public TemplateOrigin? Origin { get; init; }
+    public required string ThumbnailId
+    {
+        get; init;
+    }
+    public TemplateOrigin? Origin
+    {
+        get; init;
+    }
 
-    public static TemplateEntryMetadata FromDocument(TemplateLibraryDocument document) => new() {
+    public static TemplateEntryMetadata FromDocument(TemplateLibraryDocument document) => new()
+    {
         Name = document.Name,
         Description = document.Description,
         Tags = document.Tags,

@@ -5,40 +5,62 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Gallery;
 
-public sealed partial class GalleryInstanceService {
-    private GalleryMaterialization Materialize(TemplateSnapshot snapshot, ImmutableArray<GalleryFieldOverride> overrides) {
+public sealed partial class GalleryInstanceService
+{
+    private GalleryMaterialization Materialize(TemplateSnapshot snapshot, ImmutableArray<GalleryFieldOverride> overrides)
+    {
         var definition = snapshot.Definition;
-        foreach (var edit in overrides.Where(edit => edit.Target is TemplateCapabilityTarget)) {
+        foreach (var edit in overrides.Where(edit => edit.Target is TemplateCapabilityTarget))
+        {
             var policy = definition.Formatting;
-            policy = edit.Property switch {
+            policy = edit.Property switch
+            {
                 "formatting.locale" => policy with { Locale = Typed<string>(edit.Value) },
                 "formatting.cameraModelSymbols" => policy with { CameraModelSymbols = Typed<bool>(edit.Value) },
                 "formatting.onMissing" => policy with { OnMissing = Typed<MissingValuePolicy>(edit.Value) },
                 _ => throw new InvalidOperationException("Unsupported template field."),
             };
-            definition = definition with { Formatting = policy };
+            definition = definition with
+            {
+                Formatting = policy
+            };
         }
         // Each InfoBar is owned by one frame side or overlay entry, so no per-appearance copies are needed.
-        definition = definition.MapBars(bar => {
-            foreach (var edit in overrides.Where(edit => edit.Target is InfoBarCapabilityTarget target && target.InfoBarId == bar.Id)) {
+        definition = definition.MapBars(bar =>
+        {
+            foreach (var edit in overrides.Where(edit => edit.Target is InfoBarCapabilityTarget target && target.InfoBarId == bar.Id))
+            {
                 bar = IsStyle(edit.Property)
-                    ? bar with { TextStyle = WriteStyle(bar.TextStyle, edit.Property, edit.Value) }
+                    ? bar with
+                    {
+                        TextStyle = WriteStyle(bar.TextStyle, edit.Property, edit.Value)
+                    }
                     : WriteBar(bar, edit);
             }
-            return bar with { Root = Rewrite(bar.Root, overrides) };
+            return bar with
+            {
+                Root = Rewrite(bar.Root, overrides)
+            };
         });
         return new(_serializer.CreateSnapshot(definition));
     }
 
-    private static DesignNode Rewrite(DesignNode original, IReadOnlyList<GalleryFieldOverride> edits) {
+    private static DesignNode Rewrite(DesignNode original, IReadOnlyList<GalleryFieldOverride> edits)
+    {
         var node = original;
-        foreach (var edit in edits.Where(edit => edit.Target is NodeCapabilityTarget target && target.NodeId == original.NodeId)) node = WriteNode(node, edit);
-        return node is ContainerNode container ? container with {
+        foreach (var edit in edits.Where(edit => edit.Target is NodeCapabilityTarget target && target.NodeId == original.NodeId))
+        {
+            node = WriteNode(node, edit);
+        }
+
+        return node is ContainerNode container ? container with
+        {
             Children = container.Children.Select(slot => slot with { Node = Rewrite(slot.Node, edits) }).ToImmutableArray(),
         } : node;
     }
 
-    private static InfoBar WriteBar(InfoBar bar, GalleryFieldOverride edit) => edit.Property switch {
+    private static InfoBar WriteBar(InfoBar bar, GalleryFieldOverride edit) => edit.Property switch
+    {
         "placement.thickness" => ((FrameInfoBar)bar) with { Thickness = Typed<AxisSize>(edit.Value) },
         "placement.width" => ((OverlayInfoBar)bar) with { Width = Typed<AxisSize>(edit.Value) },
         "placement.height" => ((OverlayInfoBar)bar) with { Height = Typed<AxisSize>(edit.Value) },
@@ -51,9 +73,18 @@ public sealed partial class GalleryInstanceService {
         _ => throw new InvalidOperationException("Unsupported InfoBar field."),
     };
 
-    private static DesignNode WriteNode(DesignNode node, GalleryFieldOverride edit) {
-        if (IsStyle(edit.Property)) return node with { TextStyle = WriteStyle(node.TextStyle, edit.Property, edit.Value) };
-        return edit.Property switch {
+    private static DesignNode WriteNode(DesignNode node, GalleryFieldOverride edit)
+    {
+        if (IsStyle(edit.Property))
+        {
+            return node with
+            {
+                TextStyle = WriteStyle(node.TextStyle, edit.Property, edit.Value)
+            };
+        }
+
+        return edit.Property switch
+        {
             "text.content" => ((TextNode)node) with { Content = Typed<DesignTextContent>(edit.Value) },
             "node.enabled" => node with { Enabled = Typed<bool>(edit.Value) },
             "node.size.width" => node with { Size = (node.Size ?? new()) with { Width = Typed<AxisSize>(edit.Value) } },

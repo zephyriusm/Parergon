@@ -12,12 +12,19 @@ public sealed record FontResource(
     int Weight,
     string RelativePath,
     string AbsolutePath,
-    bool IsAvailable) {
+    bool IsAvailable)
+{
     /// <summary>Zero-based member of a font collection; zero for a single font.</summary>
-    public int FaceIndex { get; init; }
+    public int FaceIndex
+    {
+        get; init;
+    }
 
     /// <summary>One-based variable-font named instance; zero uses the default.</summary>
-    public int NamedInstanceIndex { get; init; }
+    public int NamedInstanceIndex
+    {
+        get; init;
+    }
 
     public int FreeTypeFaceIndex => FaceIndex | (NamedInstanceIndex << 16);
 }

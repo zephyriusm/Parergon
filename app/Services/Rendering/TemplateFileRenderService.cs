@@ -13,37 +13,53 @@ namespace Parergon.App.Services.Rendering;
 public sealed class TemplateFileRenderService(
     TemplateDocumentSerializer serializer,
     TemplatePreviewService previews,
-    ContainerNativeRenderer renderer) {
+    ContainerNativeRenderer renderer)
+{
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
     private readonly TemplatePreviewService _previews = previews ?? throw new ArgumentNullException(nameof(previews));
     private readonly ContainerNativeRenderer _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
 
-    public TemplateSnapshot LoadSnapshot(string templatePath) {
+    public TemplateSnapshot LoadSnapshot(string templatePath)
+    {
         var path = Path.GetFullPath(templatePath);
         var definition = ReadDocument(path, text => _serializer.DeserializeDefinition(text, path));
-        try {
+        try
+        {
             return _serializer.CreateSnapshot(definition);
-        } catch (JsonException exception) {
+        }
+        catch (JsonException exception)
+        {
             throw new JsonException($"Template snapshot '{path}' is invalid: {exception.Message}", exception);
         }
     }
 
-    private static T ReadDocument<T>(string path, Func<string, T> deserialize) {
-        try {
+    private static T ReadDocument<T>(string path, Func<string, T> deserialize)
+    {
+        try
+        {
             return deserialize(File.ReadAllText(path, StrictUtf8));
-        } catch (JsonException exception) {
+        }
+        catch (JsonException exception)
+        {
             throw new JsonException($"Template document '{path}' is invalid: {exception.Message}", exception);
-        } catch (DecoderFallbackException exception) {
+        }
+        catch (DecoderFallbackException exception)
+        {
             throw new JsonException($"Template document '{path}' is not valid UTF-8.", exception);
-        } catch (FileNotFoundException) {
+        }
+        catch (FileNotFoundException)
+        {
             throw;
-        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
             throw new IOException($"Unable to read template file '{path}'.", exception);
         }
     }
 
-    public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null) {
+    public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null)
+    {
         var snapshot = LoadSnapshot(templatePath);
         ContainerNativeRenderer.EnsureTemplateNativeContract();
         var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
@@ -53,7 +69,8 @@ public sealed class TemplateFileRenderService(
     public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output) =>
         _renderer.CreateExportRequest(plan, source, output);
 
-    public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output) {
+    public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output)
+    {
         ContainerNativeRenderer.EnsureTemplateNativeContract();
         _renderer.Export(plan, source, output);
     }

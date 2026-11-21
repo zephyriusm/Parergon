@@ -15,9 +15,11 @@ using Pointer = Avalonia.Input.Pointer;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryObjectLocationInteractionTests {
+public sealed class GalleryObjectLocationInteractionTests
+{
     [Fact]
-    public Task Real_object_hover_and_preview_click_share_geometry_without_turning_drags_into_selection() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Real_object_hover_and_preview_click_share_geometry_without_turning_drags_into_selection() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
         await fixture.PreparePhotoAsync();
         var workspace = fixture.Workspace.Gallery;
@@ -27,7 +29,11 @@ public sealed class GalleryObjectLocationInteractionTests {
         var layer = view.FindControl<Canvas>("GalleryObjectHighlightLayer")!;
         var plan = workspace.PreviewPlan!;
         var initiallyExpanded = workspace.ObjectCards.Single(card => card.IsExpanded);
-        foreach (var item in workspace.ObjectCards) item.IsExpanded = false;
+        foreach (var item in workspace.ObjectCards)
+        {
+            item.IsExpanded = false;
+        }
+
         await Task.Delay(200, TestContext.Current.CancellationToken);
         fixture.Capture("gallery-object-cards-collapsed");
         initiallyExpanded.IsExpanded = true;
@@ -40,17 +46,20 @@ public sealed class GalleryObjectLocationInteractionTests {
 
         Point ToWindow(Point point) => viewport.TranslatePoint(point, fixture.Window)!.Value;
         Matrix Transform() => Assert.IsType<MatrixTransform>(surface.RenderTransform).Matrix;
-        Point Center(DuRect region) {
+        Point Center(DuRect region)
+        {
             var matrix = Transform();
             var k = plan.OutputContext.PixelsPerDu;
             return new Point((region.X + region.Width / 2) * k * matrix.M11 + matrix.M31,
                 (region.Y + region.Height / 2) * k * matrix.M22 + matrix.M32);
         }
-        void AssertHighlights() {
+        void AssertHighlights()
+        {
             Assert.Equal(regions.Count, layer.Children.Count);
             var matrix = Transform();
             var scale = plan.OutputContext.PixelsPerDu * matrix.M11;
-            for (var index = 0; index < regions.Count; index++) {
+            for (var index = 0; index < regions.Count; index++)
+            {
                 var outline = Assert.IsType<Border>(layer.Children[index]);
                 Assert.Equal(regions[index].X * scale + matrix.M31, Canvas.GetLeft(outline), 6);
                 Assert.Equal(regions[index].Y * scale + matrix.M32, Canvas.GetTop(outline), 6);
@@ -63,7 +72,8 @@ public sealed class GalleryObjectLocationInteractionTests {
         void Release(Point point) => viewport.RaiseEvent(new PointerReleasedEventArgs(viewport, pointer, fixture.Window, ToWindow(point), 0,
             new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
 
-        try {
+        try
+        {
             cardView.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, cardView, pointer, fixture.Window,
                 ToWindow(Center(regions[0])), 0, new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
             AssertHighlights();
@@ -105,6 +115,7 @@ public sealed class GalleryObjectLocationInteractionTests {
             workspace.Session.SelectedImage = null;
             Assert.Empty(layer.Children);
             Assert.DoesNotContain("located", cardView.Classes);
-        } finally { pointer.Capture(null); }
+        }
+        finally { pointer.Capture(null); }
     });
 }

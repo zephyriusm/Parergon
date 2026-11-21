@@ -2,7 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Parergon.App.Models.Native;
 
-public enum NativeExportFileStatus {
+public enum NativeExportFileStatus
+{
     Success = 0,
     InvalidArgument = 1,
     InvalidContract = 2,
@@ -17,14 +18,16 @@ public enum NativeExportFileStatus {
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
-public struct NativeExportFileRequestRaw {
+public struct NativeExportFileRequestRaw
+{
     public NativePreviewImageOrientation Orientation;
     public IntPtr RenderRequestJsonUtf8;
     public ulong RenderRequestJsonSize;
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public struct NativeExportFileRequestAbiLayout {
+public struct NativeExportFileRequestAbiLayout
+{
     public uint StructSize;
     public uint OrientationOffset;
     public uint RenderRequestJsonUtf8Offset;

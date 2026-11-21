@@ -8,9 +8,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryFieldEditorTests {
+public sealed class GalleryFieldEditorTests
+{
     [Fact]
-    public void Missing_style_and_explicit_inherit_remain_distinct_editor_intents() {
+    public void Missing_style_and_explicit_inherit_remain_distinct_editor_intents()
+    {
         var editor = Editor("text.fontSize", new GalleryMissingValue());
         Assert.False(editor.IsDirty);
         Assert.Equal("template", editor.SelectedMode.Value);
@@ -22,11 +24,16 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Editing_a_simple_metadata_binding_keeps_its_prefix_suffix_missing_policy_and_separator() {
-        var content = new DesignTextContent { Separator = " | ", Segments = [new MetadataBinding {
+    public void Editing_a_simple_metadata_binding_keeps_its_prefix_suffix_missing_policy_and_separator()
+    {
+        var content = new DesignTextContent
+        {
+            Separator = " | ",
+            Segments = [new MetadataBinding {
             Field = MetadataFieldNames.CameraModel, Prefix = "Camera: ", Suffix = "!",
             OnMissing = new FallbackTextPolicy { Text = "Unknown camera" },
-        }] };
+        }]
+        };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsMetadataText);
         Assert.False(editor.IsDirty);
@@ -45,12 +52,17 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Complex_content_stays_complete_until_the_user_replaces_it() {
-        var content = new DesignTextContent { Separator = " · ", Segments = [
+    public void Complex_content_stays_complete_until_the_user_replaces_it()
+    {
+        var content = new DesignTextContent
+        {
+            Separator = " · ",
+            Segments = [
             new LiteralSegment { Value = "Captured " },
             new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal,
                 Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" }, Suffix = " UTC" },
-        ] };
+        ]
+        };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsComplexText);
         Assert.False(editor.IsDirty);
@@ -65,10 +77,14 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void A_formatted_binding_takes_the_new_fields_formatting_and_bad_metadata_keeps_its_buffer() {
-        var content = new DesignTextContent { Segments = [new MetadataBinding {
+    public void A_formatted_binding_takes_the_new_fields_formatting_and_bad_metadata_keeps_its_buffer()
+    {
+        var content = new DesignTextContent
+        {
+            Segments = [new MetadataBinding {
             Field = MetadataFieldNames.ExposureShutterSpeed, Formatter = new ShutterSpeedFormatter { Precision = 3 },
-        }] };
+        }]
+        };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsMetadataText);
         Assert.False(editor.IsDirty);
@@ -84,7 +100,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Font_size_keeps_inherit_intent_without_losing_invalid_input() {
+    public void Font_size_keeps_inherit_intent_without_losing_invalid_input()
+    {
         var editor = Editor(Rule("text.fontSize"), new GalleryInheritValue());
         Assert.False(editor.IsDirty);
         Assert.IsType<GalleryInheritValue>(editor.Capture().Value);
@@ -94,7 +111,8 @@ public sealed class GalleryFieldEditorTests {
         Assert.Equal(18, font.Value);
         Assert.True(editor.IsDirty);
 
-        foreach (var invalid in new[] { "NaN", "0", "unfinished" }) {
+        foreach (var invalid in new[] { "NaN", "0", "unfinished" })
+        {
             editor.FontSizeText = invalid;
             Assert.True(editor.IsDirty);
             Assert.Throws<InvalidOperationException>(() => editor.Capture());
@@ -106,7 +124,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Equivalent_numeric_typing_is_not_an_edit() {
+    public void Equivalent_numeric_typing_is_not_an_edit()
+    {
         var editor = Editor(Rule("text.fontSize"), new GalleryValue<DesignFontSize>(new DesignFontSize { Value = 24 }));
         editor.FontSizeText = "24.0";
         Assert.False(editor.IsDirty);
@@ -116,7 +135,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Logo_modes_capture_complete_atomic_values_and_the_picker_uses_registered_display_names() {
+    public void Logo_modes_capture_complete_atomic_values_and_the_picker_uses_registered_display_names()
+    {
         var logos = new LogoRegistry();
         var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
@@ -138,11 +158,15 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Logo_picker_offers_automatic_for_the_photo_brand_none_and_every_logo_as_one_step_choices() {
+    public void Logo_picker_offers_automatic_for_the_photo_brand_none_and_every_logo_as_one_step_choices()
+    {
         var logos = new LogoRegistry();
         var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
-            Localization(), logos) { CameraMake = "SONY" };
+            Localization(), logos)
+        {
+            CameraMake = "SONY"
+        };
         Assert.True(editor.IsLogoPicker);
         Assert.False(editor.ShowModeSelector);
         Assert.False(editor.ShowAssetSelector);
@@ -202,10 +226,12 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Every_bundled_logo_reads_as_a_vector_thumbnail() {
+    public void Every_bundled_logo_reads_as_a_vector_thumbnail()
+    {
         var logos = new LogoRegistry();
         Assert.NotEmpty(logos.Resources);
-        foreach (var resource in logos.Resources.Where(resource => resource.IsAvailable)) {
+        foreach (var resource in logos.Resources.Where(resource => resource.IsAvailable))
+        {
             var source = GalleryFieldEditorViewModel.Thumbnail(resource);
             Assert.NotNull(source);
             var image = LogoVectorImage.Load(source.Path);
@@ -215,7 +241,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Svg_transform_lists_apply_right_to_left() {
+    public void Svg_transform_lists_apply_right_to_left()
+    {
         var matrix = LogoVectorImage.Transform("translate(10,0) scale(2)");
         Assert.Equal(new Avalonia.Point(12, 0), new Avalonia.Point(1, 0).Transform(matrix));
         var point = new Avalonia.Point(10, 5).Transform(LogoVectorImage.Transform("rotate(90 5 5)"));
@@ -224,7 +251,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public async Task Apply_and_reset_commands_capture_the_editor_and_readonly_fields_cannot_mutate_their_buffers() {
+    public async Task Apply_and_reset_commands_capture_the_editor_and_readonly_fields_cannot_mutate_their_buffers()
+    {
         GalleryFieldEditorViewModel? applied = null;
         GalleryFieldEditorViewModel? reset = null;
         var content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Original" }] };
@@ -239,7 +267,10 @@ public sealed class GalleryFieldEditorTests {
         Assert.Same(editor, applied);
         Assert.Same(editor, reset);
 
-        var readonlyEditor = Editor(Rule("text.content") with { Mode = CapabilityMode.Readonly }, new GalleryValue<DesignTextContent>(content));
+        var readonlyEditor = Editor(Rule("text.content") with
+        {
+            Mode = CapabilityMode.Readonly
+        }, new GalleryValue<DesignTextContent>(content));
         readonlyEditor.LiteralText = "Ignored";
         readonlyEditor.MetadataField = "lens.model";
         Assert.False(readonlyEditor.IsEditable);
@@ -252,7 +283,8 @@ public sealed class GalleryFieldEditorTests {
     }
 
     [Fact]
-    public void Generic_simple_fields_keep_false_zero_and_empty_values_as_edits() {
+    public void Generic_simple_fields_keep_false_zero_and_empty_values_as_edits()
+    {
         var boolean = Editor("node.enabled", new GalleryValue<bool>(true));
         boolean.BooleanValue = false;
         Assert.True(boolean.IsDirty);
@@ -271,8 +303,11 @@ public sealed class GalleryFieldEditorTests {
     private static GalleryFieldEditorViewModel Editor(string property, GalleryOverrideValue current) => Editor(Rule(property), current);
     private static GalleryFieldEditorViewModel Editor(CapabilityRule rule, GalleryOverrideValue current) => new(
         new GalleryEditableField(rule.Target, rule), current, _ => Task.CompletedTask, _ => Task.CompletedTask, Localization());
-    private static CapabilityRule Rule(string property) => new() {
-        Target = new NodeCapabilityTarget { NodeId = "camera-model" }, Property = property, Mode = CapabilityMode.Editable,
+    private static CapabilityRule Rule(string property) => new()
+    {
+        Target = new NodeCapabilityTarget { NodeId = "camera-model" },
+        Property = property,
+        Mode = CapabilityMode.Editable,
     };
     private static ILocalizationService Localization() => new LocalizationService("en-US", preferencePath: null);
 }

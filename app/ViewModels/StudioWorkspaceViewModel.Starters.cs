@@ -5,7 +5,8 @@ using Parergon.App.Services.Templates.Studio;
 namespace Parergon.App.ViewModels;
 
 /// <summary>One rectangle of a starting layout's small picture, on a 64 × 44 tile: the photo, a bar or border, or an overlay.</summary>
-public sealed record StudioStarterShape(double X, double Y, double Width, double Height, string Kind) {
+public sealed record StudioStarterShape(double X, double Y, double Width, double Height, string Kind)
+{
     public bool IsPhoto => Kind == "photo";
     public bool IsOverlay => Kind == "overlay";
 }
@@ -17,7 +18,8 @@ public sealed record StudioStarterOption(string Key, string Label, string Descri
 /// A new template starts from one of five layouts: a bar under the photo, a bar beside it, text over it, a plain
 /// border, or a combination. Adding an object asks for its name straight away.
 /// </summary>
-public sealed partial class StudioWorkspaceViewModel {
+public sealed partial class StudioWorkspaceViewModel
+{
     private IReadOnlyList<StudioStarterOption>? _starterOptions;
 
     /// <summary>Raised after an object is added, so its name can be typed straight away.</summary>
@@ -28,7 +30,8 @@ public sealed partial class StudioWorkspaceViewModel {
             Text("Studio_Starter_" + starter.Category, ""), Shapes(starter.Category),
             new RelayCommand(() => BeginNew(starter.Key), () => CanChangeDraft)))];
 
-    private static IReadOnlyList<StudioStarterShape> Shapes(TemplateCategory category) => category switch {
+    private static IReadOnlyList<StudioStarterShape> Shapes(TemplateCategory category) => category switch
+    {
         TemplateCategory.Horizontal => [new(6, 4, 52, 27, "photo"), new(6, 31, 52, 9, "bar")],
         TemplateCategory.Vertical => [new(4, 6, 40, 32, "photo"), new(44, 6, 16, 32, "bar")],
         TemplateCategory.Overlay => [new(4, 4, 56, 36, "photo"), new(40, 30, 15, 5, "overlay")],

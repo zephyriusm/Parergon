@@ -4,9 +4,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ExifToolImageMetadataSourceTests {
+public sealed class ExifToolImageMetadataSourceTests
+{
     [Fact]
-    public void Image_service_uses_exiftool_as_its_default_windows_metadata_source() {
+    public void Image_service_uses_exiftool_as_its_default_windows_metadata_source()
+    {
         var image = new ImageService().Open(GetPhotoPath("DSC_0411-3.jpg"));
 
         Assert.Equal(ImageFileFormat.Jpeg, image.Format);
@@ -20,7 +22,8 @@ public sealed class ExifToolImageMetadataSourceTests {
     }
 
     [Fact]
-    public void Exiftool_reads_xmp_png_metadata_without_using_composite_fallbacks() {
+    public void Exiftool_reads_xmp_png_metadata_without_using_composite_fallbacks()
+    {
         var metadata = ReadPhoto("_DSC9219-2.png", ImageFileFormat.Png);
 
         Assert.Equal("SONY", metadata.CameraMake);
@@ -37,7 +40,8 @@ public sealed class ExifToolImageMetadataSourceTests {
     }
 
     [Fact]
-    public void Exiftool_uses_unique_camera_model_without_inferring_the_make() {
+    public void Exiftool_uses_unique_camera_model_without_inferring_the_make()
+    {
         var metadata = ReadPhoto("微信图片_20260728232658_2343_2.jpg", ImageFileFormat.Jpeg);
 
         Assert.Equal("DJI AC003 OsmoAction4", metadata.CameraModel);
@@ -48,7 +52,8 @@ public sealed class ExifToolImageMetadataSourceTests {
     }
 
     [Fact]
-    public void Exiftool_resolves_iso_speed_from_sensitivity_type_when_direct_iso_is_absent() {
+    public void Exiftool_resolves_iso_speed_from_sensitivity_type_when_direct_iso_is_absent()
+    {
         var metadata = ReadPhoto("1786693217644.jpg", ImageFileFormat.Jpeg);
 
         Assert.Equal(640, metadata.Iso);
@@ -56,7 +61,8 @@ public sealed class ExifToolImageMetadataSourceTests {
     }
 
     [Fact]
-    public void Exiftool_preserves_unicode_sourcefile_and_filename_in_json_validation() {
+    public void Exiftool_preserves_unicode_sourcefile_and_filename_in_json_validation()
+    {
         var metadata = ReadPhoto("_DSC8013-编辑.png", ImageFileFormat.Png);
 
         Assert.Equal("SONY", metadata.CameraMake);
@@ -66,7 +72,8 @@ public sealed class ExifToolImageMetadataSourceTests {
     }
 
     [Fact]
-    public void Exiftool_reads_an_absolute_unicode_path_with_spaces_and_special_characters() {
+    public void Exiftool_reads_an_absolute_unicode_path_with_spaces_and_special_characters()
+    {
         var temporaryDirectory = Path.Combine(
             Path.GetTempPath(),
             "RimLume ExifTool Tests 中文",
@@ -74,7 +81,8 @@ public sealed class ExifToolImageMetadataSourceTests {
         Directory.CreateDirectory(temporaryDirectory);
         var targetPath = Path.Combine(temporaryDirectory, "photo #1 (测试).jpg");
 
-        try {
+        try
+        {
             File.Copy(GetPhotoPath("DSC_0411-3.jpg"), targetPath);
             var metadata = new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
                 ReadOnlyMemory<byte>.Empty,
@@ -85,13 +93,15 @@ public sealed class ExifToolImageMetadataSourceTests {
             Assert.Equal("NIKON Z 30", metadata.CameraModel);
             Assert.Empty(metadata.Warnings);
         }
-        finally {
+        finally
+        {
             Directory.Delete(temporaryDirectory, recursive: true);
         }
     }
 
     [Fact]
-    public void Exiftool_returns_warning_and_empty_metadata_for_anonymous_stream_requests() {
+    public void Exiftool_returns_warning_and_empty_metadata_for_anonymous_stream_requests()
+    {
         var metadata = new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
             ReadOnlyMemory<byte>.Empty,
             ImageFileFormat.Png,
@@ -105,7 +115,8 @@ public sealed class ExifToolImageMetadataSourceTests {
         Assert.Equal(metadata.ReadError, new ImageMetadataOverride().ApplyTo(metadata).ReadError);
     }
 
-    private static ImageMetadata ReadPhoto(string fileName, ImageFileFormat format) {
+    private static ImageMetadata ReadPhoto(string fileName, ImageFileFormat format)
+    {
         var path = GetPhotoPath(fileName);
         return new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
             ReadOnlyMemory<byte>.Empty,
@@ -114,7 +125,8 @@ public sealed class ExifToolImageMetadataSourceTests {
             path));
     }
 
-    private static string GetPhotoPath(string fileName) {
+    private static string GetPhotoPath(string fileName)
+    {
         return Path.Combine(AppContext.BaseDirectory, "photos", fileName);
     }
 }

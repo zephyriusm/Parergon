@@ -2,9 +2,9 @@
 #include "color_lcms_operations.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cmath>
 #include <cstring>
 #include <exception>
 #include <limits>
@@ -27,51 +27,54 @@ using detail::to_lcms_intent;
 
 constexpr cmsUInt32Number k_profile_description_capacity = 256;
 
-[[nodiscard]] ImageResult<RgbColorProfile> make_profile_failure(std::string message) {
-    return ImageResult<RgbColorProfile>::failure(ImageError {
-        .code = ImageErrorCode::InvalidColorProfile,
+[[nodiscard]] ImageResult<RgbColorProfile> make_profile_failure(std::string message)
+{
+    return ImageResult<RgbColorProfile>::failure(ImageError{
+        .code    = ImageErrorCode::InvalidColorProfile,
         .message = std::move(message),
     });
 }
 
-[[nodiscard]] ImageResult<ColorTransform> make_transform_failure(
-    ImageErrorCode code,
-    std::string message) {
-    return ImageResult<ColorTransform>::failure(ImageError {
-        .code = code,
+[[nodiscard]] ImageResult<ColorTransform> make_transform_failure(ImageErrorCode code,
+                                                                 std::string    message)
+{
+    return ImageResult<ColorTransform>::failure(ImageError{
+        .code    = code,
         .message = std::move(message),
     });
 }
 
-[[nodiscard]] ImageResult<void> make_apply_failure(ImageErrorCode code, std::string message) {
-    return ImageResult<void>::failure(ImageError {
-        .code = code,
+[[nodiscard]] ImageResult<void> make_apply_failure(ImageErrorCode code, std::string message)
+{
+    return ImageResult<void>::failure(ImageError{
+        .code    = code,
         .message = std::move(message),
     });
 }
 
-[[nodiscard]] bool is_allowed_rgb_profile_class(cmsProfileClassSignature profile_class) noexcept {
+[[nodiscard]] bool is_allowed_rgb_profile_class(cmsProfileClassSignature profile_class) noexcept
+{
     switch (profile_class) {
-    case cmsSigInputClass:
-    case cmsSigDisplayClass:
-    case cmsSigOutputClass:
-    case cmsSigColorSpaceClass:
-        return true;
-    default:
-        return false;
+        case cmsSigInputClass:
+        case cmsSigDisplayClass:
+        case cmsSigOutputClass:
+        case cmsSigColorSpaceClass:
+            return true;
+        default:
+            return false;
     }
 }
 
-[[nodiscard]] std::string read_profile_description(cmsHPROFILE profile) {
-    std::array<char, k_profile_description_capacity> description {};
-    if (cmsGetProfileInfoASCII(
-            profile,
-            cmsInfoDescription,
-            "en",
-            "US",
-            description.data(),
-            static_cast<cmsUInt32Number>(description.size()))
-        == 0
+[[nodiscard]] std::string read_profile_description(cmsHPROFILE profile)
+{
+    std::array<char, k_profile_description_capacity> description{};
+    if (cmsGetProfileInfoASCII(profile,
+                               cmsInfoDescription,
+                               "en",
+                               "US",
+                               description.data(),
+                               static_cast<cmsUInt32Number>(description.size()))
+            == 0
         || description.front() == '\0') {
         return "RGB ICC profile";
     }
@@ -79,7 +82,8 @@ constexpr cmsUInt32Number k_profile_description_capacity = 256;
     return description.data();
 }
 
-[[nodiscard]] std::optional<std::vector<std::byte>> serialize_profile(cmsHPROFILE profile) {
+[[nodiscard]] std::optional<std::vector<std::byte>> serialize_profile(cmsHPROFILE profile)
+{
     cmsUInt32Number byte_count = 0;
     if (!cmsSaveProfileToMem(profile, nullptr, &byte_count) || byte_count == 0) {
         return std::nullopt;
@@ -95,7 +99,8 @@ constexpr cmsUInt32Number k_profile_description_capacity = 256;
 
 class ToneCurveDeleter final {
 public:
-    void operator()(cmsToneCurve* tone_curve) const noexcept {
+    void operator()(cmsToneCurve *tone_curve) const noexcept
+    {
         if (tone_curve != nullptr) {
             cmsFreeToneCurve(tone_curve);
         }
@@ -104,62 +109,58 @@ public:
 
 using ToneCurvePointer = std::unique_ptr<cmsToneCurve, ToneCurveDeleter>;
 
-[[nodiscard]] bool is_valid_chromaticity(double x, double y) noexcept {
-    return std::isfinite(x)
-        && std::isfinite(y)
-        && x > 0.0
-        && y > 0.0
-        && x < 1.0
-        && y < 1.0
-        && (x + y) <= 1.0;
+[[nodiscard]] bool is_valid_chromaticity(double x, double y) noexcept
+{
+    return std::isfinite(x) && std::isfinite(y) && x > 0.0 && y > 0.0 && x < 1.0 && y < 1.0
+           && (x + y) <= 1.0;
 }
 
-[[nodiscard]] bool has_valid_color_space_definition(
-    const RgbColorSpaceDefinition& definition) noexcept {
+[[nodiscard]] bool
+has_valid_color_space_definition(const RgbColorSpaceDefinition &definition) noexcept
+{
     return is_valid_chromaticity(definition.white_point_x, definition.white_point_y)
-        && is_valid_chromaticity(definition.red_x, definition.red_y)
-        && is_valid_chromaticity(definition.green_x, definition.green_y)
-        && is_valid_chromaticity(definition.blue_x, definition.blue_y)
-        && std::isfinite(definition.transfer_gamma)
-        && definition.transfer_gamma > 0.0
-        && definition.transfer_gamma <= 16.0;
+           && is_valid_chromaticity(definition.red_x, definition.red_y)
+           && is_valid_chromaticity(definition.green_x, definition.green_y)
+           && is_valid_chromaticity(definition.blue_x, definition.blue_y)
+           && std::isfinite(definition.transfer_gamma) && definition.transfer_gamma > 0.0
+           && definition.transfer_gamma <= 16.0;
 }
 
-}  // namespace
+} // namespace
 
 class RgbColorProfile::Handle final {
 public:
     explicit Handle(cmsHPROFILE value) noexcept
-        : value(value) {
-    }
+        : value(value)
+    {}
 
-    ~Handle() {
+    ~Handle()
+    {
         if (value != nullptr) {
             cmsCloseProfile(value);
         }
     }
 
-    Handle(const Handle&) = delete;
-    Handle& operator=(const Handle&) = delete;
+    Handle(const Handle &)            = delete;
+    Handle &operator=(const Handle &) = delete;
 
     cmsHPROFILE value = nullptr;
 };
 
-RgbColorProfile::RgbColorProfile(
-    std::vector<std::byte> icc_data,
-    std::string description,
-    std::unique_ptr<Handle> handle) noexcept
+RgbColorProfile::RgbColorProfile(std::vector<std::byte>  icc_data,
+                                 std::string             description,
+                                 std::unique_ptr<Handle> handle) noexcept
     : _icc_data(std::move(icc_data)),
       _description(std::move(description)),
-      _handle(std::move(handle)) {
-}
+      _handle(std::move(handle))
+{}
 
-RgbColorProfile::RgbColorProfile(RgbColorProfile&&) noexcept = default;
-RgbColorProfile& RgbColorProfile::operator=(RgbColorProfile&&) noexcept = default;
-RgbColorProfile::~RgbColorProfile() = default;
+RgbColorProfile::RgbColorProfile(RgbColorProfile &&) noexcept            = default;
+RgbColorProfile &RgbColorProfile::operator=(RgbColorProfile &&) noexcept = default;
+RgbColorProfile::~RgbColorProfile()                                      = default;
 
-ImageResult<RgbColorProfile> RgbColorProfile::from_icc_bytes(
-    const std::vector<std::byte>& icc_data) {
+ImageResult<RgbColorProfile> RgbColorProfile::from_icc_bytes(const std::vector<std::byte> &icc_data)
+{
     if (icc_data.empty()) {
         return make_profile_failure("An embedded ICC profile cannot be empty.");
     }
@@ -170,9 +171,8 @@ ImageResult<RgbColorProfile> RgbColorProfile::from_icc_bytes(
 
     try {
         std::unique_ptr<Handle> handle = std::make_unique<Handle>(nullptr);
-        handle->value = cmsOpenProfileFromMem(
-            icc_data.data(),
-            static_cast<cmsUInt32Number>(icc_data.size()));
+        handle->value =
+            cmsOpenProfileFromMem(icc_data.data(), static_cast<cmsUInt32Number>(icc_data.size()));
         if (handle->value == nullptr) {
             return make_profile_failure("The embedded ICC profile could not be parsed.");
         }
@@ -188,21 +188,20 @@ ImageResult<RgbColorProfile> RgbColorProfile::from_icc_bytes(
         }
 
         auto description = read_profile_description(handle->value);
-        return ImageResult<RgbColorProfile>::success(RgbColorProfile(
-            icc_data,
-            std::move(description),
-            std::move(handle)));
-    } catch (const std::bad_alloc&) {
+        return ImageResult<RgbColorProfile>::success(
+            RgbColorProfile(icc_data, std::move(description), std::move(handle)));
+    } catch (const std::bad_alloc &) {
         return make_profile_failure("Not enough memory to validate the embedded ICC profile.");
-    } catch (const std::exception& exception) {
+    } catch (const std::exception &exception) {
         return make_profile_failure(std::string("ICC validation failed: ") + exception.what());
     }
 }
 
-ImageResult<RgbColorProfile> RgbColorProfile::create_srgb() {
+ImageResult<RgbColorProfile> RgbColorProfile::create_srgb()
+{
     try {
         std::unique_ptr<Handle> handle = std::make_unique<Handle>(nullptr);
-        handle->value = cmsCreate_sRGBProfile();
+        handle->value                  = cmsCreate_sRGBProfile();
         if (handle->value == nullptr) {
             return make_profile_failure("Little CMS could not create the canonical sRGB profile.");
         }
@@ -212,64 +211,64 @@ ImageResult<RgbColorProfile> RgbColorProfile::create_srgb() {
             return make_profile_failure("The canonical sRGB profile could not be serialized.");
         }
 
-        auto description = read_profile_description(handle->value);
-        RgbColorProfile profile(
-            std::move(*serialized),
-            std::move(description),
-            std::move(handle));
+        auto            description = read_profile_description(handle->value);
+        RgbColorProfile profile(std::move(*serialized), std::move(description), std::move(handle));
         return ImageResult<RgbColorProfile>::success(std::move(profile));
-    } catch (const std::bad_alloc&) {
+    } catch (const std::bad_alloc &) {
         return make_profile_failure("Not enough memory to create the canonical sRGB profile.");
-    } catch (const std::exception& exception) {
-        return make_profile_failure(std::string("sRGB profile creation failed: ") + exception.what());
+    } catch (const std::exception &exception) {
+        return make_profile_failure(std::string("sRGB profile creation failed: ")
+                                    + exception.what());
     }
 }
 
-ImageResult<RgbColorProfile> RgbColorProfile::from_rgb_color_space(
-    const RgbColorSpaceDefinition& definition) {
+ImageResult<RgbColorProfile>
+RgbColorProfile::from_rgb_color_space(const RgbColorSpaceDefinition &definition)
+{
     if (!has_valid_color_space_definition(definition)) {
-        return make_profile_failure(
-            "RGB chromaticities and transfer gamma must be finite positive values below one where applicable.");
+        return make_profile_failure("RGB chromaticities and transfer gamma must be finite positive "
+                                    "values below one where applicable.");
     }
 
     try {
-        const cmsCIExyY white_point {
+        const cmsCIExyY white_point{
             .x = definition.white_point_x,
             .y = definition.white_point_y,
             .Y = 1.0,
         };
-        const cmsCIExyYTRIPLE primaries {
-            .Red = cmsCIExyY {
-                .x = definition.red_x,
-                .y = definition.red_y,
-                .Y = 1.0,
-            },
-            .Green = cmsCIExyY {
-                .x = definition.green_x,
-                .y = definition.green_y,
-                .Y = 1.0,
-            },
-            .Blue = cmsCIExyY {
-                .x = definition.blue_x,
-                .y = definition.blue_y,
-                .Y = 1.0,
-            },
+        const cmsCIExyYTRIPLE primaries{
+            .Red =
+                cmsCIExyY{
+                    .x = definition.red_x,
+                    .y = definition.red_y,
+                    .Y = 1.0,
+                },
+            .Green =
+                cmsCIExyY{
+                    .x = definition.green_x,
+                    .y = definition.green_y,
+                    .Y = 1.0,
+                },
+            .Blue =
+                cmsCIExyY{
+                    .x = definition.blue_x,
+                    .y = definition.blue_y,
+                    .Y = 1.0,
+                },
         };
         ToneCurvePointer tone_curve(cmsBuildGamma(nullptr, definition.transfer_gamma));
         if (tone_curve == nullptr) {
-            return make_profile_failure("Little CMS could not create the PNG gamma transfer curve.");
+            return make_profile_failure(
+                "Little CMS could not create the PNG gamma transfer curve.");
         }
 
-        std::array<cmsToneCurve*, 3> tone_curves {
+        std::array<cmsToneCurve *, 3> tone_curves{
             tone_curve.get(),
             tone_curve.get(),
             tone_curve.get(),
         };
         std::unique_ptr<Handle> handle = std::make_unique<Handle>(nullptr);
-        handle->value = cmsCreateRGBProfile(
-            &white_point,
-            &primaries,
-            tone_curves.data());
+        handle->value = cmsCreateRGBProfile(&white_point, &primaries, tone_curves.data());
         if (handle->value == nullptr) {
             return make_profile_failure(
                 "Little CMS could not create an RGB profile from PNG chromaticities.");
@@ -281,31 +280,33 @@ ImageResult<RgbColorProfile> RgbColorProfile::from_rgb_color_space(
                 "The RGB profile created from PNG chromaticities could not be serialized.");
         }
 
-        return ImageResult<RgbColorProfile>::success(RgbColorProfile(
-            std::move(*serialized),
-            "PNG RGB color space",
-            std::move(handle)));
-    } catch (const std::bad_alloc&) {
+        return ImageResult<RgbColorProfile>::success(
+            RgbColorProfile(std::move(*serialized), "PNG RGB color space", std::move(handle)));
+    } catch (const std::bad_alloc &) {
         return make_profile_failure("Not enough memory to create the PNG RGB color profile.");
-    } catch (const std::exception& exception) {
-        return make_profile_failure(
-            std::string("PNG RGB profile creation failed: ") + exception.what());
+    } catch (const std::exception &exception) {
+        return make_profile_failure(std::string("PNG RGB profile creation failed: ")
+                                    + exception.what());
     }
 }
 
-const std::vector<std::byte>& RgbColorProfile::icc_data() const noexcept {
+const std::vector<std::byte> &RgbColorProfile::icc_data() const noexcept
+{
     return _icc_data;
 }
 
-const std::string& RgbColorProfile::description() const noexcept {
+const std::string &RgbColorProfile::description() const noexcept
+{
     return _description;
 }
 
-void* RgbColorProfile::native_handle() const noexcept {
+void *RgbColorProfile::native_handle() const noexcept
+{
     return _handle == nullptr ? nullptr : _handle->value;
 }
 
-ImageResult<RgbColorProfile> resolve_image_color_profile(const DecodedImage& image) {
+ImageResult<RgbColorProfile> resolve_image_color_profile(const DecodedImage &image)
+{
     if (!image.color_profile().has_value()) {
         return RgbColorProfile::create_srgb();
     }
@@ -316,35 +317,35 @@ ImageResult<RgbColorProfile> resolve_image_color_profile(const DecodedImage& ima
 class ColorTransform::Handle final {
 public:
     explicit Handle(cmsHTRANSFORM value) noexcept
-        : value(value) {
-    }
+        : value(value)
+    {}
 
-    ~Handle() {
+    ~Handle()
+    {
         if (value != nullptr) {
             cmsDeleteTransform(value);
         }
     }
 
-    Handle(const Handle&) = delete;
-    Handle& operator=(const Handle&) = delete;
+    Handle(const Handle &)            = delete;
+    Handle &operator=(const Handle &) = delete;
 
     cmsHTRANSFORM value = nullptr;
 };
 
 ColorTransform::ColorTransform(PixelFormat format, std::unique_ptr<Handle> handle) noexcept
-    : _format(format),
-      _handle(std::move(handle)) {
-}
+    : _format(format), _handle(std::move(handle))
+{}
 
-ColorTransform::ColorTransform(ColorTransform&&) noexcept = default;
-ColorTransform& ColorTransform::operator=(ColorTransform&&) noexcept = default;
-ColorTransform::~ColorTransform() = default;
+ColorTransform::ColorTransform(ColorTransform &&) noexcept            = default;
+ColorTransform &ColorTransform::operator=(ColorTransform &&) noexcept = default;
+ColorTransform::~ColorTransform()                                     = default;
 
-ImageResult<ColorTransform> ColorTransform::create(
-    const RgbColorProfile& source,
-    const RgbColorProfile& target,
-    PixelFormat format,
-    ColorRenderingIntent intent) {
+ImageResult<ColorTransform> ColorTransform::create(const RgbColorProfile &source,
+                                                   const RgbColorProfile &target,
+                                                   PixelFormat            format,
+                                                   ColorRenderingIntent   intent)
+{
     const auto lcms_format = to_lcms_format(format);
     if (!lcms_format.has_value()) {
         return make_transform_failure(
@@ -354,9 +355,8 @@ ImageResult<ColorTransform> ColorTransform::create(
 
     const auto lcms_intent = to_lcms_intent(intent);
     if (!lcms_intent.has_value()) {
-        return make_transform_failure(
-            ImageErrorCode::InvalidInput,
-            "The requested color rendering intent is not supported.");
+        return make_transform_failure(ImageErrorCode::InvalidInput,
+                                      "The requested color rendering intent is not supported.");
     }
 
     const auto source_handle = static_cast<cmsHPROFILE>(source.native_handle());
@@ -369,40 +369,34 @@ ImageResult<ColorTransform> ColorTransform::create(
 
     try {
         std::unique_ptr<Handle> handle = std::make_unique<Handle>(nullptr);
-        handle->value = cmsCreateTransform(
-            source_handle,
-            *lcms_format,
-            target_handle,
-            *lcms_format,
-            *lcms_intent,
-            cmsFLAGS_BLACKPOINTCOMPENSATION | cmsFLAGS_COPY_ALPHA);
+        handle->value                  = cmsCreateTransform(source_handle,
+                                           *lcms_format,
+                                           target_handle,
+                                           *lcms_format,
+                                           *lcms_intent,
+                                           cmsFLAGS_BLACKPOINTCOMPENSATION | cmsFLAGS_COPY_ALPHA);
         if (handle->value == nullptr) {
             return make_transform_failure(
                 ImageErrorCode::InvalidColorProfile,
                 "Little CMS could not create a transform between the RGB profiles.");
         }
 
-        return ImageResult<ColorTransform>::success(ColorTransform(
-            format,
-            std::move(handle)));
-    } catch (const std::bad_alloc&) {
-        return make_transform_failure(
-            ImageErrorCode::EncodeFailed,
-            "Not enough memory to create the color transform.");
-    } catch (const std::exception& exception) {
-        return make_transform_failure(
-            ImageErrorCode::InvalidColorProfile,
-            std::string("Color transform creation failed: ") + exception.what());
+        return ImageResult<ColorTransform>::success(ColorTransform(format, std::move(handle)));
+    } catch (const std::bad_alloc &) {
+        return make_transform_failure(ImageErrorCode::EncodeFailed,
+                                      "Not enough memory to create the color transform.");
+    } catch (const std::exception &exception) {
+        return make_transform_failure(ImageErrorCode::InvalidColorProfile,
+                                      std::string("Color transform creation failed: ")
+                                          + exception.what());
     }
 }
 
-ImageResult<void> ColorTransform::apply(
-    const PixelBuffer& source,
-    PixelBuffer& destination) const {
+ImageResult<void> ColorTransform::apply(const PixelBuffer &source, PixelBuffer &destination) const
+{
     if (_handle == nullptr || _handle->value == nullptr) {
-        return make_apply_failure(
-            ImageErrorCode::InvalidInput,
-            "The color transform is no longer available.");
+        return make_apply_failure(ImageErrorCode::InvalidInput,
+                                  "The color transform is no longer available.");
     }
 
     if (source.format() != _format || destination.format() != _format) {
@@ -433,51 +427,47 @@ ImageResult<void> ColorTransform::apply(
         || source.height() > std::numeric_limits<cmsUInt32Number>::max()
         || source.row_stride() > std::numeric_limits<cmsUInt32Number>::max()
         || destination.row_stride() > std::numeric_limits<cmsUInt32Number>::max()) {
-        return make_apply_failure(
-            ImageErrorCode::InvalidInput,
-            "The pixel layout exceeds Little CMS conversion limits.");
+        return make_apply_failure(ImageErrorCode::InvalidInput,
+                                  "The pixel layout exceeds Little CMS conversion limits.");
     }
 
     try {
         const auto format_info = get_pixel_format_info(_format);
         if (format_info.bits_per_channel == 16) {
-            const auto tight_row_stride = source.tight_row_stride();
-            const auto sample_count = tight_row_stride / sizeof(std::uint16_t);
+            const auto                 tight_row_stride = source.tight_row_stride();
+            const auto                 sample_count     = tight_row_stride / sizeof(std::uint16_t);
             std::vector<std::uint16_t> source_row(sample_count);
             std::vector<std::uint16_t> destination_row(sample_count);
             for (std::size_t row_index = 0; row_index < source.height(); ++row_index) {
-                const auto source_bytes = source.row(row_index);
-                auto destination_bytes = destination.row(row_index);
+                const auto source_bytes      = source.row(row_index);
+                auto       destination_bytes = destination.row(row_index);
                 std::memcpy(source_row.data(), source_bytes.data(), tight_row_stride);
-                cmsDoTransform(
-                    _handle->value,
-                    source_row.data(),
-                    destination_row.data(),
-                    static_cast<cmsUInt32Number>(source.width()));
+                cmsDoTransform(_handle->value,
+                               source_row.data(),
+                               destination_row.data(),
+                               static_cast<cmsUInt32Number>(source.width()));
                 std::memcpy(destination_bytes.data(), destination_row.data(), tight_row_stride);
             }
         } else {
-            cmsDoTransformLineStride(
-                _handle->value,
-                source.row(0).data(),
-                destination.row(0).data(),
-                static_cast<cmsUInt32Number>(source.width()),
-                static_cast<cmsUInt32Number>(source.height()),
-                static_cast<cmsUInt32Number>(source.row_stride()),
-                static_cast<cmsUInt32Number>(destination.row_stride()),
-                0,
-                0);
+            cmsDoTransformLineStride(_handle->value,
+                                     source.row(0).data(),
+                                     destination.row(0).data(),
+                                     static_cast<cmsUInt32Number>(source.width()),
+                                     static_cast<cmsUInt32Number>(source.height()),
+                                     static_cast<cmsUInt32Number>(source.row_stride()),
+                                     static_cast<cmsUInt32Number>(destination.row_stride()),
+                                     0,
+                                     0);
         }
         return ImageResult<void>::success();
-    } catch (const std::bad_alloc&) {
+    } catch (const std::bad_alloc &) {
         return make_apply_failure(
             ImageErrorCode::EncodeFailed,
             "Not enough memory to convert 16-bit pixel rows between color profiles.");
-    } catch (const std::exception& exception) {
-        return make_apply_failure(
-            ImageErrorCode::EncodeFailed,
-            std::string("Color conversion failed: ") + exception.what());
+    } catch (const std::exception &exception) {
+        return make_apply_failure(ImageErrorCode::EncodeFailed,
+                                  std::string("Color conversion failed: ") + exception.what());
     }
 }
 
-}  // namespace watermark::core
+} // namespace watermark::core

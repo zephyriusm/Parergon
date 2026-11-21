@@ -4,7 +4,8 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 /// <summary>What Gallery offers follows from the kind of each object; templates declare nothing.</summary>
-public sealed class TemplateCapabilityCatalogTests {
+public sealed class TemplateCapabilityCatalogTests
+{
     private static readonly string[] TextFields = [
         "text.align", "text.content", "text.font.familyId", "text.font.slant", "text.font.weight", "text.fontSize", "text.foreground",
     ];
@@ -13,20 +14,27 @@ public sealed class TemplateCapabilityCatalogTests {
     ];
 
     [Fact]
-    public void Text_logo_card_separator_and_overlay_each_offer_their_fixed_fields() {
+    public void Text_logo_card_separator_and_overlay_each_offer_their_fixed_fields()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var bar = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
         var root = (ContainerNode)bar.Root;
         var text = (TextNode)root.Children[0].Node;
-        var card = new ContainerNode {
-            NodeId = "card", AsCard = true, Layout = new StackLayout { Direction = StackDirection.Vertical },
+        var card = new ContainerNode
+        {
+            NodeId = "card",
+            AsCard = true,
+            Layout = new StackLayout { Direction = StackDirection.Vertical },
             Children = [new ChildSlot { Node = text with { NodeId = "row" } }],
         };
-        var brand = new ContainerNode {
-            NodeId = "brand", Layout = new StackLayout { Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" } },
+        var brand = new ContainerNode
+        {
+            NodeId = "brand",
+            Layout = new StackLayout { Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" } },
             Children = [new ChildSlot { Node = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() } }],
         };
-        var definition = source with {
+        var definition = source with
+        {
             InfoBars = [bar with { Root = root with { Children = [.. root.Children, new ChildSlot { Node = card }, new ChildSlot { Node = brand }] } }],
             Overlays = [StudioTestFixtures.Overlay("caption")],
         };
@@ -45,10 +53,14 @@ public sealed class TemplateCapabilityCatalogTests {
     }
 
     [Fact]
-    public void Card_spacing_is_offered_within_a_fixed_range() {
+    public void Card_spacing_is_offered_within_a_fixed_range()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var bar = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
-        var definition = source with { InfoBars = [bar with { Root = (ContainerNode)bar.Root with { AsCard = true } }] };
+        var definition = source with
+        {
+            InfoBars = [bar with { Root = (ContainerNode)bar.Root with { AsCard = true } }]
+        };
         var rules = TemplateCapabilityCatalog.Derive(definition).Rules;
 
         Assert.Null(Assert.Single(rules, rule => rule.Property == "text.fontSize").Range);
@@ -58,7 +70,8 @@ public sealed class TemplateCapabilityCatalogTests {
     }
 
     [Fact]
-    public void The_same_design_yields_the_same_result_and_a_snapshot_exposes_it() {
+    public void The_same_design_yields_the_same_result_and_a_snapshot_exposes_it()
+    {
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
         Assert.Same(TemplateCapabilityCatalog.Derive(snapshot.Definition), TemplateCapabilityCatalog.Derive(snapshot.Definition));
         Assert.Same(TemplateCapabilityCatalog.Derive(snapshot.Definition), snapshot.Capabilities);

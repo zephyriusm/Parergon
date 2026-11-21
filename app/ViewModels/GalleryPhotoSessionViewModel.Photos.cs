@@ -1,11 +1,11 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
@@ -16,24 +16,37 @@ using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryPhotoSessionViewModel {
+public sealed partial class GalleryPhotoSessionViewModel
+{
     private static readonly string[] ImportableExtensions = [".jpg", ".jpeg", ".png"];
 
     /// <summary>Whether dropped files can be imported right now.</summary>
     public bool CanAcceptDroppedImages => !_isDisposed && !IsExporting;
 
     /// <summary>Photos among dropped paths: supported files, plus the supported files directly inside dropped folders.</summary>
-    internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths) {
+    internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths)
+    {
         var result = new List<string>();
-        foreach (var path in paths) {
-            if (string.IsNullOrWhiteSpace(path)) continue;
-            if (Directory.Exists(path)) {
-                try {
+        foreach (var path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            if (Directory.Exists(path))
+            {
+                try
+                {
                     result.AddRange(Directory.EnumerateFiles(path).Where(IsImportableImagePath).Order(StringComparer.OrdinalIgnoreCase));
-                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
                     // An unreadable folder contributes nothing; the other dropped items still import.
                 }
-            } else if (IsImportableImagePath(path)) {
+            }
+            else if (IsImportableImagePath(path))
+            {
                 result.Add(path);
             }
         }
@@ -44,19 +57,27 @@ public sealed partial class GalleryPhotoSessionViewModel {
         ImportableExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Imports photos dragged onto the window; reports when nothing dropped was a supported photo.</summary>
-    public async Task ImportDroppedPathsAsync(IEnumerable<string> paths) {
-        if (!CanAcceptDroppedImages) return;
+    public async Task ImportDroppedPathsAsync(IEnumerable<string> paths)
+    {
+        if (!CanAcceptDroppedImages)
+        {
+            return;
+        }
+
         var importable = ExpandImportablePaths(paths);
-        if (importable.Count == 0) {
+        if (importable.Count == 0)
+        {
             SetStatus("Gallery_DropUnsupported", "Only JPEG and PNG photos can be imported.");
             return;
         }
         await AddImagesAsync(importable);
     }
 
-    public async Task AddImagesAsync(IEnumerable<string> imagePaths) {
+    public async Task AddImagesAsync(IEnumerable<string> imagePaths)
+    {
         ArgumentNullException.ThrowIfNull(imagePaths);
-        if (_isDisposed || IsExporting) {
+        if (_isDisposed || IsExporting)
+        {
             return;
         }
 
@@ -65,7 +86,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
             .Select(Path.GetFullPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        if (paths.Length == 0) {
+        if (paths.Length == 0)
+        {
             return;
         }
 
@@ -75,38 +97,49 @@ public sealed partial class GalleryPhotoSessionViewModel {
             paths.Length);
         var results = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer.OrdinalIgnoreCase);
         var failures = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        try {
+        try
+        {
             await Parallel.ForEachAsync(
                 paths,
                 new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = _lifetime.Token },
-                (path, _) => {
-                    try {
+                (path, _) =>
+                {
+                    try
+                    {
                         results[path] = _imageProbeService.Probe(path);
                     }
-                    catch (Exception exception) {
+                    catch (Exception exception)
+                    {
                         failures.Enqueue($"{Path.GetFileName(path)}: {exception.Message}");
                     }
 
                     return ValueTask.CompletedTask;
                 });
-        } catch (OperationCanceledException) when (_isDisposed) {
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
             return;
         }
 
-        if (_isDisposed || IsExporting) {
+        if (_isDisposed || IsExporting)
+        {
             return;
         }
 
         ImageItemViewModel? firstAddedOrChanged = null;
-        foreach (var path in paths) {
-            if (!results.TryGetValue(path, out var probe)) {
+        foreach (var path in paths)
+        {
+            if (!results.TryGetValue(path, out var probe))
+            {
                 continue;
             }
 
             var existingIndex = FindImageIndex(probe.Identity);
-            if (existingIndex >= 0) {
+            if (existingIndex >= 0)
+            {
                 var existing = Images[existingIndex];
-                if (existing.Version == probe.Version) {
+                if (existing.Version == probe.Version)
+                {
                     firstAddedOrChanged ??= existing;
                     continue;
                 }
@@ -116,7 +149,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
                 _thumbnailScheduler.CancelImage(existing.Identity);
                 _thumbnailCache.RemoveImage(existing.Identity);
                 existing.Dispose();
-                var refreshed = new ImageItemViewModel(probe, _thumbnailSettings.ThumbnailLongEdge) {
+                var refreshed = new ImageItemViewModel(probe, _thumbnailSettings.ThumbnailLongEdge)
+                {
                     IsSelected = wasSelected,
                 };
                 TrackImage(refreshed);
@@ -131,8 +165,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
             firstAddedOrChanged ??= item;
         }
 
-        if (firstAddedOrChanged is not null) {
-            if (SelectedImageCount == 0) {
+        if (firstAddedOrChanged is not null)
+        {
+            if (SelectedImageCount == 0)
+            {
                 firstAddedOrChanged.IsSelected = true;
             }
             SelectedImage = firstAddedOrChanged;
@@ -140,12 +176,15 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
         UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
         RefreshImageSelectionState();
-        if (failures.IsEmpty) {
+        if (failures.IsEmpty)
+        {
             SetStatus(
                 "Status_ImagesAdded",
                 "Added {0} image(s).",
                 results.Count);
-        } else {
+        }
+        else
+        {
             SetStatus(
                 "Status_ImagesAddedWithFailures",
                 "Added {0} image(s); {1} could not be read.",
@@ -154,7 +193,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         }
     }
 
-    public void ReportSourceImageLoadFailure(string message) {
+    public void ReportSourceImageLoadFailure(string message)
+    {
         SetStatus(
             "Status_SourceImageLoadFailed",
             "Unable to load source image: {0}",
@@ -162,8 +202,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
     }
 
     [RelayCommand(CanExecute = nameof(CanCancelExport))]
-    private void CancelExport() {
-        if (_exportCancellation is null || IsCancellingExport) {
+    private void CancelExport()
+    {
+        if (_exportCancellation is null || IsCancellingExport)
+        {
             return;
         }
 
@@ -176,7 +218,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
     private bool CanExportSelected() => !_isDisposed && (_canExport?.Invoke() ?? false);
 
-    private bool CanCancelExport() {
+    private bool CanCancelExport()
+    {
         return IsExporting && !IsCancellingExport;
     }
 
@@ -184,10 +227,16 @@ public sealed partial class GalleryPhotoSessionViewModel {
     /// Applies a thumbnail click. A plain click selects only that photo and previews it;
     /// toggle and range clicks change the selection while keeping the previewed photo.
     /// </summary>
-    public void SelectPhoto(ImageItemViewModel photo, PhotoSelectionMode mode) {
+    public void SelectPhoto(ImageItemViewModel photo, PhotoSelectionMode mode)
+    {
         ArgumentNullException.ThrowIfNull(photo);
-        if (_isDisposed || !Images.Contains(photo)) return;
-        switch (mode) {
+        if (_isDisposed || !Images.Contains(photo))
+        {
+            return;
+        }
+
+        switch (mode)
+        {
             case PhotoSelectionMode.Toggle:
                 photo.IsSelected = !photo.IsSelected;
                 SelectedImage ??= photo;
@@ -196,10 +245,18 @@ public sealed partial class GalleryPhotoSessionViewModel {
                 var start = Images.IndexOf(anchor);
                 var end = Images.IndexOf(photo);
                 var (low, high) = start <= end ? (start, end) : (end, start);
-                for (var index = 0; index < Images.Count; index++) Images[index].IsSelected = index >= low && index <= high;
+                for (var index = 0; index < Images.Count; index++)
+                {
+                    Images[index].IsSelected = index >= low && index <= high;
+                }
+
                 break;
             default:
-                foreach (var image in Images) image.IsSelected = ReferenceEquals(image, photo);
+                foreach (var image in Images)
+                {
+                    image.IsSelected = ReferenceEquals(image, photo);
+                }
+
                 SelectedImage = photo;
                 break;
         }
@@ -216,20 +273,28 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
     private bool CanStepPhoto() => !_isDisposed && Images.Count > 1;
 
-    private void StepPhoto(int direction) {
-        if (!CanStepPhoto()) return;
+    private void StepPhoto(int direction)
+    {
+        if (!CanStepPhoto())
+        {
+            return;
+        }
+
         var index = SelectedImage is { } current ? Images.IndexOf(current) : -1;
         SelectedImage = Images[((index < 0 ? 0 : index + direction) % Images.Count + Images.Count) % Images.Count];
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
-    private void ToggleSelectAllImages() {
-        if (!CanChangeImageCollection()) {
+    private void ToggleSelectAllImages()
+    {
+        if (!CanChangeImageCollection())
+        {
             return;
         }
 
         var shouldSelect = !AreAllImagesSelected;
-        foreach (var image in Images) {
+        foreach (var image in Images)
+        {
             image.IsSelected = shouldSelect;
         }
 
@@ -237,19 +302,23 @@ public sealed partial class GalleryPhotoSessionViewModel {
     }
 
     [RelayCommand(CanExecute = nameof(CanRemoveSelectedImages))]
-    private void RemoveSelectedImages() {
-        if (!CanRemoveSelectedImages()) {
+    private void RemoveSelectedImages()
+    {
+        if (!CanRemoveSelectedImages())
+        {
             return;
         }
 
         var removed = Images.Where(static image => image.IsSelected).ToArray();
-        if (SelectedImage is { IsSelected: true } current) {
+        if (SelectedImage is { IsSelected: true } current)
+        {
             var currentIndex = Images.IndexOf(current);
             SelectedImage = Images.Skip(currentIndex + 1).FirstOrDefault(static image => !image.IsSelected)
                 ?? Images.Take(currentIndex).LastOrDefault(static image => !image.IsSelected);
         }
 
-        foreach (var image in removed) {
+        foreach (var image in removed)
+        {
             UntrackImage(image);
             _thumbnailScheduler.CancelImage(image.Identity);
             _thumbnailCache.RemoveImage(image.Identity);
@@ -258,7 +327,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         }
 
         _visibleFilmstripStart = Math.Min(_visibleFilmstripStart, Math.Max(0, Images.Count - _visibleFilmstripCount));
-        if (Images.Count == 0) {
+        if (Images.Count == 0)
+        {
             _visibleFilmstripCount = 0;
         }
         RefreshThumbnailRequests();
@@ -269,8 +339,10 @@ public sealed partial class GalleryPhotoSessionViewModel {
     private bool CanRemoveSelectedImages() => CanChangeImageCollection() && HasSelectedImages;
 
     [RelayCommand(CanExecute = nameof(CanChangeImageCollection))]
-    private void ClearImages() {
-        if (!CanChangeImageCollection()) {
+    private void ClearImages()
+    {
+        if (!CanChangeImageCollection())
+        {
             return;
         }
 
@@ -278,7 +350,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         _visibleFilmstripCount = 0;
         _thumbnailInterest = [];
         SelectedImage = null;
-        foreach (var image in Images) {
+        foreach (var image in Images)
+        {
             UntrackImage(image);
             _thumbnailScheduler.CancelImage(image.Identity);
             _thumbnailCache.RemoveImage(image.Identity);
@@ -294,13 +367,15 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
     private bool CanChangeImageCollection() => !_isDisposed && !IsExporting && Images.Count > 0;
 
-    private void NotifyCollectionCommands() {
+    private void NotifyCollectionCommands()
+    {
         ToggleSelectAllImagesCommand.NotifyCanExecuteChanged();
         RemoveSelectedImagesCommand.NotifyCanExecuteChanged();
         ClearImagesCommand.NotifyCanExecuteChanged();
     }
 
-    public void UpdateFilmstripViewport(int visibleStart, int visibleCount) {
+    public void UpdateFilmstripViewport(int visibleStart, int visibleCount)
+    {
         _visibleFilmstripStart = Math.Max(0, visibleStart);
         _visibleFilmstripCount = Math.Max(0, visibleCount);
         RefreshThumbnailRequests();
@@ -313,7 +388,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
     public void UpdatePreviewViewport(
         PreviewViewportState state,
         Size viewportLogicalSize,
-        double renderScaling) {
+        double renderScaling)
+    {
         ArgumentNullException.ThrowIfNull(state);
 
         _previewViewportInput = new PreviewViewportInput(
@@ -326,27 +402,37 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RequestPreview();
     }
 
-    private void RefreshThumbnailRequests() {
-        if (_isDisposed) return;
+    private void RefreshThumbnailRequests()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
         var prioritized = new Dictionary<ImageItemViewModel, ThumbnailPriority>();
-        if (SelectedImage is not null && Images.Contains(SelectedImage)) {
+        if (SelectedImage is not null && Images.Contains(SelectedImage))
+        {
             prioritized[SelectedImage] = ThumbnailPriority.Selected;
         }
 
         var visibleEnd = Math.Min(Images.Count, checked(_visibleFilmstripStart + _visibleFilmstripCount));
-        for (var index = Math.Min(_visibleFilmstripStart, Images.Count); index < visibleEnd; index++) {
+        for (var index = Math.Min(_visibleFilmstripStart, Images.Count); index < visibleEnd; index++)
+        {
             prioritized.TryAdd(Images[index], ThumbnailPriority.Visible);
         }
 
         var nearStart = Math.Max(0, _visibleFilmstripStart - _thumbnailSettings.NearVisibleDistance);
         var nearEnd = Math.Min(Images.Count, checked(visibleEnd + _thumbnailSettings.NearVisibleDistance));
-        for (var index = nearStart; index < nearEnd; index++) {
+        for (var index = nearStart; index < nearEnd; index++)
+        {
             prioritized.TryAdd(Images[index], ThumbnailPriority.NearVisible);
         }
 
         var nextInterest = prioritized.Keys.Select(static image => image.ThumbnailKey).ToHashSet();
-        foreach (var image in Images) {
-            if (!nextInterest.Contains(image.ThumbnailKey)) {
+        foreach (var image in Images)
+        {
+            if (!nextInterest.Contains(image.ThumbnailKey))
+            {
                 _thumbnailCache.SetRetention(image.ThumbnailKey, ThumbnailPriority.Remaining);
                 image.ClearThumbnail();
             }
@@ -354,9 +440,11 @@ public sealed partial class GalleryPhotoSessionViewModel {
 
         _thumbnailInterest = nextInterest;
         _thumbnailScheduler.CancelExcept(_thumbnailInterest);
-        foreach (var (image, priority) in prioritized.OrderBy(pair => pair.Value)) {
+        foreach (var (image, priority) in prioritized.OrderBy(pair => pair.Value))
+        {
             _thumbnailCache.SetRetention(image.ThumbnailKey, priority);
-            if (image.ThumbnailBitmap is not null) {
+            if (image.ThumbnailBitmap is not null)
+            {
                 continue;
             }
 
@@ -365,24 +453,33 @@ public sealed partial class GalleryPhotoSessionViewModel {
             _thumbnailScheduler.Request(
                 image.CreateThumbnailRequest(),
                 priority,
-                lease => {
-                    if (_thumbnailInterest.Contains(key) && Images.Contains(image)) {
+                lease =>
+                {
+                    if (_thumbnailInterest.Contains(key) && Images.Contains(image))
+                    {
                         image.SetThumbnail(lease);
-                    } else {
+                    }
+                    else
+                    {
                         lease.Dispose();
                     }
                 },
-                _ => {
-                    if (_thumbnailInterest.Contains(key) && Images.Contains(image)) {
+                _ =>
+                {
+                    if (_thumbnailInterest.Contains(key) && Images.Contains(image))
+                    {
                         image.SetThumbnailFailure();
                     }
                 });
         }
     }
 
-    private int FindImageIndex(string identity) {
-        for (var index = 0; index < Images.Count; index++) {
-            if (StringComparer.OrdinalIgnoreCase.Equals(Images[index].Identity, identity)) {
+    private int FindImageIndex(string identity)
+    {
+        for (var index = 0; index < Images.Count; index++)
+        {
+            if (StringComparer.OrdinalIgnoreCase.Equals(Images[index].Identity, identity))
+            {
                 return index;
             }
         }
@@ -390,31 +487,45 @@ public sealed partial class GalleryPhotoSessionViewModel {
         return -1;
     }
 
-    private void TrackImage(ImageItemViewModel image) {
-        if (_trackedImages.Add(image)) image.PropertyChanged += OnImagePropertyChanged;
+    private void TrackImage(ImageItemViewModel image)
+    {
+        if (_trackedImages.Add(image))
+        {
+            image.PropertyChanged += OnImagePropertyChanged;
+        }
     }
 
-    private void UntrackImage(ImageItemViewModel image) {
-        if (!_trackedImages.Remove(image)) return;
+    private void UntrackImage(ImageItemViewModel image)
+    {
+        if (!_trackedImages.Remove(image))
+        {
+            return;
+        }
+
         image.PropertyChanged -= OnImagePropertyChanged;
         _imageMetadataEdits.Remove(image.Identity);
     }
 
-    private void OnImagePropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(ImageItemViewModel.IsSelected)) {
+    private void OnImagePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ImageItemViewModel.IsSelected))
+        {
             RefreshImageSelectionState();
         }
     }
 
-    private void OnOutputEditorPropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(OutputEditorViewModel.CanReset)) {
+    private void OnOutputEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OutputEditorViewModel.CanReset))
+        {
             OnPropertyChanged(nameof(CanResetOutput));
         }
         if (e.PropertyName is nameof(OutputEditorViewModel.DestinationFolder)
             or nameof(OutputEditorViewModel.FormatMode)
             or nameof(OutputEditorViewModel.JpegQuality)
             or nameof(OutputEditorViewModel.AppendSuffix)
-            or nameof(OutputEditorViewModel.OutputSuffix)) {
+            or nameof(OutputEditorViewModel.OutputSuffix))
+        {
             ClearExportResult();
         }
         OnPropertyChanged(nameof(ExportSummary));
@@ -423,7 +534,8 @@ public sealed partial class GalleryPhotoSessionViewModel {
         ExportSelectedCommand.NotifyCanExecuteChanged();
     }
 
-    private void RefreshImageSelectionState() {
+    private void RefreshImageSelectionState()
+    {
         ClearExportResult();
         OnPropertyChanged(nameof(CanImportFromPreview));
         var selectedCount = Images.Count(static image => image.IsSelected);
@@ -444,17 +556,21 @@ public sealed partial class GalleryPhotoSessionViewModel {
         NotifyCollectionCommands();
     }
 
-    private void SetLoadedImage(LoadedImage? loadedImage) {
-        if (ReferenceEquals(_loadedImage, loadedImage)) {
+    private void SetLoadedImage(LoadedImage? loadedImage)
+    {
+        if (ReferenceEquals(_loadedImage, loadedImage))
+        {
             return;
         }
 
         _loadedImage = loadedImage;
     }
 
-    private void ApplyImageMetadataOverride(ImageMetadataOverride metadataOverride) {
+    private void ApplyImageMetadataOverride(ImageMetadataOverride metadataOverride)
+    {
         ArgumentNullException.ThrowIfNull(metadataOverride);
-        if (metadataOverride.IsEmpty || SelectedImage is not { } image || _originalLoadedImage is null) {
+        if (metadataOverride.IsEmpty || SelectedImage is not { } image || _originalLoadedImage is null)
+        {
             return;
         }
 
@@ -471,20 +587,38 @@ public sealed partial class GalleryPhotoSessionViewModel {
         RequestPreview();
     }
 
-    private void OnImagesChanged(object? sender, NotifyCollectionChangedEventArgs e) {
-        foreach (var tracked in _trackedImages.Where(image => !Images.Contains(image)).ToArray()) UntrackImage(tracked);
-        foreach (var image in Images) TrackImage(image);
-        if (SelectedImage is not null && !Images.Contains(SelectedImage)) SelectedImage = null;
+    private void OnImagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        foreach (var tracked in _trackedImages.Where(image => !Images.Contains(image)).ToArray())
+        {
+            UntrackImage(tracked);
+        }
+
+        foreach (var image in Images)
+        {
+            TrackImage(image);
+        }
+
+        if (SelectedImage is not null && !Images.Contains(SelectedImage))
+        {
+            SelectedImage = null;
+        }
+
         RefreshImageSelectionState();
     }
 
-    partial void OnSelectedImageChanged(ImageItemViewModel? oldValue, ImageItemViewModel? newValue) {
-        if (oldValue is not null) oldValue.IsCurrent = false;
-        if (newValue is not null) newValue.IsCurrent = true;
+    partial void OnSelectedImageChanged(ImageItemViewModel? oldValue, ImageItemViewModel? newValue)
+    {
+        if (oldValue is not null)
+            oldValue.IsCurrent = false;
+        if (newValue is not null)
+            newValue.IsCurrent = true;
     }
 
-    partial void OnSelectedImageChanged(ImageItemViewModel? value) {
-        if (_isDisposed) return;
+    partial void OnSelectedImageChanged(ImageItemViewModel? value)
+    {
+        if (_isDisposed)
+            return;
         PhotoChanged?.Invoke();
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
@@ -495,7 +629,11 @@ public sealed partial class GalleryPhotoSessionViewModel {
         SetPreviewBitmap(null);
         RefreshThumbnailRequests();
         HasSourceImage = false;
-        if (value is null) { ImageData.Clear(); return; }
+        if (value is null)
+        {
+            ImageData.Clear();
+            return;
+        }
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _selectedImageLoadCancellation = cancellation;
         ImageData.BeginLoading(value.DisplayName);
@@ -503,13 +641,20 @@ public sealed partial class GalleryPhotoSessionViewModel {
         _ = LoadSelectedImageAsync(value, cancellation.Token);
     }
 
-    private async Task LoadSelectedImageAsync(ImageItemViewModel image, CancellationToken cancellationToken) {
-        try {
+    private async Task LoadSelectedImageAsync(ImageItemViewModel image, CancellationToken cancellationToken)
+    {
+        try
+        {
             var source = await Task.Run(() => _imageService.Open(image.SourcePath), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (_isDisposed || !ReferenceEquals(SelectedImage, image) || !Images.Contains(image)) return;
+            if (_isDisposed || !ReferenceEquals(SelectedImage, image) || !Images.Contains(image))
+            {
+                return;
+            }
+
             _originalLoadedImage = source;
-            if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits) && edits.Version == image.Version) {
+            if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits) && edits.Version == image.Version)
+            {
                 source = source.WithMetadata(edits.MetadataOverride.ApplyTo(source.Metadata));
             }
             image.Metadata = source.Metadata;
@@ -518,9 +663,14 @@ public sealed partial class GalleryPhotoSessionViewModel {
             HasSourceImage = true;
             PhotoMetadataChanged?.Invoke();
             RequestPreview();
-        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-        } catch (Exception exception) {
-            if (!_isDisposed && ReferenceEquals(SelectedImage, image)) {
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!_isDisposed && ReferenceEquals(SelectedImage, image))
+            {
                 ImageData.SetUnavailable(image.DisplayName);
                 ReportSourceImageLoadFailure(exception.Message);
             }

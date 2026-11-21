@@ -12,7 +12,8 @@ using Avalonia.Media;
 namespace Parergon.App.Views;
 
 /// <summary>A reusable swatch and HEX picker; published colors use the existing ARGB convention.</summary>
-public partial class BlockColorPicker : UserControl {
+public partial class BlockColorPicker : UserControl
+{
     private static readonly IReadOnlyList<string> DefaultColors = Array.AsReadOnly(new[] {
         "#FFFFFF", "#D9E3F0", "#697689", "#111111", "#555555", "#F47373",
         "#FF8A65", "#DCE775", "#37D67A", "#2CCCE4", "#BA68C8", "#00000000",
@@ -35,7 +36,8 @@ public partial class BlockColorPicker : UserControl {
     private long _bindingGeneration;
     private long _popupGeneration;
 
-    public BlockColorPicker() {
+    public BlockColorPicker()
+    {
         InitializeComponent();
         _panel = (Border)ColorFlyout.Content!;
         _preview = _panel.GetLogicalDescendants().OfType<Border>().Single(control => control.Name == "ColorPreviewFill");
@@ -44,38 +46,50 @@ public partial class BlockColorPicker : UserControl {
         _presets = _panel.GetLogicalDescendants().OfType<UniformGrid>().Single(control => control.Name == "ColorPresetGrid");
         _input.PropertyChanged += OnHexChanged;
         PropertyChanged += OnPickerChanged;
-        DataContextChanged += (_, _) => {
+        DataContextChanged += (_, _) =>
+        {
             _bindingGeneration++;
             CloseAndRestore();
         };
         DetachedFromVisualTree += (_, _) => CloseAndRestore();
-        ColorFlyout.Opening += (_, _) => {
+        ColorFlyout.Opening += (_, _) =>
+        {
             _popupGeneration = _bindingGeneration;
             RestoreDraft();
         };
-        ColorFlyout.Opened += (_, _) => { if (!CanEdit) CloseAndRestore(); };
+        ColorFlyout.Opened += (_, _) => { if (!CanEdit) { CloseAndRestore(); } };
         ColorFlyout.Closed += (_, _) => RestoreDraft();
         BuildPresets();
         RestoreDraft();
     }
 
-    public string ColorText {
+    public string ColorText
+    {
         get => GetValue(ColorTextProperty);
         set => SetValue(ColorTextProperty, value);
     }
-    public IReadOnlyList<string> PresetColors {
+    public IReadOnlyList<string> PresetColors
+    {
         get => GetValue(PresetColorsProperty);
         set => SetValue(PresetColorsProperty, value);
     }
-    public bool IsReadOnly {
+    public bool IsReadOnly
+    {
         get => GetValue(IsReadOnlyProperty);
         set => SetValue(IsReadOnlyProperty, value);
     }
     public Flyout ColorFlyout => (Flyout)ColorPickerButton.Flyout!;
     public TextBox HexInput => _input;
-    public Color PreviewColor { get; private set; }
-    public bool HasDraftError { get; private set; }
-    public string DraftText {
+    public Color PreviewColor
+    {
+        get; private set;
+    }
+    public bool HasDraftError
+    {
+        get; private set;
+    }
+    public string DraftText
+    {
         get => _input.Text ?? "";
         set => _input.SetCurrentValue(TextBox.TextProperty, value ?? "");
     }
@@ -83,10 +97,20 @@ public partial class BlockColorPicker : UserControl {
     private bool CanEdit => IsEffectivelyEnabled && !IsReadOnly;
     private bool CanPublish => CanEdit && ColorFlyout.IsOpen && _popupGeneration == _bindingGeneration;
 
-    public bool CommitDraft() {
-        if (!CanPublish) { RestoreDraft(); return false; }
-        if (!_hasDraft) return false;
-        if (!TryColor(DraftText, out var color)) {
+    public bool CommitDraft()
+    {
+        if (!CanPublish)
+        {
+            RestoreDraft();
+            return false;
+        }
+        if (!_hasDraft)
+        {
+            return false;
+        }
+
+        if (!TryColor(DraftText, out var color))
+        {
             RestoreDraft();
             SetDraftError(true);
             return false;
@@ -96,61 +120,112 @@ public partial class BlockColorPicker : UserControl {
         return true;
     }
 
-    private void OnPickerChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
-        if (e.Property == ColorTextProperty) {
-            if (_publishingColor) UpdatePreview();
-            else RestoreDraft();
-        } else if (e.Property == PresetColorsProperty) BuildPresets();
-        if (e.Property == IsReadOnlyProperty || e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) {
+    private void OnPickerChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == ColorTextProperty)
+        {
+            if (_publishingColor)
+            {
+                UpdatePreview();
+            }
+            else
+            {
+                RestoreDraft();
+            }
+        }
+        else if (e.Property == PresetColorsProperty)
+        {
+            BuildPresets();
+        }
+
+        if (e.Property == IsReadOnlyProperty || e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty)
+        {
             ColorPickerButton.IsEnabled = !IsReadOnly;
             _panel.IsEnabled = CanEdit;
-            if (!CanEdit) CloseAndRestore();
+            if (!CanEdit)
+            {
+                CloseAndRestore();
+            }
         }
     }
 
-    private void OnHexChanged(object? sender, AvaloniaPropertyChangedEventArgs e) {
-        if (e.Property != TextBox.TextProperty || _updatingInput || !CanPublish) return;
+    private void OnHexChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != TextBox.TextProperty || _updatingInput || !CanPublish)
+        {
+            return;
+        }
+
         _hasDraft = true;
-        if (TryColor(DraftText, out var color)) {
+        if (TryColor(DraftText, out var color))
+        {
             SetDraftError(false);
             Publish(color);
-        } else SetDraftError(true);
+        }
+        else
+        {
+            SetDraftError(true);
+        }
     }
 
-    private void OnHexKeyDown(object? sender, KeyEventArgs e) {
-        if (e.Key == Key.Enter) { CommitDraft(); e.Handled = true; }
-        else if (e.Key == Key.Escape) { CloseAndRestore(); e.Handled = true; }
+    private void OnHexKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            CommitDraft();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            CloseAndRestore();
+            e.Handled = true;
+        }
     }
     private void OnHexLostFocus(object? sender, RoutedEventArgs e) => CommitDraft();
 
-    private void Publish(Color color) {
-        if (!CanPublish) return;
+    private void Publish(Color color)
+    {
+        if (!CanPublish)
+        {
+            return;
+        }
+
         _publishingColor = true;
-        try { SetCurrentValue(ColorTextProperty, Argb(color)); }
+        try
+        {
+            SetCurrentValue(ColorTextProperty, Argb(color));
+        }
         finally { _publishingColor = false; }
         UpdatePreview();
     }
 
-    private void RestoreDraft() {
+    private void RestoreDraft()
+    {
         _updatingInput = true;
-        try { DraftText = TryColor(ColorText, out var color) ? DisplayHex(color) : ColorText ?? ""; }
+        try
+        {
+            DraftText = TryColor(ColorText, out var color) ? DisplayHex(color) : ColorText ?? "";
+        }
         finally { _updatingInput = false; }
         _hasDraft = false;
         SetDraftError(false);
         UpdatePreview();
     }
 
-    private void CloseAndRestore() {
+    private void CloseAndRestore()
+    {
         ColorFlyout.Hide();
         RestoreDraft();
     }
 
-    private void SetDraftError(bool error) {
+    private void SetDraftError(bool error)
+    {
         HasDraftError = error;
         _input.Classes.Set("invalid", error);
     }
 
-    private void UpdatePreview() {
+    private void UpdatePreview()
+    {
         var valid = TryColor(ColorText, out var color);
         PreviewColor = valid ? color : Colors.Transparent;
         var brush = new SolidColorBrush(PreviewColor);
@@ -160,24 +235,45 @@ public partial class BlockColorPicker : UserControl {
         _label.Foreground = ContrastText(PreviewColor);
         ToolTip.SetTip(ColorPickerButton, _label.Text);
         var canonical = valid ? Argb(color) : "";
-        foreach (var swatch in _presets.Children.OfType<Button>()) swatch.Classes.Set("selected", Equals(swatch.Tag, canonical));
+        foreach (var swatch in _presets.Children.OfType<Button>())
+        {
+            swatch.Classes.Set("selected", Equals(swatch.Tag, canonical));
+        }
     }
 
-    private void BuildPresets() {
+    private void BuildPresets()
+    {
         _presets.Children.Clear();
-        foreach (var value in PresetColors ?? DefaultColors) {
-            if (!TryColor(value, out var color)) continue;
-            var swatch = new Button { Name = "ColorSwatch" + _presets.Children.Count, Tag = Argb(color),
-                Classes = { "block-color-swatch" }, Content = new Border {
-                    Width = 20, Height = 20, CornerRadius = new CornerRadius(2),
+        foreach (var value in PresetColors ?? DefaultColors)
+        {
+            if (!TryColor(value, out var color))
+            {
+                continue;
+            }
+
+            var swatch = new Button
+            {
+                Name = "ColorSwatch" + _presets.Children.Count,
+                Tag = Argb(color),
+                Classes = { "block-color-swatch" },
+                Content = new Border
+                {
+                    Width = 20,
+                    Height = 20,
+                    CornerRadius = new CornerRadius(2),
                     Background = (IBrush)Resources["BlockColorCheckerBrush"]!,
                     Child = new Border { Background = new SolidColorBrush(color), CornerRadius = new CornerRadius(2) },
                 },
             };
             AutomationProperties.SetName(swatch, DisplayHex(color));
             ToolTip.SetTip(swatch, DisplayHex(color));
-            swatch.Click += (_, _) => {
-                if (!CanPublish) return;
+            swatch.Click += (_, _) =>
+            {
+                if (!CanPublish)
+                {
+                    return;
+                }
+
                 Publish(color);
                 RestoreDraft();
             };
@@ -186,12 +282,18 @@ public partial class BlockColorPicker : UserControl {
         UpdatePreview();
     }
 
-    private static bool TryColor(string? text, out Color color) {
+    private static bool TryColor(string? text, out Color color)
+    {
         color = default;
         var value = text?.Trim();
         if (value is null || value.Length is not (4 or 7 or 9) || value[0] != '#'
-            || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var number)) return false;
-        color = value.Length switch {
+            || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var number))
+        {
+            return false;
+        }
+
+        color = value.Length switch
+        {
             4 => Color.FromRgb((byte)(((number >> 8) & 15) * 17), (byte)(((number >> 4) & 15) * 17), (byte)((number & 15) * 17)),
             7 => Color.FromRgb((byte)(number >> 16), (byte)(number >> 8), (byte)number),
             _ => Color.FromArgb((byte)(number >> 24), (byte)(number >> 16), (byte)(number >> 8), (byte)number),
@@ -201,9 +303,11 @@ public partial class BlockColorPicker : UserControl {
 
     private static string Argb(Color color) => $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
     private static string DisplayHex(Color color) => color.A == 255 ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : Argb(color);
-    private static IBrush ContrastText(Color color) {
+    private static IBrush ContrastText(Color color)
+    {
         var alpha = color.A / 255d;
-        double Linear(byte channel) {
+        double Linear(byte channel)
+        {
             var value = (channel * alpha + 240 * (1 - alpha)) / 255d;
             return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
         }

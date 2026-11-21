@@ -14,9 +14,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryTextFieldInteractionTests {
+public sealed class GalleryTextFieldInteractionTests
+{
     [Fact]
-    public Task Box_field_label_and_arrow_open_one_shared_picker_without_changing_content() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Box_field_label_and_arrow_open_one_shared_picker_without_changing_content() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var host = new Host();
         await host.ReadyAsync();
         var opened = 0;
@@ -52,7 +54,8 @@ public sealed class GalleryTextFieldInteractionTests {
     });
 
     [Fact]
-    public Task Actual_hit_tested_blank_space_and_padding_open_the_field_picker() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Actual_hit_tested_blank_space_and_padding_open_the_field_picker() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var host = new Host();
         await host.ReadyAsync();
         var box = host.Box;
@@ -68,7 +71,8 @@ public sealed class GalleryTextFieldInteractionTests {
             new(box.Bounds.Width / 2, 2),
             new(box.Bounds.Width / 2, box.Bounds.Height - 2),
         ];
-        foreach (var point in points) {
+        foreach (var point in points)
+        {
             var windowPoint = box.TranslatePoint(point, host.Window)!.Value;
             var hit = host.Hit(windowPoint);
             var chain = string.Join(" > ", hit.GetSelfAndVisualAncestors().OfType<Control>()
@@ -88,7 +92,8 @@ public sealed class GalleryTextFieldInteractionTests {
     });
 
     [Fact]
-    public Task Dragging_reorders_chips_without_opening_the_picker_even_after_returning_to_the_start() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Dragging_reorders_chips_without_opening_the_picker_even_after_returning_to_the_start() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var host = new Host();
         var chips = host.Chips;
         var first = (GalleryTextChip)chips[0].DataContext!;
@@ -116,7 +121,8 @@ public sealed class GalleryTextFieldInteractionTests {
     });
 
     [Fact]
-    public Task Remove_buttons_and_custom_text_keep_their_pointer_actions_and_input_focus() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Remove_buttons_and_custom_text_keep_their_pointer_actions_and_input_focus() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var host = new Host();
         var chip = host.Chips[0];
         var removed = (GalleryTextChip)chip.DataContext!;
@@ -155,7 +161,8 @@ public sealed class GalleryTextFieldInteractionTests {
     [InlineData(CapabilityMode.Readonly, true)]
     [InlineData(CapabilityMode.Editable, false)]
     public Task Readonly_and_nonleft_clicks_do_not_open_the_picker_or_change_content(CapabilityMode mode, bool leftButton) =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var host = new Host(mode);
             await host.ReadyAsync();
             host.Click(host.Box, leftButton);
@@ -170,20 +177,32 @@ public sealed class GalleryTextFieldInteractionTests {
     private static async Task DrainAsync() =>
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-    private sealed class Host : IDisposable {
-        public Host(CapabilityMode mode = CapabilityMode.Editable) {
+    private sealed class Host : IDisposable
+    {
+        public Host(CapabilityMode mode = CapabilityMode.Editable)
+        {
             var rule = new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = mode };
-            Editor = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new() {
+            Editor = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new()
+            {
                 Segments = [new MetadataBinding { Field = "camera.model" }, new MetadataBinding { Field = "lens.model" },
                     new LiteralSegment { Value = "Caption" }],
                 Separator = " | ",
             }), _ => Task.CompletedTask, _ => Task.CompletedTask, new LocalizationService("en-US", preferencePath: null));
             View = new GalleryFieldEditorView { DataContext = Editor };
             var root = new Border { Child = View };
-            root.PointerPressed += (_, e) => {
-                if (e.Handled || !e.GetCurrentPoint(root).Properties.IsLeftButtonPressed) return;
-                for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent()) {
-                    if (visual is Button or TextBox) return;
+            root.PointerPressed += (_, e) =>
+            {
+                if (e.Handled || !e.GetCurrentPoint(root).Properties.IsLeftButtonPressed)
+                {
+                    return;
+                }
+
+                for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent())
+                {
+                    if (visual is Button or TextBox)
+                    {
+                        return;
+                    }
                 }
                 // MainWindow's root starts OS window dragging on unhandled presses, which swallows PointerReleased.
                 WindowMoveStarted = true;
@@ -193,16 +212,30 @@ public sealed class GalleryTextFieldInteractionTests {
             Window.UpdateLayout();
         }
 
-        public GalleryFieldEditorViewModel Editor { get; }
-        public GalleryFieldEditorView View { get; }
-        public Window Window { get; }
-        public bool WindowMoveStarted { get; private set; }
+        public GalleryFieldEditorViewModel Editor
+        {
+            get;
+        }
+        public GalleryFieldEditorView View
+        {
+            get;
+        }
+        public Window Window
+        {
+            get;
+        }
+        public bool WindowMoveStarted
+        {
+            get; private set;
+        }
         public Pointer Pointer { get; } = new(Pointer.GetNextFreeId(), PointerType.Mouse, true);
         public Border Box => View.FindControl<Border>("GalleryTextChipBox")!;
         public Button Add => View.FindControl<Button>("GalleryTextChipAdd")!;
         public Flyout Flyout => Assert.IsType<Flyout>(Add.Flyout);
-        public Border[] Chips {
-            get {
+        public Border[] Chips
+        {
+            get
+            {
                 Window.UpdateLayout();
                 return View.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("gallery-chip")).ToArray();
             }
@@ -211,20 +244,26 @@ public sealed class GalleryTextFieldInteractionTests {
         public Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)
             ?? throw new InvalidOperationException("The field control is detached.");
 
-        public async Task ReadyAsync() {
+        public async Task ReadyAsync()
+        {
             await Task.Delay(50, TestContext.Current.CancellationToken);
             await DrainAsync();
         }
 
         public Control Hit(Point point) => Assert.IsAssignableFrom<Control>(Window.InputHitTest(point));
 
-        public void ClickAt(Point point, bool leftButton = true) {
+        public void ClickAt(Point point, bool leftButton = true)
+        {
             WindowMoveStarted = false;
             Press(Hit(point), point, leftButton);
-            if (!WindowMoveStarted) Release(Pointer.Captured as Control ?? Hit(point), point, leftButton);
+            if (!WindowMoveStarted)
+            {
+                Release(Pointer.Captured as Control ?? Hit(point), point, leftButton);
+            }
         }
 
-        public void Click(Control source, bool leftButton = true) {
+        public void Click(Control source, bool leftButton = true)
+        {
             var point = ReferenceEquals(source, Box)
                 ? source.TranslatePoint(new Point(8, 2), Window)!.Value : Center(source);
             ClickAt(point, leftButton);
@@ -242,7 +281,8 @@ public sealed class GalleryTextFieldInteractionTests {
                 leftButton ? PointerUpdateKind.LeftButtonReleased : PointerUpdateKind.RightButtonReleased), KeyModifiers.None,
             leftButton ? MouseButton.Left : MouseButton.Right));
 
-        public void Dispose() {
+        public void Dispose()
+        {
             Pointer.Capture(null);
             Flyout.Hide();
             View.DataContext = null;

@@ -11,7 +11,8 @@ namespace watermark::core::detail {
 // Reject values at or above this bound before converting to int64_t.
 constexpr double two_pow_63 = 0x1p63;
 
-[[nodiscard]] static inline bool try_floor_to_int64(double value, std::int64_t& result) noexcept {
+[[nodiscard]] static inline bool try_floor_to_int64(double value, std::int64_t &result) noexcept
+{
     if (!std::isfinite(value)) {
         return false;
     }
@@ -26,7 +27,8 @@ constexpr double two_pow_63 = 0x1p63;
     return true;
 }
 
-[[nodiscard]] static inline bool try_ceil_to_int64(double value, std::int64_t& result) noexcept {
+[[nodiscard]] static inline bool try_ceil_to_int64(double value, std::int64_t &result) noexcept
+{
     if (!std::isfinite(value)) {
         return false;
     }
@@ -41,7 +43,8 @@ constexpr double two_pow_63 = 0x1p63;
     return true;
 }
 
-[[nodiscard]] static inline bool try_round_to_int64(double value, std::int64_t& result) noexcept {
+[[nodiscard]] static inline bool try_round_to_int64(double value, std::int64_t &result) noexcept
+{
     if (!std::isfinite(value)) {
         return false;
     }
@@ -56,4 +59,4 @@ constexpr double two_pow_63 = 0x1p63;
     return true;
 }
 
-}  // namespace watermark::core::detail
+} // namespace watermark::core::detail

@@ -19,7 +19,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class LogoSizePolicyTests {
+public sealed class LogoSizePolicyTests
+{
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Theory]
@@ -33,16 +34,19 @@ public sealed class LogoSizePolicyTests {
     [InlineData("", false, "")]
     [InlineData("not-a-size", false, "")]
     [InlineData("NaN", false, "")]
-    public void TryNormalize_handles_auto_rounding_clamping_and_invalid_inputs(string raw, bool expectedOk, string expectedNormalized) {
+    public void TryNormalize_handles_auto_rounding_clamping_and_invalid_inputs(string raw, bool expectedOk, string expectedNormalized)
+    {
         var ok = LogoSizePolicy.TryNormalize(raw, out var normalized);
         Assert.Equal(expectedOk, ok);
-        if (expectedOk) {
+        if (expectedOk)
+        {
             Assert.Equal(expectedNormalized, normalized);
         }
     }
 
     [Fact]
-    public void ResolveAutoHeight_prefers_known_container_width_falls_back_to_photo_and_allows_height_constraint_below_28() {
+    public void ResolveAutoHeight_prefers_known_container_width_falls_back_to_photo_and_allows_height_constraint_below_28()
+    {
         // 底部横栏：参考宽度 1000 du -> base 55 du；9:16 竖图参考宽度 562.5 -> base 30.9375 du
         Assert.Equal(55d, LogoSizePolicy.ResolveAutoHeight(1000, knownWidthDu: 1000, availableHeightDu: null), 4);
         Assert.Equal(562.5 * 0.055, LogoSizePolicy.ResolveAutoHeight(562.5, knownWidthDu: 562.5, availableHeightDu: null), 4);
@@ -61,7 +65,8 @@ public sealed class LogoSizePolicyTests {
     }
 
     [Fact]
-    public void ResolveOpticallyBalancedSize_compresses_wide_logos_and_caps_against_extreme_ratios_and_narrow_widths() {
+    public void ResolveOpticallyBalancedSize_compresses_wide_logos_and_caps_against_extreme_ratios_and_narrow_widths()
+    {
         // 1:1 方形标（如 Nikon）和竖标（如 Apple 0.82:1）保持目标高度，不放大
         var square = LogoSizePolicy.ResolveOpticallyBalancedSize(40, 1.0);
         Assert.Equal(40d, square.Width, 4);
@@ -92,7 +97,8 @@ public sealed class LogoSizePolicyTests {
     }
 
     [Fact]
-    public void Evaluator_and_plan_builder_apply_auto_known_space_without_dead_whitespace_or_cycles() {
+    public void Evaluator_and_plan_builder_apply_auto_known_space_without_dead_whitespace_or_cycles()
+    {
         var logos = new LogoRegistry();
         var lumix = logos.ResolveRequired("brand.lumix");
         var lumixRatio = (double)lumix.IntrinsicSize.WidthPx / (double)lumix.IntrinsicSize.HeightPx;
@@ -107,14 +113,19 @@ public sealed class LogoSizePolicyTests {
 
         // 1. 底部横栏：自动尺寸在 3:2 横图与 9:16 窄竖图下自适应且紧贴比例
         var autoLogo = new LogoNode { NodeId = "auto-logo", Source = new RegisteredLogoSource { AssetId = "brand.lumix" }, Size = null };
-        var bottomDef = baseDef with {
-            Frame = baseDef.Frame with {
-                Bottom = new InfoBarFrameEdge {
-                    Bar = new FrameInfoBar {
+        var bottomDef = baseDef with
+        {
+            Frame = baseDef.Frame with
+            {
+                Bottom = new InfoBarFrameEdge
+                {
+                    Bar = new FrameInfoBar
+                    {
                         Id = "bottom",
                         Background = new SolidBackground { Color = "#FFFFFFFF" },
                         Thickness = new ContentAxisSize(),
-                        Root = new ContainerNode {
+                        Root = new ContainerNode
+                        {
                             NodeId = "bottom-root",
                             Layout = new StackLayout { Direction = StackDirection.Horizontal },
                             Children = [new ChildSlot { Node = autoLogo }],
@@ -133,14 +144,19 @@ public sealed class LogoSizePolicyTests {
         Assert.True(landscapeBox.Height > portraitBox.Height);
 
         // 2. 极矮固定底栏（总厚 32，inset 0，padding 上下共 12 -> 可用高度 20 -> 期望压低至 15）
-        var crampedDef = baseDef with {
-            Frame = baseDef.Frame with {
-                Bottom = new InfoBarFrameEdge {
-                    Bar = new FrameInfoBar {
+        var crampedDef = baseDef with
+        {
+            Frame = baseDef.Frame with
+            {
+                Bottom = new InfoBarFrameEdge
+                {
+                    Bar = new FrameInfoBar
+                    {
                         Id = "cramped",
                         Background = new SolidBackground { Color = "#FFFFFFFF" },
                         Thickness = new FixedAxisSize { Value = new AbsoluteLength(32) },
-                        Root = new ContainerNode {
+                        Root = new ContainerNode
+                        {
                             NodeId = "cramped-root",
                             Layout = new StackLayout { Direction = StackDirection.Horizontal },
                             Padding = new Insets { Top = 6, Bottom = 6 },
@@ -158,15 +174,20 @@ public sealed class LogoSizePolicyTests {
         Assert.True(crampedBox.Height <= 20);
 
         // 3. 极窄左侧固定栏（内容宽 60 du）：受 availableWidthDu 封顶而不溢出
-        var narrowLeftDef = baseDef with {
-            Frame = baseDef.Frame with {
+        var narrowLeftDef = baseDef with
+        {
+            Frame = baseDef.Frame with
+            {
                 Bottom = new NoFrameEdge(),
-                Left = new InfoBarFrameEdge {
-                    Bar = new FrameInfoBar {
+                Left = new InfoBarFrameEdge
+                {
+                    Bar = new FrameInfoBar
+                    {
                         Id = "left",
                         Background = new SolidBackground { Color = "#FFFFFFFF" },
                         Thickness = new FixedAxisSize { Value = new AbsoluteLength(80) },
-                        Root = new ContainerNode {
+                        Root = new ContainerNode
+                        {
                             NodeId = "left-root",
                             Layout = new StackLayout { Direction = StackDirection.Vertical },
                             Padding = new Insets { Left = 10, Right = 10 },
@@ -182,7 +203,8 @@ public sealed class LogoSizePolicyTests {
         Assert.Equal(60d / lumixRatio, leftBox.Height, 3);
 
         // 4. Overlay 内部固定宽 300 du 的独立容器，嵌套在随内容 Overlay 中，能正确传递 300 du 参考宽
-        var overlayDef = baseDef with {
+        var overlayDef = baseDef with
+        {
             Overlays = [
                 new OverlayInfoBar {
                     Id = "overlay",
@@ -212,26 +234,34 @@ public sealed class LogoSizePolicyTests {
         Assert.Equal(expectedOverlay.Height, overlayBox.Height, 3);
 
         // 5. 手动单值（如 72 du）与旧模板双轴固定（如 Impression Frame 的 120×72）保持各自预期
-        var singleHeightLogo = autoLogo with {
+        var singleHeightLogo = autoLogo with
+        {
             NodeId = "manual-logo",
             Size = LogoSizePolicy.CreateNodeSize("72"),
         };
-        var legacyFixedLogo = new LogoNode {
+        var legacyFixedLogo = new LogoNode
+        {
             NodeId = "legacy-logo",
             Source = new RegisteredLogoSource { AssetId = "brand.nikon" },
-            Size = new NodeSize {
+            Size = new NodeSize
+            {
                 Width = new FixedAxisSize { Value = new AbsoluteLength(120) },
                 Height = new FixedAxisSize { Value = new AbsoluteLength(72) },
             },
         };
-        var mixedDef = bottomDef with {
-            Frame = bottomDef.Frame with {
-                Bottom = new InfoBarFrameEdge {
-                    Bar = new FrameInfoBar {
+        var mixedDef = bottomDef with
+        {
+            Frame = bottomDef.Frame with
+            {
+                Bottom = new InfoBarFrameEdge
+                {
+                    Bar = new FrameInfoBar
+                    {
                         Id = "bottom",
                         Background = new SolidBackground { Color = "#FFFFFFFF" },
                         Thickness = new ContentAxisSize(),
-                        Root = new ContainerNode {
+                        Root = new ContainerNode
+                        {
                             NodeId = "bottom-root",
                             Layout = new StackLayout { Direction = StackDirection.Horizontal },
                             Children = [
@@ -253,7 +283,8 @@ public sealed class LogoSizePolicyTests {
     }
 
     [Fact]
-    public Task LogoSizeEditor_handles_auto_label_presets_clamping_and_invalid_drafts() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task LogoSizeEditor_handles_auto_label_presets_clamping_and_invalid_drafts() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var host = new EditorHost();
         Assert.Equal("Auto", host.Input.Text);
         Assert.False(host.UnitLabel.IsVisible);
@@ -300,40 +331,54 @@ public sealed class LogoSizePolicyTests {
         Assert.False(host.UnitLabel.IsVisible);
     });
 
-    private static DuRect FindBox(LayoutBox root, string suffix) {
-        if (root.NodeId.EndsWith(":" + suffix, StringComparison.Ordinal)) {
+    private static DuRect FindBox(LayoutBox root, string suffix)
+    {
+        if (root.NodeId.EndsWith(":" + suffix, StringComparison.Ordinal))
+        {
             return root.Bounds;
         }
-        foreach (var child in root.Children) {
-            if (TryFindBox(child, suffix) is { } found) {
+        foreach (var child in root.Children)
+        {
+            if (TryFindBox(child, suffix) is { } found)
+            {
                 return found;
             }
         }
         throw new InvalidOperationException($"Layout box for '{suffix}' was not found.");
     }
 
-    private static DuRect? TryFindBox(LayoutBox box, string suffix) {
-        if (box.NodeId.EndsWith(":" + suffix, StringComparison.Ordinal)) {
+    private static DuRect? TryFindBox(LayoutBox box, string suffix)
+    {
+        if (box.NodeId.EndsWith(":" + suffix, StringComparison.Ordinal))
+        {
             return box.Bounds;
         }
-        foreach (var child in box.Children) {
-            if (TryFindBox(child, suffix) is { } found) {
+        foreach (var child in box.Children)
+        {
+            if (TryFindBox(child, suffix) is { } found)
+            {
                 return found;
             }
         }
         return null;
     }
 
-    private sealed class SizeModel : ViewModelBase {
+    private sealed class SizeModel : ViewModelBase
+    {
         private string _text = LogoSizePolicy.AutoToken;
-        public string Text { get => _text; set => SetProperty(ref _text, value); }
+        public string Text
+        {
+            get => _text; set => SetProperty(ref _text, value);
+        }
     }
 
-    private sealed class EditorHost : IDisposable {
+    private sealed class EditorHost : IDisposable
+    {
         private readonly Window _window;
         private readonly IDisposable _binding;
 
-        public EditorHost() {
+        public EditorHost()
+        {
             Editor = new LogoSizeEditor { DataContext = Model, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
             var binding = new Binding(nameof(SizeModel.Text)) { Source = Model };
             _binding = Editor.Bind(LogoSizeEditor.TextProperty, binding);
@@ -347,12 +392,25 @@ public sealed class LogoSizePolicyTests {
         }
 
         public SizeModel Model { get; } = new();
-        public LogoSizeEditor Editor { get; }
-        public TextBox Input { get; }
-        public TextBlock UnitLabel { get; }
-        public Button PresetButton { get; }
+        public LogoSizeEditor Editor
+        {
+            get;
+        }
+        public TextBox Input
+        {
+            get;
+        }
+        public TextBlock UnitLabel
+        {
+            get;
+        }
+        public Button PresetButton
+        {
+            get;
+        }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             ((Flyout)PresetButton.Flyout!).Hide();
             _window.Content = null;
             _binding.Dispose();

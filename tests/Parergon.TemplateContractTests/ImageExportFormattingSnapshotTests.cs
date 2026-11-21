@@ -6,21 +6,23 @@ using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
-using Parergon.App.Services;
 using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ImageExportFormattingSnapshotTests {
+public sealed class ImageExportFormattingSnapshotTests
+{
     [Theory]
     [InlineData("NIKON Zf")]
     [InlineData("NIKON Z50_2")]
-    public Task Batch_keeps_the_captured_formatting_policy_when_preferences_change_after_the_first_image(string model) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Batch_keeps_the_captured_formatting_policy_when_preferences_change_after_the_first_image(string model) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var configuration = new ApplicationConfigurationService(null, null);
         configuration.SetCameraModelSymbols(true);
         using var services = new ServiceCollection().AddWatermarkApplication()
@@ -29,11 +31,16 @@ public sealed class ImageExportFormattingSnapshotTests {
         var images = services.GetRequiredService<ImageService>();
         var exporter = services.GetRequiredService<IGalleryTemplateRenderService>();
         var serializer = services.GetRequiredService<TemplateDocumentSerializer>();
-        var snapshot = V8PipelineTestFixtures.Snapshot(new DesignTextContent {
+        var snapshot = V8PipelineTestFixtures.Snapshot(new DesignTextContent
+        {
             Segments = [new MetadataBinding { Field = "camera.model" }],
         });
-        var enabledSnapshot = serializer.CreateSnapshot(snapshot.Definition with {
-            Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = configuration.Configuration.Global.CameraModelSymbols },
+        var enabledSnapshot = serializer.CreateSnapshot(snapshot.Definition with
+        {
+            Formatting = snapshot.Definition.Formatting with
+            {
+                CameraModelSymbols = configuration.Configuration.Global.CameraModelSymbols
+            },
         });
         var source = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         var directory = Directory.CreateTempSubdirectory("ParergonExportSnapshot-").FullName;
@@ -51,16 +58,25 @@ public sealed class ImageExportFormattingSnapshotTests {
         Assert.Equal(1, enabled.Succeeded);
         var reported = new List<int>();
         var inputs = new List<GalleryPhotoRenderInput> { input, input with { PhotoId = "second" } };
-        var progress = new SynchronousProgress(value => {
+        var progress = new SynchronousProgress(value =>
+        {
             reported.Add(value.Completed);
-            if (value.Completed == 1) {
+            if (value.Completed == 1)
+            {
                 configuration.SetCameraModelSymbols(false);
                 // Only a separately captured design adopts new preferences. An in-flight
                 // batch has already captured both its inputs and their published formatting.
-                var changed = serializer.CreateSnapshot(snapshot.Definition with {
-                    Formatting = snapshot.Definition.Formatting with { CameraModelSymbols = false },
+                var changed = serializer.CreateSnapshot(snapshot.Definition with
+                {
+                    Formatting = snapshot.Definition.Formatting with
+                    {
+                        CameraModelSymbols = false
+                    },
                 });
-                inputs[1] = inputs[1] with { Snapshot = changed };
+                inputs[1] = inputs[1] with
+                {
+                    Snapshot = changed
+                };
             }
         });
         var batch = await exporter.ExportAsync(inputs, batchDirectory, OutputFormatMode.Png,
@@ -87,12 +103,15 @@ public sealed class ImageExportFormattingSnapshotTests {
         Assert.NotEqual(baseline, DecodePixelHash(Path.Combine(disabledDirectory, "nikon_watermarked.png"), images));
     });
 
-    private static string DecodePixelHash(string path, ImageService images) {
+    private static string DecodePixelHash(string path, ImageService images)
+    {
         var image = images.Open(path);
         var pathBytes = Encoding.UTF8.GetBytes(path);
         var pathPin = GCHandle.Alloc(pathBytes, GCHandleType.Pinned);
-        try {
-            var request = new NativeThumbnailRequestRaw {
+        try
+        {
+            var request = new NativeThumbnailRequestRaw
+            {
                 SourceImageFormat = NativePreviewSourceImageFormat.Png,
                 Orientation = NativePreviewImageOrientation.Normal,
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
@@ -107,23 +126,31 @@ public sealed class ImageExportFormattingSnapshotTests {
             hash.AppendData(BitConverter.GetBytes(frame.Width));
             hash.AppendData(BitConverter.GetBytes(frame.Height));
             var row = new byte[checked((int)frame.Width * 4)];
-            for (uint index = 0; index < frame.Height; index++) {
+            for (uint index = 0; index < frame.Height; index++)
+            {
                 Marshal.Copy(IntPtr.Add(frame.Data, checked((int)(index * frame.RowStride))), row, 0, row.Length);
                 hash.AppendData(row);
             }
             return Convert.ToHexString(hash.GetHashAndReset());
-        } finally {
+        }
+        finally
+        {
             pathPin.Free();
         }
     }
 
-    private sealed class CameraMetadataSource(string model) : IImageMetadataSource {
-        public ImageMetadata Read(ImageMetadataReadRequest request) => new() {
-            CameraMake = "NIKON CORPORATION", CameraModel = model, Orientation = 1,
+    private sealed class CameraMetadataSource(string model) : IImageMetadataSource
+    {
+        public ImageMetadata Read(ImageMetadataReadRequest request) => new()
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = model,
+            Orientation = 1,
         };
     }
 
-    private sealed class SynchronousProgress(Action<ExportProgress> report) : IProgress<ExportProgress> {
+    private sealed class SynchronousProgress(Action<ExportProgress> report) : IProgress<ExportProgress>
+    {
         public void Report(ExportProgress value) => report(value);
     }
 }

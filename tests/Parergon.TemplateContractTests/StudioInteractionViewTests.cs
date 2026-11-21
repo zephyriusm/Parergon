@@ -18,9 +18,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioInteractionViewTests {
+public sealed class StudioInteractionViewTests
+{
     [Fact]
-    public Task Toolbar_and_draft_feedback_remain_available_when_the_library_is_collapsed() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Toolbar_and_draft_feedback_remain_available_when_the_library_is_collapsed() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var localization = new LocalizationService("en-US", preferencePath: null);
         localization.Initialize();
         using var studio = StudioMinimumLoopTests.CreateWorkspace();
@@ -28,7 +30,8 @@ public sealed class StudioInteractionViewTests {
         studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         var view = new StudioView { DataContext = studio };
         var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             Arrange(window, view);
             Assert.False(studio.IsLibraryExpanded);
@@ -126,20 +129,24 @@ public sealed class StudioInteractionViewTests {
             Assert.False(studio.HasError, studio.ErrorMessage);
             Assert.False(studio.HasUnsavedChanges);
             Assert.Equal("Enter named", studio.ActiveDraft!.Metadata.Name);
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
     [Fact]
-    public Task Delayed_error_navigation_cannot_focus_a_replacement_drafts_field() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Delayed_error_navigation_cannot_focus_a_replacement_drafts_field() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         new LocalizationService("en-US", preferencePath: null).Initialize();
         using var studio = StudioMinimumLoopTests.CreateWorkspace();
         await studio.InitializeAsync(TestContext.Current.CancellationToken);
         studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         var view = new StudioView { DataContext = studio };
         var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             Arrange(window, view);
             var previous = studio.ActiveDraft;
@@ -155,13 +162,16 @@ public sealed class StudioInteractionViewTests {
             Assert.False(view.FindControl<Expander>("StudioTemplateDetails")!.IsExpanded);
             Assert.NotSame(view.FindControl<TextBox>("StudioTemplateNameInput"), window.FocusManager!.GetFocusedElement());
             Assert.False(studio.CanLocateError);
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
     [Fact]
-    public Task The_right_panel_shows_one_short_panel_for_the_selected_kind_of_object() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task The_right_panel_shows_one_short_panel_for_the_selected_kind_of_object() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         new LocalizationService("zh-CN", preferencePath: null).Initialize();
         using var studio = StudioMinimumLoopTests.CreateWorkspace();
         await studio.InitializeAsync(TestContext.Current.CancellationToken);
@@ -169,7 +179,8 @@ public sealed class StudioInteractionViewTests {
         var view = new StudioView { DataContext = studio };
         var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
         bool Shown(string name) => view.FindControl<Control>(name)!.IsEffectivelyVisible;
-        try {
+        try
+        {
             window.Show();
             // No tabs, no box group and no full inspector.
             Assert.Null(view.FindControl<TabControl>("StudioInspectorTabs"));
@@ -294,7 +305,8 @@ public sealed class StudioInteractionViewTests {
             var logoTint = view.FindControl<LogoTintEditor>("StudioLogoTintInput")!;
             var logoOpacity = view.FindControl<Control>("StudioLogoOpacityInput")!;
             var logoSize = view.FindControl<Control>("StudioLogoSizeInput")!;
-            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize }) {
+            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize })
+            {
                 Assert.Equal(logoSource.Bounds.Width, control.Bounds.Width, 1.0);
                 Assert.Equal(Left(logoSource) + logoSource.Bounds.Width, Left(control) + control.Bounds.Width, 1.0);
             }
@@ -303,7 +315,8 @@ public sealed class StudioInteractionViewTests {
             studio.ObjectPanel!.Tint = studio.ObjectPanel.TintOptions.Single(option => option.Value == "solid");
             studio.ObjectPanel!.TintColor = "#FFCCCCCC";
             await DrainAsync(window, view);
-            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize }) {
+            foreach (var control in new Control[] { logoTint, logoOpacity, logoSize })
+            {
                 Assert.Equal(logoSource.Bounds.Width, control.Bounds.Width, 1.0);
                 Assert.Equal(Left(logoSource) + logoSource.Bounds.Width, Left(control) + control.Bounds.Width, 1.0);
             }
@@ -334,7 +347,8 @@ public sealed class StudioInteractionViewTests {
             Assert.True(Shown("StudioAlignStretchHeight") && !Shown("StudioAlignStretchWidth"));
             // Every alignment button names what it does when pointed at, also while it is off.
             foreach (var name in new[] { "StudioAlignLeft", "StudioAlignCenter", "StudioAlignRight", "StudioAlignStretchWidth",
-                "StudioAlignTop", "StudioAlignMiddle", "StudioAlignBottom", "StudioAlignStretchHeight" }) {
+                "StudioAlignTop", "StudioAlignMiddle", "StudioAlignBottom", "StudioAlignStretchHeight" })
+            {
                 var button = view.FindControl<RadioButton>(name)!;
                 Assert.True(ToolTip.GetServiceEnabled(button) && ToolTip.GetShowOnDisabled(button), name);
                 Assert.NotNull(ToolTip.GetTip(button));
@@ -421,21 +435,29 @@ public sealed class StudioInteractionViewTests {
             var previewRight = preview.PointToScreen(new Point(preview.Bounds.Width, 0)).X;
             Assert.True(editor.PointToScreen(new Point(0, 0)).X >= previewRight, "The popup must not cover the preview.");
             Capture(view, "studio-panel-layout-overlay");
-            if (editor.GetVisualAncestors().LastOrDefault() is { } popup) Capture(popup, "studio-overlay-popup");
+            if (editor.GetVisualAncestors().LastOrDefault() is { } popup)
+            {
+                Capture(popup, "studio-overlay-popup");
+            }
+
             row.Flyout.Hide();
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
     [Fact]
-    public Task New_offers_five_starting_layouts_on_the_start_page_and_under_the_new_button() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task New_offers_five_starting_layouts_on_the_start_page_and_under_the_new_button() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         new LocalizationService("zh-CN", preferencePath: null).Initialize();
         using var studio = StudioMinimumLoopTests.CreateWorkspace();
         await studio.InitializeAsync(TestContext.Current.CancellationToken);
         var view = new StudioView { DataContext = studio };
         var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             await DrainAsync(window, view);
             var starters = view.GetVisualDescendants().OfType<ItemsControl>().Single(control => control.Name == "StudioNewStarters");
@@ -449,15 +471,22 @@ public sealed class StudioInteractionViewTests {
             await DrainAsync(window, view);
             var panel = (Control)((Flyout)button.Flyout).Content!;
             Assert.Equal(5, panel.GetVisualDescendants().OfType<StudioStarterTile>().Count());
-            if (panel.GetVisualAncestors().LastOrDefault() is { } popup) Capture(popup, "studio-new-popup");
+            if (panel.GetVisualAncestors().LastOrDefault() is { } popup)
+            {
+                Capture(popup, "studio-new-popup");
+            }
+
             button.Flyout.Hide();
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
     [Fact]
-    public Task Toolbar_delete_button_locks_for_built_in_draft_and_confirms_for_saved_user_template() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Toolbar_delete_button_locks_for_built_in_draft_and_confirms_for_saved_user_template() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var localization = new LocalizationService("zh-CN", preferencePath: null);
         localization.Initialize();
         var userDocument = StudioTestFixtures.Document();
@@ -468,7 +497,8 @@ public sealed class StudioInteractionViewTests {
             new StudioStructureEditor(serializer), serializer, localization);
         var view = new StudioView { DataContext = studio };
         var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
-        try {
+        try
+        {
             window.Show();
             // 1. 内置模板副本：删除按钮存在且置灰锁定，显示内置不可删提示 Tooltip。
             studio.OpenDraft(studio.CreateLibraryDraft(StudioTestFixtures.Document(builtIn: true)));
@@ -507,19 +537,23 @@ public sealed class StudioInteractionViewTests {
             Assert.False(studio.IsModalOpen);
             Assert.False(studio.HasDraft);
             Assert.Equal(userDocument.TemplateId, repository.DeletedTemplateId);
-        } finally {
+        }
+        finally
+        {
             window.Close();
         }
     });
 
-    internal static async Task DrainAsync(Window window, Control view) {
+    internal static async Task DrainAsync(Window window, Control view)
+    {
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Arrange(window, view);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Arrange(window, view);
     }
 
-    internal static void Arrange(Window window, Control content) {
+    internal static void Arrange(Window window, Control content)
+    {
         window.Measure(new Size(1280, 780));
         window.Arrange(new Rect(0, 0, 1280, 780));
         window.UpdateLayout();
@@ -528,9 +562,14 @@ public sealed class StudioInteractionViewTests {
         content.UpdateLayout();
     }
 
-    internal static void Capture(Visual view, string name) {
+    internal static void Capture(Visual view, string name)
+    {
         var directory = Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY");
-        if (string.IsNullOrWhiteSpace(directory)) return;
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return;
+        }
+
         Directory.CreateDirectory(directory);
         using var bitmap = new RenderTargetBitmap(new PixelSize(1280, 780));
         bitmap.Render(view);

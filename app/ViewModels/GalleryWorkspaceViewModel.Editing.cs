@@ -4,11 +4,13 @@ using Parergon.App.Services.Fonts;
 
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryWorkspaceViewModel {
+public sealed partial class GalleryWorkspaceViewModel
+{
     private FontRegistry? _fieldFonts;
     private IFontFallbackHintService? _fieldFontHints;
 
-    private void InitializeInstanceEditing(FontRegistry? fonts, IFontFallbackHintService? fontHints) {
+    private void InitializeInstanceEditing(FontRegistry? fonts, IFontFallbackHintService? fontHints)
+    {
         _fieldFonts = fonts;
         _fieldFontHints = fontHints;
     }
@@ -17,24 +19,51 @@ public sealed partial class GalleryWorkspaceViewModel {
 
     private void RefreshInstanceEditingState() => OnPropertyChanged(nameof(HasClosePendingInputs));
 
-    private async Task ApplyBufferedFieldsAsync(GalleryFieldEditorViewModel field) {
-        if (!CanEditInstanceFields || !Fields.Contains(field)) return;
-        try {
+    private async Task ApplyBufferedFieldsAsync(GalleryFieldEditorViewModel field)
+    {
+        if (!CanEditInstanceFields || !Fields.Contains(field))
+        {
+            return;
+        }
+
+        try
+        {
             var changed = Fields.Where(editor => editor.IsDirty).ToArray();
-            if (changed.Length == 0) return;
+            if (changed.Length == 0)
+            {
+                return;
+            }
+
             await CommitFieldChangesAsync(changed.Select(editor => editor.Capture()).ToArray(), [], changed);
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed)
+            {
+                SetError(exception.Message);
+            }
+        }
     }
 
     private Task ResetSingleFieldAsync(GalleryFieldEditorViewModel field) => !Fields.Contains(field) ? Task.CompletedTask : ResetFieldsAsync([field]);
-    private Task ResetFieldsAsync(IReadOnlyList<GalleryFieldEditorViewModel> fields) {
-        if (!CanEditInstanceFields || fields.Count == 0) return Task.CompletedTask;
+    private Task ResetFieldsAsync(IReadOnlyList<GalleryFieldEditorViewModel> fields)
+    {
+        if (!CanEditInstanceFields || fields.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
         return CommitFieldChangesAsync([], fields.Select(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property)).ToArray(), fields);
     }
 
     private async Task CommitFieldChangesAsync(IReadOnlyList<GalleryFieldOverride> edits, IReadOnlyList<GalleryFieldKey> resets,
-        IReadOnlyList<GalleryFieldEditorViewModel> affected) {
-        if (!CanEditInstanceFields || Session.SelectedImage is not { WatermarkInstance: { } instance } photo) return;
+        IReadOnlyList<GalleryFieldEditorViewModel> affected)
+    {
+        if (!CanEditInstanceFields || Session.SelectedImage is not { WatermarkInstance: { } instance } photo)
+        {
+            return;
+        }
+
         CancelAutoEdits();
         // Reset also discards the visible buffers, so undo must restore them.
         // Applying inputs keeps its existing history of the previously committed value.
@@ -46,7 +75,8 @@ public sealed partial class GalleryWorkspaceViewModel {
         var keys = affected.Select(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property)).ToHashSet();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         SetBusy(true);
-        try {
+        try
+        {
             var candidate = _instances.CaptureCandidate(instance, edits, resets);
             var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
             await _renderer.ValidateAsync(input, cancellation.Token);
@@ -54,27 +84,53 @@ public sealed partial class GalleryWorkspaceViewModel {
             cancellation.Token.ThrowIfCancellationRequested();
             if (_disposed || context != _contextRevision || !Session.Images.Contains(photo) || photo.Version != version
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
-                || inputRevisions.Any(item => item.Editor.InputRevision != item.Revision)) {
+                || inputRevisions.Any(item => item.Editor.InputRevision != item.Revision))
+            {
                 throw new InvalidOperationException(Text("Gallery_StaleOperation", "The captured photos or inputs changed. Try again."));
             }
             var retained = editors.Where(editor => !keys.Contains(new(editor.Field.Target, editor.Field.Rule.Property)))
                 .ToDictionary(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property), editor => editor.CaptureInputBuffer());
             var current = ReferenceEquals(Session.SelectedImage, photo);
-            CommitWithPeers(photo, instance, candidate, before, peers, () => {
+            CommitWithPeers(photo, instance, candidate, before, peers, () =>
+            {
                 ForgetFields(instance.InstanceId);
-                if (current) RefreshFields();
-                else _fieldEditors[instance.InstanceId] = (instance.EditRevision, _instances.GetFields(instance).Select(field =>
+                if (current)
+                {
+                    RefreshFields();
+                }
+                else
+                {
+                    _fieldEditors[instance.InstanceId] = (instance.EditRevision, _instances.GetFields(instance).Select(field =>
                     new GalleryFieldEditorViewModel(field, _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property),
                         ApplyFieldAsync, ResetFieldAsync, _localization, _logos, instance.Snapshot.Definition, _fieldFonts, _fieldFontHints)).ToList());
-                foreach (var editor in _fieldEditors[instance.InstanceId].Fields) {
-                    if (retained.TryGetValue(new(editor.Field.Target, editor.Field.Rule.Property), out var buffer)) editor.RestoreInputBuffer(buffer);
+                }
+
+                foreach (var editor in _fieldEditors[instance.InstanceId].Fields)
+                {
+                    if (retained.TryGetValue(new(editor.Field.Target, editor.Field.Rule.Property), out var buffer))
+                    {
+                        editor.RestoreInputBuffer(buffer);
+                    }
                 }
             });
             SetError("");
             RefreshInstanceEditingState();
-            if (current) { InvalidatePreview(); RequestPreview(_currentSource); }
-        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
-        } catch (Exception exception) { if (!_disposed) SetError(exception.Message); }
+            if (current)
+            {
+                InvalidatePreview();
+                RequestPreview(_currentSource);
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed)
+            {
+                SetError(exception.Message);
+            }
+        }
         finally { SetBusy(false); RefreshInstanceEditingState(); }
     }
 }

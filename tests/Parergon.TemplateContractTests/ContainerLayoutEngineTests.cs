@@ -4,11 +4,13 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerLayoutEngineTests {
+public sealed class ContainerLayoutEngineTests
+{
     private readonly ContainerLayoutEngine _engine = new();
 
     [Fact]
-    public void Fill_weights_redistribute_space_after_a_sibling_reaches_its_maximum() {
+    public void Fill_weights_redistribute_space_after_a_sibling_reaches_its_maximum()
+    {
         var root = Stack(
             Slot("fixed", width: LayoutAxisSize.Fixed(10)),
             Slot("limited", width: LayoutAxisSize.Fill(weight: 1, max: 20)),
@@ -23,8 +25,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Space_shortage_preserves_fixed_and_content_sizes_and_uses_signed_alignment() {
-        var root = Stack(Slot("fixed", width: LayoutAxisSize.Fixed(80)), Slot("natural")) with {
+    public void Space_shortage_preserves_fixed_and_content_sizes_and_uses_signed_alignment()
+    {
+        var root = Stack(Slot("fixed", width: LayoutAxisSize.Fixed(80)), Slot("natural")) with
+        {
             MainAlignment = LayoutAlignment.Center,
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(40, 10));
@@ -38,7 +42,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Fill_minimum_is_not_compressed_when_fixed_content_already_uses_the_available_space() {
+    public void Fill_minimum_is_not_compressed_when_fixed_content_already_uses_the_available_space()
+    {
         var root = Stack(Slot("fixed", width: LayoutAxisSize.Fixed(90)),
             Slot("fill", width: LayoutAxisSize.Fill(min: 25)));
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(10, 10));
@@ -50,8 +55,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Padding_and_a_single_interior_gap_are_counted_once() {
-        var root = Stack(Slot("first"), Slot("second")) with {
+    public void Padding_and_a_single_interior_gap_are_counted_once()
+    {
+        var root = Stack(Slot("first"), Slot("second")) with
+        {
             Gap = 3,
             Padding = new DuInsets(2, 4, 6, 8),
         };
@@ -67,8 +74,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Content_constraints_apply_to_the_outer_box_after_padding_is_added() {
-        var padded = new LayoutContainer("padded") {
+    public void Content_constraints_apply_to_the_outer_box_after_padding_is_added()
+    {
+        var padded = new LayoutContainer("padded")
+        {
             Padding = DuInsets.Uniform(4),
             CrossAlignment = LayoutAlignment.Start,
             Children = [Slot("content")],
@@ -82,7 +91,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Cross_axis_fill_fills_each_child_without_competing_with_its_siblings() {
+    public void Cross_axis_fill_fills_each_child_without_competing_with_its_siblings()
+    {
         var root = Stack(Slot("first", height: LayoutAxisSize.Fill()),
             Slot("second", height: LayoutAxisSize.Fill()));
         var measurement = _engine.Measure(root, Definite(100, 30), Natural(10, 5));
@@ -93,8 +103,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Empty_content_tracks_do_not_add_leading_or_trailing_grid_gaps() {
-        var root = new LayoutContainer("root") {
+    public void Empty_content_tracks_do_not_add_leading_or_trailing_grid_gaps()
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Gap = 5,
             Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Fixed(20), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
@@ -111,8 +123,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void An_explicit_empty_fill_track_reserves_space_in_a_definite_grid() {
-        var root = new LayoutContainer("root") {
+    public void An_explicit_empty_fill_track_reserves_space_in_a_definite_grid()
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Gap = 5,
             Columns = [LayoutAxisSize.Fill(), LayoutAxisSize.Content()],
@@ -130,8 +144,10 @@ public sealed class ContainerLayoutEngineTests {
     [InlineData(20, 15)]
     [InlineData(26, 15)]
     [InlineData(40, 30)]
-    public void A_zero_fill_track_does_not_add_gaps_or_gain_space_during_arrangement(double width, double rightX) {
-        var root = new LayoutContainer("root") {
+    public void A_zero_fill_track_does_not_add_gaps_or_gain_space_during_arrangement(double width, double rightX)
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Gap = 5,
             Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Fill(), LayoutAxisSize.Content()],
@@ -150,7 +166,8 @@ public sealed class ContainerLayoutEngineTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void An_intrinsic_maximum_does_not_make_parent_ratio_or_fill_definite(bool ratio) {
+    public void An_intrinsic_maximum_does_not_make_parent_ratio_or_fill_definite(bool ratio)
+    {
         var width = ratio
             ? LayoutAxisSize.Fixed(new LayoutLength(0.5, LayoutLengthReference.ParentWidth))
             : LayoutAxisSize.Fill();
@@ -164,8 +181,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void A_content_grid_cell_cannot_borrow_the_grids_definite_width_for_a_parent_ratio() {
-        var root = new LayoutContainer("root") {
+    public void A_content_grid_cell_cannot_borrow_the_grids_definite_width_for_a_parent_ratio()
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Columns = [LayoutAxisSize.Content()],
             Rows = [LayoutAxisSize.Fixed(10)],
@@ -179,7 +198,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Photo_relative_lengths_remain_resolvable_on_an_intrinsic_parent_axis() {
+    public void Photo_relative_lengths_remain_resolvable_on_an_intrinsic_parent_axis()
+    {
         var root = Stack(Slot("photo-width",
             width: LayoutAxisSize.Fixed(new LayoutLength(0.5, LayoutLengthReference.PhotoWidth))));
         var measurement = _engine.Measure(root, Intrinsic(), Natural(10, 8));
@@ -188,11 +208,20 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Hidden_and_disabled_subtrees_are_not_measured_or_given_gaps() {
-        var hidden = Stack(Slot("hidden-child")) with { Id = "hidden", Visible = false };
+    public void Hidden_and_disabled_subtrees_are_not_measured_or_given_gaps()
+    {
+        var hidden = Stack(Slot("hidden-child")) with
+        {
+            Id = "hidden",
+            Visible = false
+        };
         var root = Stack(new LayoutChildSlot(hidden),
-            new LayoutChildSlot(new LayoutLeaf("disabled") { Enabled = false }), Slot("visible")) with { Gap = 8 };
-        var measurer = new LeafMeasurer(leaf => {
+            new LayoutChildSlot(new LayoutLeaf("disabled") { Enabled = false }), Slot("visible")) with
+        {
+            Gap = 8
+        };
+        var measurer = new LeafMeasurer(leaf =>
+        {
             Assert.Equal("visible", leaf.Id);
             return new LayoutLeafMeasurement(new DuSize(10, 5));
         });
@@ -208,9 +237,13 @@ public sealed class ContainerLayoutEngineTests {
     [InlineData(LayoutEmptyBehavior.Collapse, 10, 1)]
     [InlineData(LayoutEmptyBehavior.Keep, 25, 2)]
     public void Empty_keep_preserves_its_box_while_collapse_removes_the_box_and_gap(
-        LayoutEmptyBehavior emptyBehavior, double expectedWidth, int expectedChildren) {
+        LayoutEmptyBehavior emptyBehavior, double expectedWidth, int expectedChildren)
+    {
         var empty = new LayoutLeaf("empty") { EmptyBehavior = emptyBehavior };
-        var root = Stack(new LayoutChildSlot(empty) { Width = LayoutAxisSize.Fixed(12) }, Slot("content")) with { Gap = 3 };
+        var root = Stack(new LayoutChildSlot(empty) { Width = LayoutAxisSize.Fixed(12) }, Slot("content")) with
+        {
+            Gap = 3
+        };
         var measurer = new LeafMeasurer(leaf => leaf.Id == "empty"
             ? new LayoutLeafMeasurement(new DuSize(0, 8), HasContent: false)
             : new LayoutLeafMeasurement(new DuSize(10, 8)));
@@ -223,8 +256,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Empty_keep_container_preserves_padding_without_claiming_semantic_content() {
-        var root = new LayoutContainer("root") {
+    public void Empty_keep_container_preserves_padding_without_claiming_semantic_content()
+    {
+        var root = new LayoutContainer("root")
+        {
             EmptyBehavior = LayoutEmptyBehavior.Keep,
             Padding = DuInsets.Uniform(4),
         };
@@ -236,7 +271,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void An_empty_root_does_not_gain_layout_content_from_its_external_definite_box() {
+    public void An_empty_root_does_not_gain_layout_content_from_its_external_definite_box()
+    {
         var root = new LayoutContainer("root") { EmptyBehavior = LayoutEmptyBehavior.Keep };
         var measurement = _engine.Measure(root, Definite(100, 40), Natural(0, 0));
 
@@ -246,10 +282,13 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void An_empty_kept_child_preserves_its_explicit_layout_box() {
+    public void An_empty_kept_child_preserves_its_explicit_layout_box()
+    {
         var child = new LayoutContainer("kept") { EmptyBehavior = LayoutEmptyBehavior.Keep };
-        var root = Stack(new LayoutChildSlot(child) {
-            Width = LayoutAxisSize.Fixed(10), Height = LayoutAxisSize.Fixed(10),
+        var root = Stack(new LayoutChildSlot(child)
+        {
+            Width = LayoutAxisSize.Fixed(10),
+            Height = LayoutAxisSize.Fixed(10),
         });
         var measurement = _engine.Measure(root, Definite(100, 40), Natural(0, 0));
 
@@ -258,14 +297,18 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void A_visible_descendant_cannot_escape_an_ancestors_clip_or_the_hard_clip() {
-        var nested = new LayoutContainer("visible-container") {
+    public void A_visible_descendant_cannot_escape_an_ancestors_clip_or_the_hard_clip()
+    {
+        var nested = new LayoutContainer("visible-container")
+        {
             Overflow = LayoutOverflow.Visible,
             CrossAlignment = LayoutAlignment.Start,
             Children = [Slot("large-leaf", LayoutAxisSize.Fixed(60), LayoutAxisSize.Fixed(60))],
         };
-        var root = Stack(new LayoutChildSlot(nested) {
-            Width = LayoutAxisSize.Fixed(50), Height = LayoutAxisSize.Fixed(50),
+        var root = Stack(new LayoutChildSlot(nested)
+        {
+            Width = LayoutAxisSize.Fixed(50),
+            Height = LayoutAxisSize.Fixed(50),
         });
         var measurement = _engine.Measure(root, Definite(20, 20), Natural(60, 60));
         var box = _engine.Arrange(measurement, new DuRect(0, 0, 20, 20), new DuRect(5, 5, 8, 8));
@@ -276,8 +319,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Grid_cells_do_not_create_an_extra_clipping_boundary() {
-        var root = new LayoutContainer("root") {
+    public void Grid_cells_do_not_create_an_extra_clipping_boundary()
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Columns = [LayoutAxisSize.Fixed(10)],
             Rows = [LayoutAxisSize.Fixed(10)],
@@ -293,8 +338,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void A_leaf_does_not_add_a_clip_boundary_to_its_fixed_allocation() {
-        var root = Stack(Slot("wide-ink", LayoutAxisSize.Fixed(10), LayoutAxisSize.Fixed(10))) with {
+    public void A_leaf_does_not_add_a_clip_boundary_to_its_fixed_allocation()
+    {
+        var root = Stack(Slot("wide-ink", LayoutAxisSize.Fixed(10), LayoutAxisSize.Fixed(10))) with
+        {
             Overflow = LayoutOverflow.Visible,
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(50, 10));
@@ -309,8 +356,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void A_box_fully_outside_the_effective_clip_has_no_visible_area() {
-        var root = Stack(Slot("outside", LayoutAxisSize.Fixed(10), LayoutAxisSize.Fixed(10))) with {
+    public void A_box_fully_outside_the_effective_clip_has_no_visible_area()
+    {
+        var root = Stack(Slot("outside", LayoutAxisSize.Fixed(10), LayoutAxisSize.Fixed(10))) with
+        {
             MainAlignment = LayoutAlignment.End,
             Overflow = LayoutOverflow.Visible,
         };
@@ -324,7 +373,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Zero_area_allocation_produces_no_drawable_child_area() {
+    public void Zero_area_allocation_produces_no_drawable_child_area()
+    {
         var root = Stack(Slot("fill", LayoutAxisSize.Fill(), LayoutAxisSize.Fill()));
         var measurement = _engine.Measure(root, Definite(0, 10), Natural(10, 10));
         var box = _engine.Arrange(measurement, new DuRect(0, 0, 0, 10), new DuRect(0, 0, 0, 10));
@@ -334,8 +384,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Separator_uses_one_maximum_gap_slot_and_does_not_enlarge_natural_cross_size() {
-        var root = Stack(Slot("first"), Slot("second")) with {
+    public void Separator_uses_one_maximum_gap_slot_and_does_not_enlarge_natural_cross_size()
+    {
+        var root = Stack(Slot("first"), Slot("second")) with
+        {
             Gap = 4,
             Separator = new LayoutSeparator(2, CrossSize: 100),
         };
@@ -351,9 +403,11 @@ public sealed class ContainerLayoutEngineTests {
     [InlineData(LayoutLeafKind.Spacer)]
     [InlineData(LayoutLeafKind.Rule)]
     [InlineData(LayoutLeafKind.Content)]
-    public void Spacer_rule_and_kept_empty_boxes_are_separator_barriers(LayoutLeafKind barrierKind) {
+    public void Spacer_rule_and_kept_empty_boxes_are_separator_barriers(LayoutLeafKind barrierKind)
+    {
         var barrier = new LayoutLeaf("barrier", barrierKind) { EmptyBehavior = LayoutEmptyBehavior.Keep };
-        var root = Stack(Slot("first"), new LayoutChildSlot(barrier), Slot("second")) with {
+        var root = Stack(Slot("first"), new LayoutChildSlot(barrier), Slot("second")) with
+        {
             Gap = 2,
             Separator = new LayoutSeparator(4),
         };
@@ -368,8 +422,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Collapsed_empty_nodes_are_removed_before_separator_adjacency_is_decided() {
-        var root = Stack(Slot("first"), Slot("empty"), Slot("second")) with {
+    public void Collapsed_empty_nodes_are_removed_before_separator_adjacency_is_decided()
+    {
+        var root = Stack(Slot("first"), Slot("empty"), Slot("second")) with
+        {
             Gap = 2,
             Separator = new LayoutSeparator(4),
         };
@@ -383,7 +439,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Duplicate_node_ids_are_rejected_before_leaf_measurement() {
+    public void Duplicate_node_ids_are_rejected_before_leaf_measurement()
+    {
         var root = Stack(Slot("duplicate"), Slot("duplicate"));
         var measurer = Natural(10, 10);
 
@@ -394,11 +451,14 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void A_node_cannot_be_owned_by_two_different_containers() {
+    public void A_node_cannot_be_owned_by_two_different_containers()
+    {
         var shared = new LayoutLeaf("shared");
-        var root = Stack(new LayoutChildSlot(new LayoutContainer("first-parent") {
+        var root = Stack(new LayoutChildSlot(new LayoutContainer("first-parent")
+        {
             Children = [new LayoutChildSlot(shared)],
-        }), new LayoutChildSlot(new LayoutContainer("second-parent") {
+        }), new LayoutChildSlot(new LayoutContainer("second-parent")
+        {
             Children = [new LayoutChildSlot(shared)],
         }));
 
@@ -408,7 +468,8 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Cyclic_container_ownership_is_reported_with_a_path() {
+    public void Cyclic_container_ownership_is_reported_with_a_path()
+    {
         var children = new List<LayoutChildSlot>();
         var root = new LayoutContainer("root") { Children = children };
         children.Add(new LayoutChildSlot(root));
@@ -419,8 +480,10 @@ public sealed class ContainerLayoutEngineTests {
     }
 
     [Fact]
-    public void Grid_rejects_two_nodes_in_the_same_explicit_cell() {
-        var root = new LayoutContainer("root") {
+    public void Grid_rejects_two_nodes_in_the_same_explicit_cell()
+    {
+        var root = new LayoutContainer("root")
+        {
             Kind = LayoutContainerKind.Grid,
             Columns = [LayoutAxisSize.Content()],
             Rows = [LayoutAxisSize.Content()],
@@ -432,13 +495,15 @@ public sealed class ContainerLayoutEngineTests {
         Assert.NotEmpty(exception.Path);
     }
 
-    private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root") {
+    private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root")
+    {
         Direction = LayoutStackDirection.Horizontal,
         CrossAlignment = LayoutAlignment.Start,
         Children = children,
     };
 
-    private static LayoutChildSlot Slot(string id, LayoutAxisSize? width = null, LayoutAxisSize? height = null) => new(new LayoutLeaf(id)) {
+    private static LayoutChildSlot Slot(string id, LayoutAxisSize? width = null, LayoutAxisSize? height = null) => new(new LayoutLeaf(id))
+    {
         Width = width ?? LayoutAxisSize.Content(),
         Height = height ?? LayoutAxisSize.Content(),
     };
@@ -452,10 +517,12 @@ public sealed class ContainerLayoutEngineTests {
 
     private static LeafMeasurer Natural(double width, double height) => new(_ => new LayoutLeafMeasurement(new DuSize(width, height)));
 
-    private sealed class LeafMeasurer(Func<LayoutLeaf, LayoutLeafMeasurement> measure) : ILayoutLeafMeasurer {
+    private sealed class LeafMeasurer(Func<LayoutLeaf, LayoutLeafMeasurement> measure) : ILayoutLeafMeasurer
+    {
         public List<string> Calls { get; } = [];
 
-        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) {
+        public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
+        {
             Calls.Add(leaf.Id);
             return measure(leaf);
         }

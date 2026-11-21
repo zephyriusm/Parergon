@@ -18,7 +18,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class LayeredPreviewRenderingTests {
+public sealed class LayeredPreviewRenderingTests
+{
     [Theory]
     [InlineData("minimal")]
     [InlineData("classic_camera")]
@@ -26,7 +27,8 @@ public sealed class LayeredPreviewRenderingTests {
     [InlineData("card_frame")]
     [InlineData("impression_frame")]
     [InlineData("overlay_frame")]
-    public void Cached_preview_matches_full_pixels_for_all_templates_and_metadata_edits(string name) {
+    public void Cached_preview_matches_full_pixels_for_all_templates_and_metadata_edits(string name)
+    {
         AvaloniaTestRuntime.EnsureInitialized();
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
@@ -45,16 +47,22 @@ public sealed class LayeredPreviewRenderingTests {
         Assert.InRange(warm.Layers.CachedPixelBytes, 1UL, 128UL * 1024 * 1024);
         Assert.Equal(1U, warm.Layers.CachedBases);
 
-        var edited = source.WithMetadata(new ImageMetadata {
-            CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z fc", Iso = 800,
-            FocalLengthMillimeters = 50, Aperture = 8, ShutterSpeedSeconds = 0.008m,
+        var edited = source.WithMetadata(new ImageMetadata
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "NIKON Z fc",
+            Iso = 800,
+            FocalLengthMillimeters = 50,
+            Aperture = 8,
+            ShutterSpeedSeconds = 0.008m,
         });
         var editedPlan = V8PipelineTestFixtures.Plan(services, edited, name);
         var editedFull = Render(services, editedPlan, proxy, layers: false);
         var editedLayered = Render(services, editedPlan, proxy, layers: true);
         Assert.Equal(editedFull.Pixels, editedLayered.Pixels);
         Assert.Equal("NIKON Z50_2", source.Metadata.CameraModel);
-        if (name == "classic_camera") {
+        if (name == "classic_camera")
+        {
             Assert.True(editedLayered.Layers!.BaseReused);
             Assert.NotEqual(expected.Pixels, editedLayered.Pixels);
         }
@@ -65,10 +73,15 @@ public sealed class LayeredPreviewRenderingTests {
     }
 
     [Fact]
-    public async Task Direct_ui_alpha_composition_changes_the_current_linear_light_result() {
-        await AvaloniaTestRuntime.RunAsync(() => {
-            var panel = new Border {
-                Width = 16, Height = 16, Background = Brushes.Black,
+    public async Task Direct_ui_alpha_composition_changes_the_current_linear_light_result()
+    {
+        await AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var panel = new Border
+            {
+                Width = 16,
+                Height = 16,
+                Background = Brushes.Black,
                 Child = new Border { Background = new SolidColorBrush(Color.FromArgb(128, 255, 255, 255)) },
             };
             panel.Measure(new Size(16, 16));
@@ -88,13 +101,15 @@ public sealed class LayeredPreviewRenderingTests {
     }
 
     [Fact]
-    public void Layer_statistics_match_the_fixed_native_ABI() {
+    public void Layer_statistics_match_the_fixed_native_ABI()
+    {
         Assert.Equal(32, Marshal.SizeOf<NativePreviewLayerStatisticsRaw>());
         Assert.Equal(28, Marshal.OffsetOf<NativePreviewLayerStatisticsRaw>(nameof(NativePreviewLayerStatisticsRaw.BaseReused)).ToInt32());
     }
 
     private static (byte[] Pixels, PreviewLayerTiming? Layers) Render(
-        IServiceProvider services, ContainerNativePlan plan, ManagedNativePreviewProxy proxy, bool layers) {
+        IServiceProvider services, ContainerNativePlan plan, ManagedNativePreviewProxy proxy, bool layers)
+    {
         var rendered = V8PipelineTestFixtures.Render(services, plan, proxy, layers);
         using var bitmap = rendered.Bitmap;
         var stats = rendered.Layers;
@@ -102,23 +117,33 @@ public sealed class LayeredPreviewRenderingTests {
             stats.CachedBases, stats.BaseRenderMicroseconds / 1000d, stats.ContentRenderMicroseconds / 1000d) : null);
     }
 
-    private static byte[] ReadPixels(Bitmap bitmap) {
+    private static byte[] ReadPixels(Bitmap bitmap)
+    {
         var stride = bitmap.PixelSize.Width * 4;
         var pixels = new byte[stride * bitmap.PixelSize.Height];
         var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try {
+        try
+        {
             bitmap.CopyPixels(new Avalonia.PixelRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
                 pin.AddrOfPinnedObject(), pixels.Length, stride);
             return pixels;
-        } finally {
+        }
+        finally
+        {
             pin.Free();
         }
     }
 
-    private sealed class SampleMetadata : IImageMetadataSource {
-        public ImageMetadata Read(ImageMetadataReadRequest request) => new() {
-            CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
-            FocalLengthMillimeters = 35, Aperture = 5.6, ShutterSpeedSeconds = 0.004m,
+    private sealed class SampleMetadata : IImageMetadataSource
+    {
+        public ImageMetadata Read(ImageMetadataReadRequest request) => new()
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "NIKON Z50_2",
+            Iso = 100,
+            FocalLengthMillimeters = 35,
+            Aperture = 5.6,
+            ShutterSpeedSeconds = 0.004m,
         };
     }
 }

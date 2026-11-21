@@ -7,14 +7,18 @@ using Avalonia.Interactivity;
 namespace Parergon.App.Views;
 
 /// <summary>Resets on the second press before the Slider or its Thumb can change the value.</summary>
-public sealed class SliderResetBehavior : AvaloniaObject {
+public sealed class SliderResetBehavior : AvaloniaObject
+{
     public static readonly AttachedProperty<ICommand?> CommandProperty =
         AvaloniaProperty.RegisterAttached<SliderResetBehavior, Slider, ICommand?>("Command");
 
-    static SliderResetBehavior() {
-        CommandProperty.Changed.AddClassHandler<Slider>((slider, _) => {
+    static SliderResetBehavior()
+    {
+        CommandProperty.Changed.AddClassHandler<Slider>((slider, _) =>
+        {
             slider.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
-            if (GetCommand(slider) is not null) {
+            if (GetCommand(slider) is not null)
+            {
                 slider.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
             }
         });
@@ -24,12 +28,14 @@ public sealed class SliderResetBehavior : AvaloniaObject {
 
     public static void SetCommand(Slider slider, ICommand? value) => slider.SetValue(CommandProperty, value);
 
-    private static void OnPointerPressed(object? sender, PointerPressedEventArgs e) {
+    private static void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
         if (sender is not Slider { IsEffectivelyEnabled: true } slider
             || e.ClickCount != 2
             || !e.GetCurrentPoint(slider).Properties.IsLeftButtonPressed
             || GetCommand(slider) is not { } command
-            || !command.CanExecute(null)) {
+            || !command.CanExecute(null))
+        {
             return;
         }
 

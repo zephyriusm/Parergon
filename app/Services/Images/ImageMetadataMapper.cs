@@ -8,15 +8,19 @@ namespace Parergon.App.Services.Images;
 /// Legacy MetadataExtractor normalization retained for callers that opt into
 /// that backend. ExifToolMetadataMapper is the Windows production mapper.
 /// </summary>
-internal static class ImageMetadataMapper {
+internal static class ImageMetadataMapper
+{
     public static ImageMetadata Map(
         IEnumerable<KeyValuePair<string, string>> rawTags,
-        IEnumerable<string>? warnings = null) {
+        IEnumerable<string>? warnings = null)
+    {
         ArgumentNullException.ThrowIfNull(rawTags);
 
         var copiedTags = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, value) in rawTags) {
-            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value)) {
+        foreach (var (key, value) in rawTags)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
+            {
                 copiedTags[key] = value;
             }
         }
@@ -25,7 +29,8 @@ internal static class ImageMetadataMapper {
             .Where(static warning => !string.IsNullOrWhiteSpace(warning))
             .ToArray();
 
-        return new ImageMetadata {
+        return new ImageMetadata
+        {
             CameraMake = FindValue(copiedTags, "Exif IFD0.Make"),
             CameraModel = FindValue(copiedTags, "Exif IFD0.Model", "Exif SubIFD.Unique Camera Model"),
             LensMake = FindValue(copiedTags, "Exif SubIFD.Lens Make"),
@@ -49,9 +54,12 @@ internal static class ImageMetadataMapper {
 
     private static string? FindValue(
         IReadOnlyDictionary<string, string> values,
-        params string[] keys) {
-        foreach (var key in keys) {
-            if (values.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)) {
+        params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            if (values.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
+            {
                 return value;
             }
         }
@@ -59,8 +67,10 @@ internal static class ImageMetadataMapper {
         return null;
     }
 
-    private static DateTime? ParseDateTimeOriginal(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) {
+    private static DateTime? ParseDateTimeOriginal(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
             return null;
         }
 
@@ -81,51 +91,63 @@ internal static class ImageMetadataMapper {
             : null;
     }
 
-    private static int? ParseIso(string? value) {
+    private static int? ParseIso(string? value)
+    {
         var number = ParseNumber(value);
-        if (number is null || number <= 0 || number > int.MaxValue) {
+        if (number is null || number <= 0 || number > int.MaxValue)
+        {
             return null;
         }
 
         return (int)Math.Round(number.Value, MidpointRounding.AwayFromZero);
     }
 
-    private static decimal? ParseDecimal(string? value) {
+    private static decimal? ParseDecimal(string? value)
+    {
         var number = ParseNumber(value);
-        if (number is null || number <= 0 || !double.IsFinite(number.Value)) {
+        if (number is null || number <= 0 || !double.IsFinite(number.Value))
+        {
             return null;
         }
 
-        try {
+        try
+        {
             return (decimal)number.Value;
         }
-        catch (OverflowException) {
+        catch (OverflowException)
+        {
             return null;
         }
     }
 
-    private static double? ParseNumber(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) {
+    private static double? ParseNumber(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
             return null;
         }
 
         var token = value.Trim();
-        if (token.StartsWith("f/", StringComparison.OrdinalIgnoreCase)) {
+        if (token.StartsWith("f/", StringComparison.OrdinalIgnoreCase))
+        {
             token = token[2..];
         }
 
-        if (token.StartsWith("ISO ", StringComparison.OrdinalIgnoreCase)) {
+        if (token.StartsWith("ISO ", StringComparison.OrdinalIgnoreCase))
+        {
             token = token[4..];
         }
 
         token = token.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
         var separatorIndex = token.IndexOf('/');
-        if (separatorIndex > 0 && separatorIndex < token.Length - 1) {
+        if (separatorIndex > 0 && separatorIndex < token.Length - 1)
+        {
             var numerator = token[..separatorIndex];
             var denominator = token[(separatorIndex + 1)..];
             if (double.TryParse(numerator, NumberStyles.Float, CultureInfo.InvariantCulture, out var dividend)
                 && double.TryParse(denominator, NumberStyles.Float, CultureInfo.InvariantCulture, out var divisor)
-                && divisor != 0) {
+                && divisor != 0)
+            {
                 return dividend / divisor;
             }
 

@@ -31,13 +31,25 @@ public sealed class ManagedNativePreviewProxy : IDisposable
         _proxyHandle = proxyHandle;
     }
 
-    public uint Width { get; }
+    public uint Width
+    {
+        get;
+    }
 
-    public uint Height { get; }
+    public uint Height
+    {
+        get;
+    }
 
-    public NativePreviewSourceImageFormat SourceImageFormat { get; }
+    public NativePreviewSourceImageFormat SourceImageFormat
+    {
+        get;
+    }
 
-    public NativePreviewColorConfiguration ColorConfiguration { get; }
+    public NativePreviewColorConfiguration ColorConfiguration
+    {
+        get;
+    }
 
     public bool IsDisposed => Volatile.Read(ref _proxyHandle) is null;
 
@@ -82,7 +94,8 @@ public sealed class ManagedNativePreviewProxy : IDisposable
                 CompositionJsonUtf8 = compositionJsonUtf8,
                 CompositionJsonSize = compositionJsonSize,
             };
-            if (collectDiagnostics) {
+            if (collectDiagnostics)
+            {
                 var frame = ManagedNativePreviewFrameFactory.CreateDiagnosticPreviewFrameV2FromProxy(
                     in request, useLayeredPreview, out diagnostics);
                 statistics = diagnostics.Preview.Layers;

@@ -5,9 +5,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioObjectNamingTests {
+public sealed class StudioObjectNamingTests
+{
     [Fact]
-    public void Object_names_round_trip_with_stable_identity_and_support_undo() {
+    public void Object_names_round_trip_with_stable_identity_and_support_undo()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
@@ -35,7 +37,8 @@ public sealed class StudioObjectNamingTests {
     }
 
     [Fact]
-    public void Empty_name_restores_automatic_label_and_invalid_input_keeps_the_design() {
+    public void Empty_name_restores_automatic_label_and_invalid_input_keeps_the_design()
+    {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         workspace.NodeEditor!.DisplayName = "底部信息";

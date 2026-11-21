@@ -9,7 +9,8 @@ namespace Parergon.App.Services.Images;
 /// Builds the fixed seven-row Image Data presentation, sharing numeric shooting
 /// parameter rules with watermark content while keeping its own labels.
 /// </summary>
-public sealed class ImageDataFormatter {
+public sealed class ImageDataFormatter
+{
     private const string MissingValue = "—";
     private const int ClipboardLabelWidth = 13;
 
@@ -18,13 +19,15 @@ public sealed class ImageDataFormatter {
 
     public ImageDataFormatter(
         ImageColorProfileResolver colorProfileResolver,
-        ILocalizationService? localizationService = null) {
+        ILocalizationService? localizationService = null)
+    {
         _colorProfileResolver = colorProfileResolver
             ?? throw new ArgumentNullException(nameof(colorProfileResolver));
         _localizationService = localizationService ?? LocalizationService.English;
     }
 
-    public ImageDataPresentation Format(string fileName, LoadedImage image) {
+    public ImageDataPresentation Format(string fileName, LoadedImage image)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(image);
 
@@ -54,8 +57,10 @@ public sealed class ImageDataFormatter {
             FormatClipboardText(fields));
     }
 
-    private static string FormatImage(LoadedImage image) {
-        var format = image.Format switch {
+    private static string FormatImage(LoadedImage image)
+    {
+        var format = image.Format switch
+        {
             ImageFileFormat.Jpeg => "JPEG",
             ImageFileFormat.Png => "PNG",
             _ => image.Format.ToString().ToUpperInvariant(),
@@ -63,36 +68,43 @@ public sealed class ImageDataFormatter {
         return $"{image.PixelSize.Width} × {image.PixelSize.Height} · {format}";
     }
 
-    private static string FormatLens(ImageMetadata metadata) {
+    private static string FormatLens(ImageMetadata metadata)
+    {
         return FirstNonBlank(metadata.LensModel, metadata.LensMake) ?? MissingValue;
     }
 
-    public static string FormatCameraDisplay(ImageMetadata metadata) {
+    public static string FormatCameraDisplay(ImageMetadata metadata)
+    {
         ArgumentNullException.ThrowIfNull(metadata);
 
         var model = NormalizeText(metadata.CameraModel);
         var rawMake = NormalizeText(metadata.CameraMake);
-        if (rawMake is null) {
+        if (rawMake is null)
+        {
             return model ?? MissingValue;
         }
 
         var make = CameraMakeFormatter.Format(rawMake) ?? rawMake;
-        if (model is null) {
+        if (model is null)
+        {
             return make;
         }
 
-        if (StartsWithWord(model, rawMake)) {
+        if (StartsWithWord(model, rawMake))
+        {
             return make + model[rawMake.Length..];
         }
 
-        if (StartsWithWord(model, make)) {
+        if (StartsWithWord(model, make))
+        {
             return make + model[make.Length..];
         }
 
         return $"{make} {model}";
     }
 
-    private static ShootingPresentation FormatShooting(ImageMetadata metadata) {
+    private static ShootingPresentation FormatShooting(ImageMetadata metadata)
+    {
         var focalLength = ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLengthMillimeters)
             is { } focalNumber ? $"{focalNumber}mm" : null;
         var aperture = ShootingParameterValueFormatter.FormatAperture(metadata.Aperture)
@@ -102,7 +114,8 @@ public sealed class ImageDataFormatter {
         var iso = ShootingParameterValueFormatter.FormatIso(metadata.Iso)
             is { } isoNumber ? $"ISO {isoNumber}" : null;
         var value = JoinAvailable(focalLength, aperture, shutterSpeed, iso);
-        if (value is null) {
+        if (value is null)
+        {
             return new ShootingPresentation(MissingValue, MissingValue, null);
         }
 
@@ -112,25 +125,32 @@ public sealed class ImageDataFormatter {
             JoinAvailable(shutterSpeed, iso) ?? MissingValue);
     }
 
-    private static string FormatCaptured(ImageMetadata metadata) {
+    private static string FormatCaptured(ImageMetadata metadata)
+    {
         return metadata.DateTimeOriginal?.ToString(
             "yyyy-MM-dd HH:mm:ss",
             CultureInfo.InvariantCulture) ?? MissingValue;
     }
 
-    private static string FormatClipboardText(IReadOnlyList<ImageDataField> fields) {
+    private static string FormatClipboardText(IReadOnlyList<ImageDataField> fields)
+    {
         var builder = new StringBuilder();
-        for (var index = 0; index < fields.Count; index++) {
+        for (var index = 0; index < fields.Count; index++)
+        {
             var field = fields[index];
-            if (index == 0) {
+            if (index == 0)
+            {
                 builder.Append(field.Label);
                 builder.Append("    ");
-            } else {
+            }
+            else
+            {
                 builder.Append(field.Label.PadRight(ClipboardLabelWidth));
             }
 
             builder.Append(field.Value);
-            if (index < fields.Count - 1) {
+            if (index < fields.Count - 1)
+            {
                 builder.AppendLine();
             }
         }
@@ -138,23 +158,27 @@ public sealed class ImageDataFormatter {
         return builder.ToString();
     }
 
-    private static bool StartsWithWord(string value, string prefix) {
+    private static bool StartsWithWord(string value, string prefix)
+    {
         return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
             && (value.Length == prefix.Length || char.IsWhiteSpace(value[prefix.Length]));
     }
 
-    private static string? FirstNonBlank(params string?[] values) {
+    private static string? FirstNonBlank(params string?[] values)
+    {
         return values.Select(NormalizeText).FirstOrDefault(static value => value is not null);
     }
 
-    private static string? JoinAvailable(params string?[] values) {
+    private static string? JoinAvailable(params string?[] values)
+    {
         var availableValues = values.Where(static value => value is not null);
         return string.Join(" · ", availableValues!) is { Length: > 0 } result
             ? result
             : null;
     }
 
-    private static string? NormalizeText(string? value) {
+    private static string? NormalizeText(string? value)
+    {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 

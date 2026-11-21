@@ -1,6 +1,7 @@
 namespace Parergon.App.Models.Templates;
 
-public enum CanvasSide {
+public enum CanvasSide
+{
     Top,
     Right,
     Bottom,
@@ -10,7 +11,8 @@ public enum CanvasSide {
 /// <summary>
 /// The structural role occupied by one side of a template frame.
 /// </summary>
-public enum FrameSideType {
+public enum FrameSideType
+{
     Border,
     InfoBar,
     None,
@@ -19,7 +21,8 @@ public enum FrameSideType {
 /// <summary>
 /// The canvas-relative anchor used by a template-defined overlay.
 /// </summary>
-public enum OverlayAnchor {
+public enum OverlayAnchor
+{
     TopLeft,
     TopCenter,
     TopRight,
@@ -31,7 +34,8 @@ public enum OverlayAnchor {
     BottomRight,
 }
 
-public enum AssetKind {
+public enum AssetKind
+{
     Logo,
     Icon,
     Font,

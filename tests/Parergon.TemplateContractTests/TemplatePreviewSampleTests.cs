@@ -18,23 +18,29 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class TemplatePreviewSampleTests {
-    private static readonly JsonSerializerOptions JsonOptions = new() {
+public sealed class TemplatePreviewSampleTests
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    static TemplatePreviewSampleTests() {
+    static TemplatePreviewSampleTests()
+    {
         var context = SynchronizationContext.Current;
-        try {
+        try
+        {
             AvaloniaTestRuntime.EnsureInitialized();
         }
-        finally {
+        finally
+        {
             SynchronizationContext.SetSynchronizationContext(context);
         }
     }
 
     [Fact]
-    public void Command_accepts_a_source_map_without_changing_the_default_source_contract() {
+    public void Command_accepts_a_source_map_without_changing_the_default_source_contract()
+    {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", "--source", "default.png", "--templates", "templates",
             "--output", "output", "--source-manifest", "default.json", "--source-map", "sources.json",
@@ -45,7 +51,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Command_accepts_only_a_source_map_and_an_optional_exiftool_path() {
+    public void Command_accepts_only_a_source_map_and_an_optional_exiftool_path()
+    {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", "--source-map", "sources.json", "--templates", "templates",
             "--output", "output", "--exiftool", "tools/exiftool.exe",
@@ -56,10 +63,12 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Named_images_read_metadata_once_and_apply_defaults_and_per_template_overrides() {
+    public void Named_images_read_metadata_once_and_apply_defaults_and_per_template_overrides()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var red = fixture.AddSource("red", 0xffff0000, writeManifest: false);
-        fixture.WriteNamedMap(new JsonObject {
+        fixture.WriteNamedMap(new JsonObject
+        {
             ["green"] = ImageSelection(fixture.DefaultSource),
             ["red"] = ImageSelection(red),
         }, new JsonObject { ["v8.classic-camera"] = "red" });
@@ -89,7 +98,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Generated_registry_stores_shared_metadata_once_and_omits_null_and_diagnostic_fields() {
+    public void Generated_registry_stores_shared_metadata_once_and_omits_null_and_diagnostic_fields()
+    {
         using var fixture = new Fixture(readMetadata: true);
         fixture.WriteNamedMap(new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) });
 
@@ -109,7 +119,8 @@ public sealed class TemplatePreviewSampleTests {
         Assert.False(metadata.TryGetProperty("rawTags", out _));
         Assert.False(metadata.TryGetProperty("warnings", out _));
         Assert.All(metadata.EnumerateObject(), field => Assert.NotEqual(JsonValueKind.Null, field.Value.ValueKind));
-        Assert.All(root.GetProperty("previews").EnumerateArray(), entry => {
+        Assert.All(root.GetProperty("previews").EnumerateArray(), entry =>
+        {
             Assert.Equal(new[] { "file", "id", "sampleId", "size" },
                 entry.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal).ToArray());
             Assert.Equal(2, entry.GetProperty("size").GetArrayLength());
@@ -122,7 +133,8 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void Unified_generation_preserves_all_authored_fields_and_replaces_generated_sections(int version) {
+    public void Unified_generation_preserves_all_authored_fields_and_replaces_generated_sections(int version)
+    {
         using var fixture = new Fixture(readMetadata: true);
         fixture.WriteNamedMap(new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) });
         var authored = JsonNode.Parse(File.ReadAllText(fixture.MapPath))!.AsObject();
@@ -138,7 +150,8 @@ public sealed class TemplatePreviewSampleTests {
         var actual = JsonNode.Parse(File.ReadAllText(generated.ManifestPath))!.AsObject();
 
         Assert.Equal(4, actual["version"]!.GetValue<int>());
-        foreach (var field in authored.Where(field => field.Key is not ("version" or "samples" or "previews"))) {
+        foreach (var field in authored.Where(field => field.Key is not ("version" or "samples" or "previews")))
+        {
             Assert.True(JsonNode.DeepEquals(field.Value, actual[field.Key]), $"Authored field '{field.Key}' must be preserved.");
         }
         Assert.False(actual["samples"]!.AsObject().ContainsKey("outdated"));
@@ -147,10 +160,12 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Unified_configuration_can_regenerate_at_its_original_path_without_touching_inputs() {
+    public void Unified_configuration_can_regenerate_at_its_original_path_without_touching_inputs()
+    {
         using var fixture = new Fixture();
         var path = Path.Combine(fixture.DirectoryPath, "library-previews.json");
-        var authored = new JsonObject {
+        var authored = new JsonObject
+        {
             ["version"] = 3,
             ["defaultImage"] = "green",
             ["images"] = new JsonObject { ["green"] = Selection(fixture.DefaultSource) },
@@ -185,7 +200,8 @@ public sealed class TemplatePreviewSampleTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Existing_previews_can_be_reused_without_reading_metadata_or_requiring_the_master_photo(bool fromConfigurationDirectory) {
+    public void Existing_previews_can_be_reused_without_reading_metadata_or_requiring_the_master_photo(bool fromConfigurationDirectory)
+    {
         using var fixture = new Fixture(readMetadata: true);
         fixture.WriteNamedMap(new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) });
         var generated = fixture.GenerateMapOnly(outputDirectory: fromConfigurationDirectory ? fixture.DirectoryPath : null);
@@ -203,7 +219,8 @@ public sealed class TemplatePreviewSampleTests {
 
         Assert.Empty(fixture.MetadataBackend.Calls);
         Assert.Equal(7, reused.Previews.Count);
-        foreach (var entry in reused.Previews) {
+        foreach (var entry in reused.Previews)
+        {
             Assert.Equal(before[entry.File], File.ReadAllBytes(Path.Combine(fixture.OutputDirectory, entry.File)));
         }
         Assert.Empty(fixture.Registry().Warnings);
@@ -211,7 +228,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void A_missing_preview_is_regenerated_while_other_previews_keep_their_bytes_and_file_times() {
+    public void A_missing_preview_is_regenerated_while_other_previews_keep_their_bytes_and_file_times()
+    {
         using var fixture = new Fixture(readMetadata: true);
         fixture.WriteNamedMap(new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) });
         var generated = fixture.GenerateMapOnly();
@@ -221,7 +239,8 @@ public sealed class TemplatePreviewSampleTests {
         var unchanged = generated.Previews.Where(entry => entry.Id != missing.Id).ToDictionary(entry => entry.File,
             entry => File.ReadAllBytes(Path.Combine(fixture.OutputDirectory, entry.File)));
         var savedFileTime = new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
-        foreach (var entry in unchanged) {
+        foreach (var entry in unchanged)
+        {
             File.SetLastWriteTimeUtc(Path.Combine(fixture.OutputDirectory, entry.Key), savedFileTime);
         }
         fixture.MetadataBackend.Calls.Clear();
@@ -231,11 +250,13 @@ public sealed class TemplatePreviewSampleTests {
         Assert.Equal(7, regenerated.Previews.Count);
         Assert.Empty(fixture.MetadataBackend.Calls);
         Assert.True(File.Exists(missingPath));
-        using (var bitmap = new Bitmap(missingPath)) {
+        using (var bitmap = new Bitmap(missingPath))
+        {
             Assert.Equal(TemplatePreviewGenerationService.PreviewLongEdge,
                 Math.Max(bitmap.PixelSize.Width, bitmap.PixelSize.Height));
         }
-        foreach (var entry in unchanged) {
+        foreach (var entry in unchanged)
+        {
             var path = Path.Combine(fixture.OutputDirectory, entry.Key);
             Assert.Equal(entry.Value, File.ReadAllBytes(path));
             Assert.Equal(savedFileTime, File.GetLastWriteTimeUtc(path));
@@ -243,7 +264,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Force_rebuild_reloads_the_master_and_replaces_all_existing_previews() {
+    public void Force_rebuild_reloads_the_master_and_replaces_all_existing_previews()
+    {
         using var fixture = new Fixture(readMetadata: true);
         fixture.WriteNamedMap(new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) });
         var generated = fixture.GenerateMapOnly();
@@ -256,7 +278,8 @@ public sealed class TemplatePreviewSampleTests {
 
         Assert.Single(fixture.MetadataBackend.Calls);
         Assert.Equal(7, rebuilt.Previews.Count);
-        foreach (var entry in rebuilt.Previews) {
+        foreach (var entry in rebuilt.Previews)
+        {
             Assert.False(before[entry.File].SequenceEqual(File.ReadAllBytes(Path.Combine(fixture.OutputDirectory, entry.File))));
         }
         AssertDominantColor(fixture.Registry().TryGetSample("v8.minimal")!.FilePath, channel: 2);
@@ -266,7 +289,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Prepared_samples_force_regenerates_previews_using_only_registered_metadata_without_rewriting_the_sample() {
+    public void Prepared_samples_force_regenerates_previews_using_only_registered_metadata_without_rewriting_the_sample()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var registration = PreparedRegistration(fixture.DefaultSource);
         var path = fixture.WritePreparedMap(new JsonObject { ["riverside"] = registration });
@@ -288,7 +312,8 @@ public sealed class TemplatePreviewSampleTests {
         Assert.Equal(sampleBytes, File.ReadAllBytes(fixture.DefaultSource.Path));
         Assert.Equal(sampleTime, File.GetLastWriteTimeUtc(fixture.DefaultSource.Path));
         Assert.Equal(8, Directory.GetFiles(fixture.DirectoryPath, "*.png", SearchOption.AllDirectories).Length);
-        Assert.All(generated.Previews, entry => {
+        Assert.All(generated.Previews, entry =>
+        {
             var sample = Assert.IsType<TemplatePreviewSample>(registry.TryGetSample(entry.Id));
             Assert.Equal(fixture.DefaultSource.Path, sample.FilePath);
             Assert.Equal("Registered sample lens", sample.Registration.Metadata.LensModel);
@@ -302,7 +327,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void A_missing_prepared_preview_is_generated_without_rewriting_the_sample_or_other_previews() {
+    public void A_missing_prepared_preview_is_generated_without_rewriting_the_sample_or_other_previews()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var path = fixture.WritePreparedMap(new JsonObject { ["riverside"] = PreparedRegistration(fixture.DefaultSource) });
         var generated = fixture.GenerateMapOnly(path, fixture.DirectoryPath);
@@ -313,7 +339,8 @@ public sealed class TemplatePreviewSampleTests {
             .Select(entry => Path.Combine(fixture.DirectoryPath, entry.File))
             .Append(fixture.DefaultSource.Path).ToDictionary(file => file, File.ReadAllBytes);
         var savedFileTime = new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
-        foreach (var file in preservedFiles.Keys) {
+        foreach (var file in preservedFiles.Keys)
+        {
             File.SetLastWriteTimeUtc(file, savedFileTime);
         }
         fixture.MetadataBackend.OnRead = () => throw new InvalidOperationException("Prepared samples must avoid the metadata backend.");
@@ -324,7 +351,8 @@ public sealed class TemplatePreviewSampleTests {
         Assert.Equal(7, regenerated.Previews.Count);
         Assert.True(File.Exists(missingPath));
         AssertDominantColor(missingPath, channel: 1);
-        foreach (var (file, bytes) in preservedFiles) {
+        foreach (var (file, bytes) in preservedFiles)
+        {
             Assert.Equal(bytes, File.ReadAllBytes(file));
             Assert.Equal(savedFileTime, File.GetLastWriteTimeUtc(file));
         }
@@ -332,7 +360,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Prepared_generation_copies_the_registered_png_unchanged_and_keeps_its_original_layout_dimensions() {
+    public void Prepared_generation_copies_the_registered_png_unchanged_and_keeps_its_original_layout_dimensions()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var registration = PreparedRegistration(fixture.DefaultSource);
         registration["layoutWidth"] = 1600;
@@ -356,14 +385,20 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void A_template_without_a_preview_entry_uses_the_first_prepared_sample() {
+    public void A_template_without_a_preview_entry_uses_the_first_prepared_sample()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var red = fixture.AddSource("red", 0xffff0000, writeManifest: false);
-        var path = fixture.WritePreparedMap(new JsonObject {
+        var path = fixture.WritePreparedMap(new JsonObject
+        {
             ["first"] = PreparedRegistration(fixture.DefaultSource),
             ["second"] = PreparedRegistration(red),
-        }, new JsonArray(new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = "minimal.png", ["size"] = new JsonArray(768, 576), ["sampleId"] = "second",
+        }, new JsonArray(new JsonObject
+        {
+            ["id"] = "v8.minimal",
+            ["file"] = "minimal.png",
+            ["size"] = new JsonArray(768, 576),
+            ["sampleId"] = "second",
         }));
 
         var generated = fixture.GenerateMapOnly(path, fixture.DirectoryPath, force: true);
@@ -386,24 +421,31 @@ public sealed class TemplatePreviewSampleTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Prepared_samples_reject_explicit_preview_collisions_and_preserve_distinct_nested_outputs(bool explicitPreviewFile) {
+    public void Prepared_samples_reject_explicit_preview_collisions_and_preserve_distinct_nested_outputs(bool explicitPreviewFile)
+    {
         using var fixture = new Fixture(readMetadata: true);
         var source = explicitPreviewFile ? fixture.DefaultSource
             : fixture.AddSource("minimal", 0xff00ff00, writeManifest: false);
-        var previews = explicitPreviewFile ? new JsonArray(new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = Path.GetFileName(source.Path),
-            ["size"] = new JsonArray(768, 576), ["sampleId"] = "riverside",
+        var previews = explicitPreviewFile ? new JsonArray(new JsonObject
+        {
+            ["id"] = "v8.minimal",
+            ["file"] = Path.GetFileName(source.Path),
+            ["size"] = new JsonArray(768, 576),
+            ["sampleId"] = "riverside",
         }) : new JsonArray();
         var path = fixture.WritePreparedMap(new JsonObject { ["riverside"] = PreparedRegistration(source) }, previews);
         var original = File.ReadAllBytes(source.Path);
         var originalConfiguration = File.ReadAllText(path);
         var originalTime = File.GetLastWriteTimeUtc(source.Path);
 
-        if (explicitPreviewFile) {
+        if (explicitPreviewFile)
+        {
             var exception = Assert.Throws<ArgumentException>(() => fixture.GenerateMapOnly(path, fixture.DirectoryPath, force: true));
             Assert.Contains(Path.GetFileName(source.Path), exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(originalConfiguration, File.ReadAllText(path));
-        } else {
+        }
+        else
+        {
             var generated = fixture.GenerateMapOnly(path, fixture.DirectoryPath, force: true);
             var preview = Assert.Single(generated.Previews, entry => entry.Id == "v8.minimal");
             Assert.Equal("v8/minimal.png", preview.File);
@@ -419,18 +461,22 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void An_authored_edit_during_in_place_generation_is_preserved_before_any_output_is_written() {
+    public void An_authored_edit_during_in_place_generation_is_preserved_before_any_output_is_written()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var path = Path.Combine(fixture.DirectoryPath, "library-previews.json");
-        var authored = new JsonObject {
-            ["version"] = 3, ["defaultImage"] = "green",
+        var authored = new JsonObject
+        {
+            ["version"] = 3,
+            ["defaultImage"] = "green",
             ["images"] = new JsonObject { ["green"] = ImageSelection(fixture.DefaultSource) },
             ["templates"] = new JsonObject(),
             ["description"] = "Before generation",
         };
         File.WriteAllText(path, authored.ToJsonString());
         var fileCount = Directory.GetFiles(fixture.DirectoryPath).Length;
-        fixture.MetadataBackend.OnRead = () => {
+        fixture.MetadataBackend.OnRead = () =>
+        {
             authored["description"] = "Edited during generation";
             File.WriteAllText(path, authored.ToJsonString());
         };
@@ -447,13 +493,16 @@ public sealed class TemplatePreviewSampleTests {
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void Source_map_imports_preserve_authored_fields_and_sources_while_only_version_two_updates_in_place(int version) {
+    public void Source_map_imports_preserve_authored_fields_and_sources_while_only_version_two_updates_in_place(int version)
+    {
         using var fixture = new Fixture();
         var path = Path.Combine(fixture.DirectoryPath, "library-previews.json");
         var sourceMap = version == 1
             ? new JsonObject { ["version"] = 1, ["templates"] = new JsonObject() }
-            : new JsonObject {
-                ["version"] = 2, ["defaultImage"] = "green",
+            : new JsonObject
+            {
+                ["version"] = 2,
+                ["defaultImage"] = "green",
                 ["images"] = new JsonObject { ["green"] = Selection(fixture.DefaultSource) },
                 ["templates"] = new JsonObject(),
             };
@@ -470,7 +519,8 @@ public sealed class TemplatePreviewSampleTests {
 
         var originalMapTime = File.GetLastWriteTimeUtc(path);
         var outputDirectory = version == 1 ? fixture.OutputDirectory : fixture.DirectoryPath;
-        if (version == 1) {
+        if (version == 1)
+        {
             var originals = Directory.GetFiles(fixture.DirectoryPath).ToDictionary(file => file, File.ReadAllBytes);
             var exception = Assert.Throws<ArgumentException>(() =>
                 fixture.Services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command));
@@ -478,29 +528,41 @@ public sealed class TemplatePreviewSampleTests {
             Assert.Equal(original, File.ReadAllText(path));
             Assert.Equal(originalMapTime, File.GetLastWriteTimeUtc(path));
             Assert.Equal(originals.Keys.Order(), Directory.GetFiles(fixture.DirectoryPath).Order());
-            foreach (var (file, bytes) in originals) Assert.Equal(bytes, File.ReadAllBytes(file));
+            foreach (var (file, bytes) in originals)
+            {
+                Assert.Equal(bytes, File.ReadAllBytes(file));
+            }
+
             Assert.False(Directory.Exists(fixture.OutputDirectory));
             Assert.Empty(fixture.MetadataBackend.Calls);
         }
 
         var generated = fixture.Services.GetRequiredService<TemplatePreviewGenerationService>()
-            .Generate(command with { OutputDirectory = outputDirectory });
+            .Generate(command with
+            {
+                OutputDirectory = outputDirectory
+            });
         var actual = JsonNode.Parse(File.ReadAllText(generated.ManifestPath))!.AsObject();
 
         Assert.Equal(Path.Combine(outputDirectory, "library-previews.json"), generated.ManifestPath);
         Assert.Equal(4, actual["version"]!.GetValue<int>());
         Assert.Equal(7, generated.Previews.Count);
-        Assert.All(generated.Previews, preview => {
+        Assert.All(generated.Previews, preview =>
+        {
             Assert.StartsWith("v8.", preview.Id);
             Assert.True(File.Exists(Path.Combine(outputDirectory, preview.File)));
         });
-        if (version == 1) {
+        if (version == 1)
+        {
             Assert.NotEqual(path, generated.ManifestPath);
             Assert.Equal(original, File.ReadAllText(path));
             Assert.Equal(originalMapTime, File.GetLastWriteTimeUtc(path));
-        } else {
+        }
+        else
+        {
             Assert.Equal(path, generated.ManifestPath);
-            foreach (var field in sourceMap.Where(field => field.Key != "version")) {
+            foreach (var field in sourceMap.Where(field => field.Key != "version"))
+            {
                 Assert.True(JsonNode.DeepEquals(field.Value, actual[field.Key]), $"Authored field '{field.Key}' must be preserved.");
             }
             Assert.NotEqual(original, File.ReadAllText(path));
@@ -515,15 +577,21 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Registry_loads_shared_samples_from_the_official_catalog() {
+    public void Registry_loads_shared_samples_from_the_official_catalog()
+    {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
         var registration = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions)!.AsObject();
         registration.Remove("sha256");
-        var preview = new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = "preview.png", ["sampleId"] = "shared", ["size"] = new JsonArray(768, 576),
+        var preview = new JsonObject
+        {
+            ["id"] = "v8.minimal",
+            ["file"] = "preview.png",
+            ["sampleId"] = "shared",
+            ["size"] = new JsonArray(768, 576),
         };
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject
+        {
             ["version"] = 4,
             ["defaultImage"] = "authored image is irrelevant to runtime sample loading",
             ["images"] = new JsonObject(),
@@ -544,23 +612,30 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData("three-dimensions")]
     [InlineData("zero")]
     [InlineData("mismatch")]
-    public void Invalid_v4_preview_sizes_are_recoverable_misses(string error) {
+    public void Invalid_v4_preview_sizes_are_recoverable_misses(string error)
+    {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
         var registration = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions)!.AsObject();
         registration.Remove("sha256");
-        var entry = new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = Path.GetFileName(sample.FilePath), ["sampleId"] = "shared",
+        var entry = new JsonObject
+        {
+            ["id"] = "v8.minimal",
+            ["file"] = Path.GetFileName(sample.FilePath),
+            ["sampleId"] = "shared",
         };
-        if (error != "missing") {
-            entry["size"] = error switch {
+        if (error != "missing")
+        {
+            entry["size"] = error switch
+            {
                 "one-dimension" => new JsonArray(800),
                 "three-dimensions" => new JsonArray(800, 600, 1),
                 "zero" => new JsonArray(800, 0),
                 _ => new JsonArray(800, 601),
             };
         }
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject
+        {
             ["version"] = 4,
             ["samples"] = new JsonObject { ["shared"] = registration },
             ["previews"] = new JsonArray(entry),
@@ -572,12 +647,14 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void An_empty_official_catalog_does_not_fall_back_to_a_legacy_file() {
+    public void An_empty_official_catalog_does_not_fall_back_to_a_legacy_file()
+    {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
         fixture.WriteRegistry(JsonSerializer.SerializeToNode(sample.Registration, JsonOptions)!);
         File.Copy(Path.Combine(fixture.DirectoryPath, "library-previews.json"), Path.Combine(fixture.DirectoryPath, "template-previews.json"));
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject
+        {
             ["version"] = 4,
             ["samples"] = new JsonObject(),
             ["previews"] = new JsonArray(),
@@ -590,13 +667,18 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Identical_pixels_with_different_metadata_share_the_png_but_keep_separate_sample_records() {
+    public void Identical_pixels_with_different_metadata_share_the_png_but_keep_separate_sample_records()
+    {
         using var fixture = new Fixture(readMetadata: true);
         var second = fixture.AddSource("second", 0xff00ff00, writeManifest: false);
-        fixture.MetadataBackend.Metadata[second.Path] = new ImageMetadata {
-            CameraMake = "NIKON CORPORATION", CameraModel = "Nikon Z 8", Orientation = 1,
+        fixture.MetadataBackend.Metadata[second.Path] = new ImageMetadata
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "Nikon Z 8",
+            Orientation = 1,
         };
-        fixture.WriteNamedMap(new JsonObject {
+        fixture.WriteNamedMap(new JsonObject
+        {
             ["green"] = ImageSelection(fixture.DefaultSource),
             ["second"] = ImageSelection(second),
         }, new JsonObject { ["v8.classic-camera"] = "second" });
@@ -623,7 +705,8 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData("{\"version\":2,\"defaultImage\":\"green\",\"images\":{\"green\":{\"file\":\"green.png\"}},\"templates\":{\"minimal\":\"unknown\"}}")]
     [InlineData("{\"version\":2,\"defaultImage\":\"green\",\"images\":{\"green\":{\"file\":\"green.png\"},\"green\":{\"file\":\"green.png\"}},\"templates\":{}}")]
     [InlineData("{\"version\":2,\"defaultImage\":\"green\",\"images\":{\"green\":{\"file\":\"green.png\"}},\"templates\":{\"minimal\":\"green\",\"minimal\":\"green\"}}")]
-    public void Invalid_named_image_references_fail_before_reading_photos_or_writing_output(string json) {
+    public void Invalid_named_image_references_fail_before_reading_photos_or_writing_output(string json)
+    {
         using var fixture = new Fixture(readMetadata: true);
         File.WriteAllText(fixture.MapPath, json);
 
@@ -637,18 +720,25 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData("missing")]
     [InlineData("null")]
     [InlineData("unknown")]
-    public void Shared_sample_previews_with_invalid_sample_references_are_recoverable_misses(string error) {
+    public void Shared_sample_previews_with_invalid_sample_references_are_recoverable_misses(string error)
+    {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
-        var entry = new JsonObject {
-            ["id"] = "v8.minimal", ["file"] = "preview.png", ["size"] = new JsonArray(768, 576),
+        var entry = new JsonObject
+        {
+            ["id"] = "v8.minimal",
+            ["file"] = "preview.png",
+            ["size"] = new JsonArray(768, 576),
         };
-        if (error != "missing") {
+        if (error != "missing")
+        {
             entry["sampleId"] = error == "null" ? null : "unknown";
         }
-        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject {
+        File.WriteAllText(Path.Combine(fixture.DirectoryPath, "library-previews.json"), new JsonObject
+        {
             ["version"] = 4,
-            ["samples"] = new JsonObject {
+            ["samples"] = new JsonObject
+            {
                 ["registered"] = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions),
             },
             ["previews"] = new JsonArray(entry),
@@ -661,11 +751,13 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Mapped_templates_use_their_own_photos_and_unmapped_templates_share_the_default_sample() {
+    public void Mapped_templates_use_their_own_photos_and_unmapped_templates_share_the_default_sample()
+    {
         using var fixture = new Fixture();
         var red = fixture.AddSource("red", 0xffff0000);
         var blue = fixture.AddSource("blue", 0xff0000ff);
-        fixture.WriteMap(new JsonObject {
+        fixture.WriteMap(new JsonObject
+        {
             ["v8.classic-camera"] = Selection(red),
             ["v8.minimal"] = Selection(blue),
             ["v8.bury-frame"] = null,
@@ -684,7 +776,8 @@ public sealed class TemplatePreviewSampleTests {
         Assert.Equal(defaultSample.FilePath, registry.TryGetSample("v8.card-frame")!.FilePath);
         Assert.Equal(defaultSample.FilePath, registry.TryGetSample("v8.impression-frame")!.FilePath);
         Assert.Equal(3, generated.Previews.Select(entry => entry.Sample!.File).Distinct().Count());
-        foreach (var sample in new[] { redSample, blueSample, defaultSample }) {
+        foreach (var sample in new[] { redSample, blueSample, defaultSample })
+        {
             Assert.Equal(1, sample.Registration.Metadata.Orientation);
             Assert.InRange(Math.Max(sample.Registration.Width, sample.Registration.Height), 1, 1536);
             var generatedRegistration = generated.Previews.First(entry => entry.Sample!.File == sample.Registration.File).Sample!;
@@ -699,9 +792,11 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Reusing_the_same_source_does_not_bundle_duplicate_sample_images() {
+    public void Reusing_the_same_source_does_not_bundle_duplicate_sample_images()
+    {
         using var fixture = new Fixture();
-        fixture.WriteMap(new JsonObject {
+        fixture.WriteMap(new JsonObject
+        {
             ["v8.classic-camera"] = Selection(fixture.DefaultSource),
             ["v8.minimal"] = Selection(fixture.DefaultSource),
         });
@@ -713,7 +808,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Built_in_previews_remain_static_when_camera_symbol_settings_change() {
+    public void Built_in_previews_remain_static_when_camera_symbol_settings_change()
+    {
         using var fixture = new Fixture();
         fixture.Generate();
         var registry = fixture.Registry();
@@ -734,7 +830,8 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData("{\"version\":1,\"templates\":{\"minimal\":null,\"minimal\":null}}")]
     [InlineData("{\"version\":1,\"templates\":{\"minimal\":{\"file\":\"photo.png\"}}}")]
     [InlineData("{\"version\":1,\"templates\":{\"minimal\":{\"file\":\"\",\"manifest\":\"photo.json\"}}}")]
-    public void Invalid_source_maps_fail_before_creating_output(string json) {
+    public void Invalid_source_maps_fail_before_creating_output(string json)
+    {
         using var fixture = new Fixture();
         File.WriteAllText(fixture.MapPath, json);
 
@@ -744,7 +841,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void A_bad_selected_source_preserves_existing_outputs() {
+    public void A_bad_selected_source_preserves_existing_outputs()
+    {
         using var fixture = new Fixture();
         var selected = fixture.AddSource("selected", 0xffff0000);
         var manifest = JsonNode.Parse(File.ReadAllText(selected.ManifestPath))!;
@@ -763,7 +861,8 @@ public sealed class TemplatePreviewSampleTests {
     }
 
     [Fact]
-    public void Rotated_sources_are_normalized_once_and_keep_original_oriented_layout_dimensions() {
+    public void Rotated_sources_are_normalized_once_and_keep_original_oriented_layout_dimensions()
+    {
         using var fixture = new Fixture();
         var rotated = fixture.AddSource("rotated", 0xff00ff00, width: 800, height: 1600, orientation: 6);
         fixture.WriteMap(new JsonObject { ["v8.minimal"] = Selection(rotated) });
@@ -791,19 +890,37 @@ public sealed class TemplatePreviewSampleTests {
     [InlineData("layout")]
     [InlineData("orientation")]
     [InlineData("metadata")]
-    public void Invalid_bundled_samples_are_ignored_with_a_recoverable_registry_warning(string error) {
+    public void Invalid_bundled_samples_are_ignored_with_a_recoverable_registry_warning(string error)
+    {
         using var fixture = new Fixture();
         var sample = fixture.DefaultSample();
         var registration = JsonSerializer.SerializeToNode(sample.Registration, JsonOptions)!;
-        switch (error) {
-            case "parent-path": registration["file"] = "../green.png"; break;
-            case "absolute-path": registration["file"] = sample.FilePath; break;
-            case "hash": registration["sha256"] = new string('0', 64); break;
-            case "dimensions": registration["width"] = 319; break;
-            case "oversized": registration["height"] = 1537; break;
-            case "layout": registration["layoutWidth"] = 0; break;
-            case "orientation": registration["metadata"]!["orientation"] = 6; break;
-            case "metadata": registration["metadata"] = null; break;
+        switch (error)
+        {
+            case "parent-path":
+                registration["file"] = "../green.png";
+                break;
+            case "absolute-path":
+                registration["file"] = sample.FilePath;
+                break;
+            case "hash":
+                registration["sha256"] = new string('0', 64);
+                break;
+            case "dimensions":
+                registration["width"] = 319;
+                break;
+            case "oversized":
+                registration["height"] = 1537;
+                break;
+            case "layout":
+                registration["layoutWidth"] = 0;
+                break;
+            case "orientation":
+                registration["metadata"]!["orientation"] = 6;
+                break;
+            case "metadata":
+                registration["metadata"] = null;
+                break;
         }
         fixture.WriteRegistry(registration);
 
@@ -813,16 +930,19 @@ public sealed class TemplatePreviewSampleTests {
         Assert.NotEmpty(registry.Warnings);
     }
 
-    private static JsonObject Selection(Source source) => new() {
+    private static JsonObject Selection(Source source) => new()
+    {
         ["file"] = Path.GetFileName(source.Path),
         ["manifest"] = Path.GetFileName(source.ManifestPath),
     };
 
-    private static JsonObject ImageSelection(Source source) => new() {
+    private static JsonObject ImageSelection(Source source) => new()
+    {
         ["file"] = Path.GetFileName(source.Path),
     };
 
-    private static JsonObject PreparedRegistration(Source source) {
+    private static JsonObject PreparedRegistration(Source source)
+    {
         var registration = JsonSerializer.SerializeToNode(new TemplatePreviewSampleRegistration(
             Path.GetFileName(source.Path), null, source.Width, source.Height,
             source.Width, source.Height, source.Metadata), JsonOptions)!.AsObject();
@@ -830,28 +950,34 @@ public sealed class TemplatePreviewSampleTests {
         return registration;
     }
 
-    private static void AssertDominantColor(string path, int channel) {
+    private static void AssertDominantColor(string path, int channel)
+    {
         using var bitmap = new Bitmap(path);
         AssertDominantColor(bitmap, channel);
     }
 
-    private static void AssertDominantColor(Bitmap bitmap, int channel) {
+    private static void AssertDominantColor(Bitmap bitmap, int channel)
+    {
         var size = bitmap.PixelSize;
         var stride = size.Width * 4;
         var pixels = new byte[stride * size.Height];
         var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try {
+        try
+        {
             bitmap.CopyPixels(new Avalonia.PixelRect(0, 0, size.Width, size.Height),
                 pin.AddrOfPinnedObject(), pixels.Length, stride);
         }
-        finally {
+        finally
+        {
             pin.Free();
         }
         var dominant = 0;
-        for (var offset = 0; offset < pixels.Length; offset += 4) {
+        for (var offset = 0; offset < pixels.Length; offset += 4)
+        {
             if (pixels[offset + channel] > 200
                 && pixels[offset + (channel + 1) % 3] < 40
-                && pixels[offset + (channel + 2) % 3] < 40) {
+                && pixels[offset + (channel + 2) % 3] < 40)
+            {
                 dominant++;
             }
         }
@@ -861,8 +987,10 @@ public sealed class TemplatePreviewSampleTests {
 
     private sealed record Source(string Path, string ManifestPath, int Width, int Height, ImageMetadata Metadata);
 
-    private sealed class Fixture : IDisposable {
-        public Fixture(bool readMetadata = false) {
+    private sealed class Fixture : IDisposable
+    {
+        public Fixture(bool readMetadata = false)
+        {
             Directory.CreateDirectory(DirectoryPath);
             DefaultSource = AddSource("green", 0xff00ff00, writeManifest: !readMetadata);
             WriteMap(new JsonObject());
@@ -873,42 +1001,68 @@ public sealed class TemplatePreviewSampleTests {
                 .BuildServiceProvider();
         }
 
-        public string DirectoryPath { get; } = Path.Combine(
+        public string DirectoryPath
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(), "Parergon.PreviewSampleTests", Guid.NewGuid().ToString("N"));
         public string OutputDirectory => Path.Combine(DirectoryPath, "output");
         public string MapPath => Path.Combine(DirectoryPath, "sources.json");
-        public Source DefaultSource { get; }
+        public Source DefaultSource
+        {
+            get;
+        }
         public RecordingMetadataBackend MetadataBackend { get; } = new();
         public ApplicationConfigurationService Configuration { get; } = new(null, null);
-        public ServiceProvider Services { get; }
+        public ServiceProvider Services
+        {
+            get;
+        }
 
         public Source AddSource(string name, uint color, int width = 800, int height = 600,
-            int orientation = 1, bool writeManifest = true) {
+            int orientation = 1, bool writeManifest = true)
+        {
             var path = Path.Combine(DirectoryPath, name + ".png");
             using (var bitmap = new WriteableBitmap(new PixelSize(width, height),
-                new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) {
-                using (var buffer = bitmap.Lock()) {
-                    for (var y = 0; y < height; y++) {
-                        for (var x = 0; x < width; x++) {
+                new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul))
+            {
+                using (var buffer = bitmap.Lock())
+                {
+                    for (var y = 0; y < height; y++)
+                    {
+                        for (var x = 0; x < width; x++)
+                        {
                             Marshal.WriteInt32(buffer.Address, y * buffer.RowBytes + x * 4, unchecked((int)color));
                         }
                     }
                 }
                 bitmap.Save(path, PngBitmapEncoderOptions.Default);
             }
-            var metadata = new ImageMetadata {
-                CameraMake = "SONY", CameraModel = "ILCE-7M4", LensModel = "Sample lens",
-                FocalLengthMillimeters = 50, Aperture = 2.8, ShutterSpeedSeconds = 0.004m,
-                Iso = 100, DateTimeOriginal = new DateTime(2026, 10, 1, 12, 0, 0), Orientation = orientation,
+            var metadata = new ImageMetadata
+            {
+                CameraMake = "SONY",
+                CameraModel = "ILCE-7M4",
+                LensModel = "Sample lens",
+                FocalLengthMillimeters = 50,
+                Aperture = 2.8,
+                ShutterSpeedSeconds = 0.004m,
+                Iso = 100,
+                DateTimeOriginal = new DateTime(2026, 10, 1, 12, 0, 0),
+                Orientation = orientation,
             };
             var manifestPath = Path.Combine(DirectoryPath, name + ".json");
-            if (writeManifest) {
-                File.WriteAllText(manifestPath, JsonSerializer.Serialize(new {
+            if (writeManifest)
+            {
+                File.WriteAllText(manifestPath, JsonSerializer.Serialize(new
+                {
                     Version = 1,
-                    Source = new {
+                    Source = new
+                    {
                         File = Path.GetFileName(path),
                         Sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))),
-                        Width = width, Height = height, Metadata = metadata,
+                        Width = width,
+                        Height = height,
+                        Metadata = metadata,
                     },
                 }, JsonOptions));
             }
@@ -920,15 +1074,22 @@ public sealed class TemplatePreviewSampleTests {
             File.WriteAllText(MapPath, new JsonObject { ["version"] = 1, ["templates"] = templates }.ToJsonString());
 
         public void WriteNamedMap(JsonObject images, JsonObject? templates = null) =>
-            File.WriteAllText(MapPath, new JsonObject {
-                ["version"] = 2, ["defaultImage"] = "green", ["images"] = images,
+            File.WriteAllText(MapPath, new JsonObject
+            {
+                ["version"] = 2,
+                ["defaultImage"] = "green",
+                ["images"] = images,
                 ["templates"] = templates ?? new JsonObject(),
             }.ToJsonString());
 
-        public string WritePreparedMap(JsonObject samples, JsonArray? previews = null) {
+        public string WritePreparedMap(JsonObject samples, JsonArray? previews = null)
+        {
             var path = Path.Combine(DirectoryPath, "library-previews.json");
-            File.WriteAllText(path, new JsonObject {
-                ["version"] = 4, ["samples"] = samples, ["previews"] = previews ?? new JsonArray(),
+            File.WriteAllText(path, new JsonObject
+            {
+                ["version"] = 4,
+                ["samples"] = samples,
+                ["previews"] = previews ?? new JsonArray(),
             }.ToJsonString());
             return path;
         }
@@ -957,27 +1118,39 @@ public sealed class TemplatePreviewSampleTests {
                 DefaultSource.Metadata));
 
         public void WriteRegistry(JsonNode sample) =>
-            File.WriteAllText(Path.Combine(DirectoryPath, "library-previews.json"), new JsonObject {
-                ["version"] = 4, ["samples"] = new JsonObject { ["shared"] = sample },
-                ["previews"] = new JsonArray(new JsonObject {
-                    ["id"] = "v8.minimal", ["file"] = "preview.png", ["sampleId"] = "shared", ["size"] = new JsonArray(768, 576),
+            File.WriteAllText(Path.Combine(DirectoryPath, "library-previews.json"), new JsonObject
+            {
+                ["version"] = 4,
+                ["samples"] = new JsonObject { ["shared"] = sample },
+                ["previews"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "v8.minimal",
+                    ["file"] = "preview.png",
+                    ["sampleId"] = "shared",
+                    ["size"] = new JsonArray(768, 576),
                 }),
             }.ToJsonString());
 
         public void Dispose() => Services.Dispose();
     }
 
-    private sealed class RejectMetadataBackend : IImageMetadataSource {
+    private sealed class RejectMetadataBackend : IImageMetadataSource
+    {
         public ImageMetadata Read(ImageMetadataReadRequest request) =>
             throw new InvalidOperationException("A source manifest must avoid the external metadata backend.");
     }
 
-    private sealed class RecordingMetadataBackend : IImageMetadataSource {
+    private sealed class RecordingMetadataBackend : IImageMetadataSource
+    {
         public Dictionary<string, ImageMetadata> Metadata { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> Calls { get; } = [];
-        public Action? OnRead { get; set; }
+        public Action? OnRead
+        {
+            get; set;
+        }
 
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             Assert.NotNull(request.SourcePath);
             Calls.Add(request.SourcePath);
             OnRead?.Invoke();

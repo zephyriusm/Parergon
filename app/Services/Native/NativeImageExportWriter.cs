@@ -3,48 +3,65 @@ using Parergon.App.Models.Native;
 
 namespace Parergon.App.Services.Native;
 
-public sealed class NativeImageExportWriter {
+public sealed class NativeImageExportWriter
+{
     private readonly NativeRenderContractSerializer _serializer;
 
-    public NativeImageExportWriter(NativeRenderContractSerializer serializer) {
+    public NativeImageExportWriter(NativeRenderContractSerializer serializer)
+    {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
     }
 
-    public void Write(NativeRenderRequest request, int? orientation) {
+    public void Write(NativeRenderRequest request, int? orientation)
+    {
         ArgumentNullException.ThrowIfNull(request);
 
         var requestUtf8 = _serializer.SerializeUtf8(request);
         var requestPin = GCHandle.Alloc(requestUtf8, GCHandleType.Pinned);
-        try {
-            var rawRequest = new NativeExportFileRequestRaw {
+        try
+        {
+            var rawRequest = new NativeExportFileRequestRaw
+            {
                 Orientation = NativeImageOrientationMapper.Map(orientation),
                 RenderRequestJsonUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(requestUtf8, 0),
                 RenderRequestJsonSize = checked((ulong)requestUtf8.Length),
             };
             var status = NativeExportFileInterop.ExportRenderedFile(in rawRequest);
-            if (status != NativeExportFileStatus.Success) {
+            if (status != NativeExportFileStatus.Success)
+            {
                 throw new NativeImageExportException(status, request.Output.Path);
             }
         }
-        finally {
+        finally
+        {
             requestPin.Free();
         }
     }
 }
 
-public sealed class NativeImageExportException : Exception {
+public sealed class NativeImageExportException : Exception
+{
     public NativeImageExportException(NativeExportFileStatus status, string outputPath)
-        : base(CreateMessage(status, outputPath)) {
+        : base(CreateMessage(status, outputPath))
+    {
         Status = status;
         OutputPath = outputPath;
     }
 
-    public string OutputPath { get; }
+    public string OutputPath
+    {
+        get;
+    }
 
-    public NativeExportFileStatus Status { get; }
+    public NativeExportFileStatus Status
+    {
+        get;
+    }
 
-    private static string CreateMessage(NativeExportFileStatus status, string outputPath) {
-        return status switch {
+    private static string CreateMessage(NativeExportFileStatus status, string outputPath)
+    {
+        return status switch
+        {
             NativeExportFileStatus.InvalidContract => "The native export request is invalid.",
             NativeExportFileStatus.InputFailed => "The source image could not be decoded.",
             NativeExportFileStatus.RenderFailed => "The watermark composition could not be rendered.",

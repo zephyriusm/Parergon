@@ -11,33 +11,50 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryCompositeCardTests {
+public sealed class GalleryCompositeCardTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Fact]
-    public void Card_marker_is_written_only_when_set_and_cannot_nest() {
+    public void Card_marker_is_written_only_when_set_and_cannot_nest()
+    {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         Assert.DoesNotContain("\"asCard\"", _serializer.SerializeSnapshot(_serializer.CreateSnapshot(source)));
 
         var root = (ContainerNode)source.InfoBars[0].Root;
-        var marked = WithRoot(source, root with { AsCard = true });
+        var marked = WithRoot(source, root with
+        {
+            AsCard = true
+        });
         var json = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(marked));
         Assert.Contains("\"asCard\": true", json);
         Assert.True(((ContainerNode)_serializer.DeserializeSnapshot(json).Definition.InfoBars[0].Root).AsCard);
 
-        var inner = new ContainerNode {
-            NodeId = "inner-card", AsCard = true, Layout = new StackLayout { Direction = StackDirection.Vertical }, Children = root.Children,
+        var inner = new ContainerNode
+        {
+            NodeId = "inner-card",
+            AsCard = true,
+            Layout = new StackLayout { Direction = StackDirection.Vertical },
+            Children = root.Children,
         };
-        var nested = WithRoot(source, root with { AsCard = true, Children = [new ChildSlot { Node = inner }] });
+        var nested = WithRoot(source, root with
+        {
+            AsCard = true,
+            Children = [new ChildSlot { Node = inner }]
+        });
         var error = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(nested));
         Assert.Contains("asCard", error.Message);
         // The same inner card under an unmarked root is fine.
-        _serializer.CreateSnapshot(WithRoot(source, root with { Children = [new ChildSlot { Node = inner }] }));
+        _serializer.CreateSnapshot(WithRoot(source, root with
+        {
+            Children = [new ChildSlot { Node = inner }]
+        }));
     }
 
     [Fact]
     public Task Classic_rows_share_one_card_with_shared_style_arrangement_and_a_split_view() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 900);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
@@ -119,7 +136,8 @@ public sealed class GalleryCompositeCardTests {
 
     [Fact]
     public Task A_composite_card_scales_the_size_of_every_row_together_and_keeps_their_proportions() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 900);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
@@ -198,7 +216,8 @@ public sealed class GalleryCompositeCardTests {
 
     [Fact]
     public Task Overlay_exposure_lines_form_one_settings_card() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 900);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
@@ -217,7 +236,11 @@ public sealed class GalleryCompositeCardTests {
             fixture.Capture("cards-composite-overlay");
         });
 
-    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with {
-        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }),
+    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
+    {
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with
+        {
+            Root = root
+        }),
     };
 }

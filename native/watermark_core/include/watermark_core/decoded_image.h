@@ -32,7 +32,7 @@ enum class MetadataBlockKind : std::uint32_t {
 /// A single opaque metadata payload. Its bytes are not parsed by the image core.
 /// </summary>
 struct MetadataBlock {
-    MetadataBlockKind kind;
+    MetadataBlockKind      kind;
     std::vector<std::byte> data;
 };
 
@@ -49,31 +49,30 @@ struct MetadataBundle {
 /// </summary>
 class DecodedImage {
 public:
-    DecodedImage(
-        PixelBuffer pixels,
-        ImageFormat source_format,
-        std::optional<ColorProfile> color_profile = std::nullopt,
-        MetadataBundle metadata = {});
+    DecodedImage(PixelBuffer                 pixels,
+                 ImageFormat                 source_format,
+                 std::optional<ColorProfile> color_profile = std::nullopt,
+                 MetadataBundle              metadata      = {});
 
     ~DecodedImage() = default;
 
-    DecodedImage(const DecodedImage&) = delete;
-    DecodedImage& operator=(const DecodedImage&) = delete;
+    DecodedImage(const DecodedImage &)            = delete;
+    DecodedImage &operator=(const DecodedImage &) = delete;
 
-    DecodedImage(DecodedImage&& other) noexcept = default;
-    DecodedImage& operator=(DecodedImage&& other) noexcept = default;
+    DecodedImage(DecodedImage &&other) noexcept            = default;
+    DecodedImage &operator=(DecodedImage &&other) noexcept = default;
 
-    [[nodiscard]] PixelBuffer& pixels() noexcept;
-    [[nodiscard]] const PixelBuffer& pixels() const noexcept;
-    [[nodiscard]] ImageFormat source_format() const noexcept;
-    [[nodiscard]] const std::optional<ColorProfile>& color_profile() const noexcept;
-    [[nodiscard]] const MetadataBundle& metadata() const noexcept;
+    [[nodiscard]] PixelBuffer                       &pixels() noexcept;
+    [[nodiscard]] const PixelBuffer                 &pixels() const noexcept;
+    [[nodiscard]] ImageFormat                        source_format() const noexcept;
+    [[nodiscard]] const std::optional<ColorProfile> &color_profile() const noexcept;
+    [[nodiscard]] const MetadataBundle              &metadata() const noexcept;
 
 private:
-    PixelBuffer _pixels;
-    ImageFormat _source_format;
+    PixelBuffer                 _pixels;
+    ImageFormat                 _source_format;
     std::optional<ColorProfile> _color_profile;
-    MetadataBundle _metadata;
+    MetadataBundle              _metadata;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

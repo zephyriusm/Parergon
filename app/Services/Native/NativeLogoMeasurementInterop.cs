@@ -3,7 +3,8 @@ using Parergon.App.Models.Logos;
 
 namespace Parergon.App.Services.Native;
 
-internal static class NativeLogoMeasurementInterop {
+internal static class NativeLogoMeasurementInterop
+{
     [DllImport("watermark_renderer", EntryPoint = "measure_logo_content_bounds_utf8",
         CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     internal static extern int MeasureContentBounds(

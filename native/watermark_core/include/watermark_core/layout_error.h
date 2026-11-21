@@ -26,7 +26,7 @@ enum class LayoutErrorCode : std::uint32_t {
 
 struct LayoutError {
     LayoutErrorCode code = LayoutErrorCode::None;
-    std::string message;
+    std::string     message;
 };
 
 /// <summary>
@@ -36,31 +36,38 @@ struct LayoutError {
 template <typename TValue>
 class LayoutResult {
 public:
-    [[nodiscard]] static LayoutResult success(TValue value) {
+    [[nodiscard]] static LayoutResult success(TValue value)
+    {
         return LayoutResult(std::in_place_index<0>, std::move(value));
     }
 
-    [[nodiscard]] static LayoutResult failure(LayoutError error) {
+    [[nodiscard]] static LayoutResult failure(LayoutError error)
+    {
         return LayoutResult(std::in_place_index<1>, std::move(error));
     }
 
-    [[nodiscard]] bool succeeded() const noexcept {
+    [[nodiscard]] bool succeeded() const noexcept
+    {
         return std::holds_alternative<TValue>(_value);
     }
 
-    [[nodiscard]] TValue& value() & {
+    [[nodiscard]] TValue &value() &
+    {
         return std::get<TValue>(_value);
     }
 
-    [[nodiscard]] const TValue& value() const& {
+    [[nodiscard]] const TValue &value() const &
+    {
         return std::get<TValue>(_value);
     }
 
-    [[nodiscard]] TValue take_value() && {
+    [[nodiscard]] TValue take_value() &&
+    {
         return std::move(std::get<TValue>(_value));
     }
 
-    [[nodiscard]] const LayoutError& error() const& {
+    [[nodiscard]] const LayoutError &error() const &
+    {
         if (succeeded()) {
             throw std::logic_error("A successful layout result does not contain an error.");
         }
@@ -70,14 +77,14 @@ public:
 
 private:
     explicit LayoutResult(std::in_place_index_t<0>, TValue value)
-        : _value(std::in_place_index<0>, std::move(value)) {
-    }
+        : _value(std::in_place_index<0>, std::move(value))
+    {}
 
     explicit LayoutResult(std::in_place_index_t<1>, LayoutError error)
-        : _value(std::in_place_index<1>, std::move(error)) {
-    }
+        : _value(std::in_place_index<1>, std::move(error))
+    {}
 
     std::variant<TValue, LayoutError> _value;
 };
 
-}  // namespace watermark::core
+} // namespace watermark::core

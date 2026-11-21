@@ -1,6 +1,7 @@
 namespace Parergon.App.Models.Images;
 
-public enum ImageFileFormat {
+public enum ImageFileFormat
+{
     Jpeg,
     Png,
 }

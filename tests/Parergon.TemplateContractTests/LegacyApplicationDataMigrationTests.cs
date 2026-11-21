@@ -5,7 +5,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class LegacyApplicationDataMigrationTests : IDisposable {
+public sealed class LegacyApplicationDataMigrationTests : IDisposable
+{
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(), "Parergon.MigrationTests", Guid.NewGuid().ToString("N"));
 
@@ -13,7 +14,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Default_paths_without_legacy_data_are_read_without_creating_directories() {
+    public async Task Default_paths_without_legacy_data_are_read_without_creating_directories()
+    {
         var paths = Paths;
         var options = new TemplateLibraryStoreOptions { DirectoryPath = paths.TemplateLibraryDirectory };
 
@@ -26,7 +28,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     [Fact]
-    public void Valid_legacy_language_is_copied_once_and_the_original_is_retained() {
+    public void Valid_legacy_language_is_copied_once_and_the_original_is_retained()
+    {
         var paths = Paths;
         WriteText(paths.LegacyLanguagePreferencePath, "zh-CN\n");
 
@@ -43,7 +46,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     [Fact]
-    public void New_language_preference_has_priority_over_the_legacy_choice() {
+    public void New_language_preference_has_priority_over_the_legacy_choice()
+    {
         var paths = Paths;
         WriteText(paths.LegacyLanguagePreferencePath, "zh-CN");
         WriteText(paths.LanguagePreferencePath, "en-US");
@@ -57,7 +61,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     [InlineData("")]
     [InlineData("not-a-culture")]
     [InlineData("fr-FR")]
-    public void Invalid_legacy_language_is_not_imported(string value) {
+    public void Invalid_legacy_language_is_not_imported(string value)
+    {
         var paths = Paths;
         WriteText(paths.LegacyLanguagePreferencePath, value);
 
@@ -68,7 +73,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     [Fact]
-    public void Failed_language_write_remains_retryable_and_preserves_the_legacy_preference() {
+    public void Failed_language_write_remains_retryable_and_preserves_the_legacy_preference()
+    {
         var paths = Paths;
         WriteText(paths.LegacyLanguagePreferencePath, "zh-CN");
         Directory.CreateDirectory(paths.LanguagePreferencePath);
@@ -87,7 +93,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     [Theory]
     [InlineData("Parergon")]
     [InlineData("WatermarkTools")]
-    public async Task Retired_template_directories_are_never_scanned_or_migrated(string applicationDirectory) {
+    public async Task Retired_template_directories_are_never_scanned_or_migrated(string applicationDirectory)
+    {
         var paths = Paths;
         var retiredDirectory = Path.Combine(_directory, applicationDirectory, "user-templates");
         var retiredPath = Path.Combine(retiredDirectory, "11111111111111111111111111111111.json");
@@ -97,7 +104,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
         var repository = CreateRepository();
 
         // An exclusive lease makes any accidental scan fail instead of silently accepting old data.
-        using (var lease = new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None)) {
+        using (var lease = new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
             Assert.Empty(await repository.LoadAllAsync(CancellationToken));
             Assert.Empty(await repository.LoadAllAsync(CancellationToken));
         }
@@ -110,7 +118,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     [Fact]
-    public async Task New_library_reads_current_entries_while_both_retired_directories_remain_untouched() {
+    public async Task New_library_reads_current_entries_while_both_retired_directories_remain_untouched()
+    {
         var paths = Paths;
         var serializer = new TemplateDocumentSerializer();
         var document = StudioTestFixtures.Document();
@@ -118,21 +127,36 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
         var retiredPaths = new[] { paths.RootDirectory, paths.LegacyRootDirectory }
             .Select(directory => Path.Combine(directory, "user-templates", "11111111111111111111111111111111.json"))
             .ToArray();
-        foreach (var retiredPath in retiredPaths) WriteText(retiredPath, "{retired, invalid json}");
+        foreach (var retiredPath in retiredPaths)
+        {
+            WriteText(retiredPath, "{retired, invalid json}");
+        }
+
         var originalBytes = retiredPaths.Select(File.ReadAllBytes).ToArray();
         var leases = new List<FileStream>();
-        try {
-            foreach (var retiredPath in retiredPaths) leases.Add(new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None));
+        try
+        {
+            foreach (var retiredPath in retiredPaths)
+            {
+                leases.Add(new FileStream(retiredPath, FileMode.Open, FileAccess.Read, FileShare.None));
+            }
+
             var result = Assert.Single(await CreateRepository().LoadAllAsync(CancellationToken));
             Assert.True(result.IsSuccess);
             var loaded = result.Document!;
             Assert.Equal(document.TemplateId, loaded.TemplateId);
             Assert.Equal(document.Name, loaded.Name);
-        } finally {
-            foreach (var lease in leases) lease.Dispose();
+        }
+        finally
+        {
+            foreach (var lease in leases)
+            {
+                lease.Dispose();
+            }
         }
 
-        for (var index = 0; index < retiredPaths.Length; index++) {
+        for (var index = 0; index < retiredPaths.Length; index++)
+        {
             Assert.Equal(originalBytes[index], File.ReadAllBytes(retiredPaths[index]));
             Assert.Single(Directory.GetFiles(Path.GetDirectoryName(retiredPaths[index])!));
         }
@@ -141,7 +165,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     }
 
     [Fact]
-    public void Explicit_language_path_does_not_import_legacy_preferences() {
+    public void Explicit_language_path_does_not_import_legacy_preferences()
+    {
         var paths = Paths;
         WriteText(paths.LegacyLanguagePreferencePath, "zh-CN");
 
@@ -154,18 +179,24 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable {
     private TemplateLibraryRepository CreateRepository() =>
         new(new TemplateDocumentSerializer(), new TemplateLibraryStoreOptions { DirectoryPath = Paths.TemplateLibraryDirectory });
 
-    private static void WriteText(string path, string text) {
+    private static void WriteText(string path, string text)
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
     }
 
-    public void Dispose() {
+    public void Dispose()
+    {
         var target = Path.GetFullPath(_directory);
         var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.MigrationTests")) + Path.DirectorySeparatorChar;
         if (!target.StartsWith(testRoot, StringComparison.OrdinalIgnoreCase)
-            || !Guid.TryParseExact(Path.GetFileName(target), "N", out _)) {
+            || !Guid.TryParseExact(Path.GetFileName(target), "N", out _))
+        {
             throw new InvalidOperationException("Refusing to remove a directory outside this test's isolated root.");
         }
-        if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+        if (Directory.Exists(target))
+        {
+            Directory.Delete(target, recursive: true);
+        }
     }
 }

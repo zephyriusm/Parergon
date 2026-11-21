@@ -12,10 +12,12 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class V8TemplatePreviewGenerationTests {
+public sealed class V8TemplatePreviewGenerationTests
+{
     [Fact]
     public Task Force_renders_all_seven_v8_designs_and_preserves_registered_thumbnail_and_sample_identities() =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture();
             var sourceHash = SHA256.HashData(File.ReadAllBytes(fixture.SamplePath));
             var originalTemplates = Directory.GetFiles(fixture.TemplatesDirectory, "*.json", SearchOption.AllDirectories)
@@ -27,7 +29,8 @@ public sealed class V8TemplatePreviewGenerationTests {
 
             var forced = fixture.Service.Generate(fixture.Command(force: true));
             Assert.Equal(reused.Previews.Select(preview => preview.Id), forced.Previews.Select(preview => preview.Id));
-            Assert.All(forced.Previews, preview => {
+            Assert.All(forced.Previews, preview =>
+            {
                 Assert.StartsWith("v8.", preview.Id);
                 Assert.StartsWith("v8/", preview.File);
                 Assert.Equal(768, Math.Max(preview.Width, preview.Height));
@@ -42,7 +45,10 @@ public sealed class V8TemplatePreviewGenerationTests {
             Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(fixture.SamplePath)));
             Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(Path.Combine(fixture.OutputDirectory, "sample.png"))));
             Assert.Equal(0, fixture.Metadata.Reads);
-            foreach (var (path, bytes) in originalTemplates) Assert.Equal(bytes, File.ReadAllBytes(path));
+            foreach (var (path, bytes) in originalTemplates)
+            {
+                Assert.Equal(bytes, File.ReadAllBytes(path));
+            }
         });
 
     [Theory]
@@ -51,7 +57,8 @@ public sealed class V8TemplatePreviewGenerationTests {
     [InlineData("v8/../sample.png")]
     [InlineData("C:/outside.png")]
     [InlineData("v8/asset:stream.png")]
-    public void Escaping_library_preview_names_are_rejected_before_any_destination_file_is_written(string file) {
+    public void Escaping_library_preview_names_are_rejected_before_any_destination_file_is_written(string file)
+    {
         using var fixture = new Fixture();
         fixture.Catalog["previews"]![0]!["file"] = file;
         fixture.WriteCatalog();
@@ -61,13 +68,15 @@ public sealed class V8TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void A_preview_cannot_replace_its_registered_sample_even_when_the_catalog_itself_is_updated_in_place() {
+    public void A_preview_cannot_replace_its_registered_sample_even_when_the_catalog_itself_is_updated_in_place()
+    {
         using var fixture = new Fixture();
         var source = File.ReadAllBytes(fixture.SamplePath);
         fixture.Catalog["previews"]![0]!["file"] = "sample.png";
         fixture.WriteCatalog();
         var catalog = File.ReadAllText(fixture.CatalogPath);
-        Assert.Throws<ArgumentException>(() => fixture.Service.Generate(fixture.Command(force: true) with {
+        Assert.Throws<ArgumentException>(() => fixture.Service.Generate(fixture.Command(force: true) with
+        {
             OutputDirectory = Path.GetDirectoryName(fixture.CatalogPath)!,
         }));
         Assert.Equal(source, File.ReadAllBytes(fixture.SamplePath));
@@ -75,7 +84,8 @@ public sealed class V8TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Mixed_legacy_and_v8_batches_are_rejected_without_replacing_an_existing_registry() {
+    public void Mixed_legacy_and_v8_batches_are_rejected_without_replacing_an_existing_registry()
+    {
         using var fixture = new Fixture();
         var legacy = Path.Combine(fixture.TemplatesDirectory, "legacy");
         Directory.CreateDirectory(legacy);
@@ -94,17 +104,26 @@ public sealed class V8TemplatePreviewGenerationTests {
     [InlineData(2)]
     [InlineData(3)]
     public Task Retired_output_catalogs_are_rebuilt_instead_of_reusing_their_real_cached_images(int version) =>
-        AvaloniaTestRuntime.RunAsync(() => {
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
             using var fixture = new Fixture("minimal");
             var legacySample = fixture.Catalog["samples"]!["sample-1"]!.DeepClone();
             legacySample["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(fixture.SamplePath)));
-            var preview = new JsonObject {
-                ["id"] = "v8.minimal", ["file"] = "v8/minimal.png", ["thumbnailKey"] = new string('a', 64),
-                ["width"] = 1, ["height"] = 1,
+            var preview = new JsonObject
+            {
+                ["id"] = "v8.minimal",
+                ["file"] = "v8/minimal.png",
+                ["thumbnailKey"] = new string('a', 64),
+                ["width"] = 1,
+                ["height"] = 1,
             };
             var old = new JsonObject { ["version"] = version, ["previews"] = new JsonArray(preview) };
-            if (version == 1) preview["sample"] = legacySample;
-            else {
+            if (version == 1)
+            {
+                preview["sample"] = legacySample;
+            }
+            else
+            {
                 preview["sampleId"] = "sample-1";
                 old["samples"] = new JsonObject { ["sample-1"] = legacySample };
             }
@@ -137,10 +156,12 @@ public sealed class V8TemplatePreviewGenerationTests {
             Assert.Equal(0, fixture.Metadata.Reads);
         });
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
 
-        public Fixture(string? onlyTemplate = null) {
+        public Fixture(string? onlyTemplate = null)
+        {
             Root = Directory.CreateTempSubdirectory("Parergon.V8Previews-").FullName;
             TemplatesDirectory = Path.Combine(Root, "templates");
             OutputDirectory = Path.Combine(Root, "output");
@@ -151,7 +172,8 @@ public sealed class V8TemplatePreviewGenerationTests {
             SamplePath = Path.Combine(sourceDirectory, "sample.png");
             File.Copy(Path.Combine(catalogDirectory, "sample.png"), SamplePath);
             CatalogPath = Path.Combine(sourceDirectory, "library-previews.json");
-            foreach (var preview in Catalog["previews"]!.AsArray()) {
+            foreach (var preview in Catalog["previews"]!.AsArray())
+            {
                 preview!["size"] = new JsonArray(1, 1);
                 var path = Path.Combine(sourceDirectory, preview["file"]!.GetValue<string>());
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -159,8 +181,13 @@ public sealed class V8TemplatePreviewGenerationTests {
                 pixel.Save(path, PngBitmapEncoderOptions.Default);
             }
             WriteCatalog();
-            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories)) {
-                if (onlyTemplate is not null && Path.GetFileName(Path.GetDirectoryName(file)) != onlyTemplate) continue;
+            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json", SearchOption.AllDirectories))
+            {
+                if (onlyTemplate is not null && Path.GetFileName(Path.GetDirectoryName(file)) != onlyTemplate)
+                {
+                    continue;
+                }
+
                 var destination = Path.Combine(TemplatesDirectory, Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "templates"), file));
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 File.Copy(file, destination);
@@ -170,14 +197,38 @@ public sealed class V8TemplatePreviewGenerationTests {
             Service = _services.GetRequiredService<TemplatePreviewGenerationService>();
         }
 
-        public string Root { get; }
-        public string TemplatesDirectory { get; }
-        public string OutputDirectory { get; }
-        public string SamplePath { get; }
-        public string CatalogPath { get; }
-        public JsonObject Catalog { get; }
-        public UnusedMetadataSource Metadata { get; }
-        public TemplatePreviewGenerationService Service { get; }
+        public string Root
+        {
+            get;
+        }
+        public string TemplatesDirectory
+        {
+            get;
+        }
+        public string OutputDirectory
+        {
+            get;
+        }
+        public string SamplePath
+        {
+            get;
+        }
+        public string CatalogPath
+        {
+            get;
+        }
+        public JsonObject Catalog
+        {
+            get;
+        }
+        public UnusedMetadataSource Metadata
+        {
+            get;
+        }
+        public TemplatePreviewGenerationService Service
+        {
+            get;
+        }
 
         public TemplatePreviewGenerationCommand Command(bool force = false) =>
             new(null, TemplatesDirectory, OutputDirectory, SourceMapPath: CatalogPath, Force: force);
@@ -186,9 +237,14 @@ public sealed class V8TemplatePreviewGenerationTests {
         public void Dispose() => _services.Dispose();
     }
 
-    private sealed class UnusedMetadataSource : IImageMetadataSource {
-        public int Reads { get; private set; }
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+    private sealed class UnusedMetadataSource : IImageMetadataSource
+    {
+        public int Reads
+        {
+            get; private set;
+        }
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             Reads++;
             throw new InvalidOperationException("Registered preview samples must not invoke the external metadata backend.");
         }

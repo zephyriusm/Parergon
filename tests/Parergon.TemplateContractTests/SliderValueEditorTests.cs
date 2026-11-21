@@ -5,7 +5,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class SliderValueEditorTests {
+public sealed class SliderValueEditorTests
+{
     [Theory]
     [InlineData("37.9", 0d, 100d, 37d)]
     [InlineData("-37.9", -100d, 100d, -37d)]
@@ -16,7 +17,8 @@ public sealed class SliderValueEditorTests {
     [InlineData("-.9", -100d, 100d, 0d)]
     [InlineData("+25.9", 0d, 100d, 25d)]
     public void Submission_truncates_toward_zero_and_clamps_to_whole_values_inside_the_slider_range(
-        string text, double minimum, double maximum, double expected) {
+        string text, double minimum, double maximum, double expected)
+    {
         Assert.True(SliderValueInput.TryNormalize(text, minimum, maximum, out var value));
         Assert.Equal(expected, value);
     }
@@ -35,7 +37,8 @@ public sealed class SliderValueEditorTests {
     [InlineData("Infinity")]
     [InlineData("2,5")]
     [InlineData("10 20")]
-    public void Incomplete_input_letters_units_and_non_numeric_values_cannot_be_submitted(string? text) {
+    public void Incomplete_input_letters_units_and_non_numeric_values_cannot_be_submitted(string? text)
+    {
         Assert.False(SliderValueInput.TryNormalize(text, 0d, 100d, out _));
     }
 
@@ -46,7 +49,8 @@ public sealed class SliderValueEditorTests {
     [InlineData(0d, double.PositiveInfinity)]
     [InlineData(5d, 1d)]
     [InlineData(0.2d, 0.8d)]
-    public void Invalid_ranges_or_ranges_without_whole_values_do_not_produce_a_commit(double minimum, double maximum) {
+    public void Invalid_ranges_or_ranges_without_whole_values_do_not_produce_a_commit(double minimum, double maximum)
+    {
         Assert.False(SliderValueInput.TryNormalize("10", minimum, maximum, out _));
     }
 
@@ -62,24 +66,29 @@ public sealed class SliderValueEditorTests {
     [InlineData("5-", false)]
     [InlineData("１２", false)]
     public void Numeric_drafts_allow_incomplete_typing_but_reject_letters_units_and_extra_separators(
-        string text, bool expected) {
+        string text, bool expected)
+    {
         Assert.Equal(expected, SliderValueInput.IsNumericDraft(text));
     }
 
     [Fact]
-    public Task Commit_updates_the_two_way_value_before_the_immediate_commit_event() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Commit_updates_the_two_way_value_before_the_immediate_commit_event() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var model = new NumericValue { Value = 42.75d };
-        var editor = new SliderValueEditor {
+        var editor = new SliderValueEditor
+        {
             DisplayText = "42.75%",
             Minimum = 0d,
             Maximum = 100d,
         };
-        using var binding = editor.Bind(SliderValueEditor.ValueProperty, new Binding(nameof(NumericValue.Value)) {
+        using var binding = editor.Bind(SliderValueEditor.ValueProperty, new Binding(nameof(NumericValue.Value))
+        {
             Source = model,
             Mode = BindingMode.TwoWay,
         });
         var commits = 0;
-        editor.ValueCommitted += (_, _) => {
+        editor.ValueCommitted += (_, _) =>
+        {
             commits++;
             Assert.Equal(17d, model.Value);
         };
@@ -98,7 +107,8 @@ public sealed class SliderValueEditorTests {
     });
 
     [Fact]
-    public Task Cancel_preserves_the_latest_slider_value_without_submitting_a_draft() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Cancel_preserves_the_latest_slider_value_without_submitting_a_draft() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var editor = new SliderValueEditor { Value = 42d };
         var commits = 0;
         editor.ValueCommitted += (_, _) => commits++;
@@ -114,7 +124,8 @@ public sealed class SliderValueEditorTests {
     });
 
     [Fact]
-    public Task Invalid_paste_restores_the_current_edit_session_and_incomplete_commit_keeps_the_original_value() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Invalid_paste_restores_the_current_edit_session_and_incomplete_commit_keeps_the_original_value() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var editor = new SliderValueEditor { Value = 42d };
         Assert.True(editor.BeginEdit());
         editor.DraftText = "17";
@@ -130,7 +141,8 @@ public sealed class SliderValueEditorTests {
     });
 
     [Fact]
-    public Task Read_only_or_disabled_editors_do_not_accept_input_and_cancel_when_editability_changes() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Read_only_or_disabled_editors_do_not_accept_input_and_cancel_when_editability_changes() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var editor = new SliderValueEditor { Value = 42d, IsReadOnly = true };
         Assert.False(editor.BeginEdit());
         editor.IsReadOnly = false;
@@ -146,7 +158,11 @@ public sealed class SliderValueEditorTests {
         Assert.False(editor.CommitEdit());
     });
 
-    private sealed class NumericValue {
-        public double Value { get; set; }
+    private sealed class NumericValue
+    {
+        public double Value
+        {
+            get; set;
+        }
     }
 }

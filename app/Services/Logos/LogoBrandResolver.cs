@@ -7,10 +7,12 @@ namespace Parergon.App.Services.Logos;
 ///   3. the registry fallback entry,
 ///   4. the template default assetId.
 /// </summary>
-public sealed class LogoBrandResolver {
+public sealed class LogoBrandResolver
+{
     private readonly LogoRegistry _logoRegistry;
 
-    public LogoBrandResolver(LogoRegistry logoRegistry) {
+    public LogoBrandResolver(LogoRegistry logoRegistry)
+    {
         _logoRegistry = logoRegistry ?? throw new ArgumentNullException(nameof(logoRegistry));
     }
 
@@ -24,18 +26,22 @@ public sealed class LogoBrandResolver {
     public string? ResolveAssetId(
         string? uiAssetId,
         string? cameraMake,
-        string? templateDefaultAssetId) {
-        if (!string.IsNullOrWhiteSpace(uiAssetId)) {
+        string? templateDefaultAssetId)
+    {
+        if (!string.IsNullOrWhiteSpace(uiAssetId))
+        {
             return uiAssetId;
         }
 
         var matched = _logoRegistry.TryResolveAssetIdByMake(cameraMake);
-        if (matched is not null) {
+        if (matched is not null)
+        {
             return matched;
         }
 
         var fallback = _logoRegistry.TryGetFallbackAssetId();
-        if (fallback is not null) {
+        if (fallback is not null)
+        {
             return fallback;
         }
 

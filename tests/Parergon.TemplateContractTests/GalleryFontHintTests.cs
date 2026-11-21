@@ -1,5 +1,5 @@
-using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -7,9 +7,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryFontHintTests {
+public sealed class GalleryFontHintTests
+{
     [Fact]
-    public async Task Resolved_plan_font_size_and_explicit_fallbacks_reach_diagnostics_unchanged() {
+    public async Task Resolved_plan_font_size_and_explicit_fallbacks_reach_diagnostics_unchanged()
+    {
         var fonts = new FontRegistry();
         var font = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
         var fallbacks = new NativeFontFallbacks([], []);
@@ -31,36 +33,42 @@ public sealed class GalleryFontHintTests {
     [InlineData(-1d)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
-    public void Invalid_resolved_font_size_is_rejected_before_starting_diagnostics(double size) {
+    public void Invalid_resolved_font_size_is_rejected_before_starting_diagnostics(double size)
+    {
         var fonts = new FontRegistry();
         var font = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
         var diagnostics = new RecordingDiagnostics();
         var hints = new FontFallbackHintService(fonts, diagnostics, new LocalizationService("en-US", preferencePath: null));
-        Assert.Throws<ArgumentOutOfRangeException>(() => {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
             _ = hints.GetResolvedHintAsync(new(font, size, new([], []), "Photo"), TestContext.Current.CancellationToken);
         });
         Assert.Empty(diagnostics.Text);
     }
 
     [Fact]
-    public void Cancelled_plan_hint_does_not_start_measurement() {
+    public void Cancelled_plan_hint_does_not_start_measurement()
+    {
         var fonts = new FontRegistry();
         var font = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
         var diagnostics = new RecordingDiagnostics();
         var hints = new FontFallbackHintService(fonts, diagnostics, new LocalizationService("en-US", preferencePath: null));
-        Assert.Throws<OperationCanceledException>(() => {
+        Assert.Throws<OperationCanceledException>(() =>
+        {
             _ = hints.GetResolvedHintAsync(new(font, 24, new([], []), "Photo"), new CancellationToken(canceled: true));
         });
         Assert.Empty(diagnostics.Text);
     }
 
-    private sealed class RecordingDiagnostics : IFontFallbackDiagnosticsService {
+    private sealed class RecordingDiagnostics : IFontFallbackDiagnosticsService
+    {
         public List<string> Text { get; } = [];
         public List<double> FontSizes { get; } = [];
         public List<NativeFontFallbacks?> Queues { get; } = [];
         public List<(bool, bool)> Styles { get; } = [];
         public TextMeasurementDiagnostics MeasureWithFallbackDiagnostics(string fontPath, string text, double fontSizePx,
-            int fontFaceIndex = 0, bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) {
+            int fontFaceIndex = 0, bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null)
+        {
             Text.Add(text);
             FontSizes.Add(fontSizePx);
             Queues.Add(fontFallbacks);

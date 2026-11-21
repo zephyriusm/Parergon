@@ -10,9 +10,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class TemplatePreviewGenerationTests {
+public sealed class TemplatePreviewGenerationTests
+{
     [Fact]
-    public void Command_parses_explicit_master_template_and_output_paths() {
+    public void Command_parses_explicit_master_template_and_output_paths()
+    {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", "--source", "photo.png", "--templates", "templates", "--output", "previews",
         ]);
@@ -21,7 +23,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Command_accepts_an_optional_source_manifest() {
+    public void Command_accepts_an_optional_source_manifest()
+    {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", "--source", "photo.png", "--templates", "templates", "--output", "previews",
             "--source-manifest", "source-previews.json",
@@ -31,7 +34,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Command_accepts_force_as_an_optional_flag() {
+    public void Command_accepts_force_as_an_optional_flag()
+    {
         var command = TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", "--source-map", "sources.json", "--templates", "templates",
             "--force", "--output", "previews",
@@ -50,14 +54,16 @@ public sealed class TemplatePreviewGenerationTests {
     [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--source-manifest", "a.json", "--source-manifest", "b.json")]
     [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--force", "true")]
     [InlineData("--source", "photo.png", "--templates", "templates", "--output", "previews", "--force", "--force")]
-    public void Command_rejects_incomplete_or_ambiguous_options(params string[] options) {
+    public void Command_rejects_incomplete_or_ambiguous_options(params string[] options)
+    {
         Assert.Throws<ArgumentException>(() => TemplatePreviewGenerationCommandOptions.Parse([
             "generate-template-previews", .. options,
         ]));
     }
 
     [Fact]
-    public void Generation_rejects_a_master_path_that_would_be_overwritten_before_any_file_write() {
+    public void Generation_rejects_a_master_path_that_would_be_overwritten_before_any_file_write()
+    {
         var metadata = new StubMetadataSource(failIfCalled: true);
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ImageService(metadata)).BuildServiceProvider();
@@ -84,7 +90,8 @@ public sealed class TemplatePreviewGenerationTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Missing_or_locked_source_reports_the_input_path_without_creating_outputs(bool lockedSource) {
+    public void Missing_or_locked_source_reports_the_input_path_without_creating_outputs(bool lockedSource)
+    {
         var fixture = new SourceFixture();
         var metadata = new StubMetadataSource(failIfCalled: true);
         using var services = new ServiceCollection().AddWatermarkApplication()
@@ -107,14 +114,16 @@ public sealed class TemplatePreviewGenerationTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Manifest_hash_mismatch_does_not_create_or_replace_generated_files(bool existingOutput) {
+    public void Manifest_hash_mismatch_does_not_create_or_replace_generated_files(bool existingOutput)
+    {
         var fixture = new SourceFixture();
         fixture.SourceRegistration["sha256"] = new string('0', 64);
         fixture.WriteManifest();
         var registryPath = Path.Combine(fixture.OutputDirectory, "library-previews.json");
         var previewDirectory = Path.Combine(fixture.OutputDirectory, "v8");
         var previewPath = Path.Combine(previewDirectory, "classic_camera.png");
-        if (existingOutput) {
+        if (existingOutput)
+        {
             Directory.CreateDirectory(previewDirectory);
             File.WriteAllText(registryPath, "existing registry");
             File.WriteAllBytes(previewPath, [1, 2, 3]);
@@ -130,18 +139,21 @@ public sealed class TemplatePreviewGenerationTests {
 
         Assert.Contains("sha256 does not match", exception.Message);
         Assert.Equal(0, metadataSource.Calls);
-        if (existingOutput) {
+        if (existingOutput)
+        {
             Assert.Equal("existing registry", File.ReadAllText(registryPath));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(previewPath));
             Assert.Equal(2, Directory.EnumerateFiles(fixture.OutputDirectory, "*", SearchOption.AllDirectories).Count());
         }
-        else {
+        else
+        {
             Assert.False(Directory.Exists(fixture.OutputDirectory));
         }
     }
 
     [Fact]
-    public void Valid_source_manifest_supplies_metadata_without_calling_exiftool() {
+    public void Valid_source_manifest_supplies_metadata_without_calling_exiftool()
+    {
         var fixture = new SourceFixture();
         var metadata = fixture.SourceRegistration["metadata"]!.AsObject();
         metadata["lensMake"] = "SONY";
@@ -177,7 +189,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Source_manifest_validation_is_independent_of_absolute_path_and_file_time() {
+    public void Source_manifest_validation_is_independent_of_absolute_path_and_file_time()
+    {
         var fixture = new SourceFixture();
         var secondDirectory = Path.Combine(fixture.DirectoryPath, "another location");
         Directory.CreateDirectory(secondDirectory);
@@ -196,7 +209,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Generation_without_a_source_manifest_keeps_the_existing_metadata_source() {
+    public void Generation_without_a_source_manifest_keeps_the_existing_metadata_source()
+    {
         var fixture = new SourceFixture();
         var metadataSource = new StubMetadataSource();
 
@@ -215,18 +229,36 @@ public sealed class TemplatePreviewGenerationTests {
     [InlineData("orientation")]
     [InlineData("iso-type")]
     [InlineData("date-time")]
-    public void Invalid_source_registration_is_rejected_without_using_exiftool(string error) {
+    public void Invalid_source_registration_is_rejected_without_using_exiftool(string error)
+    {
         var fixture = new SourceFixture();
         var metadata = fixture.SourceRegistration["metadata"]!.AsObject();
-        switch (error) {
-            case "filename": fixture.SourceRegistration["file"] = "another.png"; break;
-            case "dimensions": fixture.SourceRegistration["width"] = 2; break;
-            case "missing-metadata": fixture.SourceRegistration["metadata"] = null; break;
-            case "camera-make": metadata["cameraMake"] = " "; break;
-            case "shutter-speed": metadata["shutterSpeedSeconds"] = 0; break;
-            case "orientation": metadata["orientation"] = 9; break;
-            case "iso-type": metadata["iso"] = "50"; break;
-            case "date-time": metadata["dateTimeOriginal"] = "not a date"; break;
+        switch (error)
+        {
+            case "filename":
+                fixture.SourceRegistration["file"] = "another.png";
+                break;
+            case "dimensions":
+                fixture.SourceRegistration["width"] = 2;
+                break;
+            case "missing-metadata":
+                fixture.SourceRegistration["metadata"] = null;
+                break;
+            case "camera-make":
+                metadata["cameraMake"] = " ";
+                break;
+            case "shutter-speed":
+                metadata["shutterSpeedSeconds"] = 0;
+                break;
+            case "orientation":
+                metadata["orientation"] = 9;
+                break;
+            case "iso-type":
+                metadata["iso"] = "50";
+                break;
+            case "date-time":
+                metadata["dateTimeOriginal"] = "not a date";
+                break;
         }
         fixture.WriteManifest();
         var metadataSource = new StubMetadataSource(failIfCalled: true);
@@ -240,7 +272,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Missing_source_manifest_reports_the_failed_manifest_path() {
+    public void Missing_source_manifest_reports_the_failed_manifest_path()
+    {
         var fixture = new SourceFixture();
         var path = Path.Combine(fixture.DirectoryPath, "missing.json");
 
@@ -256,7 +289,8 @@ public sealed class TemplatePreviewGenerationTests {
     [InlineData("not json")]
     [InlineData("null")]
     [InlineData("{\"version\":2,\"source\":{}}")]
-    public void Malformed_source_manifest_is_an_explicit_error(string json) {
+    public void Malformed_source_manifest_is_an_explicit_error(string json)
+    {
         var fixture = new SourceFixture();
         File.WriteAllText(fixture.ManifestPath, json);
 
@@ -268,7 +302,8 @@ public sealed class TemplatePreviewGenerationTests {
     }
 
     [Fact]
-    public void Shipped_unified_configuration_uses_one_local_sample_without_an_original_photo_mapping() {
+    public void Shipped_unified_configuration_uses_one_local_sample_without_an_original_photo_mapping()
+    {
         var path = Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "library-previews.json");
         using var manifest = JsonDocument.Parse(File.ReadAllText(path));
         var root = manifest.RootElement;
@@ -285,7 +320,8 @@ public sealed class TemplatePreviewGenerationTests {
             sample.GetProperty("height").GetInt32()), 1, 1536);
         var samplePath = Path.Combine(Path.GetDirectoryName(path)!, sample.GetProperty("file").GetString()!);
         Assert.True(File.Exists(samplePath));
-        using (var bitmap = new Avalonia.Media.Imaging.Bitmap(samplePath)) {
+        using (var bitmap = new Avalonia.Media.Imaging.Bitmap(samplePath))
+        {
             Assert.Equal(sample.GetProperty("width").GetInt32(), bitmap.PixelSize.Width);
             Assert.Equal(sample.GetProperty("height").GetInt32(), bitmap.PixelSize.Height);
         }
@@ -307,7 +343,8 @@ public sealed class TemplatePreviewGenerationTests {
         var expected = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "templates"),
             "template.json", SearchOption.AllDirectories).Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("thumbnailId").GetString()).Order().ToArray();
         Assert.Equal(expected, ids.Order().ToArray());
-        foreach (var entry in entries) {
+        foreach (var entry in entries)
+        {
             Assert.Equal(new[] { "file", "id", "sampleId", "size" },
                 entry.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
             var size = entry.GetProperty("size").EnumerateArray().Select(value => value.GetInt32()).ToArray();
@@ -321,17 +358,21 @@ public sealed class TemplatePreviewGenerationTests {
         Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "_DSC6697.png")));
     }
 
-    private sealed class SourceFixture {
-        public SourceFixture() {
+    private sealed class SourceFixture
+    {
+        public SourceFixture()
+        {
             Directory.CreateDirectory(DirectoryPath);
             File.WriteAllBytes(SourcePath, Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGo0AAAAASUVORK5CYII="));
-            SourceRegistration = new JsonObject {
+            SourceRegistration = new JsonObject
+            {
                 ["file"] = Path.GetFileName(SourcePath),
                 ["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(SourcePath))),
                 ["width"] = 1,
                 ["height"] = 1,
-                ["metadata"] = new JsonObject {
+                ["metadata"] = new JsonObject
+                {
                     ["cameraMake"] = "SONY",
                     ["cameraModel"] = "ILCE-7M4",
                     ["lensModel"] = "E 50-300mm F4.5-6.3 A069",
@@ -346,23 +387,38 @@ public sealed class TemplatePreviewGenerationTests {
             WriteManifest();
         }
 
-        public string DirectoryPath { get; } = Path.Combine(
+        public string DirectoryPath
+        {
+            get;
+        } = Path.Combine(
             Path.GetTempPath(), "Parergon.PreviewSources", Guid.NewGuid().ToString("N"));
         public string SourcePath => Path.Combine(DirectoryPath, "master.png");
         public string ManifestPath => Path.Combine(DirectoryPath, "source-previews.json");
         public string OutputDirectory => Path.Combine(DirectoryPath, "output");
-        public JsonObject SourceRegistration { get; }
-        public JsonObject Manifest { get; }
+        public JsonObject SourceRegistration
+        {
+            get;
+        }
+        public JsonObject Manifest
+        {
+            get;
+        }
 
         public void WriteManifest() => File.WriteAllText(ManifestPath, Manifest.ToJsonString());
     }
 
-    private sealed class StubMetadataSource(bool failIfCalled = false) : IImageMetadataSource {
-        public int Calls { get; private set; }
+    private sealed class StubMetadataSource(bool failIfCalled = false) : IImageMetadataSource
+    {
+        public int Calls
+        {
+            get; private set;
+        }
 
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             Calls++;
-            if (failIfCalled) {
+            if (failIfCalled)
+            {
                 throw new InvalidOperationException("The default metadata backend must not be used for manifest generation.");
             }
             return new ImageMetadata { CameraModel = "metadata backend" };

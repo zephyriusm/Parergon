@@ -9,16 +9,21 @@ public sealed record ImageDataField(
     string Label,
     string Value,
     string PrimaryValue,
-    string? SecondaryValue) {
+    string? SecondaryValue)
+{
     public ImageDataField(string label, string value)
-        : this(label, value, value, null) {
+        : this(label, value, value, null)
+    {
     }
 
     public bool HasSecondaryValue => !string.IsNullOrEmpty(SecondaryValue);
 
     public bool IsMissing => Value == "—";
 
-    public bool WrapValue { get; init; }
+    public bool WrapValue
+    {
+        get; init;
+    }
 }
 
 /// <summary>

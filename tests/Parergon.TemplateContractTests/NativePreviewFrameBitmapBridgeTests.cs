@@ -120,11 +120,20 @@ public sealed class NativePreviewFrameBitmapBridgeTests
             }
         }
 
-        public IntPtr Address { get; private set; }
+        public IntPtr Address
+        {
+            get; private set;
+        }
 
-        public PixelSize Size { get; }
+        public PixelSize Size
+        {
+            get;
+        }
 
-        public int RowBytes { get; }
+        public int RowBytes
+        {
+            get;
+        }
 
         public Vector Dpi { get; } = new(96d, 96d);
 

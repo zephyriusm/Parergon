@@ -8,13 +8,15 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioCompositionEditorTests {
+public sealed class StudioCompositionEditorTests
+{
     private readonly TemplateDocumentSerializer _serializer = new();
     private StudioCompositionEditor Editor => new(_serializer);
     private static TemplateSnapshot Source => StudioTestFixtures.Document().CurrentRevision.Snapshot;
 
     [Fact]
-    public void Node_copy_creates_fresh_identity_and_preserves_dynamic_content() {
+    public void Node_copy_creates_fresh_identity_and_preserves_dynamic_content()
+    {
         var source = Source;
         var root = Root(source.Definition);
         var before = _serializer.SerializeSnapshot(source);
@@ -33,10 +35,12 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void Subtree_copy_maps_every_node_and_keeps_external_style_references() {
+    public void Subtree_copy_maps_every_node_and_keeps_external_style_references()
+    {
         var source = Source;
         var root = Root(source.Definition);
-        var definition = source.Definition with {
+        var definition = source.Definition with
+        {
             TextStyles = [new SharedTextStyle { StyleId = "shared" }],
             InfoBars = [source.Definition.InfoBars[0] with { Root = root with {
                 Children = [new ChildSlot { Node = new ContainerNode {
@@ -55,7 +59,8 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void Cross_InfoBar_copy_lands_in_the_destination_infoBar() {
+    public void Cross_InfoBar_copy_lands_in_the_destination_infoBar()
+    {
         var source = Source;
         var added = Editor.AddInfoBar(source.Definition);
         var targetRoot = added.SelectedNodeId!;
@@ -66,7 +71,8 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void New_infoBars_take_a_free_side_or_become_overlays_and_occupied_sides_are_protected() {
+    public void New_infoBars_take_a_free_side_or_become_overlays_and_occupied_sides_are_protected()
+    {
         var source = Source;
         var top = Editor.AddInfoBar(source.Definition, FrameSide.Top);
         Assert.Equal(2, top.Definition.InfoBars.Length);
@@ -86,7 +92,8 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void InfoBar_copy_rewrites_the_tree_and_the_bar() {
+    public void InfoBar_copy_rewrites_the_tree_and_the_bar()
+    {
         var source = Source;
         var result = Editor.DuplicateInfoBar(source.Definition, "camera-info", FrameSide.Top);
         var copy = Assert.IsType<InfoBarFrameEdge>(result.Definition.Frame.Top).Bar;
@@ -104,11 +111,15 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void Removal_rejects_dependent_overlays_unless_their_removal_is_explicit() {
+    public void Removal_rejects_dependent_overlays_unless_their_removal_is_explicit()
+    {
         var source = Source;
-        var definition = source.Definition with { Overlays = [StudioTestFixtures.Overlay("dependent") with {
+        var definition = source.Definition with
+        {
+            Overlays = [StudioTestFixtures.Overlay("dependent") with {
             Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
-        }] };
+        }]
+        };
         var snapshot = _serializer.CreateSnapshot(definition);
         Assert.Throws<InvalidOperationException>(() => Editor.RemoveInfoBar(definition, "camera-info"));
         var result = Editor.RemoveInfoBar(definition, "camera-info", cascadeDependents: true);
@@ -125,11 +136,13 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void Adding_then_removing_an_infoBar_restores_the_original_content() {
+    public void Adding_then_removing_an_infoBar_restores_the_original_content()
+    {
         var source = Source;
         var added = Editor.AddInfoBar(source.Definition);
         var bar = added.Definition.Overlays[0];
-        var updated = Editor.UpdateInfoBar(added.Definition, bar with {
+        var updated = Editor.UpdateInfoBar(added.Definition, bar with
+        {
             Background = new SolidBackground { Color = "#FF202020" },
         });
         Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(updated.Definition.Overlays[0].Background).Color);
@@ -138,7 +151,8 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void Copy_failures_do_not_publish_partial_structures_or_guessed_positions() {
+    public void Copy_failures_do_not_publish_partial_structures_or_guessed_positions()
+    {
         var source = Source;
         var before = _serializer.SerializeSnapshot(source);
         Assert.Throws<InvalidOperationException>(() => Editor.DuplicateInfoBar(source.Definition, "camera-info"));
@@ -151,25 +165,47 @@ public sealed class StudioCompositionEditorTests {
     }
 
     [Fact]
-    public void InfoBar_property_edits_preserve_identity_and_validate_the_whole_composition() {
+    public void InfoBar_property_edits_preserve_identity_and_validate_the_whole_composition()
+    {
         var source = Source;
         var bar = Assert.IsType<InfoBarFrameEdge>(source.Definition.Frame.Bottom).Bar;
         var updated = Editor.UpdateInfoBar(source.Definition,
-            bar with { Inset = bar.Inset with { Left = 32 } });
+            bar with
+            {
+                Inset = bar.Inset with
+                {
+                    Left = 32
+                }
+            });
         Assert.Equal(32, updated.Definition.InfoBars[0].Inset.Left);
         Assert.Equal("camera-info", updated.SelectedInfoBarId);
         Assert.Throws<InvalidOperationException>(() => Editor.UpdateInfoBar(source.Definition,
-            bar with { Id = "another" }));
+            bar with
+            {
+                Id = "another"
+            }));
         Assert.Throws<InvalidOperationException>(() => Editor.UpdateInfoBar(source.Definition,
-            StudioTestFixtures.Overlay("camera-info") with { Root = bar.Root }));
+            StudioTestFixtures.Overlay("camera-info") with
+            {
+                Root = bar.Root
+            }));
         Assert.Throws<InvalidOperationException>(() => Editor.UpdateInfoBar(source.Definition,
-            bar with { Root = bar.Root with { } }));
+            bar with
+            {
+                Root = bar.Root with
+                {
+                }
+            }));
         Assert.Throws<JsonException>(() => Editor.UpdateInfoBar(source.Definition,
-            bar with { Thickness = new FixedAxisSize { Value = new AbsoluteLength(-1) } }));
+            bar with
+            {
+                Thickness = new FixedAxisSize { Value = new AbsoluteLength(-1) }
+            }));
     }
 
     [Fact]
-    public void Composition_commands_round_trip_original_ids_and_references_through_draft_history() {
+    public void Composition_commands_round_trip_original_ids_and_references_through_draft_history()
+    {
         var source = Source;
         var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         var capture = draft.CaptureEdit("camera-root");

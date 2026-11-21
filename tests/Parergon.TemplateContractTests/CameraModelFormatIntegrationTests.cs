@@ -15,11 +15,17 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class CameraModelFormatIntegrationTests {
+public sealed class CameraModelFormatIntegrationTests
+{
     [Fact]
-    public void Global_formatting_never_becomes_an_image_data_edit_value() {
-        var metadata = new ImageMetadata { CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2",
-            RawTags = new Dictionary<string, string> { ["IFD0:Model"] = "NIKON Z50_2" } };
+    public void Global_formatting_never_becomes_an_image_data_edit_value()
+    {
+        var metadata = new ImageMetadata
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = "NIKON Z50_2",
+            RawTags = new Dictionary<string, string> { ["IFD0:Model"] = "NIKON Z50_2" }
+        };
         using var services = Services();
         Assert.Equal("NIKON ℤ 50Ⅱ", Text(services, Source(metadata), V8PipelineTestFixtures.Snapshot()));
         Assert.Equal("NIKON Z50_2", Text(services, Source(metadata), V8PipelineTestFixtures.Snapshot(symbols: false)));
@@ -33,20 +39,28 @@ public sealed class CameraModelFormatIntegrationTests {
     }
 
     [Fact]
-    public void Image_data_edits_keep_the_latest_complete_camera_model_in_preview_and_export() {
+    public void Image_data_edits_keep_the_latest_complete_camera_model_in_preview_and_export()
+    {
         using var services = Services();
         var original = Source(new ImageMetadata { CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Zf" });
         var selected = original;
         var merged = new ImageMetadataOverride();
         var submissions = new List<ImageMetadataOverride>();
-        var editor = new ImageDataViewModel(applyOverride: patch => {
-            submissions.Add(patch); merged = merged.Merge(patch); selected = original.WithMetadata(merged.ApplyTo(original.Metadata));
+        var editor = new ImageDataViewModel(applyOverride: patch =>
+        {
+            submissions.Add(patch);
+            merged = merged.Merge(patch);
+            selected = original.WithMetadata(merged.ApplyTo(original.Metadata));
         });
         var formatter = new ImageDataFormatter(new ImageColorProfileResolver());
         editor.SetImage(formatter.Format("source.png", selected), selected.Metadata);
-        foreach (var change in new[] { ("NIKON Z 5_2C", "NIKON ℤ 5ⅡC"), ("NIKON Z50_2", "NIKON ℤ 50Ⅱ"), ("NIKON Z fc", "NIKON ℤ ƒc") }) {
-            editor.BeginEditCommand.Execute(null); editor.Draft!.CameraText = change.Item1; editor.CompleteEditCommand.Execute(null);
-            Assert.False(editor.IsEditing); Assert.True(submissions[^1].HasCamera);
+        foreach (var change in new[] { ("NIKON Z 5_2C", "NIKON ℤ 5ⅡC"), ("NIKON Z50_2", "NIKON ℤ 50Ⅱ"), ("NIKON Z fc", "NIKON ℤ ƒc") })
+        {
+            editor.BeginEditCommand.Execute(null);
+            editor.Draft!.CameraText = change.Item1;
+            editor.CompleteEditCommand.Execute(null);
+            Assert.False(editor.IsEditing);
+            Assert.True(submissions[^1].HasCamera);
             Assert.Equal(change.Item1, selected.Metadata.CameraModel);
             Assert.Equal(change.Item1, merged.CameraModel);
             Assert.Equal(change.Item2, Text(services, selected, V8PipelineTestFixtures.Snapshot()));
@@ -58,7 +72,8 @@ public sealed class CameraModelFormatIntegrationTests {
     }
 
     [Fact]
-    public void Published_snapshot_roundtrip_preserves_camera_formatting_and_metadata_binding() {
+    public void Published_snapshot_roundtrip_preserves_camera_formatting_and_metadata_binding()
+    {
         var serializer = new TemplateDocumentSerializer();
         var original = V8PipelineTestFixtures.Snapshot();
         var restored = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(original));
@@ -67,17 +82,30 @@ public sealed class CameraModelFormatIntegrationTests {
         var text = Assert.IsType<TextNode>(Assert.Single(Assert.IsType<ContainerNode>(restored.Definition.InfoBars[0].Root).Children).Node);
         Assert.Equal("camera.model", Assert.IsType<MetadataBinding>(Assert.Single(text.Content.Segments)).Field);
         using var services = Services();
-        Assert.Equal("NIKON ℤ ƒc", Text(services, Source(new() { CameraMake = "NIKON", CameraModel = "NIKON Z fc" }), restored));
+        Assert.Equal("NIKON ℤ ƒc", Text(services, Source(new()
+        {
+            CameraMake = "NIKON",
+            CameraModel = "NIKON Z fc"
+        }), restored));
     }
 
     [Theory]
     [InlineData(null, "Z f: [Unknown]")]
     [InlineData("NIKON Z f", "Z f: [NIKON ℤ ƒ]")]
-    public void Formatting_only_affects_the_metadata_value_and_preserves_affixes_literals_and_fallback(string? model, string expected) {
-        var content = new DesignTextContent { Separator = "", Segments = [new LiteralSegment { Value = "Z f: " },
-            new MetadataBinding { Field = "camera.model", Prefix = "[", Suffix = "]", OnMissing = new FallbackTextPolicy { Text = "Unknown" } }] };
+    public void Formatting_only_affects_the_metadata_value_and_preserves_affixes_literals_and_fallback(string? model, string expected)
+    {
+        var content = new DesignTextContent
+        {
+            Separator = "",
+            Segments = [new LiteralSegment { Value = "Z f: " },
+            new MetadataBinding { Field = "camera.model", Prefix = "[", Suffix = "]", OnMissing = new FallbackTextPolicy { Text = "Unknown" } }]
+        };
         using var services = Services();
-        Assert.Equal(expected, Text(services, Source(new() { CameraMake = "NIKON", CameraModel = model }), V8PipelineTestFixtures.Snapshot(content)));
+        Assert.Equal(expected, Text(services, Source(new()
+        {
+            CameraMake = "NIKON",
+            CameraModel = model
+        }), V8PipelineTestFixtures.Snapshot(content)));
         var blank = V8PipelineTestFixtures.Plan(services, Source(new()), V8PipelineTestFixtures.Snapshot());
         Assert.Empty(blank.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>());
     }
@@ -87,10 +115,15 @@ public sealed class CameraModelFormatIntegrationTests {
     [InlineData("NIKON Z fc", "NIKON ℤ ƒc")]
     [InlineData("NIKON Z50_2", "NIKON ℤ 50Ⅱ")]
     [InlineData("NIKON Z 5_2C", "NIKON ℤ 5ⅡC")]
-    public void Preview_export_and_native_contract_roundtrip_share_the_same_formatted_model(string model, string expected) {
+    public void Preview_export_and_native_contract_roundtrip_share_the_same_formatted_model(string model, string expected)
+    {
         var measurement = new StubTextMeasurementService();
         using var services = Services(measurement);
-        var source = Source(new() { CameraMake = "NIKON CORPORATION", CameraModel = model });
+        var source = Source(new()
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = model
+        });
         var plan = V8PipelineTestFixtures.Plan(services, source, V8PipelineTestFixtures.Snapshot());
         var export = services.GetRequiredService<ContainerNativeRenderer>().CreateExportRequest(plan, source, new("output.png", NativeImageFormat.Png));
         var serializer = new NativeRenderContractSerializer();
@@ -106,7 +139,8 @@ public sealed class CameraModelFormatIntegrationTests {
     [InlineData("font.montserrat.regular")]
     [InlineData("font.pingfang-sc.regular")]
     [InlineData("font.eb-garamond.regular")]
-    public void Bundled_font_fallbacks_can_measure_all_stylized_camera_symbols(string fontId) {
+    public void Bundled_font_fallbacks_can_measure_all_stylized_camera_symbols(string fontId)
+    {
         var registry = new FontRegistry();
         var font = registry.ResolveRequired(fontId);
         var service = new NativeTextMeasurementService();
@@ -126,11 +160,17 @@ public sealed class CameraModelFormatIntegrationTests {
     [Theory]
     [InlineData("NIKON Z 6_2", "NIKON ℤ 6Ⅱ")]
     [InlineData("NIKON Z fc", "NIKON ℤ ƒc")]
-    public void Stylized_models_render_through_the_native_rasterizer(string model, string expected) {
+    public void Stylized_models_render_through_the_native_rasterizer(string model, string expected)
+    {
         AvaloniaTestRuntime.EnsureInitialized();
         using var services = Services();
         var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
-        source = source.WithMetadata(new() { CameraMake = "NIKON CORPORATION", CameraModel = model, Orientation = 1 });
+        source = source.WithMetadata(new()
+        {
+            CameraMake = "NIKON CORPORATION",
+            CameraModel = model,
+            Orientation = 1
+        });
         var plan = V8PipelineTestFixtures.Plan(services, source, V8PipelineTestFixtures.Snapshot());
         Assert.Equal(expected, Assert.Single(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>()).Text);
         using var rendered = services.GetRequiredService<ContainerNativeRenderer>().RenderPreview(plan, source, TestContext.Current.CancellationToken);
@@ -139,11 +179,16 @@ public sealed class CameraModelFormatIntegrationTests {
     }
 
     [Fact]
-    public void Existing_snapshots_keep_their_formatting_when_global_preferences_change() {
+    public void Existing_snapshots_keep_their_formatting_when_global_preferences_change()
+    {
         var configuration = new ApplicationConfigurationService(null, null);
         using var services = Services();
         var snapshot = V8PipelineTestFixtures.Snapshot(symbols: false);
-        var source = Source(new() { CameraMake = "NIKON", CameraModel = "NIKON Z50_2" });
+        var source = Source(new()
+        {
+            CameraMake = "NIKON",
+            CameraModel = "NIKON Z50_2"
+        });
         configuration.SetCameraModelSymbols(true);
         Assert.Equal("NIKON Z50_2", Text(services, source, snapshot));
         Assert.Equal("NIKON ℤ 50Ⅱ", Text(services, source, V8PipelineTestFixtures.Snapshot(symbols: true)));

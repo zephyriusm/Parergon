@@ -1,6 +1,7 @@
 namespace Parergon.App.ViewModels;
 
-public sealed partial class GalleryWorkspaceViewModel {
+public sealed partial class GalleryWorkspaceViewModel
+{
     public bool HasCurrentPhoto => Session.SelectedImage is not null;
 
     public string CurrentPhotoDimensions => Session.SelectedImage is { } photo

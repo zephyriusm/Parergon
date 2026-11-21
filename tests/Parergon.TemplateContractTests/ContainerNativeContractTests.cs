@@ -4,11 +4,13 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerNativeContractTests {
+public sealed class ContainerNativeContractTests
+{
     [Theory]
     [InlineData(7u)]
     [InlineData(8u)]
-    public void ContainerRenderingRejectsOlderNativeContracts(uint version) {
+    public void ContainerRenderingRejectsOlderNativeContracts(uint version)
+    {
         var error = Assert.Throws<NotSupportedException>(() =>
             ContainerNativeRenderer.EnsureNativeContract(() => version));
         Assert.Contains("version 9 or later", error.Message);
@@ -16,7 +18,8 @@ public sealed class ContainerNativeContractTests {
     }
 
     [Fact]
-    public void ContainerRenderingReportsAMissingVersionEntryPoint() {
+    public void ContainerRenderingReportsAMissingVersionEntryPoint()
+    {
         var missing = new EntryPointNotFoundException("Old Native renderer");
         var error = Assert.Throws<NotSupportedException>(() =>
             ContainerNativeRenderer.EnsureNativeContract(() => throw missing));
@@ -31,7 +34,8 @@ public sealed class ContainerNativeContractTests {
         ContainerNativeRenderer.EnsureNativeContract(() => version);
 
     [Fact]
-    public void V8PreviewRequiresNativeContract10() {
+    public void V8PreviewRequiresNativeContract10()
+    {
         var error = Assert.Throws<NotSupportedException>(() =>
             ContainerNativeRenderer.EnsureTemplateNativeContract(() => 9));
         Assert.Contains("version 10 or later", error.Message);

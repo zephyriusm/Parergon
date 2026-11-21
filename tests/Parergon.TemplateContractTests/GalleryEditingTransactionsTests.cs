@@ -17,9 +17,11 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class GalleryEditingTransactionsTests {
+public sealed class GalleryEditingTransactionsTests
+{
     [Fact]
-    public Task Validation_failure_and_late_input_cannot_commit_or_erase_the_buffer() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Validation_failure_and_late_input_cannot_commit_or_erase_the_buffer() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var color = fixture.Field("camera-model", "text.foreground");
         color.TypedEditor.Find("Color")!.TextValue = "#FF336699";
@@ -43,7 +45,8 @@ public sealed class GalleryEditingTransactionsTests {
     });
 
     [Fact]
-    public Task Object_appearance_reset_is_one_undoable_transaction_and_preserves_content_and_other_objects() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Object_appearance_reset_is_one_undoable_transaction_and_preserves_content_and_other_objects() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var gallery = fixture.Gallery;
         var instance = fixture.Photo.WatermarkInstance!;
@@ -83,7 +86,8 @@ public sealed class GalleryEditingTransactionsTests {
     });
 
     [Fact]
-    public Task Object_appearance_reset_failure_preserves_all_values_and_does_not_add_history() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Object_appearance_reset_failure_preserves_all_values_and_does_not_add_history() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var gallery = fixture.Gallery;
         var instance = fixture.Photo.WatermarkInstance!;
@@ -107,7 +111,8 @@ public sealed class GalleryEditingTransactionsTests {
     [Theory]
     [InlineData("30", false)]
     [InlineData("unfinished-size", true)]
-    public Task Object_appearance_reset_undo_restores_pending_input_and_its_error_and_redo_clears_them(string pendingText, bool invalid) => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Object_appearance_reset_undo_restores_pending_input_and_its_error_and_redo_clears_them(string pendingText, bool invalid) => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         var gallery = fixture.Gallery;
         var instance = fixture.Photo.WatermarkInstance!;
@@ -118,7 +123,11 @@ public sealed class GalleryEditingTransactionsTests {
 
         var pending = fixture.Field("camera-model", "text.fontSize");
         pending.FontSizeText = pendingText;
-        if (invalid) Assert.False(await gallery.FlushPendingEditsAsync());
+        if (invalid)
+        {
+            Assert.False(await gallery.FlushPendingEditsAsync());
+        }
+
         Assert.True(pending.IsDirty);
         Assert.Equal(invalid, pending.HasValidationError);
         var error = pending.ValidationError;
@@ -150,27 +159,46 @@ public sealed class GalleryEditingTransactionsTests {
         Assert.False(gallery.HasError, gallery.Error);
     });
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly ServiceProvider _services;
-        public Fixture(double secondMaximum = 72) {
+        public Fixture(double secondMaximum = 72)
+        {
             var document = StudioTestFixtures.Document();
             var definition = document.CurrentRevision.Snapshot.Definition;
             var bar = definition.InfoBars[0];
             var root = (ContainerNode)bar.Root;
             var first = (TextNode)root.Children[0].Node;
-            first = first with {
-                TextStyle = new TextStyle {
+            first = first with
+            {
+                TextStyle = new TextStyle
+                {
                     FontSize = StyleValue<DesignFontSize>.Explicit(new() { Value = 24 }),
                     Font = new FontRequest { Weight = StyleValue<int>.Explicit(400) },
                     Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF111111" }),
                 },
                 Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Camera" }] },
             };
-            var second = first with { NodeId = "caption-two" };
-            root = root with { Children = [new ChildSlot { Node = first }, new ChildSlot { Node = second }] };
-            definition = definition with { InfoBars = [bar with { Root = root }] };
+            var second = first with
+            {
+                NodeId = "caption-two"
+            };
+            root = root with
+            {
+                Children = [new ChildSlot { Node = first }, new ChildSlot { Node = second }]
+            };
+            definition = definition with
+            {
+                InfoBars = [bar with { Root = root }]
+            };
             var snapshot = new TemplateDocumentSerializer().CreateSnapshot(definition);
-            document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+            document = document with
+            {
+                CurrentRevision = document.CurrentRevision with
+                {
+                    Snapshot = snapshot
+                }
+            };
             Repository = new ControlledStudioRepository(document);
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ITemplateLibraryRepository>(Repository)
@@ -185,23 +213,46 @@ public sealed class GalleryEditingTransactionsTests {
             Gallery.Session.Images.Add(Photo);
             Gallery.Session.SelectedImage = Photo;
         }
-        public GalleryWorkspaceViewModel Gallery { get; }
-        public ImageItemViewModel Photo { get; }
+        public GalleryWorkspaceViewModel Gallery
+        {
+            get;
+        }
+        public ImageItemViewModel Photo
+        {
+            get;
+        }
         public ControlledRenderer Renderer { get; } = new();
-        public ControlledStudioRepository Repository { get; }
+        public ControlledStudioRepository Repository
+        {
+            get;
+        }
         public GalleryFieldEditorViewModel Field(string nodeId, string property) => Gallery.Fields.Single(editor =>
             editor.Field.Target is NodeCapabilityTarget node && node.NodeId == nodeId && editor.Field.Rule.Property == property);
-        private static CapabilityRule Rule(string node, string property) => new() {
-            Target = new NodeCapabilityTarget { NodeId = node }, Property = property, Mode = CapabilityMode.Editable,
+        private static CapabilityRule Rule(string node, string property) => new()
+        {
+            Target = new NodeCapabilityTarget { NodeId = node },
+            Property = property,
+            Mode = CapabilityMode.Editable,
         };
         public void Dispose() => _services.Dispose();
     }
 
-    private sealed class ControlledRenderer : IGalleryTemplateRenderService {
-        public int ValidationCalls { get; private set; }
-        public bool Refuse { get; set; }
-        public TaskCompletionSource<GalleryPhotoValidationResult>? Gate { get; set; }
-        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) {
+    private sealed class ControlledRenderer : IGalleryTemplateRenderService
+    {
+        public int ValidationCalls
+        {
+            get; private set;
+        }
+        public bool Refuse
+        {
+            get; set;
+        }
+        public TaskCompletionSource<GalleryPhotoValidationResult>? Gate
+        {
+            get; set;
+        }
+        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default)
+        {
             ValidationCalls++;
             return Refuse ? Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("Render context refused"))
                 : Gate?.Task ?? Task.FromResult<GalleryPhotoValidationResult>(null!);

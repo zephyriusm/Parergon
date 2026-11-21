@@ -4,7 +4,6 @@ using Avalonia.Platform;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
-using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
@@ -18,12 +17,15 @@ using Parergon.App.ViewModels;
 using Xunit;
 using DesignContainer = Parergon.App.Models.Templates.Documents.ContainerNode;
 using DesignStack = Parergon.App.Models.Templates.Documents.StackLayout;
+using PixelRect = Parergon.App.Models.Rendering.PixelRect;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class StudioV8PreviewTests {
+public sealed class StudioV8PreviewTests
+{
     [Fact]
-    public Task Photo_and_ppi_are_preview_context_and_applied_structure_refreshes_without_moving_the_save_baseline() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Photo_and_ppi_are_preview_context_and_applied_structure_refreshes_without_moving_the_save_baseline() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var source = StudioTestFixtures.Document();
         var previews = new ControlledPreviews();
         using var workspace = Create(previews, source);
@@ -61,7 +63,8 @@ public sealed class StudioV8PreviewTests {
     });
 
     [Fact]
-    public Task A_late_photo_result_cannot_replace_the_latest_preview_or_reopen_a_closed_draft() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task A_late_photo_result_cannot_replace_the_latest_preview_or_reopen_a_closed_draft() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var previews = new ControlledPreviews();
         using var workspace = Create(previews, StudioTestFixtures.Document());
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
@@ -89,7 +92,8 @@ public sealed class StudioV8PreviewTests {
     });
 
     [Fact]
-    public Task Preview_failure_does_not_block_saving_or_advance_the_published_baseline() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Preview_failure_does_not_block_saving_or_advance_the_published_baseline() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var source = StudioTestFixtures.Document();
         var previews = new ControlledPreviews();
         using var workspace = Create(previews, source);
@@ -116,7 +120,8 @@ public sealed class StudioV8PreviewTests {
     });
 
     [Fact]
-    public Task Disposal_cancels_in_flight_preview_and_rejects_its_late_result() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Disposal_cancels_in_flight_preview_and_rejects_its_late_result() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         var previews = new ControlledPreviews();
         var workspace = Create(previews, StudioTestFixtures.Document());
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
@@ -129,7 +134,8 @@ public sealed class StudioV8PreviewTests {
         Assert.False(workspace.IsPreviewBusy);
     });
 
-    private static StudioWorkspaceViewModel Create(ITemplatePreviewService previews, TemplateLibraryDocument document) {
+    private static StudioWorkspaceViewModel Create(ITemplatePreviewService previews, TemplateLibraryDocument document)
+    {
         var repository = new ControlledStudioRepository(document);
         var serializer = new TemplateDocumentSerializer();
         return new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
@@ -137,18 +143,21 @@ public sealed class StudioV8PreviewTests {
             new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null), previews);
     }
 
-    private sealed class ControlledPreviews : ITemplatePreviewService {
+    private sealed class ControlledPreviews : ITemplatePreviewService
+    {
         public List<Request> Requests { get; } = [];
 
         public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
-            int previewLongEdge = 1280, CancellationToken cancellationToken = default) {
+            int previewLongEdge = 1280, CancellationToken cancellationToken = default)
+        {
             var request = new Request(snapshot, photoPath, outputPpi, cancellationToken);
             Requests.Add(request);
             // Deliberately ignore cancellation to verify that the consumer rejects stale producer results.
             return request.Completion.Task;
         }
 
-        public TemplatePreviewResult Complete(int index) {
+        public TemplatePreviewResult Complete(int index)
+        {
             var request = Requests[index];
             var size = new RasterImageSize(1200, 800);
             var output = new ContainerOutputContext(size, size, request.Ppi);
@@ -165,7 +174,8 @@ public sealed class StudioV8PreviewTests {
         }
     }
 
-    private sealed record Request(TemplateSnapshot Snapshot, string PhotoPath, double? Ppi, CancellationToken Cancellation) {
+    private sealed record Request(TemplateSnapshot Snapshot, string PhotoPath, double? Ppi, CancellationToken Cancellation)
+    {
         public TaskCompletionSource<TemplatePreviewResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

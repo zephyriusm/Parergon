@@ -9,13 +9,15 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ContainerTextInkBoundsTests {
+public sealed class ContainerTextInkBoundsTests
+{
     [Theory]
     [InlineData(-12, 2, 14, 12)]
     [InlineData(-8, 4, 12, 8)]
     [InlineData(-12, 4, 16, 12)]
     public void Single_line_reserves_overhanging_ink_and_places_its_baseline_inside_the_clip(
-        double inkTop, double inkBottom, double expectedHeight, double expectedBaseline) {
+        double inkTop, double inkBottom, double expectedHeight, double expectedBaseline)
+    {
         var metrics = Metrics(inkTop, inkBottom);
         var plan = Build("sample", new StubMeasurement(new Dictionary<string, TextMeasurement> { ["sample"] = metrics }));
         var placement = Assert.Single(plan.Layout.Placements);
@@ -41,8 +43,10 @@ public sealed class ContainerTextInkBoundsTests {
     }
 
     [Fact]
-    public void Multiline_text_uses_each_lines_ink_envelope_without_overlap_or_extra_font_scaling() {
-        var measurements = new Dictionary<string, TextMeasurement>(StringComparer.Ordinal) {
+    public void Multiline_text_uses_each_lines_ink_envelope_without_overlap_or_extra_font_scaling()
+    {
+        var measurements = new Dictionary<string, TextMeasurement>(StringComparer.Ordinal)
+        {
             ["upper"] = Metrics(-12, 2),
             ["lower"] = Metrics(-8, 4),
             ["plain"] = Metrics(-8, 2),
@@ -57,7 +61,8 @@ public sealed class ContainerTextInkBoundsTests {
         Assert.Equal(36, leaf.Bounds.Height, 6);
         double[] expectedBaselines = [12, 22, 34];
         var previousBottom = 0d;
-        for (var index = 0; index < texts.Length; index++) {
+        for (var index = 0; index < texts.Length; index++)
+        {
             var text = texts[index];
             var metrics = measurements[text.Text];
             var ink = Ink(text, metrics);
@@ -72,9 +77,12 @@ public sealed class ContainerTextInkBoundsTests {
         Assert.Equal(36, previousBottom, 6);
     }
 
-    private static ContainerNativePlan Build(string text, ITextMeasurementService measurement) {
-        var document = new ContainerPaintDocument {
-            Layout = new ContainerLayoutDocument {
+    private static ContainerNativePlan Build(string text, ITextMeasurementService measurement)
+    {
+        var document = new ContainerPaintDocument
+        {
+            Layout = new ContainerLayoutDocument
+            {
                 InfoBars = [new("bar", new LayoutContainer("root") {
                     Children = [new(new LayoutLeaf("text"))],
                 })],
@@ -82,7 +90,8 @@ public sealed class ContainerTextInkBoundsTests {
                     Anchor = OverlayAnchor.TopLeft, Clip = LayoutOverlayClip.Reference,
                 }],
             },
-            Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal) {
+            Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
+            {
                 ["text"] = new ContainerTextPaint(text, "font.montserrat.regular",
                     new ContainerFontSize(12, ContainerFontSizeUnit.Du), new ArgbColor(255, 0, 0, 0)),
             },
@@ -102,13 +111,15 @@ public sealed class ContainerTextInkBoundsTests {
         text.Bounds.Y + metrics.AscenderPx + metrics.InkBounds.TopPx,
         metrics.InkBounds.WidthPx, metrics.InkBounds.HeightPx);
 
-    private static void Contains(ContentPixelRect outer, ContentPixelRect ink) {
+    private static void Contains(ContentPixelRect outer, ContentPixelRect ink)
+    {
         Assert.True(ink.X >= outer.X && ink.Y >= outer.Y);
         Assert.True(ink.X + ink.Width <= outer.X + outer.Width);
         Assert.True(ink.Y + ink.Height <= outer.Y + outer.Height);
     }
 
-    private sealed class StubMeasurement(IReadOnlyDictionary<string, TextMeasurement> measurements) : ITextMeasurementService {
+    private sealed class StubMeasurement(IReadOnlyDictionary<string, TextMeasurement> measurements) : ITextMeasurementService
+    {
         public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
             bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) => measurements[text];
     }

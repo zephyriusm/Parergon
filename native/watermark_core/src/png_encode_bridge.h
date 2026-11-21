@@ -32,22 +32,21 @@ typedef enum WatermarkPngEncodeFilterStrategy {
     WATERMARK_PNG_ENCODE_FILTER_PAETH,
 } WatermarkPngEncodeFilterStrategy;
 
-WatermarkPngEncodeStatus watermark_png_encode(
-    const unsigned char* pixels,
-    size_t width,
-    size_t height,
-    size_t row_stride,
-    WatermarkPngEncodePixelFormat pixel_format,
-    int compression_level,
-    WatermarkPngEncodeFilterStrategy filter_strategy,
-    const unsigned char* icc_data,
-    size_t icc_size,
-    unsigned char** output_data,
-    size_t* output_size,
-    char* error_message,
-    size_t error_message_capacity);
+WatermarkPngEncodeStatus watermark_png_encode(const unsigned char             *pixels,
+                                              size_t                           width,
+                                              size_t                           height,
+                                              size_t                           row_stride,
+                                              WatermarkPngEncodePixelFormat    pixel_format,
+                                              int                              compression_level,
+                                              WatermarkPngEncodeFilterStrategy filter_strategy,
+                                              const unsigned char             *icc_data,
+                                              size_t                           icc_size,
+                                              unsigned char                  **output_data,
+                                              size_t                          *output_size,
+                                              char                            *error_message,
+                                              size_t error_message_capacity);
 
-void watermark_png_encoded_buffer_free(unsigned char* data);
+void watermark_png_encoded_buffer_free(unsigned char *data);
 
 #ifdef __cplusplus
 }

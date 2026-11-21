@@ -11,10 +11,10 @@ using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services;
-using Parergon.App.Services.Native;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
@@ -26,10 +26,12 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryV8WorkspaceIntegrationTests {
+public sealed class GalleryV8WorkspaceIntegrationTests
+{
     [Fact]
     public Task Every_bundled_template_is_live_and_cached_photo_adjustments_survive_switching_before_export() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             // Keep the seven-design routing matrix within a bounded pixel budget.
             // Original-size JPEG/PNG and EXIF remain covered by the photo tests below.
             var sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera");
@@ -44,7 +46,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
             var probes = fixture.Services.GetRequiredService<ImageProbeService>();
             var instanceIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var templateId in templateIds) {
+            foreach (var templateId in templateIds)
+            {
                 var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
                 fixture.Gallery.SelectedTemplate = published;
                 Assert.False(fixture.Gallery.HasError, templateId + ": " + fixture.Gallery.Error);
@@ -87,7 +90,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
 
     [Fact]
     public Task Published_snapshots_photo_overrides_metadata_preview_export_and_studio_capture_share_the_real_gallery_route() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg", "_DSC9219-2.png");
             var first = fixture.Session.Images.Single(photo => photo.Format == Parergon.App.Models.Images.ImageFileFormat.Jpeg);
@@ -95,7 +99,11 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             fixture.Gallery.SelectedTemplate = published;
             Assert.All(fixture.Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
-            foreach (var photo in fixture.Session.Images) photo.IsSelected = true;
+            foreach (var photo in fixture.Session.Images)
+            {
+                photo.IsSelected = true;
+            }
+
             await fixture.SelectAsync(second);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.SelectAsync(first);
@@ -197,11 +205,15 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
 
     [Fact]
     public Task Refresh_after_deleting_a_library_entry_preserves_the_captured_photo_instance_and_rendering() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg");
             var builtIn = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8").Document;
-            var created = await fixture.Repository.CreateAsync(TemplateEntryMetadata.FromDocument(builtIn) with { Name = "Temporary published design" },
+            var created = await fixture.Repository.CreateAsync(TemplateEntryMetadata.FromDocument(builtIn) with
+            {
+                Name = "Temporary published design"
+            },
                 builtIn.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
             await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
             fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == created.TemplateId);
@@ -227,7 +239,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
         });
 
     [Fact]
-    public Task Opening_a_photo_effect_respects_the_existing_studio_draft_discard_guard() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Opening_a_photo_effect_respects_the_existing_studio_draft_discard_guard() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var fixture = new Fixture();
         await fixture.InitializeAsync("DSC_0411-3.jpg");
         fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
@@ -261,20 +274,33 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
     private static NativeTextInfoBarItem[] Texts(Parergon.App.Models.Rendering.Containers.ContainerNativePlan plan) =>
         plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
 
-    private static IEnumerable<DesignNode> Flatten(DesignNode node) {
+    private static IEnumerable<DesignNode> Flatten(DesignNode node)
+    {
         yield return node;
-        if (node is ContainerNode container) foreach (var child in container.Children) foreach (var descendant in Flatten(child.Node)) yield return descendant;
+        if (node is ContainerNode container)
+        {
+            foreach (var child in container.Children)
+            {
+                foreach (var descendant in Flatten(child.Node))
+                {
+                    yield return descendant;
+                }
+            }
+        }
     }
 
-    private sealed class SampleMetadataSource(ImageMetadata metadata) : IImageMetadataSource {
+    private sealed class SampleMetadataSource(ImageMetadata metadata) : IImageMetadataSource
+    {
         public ImageMetadata Read(ImageMetadataReadRequest request) => metadata;
     }
 
-    private sealed class Fixture : IDisposable {
+    private sealed class Fixture : IDisposable
+    {
         private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.GalleryV8Workspace"));
         private readonly string _root;
         private readonly MainWindow _window;
-        public Fixture(IImageMetadataSource? metadata = null) {
+        public Fixture(IImageMetadataSource? metadata = null)
+        {
             _root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
             Output = Path.Combine(_root, "output");
             Directory.CreateDirectory(Output);
@@ -285,22 +311,36 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
                 .AddSingleton(new ApplicationConfigurationService(null, null))
 
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") });
-            if (metadata is not null) registrations.AddSingleton(metadata);
+            if (metadata is not null)
+            {
+                registrations.AddSingleton(metadata);
+            }
+
             Services = registrations.BuildServiceProvider();
             Workspace = Services.GetRequiredService<WorkspaceViewModel>();
             _window = new MainWindow(localization) { DataContext = Workspace };
             Arrange();
         }
-        public ServiceProvider Services { get; }
-        public WorkspaceViewModel Workspace { get; }
+        public ServiceProvider Services
+        {
+            get;
+        }
+        public WorkspaceViewModel Workspace
+        {
+            get;
+        }
         public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
         public GalleryPhotoSessionViewModel Session => Gallery.Session;
         public ITemplateLibraryRepository Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
         public GalleryInstanceService Instances => Services.GetRequiredService<GalleryInstanceService>();
         public GalleryTemplateRenderService Renderer => Services.GetRequiredService<GalleryTemplateRenderService>();
-        public string Output { get; }
+        public string Output
+        {
+            get;
+        }
 
-        public async Task InitializeAsync(params string[] names) {
+        public async Task InitializeAsync(params string[] names)
+        {
             await Gallery.InitializeAsync(TestContext.Current.CancellationToken);
             await Session.AddImagesAsync(names.Select(name => Path.Combine(AppContext.BaseDirectory, "photos", name)));
             Assert.Equal(names.Length, Session.Images.Count);
@@ -308,38 +348,45 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             Assert.All(Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
         }
 
-        public async Task SelectAsync(ImageItemViewModel photo) {
+        public async Task SelectAsync(ImageItemViewModel photo)
+        {
             Session.SelectedImage = photo;
             await WaitForSourceAsync(photo);
             await WaitForPreviewAsync();
         }
 
-        public void RefreshPreview() {
+        public void RefreshPreview()
+        {
             Gallery.OnPhotoChanged();
             Session.UpdatePreviewViewport(new PreviewViewportState(), new Size(640, 640), 1);
         }
 
-        private async Task WaitForSourceAsync(ImageItemViewModel photo) {
+        private async Task WaitForSourceAsync(ImageItemViewModel photo)
+        {
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-            while (!Session.HasSourceImage || !ReferenceEquals(Session.SelectedImage, photo) || photo.Metadata.CameraModel is null) {
+            while (!Session.HasSourceImage || !ReferenceEquals(Session.SelectedImage, photo) || photo.Metadata.CameraModel is null)
+            {
                 Assert.True(DateTime.UtcNow < deadline, "The selected real photo did not finish loading: " + Session.StatusMessage);
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
         }
 
-        public async Task WaitForPreviewAsync() {
+        public async Task WaitForPreviewAsync()
+        {
             await Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.False(Gallery.HasPreviewError, Gallery.PreviewError);
             Assert.NotNull(Gallery.PreviewPlan);
             Assert.True(Session.HasPreviewBitmap);
         }
 
-        private void Arrange() {
+        private void Arrange()
+        {
             _window.Measure(new Size(1280, 780));
             _window.Arrange(new Rect(0, 0, 1280, 780));
             _window.UpdateLayout();
             var content = (Control)_window.Content!;
-            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>()) {
+            foreach (var child in content.GetVisualDescendants().OfType<Layoutable>())
+            {
                 child.InvalidateMeasure();
                 child.InvalidateArrange();
             }
@@ -350,9 +397,14 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             content.UpdateLayout();
         }
 
-        public void Capture(string name) {
+        public void Capture(string name)
+        {
             var directory = Environment.GetEnvironmentVariable("PARERGON_GALLERY_V8_ARTIFACT_DIR");
-            if (string.IsNullOrWhiteSpace(directory)) return;
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                return;
+            }
+
             Directory.CreateDirectory(directory);
             Arrange();
             using var image = new RenderTargetBitmap(new PixelSize(1280, 780));
@@ -360,15 +412,20 @@ public sealed class GalleryV8WorkspaceIntegrationTests {
             image.Save(Path.Combine(directory, name + ".png"), PngBitmapEncoderOptions.Default);
         }
 
-        public void Dispose() {
+        public void Dispose()
+        {
             _window.DataContext = null;
             _window.Close();
             Services.Dispose();
             var resolved = Path.GetFullPath(_root);
-            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
+            if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException("The Gallery workspace test directory escaped its temporary boundary.");
             }
-            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            if (Directory.Exists(resolved))
+            {
+                Directory.Delete(resolved, recursive: true);
+            }
         }
     }
 }

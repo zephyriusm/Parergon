@@ -10,7 +10,8 @@ namespace Parergon.App.Services.Templates.Documents;
 /// Strict, detached persistence boundary for library schema 2 and definition 9.
 /// It validates design documents without loading fonts, photos or an output context.
 /// </summary>
-public sealed class TemplateDocumentSerializer {
+public sealed class TemplateDocumentSerializer
+{
     public const int LibrarySchemaVersion = 2;
     public const int DefinitionFormatVersion = 9;
 
@@ -20,14 +21,16 @@ public sealed class TemplateDocumentSerializer {
     public TemplateLibraryDocument Deserialize(string json) => Deserialize(json, file: null);
 
     /// <summary>读取紧凑格式的用户模板库文件，并按当前设计内容实时计算哈希与分类。</summary>
-    public TemplateLibraryDocument Deserialize(string json, string? file) {
+    public TemplateLibraryDocument Deserialize(string json, string? file)
+    {
         ArgumentNullException.ThrowIfNull(json);
         var (_, headerNode, definitionNode) = Compact.TemplateFileCodec.ReadLibrary(json, file);
         var header = Read<LibraryFileHeader>(headerNode.ToJsonString());
         var definition = Read<TemplateDefinition>(definitionNode.ToJsonString());
         RequireValid(_validator.Validate(definition));
         var snapshot = CreateSnapshot(definition);
-        var document = new TemplateLibraryDocument {
+        var document = new TemplateLibraryDocument
+        {
             SchemaVersion = LibrarySchemaVersion,
             TemplateId = header.Id,
             Name = header.Name,
@@ -36,7 +39,8 @@ public sealed class TemplateDocumentSerializer {
             Category = TemplateCategoryClassifier.Classify(snapshot.Definition),
             Source = header.Source,
             ThumbnailId = header.ThumbnailId,
-            CurrentRevision = new TemplateRevision {
+            CurrentRevision = new TemplateRevision
+            {
                 TemplateId = header.Id,
                 ContentRevision = header.ContentRevision,
                 Snapshot = snapshot,
@@ -50,11 +54,13 @@ public sealed class TemplateDocumentSerializer {
         return document;
     }
 
-    public string Serialize(TemplateLibraryDocument document) {
+    public string Serialize(TemplateLibraryDocument document)
+    {
         ArgumentNullException.ThrowIfNull(document);
         RequireValid(_validator.Validate(document));
         var content = CaptureContent(document.CurrentRevision.Snapshot.Definition);
-        var header = new LibraryFileHeader {
+        var header = new LibraryFileHeader
+        {
             Id = document.TemplateId,
             Name = document.Name,
             Description = document.Description,
@@ -69,12 +75,14 @@ public sealed class TemplateDocumentSerializer {
             Origin = document.Origin,
         };
         string json;
-        try {
+        try
+        {
             json = Compact.TemplateFileCodec.WriteLibrary(
                 JsonSerializer.SerializeToNode(header, Options)!,
                 JsonSerializer.SerializeToNode(content.Definition, Options)!);
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException) {
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException)
+        {
             throw new JsonException("$: The in-memory library document cannot be represented by the file schema.", exception);
         }
         _ = Deserialize(json);
@@ -83,7 +91,8 @@ public sealed class TemplateDocumentSerializer {
 
     public TemplateSnapshot DeserializeSnapshot(string json) => ValidateSnapshot(Read<TemplateSnapshot>(json));
 
-    public string SerializeSnapshot(TemplateSnapshot snapshot) {
+    public string SerializeSnapshot(TemplateSnapshot snapshot)
+    {
         ArgumentNullException.ThrowIfNull(snapshot);
         RequireValid(_validator.Validate(snapshot.Definition));
         return Write(DeserializeSnapshot(Write(snapshot)));
@@ -93,7 +102,8 @@ public sealed class TemplateDocumentSerializer {
     public TemplateDefinition DeserializeDefinition(string json, string? file = null) => DeserializeTemplateFile(json, file).Definition;
 
     /// <summary>Reads a template file: its optional library header and its design.</summary>
-    public TemplateFile DeserializeTemplateFile(string json, string? file = null) {
+    public TemplateFile DeserializeTemplateFile(string json, string? file = null)
+    {
         ArgumentNullException.ThrowIfNull(json);
         var (schema, header, full) = Compact.TemplateFileCodec.Read(json, file);
         var definition = Read<TemplateDefinition>(full.ToJsonString());
@@ -107,7 +117,8 @@ public sealed class TemplateDocumentSerializer {
     /// <summary>The JSON Schema of a template file, generated from the table that reads and writes it.</summary>
     public static string TemplateFileSchema() => Compact.TemplateFileSchema.Generate();
 
-    public string SerializeTemplateFile(TemplateFile file) {
+    public string SerializeTemplateFile(TemplateFile file)
+    {
         ArgumentNullException.ThrowIfNull(file);
         var content = CaptureContent(file.Definition);
         return Compact.TemplateFileCodec.Write(file.Schema,
@@ -119,45 +130,61 @@ public sealed class TemplateDocumentSerializer {
     /// Reads a definition in the full form used inside stored snapshots and library documents,
     /// where every property is written out. Template files use <see cref="DeserializeDefinition"/>.
     /// </summary>
-    public TemplateDefinition DeserializeStoredDefinition(string json) {
+    public TemplateDefinition DeserializeStoredDefinition(string json)
+    {
         var definition = Read<TemplateDefinition>(json);
         RequireValid(_validator.Validate(definition));
         return NormalizeDefinition(definition);
     }
 
-    public TemplateSnapshot CreateSnapshot(TemplateDefinition definition) {
+    public TemplateSnapshot CreateSnapshot(TemplateDefinition definition)
+    {
         var content = CaptureContent(definition);
         return new TemplateSnapshot { ContentHash = Hash(content), Definition = content.Definition };
     }
 
     public string ComputeContentHash(TemplateDefinition definition) => Hash(CaptureContent(definition));
 
-    private TemplateSnapshot ValidateSnapshot(TemplateSnapshot snapshot) {
+    private TemplateSnapshot ValidateSnapshot(TemplateSnapshot snapshot)
+    {
         RequireValid(_validator.Validate(snapshot.Definition));
         var content = new ContentPayload { Definition = NormalizeDefinition(snapshot.Definition) };
         var expected = Hash(content);
-        if (snapshot.ContentHash is null || !string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase)) {
+        if (snapshot.ContentHash is null || !string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase))
+        {
             throw TemplateJsonGuard.Error("$.contentHash", "Content hash does not match the complete definition.");
         }
-        return snapshot with { Definition = content.Definition };
+        return snapshot with
+        {
+            Definition = content.Definition
+        };
     }
 
-    private ContentPayload CaptureContent(TemplateDefinition definition) {
+    private ContentPayload CaptureContent(TemplateDefinition definition)
+    {
         ArgumentNullException.ThrowIfNull(definition);
         RequireValid(_validator.Validate(definition));
         // The round trip also rejects invalid in-memory enum values, nulls and Unicode.
         var captured = Read<ContentPayload>(Write(new ContentPayload { Definition = definition }));
         RequireValid(_validator.Validate(captured.Definition));
-        return captured with { Definition = NormalizeDefinition(captured.Definition) };
+        return captured with
+        {
+            Definition = NormalizeDefinition(captured.Definition)
+        };
     }
 
     private static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
         definition.MapBars(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) });
 
-    private static DesignNode NormalizeNode(DesignNode node, bool isRoot) {
-        var normalized = node with { Size = isRoot ? node.Size : node.Size ?? new NodeSize() };
+    private static DesignNode NormalizeNode(DesignNode node, bool isRoot)
+    {
+        var normalized = node with
+        {
+            Size = isRoot ? node.Size : node.Size ?? new NodeSize()
+        };
         return normalized is ContainerNode container
-            ? container with {
+            ? container with
+            {
                 Children = container.Children.Select(child => child with { Node = NormalizeNode(child.Node, isRoot: false) }).ToImmutableArray(),
             }
             : normalized;
@@ -168,37 +195,46 @@ public sealed class TemplateDocumentSerializer {
     internal static string ComputeValidatedContentHash(TemplateDefinition definition) =>
         Hash(new ContentPayload { Definition = NormalizeDefinition(definition) });
 
-    private static string Hash(ContentPayload content) {
+    private static string Hash(ContentPayload content)
+    {
         var element = JsonSerializer.SerializeToElement(content, Options);
         return Convert.ToHexStringLower(SHA256.HashData(TemplateCanonicalJson.Encode(element)));
     }
 
-    private static T Read<T>(string json) where T : class {
+    private static T Read<T>(string json) where T : class
+    {
         ArgumentNullException.ThrowIfNull(json);
         using var document = TemplateJsonGuard.Parse(json);
         return document.RootElement.Deserialize<T>(Options)
             ?? throw TemplateJsonGuard.Error("$", "The document cannot be null.");
     }
 
-    private static string Write<T>(T value) {
-        try {
+    private static string Write<T>(T value)
+    {
+        try
+        {
             var json = JsonSerializer.Serialize(value, Options);
             using var validated = TemplateJsonGuard.Parse(json);
             return json;
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException) {
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException)
+        {
             throw new JsonException("$: The in-memory candidate cannot be represented by the document schema.", exception);
         }
     }
 
-    private static void RequireValid(IReadOnlyList<TemplateDocumentError> errors) {
-        if (errors.Count != 0) {
+    private static void RequireValid(IReadOnlyList<TemplateDocumentError> errors)
+    {
+        if (errors.Count != 0)
+        {
             throw TemplateJsonGuard.Error(errors[0].Path, string.Join("; ", errors.Select(error => error.Message)));
         }
     }
 
-    private static JsonSerializerOptions CreateOptions() {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) {
+    private static JsonSerializerOptions CreateOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
             PropertyNameCaseInsensitive = false,
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,
@@ -221,22 +257,48 @@ public sealed class TemplateDocumentSerializer {
         return options;
     }
 
-    private sealed record ContentPayload {
-        public required TemplateDefinition Definition { get; init; }
+    private sealed record ContentPayload
+    {
+        public required TemplateDefinition Definition
+        {
+            get; init;
+        }
     }
 
-    private sealed record LibraryFileHeader {
-        public required string Id { get; init; }
-        public required string Name { get; init; }
+    private sealed record LibraryFileHeader
+    {
+        public required string Id
+        {
+            get; init;
+        }
+        public required string Name
+        {
+            get; init;
+        }
         public string Description { get; init; } = "";
-        public TemplateCategory? Category { get; init; }
+        public TemplateCategory? Category
+        {
+            get; init;
+        }
         public ImmutableArray<string> Tags { get; init; } = [];
-        public required string ThumbnailId { get; init; }
+        public required string ThumbnailId
+        {
+            get; init;
+        }
         public TemplateSourceKind Source { get; init; } = TemplateSourceKind.User;
         public long EntryVersion { get; init; } = 1;
         public long ContentRevision { get; init; } = 1;
-        public required DateTimeOffset CreatedAt { get; init; }
-        public required DateTimeOffset UpdatedAt { get; init; }
-        public TemplateOrigin? Origin { get; init; }
+        public required DateTimeOffset CreatedAt
+        {
+            get; init;
+        }
+        public required DateTimeOffset UpdatedAt
+        {
+            get; init;
+        }
+        public TemplateOrigin? Origin
+        {
+            get; init;
+        }
     }
 }

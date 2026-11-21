@@ -8,12 +8,14 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class LocalizationTestCollection {
+public sealed class LocalizationTestCollection
+{
     public const string Name = "Localization";
 }
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class LocalizationTests {
+public sealed class LocalizationTests
+{
     private const string ResourceBaseName = "Parergon.App.Services.Localization.Strings";
 
     private static readonly ResourceManager ResourceManager = new(
@@ -40,7 +42,8 @@ public sealed class LocalizationTests {
     ];
 
     [Fact]
-    public void English_and_chinese_compiled_resources_have_matching_nonempty_keys() {
+    public void English_and_chinese_compiled_resources_have_matching_nonempty_keys()
+    {
         var english = ReadResourceSet(CultureInfo.InvariantCulture);
         var chinese = ReadResourceSet(
             CultureInfo.GetCultureInfo(LocalizationService.ChineseCultureName));
@@ -59,12 +62,14 @@ public sealed class LocalizationTests {
     }
 
     [Fact]
-    public void Compiled_resources_include_the_critical_settings_and_template_keys() {
+    public void Compiled_resources_include_the_critical_settings_and_template_keys()
+    {
         var english = ReadResourceSet(CultureInfo.InvariantCulture);
         var chinese = ReadResourceSet(
             CultureInfo.GetCultureInfo(LocalizationService.ChineseCultureName));
 
-        foreach (var key in CriticalKeys) {
+        foreach (var key in CriticalKeys)
+        {
             Assert.True(english.ContainsKey(key), $"English resource '{key}' is missing.");
             Assert.True(chinese.ContainsKey(key), $"Chinese resource '{key}' is missing.");
         }
@@ -73,7 +78,8 @@ public sealed class LocalizationTests {
     [Fact]
     // SetCulture rewrites Application.Resources, which notifies every live visual
     // tree; Avalonia requires that to happen on the UI thread that owns those trees.
-    public Task Localization_service_switches_languages_notifies_indexer_and_formats_arguments() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Localization_service_switches_languages_notifies_indexer_and_formats_arguments() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         var originalCurrentUiCulture = CultureInfo.CurrentUICulture;
         var originalDefaultThreadCurrentUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
         var localizationService = new LocalizationService(
@@ -83,7 +89,8 @@ public sealed class LocalizationTests {
         localizationService.PropertyChanged += (_, eventArgs) =>
             changedProperties.Add(eventArgs.PropertyName);
 
-        try {
+        try
+        {
             Assert.Equal("Settings", localizationService.Get("Settings_Title"));
 
             localizationService.SetCulture(LocalizationService.ChineseCultureName);
@@ -107,14 +114,16 @@ public sealed class LocalizationTests {
                 localizationService.Format("Status_ImagesAddedWithFailures", 3, 2));
             Assert.Contains("Item[]", changedProperties);
         }
-        finally {
+        finally
+        {
             localizationService.SetCulture(originalCurrentUiCulture.Name);
             CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
             CultureInfo.CurrentUICulture = originalCurrentUiCulture;
         }
     });
 
-    private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture) {
+    private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture)
+    {
         var resourceSet = ResourceManager.GetResourceSet(
             culture,
             createIfNotExists: true,
@@ -122,7 +131,8 @@ public sealed class LocalizationTests {
         Assert.NotNull(resourceSet);
 
         var resources = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (DictionaryEntry entry in resourceSet!) {
+        foreach (DictionaryEntry entry in resourceSet!)
+        {
             var key = Assert.IsType<string>(entry.Key);
             var value = Assert.IsType<string>(entry.Value);
             Assert.True(resources.TryAdd(key, value), $"Duplicate resource key '{key}'.");

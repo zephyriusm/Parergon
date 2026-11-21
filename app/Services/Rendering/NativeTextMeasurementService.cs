@@ -48,24 +48,29 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService, IFon
             NativeTextMeasurementStatus status;
             var errorMessage = string.Empty;
             IReadOnlyList<FontFallbackUsage> fallbacks = [];
-            if (fontFallbacks is null) {
+            if (fontFallbacks is null)
+            {
                 status = (NativeTextMeasurementStatus)MeasureUtf8(
                     fontPath, fontFaceIndex, syntheticItalic ? 1 : 0, syntheticBold ? 1 : 0,
                     text, fontSizePx, out measurement);
-            } else {
+            }
+            else
+            {
                 var bounds = new ContentPixelRect(0, 0, 1, 1);
                 var item = new NativeTextInfoBarItem("measurement", bounds, bounds, text, fontPath,
                     new ArgbColor(255, 0, 0, 0), fontSizePx, fontFaceIndex,
                     syntheticItalic, syntheticBold, FontFallbacks: fontFallbacks);
                 var json = JsonSerializer.Serialize<NativeInfoBarItem>(item, MeasurementJsonOptions);
                 var errorBuffer = new byte[16384];
-                if (captureFallbacks) {
+                if (captureFallbacks)
+                {
                     var pathBytes = fontFallbacks.Chinese.Concat(fontFallbacks.Latin)
                         .Distinct().Sum(face => Encoding.UTF8.GetByteCount(face.FontPath));
                     var diagnosticBuffer = new byte[checked(16384 + 6 * (Encoding.UTF8.GetByteCount(text) + pathBytes))];
                     status = (NativeTextMeasurementStatus)MeasureFallbackDiagnosticsUtf8(json, out measurement,
                         diagnosticBuffer, (ulong)diagnosticBuffer.Length, errorBuffer, (ulong)errorBuffer.Length);
-                    if (status == NativeTextMeasurementStatus.Success) {
+                    if (status == NativeTextMeasurementStatus.Success)
+                    {
                         var length = Array.IndexOf(diagnosticBuffer, (byte)0);
                         var diagnostics = JsonSerializer.Deserialize<FallbackDiagnosticDocument>(
                             diagnosticBuffer.AsSpan(0, length < 0 ? diagnosticBuffer.Length : length),
@@ -73,7 +78,9 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService, IFon
                         fallbacks = diagnostics?.Fallbacks
                             ?? throw new InvalidOperationException("Native text measurement returned invalid fallback diagnostics.");
                     }
-                } else {
+                }
+                else
+                {
                     status = (NativeTextMeasurementStatus)MeasureFallbackUtf8(json, out measurement,
                         errorBuffer, (ulong)errorBuffer.Length);
                 }

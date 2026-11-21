@@ -286,18 +286,36 @@ public sealed class ThumbnailCache : IDisposable
             Retention = retention;
         }
 
-        public long ByteCount { get; }
+        public long ByteCount
+        {
+            get;
+        }
 
-        public WriteableBitmap Bitmap { get; }
+        public WriteableBitmap Bitmap
+        {
+            get;
+        }
 
         public bool IsCached { get; set; } = true;
 
-        public ThumbnailKey Key { get; }
+        public ThumbnailKey Key
+        {
+            get;
+        }
 
-        public int LeaseCount { get; set; }
+        public int LeaseCount
+        {
+            get; set;
+        }
 
-        public long LastAccessSequence { get; set; }
+        public long LastAccessSequence
+        {
+            get; set;
+        }
 
-        public ThumbnailPriority Retention { get; set; }
+        public ThumbnailPriority Retention
+        {
+            get; set;
+        }
     }
 }

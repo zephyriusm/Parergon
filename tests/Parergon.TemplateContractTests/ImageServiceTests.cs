@@ -8,7 +8,8 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ImageServiceTests {
+public sealed class ImageServiceTests
+{
     private readonly ImageService _imageService = new(new MetadataExtractorImageMetadataSource());
 
     [Theory]
@@ -16,7 +17,8 @@ public sealed class ImageServiceTests {
     [InlineData("nikon.png", ImageFileFormat.Png)]
     public void Open_decodes_supported_image_and_returns_its_dimensions_and_metadata(
         string fileName,
-        ImageFileFormat expectedFormat) {
+        ImageFileFormat expectedFormat)
+    {
         var image = _imageService.Open(GetFixturePath(fileName));
 
         Assert.Equal(expectedFormat, image.Format);
@@ -28,7 +30,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_rejects_a_non_jpeg_or_png_file_signature() {
+    public void Open_rejects_a_non_jpeg_or_png_file_signature()
+    {
         using var stream = new MemoryStream("GIF89a"u8.ToArray());
 
         var exception = Assert.Throws<ImageLoadException>(() => _imageService.Open(stream, "unsupported.gif"));
@@ -38,7 +41,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_exposes_canonical_camera_metadata_from_jpeg_exif() {
+    public void Open_exposes_canonical_camera_metadata_from_jpeg_exif()
+    {
         using var stream = new MemoryStream(CreateJpegWithExifMetadata());
 
         var image = _imageService.Open(stream, "metadata.jpg");
@@ -51,7 +55,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_exposes_raw_embedded_icc_profile_from_png() {
+    public void Open_exposes_raw_embedded_icc_profile_from_png()
+    {
         var profileData = "profile-data"u8.ToArray();
         using var stream = new MemoryStream(CreatePngWithIccProfile(profileData));
 
@@ -65,9 +70,12 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_maps_exiftool_icc_keys_to_the_embedded_profile_description() {
-        var metadata = new ImageMetadata {
-            RawTags = new Dictionary<string, string> {
+    public void Open_maps_exiftool_icc_keys_to_the_embedded_profile_description()
+    {
+        var metadata = new ImageMetadata
+        {
+            RawTags = new Dictionary<string, string>
+            {
                 ["ICC_Profile:ProfileDescription"] = "sRGB IEC61966-2.1",
                 ["ICC-header:ColorSpaceData"] = "RGB ",
             },
@@ -91,7 +99,8 @@ public sealed class ImageServiceTests {
     [InlineData(ImageFileFormat.Png, 70000)]
     public void Open_isolates_embedded_profiles_from_source_and_retained_metadata_buffers(
         ImageFileFormat format,
-        int profileLength) {
+        int profileLength)
+    {
         var expectedProfile = CreateProfileData(profileLength);
         var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
         var expectedImage = sourceBytes.ToArray();
@@ -120,7 +129,8 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(ImageFileFormat.Jpeg)]
     [InlineData(ImageFileFormat.Png)]
-    public void Open_returns_independent_profiles_when_the_same_source_is_opened_twice(ImageFileFormat format) {
+    public void Open_returns_independent_profiles_when_the_same_source_is_opened_twice(ImageFileFormat format)
+    {
         var expectedProfile = CreateProfileData(257);
         var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
         var metadataSource = new RecordingMetadataSource();
@@ -147,11 +157,13 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(ImageFileFormat.Jpeg)]
     [InlineData(ImageFileFormat.Png)]
-    public void Open_keeps_embedded_profile_bytes_after_source_disposal_and_collection(ImageFileFormat format) {
+    public void Open_keeps_embedded_profile_bytes_after_source_disposal_and_collection(ImageFileFormat format)
+    {
         var expectedProfile = CreateProfileData(70000);
         var sourceBytes = CreateImageWithIccProfile(format, expectedProfile);
         LoadedImage image;
-        using (var stream = new MemoryStream(sourceBytes, writable: false)) {
+        using (var stream = new MemoryStream(sourceBytes, writable: false))
+        {
             image = new ImageService(new StaticMetadataSource(new ImageMetadata())).Open(stream, "disposed-profile");
         }
         Array.Fill(sourceBytes, (byte)0);
@@ -169,12 +181,15 @@ public sealed class ImageServiceTests {
     [InlineData(ImageFileFormat.Jpeg, true)]
     [InlineData(ImageFileFormat.Png, false)]
     [InlineData(ImageFileFormat.Png, true)]
-    public void Open_returns_no_profile_for_missing_or_empty_embedded_data(ImageFileFormat format, bool hasEmptyProfile) {
+    public void Open_returns_no_profile_for_missing_or_empty_embedded_data(ImageFileFormat format, bool hasEmptyProfile)
+    {
         var sourceBytes = hasEmptyProfile
             ? CreateImageWithIccProfile(format, [])
             : format == ImageFileFormat.Jpeg ? CreateJpegWithExifMetadata() : CreatePngWithoutIccProfile();
-        var metadata = new ImageMetadata {
-            RawTags = new Dictionary<string, string> {
+        var metadata = new ImageMetadata
+        {
+            RawTags = new Dictionary<string, string>
+            {
                 ["ICC_Profile:ProfileDescription"] = "Metadata does not supply profile bytes",
                 ["ICC-header:ColorSpaceData"] = "RGB ",
             },
@@ -190,11 +205,14 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Open_preserves_icc_metadata_key_priority_including_empty_first_values(bool emptyFirstValue) {
+    public void Open_preserves_icc_metadata_key_priority_including_empty_first_values(bool emptyFirstValue)
+    {
         var expectedDescription = emptyFirstValue ? string.Empty : "Primary description";
         var expectedColorSpace = emptyFirstValue ? string.Empty : "RGB ";
-        var metadata = new ImageMetadata {
-            RawTags = new Dictionary<string, string> {
+        var metadata = new ImageMetadata
+        {
+            RawTags = new Dictionary<string, string>
+            {
                 ["ICC Profile.Color Space"] = "Fourth color space",
                 ["ICC Profile.Profile Color Space"] = "Third color space",
                 ["ICC_Profile:ColorSpaceData"] = "Second color space",
@@ -214,8 +232,10 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Metadata_mapper_builds_a_strongly_typed_domain_model() {
-        var metadata = ImageMetadataMapper.Map(new Dictionary<string, string> {
+    public void Metadata_mapper_builds_a_strongly_typed_domain_model()
+    {
+        var metadata = ImageMetadataMapper.Map(new Dictionary<string, string>
+        {
             ["Exif IFD0.Make"] = "ACME",
             ["Exif IFD0.Model"] = "ModelX",
             ["Exif SubIFD.Lens Model"] = "Prime 50",
@@ -237,8 +257,10 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Image_service_accepts_a_replacement_metadata_source() {
-        var suppliedMetadata = new ImageMetadata {
+    public void Image_service_accepts_a_replacement_metadata_source()
+    {
+        var suppliedMetadata = new ImageMetadata
+        {
             CameraModel = "Future metadata source",
         };
         var imageService = new ImageService(new StaticMetadataSource(suppliedMetadata));
@@ -251,7 +273,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Icc_reader_reassembles_chunked_jpeg_profiles_in_sequence_order() {
+    public void Icc_reader_reassembles_chunked_jpeg_profiles_in_sequence_order()
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         AddJpegIccChunk(source, 2, 2, [3, 4]);
         AddJpegIccChunk(source, 1, 2, [1, 2]);
@@ -266,7 +289,8 @@ public sealed class ImageServiceTests {
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(3)]
-    public void Icc_reader_uses_the_last_duplicate_jpeg_chunk_including_empty_replacements(int replacementLength) {
+    public void Icc_reader_uses_the_last_duplicate_jpeg_chunk_including_empty_replacements(int replacementLength)
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         AddJpegIccChunk(source, 2, 2, [4, 5]);
         AddJpegIccChunk(source, 1, 2, [90, 91, 92, 93]);
@@ -282,7 +306,8 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Icc_reader_accepts_complete_jpeg_profiles_with_empty_chunks(bool allEmpty) {
+    public void Icc_reader_accepts_complete_jpeg_profiles_with_empty_chunks(bool allEmpty)
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         AddJpegIccChunk(source, 2, 2, []);
         var expected = allEmpty ? Array.Empty<byte>() : new byte[] { 7 };
@@ -306,9 +331,11 @@ public sealed class ImageServiceTests {
     [InlineData("truncated-payload")]
     [InlineData("no-profile")]
     [InlineData("wrong-signature")]
-    public void Icc_reader_rejects_invalid_or_incomplete_jpeg_profiles(string error) {
+    public void Icc_reader_rejects_invalid_or_incomplete_jpeg_profiles(string error)
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
-        switch (error) {
+        switch (error)
+        {
             case "sequence-zero":
                 AddJpegIccChunk(source, 0, 1, [1]);
                 break;
@@ -356,7 +383,8 @@ public sealed class ImageServiceTests {
     [InlineData(0xDA, true)]
     [InlineData(0xD9, false)]
     [InlineData(0xD9, true)]
-    public void Icc_reader_stops_jpeg_profile_scanning_at_sos_or_eoi(int marker, bool complete) {
+    public void Icc_reader_stops_jpeg_profile_scanning_at_sos_or_eoi(int marker, bool complete)
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         var count = (byte)(complete ? 1 : 2);
         AddJpegIccChunk(source, 1, count, [1, 2]);
@@ -365,15 +393,19 @@ public sealed class ImageServiceTests {
 
         var profile = IccProfileReader.Extract(source.ToArray(), ImageFileFormat.Jpeg);
 
-        if (complete) {
+        if (complete)
+        {
             Assert.Equal(new byte[] { 1, 2 }, profile);
-        } else {
+        }
+        else
+        {
             Assert.Null(profile);
         }
     }
 
     [Fact]
-    public void Icc_reader_ignores_unrelated_jpeg_segments_fill_bytes_and_standalone_markers() {
+    public void Icc_reader_ignores_unrelated_jpeg_segments_fill_bytes_and_standalone_markers()
+    {
         var source = new List<byte> { 0xFF, 0xD8, 3, 4, 0xFF, 0xFF, 0x01, 0xFF, 0xD0, 0xFF, 0xD7 };
         AddJpegSegment(source, 0xE2, "unrelated-data"u8);
         AddJpegSegment(source, 0xE2, "ICC_PROFILE\0"u8);
@@ -387,7 +419,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Icc_reader_returns_owned_jpeg_profile_bytes_from_a_nonzero_source_slice() {
+    public void Icc_reader_returns_owned_jpeg_profile_bytes_from_a_nonzero_source_slice()
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         AddJpegIccChunk(source, 2, 2, [3, 4]);
         AddJpegIccChunk(source, 1, 2, [1, 2]);
@@ -409,10 +442,12 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(65519, 1)]
     [InlineData(1, 255)]
-    public void Icc_reader_accepts_maximum_jpeg_segment_size_and_chunk_count(int chunkLength, int chunkCount) {
+    public void Icc_reader_accepts_maximum_jpeg_segment_size_and_chunk_count(int chunkLength, int chunkCount)
+    {
         var source = new List<byte> { 0xFF, 0xD8 };
         var expected = new byte[chunkLength * chunkCount];
-        for (var sequence = chunkCount; sequence >= 1; sequence--) {
+        for (var sequence = chunkCount; sequence >= 1; sequence--)
+        {
             var chunk = expected.AsSpan((sequence - 1) * chunkLength, chunkLength);
             chunk.Fill((byte)sequence);
             AddJpegIccChunk(source, (byte)sequence, (byte)chunkCount, chunk);
@@ -425,7 +460,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Icc_reader_decompresses_png_profiles() {
+    public void Icc_reader_decompresses_png_profiles()
+    {
         var profileData = "profile-data"u8.ToArray();
         var compressedProfile = Compress(profileData);
         var payload = "display\0"u8.ToArray()
@@ -441,13 +477,15 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_keeps_a_retained_metadata_request_independent_after_source_disposal_and_collection() {
+    public void Open_keeps_a_retained_metadata_request_independent_after_source_disposal_and_collection()
+    {
         var expected = CreatePngWithIccProfile("profile-data"u8);
         var sourceBytes = expected.ToArray();
         var metadataSource = new RecordingMetadataSource();
         var service = new ImageService(metadataSource);
         LoadedImage image;
-        using (var stream = new MemoryStream(sourceBytes, writable: false)) {
+        using (var stream = new MemoryStream(sourceBytes, writable: false))
+        {
             image = service.Open(stream, "retained.png");
             Assert.True(stream.CanRead);
         }
@@ -468,17 +506,20 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_keeps_retained_requests_from_separate_images_independent() {
+    public void Open_keeps_retained_requests_from_separate_images_independent()
+    {
         var jpegBytes = CreateJpegWithExifMetadata();
         var pngBytes = CreatePngWithIccProfile("second-profile"u8);
         var expectedJpeg = jpegBytes.ToArray();
         var expectedPng = pngBytes.ToArray();
         var metadataSource = new RecordingMetadataSource();
         var service = new ImageService(metadataSource);
-        using (var jpegStream = new MemoryStream(jpegBytes, writable: false)) {
+        using (var jpegStream = new MemoryStream(jpegBytes, writable: false))
+        {
             service.Open(jpegStream, "first.jpg");
         }
-        using (var pngStream = new MemoryStream(pngBytes, writable: false)) {
+        using (var pngStream = new MemoryStream(pngBytes, writable: false))
+        {
             service.Open(pngStream, "second.png");
         }
         Array.Fill(jpegBytes, (byte)0);
@@ -494,7 +535,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_isolates_image_data_from_a_buffer_retained_by_a_custom_copy_operation() {
+    public void Open_isolates_image_data_from_a_buffer_retained_by_a_custom_copy_operation()
+    {
         var profileData = "profile-data"u8.ToArray();
         var expected = CreatePngWithIccProfile(profileData);
         using var stream = new BufferCapturingMemoryStream(expected);
@@ -512,7 +554,8 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(ImageFileFormat.Jpeg)]
     [InlineData(ImageFileFormat.Png)]
-    public void Open_reads_non_seekable_streams_with_partial_reads(ImageFileFormat format) {
+    public void Open_reads_non_seekable_streams_with_partial_reads(ImageFileFormat format)
+    {
         var bytes = format == ImageFileFormat.Jpeg
             ? CreateJpegWithExifMetadata()
             : CreatePngWithIccProfile("profile-data"u8);
@@ -531,7 +574,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_reads_from_the_callers_current_stream_position() {
+    public void Open_reads_from_the_callers_current_stream_position()
+    {
         var imageBytes = CreatePngWithIccProfile("profile-data"u8);
         var prefix = "ignored-prefix"u8.ToArray();
         using var stream = new MemoryStream(prefix.Concat(imageBytes).ToArray(), writable: false);
@@ -550,7 +594,8 @@ public sealed class ImageServiceTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Open_preserves_read_failure_wrapping_before_metadata_is_called(bool notSupported) {
+    public void Open_preserves_read_failure_wrapping_before_metadata_is_called(bool notSupported)
+    {
         Exception failure = notSupported
             ? new NotSupportedException("Synthetic stream read failure.")
             : new IOException("Synthetic stream read failure.");
@@ -570,7 +615,8 @@ public sealed class ImageServiceTests {
     }
 
     [Fact]
-    public void Open_rejects_an_unreadable_stream_before_calling_metadata() {
+    public void Open_rejects_an_unreadable_stream_before_calling_metadata()
+    {
         var stream = new MemoryStream();
         stream.Dispose();
         var metadataSource = new RecordingMetadataSource();
@@ -589,15 +635,18 @@ public sealed class ImageServiceTests {
     [InlineData("truncated-png")]
     [InlineData("missing-ihdr")]
     [InlineData("missing-jpeg-frame")]
-    public void Open_preserves_format_and_header_errors_before_calling_metadata(string error) {
-        var bytes = error switch {
+    public void Open_preserves_format_and_header_errors_before_calling_metadata(string error)
+    {
+        var bytes = error switch
+        {
             "empty" => Array.Empty<byte>(),
             "unsupported" => "GIF89a"u8.ToArray(),
             "missing-jpeg-frame" => new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 },
             "truncated-png" => CreatePngWithIccProfile("profile-data"u8)[..23],
             _ => CreatePngWithIccProfile("profile-data"u8),
         };
-        if (error == "missing-ihdr") {
+        if (error == "missing-ihdr")
+        {
             bytes[12] = (byte)'X';
         }
         using var stream = new MemoryStream(bytes, writable: false);
@@ -607,13 +656,17 @@ public sealed class ImageServiceTests {
         var exception = Assert.Throws<ImageLoadException>(() => service.Open(stream, "bad-image"));
 
         Assert.Equal("bad-image", exception.SourcePath);
-        if (error is "empty" or "unsupported") {
+        if (error is "empty" or "unsupported")
+        {
             Assert.Equal("Only JPEG and PNG source images are supported in this phase.", exception.Message);
             Assert.Null(exception.InnerException);
-        } else {
+        }
+        else
+        {
             Assert.Equal("Image file 'bad-image' could not be decoded.", exception.Message);
             var inner = Assert.IsType<InvalidDataException>(exception.InnerException);
-            Assert.Equal(error switch {
+            Assert.Equal(error switch
+            {
                 "truncated-png" => "The PNG signature is missing.",
                 "missing-ihdr" => "The PNG IHDR chunk is missing.",
                 _ => "The JPEG does not contain a start-of-frame segment.",
@@ -622,27 +675,33 @@ public sealed class ImageServiceTests {
         Assert.Empty(metadataSource.Requests);
     }
 
-    private static string GetFixturePath(string fileName) {
+    private static string GetFixturePath(string fileName)
+    {
         return Path.Combine(AppContext.BaseDirectory, "fixtures", fileName);
     }
 
-    private static byte[] CreateProfileData(int length) {
+    private static byte[] CreateProfileData(int length)
+    {
         var data = new byte[length];
-        for (var index = 0; index < data.Length; index++) {
+        for (var index = 0; index < data.Length; index++)
+        {
             data[index] = (byte)(index * 37 + 11);
         }
         return data;
     }
 
-    private static byte[] CreateImageWithIccProfile(ImageFileFormat format, ReadOnlySpan<byte> profileData) {
-        if (format == ImageFileFormat.Png) {
+    private static byte[] CreateImageWithIccProfile(ImageFileFormat format, ReadOnlySpan<byte> profileData)
+    {
+        if (format == ImageFileFormat.Png)
+        {
             return CreatePngWithIccProfile(profileData);
         }
 
         const int chunkLength = 32768;
         var chunkCount = Math.Max(1, (profileData.Length + chunkLength - 1) / chunkLength);
         var source = new List<byte> { 0xFF, 0xD8 };
-        for (var sequence = chunkCount; sequence >= 1; sequence--) {
+        for (var sequence = chunkCount; sequence >= 1; sequence--)
+        {
             var offset = (sequence - 1) * chunkLength;
             var length = Math.Min(chunkLength, profileData.Length - offset);
             AddJpegIccChunk(source, (byte)sequence, (byte)chunkCount, profileData.Slice(offset, length));
@@ -651,7 +710,8 @@ public sealed class ImageServiceTests {
         return source.ToArray();
     }
 
-    private static byte[] CreatePngWithoutIccProfile() {
+    private static byte[] CreatePngWithoutIccProfile()
+    {
         var source = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
         AddPngChunk(source, "IHDR", [
             0, 0, 0, 2,
@@ -665,7 +725,8 @@ public sealed class ImageServiceTests {
         ICollection<byte> destination,
         byte sequenceNumber,
         byte chunkCount,
-        ReadOnlySpan<byte> profileChunk) {
+        ReadOnlySpan<byte> profileChunk)
+    {
         var payload = new List<byte>(14 + profileChunk.Length);
         payload.AddRange("ICC_PROFILE\0"u8.ToArray());
         payload.Add(sequenceNumber);
@@ -677,24 +738,29 @@ public sealed class ImageServiceTests {
         destination.Add(0xE2);
         destination.Add((byte)(segmentLength >> 8));
         destination.Add((byte)segmentLength);
-        foreach (var value in payload) {
+        foreach (var value in payload)
+        {
             destination.Add(value);
         }
     }
 
-    private static void AddPngChunk(ICollection<byte> destination, string type, ReadOnlySpan<byte> data) {
+    private static void AddPngChunk(ICollection<byte> destination, string type, ReadOnlySpan<byte> data)
+    {
         Span<byte> length = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(length, checked((uint)data.Length));
 
-        foreach (var value in length) {
+        foreach (var value in length)
+        {
             destination.Add(value);
         }
 
-        foreach (var value in Encoding.ASCII.GetBytes(type)) {
+        foreach (var value in Encoding.ASCII.GetBytes(type))
+        {
             destination.Add(value);
         }
 
-        foreach (var value in data) {
+        foreach (var value in data)
+        {
             destination.Add(value);
         }
 
@@ -704,16 +770,19 @@ public sealed class ImageServiceTests {
         destination.Add(0);
     }
 
-    private static byte[] Compress(ReadOnlySpan<byte> data) {
+    private static byte[] Compress(ReadOnlySpan<byte> data)
+    {
         using var output = new MemoryStream();
-        using (var zlibStream = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true)) {
+        using (var zlibStream = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
             zlibStream.Write(data);
         }
 
         return output.ToArray();
     }
 
-    private static byte[] CreateJpegWithExifMetadata() {
+    private static byte[] CreateJpegWithExifMetadata()
+    {
         var tiffData = new List<byte> {
             0x49, 0x49, 0x2A, 0x00,
             0x08, 0x00, 0x00, 0x00,
@@ -739,7 +808,8 @@ public sealed class ImageServiceTests {
         return source.ToArray();
     }
 
-    private static byte[] CreatePngWithIccProfile(ReadOnlySpan<byte> profileData) {
+    private static byte[] CreatePngWithIccProfile(ReadOnlySpan<byte> profileData)
+    {
         var source = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
         AddPngChunk(source, "IHDR", [
             0, 0, 0, 2,
@@ -756,52 +826,66 @@ public sealed class ImageServiceTests {
         return source.ToArray();
     }
 
-    private static void AddJpegSegment(ICollection<byte> destination, byte marker, ReadOnlySpan<byte> payload) {
+    private static void AddJpegSegment(ICollection<byte> destination, byte marker, ReadOnlySpan<byte> payload)
+    {
         var segmentLength = checked((ushort)(payload.Length + 2));
         destination.Add(0xFF);
         destination.Add(marker);
         destination.Add((byte)(segmentLength >> 8));
         destination.Add((byte)segmentLength);
-        foreach (var value in payload) {
+        foreach (var value in payload)
+        {
             destination.Add(value);
         }
     }
 
-    private sealed class StaticMetadataSource : IImageMetadataSource {
+    private sealed class StaticMetadataSource : IImageMetadataSource
+    {
         private readonly ImageMetadata _metadata;
 
-        public StaticMetadataSource(ImageMetadata metadata) {
+        public StaticMetadataSource(ImageMetadata metadata)
+        {
             _metadata = metadata;
         }
 
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             return _metadata;
         }
     }
 
-    private sealed class RecordingMetadataSource : IImageMetadataSource {
+    private sealed class RecordingMetadataSource : IImageMetadataSource
+    {
         public List<ImageMetadataReadRequest> Requests { get; } = [];
         public ImageMetadata Metadata { get; } = new();
 
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             Requests.Add(request);
             return Metadata;
         }
     }
 
-    private sealed class BufferCapturingMemoryStream(byte[] bytes) : MemoryStream(bytes, writable: false) {
-        public byte[]? CapturedBuffer { get; private set; }
+    private sealed class BufferCapturingMemoryStream(byte[] bytes) : MemoryStream(bytes, writable: false)
+    {
+        public byte[]? CapturedBuffer
+        {
+            get; private set;
+        }
 
-        public override void CopyTo(Stream destination, int bufferSize) {
+        public override void CopyTo(Stream destination, int bufferSize)
+        {
             base.CopyTo(destination, bufferSize);
             CapturedBuffer = Assert.IsType<MemoryStream>(destination).GetBuffer();
         }
     }
 
-    private sealed class CapturedBufferMutatingMetadataSource(BufferCapturingMemoryStream stream) : IImageMetadataSource {
+    private sealed class CapturedBufferMutatingMetadataSource(BufferCapturingMemoryStream stream) : IImageMetadataSource
+    {
         public List<ImageMetadataReadRequest> Requests { get; } = [];
 
-        public ImageMetadata Read(ImageMetadataReadRequest request) {
+        public ImageMetadata Read(ImageMetadataReadRequest request)
+        {
             Requests.Add(request);
             stream.CapturedBuffer![0] = 0;
             return new ImageMetadata();
@@ -809,7 +893,8 @@ public sealed class ImageServiceTests {
     }
 
     private sealed class NonSeekableReadStream(
-        byte[] bytes, int maximumReadSize, Exception? failureAtEnd = null) : Stream {
+        byte[] bytes, int maximumReadSize, Exception? failureAtEnd = null) : Stream
+    {
         private int _position;
 
         public int BytesRead => _position;
@@ -817,18 +902,22 @@ public sealed class ImageServiceTests {
         public override bool CanSeek => false;
         public override bool CanWrite => false;
         public override long Length => throw new NotSupportedException();
-        public override long Position {
+        public override long Position
+        {
             get => throw new NotSupportedException();
             set => throw new NotSupportedException();
         }
 
         public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
-        public override int Read(Span<byte> buffer) {
-            if (buffer.IsEmpty) {
+        public override int Read(Span<byte> buffer)
+        {
+            if (buffer.IsEmpty)
+            {
                 return 0;
             }
-            if (_position == bytes.Length && failureAtEnd is not null) {
+            if (_position == bytes.Length && failureAtEnd is not null)
+            {
                 throw failureAtEnd;
             }
             var count = Math.Min(Math.Min(buffer.Length, maximumReadSize), bytes.Length - _position);

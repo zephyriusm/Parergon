@@ -11,10 +11,14 @@ namespace Parergon.App.ViewModels;
 /// and the compact color value. All of it derives from whichever fields the template
 /// exposes, so custom templates get the same heading without extra wiring.
 /// </summary>
-public sealed partial class GalleryObjectCardViewModel {
+public sealed partial class GalleryObjectCardViewModel
+{
     private readonly ImageMetadata? _metadata;
 
-    public AsyncRelayCommand ResetObjectCommand { get; }
+    public AsyncRelayCommand ResetObjectCommand
+    {
+        get;
+    }
 
     /// <summary>The frame edge or overlay the object sits in; cards are grouped by it.</summary>
     public string Region => GalleryObjectPositionFormatter.FormatRegion(_definition, Target, _localization);
@@ -26,29 +30,49 @@ public sealed partial class GalleryObjectCardViewModel {
     public GalleryFieldEditorViewModel? GraphicField => Fields.FirstOrDefault(editor => editor.IsGraphicSource);
     public GalleryFieldEditorViewModel? VisibilityField => Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean);
     public bool HasVisibilityToggle => VisibilityField is not null;
-    public bool IsObjectVisible {
+    public bool IsObjectVisible
+    {
         get => VisibilityField?.BooleanValue ?? true;
-        set { if (VisibilityField is { IsEditable: true } editor) editor.BooleanValue = value; }
+        set
+        {
+            if (VisibilityField is { IsEditable: true } editor)
+            {
+                editor.BooleanValue = value;
+            }
+        }
     }
     public bool IsObjectHidden => HasVisibilityToggle && !IsObjectVisible;
 
     /// <summary>What the object shows on this photo and how: "ILCE-7M4 · Montserrat · 9.6 pt", "Automatic · SONY".</summary>
-    public string Summary {
-        get {
+    public string Summary
+    {
+        get
+        {
             var parts = new List<string?> { ContentPreview, GraphicPreview };
-            if (HasTypographyBlock) {
+            if (HasTypographyBlock)
+            {
                 parts.Add(FontFamilyField?.SelectedFontFamily?.Label);
-                if (FontSizeText is { Length: > 0 } size) parts.Add(size + " " + FontSizeUnitLabel);
+                if (FontSizeText is { Length: > 0 } size)
+                {
+                    parts.Add(size + " " + FontSizeUnitLabel);
+                }
             }
             var summary = string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
             return summary.Length != 0 ? summary : Position;
         }
     }
 
-    private string? ContentPreview {
-        get {
-            if (IsComposite) return CompositePreview;
-            if (ContentField is { ChipContent: { } chips } content) {
+    private string? ContentPreview
+    {
+        get
+        {
+            if (IsComposite)
+            {
+                return CompositePreview;
+            }
+
+            if (ContentField is { ChipContent: { } chips } content)
+            {
                 // The photo's values, or the field names when there is no photo to read.
                 return Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture))
                     ?? Shorten(string.Join(" ", content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
@@ -58,17 +82,28 @@ public sealed partial class GalleryObjectCardViewModel {
         }
     }
 
-    private string? GraphicPreview {
-        get {
-            if (IsComposite) return null;
-            if (HasLogoPair) return LogoPairPreview;
+    private string? GraphicPreview
+    {
+        get
+        {
+            if (IsComposite)
+            {
+                return null;
+            }
+
+            if (HasLogoPair)
+            {
+                return LogoPairPreview;
+            }
+
             return GraphicField is { } graphic ? LogoPreview(graphic) : null;
         }
     }
 
     private string? Preview(string field) => GalleryMetadataPreview.Format(_metadata, field, _localization.Culture);
 
-    private static string? Shorten(string? text) {
+    private static string? Shorten(string? text)
+    {
         var value = text?.ReplaceLineEndings(" ").Trim();
         return string.IsNullOrEmpty(value) ? null : value.Length > 32 ? value[..32] + "…" : value;
     }
@@ -78,12 +113,29 @@ public sealed partial class GalleryObjectCardViewModel {
         ? color.A == 255 ? $"{color.R:X2}{color.G:X2}{color.B:X2}" : $"{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}" : "";
 
     /// <summary>Accepts RGB, RRGGBB or AARRGGBB with or without "#"; returns false and changes nothing otherwise.</summary>
-    public bool TrySetForegroundHex(string? text) {
+    public bool TrySetForegroundHex(string? text)
+    {
         var value = text?.Trim().TrimStart('#') ?? "";
-        if (value.Length == 3) value = string.Concat(value.Select(digit => new string(digit, 2)));
-        if (value.Length == 6) value = "FF" + value;
-        if (value.Length != 8 || !uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _)) return false;
-        if (ForegroundField is not { IsEditable: true }) return false;
+        if (value.Length == 3)
+        {
+            value = string.Concat(value.Select(digit => new string(digit, 2)));
+        }
+
+        if (value.Length == 6)
+        {
+            value = "FF" + value;
+        }
+
+        if (value.Length != 8 || !uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _))
+        {
+            return false;
+        }
+
+        if (ForegroundField is not { IsEditable: true })
+        {
+            return false;
+        }
+
         ForegroundColor = "#" + value.ToUpperInvariant();
         return true;
     }
@@ -94,7 +146,8 @@ public sealed partial class GalleryObjectCardViewModel {
 
     private Task ResetObjectAsync() => !CanResetObject() ? Task.CompletedTask : _resetAppearance!(ObjectResetFields);
 
-    private void NotifyHeader() {
+    private void NotifyHeader()
+    {
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(ForegroundHex));

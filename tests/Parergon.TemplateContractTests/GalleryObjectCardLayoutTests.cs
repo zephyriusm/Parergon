@@ -10,15 +10,18 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class GalleryObjectCardLayoutTests {
+public sealed class GalleryObjectCardLayoutTests
+{
     [Fact]
     public Task Built_in_templates_group_cards_by_region_with_one_open_card_and_a_summary_each() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            foreach (var id in new[] { "builtin.overlay-frame-v8", "builtin.impression-frame-v8", "builtin.travel-journal-v8", "builtin.bury-frame-v8" }) {
+            foreach (var id in new[] { "builtin.overlay-frame-v8", "builtin.impression-frame-v8", "builtin.travel-journal-v8", "builtin.bury-frame-v8" })
+            {
                 gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == id));
                 await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
                 fixture.Arrange();
@@ -61,7 +64,8 @@ public sealed class GalleryObjectCardLayoutTests {
 
     [Fact]
     public Task Logo_field_is_a_thumbnail_trigger_that_opens_a_tile_grid() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
@@ -87,7 +91,8 @@ public sealed class GalleryObjectCardLayoutTests {
             Assert.True(flyout.IsOpen);
             var panel = Assert.IsType<Border>(flyout.Content);
             panel.UpdateLayout();
-            Button[] Tiles() {
+            Button[] Tiles()
+            {
                 panel.UpdateLayout();
                 return panel.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gallery-logo-tile")).ToArray();
             }
@@ -132,14 +137,16 @@ public sealed class GalleryObjectCardLayoutTests {
 
     [Fact]
     public Task Classic_logo_card_pairs_two_logos_with_a_separator_and_a_swap() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            async Task Settle() {
+            async Task Settle()
+            {
                 await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
                 await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             }
@@ -198,7 +205,8 @@ public sealed class GalleryObjectCardLayoutTests {
 
     [Fact]
     public Task Automatic_logo_names_the_photo_brand_when_the_photo_is_chosen_after_the_template() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
@@ -216,7 +224,8 @@ public sealed class GalleryObjectCardLayoutTests {
             gallery.Session.SelectedImage = null;
             gallery.Session.SelectedImage = photo;
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-            while (!gallery.Session.HasSourceImage) {
+            while (!gallery.Session.HasSourceImage)
+            {
                 Assert.True(DateTime.UtcNow < deadline, "The sample was not read again.");
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
@@ -227,7 +236,8 @@ public sealed class GalleryObjectCardLayoutTests {
 
     [Fact]
     public Task Classic_text_cards_pick_and_order_fields_as_chips() =>
-        AvaloniaTestRuntime.RunAsync(async () => {
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;

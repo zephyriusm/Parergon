@@ -5,47 +5,72 @@ using Parergon.App.Services.Images;
 
 namespace Parergon.App.Services.Templates.Documents;
 
-public sealed partial class TemplateDefinitionEvaluator {
-    private sealed partial class Evaluation {
+public sealed partial class TemplateDefinitionEvaluator
+{
+    private sealed partial class Evaluation
+    {
         private sealed record EvaluatedText(string Value, bool HideNode);
 
-        private EvaluatedText Text(DesignTextContent content, string path) {
+        private EvaluatedText Text(DesignTextContent content, string path)
+        {
             var segments = new List<string>();
             var hideNode = false;
             Exception? firstError = null;
-            for (var index = 0; index < content.Segments.Length; index++) {
+            for (var index = 0; index < content.Segments.Length; index++)
+            {
                 var segment = content.Segments[index];
-                if (segment is LiteralSegment literal) {
-                    if (literal.Value.Length != 0) segments.Add(literal.Value);
+                if (segment is LiteralSegment literal)
+                {
+                    if (literal.Value.Length != 0)
+                    {
+                        segments.Add(literal.Value);
+                    }
+
                     continue;
                 }
                 var binding = (MetadataBinding)segment;
                 var segmentPath = path + ".segments[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-                try {
+                try
+                {
                     var raw = binding.Formatter is GpsCoordinatesFormatter && binding.Field == MetadataFieldNames.GpsLatitude
                         ? ReadGpsCoordinates(segmentPath + ".field")
                         : ReadField(binding.Field, segmentPath + ".field");
                     string? value;
-                    if (raw is null) {
+                    if (raw is null)
+                    {
                         var missing = binding.OnMissing ?? _definition.Formatting.OnMissing;
                         value = missing is FallbackTextPolicy fallback ? fallback.Text : null;
                         hideNode |= missing is HideNodePolicy;
-                    } else {
+                    }
+                    else
+                    {
                         value = Format(raw, binding, segmentPath + ".formatter");
                     }
-                    if (!string.IsNullOrEmpty(value)) segments.Add(binding.Prefix + value + binding.Suffix);
-                } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException) {
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        segments.Add(binding.Prefix + value + binding.Suffix);
+                    }
+                }
+                catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+                {
                     // Inspect all participating segments: an early hideNode cannot suppress a later error.
                     firstError ??= exception;
                 }
             }
-            if (firstError is not null) throw firstError;
+            if (firstError is not null)
+            {
+                throw firstError;
+            }
+
             return new(string.Join(content.Separator, segments), hideNode);
         }
 
-        private string Format(object raw, MetadataBinding binding, string path) {
-            try {
-                return binding.Formatter switch {
+        private string Format(object raw, MetadataBinding binding, string path)
+        {
+            try
+            {
+                return binding.Formatter switch
+                {
                     TextFormatter => TextValue(raw, binding.Field, path),
                     NumberFormatter number => Number(raw, number.Format) + Unit(number.Unit),
                     DateTimeFormatter date => ((DateTime)raw).ToString(date.Format, _culture),
@@ -56,19 +81,27 @@ public sealed partial class TemplateDefinitionEvaluator {
                     null => Number(raw, "G"),
                     _ => throw Failure(path, "The typed formatter cannot be applied to this field."),
                 };
-            } catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException) {
+            }
+            catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)
+            {
                 throw Failure(path, "The metadata value could not be formatted: " + exception.Message, exception);
             }
         }
 
-        private string? ReadGpsCoordinates(string path) {
+        private string? ReadGpsCoordinates(string path)
+        {
             var latitude = ReadField(MetadataFieldNames.GpsLatitude, path);
             var longitude = ReadField(MetadataFieldNames.GpsLongitude, path);
-            if (latitude is not double lat || longitude is not double lon) return null;
+            if (latitude is not double lat || longitude is not double lon)
+            {
+                return null;
+            }
+
             return GpsCoordinatesFormatting.Format(lat, lon);
         }
 
-        private string TextValue(object raw, string field, string path) => field switch {
+        private string TextValue(object raw, string field, string path) => field switch
+        {
             MetadataFieldNames.CameraMake => CameraMakeFormatter.FormatUppercase((string)raw) ?? "",
             MetadataFieldNames.CameraModel when _definition.Formatting.CameraModelSymbols =>
                 CameraModelFormatter.Format((string?)ReadField(MetadataFieldNames.CameraMake, path + ".camera.make"), (string)raw) ?? "",
@@ -78,21 +111,38 @@ public sealed partial class TemplateDefinitionEvaluator {
         private string Number(object raw, string format) => raw is IFormattable number
             ? number.ToString(format, _culture) : throw Failure("metadata.formatter", "A numeric formatter requires a numeric value.");
 
-        private string Shutter(decimal seconds, int precision, string path) {
-            if (seconds <= 0) throw Failure(path, "A shutter-speed fraction requires a positive exposure duration.");
+        private string Shutter(decimal seconds, int precision, string path)
+        {
+            if (seconds <= 0)
+            {
+                throw Failure(path, "A shutter-speed fraction requires a positive exposure duration.");
+            }
+
             var format = precision == 0 ? "0" : "0." + new string('#', precision);
-            if (seconds >= 1) return decimal.Round(seconds, precision, MidpointRounding.AwayFromZero).ToString(format, _culture);
+            if (seconds >= 1)
+            {
+                return decimal.Round(seconds, precision, MidpointRounding.AwayFromZero).ToString(format, _culture);
+            }
+
             var denominator = decimal.Round(1m / seconds, precision, MidpointRounding.AwayFromZero);
             return "1/" + denominator.ToString(format, _culture);
         }
 
-        private static string Unit(string unit) => unit switch {
-            "none" => "", "mm" => "mm", "s" => "s", "ev" => " EV", "m" => " m", "degree" => "°",
+        private static string Unit(string unit) => unit switch
+        {
+            "none" => "",
+            "mm" => "mm",
+            "s" => "s",
+            "ev" => " EV",
+            "m" => " m",
+            "degree" => "°",
             _ => throw Failure("metadata.formatter.unit", "Unsupported native display unit."),
         };
 
-        private object? ReadField(string field, string path) {
-            object? value = field switch {
+        private object? ReadField(string field, string path)
+        {
+            object? value = field switch
+            {
                 MetadataFieldNames.CameraMake => _metadata.CameraMake,
                 MetadataFieldNames.CameraModel => _metadata.CameraModel,
                 MetadataFieldNames.LensMake => _metadata.LensMake,
@@ -122,11 +172,17 @@ public sealed partial class TemplateDefinitionEvaluator {
                 MetadataFieldNames.AuthorCopyright => _metadata.Copyright,
                 _ => throw Failure(path, "Unknown canonical metadata field '" + field + "'."),
             };
-            if (value is string text && string.IsNullOrWhiteSpace(text)) value = null;
-            if (value is null && !string.IsNullOrWhiteSpace(_metadata.ReadError)) {
+            if (value is string text && string.IsNullOrWhiteSpace(text))
+            {
+                value = null;
+            }
+
+            if (value is null && !string.IsNullOrWhiteSpace(_metadata.ReadError))
+            {
                 throw Failure(path, "The photo metadata could not be read: " + _metadata.ReadError);
             }
-            if (value is double number && !double.IsFinite(number)) {
+            if (value is double number && !double.IsFinite(number))
+            {
                 throw Failure(path, "The source metadata value must be finite.");
             }
             return value;

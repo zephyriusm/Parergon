@@ -12,18 +12,24 @@ using Xunit;
 
 namespace Parergon.TemplateContractTests;
 
-public sealed class ImageImportSelectionTests {
-    static ImageImportSelectionTests() {
+public sealed class ImageImportSelectionTests
+{
+    static ImageImportSelectionTests()
+    {
         var synchronizationContext = SynchronizationContext.Current;
-        try {
+        try
+        {
             AvaloniaTestRuntime.EnsureInitialized();
-        } finally {
+        }
+        finally
+        {
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
         }
     }
 
     [Fact]
-    public async Task Import_selects_first_image_of_latest_batch_and_disables_preview_import_until_collection_is_empty() {
+    public async Task Import_selects_first_image_of_latest_batch_and_disables_preview_import_until_collection_is_empty()
+    {
         using var services = new ServiceCollection()
             .AddWatermarkApplication()
             .BuildServiceProvider();
@@ -56,14 +62,16 @@ public sealed class ImageImportSelectionTests {
     }
 
     [Fact]
-    public Task Removing_selected_photos_preserves_other_photos_preview_and_original_files_and_releases_thumbnails() => AvaloniaTestRuntime.RunAsync(() => {
+    public Task Removing_selected_photos_preserves_other_photos_preview_and_original_files_and_releases_thumbnails() => AvaloniaTestRuntime.RunAsync(() =>
+    {
         using var services = CreateServices();
         var session = services.GetRequiredService<GalleryPhotoSessionViewModel>();
         var cache = services.GetRequiredService<ThumbnailCache>();
         var probe = services.GetRequiredService<ImageProbeService>();
         var photos = PhotoPaths.Select(path => new ImageItemViewModel(probe.Probe(path), 100)).ToArray();
         var originals = photos.Select(photo => File.ReadAllBytes(photo.SourcePath)).ToArray();
-        foreach (var photo in photos) {
+        foreach (var photo in photos)
+        {
             session.Images.Add(photo);
             cache.Store(photo.ThumbnailKey, new WriteableBitmap(new PixelSize(1, 1), new Vector(96, 96),
                 PixelFormat.Bgra8888, AlphaFormat.Premul), ThumbnailPriority.Selected);
@@ -82,11 +90,13 @@ public sealed class ImageImportSelectionTests {
         Assert.NotNull(photos[1].ThumbnailBitmap);
         Assert.Equal(0, session.SelectedImageCount);
         Assert.False(session.RemoveSelectedImagesCommand.CanExecute(null));
-        foreach (var removed in new[] { photos[0], photos[2] }) {
+        foreach (var removed in new[] { photos[0], photos[2] })
+        {
             Assert.Null(removed.ThumbnailBitmap);
             Assert.Null(cache.TryAcquire(removed.ThumbnailKey));
         }
-        for (var index = 0; index < photos.Length; index++) {
+        for (var index = 0; index < photos.Length; index++)
+        {
             Assert.Equal(originals[index], File.ReadAllBytes(photos[index].SourcePath));
         }
 
@@ -99,26 +109,35 @@ public sealed class ImageImportSelectionTests {
     [InlineData(1, 1, 1, 2)]
     [InlineData(2, 1, 2, 0)]
     public Task Removing_the_current_photo_previews_the_next_remaining_photo_or_previous_at_the_end(
-        int currentIndex, int firstRemovedIndex, int lastRemovedIndex, int expectedIndex) => AvaloniaTestRuntime.RunAsync(async () => {
-        using var services = CreateServices();
-        var session = services.GetRequiredService<GalleryPhotoSessionViewModel>();
-        await session.AddImagesAsync(PhotoPaths);
-        var photos = session.Images.ToArray();
-        foreach (var photo in photos) photo.IsSelected = false;
-        session.SelectedImage = photos[currentIndex];
-        for (var index = firstRemovedIndex; index <= lastRemovedIndex; index++) photos[index].IsSelected = true;
+        int currentIndex, int firstRemovedIndex, int lastRemovedIndex, int expectedIndex) => AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var services = CreateServices();
+            var session = services.GetRequiredService<GalleryPhotoSessionViewModel>();
+            await session.AddImagesAsync(PhotoPaths);
+            var photos = session.Images.ToArray();
+            foreach (var photo in photos)
+            {
+                photo.IsSelected = false;
+            }
 
-        session.RemoveSelectedImagesCommand.Execute(null);
+            session.SelectedImage = photos[currentIndex];
+            for (var index = firstRemovedIndex; index <= lastRemovedIndex; index++)
+            {
+                photos[index].IsSelected = true;
+            }
 
-        Assert.Same(photos[expectedIndex], session.SelectedImage);
-        Assert.True(photos[expectedIndex].IsCurrent);
-        Assert.False(photos[currentIndex].IsCurrent);
-        Assert.Equal(0, session.SelectedImageCount);
-        Assert.All(session.Images, photo => Assert.False(photo.IsSelected));
-    });
+            session.RemoveSelectedImagesCommand.Execute(null);
+
+            Assert.Same(photos[expectedIndex], session.SelectedImage);
+            Assert.True(photos[expectedIndex].IsCurrent);
+            Assert.False(photos[currentIndex].IsCurrent);
+            Assert.Equal(0, session.SelectedImageCount);
+            Assert.All(session.Images, photo => Assert.False(photo.IsSelected));
+        });
 
     [Fact]
-    public Task Removing_all_photos_restores_empty_state_and_allows_reimporting_the_same_files() => AvaloniaTestRuntime.RunAsync(async () => {
+    public Task Removing_all_photos_restores_empty_state_and_allows_reimporting_the_same_files() => AvaloniaTestRuntime.RunAsync(async () =>
+    {
         using var services = CreateServices();
         var session = services.GetRequiredService<GalleryPhotoSessionViewModel>();
         await session.AddImagesAsync(PhotoPaths);

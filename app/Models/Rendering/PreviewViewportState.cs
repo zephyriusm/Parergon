@@ -10,7 +10,10 @@ public sealed class PreviewViewportState
 
     private double _customZoom = 1d;
 
-    public PreviewZoomMode Mode { get; set; }
+    public PreviewZoomMode Mode
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The multiplier relative to ActualSize. It has user-state meaning only in Custom mode.
@@ -34,10 +37,16 @@ public sealed class PreviewViewportState
     /// <summary>
     /// The preview bitmap's left position relative to the viewport's left edge, in logical pixels.
     /// </summary>
-    public double OffsetX { get; set; }
+    public double OffsetX
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The preview bitmap's top position relative to the viewport's top edge, in logical pixels.
     /// </summary>
-    public double OffsetY { get; set; }
+    public double OffsetY
+    {
+        get; set;
+    }
 }

@@ -9,9 +9,11 @@ using Xunit;
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]
-public sealed class StudioCompositionWorkspaceTests {
+public sealed class StudioCompositionWorkspaceTests
+{
     [Fact]
-    public void Copy_uses_the_explicit_side_and_history_restores_the_selected_infoBar() {
+    public void Copy_uses_the_explicit_side_and_history_restores_the_selected_infoBar()
+    {
         using var workspace = Open();
         var originalRoot = workspace.SelectedNode!.NodeId;
         var originalBar = workspace.SelectedPlacement!.InfoBarId;
@@ -37,7 +39,8 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void An_added_infoBar_is_selected_and_removing_it_takes_its_content_with_it() {
+    public void An_added_infoBar_is_selected_and_removing_it_takes_its_content_with_it()
+    {
         using var workspace = Open();
         var originalRoot = workspace.SelectedNode!.NodeId;
         workspace.TargetFrameSide = FrameSide.Right;
@@ -65,7 +68,8 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void Copying_a_node_keeps_the_selection_in_its_infoBar() {
+    public void Copying_a_node_keeps_the_selection_in_its_infoBar()
+    {
         using var workspace = Open();
         var bar = workspace.SelectedPlacement!.InfoBarId;
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
@@ -84,7 +88,8 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void Node_copy_cross_parent_move_and_explicit_Grid_conversion_preserve_the_intended_tree() {
+    public void Node_copy_cross_parent_move_and_explicit_Grid_conversion_preserve_the_intended_tree()
+    {
         using var workspace = Open();
         var rootId = workspace.SelectedNode!.NodeId;
         workspace.AddContainerCommand.Execute(null);
@@ -122,7 +127,8 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_publish_before_composition_commands() {
+    public void Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_publish_before_composition_commands()
+    {
         using var workspace = Open();
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
         workspace.DestinationIndex = "-1";
@@ -158,16 +164,24 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public void Referencing_Overlay_deletion_is_explicit_and_failure_preserves_selection_and_history() {
+    public void Referencing_Overlay_deletion_is_explicit_and_failure_preserves_selection_and_history()
+    {
         var serializer = new TemplateDocumentSerializer();
         var source = StudioTestFixtures.Document();
         var definition = source.CurrentRevision.Snapshot.Definition;
-        definition = definition with { Overlays = [StudioTestFixtures.Overlay("dependent") with {
+        definition = definition with
+        {
+            Overlays = [StudioTestFixtures.Overlay("dependent") with {
             Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
-        }] };
-        source = source with { CurrentRevision = source.CurrentRevision with {
-            Snapshot = serializer.CreateSnapshot(definition),
-        } };
+        }]
+        };
+        source = source with
+        {
+            CurrentRevision = source.CurrentRevision with
+            {
+                Snapshot = serializer.CreateSnapshot(definition),
+            }
+        };
         using var workspace = Open(source);
         workspace.RemovePlacementCommand.Execute(null);
         Assert.True(workspace.HasError);
@@ -183,7 +197,8 @@ public sealed class StudioCompositionWorkspaceTests {
     }
 
     [Fact]
-    public async Task New_Logo_and_composition_properties_keep_their_ids_through_save_and_reopen() {
+    public async Task New_Logo_and_composition_properties_keep_their_ids_through_save_and_reopen()
+    {
         var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
@@ -217,7 +232,8 @@ public sealed class StudioCompositionWorkspaceTests {
         Assert.IsType<LogoNode>(copiedRoot.Children.Single(slot => slot.Node is LogoNode).Node);
     }
 
-    private static StudioWorkspaceViewModel Open(TemplateLibraryDocument? source = null) {
+    private static StudioWorkspaceViewModel Open(TemplateLibraryDocument? source = null)
+    {
         source ??= StudioTestFixtures.Document();
         var workspace = StudioMinimumLoopTests.CreateWorkspace(new ControlledStudioRepository(source));
         workspace.OpenDraft(StudioDraft.FromLibrary(source));
