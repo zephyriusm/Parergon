@@ -692,6 +692,44 @@ public sealed class StudioDesignTabTests
         Assert.IsType<FillAxisSize>(changed.Size.Height);
     }
 
+    [Fact]
+    public void Selecting_whole_layout_while_a_node_has_pending_input_still_opens_the_layout_panel()
+    {
+        using var workspace = Open();
+        workspace.LiveApplyDelay = TimeSpan.FromSeconds(5);
+
+        Select(workspace, "camera-brand");
+        var containerPanel = workspace.ObjectPanel!;
+        containerPanel.Background =
+            containerPanel.BackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Solid);
+        containerPanel.BackgroundColor = "#202020";
+        Assert.True(workspace.HasPendingInputs);
+
+        workspace.SelectCanvasCommand.Execute(null);
+        Assert.True(workspace.IsCanvasSelected);
+        Assert.Null(workspace.SelectedNode);
+        Assert.NotNull(workspace.LayoutPanel);
+        Assert.False(workspace.HasPendingInputs);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal("#FF202020",
+            Assert.IsType<SolidBackground>(((ContainerNode)Node(workspace, "camera-brand")).Background).Color);
+
+        Select(workspace, "classic-root");
+        var rootPanel = workspace.ObjectPanel!;
+        rootPanel.BarColor = "#101010";
+        Assert.True(workspace.HasPendingInputs);
+
+        workspace.EditInWholeLayoutCommand.Execute(null);
+        Assert.True(workspace.IsCanvasSelected);
+        Assert.Null(workspace.SelectedNode);
+        Assert.NotNull(workspace.LayoutPanel);
+        Assert.Equal(FrameSide.Bottom, workspace.LayoutPanel!.SelectedSide);
+        Assert.False(workspace.HasPendingInputs);
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
+        Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
+    }
+
     private static StudioWorkspaceViewModel Open()
     {
         var repository = new ControlledStudioRepository(Classic());

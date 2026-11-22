@@ -98,14 +98,11 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
+        // 先落盘旧节点的待提交输入，避免后续 RebuildTree 用旧节点覆盖 _isCanvasSelected。
+        SettleInputs();
         _isCanvasSelected = true;
         _outlineSelection = [];
-        SelectedNode      = null;
-        // Selecting nothing still refreshes the panels for the whole layout.
-        if (_selectedNode is null)
-        {
-            SetSelectedNode(null);
-        }
+        SetSelectedNode(null);
     }
 
     private void RefreshCanvas()
