@@ -1,2 +1,5 @@
 # 按新代码规范统一存量 C# 与 C/C++ 代码格式并归一化仓库换行符
 409d209af084ad2c5253027072c52eb536248889
+
+# 使用 ReSharper Cleanup Code 统一存量 C# 代码的纵列对齐排版
+012f8c6e4e67aedd67d67e742a3a9014aaaab845

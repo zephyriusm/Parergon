@@ -253,13 +253,12 @@ inline void process(const PixelBuffer &buffer, std::span<const std::byte> extra)
 
 以下示例均在仓库根目录通过 Git Bash（Windows）或终端（macOS / Linux）执行，且始终避开 `third_party/` 与 `build/`：
 
-- **C#（ReSharper 列对齐 + `dotnet format` 空白/大括号校验）**：
-    - 在 VS Code 中将 `.cs` 默认格式化程序设为 **JetBrains ReSharper**，保存或执行格式化时会自动读取 [`.editorconfig`](../.editorconfig) 执行列对齐。
-    - 命令行批量排版与只读基线校验命令如下：
+- **C#（ReSharper 排版与列对齐 + `dotnet format style` 风格门禁）**：
+    - 在 VS Code 中将 `.cs` 默认格式化程序设为 **JetBrains ReSharper**，保存或执行格式化时会自动读取 [`.editorconfig`](../.editorconfig) 执行 Allman 排版与列对齐。
+    - C# 的空白、折行与纵列对齐统一由 ReSharper（VS Code ReSharper 扩展或 `jb cleanupcode --profile="Built-in: Reformat Code"`）负责，**不要再运行 `dotnet format whitespace`**（因 Roslyn 未为属性声明与 `=>` 提供 `ignore` 开关，会抹掉属性列对齐空格）；`dotnet format style` 仅用于校验大括号、文件范围命名空间与 `using` 位置：
 
 ```sh
 jb cleanupcode --profile="Built-in: Reformat Code" --include="app/**/*.cs;tests/**/*.cs" Parergon.slnx
-dotnet format whitespace Parergon.slnx --no-restore --verify-no-changes
 dotnet format style Parergon.slnx --no-restore --severity warn --diagnostics IDE0011 IDE0161 IDE0065 --verify-no-changes
 ```
 
